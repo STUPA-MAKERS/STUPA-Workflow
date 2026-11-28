@@ -333,7 +333,7 @@ describe('CalendarSubscribeComponent', () => {
       listener!({ matches: true });
       fixture.detectChanges();
       await new Promise((r) => setTimeout(r));
-      expect(shown.at(-1)).toHaveClass('cs__layer');
+      expect(shown.at(-1)!.parentElement!.tagName).toBe('APP-LAYER-SHEET');
       listener!({ matches: false });
       fixture.detectChanges();
       await new Promise((r) => setTimeout(r));

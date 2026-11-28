@@ -4,8 +4,6 @@ import {
   Component,
   ElementRef,
   HostListener,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -23,11 +21,10 @@ import {
   DisplaySettingsService,
   IconComponent,
   MEDIA,
-  SideSheetComponent,
+  LayerSheetComponent,
   SwitchComponent,
   ThemeService,
   mediaQuery,
-  showInTopLayer,
   type DisplayChoice,
   type IconName,
   SheetBodyDirective,
@@ -108,7 +105,7 @@ let nextId = 0;
     RouterLink,
     TranslatePipe,
     IconComponent,
-    SideSheetComponent,
+    LayerSheetComponent,
     SwitchComponent,
   ],
   templateUrl: './help-menu.component.html',
@@ -138,9 +135,6 @@ export class HelpMenuComponent {
   /** The phone sheet of the `header` variant is open. */
   readonly sheetOpen = signal(false);
   protected readonly phone = mediaQuery(MEDIA.phone);
-  private readonly injector = inject(Injector);
-  /** The top-layer box of the phone sheet, so the glass of the header does not clip it. */
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
   /** Fixed position of the popover. */
   readonly position = signal<{ left: number | null; right: number | null; top: number | null; bottom: number | null }>({
     left: null,
@@ -197,9 +191,6 @@ export class HelpMenuComponent {
   show(): void {
     if (this.variant() === 'header' && this.phone()) {
       this.sheetOpen.set(true);
-      afterNextRender(() => showInTopLayer(this.layer()?.nativeElement), {
-        injector: this.injector,
-      });
       return;
     }
     const trigger = this.trigger()!.nativeElement;

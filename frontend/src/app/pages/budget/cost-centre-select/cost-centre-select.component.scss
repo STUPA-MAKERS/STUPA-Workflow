@@ -136,10 +136,6 @@
 .ccs__menu--placed {
   visibility: visible;
 }
-.ccs__layer {
-  @include om.layer;
-}
-
 .ccs__search {
   display: flex;
   flex: none;

@@ -26,7 +26,7 @@ import {
   placeAtField,
   ScrollFadeDirective,
   showInTopLayer,
-  SideSheetComponent,
+  LayerSheetComponent,
   watchAnchoredPopover,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
@@ -121,7 +121,7 @@ export interface CostCentreGroup {
     IconComponent,
     NgTemplateOutlet,
     ScrollFadeDirective,
-    SideSheetComponent,
+    LayerSheetComponent,
     TranslatePipe,
   ],
   templateUrl: './cost-centre-select.component.html',
@@ -310,8 +310,7 @@ export class CostCentreSelectComponent {
 
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
-  private readonly sheet = viewChild(SideSheetComponent);
+  private readonly sheet = viewChild(LayerSheetComponent);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private rendered: AfterRenderRef | null = null;
 
@@ -506,7 +505,6 @@ export class CostCentreSelectComponent {
     if (this.phone()) {
       this.sheetMounted.set(true);
       this.afterRender(() => {
-        showInTopLayer(this.layer()?.nativeElement);
         this.later(() => this.reveal());
       });
       return;

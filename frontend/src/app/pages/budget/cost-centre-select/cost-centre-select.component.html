@@ -183,17 +183,14 @@
 }
 
 @if (sheetMounted()) {
-  <div #layer class="ccs__layer" popover="manual">
-    <app-side-sheet
-      side="bottom"
-      [contentScrolls]="true"
-      [heading]="label()"
-      [open]="sheetOpen()"
-      (openChange)="onSheetOpen($event)"
-    >
-      <ng-template sheetBody>
-        <ng-container [ngTemplateOutlet]="panel" [ngTemplateOutletContext]="{ $implicit: true }" />
-      </ng-template>
-    </app-side-sheet>
-  </div>
+  <app-layer-sheet
+    [contentScrolls]="true"
+    [heading]="label()"
+    [open]="sheetOpen()"
+    (openChange)="onSheetOpen($event)"
+  >
+    <ng-template sheetBody>
+      <ng-container [ngTemplateOutlet]="panel" [ngTemplateOutletContext]="{ $implicit: true }" />
+    </ng-template>
+  </app-layer-sheet>
 }
