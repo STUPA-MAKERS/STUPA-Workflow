@@ -261,7 +261,7 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Anträge/ })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Aufgaben/ })).toBeInTheDocument();
-      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Belege/, /^Verwaltung/, /^Voting/, /^Sitzungen/]) {
+      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Belege/, /^Verwaltung/, /^Wahlen/, /^Sitzungen/]) {
         expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
       }
     });
@@ -270,12 +270,12 @@ describe('ShellComponent', () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['session.manage'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
-      expect(nav.getByRole('link', { name: /^Voting/ })).toHaveAttribute('href', '/voting');
+      expect(nav.getByRole('link', { name: /^Wahlen/ })).toHaveAttribute('href', '/voting');
     });
 
     it('shows Abstimmungen for vote.cast in a gremium', async () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } });
-      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Voting/ })).toBeInTheDocument();
+      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Wahlen/ })).toBeInTheDocument();
     });
 
     it('shows Sitzungen for a gremium member and for meeting.view_all', async () => {
@@ -302,7 +302,7 @@ describe('ShellComponent', () => {
         'Kalender',
         'Sitzungen',
         'Teams',
-        'Voting',
+        'Wahlen',
         'Haushalt',
         'Buchungen',
         'Belege',

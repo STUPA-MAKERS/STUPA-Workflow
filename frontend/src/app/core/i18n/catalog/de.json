@@ -5408,7 +5408,7 @@
   "admin.statuses.inUse": "Ein entfernter Zustand wird noch genutzt. Lies die Seite neu und lösche ihn noch einmal.",
   "orders.menu.toStatus": "Als „{status}“ markieren",
   "nav.events": "Veranstaltungen",
-  "nav.rail.voting": "Voting",
+  "nav.rail.voting": "Wahlen",
   "nav.rail.invoices": "Belege",
   "nav.rail.orders": "Einkäufe",
   "nav.rail.events": "Events",
