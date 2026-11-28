@@ -17,7 +17,8 @@ scope:
 
 When a state or a transition is selected and is not fully in the visible part of the canvas,
 the canvas must pan until it is fully visible, beside the inspector sheet. The zoom must not
-change. The pan must not move when the item is already fully visible.
+change. The pan must not move when the item is already fully visible. A vote state counts
+together with its gateway (spec 003133).
 
 Reason: A selection from the transition lists of the inspector, or a state at the edge, opened
 an item that the reader could not see.

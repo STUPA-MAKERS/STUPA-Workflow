@@ -575,7 +575,12 @@ export class FlowEditorComponent {
   private selectionBounds(sel: NonNullable<Selection>): ViewRect | null {
     if (sel.kind === 'state') {
       const n = this.nodes().find((x) => x.key === sel.key);
-      return n ? { x: n.x, y: n.y, w: n.w, h: n.h } : null;
+      if (!n) return null;
+      const g = this.vm.gateways().find((x) => x.key === sel.key);
+      if (!g) return { x: n.x, y: n.y, w: n.w, h: n.h };
+      const x = Math.min(n.x, g.x);
+      const y = Math.min(n.y, g.y);
+      return { x, y, w: Math.max(n.x + n.w, g.x + g.size) - x, h: Math.max(n.y + n.h, g.y + g.size) - y };
     }
     const e = this.edges().find((x) => x.index === sel.index);
     return e ? { x: e.mx - EDGE_REVEAL_W / 2, y: e.my - EDGE_REVEAL_H / 2, w: EDGE_REVEAL_W, h: EDGE_REVEAL_H } : null;
