@@ -43,6 +43,7 @@ import { type AdminPrincipal, isActiveMembership } from '../admin.models';
 import { personLabel } from '@shared/person-label.util';
 import { PageFrameService } from '../../../layout/page-frame.service';
 import { hitCount, listSearch, searchedRows } from '../list-search';
+import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 
 /** A member of the gremium: a choice of "Vertritt". */
 export interface PoolMember {
@@ -71,6 +72,7 @@ const SEARCH_LIMIT = 8;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BreadcrumbsComponent,
     DialogBodyDirective,
     NoteComponent,
     FormsModule,

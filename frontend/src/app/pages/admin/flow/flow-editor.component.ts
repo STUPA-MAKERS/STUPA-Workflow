@@ -3,7 +3,6 @@ import type { I18nMap } from '@core/api/models';
 import {
   ChangeDetectionStrategy,
   Component,
-  type ElementRef,
   HostListener,
   computed,
   effect,
@@ -16,7 +15,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import type { TranslationKey } from '@core/i18n/translations';
 import {
   ButtonComponent,
   ButtonGroupComponent,
@@ -29,12 +27,14 @@ import {
   mediaQuery,
   NoteComponent,
   observeElementSize,
+  type Action,
   PageHeaderComponent,
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   type SelectOption,
+  SheetBodyDirective,
+  SideSheetComponent,
   SkeletonComponent,
   StatusTextComponent,
   ToastService,
@@ -62,8 +62,8 @@ import {
 } from '../flow-graph.util';
 import { VersionHistoryComponent } from '../version-history/version-history.component';
 import { FlowCanvasInteraction, type TempEdge } from './flow-canvas-interaction';
-import { createFlowCanvasView } from './flow-canvas-view';
-import { FLOW_LAYOUTER, type LevelLayout } from './flow-elk';
+import { type CanvasNodeDot, createFlowCanvasView } from './flow-canvas-view';
+import { FLOW_LAYOUTER, type LevelLayout, warmLayouter } from './flow-elk';
 import { FlowEditorOptionsService } from './flow-editor-options.service';
 import {
   type GuardGroup,
@@ -97,9 +97,19 @@ import {
   StateInspectorViewComponent,
   TransitionInspectorViewComponent,
   TransitionListsViewComponent,
+  FlowCanvasViewComponent,
+  type FlowCanvasDot,
+  type FlowCanvasGateway,
+  type FlowCanvasNode,
+  type FlowCanvasTool,
 } from '@stupa-makers/ui-kit/views/flow-editor';
 import { LoadStateComponent, loadStateOf } from '@shared/ui/load-state/load-state.component';
 import { injectPanePage } from '../pane-page';
+
+/** A connector dot as the kit canvas draws it. */
+function canvasDot(d: CanvasNodeDot): FlowCanvasDot {
+  return { id: d.id, branch: d.branch, guarded: !!d.label, cy: d.cy, label: d.label };
+}
 
 /** How far one press of a scroll tongue pans the canvas, in screen px. */
 const PAN_STEP = 240;
@@ -112,6 +122,18 @@ const EDGE_SLACK = 1;
 
 /** A side of the canvas, and the direction its scroll tongue pans to. */
 export type PanSide = 'left' | 'right' | 'up' | 'down';
+
+/** The width in px of `app-side-sheet` from the end (40rem). */
+const SHEET_W = 640;
+/** The room in px that `app-side-sheet` leaves free beside it on a narrow window. */
+const SHEET_FREE = 32;
+/** The gap in px between the inspector sheet and a revealed item. */
+const SHEET_GAP = 16;
+/** The room in px that a revealed item keeps from the edge of the visible canvas. */
+const REVEAL_PAD = 24;
+/** The box around the label of a transition that a selection reveals, in world units. */
+const EDGE_REVEAL_W = 120;
+const EDGE_REVEAL_H = 32;
 
 /** The smallest scale of the start view: below it the labels are too small to read. */
 const MIN_FIT_SCALE = 0.75;
@@ -161,9 +183,15 @@ const MIN_FIT_SCALE = 0.75;
     StatusTextComponent,
     NoteComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
+    FlowCanvasViewComponent,
+    SideSheetComponent,
+    SheetBodyDirective,
   ],
-  host: { '[class.fe-pane]': 'wide()', '[class.pane-page]': 'wide()' },
+  host: {
+    '[class.fe-pane]': 'wide()',
+    '[class.pane-page]': 'wide()',
+    '(document:keydown.escape)': 'onEscape($event)',
+  },
   templateUrl: './flow-editor.component.html',
   styleUrl: './flow-editor.component.scss',
 })
@@ -174,11 +202,11 @@ export class FlowEditorComponent {
   private readonly i18n = inject(I18nService);
   private readonly opts = inject(FlowEditorOptionsService);
 
-  protected readonly canvas = viewChild<ElementRef<SVGSVGElement>>('canvas');
-  /** The inspector. Wide, it scrolls inside itself. */
-  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  /** The canvas view of the kit: the SVG and its box. */
+  private readonly canvasView = viewChild(FlowCanvasViewComponent);
+  protected readonly canvas = computed(() => this.canvasView()?.svg());
   /** The box around the canvas. Its size sets the scale of the fitted view. */
-  private readonly canvasWrap = viewChild<ElementRef<HTMLElement>>('canvasWrap');
+  private readonly canvasWrap = computed(() => this.canvasView()?.box());
 
   /** Wide viewport: the canvas and the inspector fill the window side by side. */
   protected readonly wide = mediaQuery(MEDIA.wide);
@@ -191,7 +219,7 @@ export class FlowEditorComponent {
   protected readonly currentVersion = signal<number | null>(null);
   /** The size of the canvas box in px (0 until it is measured). */
   private readonly canvasSize = signal({ w: 0, h: 0 });
-  /** Version sidebar. The editor reloads it after each save. */
+  /** The version list in the side sheet. The editor reloads it after each save. */
   protected readonly versionHistory = viewChild(VersionHistoryComponent);
 
   protected readonly compareOps = COMPARE_OPS;
@@ -268,6 +296,9 @@ export class FlowEditorComponent {
   protected readonly groupBoxes = this.vm.groupBoxes;
   protected readonly proxies = this.vm.proxies;
   protected readonly nodes = this.vm.nodes;
+  protected readonly events = this.vm.events;
+  protected readonly links = this.vm.links;
+  protected readonly frame = this.vm.frame;
   protected readonly edges = this.vm.edges;
   protected readonly contentBounds = this.vm.contentBounds;
   private readonly layoutKey = computed(() => JSON.stringify(this.vm.layoutInput()));
@@ -293,16 +324,7 @@ export class FlowEditorComponent {
     view: this.view,
   });
 
-  /**
-   * The canvas box is measured, so a small flow shows at its real size instead of blown up to the
-   * full box. The level is laid out again whenever its structure changes. Only the answer to the
-   * newest input counts; an older one that answers late is dropped. The empty graph before the load
-   * is not laid out, because its layout would end the wait and the loaded flow would show with stale
-   * lines until its own layout answers. The drill-down context must
-   * never point at a deleted group, because undo, redo or a dissolve from another path can delete
-   * it; it then falls back to the top level. Only structural graph changes (states and transitions,
-   * not positions) are undo steps, so node moves do not flood the history.
-   */
+  /** What the inspector shows: the selected state, transition or group, or nothing. */
   protected readonly selectedKind = computed<'state' | 'transition' | 'group' | 'none'>(() =>
     this.selectedState()
       ? 'state'
@@ -313,15 +335,32 @@ export class FlowEditorComponent {
       : 'none',
   );
 
+  /**
+   * The canvas box is measured, so a small flow shows at its real size instead of blown up to the
+   * full box. The level is laid out again whenever its structure changes. Only the answer to the
+   * newest input counts; an older one that answers late is dropped. The empty graph before the load
+   * is not laid out, because its layout would end the wait and the loaded flow would show with stale
+   * lines until its own layout answers. The drill-down context must
+   * never point at a deleted group, because undo, redo or a dissolve from another path can delete
+   * it; it then falls back to the top level. Only structural graph changes (states and transitions,
+   * not positions) are undo steps, so node moves do not flood the history.
+   */
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopHold());
     injectPanePage(this.wide);
+    if (this.layouter) warmLayouter();
     this.loadFlow();
 
     observeElementSize(
       () => this.canvasWrap()?.nativeElement,
       ({ width, height }) => this.canvasSize.set({ w: Math.round(width), h: Math.round(height) }),
     );
+
+    effect(() => {
+      const sel = this.selection();
+      this.levelLayout();
+      if (sel) untracked(() => this.reveal(sel));
+    });
 
     effect(() => {
       if (!this.loaded()) return;
@@ -476,18 +515,10 @@ export class FlowEditorComponent {
     this.pan(side);
   }
 
-  protected readonly panSides: readonly PanSide[] = ['left', 'right', 'up', 'down'];
-  protected readonly panLabel: Record<PanSide, TranslationKey> = {
-    left: 'admin.flow.panLeft',
-    right: 'admin.flow.panRight',
-    up: 'admin.flow.panUp',
-    down: 'admin.flow.panDown',
-  };
-
-  /** The meta of the header: the active version, once known. */
+  /** The active version as a chip beside the title ("v12"), once known. */
   protected readonly versionMeta = computed(() => {
     const v = this.currentVersion();
-    return v === null ? null : this.i18n.translate('admin.flow.versionActive', { n: v });
+    return v === null ? null : this.i18n.translate('admin.forms.versionLabel', { n: v });
   });
 
   /** The ⋮ menu of the header on a phone: "Versionen". */
@@ -517,6 +548,103 @@ export class FlowEditorComponent {
     this.showVersions.update((v) => !v);
   }
 
+  /** The reader closed the inspector of the open group; opening a group shows it again. */
+  private readonly groupSheetClosed = signal(false);
+
+  /**
+   * The inspector side sheet (spec 003172): open for a selection, for the open group and for
+   * "Versionen", closed otherwise.
+   */
+  protected readonly sheetOpen = computed(
+    () =>
+      this.showVersions() ||
+      this.selection() !== null ||
+      (this.currentGroupId() !== null && !this.groupSheetClosed()),
+  );
+
+  /** The title of the side sheet: what it shows now. */
+  protected readonly sheetHeading = computed(() => {
+    if (this.showVersions()) return this.i18n.translate('admin.flow.versions');
+    if (this.selectedState()) return this.i18n.translate('admin.flow.stateInspector');
+    if (this.selectedTransition()) return this.i18n.translate('admin.flow.transitionInspector');
+    return this.i18n.translate('admin.flow.group.inspector');
+  });
+
+  /** The actions in the head of the side sheet, before its close button. */
+  protected readonly sheetActions = computed<readonly Action[]>(() => {
+    if (this.showVersions()) return [];
+    if (this.selectedState()) return [{ key: 'remove', label: this.i18n.translate('admin.flow.removeState'), kind: 'danger' }];
+    if (this.selectedTransition()) return [{ key: 'remove', label: this.i18n.translate('admin.flow.removeTransition'), kind: 'danger' }];
+    if (this.currentGroup()) return [{ key: 'dissolve', label: this.i18n.translate('admin.flow.group.dissolve') }];
+    return [];
+  });
+
+  protected onSheetAction(key: string): void {
+    if (key === 'remove') this.deleteSelected();
+    if (key === 'dissolve') this.dissolveCurrentGroup();
+  }
+
+  /** How many px of the canvas the side sheet covers on its right, with the gap; 0 on a phone. */
+  private sheetCover(): number {
+    const box = this.canvasWrap()?.nativeElement.getBoundingClientRect();
+    if (this.phone() || !box) return 0;
+    const vw = window.innerWidth;
+    const left = vw - Math.min(SHEET_W, vw - SHEET_FREE);
+    return Math.max(0, box.right - left) + SHEET_GAP;
+  }
+
+  /**
+   * Pan the canvas until the selected state or transition is fully visible beside the inspector
+   * sheet (spec 003137). The zoom stays, and a fully visible item does not move the view. On the
+   * phone the sheet covers the bottom, so only the width of the canvas counts there.
+   */
+  private reveal(sel: NonNullable<Selection>): void {
+    const item = this.selectionBounds(sel);
+    const { w, h } = this.canvasSize();
+    if (!item || !w || !h) return;
+    const v = this.view() ?? this.fitBounds();
+    const scale = Math.min(w / v.w, h / v.h);
+    const vw = w / scale;
+    const vh = h / scale;
+    const x0 = v.x - (vw - v.w) / 2;
+    const y0 = v.y - (vh - v.h) / 2;
+    const sheet = this.sheetCover();
+    const pad = REVEAL_PAD / scale;
+    const right = x0 + vw - sheet / scale;
+    const shift = (lo: number, hi: number, a: number, b: number): number =>
+      a - pad < lo ? a - pad - lo : b + pad > hi ? Math.min(b + pad - hi, a - pad - lo) : 0;
+    const dx = shift(x0, right, item.x, item.x + item.w);
+    const dy = shift(y0, y0 + vh, item.y, item.y + item.h);
+    if (dx || dy) this.view.set({ ...v, x: v.x + dx, y: v.y + dy });
+  }
+
+  /** The box of a selected state, or of the label of a selected transition, in world units. */
+  private selectionBounds(sel: NonNullable<Selection>): ViewRect | null {
+    if (sel.kind === 'state') {
+      const n = this.nodes().find((x) => x.key === sel.key);
+      if (!n) return null;
+      const g = this.vm.gateways().find((x) => x.key === sel.key);
+      if (!g) return { x: n.x, y: n.y, w: n.w, h: n.h };
+      const x = Math.min(n.x, g.x);
+      const y = Math.min(n.y, g.y);
+      return { x, y, w: Math.max(n.x + n.w, g.x + g.size) - x, h: Math.max(n.y + n.h, g.y + g.size) - y };
+    }
+    const e = this.edges().find((x) => x.index === sel.index);
+    return e ? { x: e.mx - EDGE_REVEAL_W / 2, y: e.my - EDGE_REVEAL_H / 2, w: EDGE_REVEAL_W, h: EDGE_REVEAL_H } : null;
+  }
+
+  /** Escape closes the sheet, unless a control inside it used the key (an open dropdown). */
+  protected onEscape(event: Event): void {
+    if (!event.defaultPrevented) this.closeSheet();
+  }
+
+  /** Close the inspector sheet: its close button, its scrim and Escape. */
+  protected closeSheet(): void {
+    this.showVersions.set(false);
+    this.selection.set(null);
+    this.groupSheetClosed.set(true);
+  }
+
   protected readonly selectedState = computed<StateDef | undefined>(() => {
     const sel = this.selection();
     return sel?.kind === 'state' ? this.graph().states.find((s) => s.key === sel.key) : undefined;
@@ -540,6 +668,57 @@ export class FlowEditorComponent {
 
   protected label(s: StateDef): string {
     return stateDisplayLabel(s);
+  }
+
+  /** The states as the kit canvas draws them: the kind label is resolved here. */
+  protected readonly canvasNodes = computed<readonly FlowCanvasNode[]>(() =>
+    this.nodes().map((n) => ({
+      ...n,
+      kindLabel: n.kind === 'normal' ? '' : this.kindLabel(n.kind),
+      dots: n.dots.map(canvasDot),
+    })),
+  );
+
+  /** The gateways after the vote states, with the branch dots (spec 003173). */
+  protected readonly canvasGateways = computed<readonly FlowCanvasGateway[]>(() =>
+    this.vm.gateways().map((g) => ({ ...g, dots: g.dots.map(canvasDot) })),
+  );
+
+  /** A button of the toolbar of the canvas. */
+  protected onTool(tool: FlowCanvasTool): void {
+    switch (tool) {
+      case 'addState':
+        this.addState();
+        break;
+      case 'undo':
+        this.undo();
+        break;
+      case 'redo':
+        this.redo();
+        break;
+      case 'group':
+        this.createGroupFromSelection();
+        break;
+      case 'zoomIn':
+        this.zoomIn();
+        break;
+      case 'zoomOut':
+        this.zoomOut();
+        break;
+      case 'resetView':
+        this.resetView();
+        break;
+    }
+  }
+
+  /** A press on a connector dot starts a new transition with the guard or branch of the dot. */
+  protected onDotPointerDown(event: PointerEvent, key: string, dotId: string): void {
+    const dots = [
+      ...(this.nodes().find((n) => n.key === key)?.dots ?? []),
+      ...(this.vm.gateways().find((g) => g.key === key)?.dots ?? []),
+    ];
+    const dot = dots.find((d) => d.id === dotId);
+    this.onConnectPointerDown(event, key, dot?.branch ?? null, dot?.guard ?? null);
   }
 
   protected kindLabel(k: string): string {
@@ -876,6 +1055,7 @@ export class FlowEditorComponent {
 
   protected navigateTo(id: string | null): void {
     this.currentGroupId.set(id);
+    this.groupSheetClosed.set(false);
     this.selection.set(null);
     this.multiSel.set(new Set());
     this.multiSelGroups.set(new Set());
@@ -995,15 +1175,10 @@ export class FlowEditorComponent {
     this.selection.set({ kind: 'transition', index });
   }
 
-  /**
-   * A new selection on the canvas (or in a list) brings the inspector back from the
-   * versions, and the inspector starts at its top.
-   */
+  /** A new selection on the canvas (or in a list) brings the inspector back from the versions. */
   private readonly onSelect = effect(() => {
     if (this.selection() === null) return;
     this.showVersions.set(false);
-    const panel = this.panel()?.nativeElement;
-    if (panel) panel.scrollTop = 0;
   });
 
   protected clearSelection(): void {
@@ -1048,6 +1223,7 @@ export class FlowEditorComponent {
         this.savedJson.set(json);
         this.toast.show(this.i18n.translate('admin.common.saved'), 'success');
         this.versionHistory()?.reload();
+        this.loadCurrentVersion();
       },
       error: (err: { error?: { detail?: string } }) => {
         this.saving.set(false);
@@ -1057,6 +1233,20 @@ export class FlowEditorComponent {
         );
       },
     });
+  }
+
+  /**
+   * The number of the active version for the header. The version list in the side sheet
+   * renders only while the sheet shows "Versionen", so the editor reads it itself.
+   */
+  private loadCurrentVersion(): void {
+    this.api
+      .listConfigRevisions('flow', 'global')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => this.currentVersion.set(rows.find((r) => r.isCurrent)?.version ?? null),
+        error: () => this.currentVersion.set(null),
+      });
   }
 
   /** Reload the active global flow (after a version restore from the sidebar). */
@@ -1078,6 +1268,7 @@ export class FlowEditorComponent {
    * which reads the stored flow again.
    */
   protected loadFlow(): void {
+    this.loadCurrentVersion();
     this.loading.set(true);
     this.loadFailed.set(false);
     this.api

@@ -37,6 +37,7 @@ import {
 } from '../admin.models';
 import { personLabel } from '@shared/person-label.util';
 import { hitCount, listSearch, searchedRows } from '../list-search';
+import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 
 /** One row of the member list. */
 interface Member {
@@ -62,6 +63,7 @@ interface Member {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BreadcrumbsComponent,
     TranslatePipe,
     CapitalizePipe,
     AvatarComponent,

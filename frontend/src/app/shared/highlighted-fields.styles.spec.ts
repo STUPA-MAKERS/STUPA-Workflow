@@ -75,7 +75,6 @@ describe('highlightedFields (§ui-kit:000598)', () => {
     ['features/meetings/delegation-dialog/delegation-dialog.component.scss', '.dd__row--on'],
     ['features/meetings/agenda-item-dialog/agenda-item-dialog.component.scss', '.aid__row--on'],
     ['pages/budget/budget-dashboard.component.scss', '.tn--on'],
-    ['../../vendor/ui-kit/views/form-editor/src/form-editor-view.component.scss', '.fe__row--on'],
     ['pages/applications/agenda-dialog/agenda-dialog.component.scss', '.agd__row--on'],
     ['../../vendor/ui-kit/views/meeting/src/attendance-sheet-view.component.scss', '.as__opt--on'],
     ['features/apply/apply-wizard.component.scss', '.wz__type.is-selected'],

@@ -8,6 +8,7 @@
   [skeleton]="3"
   (action)="$event.key === 'add' && openAdd()"
 >
+  <app-breadcrumbs back mode="back" />
   <ng-template screenSearch>
     <div role="search">
       <app-search-pill

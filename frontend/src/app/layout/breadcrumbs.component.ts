@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import {
   NavigationEnd,
   Router,
@@ -10,7 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { IconComponent, TruncatedDirective } from '@stupa-makers/ui-kit';
+import { ButtonGroupComponent, ButtonLinkComponent, IconComponent, TruncatedDirective } from '@stupa-makers/ui-kit';
 import type { TranslationKey } from '@core/i18n/translations';
 import { PageFrameService } from './page-frame.service';
 
@@ -60,7 +60,7 @@ function routeTitles(
   selector: 'app-breadcrumbs',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TruncatedDirective, RouterLink, TranslatePipe, IconComponent],
+  imports: [ButtonGroupComponent, ButtonLinkComponent, TruncatedDirective, RouterLink, TranslatePipe, IconComponent],
   templateUrl: './breadcrumbs.component.html',
   styleUrl: './breadcrumbs.component.scss',
 })
@@ -69,8 +69,23 @@ export class BreadcrumbsComponent {
   private readonly i18n = inject(I18nService);
   private readonly frame = inject(PageFrameService);
 
+  /**
+   * `trail` is the crumb trail above the title. `back` is the arrow before the title (the
+   * `[back]` slot of the page header): inside a frame it leads to the nearest parent that the
+   * frame shows below its root (a form leads back to "Anträge & Formulare"), and it is absent
+   * outside a frame and on a page whose only parent is the root of the frame.
+   */
+  readonly mode = input<'trail' | 'back'>('trail');
+
   /** The crumbs of the route, the parent that a frame shows included. */
   private readonly all = signal<readonly Crumb[]>([]);
+
+  /** The target of the back arrow, or null. */
+  readonly back = computed<Crumb | null>(() => {
+    const root = this.frame.crumbRoot();
+    if (!root) return null;
+    return this.all().slice(0, -1).filter((c) => c.url.startsWith(`/${root}/`)).at(-1) ?? null;
+  });
 
   /**
    * The crumbs to show. A parent that the frame around the page shows already is left

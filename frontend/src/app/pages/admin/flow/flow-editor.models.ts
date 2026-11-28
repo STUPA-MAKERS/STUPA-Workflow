@@ -104,6 +104,10 @@ export const DOT_PAD = 16;
 export const GROUP_W = 180;
 export const GROUP_H = 64;
 
+/** The diameter of a BPMN start or end event, and the least size of a gateway (spec 003173). */
+export const EVENT_D = 32;
+export const GATEWAY_D = 48;
+
 export const PROXY_W = 150;
 export const PROXY_H = 44;
 export const PROXY_GAP = 78;

@@ -61,7 +61,7 @@ export class VersionHistoryComponent {
   readonly restored = output<void>();
   /**
    * Emits the number of the current version after each load, or `null` when no version
-   * is current. The flow editor shows it under its title ("Version 12 aktiv").
+   * is current. The flow editor shows it as a chip beside its title ("v12").
    */
   readonly current = output<number | null>();
 
