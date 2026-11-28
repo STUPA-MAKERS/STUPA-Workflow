@@ -2,7 +2,7 @@
 id: "003143"
 title: The audit entry of a deleted closed vote keeps the question, the result and the counts
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

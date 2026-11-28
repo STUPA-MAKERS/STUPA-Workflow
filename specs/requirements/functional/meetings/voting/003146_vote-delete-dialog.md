@@ -2,7 +2,7 @@
 id: "003146"
 title: The delete of a vote asks with its question and result
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

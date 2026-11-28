@@ -968,13 +968,13 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/voting/000994](requirements/functional/meetings/voting/000994_one-open-vote.md) | A meeting has one open vote at a time | approved |
 | [F/meetings/voting/000995](requirements/functional/meetings/voting/000995_cancelled-vote-frees-item.md) | A cancelled vote does not block the vote of an application item | approved |
 | [F/meetings/voting/000996](requirements/functional/meetings/voting/000996_round-and-repeat-lock.md) | The next Wahlgang and the repeat of an election lock each other | approved |
-| [F/meetings/voting/003140](requirements/functional/meetings/voting/003140_closed-vote-deletable.md) | A closed vote can be deleted | draft |
-| [F/meetings/voting/003141](requirements/functional/meetings/voting/003141_deleted-vote-reopens-application.md) | The delete of a closed vote moves its application back into the vote state | draft |
-| [F/meetings/voting/003142](requirements/functional/meetings/voting/003142_final-protocol-blocks-vote-delete.md) | A final protocol blocks the delete of its votes and a draft loses the callout | draft |
-| [F/meetings/voting/003143](requirements/functional/meetings/voting/003143_vote-delete-audit-keeps-result.md) | The audit entry of a deleted closed vote keeps the question, the result and the counts | draft |
-| [F/meetings/voting/003144](requirements/functional/meetings/voting/003144_delete-newest-vote-first.md) | A vote with a repeat or a next Wahlgang is deleted after it | draft |
-| [F/meetings/voting/003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | draft |
-| [F/meetings/voting/003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | draft |
+| [F/meetings/voting/003140](requirements/functional/meetings/voting/003140_closed-vote-deletable.md) | A closed vote can be deleted | approved |
+| [F/meetings/voting/003141](requirements/functional/meetings/voting/003141_deleted-vote-reopens-application.md) | The delete of a closed vote moves its application back into the vote state | approved |
+| [F/meetings/voting/003142](requirements/functional/meetings/voting/003142_final-protocol-blocks-vote-delete.md) | A final protocol blocks the delete of its votes and a draft loses the callout | approved |
+| [F/meetings/voting/003143](requirements/functional/meetings/voting/003143_vote-delete-audit-keeps-result.md) | The audit entry of a deleted closed vote keeps the question, the result and the counts | approved |
+| [F/meetings/voting/003144](requirements/functional/meetings/voting/003144_delete-newest-vote-first.md) | A vote with a repeat or a next Wahlgang is deleted after it | approved |
+| [F/meetings/voting/003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | approved |
+| [F/meetings/voting/003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | approved |
 | [F/public/public-pages/000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [F/public/public-pages/000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of public Gremien are public | approved |
 | [F/public/public-pages/000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |

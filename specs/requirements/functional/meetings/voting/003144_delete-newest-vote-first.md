@@ -2,7 +2,7 @@
 id: "003144"
 title: A vote with a repeat or a next Wahlgang is deleted after it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

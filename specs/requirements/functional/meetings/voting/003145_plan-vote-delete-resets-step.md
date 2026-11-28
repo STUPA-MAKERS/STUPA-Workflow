@@ -2,7 +2,7 @@
 id: "003145"
 title: The delete of a closed Haushaltsplan vote resets its step
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

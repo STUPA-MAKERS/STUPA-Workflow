@@ -2,7 +2,7 @@
 id: "003142"
 title: A final protocol blocks the delete of its votes and a draft loses the callout
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

@@ -2,7 +2,7 @@
 id: "003141"
 title: The delete of a closed vote moves its application back into the vote state
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
