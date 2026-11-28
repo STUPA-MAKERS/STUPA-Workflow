@@ -1,6 +1,4 @@
 @use 'breakpoints' as bp;
-@use 'field' as f;
-@use 'option-menu' as om;
 @use '../../../shared/ui/dialog-form' as df;
 @use '../../../shared/ui/pick-rows' as pr;
 
@@ -89,43 +87,4 @@
   @include pr.list;
   flex: none;
   overflow: visible;
-}
-.dd__row {
-  @include pr.row;
-}
-@media (hover: hover) {
-  .dd__row:hover:not(.dd__row--off) {
-    @include pr.row-hover;
-  }
-}
-.dd__row--on {
-  @include f.highlight-chosen;
-}
-.dd__row:has(.dd__radio:focus-visible) {
-  @include pr.row-focus;
-}
-.dd__row--off {
-  cursor: default;
-  opacity: 0.5;
-}
-.dd__radio {
-  @include pr.radio;
-}
-.dd__avatar {
-  @include om.avatar;
-}
-.dd__text {
-  @include pr.text;
-}
-.dd__name {
-  @include pr.title;
-}
-.dd__row--on .dd__name {
-  @include pr.title-on;
-}
-.dd__sub {
-  @include pr.sub;
-}
-.dd__check {
-  @include pr.check;
 }

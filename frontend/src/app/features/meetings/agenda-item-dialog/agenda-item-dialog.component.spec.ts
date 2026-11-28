@@ -444,11 +444,11 @@ describe('AgendaItemDialogComponent', () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
     const row = screen.getByRole('radio', { name: /Sommerkino/ }).closest('label') as HTMLElement;
-    expect(row.querySelector('.aid__sub')).toHaveTextContent('Auf Tagesordnung');
+    expect(row.querySelector('.pr__sub')).toHaveTextContent('Auf Tagesordnung');
     const bare = screen.getByRole('radio', { name: /Erste-Hilfe/ }).closest('label') as HTMLElement;
-    expect(bare.querySelector('.aid__sub')).toBeNull();
+    expect(bare.querySelector('.pr__sub')).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Erste-Hilfe/ }));
-    expect(bare).toHaveClass('aid__row--on');
+    expect(bare).toHaveClass('pr--on');
   });
   describe('kind To-Do', () => {
     const AGENDA_TODO = [{ id: 't-1', applicationId: null, todoId: 'k-5', title: 'Schon da', position: 0 }] as AgendaItem[];
@@ -505,7 +505,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(within(screen.getByRole('radiogroup', { name: 'Offene To-Dos' })).getAllByRole('radio')).toHaveLength(3);
       const group = screen.getByRole('radiogroup', { name: /Offene To-Dos/ });
       const radios = within(group).getAllByRole('radio');
-      expect(radios.map((r) => r.closest('label')?.querySelector('.aid__title')?.textContent)).toEqual([
+      expect(radios.map((r) => r.closest('label')?.querySelector('.pr__title')?.textContent)).toEqual([
         'Kassenprüfer anfragen',
         'Haushaltsplan 2027: Entwurf Kapitel 3',
         'Wahlordnung lesen',
@@ -526,8 +526,8 @@ describe('AgendaItemDialogComponent', () => {
       const radios = within(group).getAllByRole('radio');
       await userEvent.click(radios[1]);
       const rows = radios.map((r) => r.closest('label'));
-      expect(rows.map((r) => r?.querySelector('.aid__check') !== null)).toEqual([false, true, false]);
-      expect(rows[1]?.classList).toContain('aid__row--on');
+      expect(rows.map((r) => r?.querySelector('.pr__check') !== null)).toEqual([false, true, false]);
+      expect(rows[1]?.classList).toContain('pr--on');
       expect(group.querySelector('.aid__mark')).toBeNull();
     });
 
@@ -537,7 +537,7 @@ describe('AgendaItemDialogComponent', () => {
       flushBoard(http, fixture);
       expect(submitButton()).toBeDisabled();
       await userEvent.click(screen.getByRole('radio', { name: /Wahlordnung/ }));
-      expect(screen.getByRole('radio', { name: /Wahlordnung/ }).closest('label')).toHaveClass('aid__row--on');
+      expect(screen.getByRole('radio', { name: /Wahlordnung/ }).closest('label')).toHaveClass('pr--on');
       await userEvent.click(screen.getByRole('switch', { name: 'Nicht öffentlich (NÖ)' }));
       await userEvent.click(submitButton());
       const req = http.expectOne('/api/meetings/m-1/agenda');

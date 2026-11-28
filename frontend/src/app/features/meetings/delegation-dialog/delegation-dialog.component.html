@@ -91,24 +91,14 @@
 </app-dialog>
 
 <ng-template #row let-r let-off="off">
-  @let on = selected() === r.principalId;
-  <label class="dd__row" [class.dd__row--on]="on" [class.dd__row--off]="off">
-    <input
-      class="dd__radio"
-      type="radio"
-      name="delegate"
-      [value]="r.principalId"
-      [checked]="on"
-      [disabled]="off"
-      (change)="pick(r)"
-    />
-    <app-avatar class="dd__avatar" [name]="name(r)" [principalId]="r.principalId" size="sm" [decorative]="true" />
-    <span class="dd__text">
-      <span class="dd__name ell" [appTruncated]="name(r)" #cut="appTruncated" [attr.title]="cut.truncated() ? name(r) : null">{{ name(r) }}</span>
-      <span class="dd__sub ell">{{ roleKey(r) | t }}</span>
-    </span>
-    @if (on) {
-      <app-icon class="dd__check" name="check" [size]="18" />
-    }
-  </label>
+  <app-pick-row
+    name="delegate"
+    [value]="r.principalId"
+    [label]="name(r)"
+    [sub]="roleKey(r) | t"
+    [principalId]="r.principalId"
+    [checked]="selected() === r.principalId"
+    [disabled]="off"
+    (chosen)="pick(r)"
+  />
 </ng-template>

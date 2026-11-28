@@ -27,7 +27,7 @@ import {
   ButtonGroupComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   InputComponent,
   ScrollFadeDirective,
   SearchPillComponent,
@@ -37,7 +37,6 @@ import {
   SwitchComponent,
   TextareaComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { resolveI18n } from '@shared/forms/i18n-text';
@@ -95,7 +94,6 @@ export interface AgendaTodoOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogBodyDirective,
-    TruncatedDirective,
     ScrollFadeDirective,
     FormsModule,
     NgTemplateOutlet,
@@ -103,7 +101,7 @@ export interface AgendaTodoOption {
     DialogComponent,
     ButtonComponent,
     ButtonGroupComponent,
-    IconComponent,
+    PickRowComponent,
     InputComponent,
     SegmentedComponent,
     SwitchComponent,
