@@ -2,7 +2,7 @@
 id: "003131"
 title: The flow inspector opens over the canvas
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
