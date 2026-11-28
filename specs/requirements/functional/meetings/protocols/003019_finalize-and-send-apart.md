@@ -39,8 +39,9 @@ recipient must answer 409 `protocol_no_recipients`. The send must set `sent_at` 
 the audit entry `protocol_send` with the number of recipients.
 
 A final protocol counts as sent only when `sent_at` is at or after `finalized_at`. Until then,
-the meeting head must show "Protokoll final, nicht versandt", and the head action of a holder
-of `protocol.finalize` must be "Senden". After the send, the head action must be the PDF again.
+the meeting head must show "Protokoll final, nicht versandt", and the head of a holder of
+`protocol.finalize` must show the PDF and "Senden". "Senden" must be disabled until the PDF is
+stored, also while the protocol is rendered. After the send, the head must show only the PDF.
 
 The person must be able to send a final protocol again. The confirmation of a repeat must
 show the date of the last send. A protocol that goes back to draft (000983) and is finalized
@@ -52,5 +53,6 @@ at once.
 
 Test: An integration test that finalizes a protocol and finds no mail job, then sends it and
 finds one mail job with the PDF and `sent_at`. One that sends a draft and gets 409
-`protocol_not_final`. A frontend unit test that finds "Senden" as the head action of a final
-protocol that was not sent, and the PDF after the send.
+`protocol_not_final`. A frontend unit test that finds the PDF and "Senden" in the head of a final
+protocol that was not sent, "Senden" disabled while the PDF is rendered, and only the PDF after
+the send.

@@ -81,11 +81,17 @@ describe('ProtocolBarViewComponent', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('shows no action while the PDF renders', async () => {
-    const { labels } = await setup(closed(), protocol({ status: 'rendering', isLocked: true }));
-    expect(screen.queryByRole('button')).toBeNull();
+  it('shows "Senden" disabled while the PDF renders, and nothing to a viewer without the right', async () => {
+    const rendering = protocol({ status: 'rendering', isLocked: true, pdfUrl: null });
+    const { fixture, labels } = await setup(closed(), rendering);
+    const button = screen.getByRole('button', { name: 'Senden' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Senden geht, sobald das PDF erstellt ist.');
     expect(screen.queryByRole('link')).toBeNull();
     expect(labels()).toEqual([]);
+    fixture.componentRef.setInput('meeting', closed({ canFinalize: false }));
+    fixture.detectChanges();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('links the PDF of a final protocol in the head and the public one in the menu', async () => {
@@ -115,10 +121,10 @@ describe('ProtocolBarViewComponent', () => {
 
   /** STUPA-Workflow:003019 (sendFinal): finalize and send are two actions. */
   describe('send of a final protocol', () => {
-    it('offers "Senden" in the head until the protocol went out, then the PDF', async () => {
+    it('offers the PDF and "Senden" in the head until the protocol went out, then the PDF', async () => {
       const { fixture, send, labels } = await setup(closed(), final({ pdfUrl: '/p.pdf', isSent: false }));
-      expect(screen.queryByRole('link', { name: 'PDF' })).toBeNull();
-      expect(labels()).toContain('PDF');
+      expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute('href', '/p.pdf');
+      expect(labels()).not.toContain('PDF');
       expect(labels()).not.toContain('Protokoll senden');
       await userEvent.click(screen.getByRole('button', { name: 'Senden' }));
       const confirm = screen.getByRole('dialog', { name: 'Protokoll senden?' });

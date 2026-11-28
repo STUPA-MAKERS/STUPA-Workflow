@@ -277,6 +277,7 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'meetings.protocolBar.send': 'meetings.protocolBar.send',
   'meetings.protocolBar.sendDraft': 'meetings.protocolBar.sendDraft',
   'meetings.protocolBar.sendFinal': 'meetings.protocolBar.sendFinal',
+  'meetings.protocolBar.sendPending': 'meetings.protocolBar.sendPending',
   'meetings.protocolBar.unapprove': 'meetings.protocolBar.unapprove',
   'meetings.protocolBar.withhold': 'meetings.protocolBar.withhold',
   'meetings.protokollant.label': 'meetings.protokollant.label',

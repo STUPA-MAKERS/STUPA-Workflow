@@ -1394,6 +1394,7 @@
   "meetings.protocolBar.sendDraft": "Send draft",
   "meetings.protocolBar.send": "Send",
   "meetings.protocolBar.sendFinal": "Send minutes",
+  "meetings.protocolBar.sendPending": "You can send once the PDF is ready.",
   "meetings.protocolBar.approve": "Mark as approved",
   "meetings.protocolBar.unapprove": "Remove approval",
   "meetings.protocolBar.reopen": "Back to draft",

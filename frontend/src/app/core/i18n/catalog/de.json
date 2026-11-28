@@ -1394,6 +1394,7 @@
   "meetings.protocolBar.sendDraft": "Entwurf senden",
   "meetings.protocolBar.send": "Senden",
   "meetings.protocolBar.sendFinal": "Protokoll senden",
+  "meetings.protocolBar.sendPending": "Senden geht, sobald das PDF erstellt ist.",
   "meetings.protocolBar.approve": "Als genehmigt markieren",
   "meetings.protocolBar.unapprove": "Genehmigung entfernen",
   "meetings.protocolBar.reopen": "Zurück in Entwurf",
