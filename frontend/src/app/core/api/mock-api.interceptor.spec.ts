@@ -2204,11 +2204,12 @@ describe('mockApiInterceptor', () => {
         );
         expect(protocol.status).toBe('draft');
         await firstValueFrom(http.patch(`/api/protocols/${protocol.id}`, { markdown: '# A' }));
-        const final = await firstValueFrom(
-          http.post<{ status: string; publicPdfUrl: string | null }>(
-            `/api/protocols/${protocol.id}/finalize`,
-            null,
-          ),
+        const rendering = await firstValueFrom(
+          http.post<{ status: string }>(`/api/protocols/${protocol.id}/finalize`, null),
+        );
+        expect(rendering.status).toBe('rendering');
+        const final = await get<{ status: string; publicPdfUrl: string | null }>(
+          `/api/meetings/${draft}/protocol`,
         );
         expect(final.status).toBe('final');
         expect(final.publicPdfUrl).toBeTruthy();

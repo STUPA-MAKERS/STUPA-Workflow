@@ -167,17 +167,36 @@ function putClosed(id: string, next: ClosedMeeting): ClosedMeeting {
   return next;
 }
 
-/** GET of a closed demo meeting: the meeting, its agenda or its protocol. */
+/** The protocol after the render of the worker: final, with its PDFs. */
+function rendered(c: ClosedMeeting): ProtocolOutWire {
+  return {
+    ...c.protocol,
+    status: 'final',
+    pdfUrl: 'https://files.example/s/protokoll-intern.pdf',
+    publicPdfUrl: c.agenda.some((a) => a.nonPublic)
+      ? 'https://files.example/s/protokoll-oeffentlich.pdf'
+      : null,
+  };
+}
+
+/**
+ * GET of a closed demo meeting: the meeting, its agenda or its protocol. The first read of a
+ * protocol that is rendered finds it final, as after the worker.
+ */
 export function closedMeetingGet(id: string, path: string): unknown {
   const c = CLOSED[id];
   if (path.endsWith('/agenda')) return c.agenda.map((a) => ({ ...a }));
-  if (path.endsWith('/protocol')) return { ...c.protocol };
+  if (path.endsWith('/protocol')) {
+    if (c.protocol.status !== 'rendering') return { ...c.protocol };
+    return { ...putClosed(id, { ...c, protocol: rendered(c) }).protocol };
+  }
   return { ...c.meeting };
 }
 
 /**
  * A write to a closed demo meeting: the text of an item (while the protocol is a
- * draft), the protocol PATCH, the finalize (without a mail) and the send. Anything else gives `undefined`.
+ * draft), the protocol PATCH, the finalize (without a mail; the protocol is rendered until
+ * the next read) and the send. Anything else gives `undefined`.
  */
 export function closedMeetingWrite(id: string, method: string, path: string, body: unknown): unknown {
   const c = CLOSED[id];
@@ -192,15 +211,7 @@ export function closedMeetingWrite(id: string, method: string, path: string, bod
     return { ...putClosed(id, { ...c, protocol: { ...c.protocol, markdown } }).protocol };
   }
   if (method === 'POST' && path.endsWith('/finalize')) {
-    const protocol: ProtocolOutWire = {
-      ...c.protocol,
-      status: 'final',
-      pdfUrl: 'https://files.example/s/protokoll-intern.pdf',
-      publicPdfUrl: c.agenda.some((a) => a.nonPublic)
-        ? 'https://files.example/s/protokoll-oeffentlich.pdf'
-        : null,
-      isSent: false,
-    };
+    const protocol: ProtocolOutWire = { ...c.protocol, status: 'rendering', isSent: false };
     return { ...putClosed(id, { ...c, protocol }).protocol };
   }
   if (method === 'POST' && path.endsWith('/send')) {
