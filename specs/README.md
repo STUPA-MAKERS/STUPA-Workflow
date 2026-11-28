@@ -244,7 +244,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/applications/flow/001651](requirements/functional/applications/flow/001651_force-status-report.md) | An admin page lists the forced status changes | approved |
 | [F/applications/flow/001652](requirements/functional/applications/flow/001652_force-status-old-reason.md) | A forced change without a reason counts as Ohne Grund | approved |
 | [F/applications/flow/001653](requirements/functional/applications/flow/001653_force-approval-asks-amount.md) | A forced approval asks for the approved amount | approved |
-| [F/applications/flow/003133](requirements/functional/applications/flow/003133_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | draft |
+| [F/applications/flow/003133](requirements/functional/applications/flow/003133_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | approved |
 | [F/applications/flow/003134](requirements/functional/applications/flow/003134_flow-layout-from-initial-state.md) | The flow layout runs from the initial state to the terminal states | approved |
 | [F/applications/flow/003137](requirements/functional/applications/flow/003137_flow-selection-in-view.md) | A selected item of the flow moves into view | approved |
 | [F/applications/forms/000133](requirements/functional/applications/forms/000133_positions-shape.md) | A positions answer has label and offers | approved |

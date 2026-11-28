@@ -2,7 +2,7 @@
 id: "003133"
 title: The flow canvas draws the flow in BPMN notation
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
