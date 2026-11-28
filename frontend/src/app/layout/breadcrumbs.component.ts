@@ -10,7 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { ButtonLinkComponent, IconComponent, TruncatedDirective } from '@stupa-makers/ui-kit';
+import { ButtonGroupComponent, ButtonLinkComponent, IconComponent, TruncatedDirective } from '@stupa-makers/ui-kit';
 import type { TranslationKey } from '@core/i18n/translations';
 import { PageFrameService } from './page-frame.service';
 
@@ -60,7 +60,7 @@ function routeTitles(
   selector: 'app-breadcrumbs',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonLinkComponent, TruncatedDirective, RouterLink, TranslatePipe, IconComponent],
+  imports: [ButtonGroupComponent, ButtonLinkComponent, TruncatedDirective, RouterLink, TranslatePipe, IconComponent],
   templateUrl: './breadcrumbs.component.html',
   styleUrl: './breadcrumbs.component.scss',
 })
