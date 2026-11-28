@@ -153,6 +153,7 @@ import { withoutKey } from '@shared/util/immutable';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 import { openInPaperless, paperlessLink } from '@core/api/paperless.service';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /** Field types whose old and new value do not fit on one line of the history. The
  *  history opens them as blocks below the change ("Werte anzeigen"). */
@@ -317,6 +318,7 @@ export class ApplicationsDetailComponent {
   readonly error = signal(false);
 
   readonly app = signal<Application | null>(null);
+  readonly view = detailStateOf(this.loading, this.notFound, this.error, this.app);
   /** The filed document of the Antrag in Paperless, for a holder of `paperless.use` (002525). */
   private readonly paperlessUrl = paperlessLink('application', computed(() => this.app()?.id));
   readonly versions = signal<ApplicationVersion[]>([]);

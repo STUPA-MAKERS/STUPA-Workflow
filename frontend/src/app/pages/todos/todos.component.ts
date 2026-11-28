@@ -565,6 +565,40 @@ export class TodosComponent implements OnDestroy {
    * dialog live on the phone only: a wider window closes them and forgets the tile, so they do not
    * open again on the way back.
    */
+  protected readonly boardMode = computed<'noMatch' | 'list' | 'board' | null>(() =>
+    this.noMatch()
+      ? 'noMatch'
+      : this.view() === 'list'
+      ? 'list'
+      : !this.phoneList()
+      ? 'board'
+      : null,
+  );
+
+  protected readonly allState = computed<'loading' | 'empty' | 'noMatch' | null>(() =>
+    this.rowMatches() === null
+      ? 'loading'
+      : this.allEmpty()
+      ? 'empty'
+      : this.noMatch()
+      ? 'noMatch'
+      : null,
+  );
+
+  protected readonly boardState = computed<'all' | 'loading' | 'notFound' | 'error' | 'ready' | null>(() =>
+    this.all()
+      ? 'all'
+      : this.loading()
+      ? 'loading'
+      : this.notFound()
+      ? 'notFound'
+      : this.error()
+      ? 'error'
+      : this.board()
+      ? 'ready'
+      : null,
+  );
+
   constructor() {
     pageItemTitle(() => this.board()?.name);
     this.api.archivedBoards().subscribe({

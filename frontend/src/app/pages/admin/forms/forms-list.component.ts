@@ -334,6 +334,13 @@ export class FormsListComponent {
     return this.groups().length ? this.i18n.translate('apply.type.other') : '';
   }
 
+  /** The kind of a block: a group, the types under a heading, the types without one, or none. */
+  protected blockKind(b: TypeBlock): 'group' | 'heading' | 'plain' | null {
+    if (b.group) return 'group';
+    if (this.blockHeading(b)) return 'heading';
+    return this.loading() || b.types.length ? 'plain' : null;
+  }
+
   /** A menu choice of a type row. */
   protected typeAction(t: ApplicationTypeFull, item: RowMenuItem): void {
     if (item.id === 'delete') this.askDelete(t);
