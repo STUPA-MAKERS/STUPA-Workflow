@@ -27,9 +27,6 @@
   display: none;
 }
 
-.cs__layer {
-  @include om.layer;
-}
 .cs--sheet {
   position: relative;
   padding-block-end: var(--space-2);

@@ -32,7 +32,7 @@ import {
   mediaQuery,
   placeBelow,
   showInTopLayer,
-  SideSheetComponent,
+  LayerSheetComponent,
   SkeletonComponent,
   StatusTextComponent,
   watchAnchoredPopover,
@@ -108,7 +108,7 @@ export const ATTENDANCE_STATE: Record<GremiumAttendanceState, StatusView> = {
     ButtonComponent,
     ButtonGroupComponent,
     LateExcuseDialogComponent,
-    SideSheetComponent,
+    LayerSheetComponent,
     SkeletonComponent,
     StatusTextComponent,
   ],
@@ -140,7 +140,6 @@ export class AttendanceDetailComponent {
   private sub: Subscription | null = null;
   private shownEl: HTMLElement | null = null;
   private readonly pop = viewChild<ElementRef<HTMLElement>>('pop');
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
 
   protected readonly listState = computed<'loading' | 'error' | 'empty' | 'ready'>(() =>
     this.loading()
@@ -163,9 +162,8 @@ export class AttendanceDetailComponent {
 
     afterRenderEffect(() => {
       const open = this.isOpen();
-      const phone = this.phone();
-      const el = (phone ? this.layer() : this.pop())?.nativeElement ?? null;
-      untracked(() => this.reveal(open, phone, el));
+      const el = this.phone() ? null : (this.pop()?.nativeElement ?? null);
+      untracked(() => this.reveal(open, el));
     });
   }
 
@@ -256,8 +254,8 @@ export class AttendanceDetailComponent {
     });
   }
 
-  /** Put the element into the top layer once, place the popover and give it the focus. */
-  private reveal(open: boolean, phone: boolean, el: HTMLElement | null): void {
+  /** Put the popover into the top layer once, place it and give it the focus. */
+  private reveal(open: boolean, el: HTMLElement | null): void {
     if (!open || !el) {
       this.shownEl = null;
       return;
@@ -265,7 +263,6 @@ export class AttendanceDetailComponent {
     if (el === this.shownEl) return;
     this.shownEl = el;
     showInTopLayer(el);
-    if (phone) return;
     this.place();
     el.classList.add('gad--placed');
     // Chrome drops a focus() in the same task that shows the popover and removes the

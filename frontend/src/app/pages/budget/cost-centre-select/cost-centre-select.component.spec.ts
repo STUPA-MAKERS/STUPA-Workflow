@@ -445,7 +445,7 @@ describe('CostCentreSelectComponent', () => {
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button')[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     await tick();
-    expect(document.querySelector('.ccs__layer')).toBeNull();
+    expect(document.querySelector('app-layer-sheet')).toBeNull();
   });
 
   /**
