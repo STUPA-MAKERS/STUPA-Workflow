@@ -1,6 +1,9 @@
 <section class="fe admin-page" data-pane-bleed [class.fe--wide]="wide()">
-  <app-page-header [flush]="true" [title]="'admin.flow.title' | t" [meta]="versionMeta()">
+  <app-page-header [flush]="true" [title]="'admin.flow.title' | t">
     <app-breadcrumbs crumbs />
+    @if (versionMeta(); as v) {
+      <app-status-text chip heading kind="muted">{{ v }}</app-status-text>
+    }
     @if (loaded()) {
       <app-status-text chip heading class="fe__validity" [kind]="validation().valid ? 'accent' : 'error'">
         <app-icon [name]="validation().valid ? 'check' : 'alert'" [size]="16" />

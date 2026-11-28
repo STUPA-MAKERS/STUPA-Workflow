@@ -3171,10 +3171,10 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       const { fixture } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const c = fixture.componentInstance as any;
-      expect(screen.queryByText(/Version 12 aktiv/)).toBeNull();
+      expect(screen.queryByText('v12')).toBeNull();
       c.currentVersion.set(12);
       fixture.detectChanges();
-      expect(screen.getByText('Version 12 aktiv')).toBeInTheDocument();
+      expect(screen.getByText('v12')).toBeInTheDocument();
 
       c.selectEdge(0);
       fixture.detectChanges();

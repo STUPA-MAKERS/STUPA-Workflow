@@ -504,10 +504,10 @@ export class FlowEditorComponent {
     this.pan(side);
   }
 
-  /** The meta of the header: the active version, once known. */
+  /** The active version as a chip beside the title ("v12"), once known. */
   protected readonly versionMeta = computed(() => {
     const v = this.currentVersion();
-    return v === null ? null : this.i18n.translate('admin.flow.versionActive', { n: v });
+    return v === null ? null : this.i18n.translate('admin.forms.versionLabel', { n: v });
   });
 
   /** The ⋮ menu of the header on a phone: "Versionen". */

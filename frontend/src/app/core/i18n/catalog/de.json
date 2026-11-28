@@ -2158,7 +2158,6 @@
   "admin.flow.actionDesc.requeue": "Legt den Antrag zur erneuten Bearbeitung/Wiedervorlage zurück.",
   "admin.flow.versions": "Versionen",
   "admin.flow.versionsClose": "Zurück zur Bearbeitung",
-  "admin.flow.versionActive": "Version {n} aktiv",
   "admin.flow.errorCount": "{n} Fehler",
   "admin.flow.errorCountOne": "1 Fehler",
   "admin.flow.toolbar": "Werkzeuge des Diagramms",

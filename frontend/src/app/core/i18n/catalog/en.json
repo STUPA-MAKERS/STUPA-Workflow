@@ -2158,7 +2158,6 @@
   "admin.flow.actionDesc.requeue": "Puts the application back for re-processing / requeue.",
   "admin.flow.versions": "Versions",
   "admin.flow.versionsClose": "Back to editing",
-  "admin.flow.versionActive": "version {n} active",
   "admin.flow.errorCount": "{n} errors",
   "admin.flow.errorCountOne": "1 error",
   "admin.flow.toolbar": "Diagram tools",
