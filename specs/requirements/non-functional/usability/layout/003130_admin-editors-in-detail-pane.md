@@ -2,7 +2,7 @@
 id: "003130"
 title: The form editor and the flow editor open in the detail pane
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

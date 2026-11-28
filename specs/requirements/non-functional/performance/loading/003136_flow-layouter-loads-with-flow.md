@@ -2,7 +2,7 @@
 id: "003136"
 title: The flow editor loads the layouter while it reads the flow
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

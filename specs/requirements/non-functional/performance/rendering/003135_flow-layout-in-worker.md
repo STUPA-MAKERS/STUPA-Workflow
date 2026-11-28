@@ -2,7 +2,7 @@
 id: "003135"
 title: The flow layout runs in a web worker
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

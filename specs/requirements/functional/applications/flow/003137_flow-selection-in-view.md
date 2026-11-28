@@ -2,7 +2,7 @@
 id: "003137"
 title: A selected item of the flow moves into view
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

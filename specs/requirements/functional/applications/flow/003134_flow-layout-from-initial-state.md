@@ -2,7 +2,7 @@
 id: "003134"
 title: The flow layout runs from the initial state to the terminal states
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
