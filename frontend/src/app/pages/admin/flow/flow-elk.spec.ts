@@ -219,6 +219,20 @@ describe('flow-elk', () => {
     expect(g.children!.find((c) => c.id === 'end')!.layoutOptions!['elk.layered.layering.layerConstraint']).toBeUndefined();
   });
 
+  it('puts the end event of an unreached terminal state after it and keeps the notation lines short (bpmnShapes)', () => {
+    const input: LayoutInput = {
+      boxes: [
+        { id: 'done', w: 10, h: 10, ports: [{ id: 'out', y: 5, label: '' }], role: 'end' },
+        { id: 'end:done', w: 10, h: 10, ports: [], role: 'after' },
+      ],
+      links: [{ ...link(-1, 'done', 'end:done'), tight: true }],
+    };
+    expect(flowOrder(input).boxes.map((b) => b.id)).toEqual(['done', 'end:done']);
+    const g = elkGraph(input, many);
+    expect(g.children!.find((c) => c.id === 'end:done')!.layoutOptions!['elk.layered.layering.layerConstraint']).toBeUndefined();
+    expect(g.edges![0].layoutOptions).toEqual({ 'elk.layered.priority.shortness': '100' });
+  });
+
   it('lays out the flow with the initial state left of the terminal state', async () => {
     const r = await layoutLevel(FLOW, many);
     expect(r.pos.get('entwurf')!.x).toBeLessThan(r.pos.get('pruefung')!.x);

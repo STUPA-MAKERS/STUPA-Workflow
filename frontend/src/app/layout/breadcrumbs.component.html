@@ -1,4 +1,10 @@
-@if (crumbs().length > 1) {
+@if (mode() === 'back') {
+  @if (back(); as b) {
+    <a appButton="text" size="sm" [iconOnly]="true" [routerLink]="b.url" [attr.aria-label]="'shell.backTo' | t: { page: b.label }" [attr.title]="'shell.backTo' | t: { page: b.label }">
+      <app-icon name="back" [size]="20" />
+    </a>
+  }
+} @else if (crumbs().length > 1) {
   <nav class="bc" [attr.aria-label]="'shell.breadcrumb' | t">
     <ol class="bc__list">
       @for (c of crumbs(); track c.url; let last = $last) {

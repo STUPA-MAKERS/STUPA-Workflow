@@ -24,7 +24,11 @@
 
   <app-flow-canvas-view
     [nodes]="canvasNodes()"
+    [events]="events()"
+    [gateways]="canvasGateways()"
+    [frame]="frame()"
     [edges]="edges()"
+    [links]="links()"
     [groups]="groupBoxes()"
     [proxiesLeft]="proxies().left"
     [proxiesRight]="proxies().right"

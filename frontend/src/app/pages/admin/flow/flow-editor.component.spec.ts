@@ -1265,7 +1265,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.moveGuardDown('v', JSON.stringify({ roleIs: 'x' }));
     expect(c.guardGroupsFor('v').map((gp: { value: string }) => gp.value)).toEqual(['y', 'x']);
     const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.length).toBeGreaterThanOrEqual(4);
+    expect(node.dots.length).toBeGreaterThanOrEqual(2);
+    expect(c.canvasGateways()[0].dots.map((d: { id: string }) => d.id).sort()).toEqual(['fail', 'pass']);
   });
 
   it('shows the server error detail when saving fails', async () => {
@@ -1911,7 +1912,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const eds = c.edges();
     expect(eds.length).toBe(3);
     const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.length).toBeGreaterThanOrEqual(3);
+    expect(node.dots.length).toBeGreaterThanOrEqual(1);
+    expect(c.canvasGateways()[0].dots).toHaveLength(2);
   });
 
   /** A state selection that points at a missing key leaves selectedState undefined too. */
@@ -2315,9 +2317,9 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       transitions: [],
     }));
     fixture.detectChanges();
-    const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.some((d: { branch: string | null }) => d.branch === 'pass')).toBe(true);
-    expect(node.dots.some((d: { branch: string | null }) => d.branch === 'fail')).toBe(true);
+    const gateway = c.canvasGateways().find((g: { key: string }) => g.key === 'v');
+    expect(gateway.dots.some((d: { branch: string | null }) => d.branch === 'pass')).toBe(true);
+    expect(gateway.dots.some((d: { branch: string | null }) => d.branch === 'fail')).toBe(true);
   });
 
   /**
@@ -2979,17 +2981,21 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       ],
     };
 
-    /** The legend explains the dot and the dashed line. */
-    it('tags terminal states, names the kind above a state and marks an automatic edge', async () => {
+    /** The legend names the start, the end, the gateway and the automatic transition. */
+    it('bpmn: draws a start event, an end event per terminal state and a gateway per vote state (spec 003133)', async () => {
       const { container } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
-      const tags = [...container.querySelectorAll('.fc__node-tag')].map((t) => t.textContent?.trim());
-      expect(tags).toEqual(['Endzustand', 'Endzustand']);
+      expect(container.querySelectorAll('.fc__event:not(.fc__event--end)')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__event--end')).toHaveLength(2);
+      expect(container.querySelectorAll('.fc__gateway')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__gateway-g .fc__connector')).toHaveLength(2);
+      expect(container.querySelectorAll('.fc__vote-mark')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__edge--fixed')).toHaveLength(4);
+      expect(container.querySelectorAll('.fc__node-tag')).toHaveLength(0);
       expect(container.querySelector('.fc__node-kind')?.textContent?.trim()).toBe('Abstimmung (Gremium)');
-      expect(container.querySelectorAll('.fc__node-initial-dot')).toHaveLength(1);
-      expect(container.querySelectorAll('.fc__edge--auto')).toHaveLength(1);
-      expect(container.querySelectorAll('.fc__bolt')).toHaveLength(1);
-      expect(screen.getByText('Initial', { selector: '.fc__legendItem' })).toBeInTheDocument();
-      expect(screen.getByText('Automatisch', { selector: '.fc__legendItem' })).toBeInTheDocument();
+      expect(container.querySelectorAll('.fc__edge-label .fc__bolt')).toHaveLength(1);
+      for (const t of ['Start', 'Ende', 'Entscheidung', 'Automatisch']) {
+        expect(screen.getByText(t, { selector: '.fc__legendItem' })).toBeInTheDocument();
+      }
     });
 
     /** A second start state and a vote without its gremium give two findings. */
@@ -3224,11 +3230,12 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       const { c } = await laidOut(layouter);
       expect(layouter).toHaveBeenCalled();
       const input = layouter.mock.calls.at(-1)![0] as LayoutInput;
-      expect(input.boxes.map((b) => b.id)).toEqual(['state:a', 'state:b']);
-      expect(input.links.map((l) => l.port)).toEqual(['out', JSON.stringify({ roleIs: 'x' }), JSON.stringify({ roleIs: 'y' })]);
+      expect(input.boxes.map((b) => b.id)).toEqual(['start', 'state:a', 'state:b']);
+      expect(input.links.map((l) => l.port)).toEqual(['out', JSON.stringify({ roleIs: 'x' }), JSON.stringify({ roleIs: 'y' }), 'out']);
+      expect(input.links.at(-1)).toMatchObject({ index: -1, src: 'start', dst: 'state:a', tight: true });
       expect(c.layoutPending()).toBe(false);
       const nodes = c.nodes();
-      expect(nodes.map((n: { x: number }) => n.x)).toEqual([0, 300]);
+      expect(nodes.map((n: { x: number }) => n.x)).toEqual([300, 600]);
       const edges = c.edges();
       expect(edges.map((e: { d: string }) => e.d)).toEqual(['M 0 0 L 9 9', 'M 1 0 L 9 9', 'M 2 0 L 9 9']);
       expect(edges[0]).toMatchObject({ label: '3 Übergänge', labeled: true, mx: 5, my: 6, automatic: false, color: null });
@@ -3249,7 +3256,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       hold = true;
       c.setStateLabel('b', { de: 'Ein viel längerer Name' });
       fixture.detectChanges();
-      expect(c.nodes()[1].x).toBe(300);
+      expect(c.nodes()[1].x).toBe(600);
       expect(c.edges()).toEqual([]);
       release();
       await fixture.whenStable();

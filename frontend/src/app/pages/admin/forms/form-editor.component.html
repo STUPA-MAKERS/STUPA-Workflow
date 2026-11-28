@@ -5,6 +5,7 @@
     [title]="resolved(title()) || ('admin.forms.untitled' | t)"
   >
     <app-breadcrumbs crumbs />
+    <app-breadcrumbs back mode="back" />
     @if (versionMeta(); as v) {
       <app-status-text chip heading kind="muted">{{ v }}</app-status-text>
     }

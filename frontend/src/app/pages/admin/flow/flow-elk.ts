@@ -45,8 +45,12 @@ export interface LayoutBox {
   readonly ports: readonly LayoutPort[];
   /** A proxy of an outside source goes first, of an outside target last. */
   readonly layer?: 'first' | 'last';
-  /** The initial state starts the flow, a terminal state ends it (spec 003134). */
-  readonly role?: 'start' | 'end';
+  /**
+   * The initial state starts the flow, a terminal state ends it (spec 003134). A box that
+   * follows a terminal state (its end event, spec 003133) is `after`: it goes with the ends in
+   * the order, so its line is no back edge, but it has no layer of its own.
+   */
+  readonly role?: 'start' | 'end' | 'after';
 }
 
 /** One visible transition: from a port of a box to the west side of a box. */
@@ -57,6 +61,11 @@ export interface LayoutLink {
   readonly dst: string;
   readonly label: string;
   readonly automatic: boolean;
+  /**
+   * The line joins a state to a shape of its own (its gateway or end event, spec 003133): the
+   * layering keeps it as short as it can, so the shape stands right after the state.
+   */
+  readonly tight?: boolean;
 }
 
 /** The input of one level. Two equal inputs give the same layout. */
@@ -176,7 +185,9 @@ const ROOT_OPTIONS: Record<string, string> = {
  * source and then of their target. ELK breaks cycles and ties by this order.
  */
 export function flowOrder(input: LayoutInput): LayoutInput {
-  const ends = new Set(input.boxes.filter((b) => b.role === 'end' || b.layer === 'last').map((b) => b.id));
+  const ends = new Set(
+    input.boxes.filter((b) => b.role === 'end' || b.role === 'after' || b.layer === 'last').map((b) => b.id),
+  );
   const starts = input.boxes.filter((b) => b.layer === 'first' || b.role === 'start').map((b) => b.id);
   const next = new Map<string, readonly string[]>(
     input.boxes.map((b) => [b.id, input.links.filter((l) => l.src === b.id).map((l) => l.dst)]),
@@ -245,6 +256,7 @@ export function elkGraph(raw: LayoutInput, many: (n: number) => string): ElkNode
       id: `t${l.index}`,
       sources: [source(l)],
       targets: [`${l.dst}::in`],
+      ...(l.tight ? { layoutOptions: { 'elk.layered.priority.shortness': '100' } } : {}),
       labels:
         j === 0 && (text || l.automatic)
           ? [{ text, width, height: 16, layoutOptions: { 'elk.edgeLabels.placement': 'CENTER' } }]

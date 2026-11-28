@@ -59,7 +59,7 @@ import {
 } from '../flow-graph.util';
 import { VersionHistoryComponent } from '../version-history/version-history.component';
 import { FlowCanvasInteraction, type TempEdge } from './flow-canvas-interaction';
-import { createFlowCanvasView } from './flow-canvas-view';
+import { type CanvasNodeDot, createFlowCanvasView } from './flow-canvas-view';
 import { FLOW_LAYOUTER, type LevelLayout, warmLayouter } from './flow-elk';
 import { FlowEditorOptionsService } from './flow-editor-options.service';
 import {
@@ -95,11 +95,18 @@ import {
   TransitionInspectorViewComponent,
   TransitionListsViewComponent,
   FlowCanvasViewComponent,
+  type FlowCanvasDot,
+  type FlowCanvasGateway,
   type FlowCanvasNode,
   type FlowCanvasTool,
 } from '@stupa-makers/ui-kit/views/flow-editor';
 import { LoadStateComponent, loadStateOf } from '@shared/ui/load-state/load-state.component';
 import { injectPanePage } from '../pane-page';
+
+/** A connector dot as the kit canvas draws it. */
+function canvasDot(d: CanvasNodeDot): FlowCanvasDot {
+  return { id: d.id, branch: d.branch, guarded: !!d.label, cy: d.cy, label: d.label };
+}
 
 /** How far one press of a scroll tongue pans the canvas, in screen px. */
 const PAN_STEP = 240;
@@ -284,6 +291,9 @@ export class FlowEditorComponent {
   protected readonly groupBoxes = this.vm.groupBoxes;
   protected readonly proxies = this.vm.proxies;
   protected readonly nodes = this.vm.nodes;
+  protected readonly events = this.vm.events;
+  protected readonly links = this.vm.links;
+  protected readonly frame = this.vm.frame;
   protected readonly edges = this.vm.edges;
   protected readonly contentBounds = this.vm.contentBounds;
   private readonly layoutKey = computed(() => JSON.stringify(this.vm.layoutInput()));
@@ -613,8 +623,13 @@ export class FlowEditorComponent {
     this.nodes().map((n) => ({
       ...n,
       kindLabel: n.kind === 'normal' ? '' : this.kindLabel(n.kind),
-      dots: n.dots.map((d) => ({ id: d.id, branch: d.branch, guarded: !!d.label, cy: d.cy, label: d.label })),
+      dots: n.dots.map(canvasDot),
     })),
+  );
+
+  /** The gateways after the vote states, with the branch dots (spec 003133). */
+  protected readonly canvasGateways = computed<readonly FlowCanvasGateway[]>(() =>
+    this.vm.gateways().map((g) => ({ ...g, dots: g.dots.map(canvasDot) })),
   );
 
   /** A button of the toolbar of the canvas. */
@@ -646,7 +661,11 @@ export class FlowEditorComponent {
 
   /** A press on a connector dot starts a new transition with the guard or branch of the dot. */
   protected onDotPointerDown(event: PointerEvent, key: string, dotId: string): void {
-    const dot = this.nodes().find((n) => n.key === key)?.dots.find((d) => d.id === dotId);
+    const dots = [
+      ...(this.nodes().find((n) => n.key === key)?.dots ?? []),
+      ...(this.vm.gateways().find((g) => g.key === key)?.dots ?? []),
+    ];
+    const dot = dots.find((d) => d.id === dotId);
     this.onConnectPointerDown(event, key, dot?.branch ?? null, dot?.guard ?? null);
   }
 

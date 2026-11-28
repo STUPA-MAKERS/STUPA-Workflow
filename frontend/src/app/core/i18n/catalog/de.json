@@ -13,6 +13,7 @@
   "shell.lang.de": "Deutsch",
   "shell.lang.en": "English",
   "shell.breadcrumb": "Seitenpfad",
+  "shell.backTo": "Zurück zu {page}",
   "nav.main": "Hauptnavigation",
   "nav.footer": "Fußzeile",
   "nav.dashboard": "Dashboard",

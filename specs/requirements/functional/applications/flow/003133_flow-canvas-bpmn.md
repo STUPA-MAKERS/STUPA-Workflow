@@ -5,11 +5,16 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
+tests:
+  - "frontend/src/app/pages/admin/flow/flow-editor.component.spec.ts:bpmn"
+  - "frontend/src/app/pages/admin/flow/flow-elk.spec.ts:bpmnShapes"
 implementation:
-  - frontend/src/app/pages/admin/flow/flow-editor.component.html
   - frontend/src/app/pages/admin/flow/flow-canvas-view.ts
+  - frontend/src/app/pages/admin/flow/flow-elk.ts
+  - frontend/vendor/ui-kit/views/flow-editor
 scope:
   - frontend/src/app/pages/admin/flow
+  - frontend/vendor/ui-kit/views/flow-editor
 ---
 
 # The flow canvas draws the flow in BPMN notation
