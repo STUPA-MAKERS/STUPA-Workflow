@@ -3,9 +3,12 @@
     class="fe__header"
     [flush]="true"
     [title]="resolved(title()) || ('admin.forms.untitled' | t)"
-    [meta]="versionMeta()"
   >
     <app-breadcrumbs crumbs />
+    <app-breadcrumbs back mode="back" />
+    @if (versionMeta(); as v) {
+      <app-status-text chip heading kind="muted">{{ v }}</app-status-text>
+    }
     @if (hasVersion()) {
       <app-status-text chip heading [kind]="active() ? 'accent' : 'muted'">
         {{ (active() ? 'admin.forms.active' : 'admin.forms.inactive') | t }}
@@ -45,7 +48,6 @@
     [(cmpRequired)]="cmpRequired"
     [(cmpMinCount)]="cmpMinCount"
     [(rules)]="rules"
-    [(activeGroup)]="activeGroup"
     [(selected)]="selected"
   >
     @if (typeId()) {

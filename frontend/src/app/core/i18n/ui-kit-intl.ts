@@ -582,7 +582,7 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'admin.form.hint.noFileBody': 'admin.form.hint.noFileBody',
   'admin.form.compute': 'admin.form.compute',
   'admin.form.deleteGroup': 'admin.form.deleteGroup',
-  'admin.form.dragGroup': 'admin.form.dragGroup',
+  'admin.form.questions': 'admin.form.questions',
   'admin.form.dupKeys': 'admin.form.dupKeys',
   'admin.form.formCard': 'admin.form.formCard',
   'admin.form.fundingNoPositions': 'admin.form.fundingNoPositions',

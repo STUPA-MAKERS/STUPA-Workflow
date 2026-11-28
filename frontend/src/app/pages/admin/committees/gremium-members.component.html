@@ -6,6 +6,7 @@
   [listLabel]="'admin.gremien.members' | t"
   [keepOnError]="members().length > 0"
 >
+  <app-breadcrumbs back mode="back" />
   <ng-template screenSearch>
     <div role="search">
       <app-search-pill
