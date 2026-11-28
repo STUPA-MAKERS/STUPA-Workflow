@@ -111,6 +111,16 @@ export class AccountGrantsComponent {
    * Loads the grants and, with `mcp.use`, the MCP setup. A failed setup load is ignored,
    * because without the snippet the card keeps the download.
    */
+  protected readonly listState = computed<'error' | 'loading' | 'empty' | 'list'>(() =>
+    this.loadError()
+      ? 'error'
+      : this.loading() && this.grants().length === 0
+      ? 'loading'
+      : this.grants().length === 0
+      ? 'empty'
+      : 'list',
+  );
+
   constructor() {
     this.reload();
     if (this.canUseMcp()) {

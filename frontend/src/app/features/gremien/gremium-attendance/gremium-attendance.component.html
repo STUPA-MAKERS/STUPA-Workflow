@@ -46,217 +46,224 @@
   }
 </div>
 
-@if (loading()) {
-  <app-skeleton variant="rows" [count]="5" [label]="'gremien.attendance.loading' | t" />
-} @else if (error() && !rows().length) {
-  <app-empty-state fill icon="alert" [heading]="'gremien.attendance.error' | t" />
-} @else if (noMeetings()) {
-  <p class="sr-only">{{ 'gremien.attendance.noMeetings' | t }}</p>
-  <div class="gat__ghost" aria-hidden="true">
-    @for (r of [1, 2, 3, 4]; track r) {
-      <div class="gat__ghostRow">
-        <span class="gat__ghostName"></span>
-        @for (h of heads(); track h.month) {
-          <span class="gat__ghostCell"></span>
-        }
-      </div>
-    }
-  </div>
-} @else if (!rows().length) {
-  <app-empty-state fill [icon]="role() ? 'searchOff' : 'users'" shape="table" rows="3" [heading]="(role() ? 'gremien.attendance.noMatch' : 'gremien.attendance.empty') | t" />
-} @else if (phone()) {
-  <div class="gat__phoneHead" aria-hidden="true">
-    @for (h of heads(); track h.month) {
-      <span>{{ h.short }}</span>
-    }
-  </div>
-  <ng-template #cardTpl let-m>
-    <li>
-      <button
-        type="button"
-        class="gat__card"
-        [attr.aria-label]="m.name + ', ' + m.sumLabel + (m.unexcused ? ', ' + m.unexcused : '')"
-        (click)="openPerson(m, $event.currentTarget)"
-      >
-        <span class="gat__cardHead">
-          <span class="gat__cardName">{{ m.name }}</span>
-          <span class="mono gat__cardSum">{{ m.totals.present }}/{{ m.totals.held }}</span>
-          <app-row-chevron [size]="16" />
-        </span>
-        @if (m.unexcused) {
-          <span class="gat__absent" [class.gat__absent--near]="m.nearLimit">{{ m.unexcused }}</span>
-        }
-        <span class="gat__cardCells">
-          @for (c of m.cells; track c.month) {
-            <span
-              class="gat__cell gat__cell--sm"
-              [class.gat__cell--na]="c.view.kind === 'na'"
-              [class.gat__cell--none]="c.view.kind === 'none'"
-              [class.gat__cell--full]="c.strength === 100"
-              [style.--gat-s]="c.strength + '%'"
-            >
-              @if (c.view.kind === 'count') {
-                {{ c.view.present }}
-                @if (c.view.excused) {
-                  <span class="gat__dot gat__dot--ex"></span>
-                }
-                @if (c.view.delegated) {
-                  <span class="gat__dot gat__dot--dv"></span>
-                }
-              } @else if (c.view.kind === 'none') {
-                –
-              }
-            </span>
+@switch (listState()) {
+  @case ('loading') {
+    <app-skeleton variant="rows" [count]="5" [label]="'gremien.attendance.loading' | t" />
+  }
+  @case ('error') {
+    <app-empty-state fill icon="alert" [heading]="'gremien.attendance.error' | t" />
+  }
+  @case ('noMeetings') {
+    <p class="sr-only">{{ 'gremien.attendance.noMeetings' | t }}</p>
+    <div class="gat__ghost" aria-hidden="true">
+      @for (r of [1, 2, 3, 4]; track r) {
+        <div class="gat__ghostRow">
+          <span class="gat__ghostName"></span>
+          @for (h of heads(); track h.month) {
+            <span class="gat__ghostCell"></span>
           }
-        </span>
-      </button>
-    </li>
-  </ng-template>
-  <ul class="rowgroup gat__cards">
-    @for (m of memberRows(); track m.key) {
-      <ng-container [ngTemplateOutlet]="cardTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
-    }
-  </ul>
-  @if (poolRows().length) {
-    <h3 class="gat__groupTitle">{{ 'gremien.attendance.poolHeading' | t }}</h3>
+        </div>
+      }
+    </div>
+  }
+  @case ('empty') {
+    <app-empty-state fill [icon]="role() ? 'searchOff' : 'users'" shape="table" rows="3" [heading]="(role() ? 'gremien.attendance.noMatch' : 'gremien.attendance.empty') | t" />
+  }
+  @case ('phone') {
+    <div class="gat__phoneHead" aria-hidden="true">
+      @for (h of heads(); track h.month) {
+        <span>{{ h.short }}</span>
+      }
+    </div>
+    <ng-template #cardTpl let-m>
+      <li>
+        <button
+          type="button"
+          class="gat__card"
+          [attr.aria-label]="m.name + ', ' + m.sumLabel + (m.unexcused ? ', ' + m.unexcused : '')"
+          (click)="openPerson(m, $event.currentTarget)"
+        >
+          <span class="gat__cardHead">
+            <span class="gat__cardName">{{ m.name }}</span>
+            <span class="mono gat__cardSum">{{ m.totals.present }}/{{ m.totals.held }}</span>
+            <app-row-chevron [size]="16" />
+          </span>
+          @if (m.unexcused) {
+            <span class="gat__absent" [class.gat__absent--near]="m.nearLimit">{{ m.unexcused }}</span>
+          }
+          <span class="gat__cardCells">
+            @for (c of m.cells; track c.month) {
+              <span
+                class="gat__cell gat__cell--sm"
+                [class.gat__cell--na]="c.view.kind === 'na'"
+                [class.gat__cell--none]="c.view.kind === 'none'"
+                [class.gat__cell--full]="c.strength === 100"
+                [style.--gat-s]="c.strength + '%'"
+              >
+                @if (c.view.kind === 'count') {
+                  {{ c.view.present }}
+                  @if (c.view.excused) {
+                    <span class="gat__dot gat__dot--ex"></span>
+                  }
+                  @if (c.view.delegated) {
+                    <span class="gat__dot gat__dot--dv"></span>
+                  }
+                } @else if (c.view.kind === 'none') {
+                  –
+                }
+              </span>
+            }
+          </span>
+        </button>
+      </li>
+    </ng-template>
     <ul class="rowgroup gat__cards">
-      @for (m of poolRows(); track m.key) {
+      @for (m of memberRows(); track m.key) {
         <ng-container [ngTemplateOutlet]="cardTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
       }
     </ul>
+    @if (poolRows().length) {
+      <h3 class="gat__groupTitle">{{ 'gremien.attendance.poolHeading' | t }}</h3>
+      <ul class="rowgroup gat__cards">
+        @for (m of poolRows(); track m.key) {
+          <ng-container [ngTemplateOutlet]="cardTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
+        }
+      </ul>
+    }
   }
-} @else {
-  <ng-template #rowTpl let-m>
-    <tr>
-      <th scope="row" class="gat__who">
-        <span class="gat__whoIn">
-          <app-avatar size="sm" [name]="m.name" [principalId]="m.row.principalId" [decorative]="true" />
-          <span class="gat__whoText">
-            <span class="gat__name">{{ m.name }}</span>
-            @if (m.role) {
-              <span class="gat__role">{{ m.role }}</span>
-            }
-            @if (m.unexcused) {
-              <span class="gat__absent" [class.gat__absent--near]="m.nearLimit">{{ m.unexcused }}</span>
-            }
+  @case ('table') {
+    <ng-template #rowTpl let-m>
+      <tr>
+        <th scope="row" class="gat__who">
+          <span class="gat__whoIn">
+            <app-avatar size="sm" [name]="m.name" [principalId]="m.row.principalId" [decorative]="true" />
+            <span class="gat__whoText">
+              <span class="gat__name">{{ m.name }}</span>
+              @if (m.role) {
+                <span class="gat__role">{{ m.role }}</span>
+              }
+              @if (m.unexcused) {
+                <span class="gat__absent" [class.gat__absent--near]="m.nearLimit">{{ m.unexcused }}</span>
+              }
+            </span>
           </span>
-        </span>
-      </th>
-      @for (c of m.cells; track c.month) {
-        <td class="gat__td" [class.gat__td--empty]="c.empty">
-          @if (c.empty) {
-            <span class="gat__dash" role="img" [attr.aria-label]="c.label">–</span>
-          } @else if (c.view.kind === 'count') {
-            <button
-              type="button"
-              class="gat__cell"
-              [class.gat__cell--full]="c.strength === 100"
-              [class.gat__cell--zero]="c.view.present === 0"
-              [style.--gat-s]="c.strength + '%'"
-              [attr.aria-label]="c.label"
-              (click)="openCell(m, c, $event.currentTarget)"
-            >
-              <span class="mono">{{ c.view.present }}/{{ c.view.held }}</span>
-              @if (c.view.excused) {
-                <span class="gat__ex" aria-hidden="true">{{ c.view.excused }}E</span>
-              }
-              @if (c.view.delegated) {
-                <span class="gat__ex gat__ex--dv" aria-hidden="true">{{ c.view.delegated }}V</span>
-              }
-            </button>
-          } @else {
-            <span class="gat__cell gat__cell--na" role="img" [attr.aria-label]="c.label"></span>
+        </th>
+        @for (c of m.cells; track c.month) {
+          <td class="gat__td" [class.gat__td--empty]="c.empty">
+            @if (c.empty) {
+              <span class="gat__dash" role="img" [attr.aria-label]="c.label">–</span>
+            } @else if (c.view.kind === 'count') {
+              <button
+                type="button"
+                class="gat__cell"
+                [class.gat__cell--full]="c.strength === 100"
+                [class.gat__cell--zero]="c.view.present === 0"
+                [style.--gat-s]="c.strength + '%'"
+                [attr.aria-label]="c.label"
+                (click)="openCell(m, c, $event.currentTarget)"
+              >
+                <span class="mono">{{ c.view.present }}/{{ c.view.held }}</span>
+                @if (c.view.excused) {
+                  <span class="gat__ex" aria-hidden="true">{{ c.view.excused }}E</span>
+                }
+                @if (c.view.delegated) {
+                  <span class="gat__ex gat__ex--dv" aria-hidden="true">{{ c.view.delegated }}V</span>
+                }
+              </button>
+            } @else {
+              <span class="gat__cell gat__cell--na" role="img" [attr.aria-label]="c.label"></span>
+            }
+          </td>
+        }
+        <td class="gat__td gat__td--total">
+          <span class="mono">{{ m.totals.present }}/{{ m.totals.held }}</span>
+          @if (!m.pool) {
+            <span class="gat__pct">{{ m.totals.pct === null ? '—' : m.totals.pct + ' %' }}</span>
           }
         </td>
-      }
-      <td class="gat__td gat__td--total">
-        <span class="mono">{{ m.totals.present }}/{{ m.totals.held }}</span>
-        @if (!m.pool) {
-          <span class="gat__pct">{{ m.totals.pct === null ? '—' : m.totals.pct + ' %' }}</span>
-        }
-      </td>
-    </tr>
-  </ng-template>
-  <div class="gat__frame" tabindex="0" role="region" [attr.aria-label]="'gremien.attendance.matrix' | t">
-    <table class="gat__mx">
-      <caption class="sr-only">{{ 'gremien.attendance.caption' | t: { range: rangeText() } }}</caption>
-      <colgroup>
-        <col class="gat__colName" />
-        @for (h of heads(); track h.month) {
-          <col class="gat__colMonth" [class.gat__colMonth--empty]="h.empty" />
-        }
-        <col class="gat__colTotal" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col" class="gat__th gat__th--name">{{ 'gremien.attendance.member' | t }}</th>
+      </tr>
+    </ng-template>
+    <div class="gat__frame" tabindex="0" role="region" [attr.aria-label]="'gremien.attendance.matrix' | t">
+      <table class="gat__mx">
+        <caption class="sr-only">{{ 'gremien.attendance.caption' | t: { range: rangeText() } }}</caption>
+        <colgroup>
+          <col class="gat__colName" />
           @for (h of heads(); track h.month) {
-            <th scope="col" class="gat__th" [class.gat__th--empty]="h.empty">
-              <abbr class="gat__month" [title]="h.long">{{ h.short }}</abbr>
-              @if (!h.empty) {
-                <span class="gat__meetings">{{ h.meetings }}</span>
-              }
-            </th>
+            <col class="gat__colMonth" [class.gat__colMonth--empty]="h.empty" />
           }
-          <th
-            scope="col"
-            class="gat__th gat__th--total"
-            [attr.aria-sort]="sort() === 'quotaAsc' ? 'ascending' : sort() === 'quotaDesc' ? 'descending' : 'none'"
-          >
-            <button
-              type="button"
-              class="gat__sortBtn"
-              [class.gat__sortBtn--on]="sort() !== 'name'"
-              (click)="toggleQuotaSort()"
-            >
-              {{ 'gremien.attendance.total' | t }}
-              @if (sort() !== 'name') {
-                <app-icon [name]="sort() === 'quotaAsc' ? 'up' : 'down'" [size]="13" />
-              }
-            </button>
-            <span class="gat__meetings">{{ totalText() }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (m of memberRows(); track m.key) {
-          <ng-container [ngTemplateOutlet]="rowTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
-        }
-      </tbody>
-      @if (poolRows().length) {
-        <tbody class="gat__groupHead">
+          <col class="gat__colTotal" />
+        </colgroup>
+        <thead>
           <tr>
-            <th scope="colgroup" class="gat__groupTitle" [attr.colspan]="heads().length + 2">
-              <span class="gat__groupText">{{ 'gremien.attendance.poolHeading' | t }}</span>
+            <th scope="col" class="gat__th gat__th--name">{{ 'gremien.attendance.member' | t }}</th>
+            @for (h of heads(); track h.month) {
+              <th scope="col" class="gat__th" [class.gat__th--empty]="h.empty">
+                <abbr class="gat__month" [title]="h.long">{{ h.short }}</abbr>
+                @if (!h.empty) {
+                  <span class="gat__meetings">{{ h.meetings }}</span>
+                }
+              </th>
+            }
+            <th
+              scope="col"
+              class="gat__th gat__th--total"
+              [attr.aria-sort]="sort() === 'quotaAsc' ? 'ascending' : sort() === 'quotaDesc' ? 'descending' : 'none'"
+            >
+              <button
+                type="button"
+                class="gat__sortBtn"
+                [class.gat__sortBtn--on]="sort() !== 'name'"
+                (click)="toggleQuotaSort()"
+              >
+                {{ 'gremien.attendance.total' | t }}
+                @if (sort() !== 'name') {
+                  <app-icon [name]="sort() === 'quotaAsc' ? 'up' : 'down'" [size]="13" />
+                }
+              </button>
+              <span class="gat__meetings">{{ totalText() }}</span>
             </th>
           </tr>
-        </tbody>
-        <tbody class="gat__pool">
-          @for (m of poolRows(); track m.key) {
+        </thead>
+        <tbody>
+          @for (m of memberRows(); track m.key) {
             <ng-container [ngTemplateOutlet]="rowTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
           }
         </tbody>
-      }
-      <tfoot>
-        <tr>
-          <th scope="row" class="gat__foot gat__foot--name">{{ 'gremien.attendance.average' | t }}</th>
-          @for (a of averages().months; track $index) {
-            <td class="gat__foot mono" [class.gat__td--empty]="heads()[$index]?.empty">{{ a }}</td>
-          }
-          <td class="gat__foot gat__td--total mono">{{ averages().total }}</td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
+        @if (poolRows().length) {
+          <tbody class="gat__groupHead">
+            <tr>
+              <th scope="colgroup" class="gat__groupTitle" [attr.colspan]="heads().length + 2">
+                <span class="gat__groupText">{{ 'gremien.attendance.poolHeading' | t }}</span>
+              </th>
+            </tr>
+          </tbody>
+          <tbody class="gat__pool">
+            @for (m of poolRows(); track m.key) {
+              <ng-container [ngTemplateOutlet]="rowTpl" [ngTemplateOutletContext]="{ $implicit: m }" />
+            }
+          </tbody>
+        }
+        <tfoot>
+          <tr>
+            <th scope="row" class="gat__foot gat__foot--name">{{ 'gremien.attendance.average' | t }}</th>
+            @for (a of averages().months; track $index) {
+              <td class="gat__foot mono" [class.gat__td--empty]="heads()[$index]?.empty">{{ a }}</td>
+            }
+            <td class="gat__foot gat__td--total mono">{{ averages().total }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
-  <ul class="gat__legend" [attr.aria-label]="'gremien.attendance.legend' | t">
-    <li class="gat__legendTone"><span class="gat__swatch gat__swatch--full"></span>{{ 'gremien.attendance.legendAll' | t }}</li>
-    <li class="gat__legendTone"><span class="gat__swatch gat__swatch--some"></span>{{ 'gremien.attendance.legendSome' | t }}</li>
-    <li class="gat__legendTone"><span class="gat__swatch"></span>{{ 'gremien.attendance.legendNone' | t }}</li>
-    <li><span class="gat__swatch gat__swatch--na"></span>{{ 'gremien.attendance.legendNa' | t }}</li>
-    <li><span class="gat__ex gat__ex--static">1E</span>{{ 'gremien.attendance.state.excused' | t }}</li>
-    <li><span class="gat__ex gat__ex--dv gat__ex--static">1V</span>{{ 'gremien.attendance.state.delegated' | t }}</li>
-  </ul>
+    <ul class="gat__legend" [attr.aria-label]="'gremien.attendance.legend' | t">
+      <li class="gat__legendTone"><span class="gat__swatch gat__swatch--full"></span>{{ 'gremien.attendance.legendAll' | t }}</li>
+      <li class="gat__legendTone"><span class="gat__swatch gat__swatch--some"></span>{{ 'gremien.attendance.legendSome' | t }}</li>
+      <li class="gat__legendTone"><span class="gat__swatch"></span>{{ 'gremien.attendance.legendNone' | t }}</li>
+      <li><span class="gat__swatch gat__swatch--na"></span>{{ 'gremien.attendance.legendNa' | t }}</li>
+      <li><span class="gat__ex gat__ex--static">1E</span>{{ 'gremien.attendance.state.excused' | t }}</li>
+      <li><span class="gat__ex gat__ex--dv gat__ex--static">1V</span>{{ 'gremien.attendance.state.delegated' | t }}</li>
+    </ul>
+  }
 }
 
 <app-attendance-detail [gremiumId]="gremiumId()" (changed)="load()" />

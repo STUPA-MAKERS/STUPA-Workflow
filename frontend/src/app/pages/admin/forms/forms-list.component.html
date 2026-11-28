@@ -13,41 +13,47 @@
       @if (loading() || types().length || groups().length) {
         <div class="fl__blocks">
           @for (b of blocks(); track b.id; let first = $first) {
-            @if (b.group; as g) {
-              <app-section class="fl__group" [level]="2" [heading]="blockHeading(b)">
-                @if (canCreate()) {
-                  <span sectionAction class="fl__actions">
-                    <app-move-buttons
-                      [upLabel]="('admin.forms.moveUp' | t) + ': ' + groupName(g)"
-                      [downLabel]="('admin.forms.moveDown' | t) + ': ' + groupName(g)"
-                      [upDisabled]="first"
-                      [downDisabled]="g.id === groups()[groups().length - 1].id"
-                      (move)="moveGroup(g, $event)"
-                    />
-                    <app-button-group>
-                      <app-row-menu
-                        [label]="('admin.common.actions' | t) + ': ' + groupName(g)"
-                        [sections]="groupMenu()"
-                        (selected)="groupAction(g, $event)"
-                      />
-                    </app-button-group>
-                  </span>
+            @switch (blockKind(b)) {
+              @case ('group') {
+                @if (b.group; as g) {
+                  <app-section class="fl__group" [level]="2" [heading]="blockHeading(b)">
+                    @if (canCreate()) {
+                      <span sectionAction class="fl__actions">
+                        <app-move-buttons
+                          [upLabel]="('admin.forms.moveUp' | t) + ': ' + groupName(g)"
+                          [downLabel]="('admin.forms.moveDown' | t) + ': ' + groupName(g)"
+                          [upDisabled]="first"
+                          [downDisabled]="g.id === groups()[groups().length - 1].id"
+                          (move)="moveGroup(g, $event)"
+                        />
+                        <app-button-group>
+                          <app-row-menu
+                            [label]="('admin.common.actions' | t) + ': ' + groupName(g)"
+                            [sections]="groupMenu()"
+                            (selected)="groupAction(g, $event)"
+                          />
+                        </app-button-group>
+                      </span>
+                    }
+                    @if (groupText(g); as html) {
+                      <div class="fl__groupText" [innerHTML]="html"></div>
+                    }
+                    @if (b.types.length) {
+                      <ng-container *ngTemplateOutlet="typeTable; context: { $implicit: b.types }" />
+                    } @else {
+                      <app-empty-state icon="form" rows="1" [heading]="'admin.forms.groupEmpty' | t" />
+                    }
+                  </app-section>
                 }
-                @if (groupText(g); as html) {
-                  <div class="fl__groupText" [innerHTML]="html"></div>
-                }
-                @if (b.types.length) {
+              }
+              @case ('heading') {
+                <app-section class="fl__group" [level]="2" [heading]="blockHeading(b)">
                   <ng-container *ngTemplateOutlet="typeTable; context: { $implicit: b.types }" />
-                } @else {
-                  <app-empty-state icon="form" rows="1" [heading]="'admin.forms.groupEmpty' | t" />
-                }
-              </app-section>
-            } @else if (blockHeading(b)) {
-              <app-section class="fl__group" [level]="2" [heading]="blockHeading(b)">
+                </app-section>
+              }
+              @case ('plain') {
                 <ng-container *ngTemplateOutlet="typeTable; context: { $implicit: b.types }" />
-              </app-section>
-            } @else if (loading() || b.types.length) {
-              <ng-container *ngTemplateOutlet="typeTable; context: { $implicit: b.types }" />
+              }
             }
           }
         </div>
