@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { type EventSales, SalesApiService } from '@core/api/sales.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatMoment } from '@core/i18n/localized-date.pipe';
@@ -6,29 +7,59 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { formatMoney } from '@shared/format-money';
 import { SalesSyncAction } from '@shared/sales-sync';
-import { ButtonComponent, ButtonGroupComponent, FieldGroupComponent, FieldRowComponent, IconComponent, SectionComponent, ToastService } from '@stupa-makers/ui-kit';
+import {
+  ButtonComponent,
+  ButtonGroupComponent,
+  FieldGroupComponent,
+  FieldPairComponent,
+  FieldRowComponent,
+  IconComponent,
+  SectionComponent,
+  ToastService,
+} from '@stupa-makers/ui-kit';
 
-/** One row of the section: a label and its value. */
+/** One field of the section: a label, its value, and whether the value is an amount. */
 export interface SalesRow {
   readonly label: string;
   readonly value: string;
+  readonly mono?: boolean;
+}
+
+/** One line of a section: one field, or two side by side. */
+export type SalesLine = readonly SalesRow[];
+
+/** One section: "Verkauf" of pretix or "Zahlungen" of Mollie. */
+export interface SalesGroup {
+  readonly key: 'pretix' | 'mollie';
+  readonly heading: string;
+  readonly lines: readonly SalesLine[];
 }
 
 /**
- * The section "Verkauf" of an Event (specs 003084, 003096): the sales of the linked pretix
- * event and the money of its Mollie payments, with the time of the last read.
+ * The sections "Verkauf" and "Zahlungen" of an Event (specs 003084, 003096): the sales of the
+ * linked pretix event and the money of its Mollie payments, with the time of the last read.
  *
- * Each person who reads the Event sees the sums. The action "Aktualisieren" reads them at
- * once (003085), at most once a minute; the server answers 429 `refresh_too_soon` before.
- * The section stays hidden while no part has data, because the integration shows no element
- * while it is off (003081, 003093).
+ * Each person who reads the Event sees the sums. The action "Aktualisieren" sits in the head
+ * of the first section and reads them at once (003085), at most once a minute; the server
+ * answers 429 `refresh_too_soon` before. While pretix is connected and the Event has no link,
+ * a person who may link it gets the action "Pretix-Veranstaltung verknüpfen", which opens the
+ * form of the Event (003083). Nothing shows while the integrations are off (003081, 003093).
  */
 @Component({
   selector: 'app-event-sales',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ButtonComponent, ButtonGroupComponent, FieldGroupComponent, FieldRowComponent, IconComponent, SectionComponent],
-  host: { '[attr.hidden]': 'shown() ? null : ""' },
+  imports: [
+    TranslatePipe,
+    ButtonComponent,
+    ButtonGroupComponent,
+    FieldGroupComponent,
+    FieldPairComponent,
+    FieldRowComponent,
+    IconComponent,
+    SectionComponent,
+  ],
+  host: { '[style.display]': "shown() ? 'contents' : 'none'" },
   templateUrl: './event-sales.component.html',
 })
 export class EventSalesComponent {
@@ -36,69 +67,89 @@ export class EventSalesComponent {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
   private readonly sync = inject(SalesSyncAction);
+  private readonly router = inject(Router);
 
   readonly eventId = input.required<string>();
 
   protected readonly sales = signal<EventSales | null>(null);
   protected readonly refreshing = signal(false);
 
-  protected readonly shown = computed(() => {
+  /** pretix is connected, the Event has no link, and the reader may set it. */
+  protected readonly linkOffer = computed(() => {
     const s = this.sales();
-    return !!s && (!!s.link || !!s.mollie);
+    return !!s && s.connected && s.linkable && !s.link;
   });
 
-  /** The pretix event and the field "Einnahmen-Kostenstelle". */
-  protected readonly linkRows = computed<readonly SalesRow[]>(() => {
-    const link = this.sales()?.link;
-    if (!link) return [];
+  protected readonly groups = computed<readonly SalesGroup[]>(() => {
+    const pretix = this.pretixLines();
+    const mollie = this.mollieLines();
     return [
+      ...(pretix.length ? [{ key: 'pretix' as const, heading: this.t('sales.title'), lines: pretix }] : []),
+      ...(mollie.length ? [{ key: 'mollie' as const, heading: this.t('sales.mollie.title'), lines: mollie }] : []),
+    ];
+  });
+
+  protected readonly shown = computed(() => this.groups().length > 0 || this.linkOffer());
+
+  /** The pretix event and its cost centre, the sums, each product and the free places (003084). */
+  private readonly pretixLines = computed<readonly SalesLine[]>(() => {
+    const s = this.sales();
+    const link = s?.link;
+    if (!link) return [];
+    const head: SalesLine = [
       { label: this.t('sales.field.pretixEvent'), value: link.name || link.slug },
       ...(link.incomeBudgetName ? [{ label: this.t('sales.field.incomeBudget'), value: link.incomeBudgetName }] : []),
     ];
-  });
-
-  /** One row per product, then the sums and the free places (003084). */
-  protected readonly pretixRows = computed<readonly SalesRow[]>(() => {
-    const p = this.sales()?.pretix;
-    if (!p) return [];
+    const p = s.pretix;
+    if (!p) return [head];
     return [
-      ...p.products.map((product) => ({
-        label: product.name,
-        value: this.t('sales.product.counts', {
-          paid: product.paid,
-          pending: product.pending,
-          cancelled: product.cancelled,
-        }),
-      })),
-      { label: this.t('sales.pretix.paidSum'), value: this.money(p.paidSum) },
-      { label: this.t('sales.pretix.refundSum'), value: this.money(p.refundSum) },
-      ...p.quotas.map((quota) => ({
-        label: this.t('sales.pretix.quota', { name: quota.name }),
-        value: quota.available === null ? this.t('sales.pretix.unlimited') : String(quota.available),
-      })),
+      head,
+      [
+        { label: this.t('sales.pretix.paidSum'), value: this.money(p.paidSum), mono: true },
+        { label: this.t('sales.pretix.refundSum'), value: this.money(p.refundSum), mono: true },
+      ],
+      ...p.products.map((product) => [
+        {
+          label: product.name,
+          value: this.t('sales.product.counts', {
+            paid: product.paid,
+            pending: product.pending,
+            cancelled: product.cancelled,
+          }),
+        },
+      ]),
+      ...p.quotas.map((quota) => [
+        {
+          label: this.t('sales.pretix.quota', { name: quota.name }),
+          value: quota.available === null ? this.t('sales.pretix.unlimited') : String(quota.available),
+        },
+      ]),
     ];
   });
 
-  /** The Mollie sums and one row per settlement (003096). */
-  protected readonly mollieRows = computed<readonly SalesRow[]>(() => {
+  /** The Mollie sums in pairs and one line per settlement (003096). */
+  private readonly mollieLines = computed<readonly SalesLine[]>(() => {
     const m = this.sales()?.mollie;
     if (!m) return [];
-    const sums: readonly [TranslationKey, string][] = [
-      ['sales.mollie.paid', m.paid],
-      ['sales.mollie.refunds', m.refunds],
-      ['sales.mollie.chargebacks', m.chargebacks],
-      ['sales.mollie.fees', m.fees],
-      ['sales.mollie.paidOut', m.paidOut],
-    ];
+    const row = (key: TranslationKey, amount: string): SalesRow => ({
+      label: this.t(key),
+      value: this.money(amount),
+      mono: true,
+    });
     return [
-      ...sums.map(([key, amount]) => ({ label: this.t(key), value: this.money(amount) })),
-      ...m.settlements.map((s) => ({
-        label: this.t('sales.mollie.settlement', {
-          reference: s.reference,
-          date: s.settledAt ? formatMoment(s.settledAt, this.i18n.formatLocale()) : '–',
-        }),
-        value: this.money(s.amount),
-      })),
+      [row('sales.mollie.paid', m.paid), row('sales.mollie.refunds', m.refunds)],
+      [row('sales.mollie.chargebacks', m.chargebacks), row('sales.mollie.fees', m.fees)],
+      [row('sales.mollie.paidOut', m.paidOut)],
+      ...m.settlements.map((item) => [
+        {
+          label: this.t('sales.mollie.settlement', {
+            reference: item.reference,
+            date: item.settledAt ? formatMoment(item.settledAt, this.i18n.formatLocale()) : '–',
+          }),
+          value: this.money(item.amount),
+          mono: true,
+        },
+      ]),
     ];
   });
 
@@ -118,6 +169,10 @@ export class EventSalesComponent {
       next: (sales) => id === this.eventId() && this.sales.set(sales),
       error: () => this.sales.set(null),
     });
+  }
+
+  protected openLink(): void {
+    void this.router.navigate(['/events', this.eventId(), 'edit'], { queryParamsHandling: 'preserve' });
   }
 
   protected refresh(): void {

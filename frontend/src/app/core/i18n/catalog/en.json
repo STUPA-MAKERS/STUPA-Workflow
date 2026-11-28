@@ -5506,13 +5506,13 @@
   "sales.product.counts": "{paid} paid · {pending} pending · {cancelled} cancelled",
   "sales.pretix.paidSum": "Paid",
   "sales.pretix.refundSum": "Refunded",
-  "sales.pretix.quota": "Free: {name}",
+  "sales.pretix.quota": "Free places: {name}",
   "sales.pretix.unlimited": "Unlimited",
-  "sales.mollie.paid": "Mollie: paid",
-  "sales.mollie.refunds": "Mollie: refunded",
-  "sales.mollie.chargebacks": "Mollie: chargebacks",
-  "sales.mollie.fees": "Mollie: fees",
-  "sales.mollie.paidOut": "Mollie: paid out",
+  "sales.mollie.paid": "Paid",
+  "sales.mollie.refunds": "Refunded",
+  "sales.mollie.chargebacks": "Chargebacks",
+  "sales.mollie.fees": "Fees",
+  "sales.mollie.paidOut": "Paid out",
   "sales.mollie.settlement": "Settlement {reference} of {date}",
   "sales.readAt": "As of {at}",
   "sales.refresh.action": "Refresh",
@@ -5591,5 +5591,7 @@
   "admin.audit.action.pretix_connection": "Pretix connection changed",
   "admin.audit.action.pretix_link": "Pretix event linked",
   "admin.audit.action.pretix_unlink": "Pretix event unlinked",
-  "admin.audit.action.mollie_connection": "Mollie connection changed"
+  "admin.audit.action.mollie_connection": "Mollie connection changed",
+  "sales.mollie.title": "Payments",
+  "sales.link.action": "Link pretix event"
 }

@@ -5506,13 +5506,13 @@
   "sales.product.counts": "{paid} bezahlt · {pending} offen · {cancelled} storniert",
   "sales.pretix.paidSum": "Bezahlt",
   "sales.pretix.refundSum": "Erstattet",
-  "sales.pretix.quota": "Frei: {name}",
+  "sales.pretix.quota": "Freie Plätze: {name}",
   "sales.pretix.unlimited": "Unbegrenzt",
-  "sales.mollie.paid": "Mollie: bezahlt",
-  "sales.mollie.refunds": "Mollie: erstattet",
-  "sales.mollie.chargebacks": "Mollie: Rückbuchungen",
-  "sales.mollie.fees": "Mollie: Gebühren",
-  "sales.mollie.paidOut": "Mollie: ausgezahlt",
+  "sales.mollie.paid": "Bezahlt",
+  "sales.mollie.refunds": "Erstattet",
+  "sales.mollie.chargebacks": "Rückbuchungen",
+  "sales.mollie.fees": "Gebühren",
+  "sales.mollie.paidOut": "Ausgezahlt",
   "sales.mollie.settlement": "Auszahlung {reference} vom {date}",
   "sales.readAt": "Stand: {at}",
   "sales.refresh.action": "Aktualisieren",
@@ -5591,5 +5591,7 @@
   "admin.audit.action.pretix_connection": "Pretix-Verbindung geändert",
   "admin.audit.action.pretix_link": "Pretix-Veranstaltung verknüpft",
   "admin.audit.action.pretix_unlink": "Pretix-Veranstaltung gelöst",
-  "admin.audit.action.mollie_connection": "Mollie-Verbindung geändert"
+  "admin.audit.action.mollie_connection": "Mollie-Verbindung geändert",
+  "sales.mollie.title": "Zahlungen",
+  "sales.link.action": "Pretix-Veranstaltung verknüpfen"
 }
