@@ -237,6 +237,16 @@ export class GraphComponent {
     }),
   );
 
+  protected readonly canvasState = computed<'loading' | 'error' | 'empty' | 'ready'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error()
+      ? 'error'
+      : this.empty()
+      ? 'empty'
+      : 'ready',
+  );
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
       const filters = filtersOf(query, this.today);

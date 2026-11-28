@@ -108,6 +108,16 @@ export class MeetingsListComponent {
     refreshMenuSection((key) => this.i18n.translate(key)),
   ]);
 
+  protected readonly listState = computed<'loading' | 'searching' | 'empty' | 'list'>(() =>
+    this.timeline.loadingList()
+      ? 'loading'
+      : this.timeline.searchActive()
+      ? 'searching'
+      : !this.groups().length
+      ? 'empty'
+      : 'list',
+  );
+
   constructor() {
     effect(() => {
       const id = this.selParam();

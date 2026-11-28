@@ -131,6 +131,16 @@ export class BulkDialogComponent {
 
   private seq = 0;
 
+  protected readonly optionsState = computed<'loading' | 'list' | 'empty' | null>(() =>
+    this.loading()
+      ? 'loading'
+      : this.options().length
+      ? 'list'
+      : !this.failed()
+      ? 'empty'
+      : null,
+  );
+
   constructor() {
     effect(() => {
       const open = this.open();

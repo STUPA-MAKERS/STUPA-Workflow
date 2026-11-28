@@ -360,6 +360,20 @@ export class GremiumAttendanceComponent {
     return { months: avg.months.map(fmt), total: fmt(avg.total) };
   });
 
+  protected readonly listState = computed<'loading' | 'error' | 'noMeetings' | 'empty' | 'phone' | 'table'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.rows().length
+      ? 'error'
+      : this.noMeetings()
+      ? 'noMeetings'
+      : !this.rows().length
+      ? 'empty'
+      : this.phone()
+      ? 'phone'
+      : 'table',
+  );
+
   constructor() {
     effect(() => {
       const id = this.gremiumId();

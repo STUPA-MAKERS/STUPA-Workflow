@@ -18,12 +18,16 @@
 >
   <ng-template dialogBody>
     <form class="msd" (submit)="$event.preventDefault(); save()">
-      @if (locked()) {
-        <app-note icon="lock">{{ 'meetings.settings.closedHint' | t }}</app-note>
-      } @else if (closedMeeting()) {
-        <app-note icon="lock">{{ 'meetings.settings.closedOpenHint' | t }}</app-note>
-      } @else if (keeperLocked()) {
-        <app-note icon="lock">{{ 'meetings.protokollant.lockedHint' | t }}</app-note>
+      @switch (lockReason()) {
+        @case ('locked') {
+          <app-note icon="lock">{{ 'meetings.settings.closedHint' | t }}</app-note>
+        }
+        @case ('closed') {
+          <app-note icon="lock">{{ 'meetings.settings.closedOpenHint' | t }}</app-note>
+        }
+        @case ('keeper') {
+          <app-note icon="lock">{{ 'meetings.protokollant.lockedHint' | t }}</app-note>
+        }
       }
       <app-input
         name="title"

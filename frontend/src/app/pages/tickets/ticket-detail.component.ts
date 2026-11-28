@@ -123,6 +123,7 @@ import { clock, dayMonth } from '@shared/date-format';
 import { personName } from '@shared/person-label.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 type DetailTab = 'log' | 'details';
 
@@ -328,6 +329,7 @@ export class TicketDetailComponent {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly error = signal(false);
+  readonly view = detailStateOf(this.loading, this.notFound, this.error, this.ticket);
   readonly notes = signal<readonly TicketNote[]>([]);
   readonly todos = signal<TodoLinkedCard[]>([]);
   readonly assignees = signal<PersonRef[]>([]);

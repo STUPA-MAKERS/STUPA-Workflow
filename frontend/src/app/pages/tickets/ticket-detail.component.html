@@ -1,177 +1,184 @@
-@if (loading()) {
-  <article class="td" [class.td--split]="split()" aria-busy="true">
-    <header class="sheet-head td__head" aria-hidden="true">
-      <app-sheet-bar [bleed]="split()">
-        <h2 appSheetBarTitle class="sheet-title td__title skel-in">
-          <span class="skel-text td__skelTitle"></span>
-          @if (!split()) {
-            <span class="skel-text td__skelTitle td__skelTitle--second"></span>
-          }
-        </h2>
-        <span class="skel-grp skel-in">
-          <span class="skel-box skel-btn"></span>
-          <span class="skel-box skel-btn"></span>
-        </span>
-      </app-sheet-bar>
-      <p class="sheet-line td__line skel-in">
-        <span class="skel-chips">
-          <span class="skel-box skel-chip" style="--skel-w: 3.5rem"></span>
-          <span class="skel-box skel-chip" style="--skel-w: 4.5rem"></span>
-          <span class="skel-box skel-chip" style="--skel-w: 4.25rem"></span>
-          @if (manager) {
-            <span class="skel-box skel-chip" style="--skel-w: 4rem"></span>
-          }
-        </span>
-      </p>
-      @if (manager) {
-        <div class="td__actions skel-in">
-          <span class="skel-grp" [class.skel-grp--block]="!split()">
-            <span class="skel-box skel-btn skel-btn--label" style="--skel-w: 5.5rem"></span>
-            <span class="skel-box skel-btn skel-btn--label" style="--skel-w: 5rem"></span>
-          </span>
-        </div>
-      }
-    </header>
-    @if (split()) {
-      <div class="td__cols" aria-hidden="true">
-        <div class="td__col td__col--log">
-          <section class="td__sec">
-            <app-skeleton class="td__chat skel-in" variant="chat" [count]="6" />
-          </section>
-        </div>
-        <div class="td__col">
-          <ng-container *ngTemplateOutlet="detailsSkel" />
-        </div>
-      </div>
-    } @else {
-      <app-tabs class="td__tabs" idPrefix="td-busy" [tabs]="tabs()" [active]="'log'" aria-hidden="true" />
-      <section class="td__panel td__panel--log" aria-hidden="true">
-        <section class="td__sec">
-          <app-skeleton class="td__chat skel-in" variant="chat" [count]="6" [framed]="false" />
-        </section>
-      </section>
-    }
-    <span class="sr-only" role="status">{{ 'tickets.detail.loading' | t }}</span>
-  </article>
-} @else if (notFound()) {
-  <div class="td">
-    <app-empty-state plain icon="ticket" fill [heading]="'tickets.detail.notFound' | t">
-      <a routerLink="/tickets" queryParamsHandling="preserve" class="sheet-back-link td__backLink">{{ 'tickets.detail.backToList' | t }}</a>
-    </app-empty-state>
-  </div>
-} @else if (error()) {
-  <div class="td">
-    <app-load-error [message]="'tickets.detail.error.load' | t" (retry)="retry()" />
-  </div>
-} @else if (ticket(); as ticket) {
-  <article
-    class="td"
-    animate.enter="motion-fade-in"
-    [class.td--split]="split()"
-    [class.td--log]="!split() && tab() === 'log'"
-    aria-labelledby="td-title"
-  >
-    <header class="sheet-head td__head">
-      <app-sheet-bar [bleed]="split()">
-        <h2 appSheetBarTitle id="td-title" class="sheet-title td__title">{{ ticket.title }}</h2>
-        <app-button
-          variant="text"
-          [iconOnly]="true"
-          [ariaLabel]="'tickets.detail.copyLink' | t"
-          (click)="copyLink()"
-        ><app-icon name="link" /></app-button>
-        @if (menuSections().length) {
-          <app-row-menu
-            [label]="'tickets.detail.menu' | t"
-            [sections]="menuSections()"
-            (selected)="onMenu($event)"
-          />
-        }
-      </app-sheet-bar>
-
-      <p class="sheet-line td__line">
-        <span class="td__part"><app-status-text chip [kind]="statusKind()">{{ statusLabel() }}</app-status-text></span>
-        <span class="td__part mono">{{ ticket.number }}</span>
-        @for (part of lineParts(); track $index) {
-          <span class="td__part">{{ part }}</span>
-        }
-      </p>
-
-      @if (manager) {
-        <div #actions class="td__actions" role="group" [attr.aria-label]="'tickets.detail.actions' | t">
-          <app-button-group [main]="true">
-            @if (open()) {
-              <app-button
-                class="td__act"
-                variant="fill"
-                [loading]="saving() === 'status' && closing() === null"
-                [disabled]="saving() !== null"
-                (click)="close('done')"
-              >
-                <app-icon name="check" />
-                {{ 'tickets.detail.done' | t }}
-              </app-button>
-              <app-button class="td__act" variant="tonal" [disabled]="saving() !== null" (click)="close('rejected')">
-                {{ 'tickets.detail.reject' | t }}
-              </app-button>
-            } @else {
-              <app-button variant="tonal" [loading]="saving() === 'status'" (click)="reopen()">
-                <app-icon name="undo" />
-                {{ 'tickets.detail.reopen' | t }}
-              </app-button>
+@switch (view()) {
+  @case ('loading') {
+    <article class="td" [class.td--split]="split()" aria-busy="true">
+      <header class="sheet-head td__head" aria-hidden="true">
+        <app-sheet-bar [bleed]="split()">
+          <h2 appSheetBarTitle class="sheet-title td__title skel-in">
+            <span class="skel-text td__skelTitle"></span>
+            @if (!split()) {
+              <span class="skel-text td__skelTitle td__skelTitle--second"></span>
             }
-          </app-button-group>
+          </h2>
+          <span class="skel-grp skel-in">
+            <span class="skel-box skel-btn"></span>
+            <span class="skel-box skel-btn"></span>
+          </span>
+        </app-sheet-bar>
+        <p class="sheet-line td__line skel-in">
+          <span class="skel-chips">
+            <span class="skel-box skel-chip" style="--skel-w: 3.5rem"></span>
+            <span class="skel-box skel-chip" style="--skel-w: 4.5rem"></span>
+            <span class="skel-box skel-chip" style="--skel-w: 4.25rem"></span>
+            @if (manager) {
+              <span class="skel-box skel-chip" style="--skel-w: 4rem"></span>
+            }
+          </span>
+        </p>
+        @if (manager) {
+          <div class="td__actions skel-in">
+            <span class="skel-grp" [class.skel-grp--block]="!split()">
+              <span class="skel-box skel-btn skel-btn--label" style="--skel-w: 5.5rem"></span>
+              <span class="skel-box skel-btn skel-btn--label" style="--skel-w: 5rem"></span>
+            </span>
+          </div>
+        }
+      </header>
+      @if (split()) {
+        <div class="td__cols" aria-hidden="true">
+          <div class="td__col td__col--log">
+            <section class="td__sec">
+              <app-skeleton class="td__chat skel-in" variant="chat" [count]="6" />
+            </section>
+          </div>
+          <div class="td__col">
+            <ng-container *ngTemplateOutlet="detailsSkel" />
+          </div>
         </div>
+      } @else {
+        <app-tabs class="td__tabs" idPrefix="td-busy" [tabs]="tabs()" [active]="'log'" aria-hidden="true" />
+        <section class="td__panel td__panel--log" aria-hidden="true">
+          <section class="td__sec">
+            <app-skeleton class="td__chat skel-in" variant="chat" [count]="6" [framed]="false" />
+          </section>
+        </section>
       }
-
-      @for (hint of hints(); track hint.text) {
-        <app-note class="td__note" [icon]="hint.icon">
-          {{ hint.text }}
-          @if (hint.ref; as ref) {
-            <a class="td__link" [routerLink]="['/tickets', ref.id]" queryParamsHandling="preserve">{{ ref.number }}</a>
-          }
-        </app-note>
-      }
-      @if (ticket.anonymizedAt) {
-        <app-note class="td__note" icon="lock">
-          {{ 'tickets.detail.anonymized' | t: { date: (ticket.anonymizedAt | ldate: 'mediumDate') } }}
-        </app-note>
-      }
-    </header>
-
-    @if (split()) {
-      <div class="td__cols">
-        <div class="td__col td__col--log">
-          <ng-container *ngTemplateOutlet="log" />
-        </div>
-        <div class="td__col">
-          <ng-container *ngTemplateOutlet="details; context: { $implicit: ticket }" />
-        </div>
-      </div>
-    } @else {
-      <app-tab-pager
-        class="td__tabs"
-        idPrefix="td"
-        [ariaLabel]="ticket.title"
-        [tabs]="tabs()"
-        [active]="tab()"
-        [paged]="phone()"
-        [fill]="phone()"
-        (activeChange)="selectTab($event)"
+      <span class="sr-only" role="status">{{ 'tickets.detail.loading' | t }}</span>
+    </article>
+  }
+  @case ('notFound') {
+    <div class="td">
+      <app-empty-state plain icon="ticket" fill [heading]="'tickets.detail.notFound' | t">
+        <a routerLink="/tickets" queryParamsHandling="preserve" class="sheet-back-link td__backLink">{{ 'tickets.detail.backToList' | t }}</a>
+      </app-empty-state>
+    </div>
+  }
+  @case ('error') {
+    <div class="td">
+      <app-load-error [message]="'tickets.detail.error.load' | t" (retry)="retry()" />
+    </div>
+  }
+  @case ('ready') {
+    @if (ticket(); as ticket) {
+      <article
+        class="td"
+        animate.enter="motion-fade-in"
+        [class.td--split]="split()"
+        [class.td--log]="!split() && tab() === 'log'"
+        aria-labelledby="td-title"
       >
-        <ng-template appTabPage="log">
-          <section class="td__panel td__panel--log">
-            <ng-container *ngTemplateOutlet="log" />
-          </section>
-        </ng-template>
-        <ng-template appTabPage="details">
-          <section class="td__panel td__panel--details">
-            <ng-container *ngTemplateOutlet="details; context: { $implicit: ticket }" />
-          </section>
-        </ng-template>
-      </app-tab-pager>
+        <header class="sheet-head td__head">
+          <app-sheet-bar [bleed]="split()">
+            <h2 appSheetBarTitle id="td-title" class="sheet-title td__title">{{ ticket.title }}</h2>
+            <app-button
+              variant="text"
+              [iconOnly]="true"
+              [ariaLabel]="'tickets.detail.copyLink' | t"
+              (click)="copyLink()"
+            ><app-icon name="link" /></app-button>
+            @if (menuSections().length) {
+              <app-row-menu
+                [label]="'tickets.detail.menu' | t"
+                [sections]="menuSections()"
+                (selected)="onMenu($event)"
+              />
+            }
+          </app-sheet-bar>
+
+          <p class="sheet-line td__line">
+            <span class="td__part"><app-status-text chip [kind]="statusKind()">{{ statusLabel() }}</app-status-text></span>
+            <span class="td__part mono">{{ ticket.number }}</span>
+            @for (part of lineParts(); track $index) {
+              <span class="td__part">{{ part }}</span>
+            }
+          </p>
+
+          @if (manager) {
+            <div #actions class="td__actions" role="group" [attr.aria-label]="'tickets.detail.actions' | t">
+              <app-button-group [main]="true">
+                @if (open()) {
+                  <app-button
+                    class="td__act"
+                    variant="fill"
+                    [loading]="saving() === 'status' && closing() === null"
+                    [disabled]="saving() !== null"
+                    (click)="close('done')"
+                  >
+                    <app-icon name="check" />
+                    {{ 'tickets.detail.done' | t }}
+                  </app-button>
+                  <app-button class="td__act" variant="tonal" [disabled]="saving() !== null" (click)="close('rejected')">
+                    {{ 'tickets.detail.reject' | t }}
+                  </app-button>
+                } @else {
+                  <app-button variant="tonal" [loading]="saving() === 'status'" (click)="reopen()">
+                    <app-icon name="undo" />
+                    {{ 'tickets.detail.reopen' | t }}
+                  </app-button>
+                }
+              </app-button-group>
+            </div>
+          }
+
+          @for (hint of hints(); track hint.text) {
+            <app-note class="td__note" [icon]="hint.icon">
+              {{ hint.text }}
+              @if (hint.ref; as ref) {
+                <a class="td__link" [routerLink]="['/tickets', ref.id]" queryParamsHandling="preserve">{{ ref.number }}</a>
+              }
+            </app-note>
+          }
+          @if (ticket.anonymizedAt) {
+            <app-note class="td__note" icon="lock">
+              {{ 'tickets.detail.anonymized' | t: { date: (ticket.anonymizedAt | ldate: 'mediumDate') } }}
+            </app-note>
+          }
+        </header>
+
+        @if (split()) {
+          <div class="td__cols">
+            <div class="td__col td__col--log">
+              <ng-container *ngTemplateOutlet="log" />
+            </div>
+            <div class="td__col">
+              <ng-container *ngTemplateOutlet="details; context: { $implicit: ticket }" />
+            </div>
+          </div>
+        } @else {
+          <app-tab-pager
+            class="td__tabs"
+            idPrefix="td"
+            [ariaLabel]="ticket.title"
+            [tabs]="tabs()"
+            [active]="tab()"
+            [paged]="phone()"
+            [fill]="phone()"
+            (activeChange)="selectTab($event)"
+          >
+            <ng-template appTabPage="log">
+              <section class="td__panel td__panel--log">
+                <ng-container *ngTemplateOutlet="log" />
+              </section>
+            </ng-template>
+            <ng-template appTabPage="details">
+              <section class="td__panel td__panel--details">
+                <ng-container *ngTemplateOutlet="details; context: { $implicit: ticket }" />
+              </section>
+            </ng-template>
+          </app-tab-pager>
+        }
+      </article>
     }
-  </article>
+  }
 }
 
 <ng-template #log>

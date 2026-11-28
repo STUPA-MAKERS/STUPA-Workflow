@@ -142,6 +142,16 @@ export class AttendanceDetailComponent {
   private readonly pop = viewChild<ElementRef<HTMLElement>>('pop');
   private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
 
+  protected readonly listState = computed<'loading' | 'error' | 'empty' | 'ready'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.empty() && this.error()
+      ? 'error'
+      : this.empty()
+      ? 'empty'
+      : 'ready',
+  );
+
   constructor() {
     watchAnchoredPopover({
       isOpen: () => this.isOpen() && !this.phone(),

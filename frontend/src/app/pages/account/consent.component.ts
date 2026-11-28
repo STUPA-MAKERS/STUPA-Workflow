@@ -68,6 +68,16 @@ export class OAuthConsentComponent {
 
   readonly anySelected = computed(() => Object.values(this.selected()).some(Boolean));
 
+  protected readonly pageState = computed<'loading' | 'error' | 'ready' | null>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.req()
+      ? 'error'
+      : this.req()
+      ? 'ready'
+      : null,
+  );
+
   constructor() {
     this.api.consentRequest().subscribe({
       next: (r) => {

@@ -73,44 +73,49 @@
       </app-button-group>
     }
 
-    @if (loadError()) {
-      <app-note kind="error" icon="alert" role="alert">{{ 'account.grants.error' | t }}</app-note>
-    } @else if (loading() && grants().length === 0) {
-      <app-skeleton variant="rows" [count]="3" [label]="'common.loading' | t" />
-    } @else if (grants().length === 0) {
-      <app-empty-state fill icon="key" rows="3" [heading]="'account.grants.empty' | t" />
-    } @else {
-      <ul class="rowgroup gr__list" [attr.aria-label]="'account.grants.active' | t" [attr.aria-busy]="loading()">
-        @for (g of grants(); track g.id) {
-          <li class="gr__row">
-            <div class="gr__rowText">
-              <span class="gr__scopes">{{ scopeLabels(g) }}</span>
-              <span class="gr__meta">
-                <span class="gr__metaItem"
-                  >{{ 'account.grants.created' | t }}
-                  <span class="mono">{{ g.createdAt ? (g.createdAt | ldate: 'medium') : '—' }}</span></span
+    @switch (listState()) {
+      @case ('error') {
+        <app-note kind="error" icon="alert" role="alert">{{ 'account.grants.error' | t }}</app-note>
+      }
+      @case ('loading') {
+        <app-skeleton variant="rows" [count]="3" [label]="'common.loading' | t" />
+      }
+      @case ('empty') {
+        <app-empty-state fill icon="key" rows="3" [heading]="'account.grants.empty' | t" />
+      }
+      @case ('list') {
+        <ul class="rowgroup gr__list" [attr.aria-label]="'account.grants.active' | t" [attr.aria-busy]="loading()">
+          @for (g of grants(); track g.id) {
+            <li class="gr__row">
+              <div class="gr__rowText">
+                <span class="gr__scopes">{{ scopeLabels(g) }}</span>
+                <span class="gr__meta">
+                  <span class="gr__metaItem"
+                    >{{ 'account.grants.created' | t }}
+                    <span class="mono">{{ g.createdAt ? (g.createdAt | ldate: 'medium') : '—' }}</span></span
+                  >
+                  <span class="gr__metaItem"
+                    >{{ 'account.grants.expires' | t }}
+                    <span class="mono">{{
+                      g.accessExpiresAt ? (g.accessExpiresAt | ldate: 'medium') : ('account.lifetime.never' | t)
+                    }}</span></span
+                  >
+                </span>
+              </div>
+              <app-button-group>
+                <app-button
+                  variant="danger"
+                  size="sm"
+                  [ariaLabel]="('account.grants.revoke' | t) + ': ' + scopeLabels(g)"
+                  (click)="askRevoke(g)"
                 >
-                <span class="gr__metaItem"
-                  >{{ 'account.grants.expires' | t }}
-                  <span class="mono">{{
-                    g.accessExpiresAt ? (g.accessExpiresAt | ldate: 'medium') : ('account.lifetime.never' | t)
-                  }}</span></span
-                >
-              </span>
-            </div>
-            <app-button-group>
-              <app-button
-                variant="danger"
-                size="sm"
-                [ariaLabel]="('account.grants.revoke' | t) + ': ' + scopeLabels(g)"
-                (click)="askRevoke(g)"
-              >
-                {{ 'account.grants.revoke' | t }}
-              </app-button>
-            </app-button-group>
-          </li>
-        }
-      </ul>
+                  {{ 'account.grants.revoke' | t }}
+                </app-button>
+              </app-button-group>
+            </li>
+          }
+        </ul>
+      }
     }
   </app-section>
 </section>
