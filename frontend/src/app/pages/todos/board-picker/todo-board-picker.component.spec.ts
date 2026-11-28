@@ -154,7 +154,7 @@ describe('TodoBoardPickerComponent', () => {
   it('asks for a board without a current one and is short when compact', async () => {
     const none = await setup({ current: 'nope', boards: [BOARDS[0]] });
     expect(screen.getByRole('button', { name: 'Board wählen' })).toBeInTheDocument();
-    expect(none.cmp.chipIcon()).toBe('landmark');
+    expect(none.cmp.chipIcon()).toBe('network');
     fireEvent.click(screen.getByRole('button', { name: 'Board wählen' }));
     await none.flush();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Meine To-Dos/ }));
