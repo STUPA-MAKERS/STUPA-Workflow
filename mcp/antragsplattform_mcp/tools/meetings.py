@@ -236,11 +236,14 @@ async def delete_meeting(meeting_id: str) -> dict:
 
 @group.tool
 async def get_attendance(meeting_id: str) -> dict:
-    """Get the attendance list of a meeting: present, excused or absent per member.
+    """Get the attendance list of a meeting: present, excused or absent per person.
 
-    `status` null means "open" (nothing recorded). `source` is `self` (the member
-    reported it) or `lead` (the meeting lead set it). `note` is the reason of an
-    excuse. Only the member and the meeting lead see it; it is null for all others.
+    The list holds the members and each delegate with the voting right in the meeting.
+    `represents` names the members a delegate represents, and `isMember` is false for a
+    delegate from outside or from the pool. A pool substitute on a seat without a
+    record reads `present`. `status` null means "open" (nothing recorded). `source` is
+    `self` (the person reported it) or `lead` (the meeting lead set it). `note` is the
+    reason of an excuse. Only the member and the meeting lead see it; it is null for all others.
     """
     return await api().get(f"/meetings/{meeting_id}/attendance")
 
@@ -252,7 +255,7 @@ async def set_attendance(
     status: Literal["present", "excused", "absent"],
     note: str | None = None,
 ) -> dict:
-    """Set the attendance of a member for a meeting as the meeting lead.
+    """Set the attendance of a member or of a delegate for a meeting as the meeting lead.
 
     Requires write access to the meeting: session.manage or protocol.write in its
     gremium, the assigned minute-taker, or admin. Rules:
@@ -607,12 +610,12 @@ async def finalize_protocol(protocol_id: str, public_withheld: bool | None = Non
     Only after the meeting is CLOSED (409 `meeting_not_closed` before), and only
     once: a protocol that is rendering or final gives 409 `protocol_not_draft`.
 
-    The call is ASYNC. It returns `status: "rendering"` while a worker renders the PDF
-    and mails it to the Gremium. Re-fetch with `get_or_create_protocol(meeting_id)`
-    until `status` is `final`. A fall back to `draft` means the render failed. Fix the
-    content and finalize again. Requires the write access to the meeting AND the
-    gremium permission protocol.finalize in its gremium (or admin). The start goes
-    into the audit log (`protocol_finalize`).
+    The call is ASYNC. It returns `status: "rendering"` while a worker renders the PDF.
+    It sends NO mail: call `send_protocol` once the protocol is final. Re-fetch with
+    `get_or_create_protocol(meeting_id)` until `status` is `final`. A fall back to
+    `draft` means the render failed. Fix the content and finalize again. Requires the
+    write access to the meeting AND the gremium permission protocol.finalize in its
+    gremium (or admin). The start goes into the audit log (`protocol_finalize`).
 
     In a Gremium that publishes its protocols, the final protocol appears on the
     public protocols page (public TOPs only, attendance as counts). Pass
@@ -640,6 +643,19 @@ async def send_protocol_draft(protocol_id: str) -> dict:
 
 
 @group.tool
+async def send_protocol(protocol_id: str) -> dict:
+    """Mail the PDF of a final protocol to the members and the mailing list of the Gremium.
+
+    Requires the gremium permission protocol.finalize. A protocol that is not final gives
+    409 `protocol_not_final`, a Gremium without a recipient 409 `protocol_no_recipients`.
+    A repeat sends the mail again, so ask the user before you call it, and check
+    `isSent`/`sentAt` of the protocol first. Returns `recipients` (the number of
+    addresses) and the `protocol`. The send goes into the audit log (`protocol_send`).
+    """
+    return await api().post(f"/protocols/{protocol_id}/send")
+
+
+@group.tool
 async def set_protocol_approval(protocol_id: str, approved_in_meeting_id: str | None) -> dict:
     """Mark a final protocol as approved, or remove the mark.
 
@@ -662,8 +678,8 @@ async def reopen_protocol(protocol_id: str) -> dict:
     Requires the gremium permission protocol.finalize. A protocol that is not final
     gives 409 `protocol_not_final`, and one with an approval mark 409
     `protocol_approved`: remove the mark first. The public pages no longer show the
-    protocol until it is final again, and the next finalize sends the PDF to the mailing
-    list again, so ask the user before you call this. The change goes into the audit log
+    protocol until it is final again. The next finalize sends nothing; `send_protocol`
+    mails the corrected PDF. Ask the user before you call this. The change goes into the audit log
     (`protocol_reopen`).
     """
     return await api().post(f"/protocols/{protocol_id}/reopen")
@@ -1070,7 +1086,7 @@ async def set_agenda_item_done(meeting_id: str, item_id: str, done: bool) -> lis
 async def set_own_attendance(
     meeting_id: str, status: Literal["present", "excused"], note: str | None = None
 ) -> list:
-    """Report the own attendance for a planned or live meeting (Gremium members only).
+    """Report the own attendance for a planned or live meeting (members and delegates).
 
     `note` (the reason) only with `excused`. 409 `attendance_set_by_lead` when the
     meeting lead set the record, 409 `delegation_active` for `present` while the caller

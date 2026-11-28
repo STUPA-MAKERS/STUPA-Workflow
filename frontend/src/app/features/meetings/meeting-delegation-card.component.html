@@ -16,24 +16,30 @@
     <section class="dc dc--box" [attr.aria-label]="'delegation.card.title' | t">
       <h2 class="dc__cap cap">{{ 'delegation.card.title' | t }}</h2>
       @if (ctx(); as c) {
-        @if (c.myDelegation; as d) {
-          <ng-container [ngTemplateOutlet]="outgoing" [ngTemplateOutletContext]="{ $implicit: d }" />
-        } @else if (canCreate()) {
-          <p class="dc__small">
-            @if (c.deadline && !c.deadlinePassed) {
-              {{ 'delegation.card.deadline' | t: { date: (c.deadline | ldate: 'weekdayShort') } }}
-            } @else {
-              {{ 'participant.delegation.substitutesOnly' | t }}
+        @switch (ownRow()) {
+          @case ('outgoing') {
+            @if (c.myDelegation; as d) {
+              <ng-container [ngTemplateOutlet]="outgoing" [ngTemplateOutletContext]="{ $implicit: d }" />
             }
-          </p>
-          <app-button-group>
-            <app-button class="dc__setup" variant="tonal" (click)="openDialog()">
-              <app-icon name="repeat" />
-              {{ 'delegation.card.setup' | t }}
-            </app-button>
-          </app-button-group>
-        } @else if (deadlineRow()) {
-          <p class="dc__small">{{ 'delegation.card.deadlinePassed' | t }}</p>
+          }
+          @case ('setup') {
+            <p class="dc__small">
+              @if (c.deadline && !c.deadlinePassed) {
+                {{ 'delegation.card.deadline' | t: { date: (c.deadline | ldate: 'weekdayShort') } }}
+              } @else {
+                {{ 'participant.delegation.substitutesOnly' | t }}
+              }
+            </p>
+            <app-button-group>
+              <app-button class="dc__setup" variant="tonal" (click)="openDialog()">
+                <app-icon name="repeat" />
+                {{ 'delegation.card.setup' | t }}
+              </app-button>
+            </app-button-group>
+          }
+          @case ('passed') {
+            <p class="dc__small">{{ 'delegation.card.deadlinePassed' | t }}</p>
+          }
         }
         @for (d of c.incoming; track d.id) {
           <ng-container [ngTemplateOutlet]="incoming" [ngTemplateOutletContext]="{ $implicit: d }" />
@@ -45,23 +51,29 @@
       <h3 class="dc__cap cap">{{ 'delegation.card.title' | t }}</h3>
       @if (ctx(); as c) {
         <ul class="dc__rows rowgroup rowgroup--bg3">
-          @if (c.myDelegation; as d) {
-            <li class="dc__row"><ng-container [ngTemplateOutlet]="outgoing" [ngTemplateOutletContext]="{ $implicit: d }" /></li>
-          } @else if (canCreate()) {
-            <li class="dc__row">
-              <span class="dc__text">
-                @if (c.deadline && !c.deadlinePassed) {
-                  <span class="dc__sub">{{ 'delegation.card.deadline' | t: { date: (c.deadline | ldate: 'weekdayShort') } }}</span>
-                }
-              </span>
-              <app-button-group>
-                <app-button variant="tonal" size="sm" (click)="openDialog()">
-                  {{ 'delegation.card.setup' | t }}
-                </app-button>
-              </app-button-group>
-            </li>
-          } @else if (deadlineRow()) {
-            <li class="dc__row dc__muted">{{ 'delegation.card.deadlinePassed' | t }}</li>
+          @switch (ownRow()) {
+            @case ('outgoing') {
+              @if (c.myDelegation; as d) {
+                <li class="dc__row"><ng-container [ngTemplateOutlet]="outgoing" [ngTemplateOutletContext]="{ $implicit: d }" /></li>
+              }
+            }
+            @case ('setup') {
+              <li class="dc__row">
+                <span class="dc__text">
+                  @if (c.deadline && !c.deadlinePassed) {
+                    <span class="dc__sub">{{ 'delegation.card.deadline' | t: { date: (c.deadline | ldate: 'weekdayShort') } }}</span>
+                  }
+                </span>
+                <app-button-group>
+                  <app-button variant="tonal" size="sm" (click)="openDialog()">
+                    {{ 'delegation.card.setup' | t }}
+                  </app-button>
+                </app-button-group>
+              </li>
+            }
+            @case ('passed') {
+              <li class="dc__row dc__muted">{{ 'delegation.card.deadlinePassed' | t }}</li>
+            }
           }
           @for (d of c.incoming; track d.id) {
             <li class="dc__row"><ng-container [ngTemplateOutlet]="incoming" [ngTemplateOutletContext]="{ $implicit: d }" /></li>

@@ -329,6 +329,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/collaboration/events/003034](requirements/functional/collaboration/events/003034_events-export-webhooks.md) | Veranstaltungen have an export and webhook events | approved |
 | [F/collaboration/events/003041](requirements/functional/collaboration/events/003041_event-bookings-collapsed.md) | Many bookings of an Event fold into one row | approved |
 | [F/collaboration/events/003042](requirements/functional/collaboration/events/003042_event-status-field.md) | The detail of an Event changes the status in a dropdown | approved |
+| [F/collaboration/events/003132](requirements/functional/collaboration/events/003132_event-start-end-pair.md) | The detail of an Event shows the start and the end side by side | approved |
 | [F/collaboration/graph/001420](requirements/functional/collaboration/graph/001420_graph-page.md) | The page Graph shows the elements of a person and their relations | approved |
 | [F/collaboration/graph/001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [F/collaboration/graph/001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
@@ -470,7 +471,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/collaboration/todos/001064](requirements/functional/collaboration/todos/001064_free-board-manage.md) | Members with Verwalten and admins manage a free board | approved |
 | [F/collaboration/todos/001065](requirements/functional/collaboration/todos/001065_free-board-assignees.md) | Assignees of a free board are its members who edit | approved |
 | [F/collaboration/todos/001066](requirements/functional/collaboration/todos/001066_free-board-global-keys.md) | todo.all and todo.read_all reach free boards | approved |
-| [F/collaboration/todos/001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the boards of the Gremien | approved |
+| [F/collaboration/todos/001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the team boards | approved |
 | [F/collaboration/todos/001068](requirements/functional/collaboration/todos/001068_free-board-archive.md) | A manager archives a free board and only an admin deletes it | approved |
 | [F/collaboration/todos/001069](requirements/functional/collaboration/todos/001069_free-board-agenda.md) | A card of a free board goes on the agenda of each of its Gremien | approved |
 | [F/collaboration/todos/001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a Gremium shows only the board of the Gremium | approved |
@@ -481,6 +482,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/collaboration/todos/001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
 | [F/collaboration/todos/001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a Gremium takes more Gremien and persons | approved |
 | [F/collaboration/todos/001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
+| [F/collaboration/todos/003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
 | [F/finance/budget/000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [F/finance/budget/000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [F/finance/budget/000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |
@@ -826,6 +828,9 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/delegations/002692](requirements/functional/meetings/delegations/002692_substitutes-page-per-gremium.md) | The Stellvertretungen of a Gremium have their own page | approved |
 | [F/meetings/delegations/002900](requirements/functional/meetings/delegations/002900_delegation-carries-the-vote.md) | A delegation always transfers the voting right | approved |
 | [F/meetings/delegations/002901](requirements/functional/meetings/delegations/002901_planned-delegations-get-the-vote.md) | Delegations of planned meetings get the voting right | approved |
+| [F/meetings/delegations/003150](requirements/functional/meetings/delegations/003150_delegates-in-attendance-list.md) | The attendance list of a meeting shows the delegates | approved |
+| [F/meetings/delegations/003151](requirements/functional/meetings/delegations/003151_present-delegate-counts.md) | A present delegate counts as present | approved |
+| [F/meetings/delegations/003152](requirements/functional/meetings/delegations/003152_delegate-present-by-seat-or-ballot.md) | A pool seat or a ballot marks a delegate present | approved |
 | [F/meetings/meetings/000092](requirements/functional/meetings/meetings/000092_open-window.md) | A meeting opens in a configured window | approved |
 | [F/meetings/meetings/000093](requirements/functional/meetings/meetings/000093_state-order.md) | Meeting states move only forward | approved |
 | [F/meetings/meetings/000094](requirements/functional/meetings/meetings/000094_close-with-open-vote.md) | A meeting with an open vote does not close | approved |
@@ -851,7 +856,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/meetings/000353](requirements/functional/meetings/meetings/000353_guest-vote.md) | A vote with guests has no quorum | approved |
 | [F/meetings/meetings/000418](requirements/functional/meetings/meetings/000418_calendar-popover.md) | The calendar subscription is on Sitzungen | replaced |
 | [F/meetings/meetings/000419](requirements/functional/meetings/meetings/000419_gremium-delete.md) | A Gremium delete deletes its meetings | approved |
-| [F/meetings/meetings/000448](requirements/functional/meetings/meetings/000448_vote-deleted-timeline.md) | The timeline shows a vote deleted with its meeting | approved |
+| [F/meetings/meetings/000448](requirements/functional/meetings/meetings/000448_vote-deleted-timeline.md) | The timeline shows a deleted vote | approved |
 | [F/meetings/meetings/000449](requirements/functional/meetings/meetings/000449_delete-vote-count.md) | A meeting delete names the vote count | approved |
 | [F/meetings/meetings/000450](requirements/functional/meetings/meetings/000450_no-global-meeting-key.md) | No global key manages meetings | approved |
 | [F/meetings/meetings/000574](requirements/functional/meetings/meetings/000574_live-viewers-avatar.md) | A live viewer shows with the own avatar | approved |
@@ -884,7 +889,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/meetings/001462](requirements/functional/meetings/meetings/001462_sheet-opens-for-voters.md) | The vote sheet opens by itself for a voter | approved |
 | [F/meetings/meetings/001738](requirements/functional/meetings/meetings/001738_live-channel-reconnects.md) | The meeting page opens a dropped live channel again | approved |
 | [F/meetings/meetings/001739](requirements/functional/meetings/meetings/001739_live-resync-on-return.md) | A live meeting page connects and reads again when the page returns | approved |
-| [F/meetings/meetings/001804](requirements/functional/meetings/meetings/001804_vote-tab-final-protocol.md) | A closed meeting keeps the vote tab | approved |
+| [F/meetings/meetings/001804](requirements/functional/meetings/meetings/001804_vote-tab-final-protocol.md) | The vote tab shows for every person, always | approved |
 | [F/meetings/meetings/001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [F/meetings/meetings/002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
 | [F/meetings/protocols/000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
@@ -933,12 +938,14 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/protocols/002781](requirements/functional/meetings/protocols/002781_selection-bar-formats.md) | The format bar holds the inline formats | approved |
 | [F/meetings/protocols/002782](requirements/functional/meetings/protocols/002782_selection-bar-place.md) | The format bar shows below the selection | approved |
 | [F/meetings/protocols/003007](requirements/functional/meetings/protocols/003007_protocol-signature-lines.md) | The signature lines of the protocol PDF are a setting of the Gremium | approved |
+| [F/meetings/protocols/003019](requirements/functional/meetings/protocols/003019_finalize-and-send-apart.md) | Finalize and send are two actions | approved |
+| [F/meetings/protocols/003153](requirements/functional/meetings/protocols/003153_protocol-names-delegates.md) | The protocol names a delegate with the represented members | approved |
 | [F/meetings/voting/000024](requirements/functional/meetings/voting/000024_every-vote-is-secret.md) | Every vote is secret | approved |
 | [F/meetings/voting/000025](requirements/functional/meetings/voting/000025_ballot-does-not-change.md) | A cast ballot does not change | approved |
 | [F/meetings/voting/000026](requirements/functional/meetings/voting/000026_tie-rejects-motion.md) | A tie rejects a motion | approved |
 | [F/meetings/voting/000027](requirements/functional/meetings/voting/000027_election-tie-by-lot.md) | A tie in an election is decided by lot | approved |
 | [F/meetings/voting/000028](requirements/functional/meetings/voting/000028_protokollant-opens-and-closes.md) | Only the protokollant opens and closes a meeting vote | approved |
-| [F/meetings/voting/000029](requirements/functional/meetings/voting/000029_delete-only-draft-or-cancelled.md) | A vote can be deleted only as draft or cancelled | approved |
+| [F/meetings/voting/000029](requirements/functional/meetings/voting/000029_delete-only-draft-or-cancelled.md) | A vote can be deleted only as draft or cancelled | replaced |
 | [F/meetings/voting/000030](requirements/functional/meetings/voting/000030_vote-in-gremium-of-antrag.md) | A vote on an Antrag belongs to the Gremium of the Antrag | approved |
 | [F/meetings/voting/000031](requirements/functional/meetings/voting/000031_poll-shows-only-counts.md) | A poll shows only counts | approved |
 | [F/meetings/voting/000378](requirements/functional/meetings/voting/000378_db-serializes-cast.md) | The database serializes ballots | approved |
@@ -971,6 +978,13 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/meetings/voting/000994](requirements/functional/meetings/voting/000994_one-open-vote.md) | A meeting has one open vote at a time | approved |
 | [F/meetings/voting/000995](requirements/functional/meetings/voting/000995_cancelled-vote-frees-item.md) | A cancelled vote does not block the vote of an application item | approved |
 | [F/meetings/voting/000996](requirements/functional/meetings/voting/000996_round-and-repeat-lock.md) | The next Wahlgang and the repeat of an election lock each other | approved |
+| [F/meetings/voting/003140](requirements/functional/meetings/voting/003140_closed-vote-deletable.md) | A closed vote can be deleted | approved |
+| [F/meetings/voting/003141](requirements/functional/meetings/voting/003141_deleted-vote-reopens-application.md) | The delete of a closed vote moves its application back into the vote state | approved |
+| [F/meetings/voting/003142](requirements/functional/meetings/voting/003142_final-protocol-blocks-vote-delete.md) | A final protocol blocks the delete of its votes and a draft loses the callout | approved |
+| [F/meetings/voting/003143](requirements/functional/meetings/voting/003143_vote-delete-audit-keeps-result.md) | The audit entry of a deleted closed vote keeps the question, the result and the counts | approved |
+| [F/meetings/voting/003144](requirements/functional/meetings/voting/003144_delete-newest-vote-first.md) | A vote with a repeat or a next Wahlgang is deleted after it | approved |
+| [F/meetings/voting/003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | approved |
+| [F/meetings/voting/003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | approved |
 | [F/public/public-pages/000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [F/public/public-pages/000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of public Gremien are public | approved |
 | [F/public/public-pages/000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |
@@ -1106,10 +1120,10 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [NF/usability/layout/002903](requirements/non-functional/usability/layout/002903_delegation-pick-rows.md) | The delegation dialogs use the pick rows | approved |
 | [NF/usability/layout/002904](requirements/non-functional/usability/layout/002904_delegation-vote-line.md) | The delegation dialog says that the vote moves | removed |
 | [NF/usability/layout/002905](requirements/non-functional/usability/layout/002905_pick-dialog-tight-body.md) | A dialog with a search or a list has a tight body | approved |
-| [NF/usability/layout/003130](requirements/non-functional/usability/layout/003130_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
 | [NF/usability/layout/003131](requirements/non-functional/usability/layout/003131_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
-| [NF/usability/layout/003132](requirements/non-functional/usability/layout/003132_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [NF/usability/layout/003138](requirements/non-functional/usability/layout/003138_pane-back-arrow.md) | A sub-page in the pane has a back arrow before its title | approved |
+| [NF/usability/layout/003170](requirements/non-functional/usability/layout/003170_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
+| [NF/usability/layout/003171](requirements/non-functional/usability/layout/003171_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [P/integrations/webhooks/000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [S/backend/database/000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [S/backend/database/000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
@@ -1152,6 +1166,9 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [S/frontend/angular/000398](style/frontend/angular/000398_mock-dev-only.md) | The mock API runs only in dev builds | approved |
 | [S/frontend/angular/000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [S/frontend/angular/000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
+| [S/frontend/angular/003112](style/frontend/angular/003112_no-template-comments.md) | A template has no comments | approved |
+| [S/frontend/angular/003113](style/frontend/angular/003113_switch-for-many-cases.md) | A choice of three or more cases is a switch | approved |
+| [S/frontend/angular/003114](style/frontend/angular/003114_shared-markup-is-a-component.md) | Markup that two templates repeat is one component | approved |
 | [S/frontend/functional/000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [S/frontend/functional/000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [S/shared/agents/000175](style/shared/agents/000175_prod-data.md) | Production data changes only on request | approved |

@@ -102,6 +102,9 @@ class AuditAction(StrEnum):
         PROTOCOL_DRAFT_MAIL: The draft of a protocol sent to the members of the
             Gremium. ``data`` carries the meeting, the gremium and the number of
             recipients, never an address.
+        PROTOCOL_SEND: A final protocol sent to its mailing list (spec 003019).
+            ``data`` carries the meeting, the gremium and the number of recipients,
+            never an address.
         PROTOCOL_APPROVAL: A final protocol marked as approved, or the mark removed.
             ``data`` carries the meeting, the gremium and the approving meeting
             (``approvedMeetingId``, null for a removed mark).
@@ -111,8 +114,10 @@ class AuditAction(StrEnum):
             carries the ``mode`` (``now``, ``next_item``, ``activate`` when an agenda
             move starts the planned period, ``cancel`` when the planned handover goes
             away), the principal ids ``from`` and ``to`` and the current agenda item.
-        VOTE_DELETE: Vote removed before it opened. A vote with ballots is not
-            deletable.
+        VOTE_DELETE: Vote removed from the database: a draft, a cancelled or a closed
+            vote (spec 003140). ``data`` holds the references and the status; for a
+            closed vote also the question, the result and the counts per option
+            (spec 003143), never a voter.
         VOTE_CLOSE: ``data`` holds the result and the counts per option, never a
             voter.
         VOTE_CANCEL: ``data`` holds the reason: a person cancelled, or the application
@@ -143,6 +148,17 @@ class AuditAction(StrEnum):
             (§F/integrations/paperless/002528). The target is the stored PDF
             (``markdown_document``). ``data`` holds the Sitzung and the number of the
             Paperless document.
+        PRETIX_CONNECTION: A change of the pretix connection or of its switches
+            (§F/integrations/pretix/003080, 003090). ``data`` holds the address, the
+            organizer, the switches and whether the token changed, never the token.
+        PRETIX_LINK: A person linked an Event to a pretix event, or changed its field
+            `Einnahmen-Kostenstelle` (§F/integrations/pretix/003090). The target is the
+            Event. ``data`` holds the slug of the pretix event and the cost centre.
+        PRETIX_UNLINK: A person removed the link of an Event to its pretix event. The
+            target is the Event. ``data`` holds the slug.
+        MOLLIE_CONNECTION: A change of the Mollie connection or of its fields
+            (§F/integrations/mollie/003092). ``data`` holds the cost centres and whether
+            the token changed, never the token.
         TICKET_MAILBOX: A create, a change or a delete of the Postfach of a Bereich
             (§F/integrations/ticket-mail/002743). The target is the Bereich
             (``ticket_area``). ``data`` holds the operation and the names of the changed
@@ -243,6 +259,7 @@ class AuditAction(StrEnum):
     PROTOCOL_FINALIZE = "protocol_finalize"
     PROTOCOL_PUBLICATION = "protocol_publication"
     PROTOCOL_DRAFT_MAIL = "protocol_draft_mail"
+    PROTOCOL_SEND = "protocol_send"
     PROTOCOL_APPROVAL = "protocol_approval"
     PROTOCOL_REOPEN = "protocol_reopen"
     PROTOKOLLANT_HANDOVER = "protokollant_handover"
@@ -311,6 +328,10 @@ class AuditAction(StrEnum):
     PAPERLESS_CONNECTION = "paperless_connection"
     PAPERLESS_FILED = "paperless_filed"
     PAPERLESS_INSERTED = "paperless_inserted"
+    PRETIX_CONNECTION = "pretix_connection"
+    PRETIX_LINK = "pretix_link"
+    PRETIX_UNLINK = "pretix_unlink"
+    MOLLIE_CONNECTION = "mollie_connection"
     TICKET_MAILBOX = "ticket_mailbox"
     ORDER_CREATE = "order_create"
     ORDER_UPDATE = "order_update"

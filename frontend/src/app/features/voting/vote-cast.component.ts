@@ -48,14 +48,12 @@ import { VotingPageService, visibleTicks } from './voting-page/voting-page.servi
 import { BEAMER_FROM_PARAM } from './beamer-link.util';
 import { TodoLinkedListComponent } from '../todos/linked-list/todo-linked-list.component';
 import { applicationLink, meetingLink, provideVotingApi } from './voting-api.provider';
+import {
+  DeleteVoteDialogComponent,
+  deleteConflictKey,
+} from './delete-vote-dialog/delete-vote-dialog.component';
 
 type Phase = 'loading' | 'error' | 'ready';
-
-/** 409 codes of `DELETE /votes/{id}`, mapped to their explanation. */
-const DELETE_CONFLICT_KEYS: Record<string, TranslationKey> = {
-  vote_meeting_bound: 'voting.delete.conflict.meetingBound',
-  vote_not_deletable: 'voting.delete.conflict.notDeletable',
-};
 
 const NOT_CAST: MyBallot = { cast: false, choice: null };
 
@@ -98,6 +96,7 @@ const NOT_CAST: MyBallot = { cast: false, choice: null };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmDialogComponent,
+    DeleteVoteDialogComponent,
     RouterLink,
     ButtonComponent,
     ButtonGroupComponent,
@@ -133,7 +132,7 @@ export class VoteCastComponent implements OnDestroy {
   readonly split = computed(() => this.page?.split() ?? false);
   readonly phase = signal<Phase>('loading');
   /** The vote as `GET /votes/{id}` gave it. */
-  private readonly loaded = signal<Vote | null>(null);
+  protected readonly loaded = signal<Vote | null>(null);
   readonly context = signal<VoteContext>(NO_CONTEXT);
   /** The person may not cast an own ballot (server flag, a 403, a handed-over right). */
   readonly notEligible = signal(false);
@@ -175,8 +174,8 @@ export class VoteCastComponent implements OnDestroy {
   });
 
   /**
-   * The confirmation to delete a standalone vote. The route accepts the delete only while
-   * the vote is a draft or cancelled (§F/meetings/voting/000029). It refuses a
+   * The confirmation to delete a standalone vote. The route accepts a draft, a cancelled
+   * and a closed vote (§F/meetings/voting/003140); an open vote still runs. It refuses a
    * meeting-bound vote, because that one goes through its meeting.
    */
   readonly confirmDelete = signal(false);
@@ -185,7 +184,7 @@ export class VoteCastComponent implements OnDestroy {
     const vote = this.loaded();
     return (
       !!vote &&
-      (vote.status === 'draft' || vote.status === 'cancelled') &&
+      vote.status !== 'open' &&
       !vote.meetingId &&
       vote.canManage === true
     );
@@ -513,8 +512,7 @@ export class VoteCastComponent implements OnDestroy {
         this.deleting.set(false);
         this.confirmDelete.set(false);
         if (err.status === 409) {
-          const key = DELETE_CONFLICT_KEYS[err.error?.code ?? ''] ?? 'voting.delete.conflict.other';
-          this.toast.show(this.i18n.translate(key), 'error');
+          this.toast.show(this.i18n.translate(deleteConflictKey(err.error?.code)), 'error');
           this.reload();
           return;
         }

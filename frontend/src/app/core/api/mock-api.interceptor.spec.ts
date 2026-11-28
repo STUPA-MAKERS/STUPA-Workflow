@@ -1360,7 +1360,7 @@ describe('mockApiInterceptor', () => {
 
     it('GET …/attendance → roster', async () => {
       const roster = await get<unknown[]>('/api/meetings/m1/attendance');
-      expect(roster.length).toBe(9);
+      expect(roster.length).toBe(10);
     });
 
     it('GET …/agenda/assignable → filtered list (both seeded applications are taken)', async () => {
@@ -2204,11 +2204,12 @@ describe('mockApiInterceptor', () => {
         );
         expect(protocol.status).toBe('draft');
         await firstValueFrom(http.patch(`/api/protocols/${protocol.id}`, { markdown: '# A' }));
-        const final = await firstValueFrom(
-          http.post<{ status: string; publicPdfUrl: string | null }>(
-            `/api/protocols/${protocol.id}/finalize`,
-            null,
-          ),
+        const rendering = await firstValueFrom(
+          http.post<{ status: string }>(`/api/protocols/${protocol.id}/finalize`, null),
+        );
+        expect(rendering.status).toBe('rendering');
+        const final = await get<{ status: string; publicPdfUrl: string | null }>(
+          `/api/meetings/${draft}/protocol`,
         );
         expect(final.status).toBe('final');
         expect(final.publicPdfUrl).toBeTruthy();
@@ -2221,7 +2222,7 @@ describe('mockApiInterceptor', () => {
         expect(other.status).toBe('final');
         expect(other.pdfUrl).toBeTruthy();
         const roster = await get<unknown[]>(`/api/meetings/${draft}/attendance`);
-        expect(roster.length).toBe(9);
+        expect(roster.length).toBe(10);
       });
     });
 

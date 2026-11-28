@@ -33,7 +33,7 @@ const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
 };
 
 describe('adminEditors', () => {
-  it('opens the form editor and the flow editor in the pane of the list page (§ NF/usability/layout/003130)', () => {
+  it('opens the form editor and the flow editor in the pane of the list page (§ NF/usability/layout/003170)', () => {
     const shell = routes.find((r) => r.children?.some((c) => c.path === 'admin'));
     const siblings = shell?.children ?? routes;
     const admin = siblings.find((r) => r.path === 'admin');

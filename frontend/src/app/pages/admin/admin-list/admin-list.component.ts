@@ -80,7 +80,7 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
  *   000193), and a new page starts at its top.
  *
  * The form editor and the flow editor are children of this page like every other admin page
- * (spec 003130): they open in the pane and follow its width.
+ * (spec 003170): they open in the pane and follow its width.
  *
  * The area comes from the route data (`frame: 'admin' | 'account'`, `FRAME_MODES`); Konto
  * has no search.

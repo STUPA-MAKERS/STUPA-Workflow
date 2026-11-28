@@ -101,6 +101,7 @@ import {
 import { isoDay, weekdayDate } from '@shared/date-format';
 import { personName } from '@shared/person-label.util';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /** The value of the "Neue Reihe …" option of "Reihe". */
 
@@ -246,6 +247,7 @@ export class TodoCardDetailComponent {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly error = signal(false);
+  readonly view = detailStateOf(this.loading, this.notFound, this.error, this.card);
   readonly members = signal<readonly TodoMember[]>([]);
   /** Phone: the sheet with the activity (the comments and the events) is open. */
   readonly activityOpen = signal(false);

@@ -39,6 +39,7 @@ import {
   liveOpenedVote,
 } from './meetings-display.util';
 import { problemCode, problemDetail } from '@core/api/problem';
+import { deleteConflictKey } from '../voting/delete-vote-dialog/delete-vote-dialog.component';
 import type { TranslationKey } from '@core/i18n/translations';
 import { withEntry } from '@shared/util/immutable';
 
@@ -57,6 +58,7 @@ const PROTOCOL_REFUSALS: Readonly<Record<string, TranslationKey>> = {
   protocol_not_final: 'meetings.toast.protocolNotFinal',
   invalid_approval_meeting: 'meetings.toast.approvalMeetingInvalid',
   protocol_approved: 'meetings.toast.protocolApprovedLocked',
+  protocol_no_recipients: 'meetings.toast.protocolNoRecipient',
 };
 
 @Injectable()
@@ -297,6 +299,11 @@ export class MeetingSessionService implements OnDestroy {
       const base = this.i18n.translate('meetings.toast.actionFailed');
       this.toast.show(detail ? `${base}: ${detail}` : base, 'error');
     }
+    this.reloadQuietly();
+  }
+
+  /** Read the meeting again without a loading state: the server state wins. */
+  private reloadQuietly(): void {
     const m = this.meeting();
     if (m) {
       this.api.getMeeting(m.id, { quiet: true }).subscribe({
@@ -403,13 +410,7 @@ export class MeetingSessionService implements OnDestroy {
       const base = this.i18n.translate('meetings.toast.actionFailed');
       this.toast.show(detail ? `${base}: ${detail}` : base, 'error');
     }
-    const m = this.meeting();
-    if (m) {
-      this.api.getMeeting(m.id, { quiet: true }).subscribe({
-        next: (updated) => this.meeting.set(updated),
-        error: () => {},
-      });
-    }
+    this.reloadQuietly();
   }
 
   /** Cast a ballot (protokollant/member with `vote.cast`). */
@@ -429,7 +430,7 @@ export class MeetingSessionService implements OnDestroy {
     });
   }
 
-  /** Delete a vote question and its ballots. Vote managers only. */
+  /** Delete a vote and its ballots, after the dialog of the page. Vote managers only. */
   deleteVote(voteId: Uuid): void {
     const m = this.meeting();
     if (!m || this.deletingVote()) return;
@@ -442,9 +443,20 @@ export class MeetingSessionService implements OnDestroy {
       },
       error: (err: unknown) => {
         this.deletingVote.set(null);
-        this.voteActionFailed(err);
+        this.voteDeleteFailed(err);
       },
     });
+  }
+
+  /** A refused delete names its reason (§F/meetings/voting/003140), else the general toast. */
+  private voteDeleteFailed(err: unknown): void {
+    const code = problemCode(err);
+    if (deleteConflictKey(code) === 'voting.delete.conflict.other') {
+      this.voteActionFailed(err);
+      return;
+    }
+    this.toast.show(this.i18n.translate(deleteConflictKey(code)), 'error');
+    this.reloadQuietly();
   }
 
   /**
@@ -623,6 +635,33 @@ export class MeetingSessionService implements OnDestroy {
       },
       error: (err: unknown) => {
         this.approvalSaving.set(false);
+        this.protocolRefused(err);
+      },
+    });
+  }
+
+  /** The send of the final protocol is on its way to the server. */
+  readonly finalSending = signal(false);
+
+  /** "Protokoll senden": the PDF of the final protocol goes to the mailing list (§ 003019). */
+  sendProtocol(): void {
+    const proto = this.protocol();
+    if (!proto || this.finalSending()) return;
+    this.finalSending.set(true);
+    this.api.sendProtocol(proto.id).subscribe({
+      next: ({ recipients, protocol }) => {
+        this.finalSending.set(false);
+        this.protocol.set(protocol);
+        this.toast.show(
+          this.i18n.translate(
+            recipients === 1 ? 'meetings.toast.protocolSent1' : 'meetings.toast.protocolSent',
+            { n: recipients },
+          ),
+          'success',
+        );
+      },
+      error: (err: unknown) => {
+        this.finalSending.set(false);
         this.protocolRefused(err);
       },
     });

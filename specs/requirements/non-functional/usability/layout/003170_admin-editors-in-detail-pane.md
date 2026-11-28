@@ -1,5 +1,5 @@
 ---
-id: "003130"
+id: "003170"
 title: The form editor and the flow editor open in the detail pane
 kind: non-functional
 status: approved

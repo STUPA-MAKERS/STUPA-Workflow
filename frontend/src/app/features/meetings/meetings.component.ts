@@ -57,6 +57,7 @@ import {
   voteStatusVariant,
 } from './meetings-display.util';
 import { beamerUrl } from '../voting/beamer-link.util';
+import { DeleteVoteDialogComponent } from '../voting/delete-vote-dialog/delete-vote-dialog.component';
 import { MeetingPageSkeletonComponent } from './meeting-page-skeleton/meeting-page-skeleton.component';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 
@@ -98,6 +99,7 @@ import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
     VoteOpenDialogComponent,
     AgendaItemDialogComponent,
     HandoverDialogComponent,
+    DeleteVoteDialogComponent,
   ],
   templateUrl: './meetings.component.html',
   styleUrl: './meetings.component.scss',
@@ -164,6 +166,20 @@ export class MeetingsComponent {
    * The query subscription runs first, so the list load reads it.
    */
   private committeeParam = '';
+
+  protected readonly pageState = computed<'forbidden' | 'loading' | 'error' | 'ready' | 'list' | null>(() =>
+    this.showForbidden()
+      ? 'forbidden'
+      : this.loading()
+      ? 'loading'
+      : this.error()
+      ? 'error'
+      : this.meeting()
+      ? 'ready'
+      : !this.detailMode()
+      ? 'list'
+      : null,
+  );
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((qp) => {
@@ -283,8 +299,18 @@ export class MeetingsComponent {
     this.session.cast(voteId, choice);
   }
 
+  /** The vote whose delete waits for the dialog (§F/meetings/voting/003146), or `null`. */
+  readonly voteToDelete = signal<MeetingVote | null>(null);
+
+  /** "Abstimmung löschen" of a vote card: ask first with its question and result. */
   deleteVote(voteId: Uuid): void {
-    this.session.deleteVote(voteId);
+    this.voteToDelete.set(this.meeting()?.votes.find((v) => v.id === voteId) ?? null);
+  }
+
+  confirmDeleteVote(): void {
+    const vote = this.voteToDelete();
+    this.voteToDelete.set(null);
+    if (vote) this.session.deleteVote(vote.id);
   }
 
   myChoice(voteId: Uuid): string | null {

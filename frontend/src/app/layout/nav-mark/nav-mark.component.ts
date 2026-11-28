@@ -62,4 +62,14 @@ export class NavMarkComponent {
 
   /** A new event waits on the activity page. */
   readonly activityNew = computed(() => this.key() === 'activity' && this.status.activityNew());
+
+  protected readonly mark = computed<'count' | 'live' | 'activity' | null>(() =>
+    this.count() > 0
+      ? 'count'
+      : this.live()
+      ? 'live'
+      : this.activityNew()
+      ? 'activity'
+      : null,
+  );
 }

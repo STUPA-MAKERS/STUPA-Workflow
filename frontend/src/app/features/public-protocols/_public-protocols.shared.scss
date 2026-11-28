@@ -97,33 +97,14 @@
 }
 
 // The body that the lists "Protokolle" and "Beschlüsse" share inside the kit public screen
-// (ui-kit 002245, which draws the column, the crumbs and the head): the toolbar with the chips,
-// the semester title, the card of one row with its date block, and the pill buttons. A page adds
-// only the parts of its own card.
+// (ui-kit 002245, which draws the column, the crumbs and the head): the semester title, the card
+// of one row with its date block, and the pill buttons. The toolbar is `app-public-list-toolbar`.
+// A page adds only the parts of its own card.
 @mixin list-page {
   .pp__body {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .pp__toolbar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .pp__chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .pp__spacer {
-    flex: 1 1 auto;
-  }
-  .pp__count {
-    color: var(--color-text-muted);
-    font-size: var(--fs-sm);
   }
 
   // The section title of the design system (`app-section`): small accent type on the inset of

@@ -1383,7 +1383,7 @@ describe('group serialize/deserialize round-trip', () => {
 describe('adminFormTabs', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('opens the rules from the tab bar and returns to the questions (spec 003132)', async () => {
+  it('opens the rules from the tab bar and returns to the questions (spec 003171)', async () => {
     const rule = { logic: { '==': [1, 1] }, message: { de: 'Hinweis', en: 'Note' }, severity: 'warn' as const };
     const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
     const { v, fixture } = await setup(d);

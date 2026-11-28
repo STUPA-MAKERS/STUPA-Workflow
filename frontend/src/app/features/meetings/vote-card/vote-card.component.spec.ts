@@ -33,6 +33,7 @@ interface Inputs {
   inProtocol: boolean;
   otherOpen: boolean;
   repeated: boolean;
+  continued: boolean;
   canRepeat: boolean;
 }
 
@@ -155,7 +156,7 @@ describe('VoteCardViewComponent', () => {
       expect(screen.queryByRole('button', { name: 'Abstimmung abbrechen' })).toBeNull();
       const cancel = await menuItem('Abstimmung abbrechen');
       expect(cancel).not.toBeNull();
-      expect(screen.queryByRole('menuitem', { name: 'Beschlussfrage löschen' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Abstimmung löschen' })).toBeNull();
       await userEvent.click(cancel!);
       expect(on.cancel).toHaveBeenCalledWith('v-1');
     });
@@ -205,8 +206,8 @@ describe('VoteCardViewComponent', () => {
       closedAt: '2026-10-15T17:02:00Z',
     });
 
-    /** A closed vote is part of the record (409 `vote_not_deletable`). */
-    it('shows the result once, the counts and the insert into the text', async () => {
+    /** A closed vote can go while the protocol is a draft (003140). */
+    it('shows the result once, the counts, the insert into the text and the delete', async () => {
       const { on } = await setup({ vote: closed, canInsert: true });
       expect(screen.queryByText('Abstimmung geschlossen')).toBeNull();
       expect(screen.getAllByText('Angenommen')).toHaveLength(1);
@@ -214,7 +215,20 @@ describe('VoteCardViewComponent', () => {
       expect(screen.getByText('Enthaltung')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Ins Protokoll übernehmen' }));
       expect(on.insertResult).toHaveBeenCalledWith(closed);
-      expect(screen.queryByRole('button', { name: MENU })).toBeNull();
+      await userEvent.click((await menuItem('Abstimmung löschen'))!);
+      expect(on.remove).toHaveBeenCalledWith('v-1');
+    });
+
+    /** A repeat or a next Wahlgang goes first (003144), a final protocol keeps it (003142). */
+    it('keeps a closed vote that a successor continues or a final protocol holds', async () => {
+      const { fixture } = await setup({ vote: closed, meetingStatus: 'closed', continued: true });
+      expect(await menuItem('Abstimmung löschen')).toBeNull();
+      fixture.componentRef.setInput('continued', false);
+      fixture.detectChanges();
+      expect(await menuItem('Abstimmung löschen')).not.toBeNull();
+      fixture.componentRef.setInput('locked', true);
+      fixture.detectChanges();
+      expect(await menuItem('Abstimmung löschen')).toBeNull();
     });
 
     /** The folded card leaves the result to the text. */
@@ -281,7 +295,7 @@ describe('VoteCardViewComponent', () => {
       expect(screen.getByText('Absolute Mehrheit')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Abstimmung öffnen' }));
       expect(on.open).toHaveBeenCalledWith('v-1');
-      await userEvent.click((await menuItem('Beschlussfrage löschen'))!);
+      await userEvent.click((await menuItem('Abstimmung löschen'))!);
       expect(on.remove).toHaveBeenCalledWith('v-1');
     });
 
@@ -296,7 +310,7 @@ describe('VoteCardViewComponent', () => {
       );
       await userEvent.click(open);
       expect(on.open).not.toHaveBeenCalled();
-      expect(await menuItem('Beschlussfrage löschen')).not.toBeNull();
+      expect(await menuItem('Abstimmung löschen')).not.toBeNull();
     });
 
     it('does not open a planned vote before the meeting runs', async () => {
@@ -305,7 +319,7 @@ describe('VoteCardViewComponent', () => {
       expect(
         screen.getByText('Öffnen kannst du sie, sobald die Sitzung eröffnet ist.'),
       ).toHaveClass('vc__hint');
-      expect(await menuItem('Beschlussfrage löschen')).not.toBeNull();
+      expect(await menuItem('Abstimmung löschen')).not.toBeNull();
     });
 
     it('deletes a cancelled vote, but not twice while the delete is in flight', async () => {
@@ -314,17 +328,16 @@ describe('VoteCardViewComponent', () => {
         deleting: 'v-1',
       });
       expect(screen.getByText('Abstimmung abgebrochen')).toBeInTheDocument();
-      await userEvent.click((await menuItem('Beschlussfrage löschen'))!);
+      await userEvent.click((await menuItem('Abstimmung löschen'))!);
       expect(on.remove).not.toHaveBeenCalled();
     });
 
-    it('keeps the votes of a closed meeting, of a locked protocol and of a reader', async () => {
+    it('deletes the votes of a closed meeting, but keeps those of a locked protocol and of a reader', async () => {
       const { fixture } = await setup({
         vote: vote({ status: 'cancelled' }),
         meetingStatus: 'closed',
       });
-      expect(screen.queryByRole('button', { name: MENU })).toBeNull();
-      fixture.componentRef.setInput('meetingStatus', 'live');
+      expect(await menuItem('Abstimmung löschen')).not.toBeNull();
       fixture.componentRef.setInput('locked', true);
       fixture.detectChanges();
       expect(screen.queryByRole('button', { name: MENU })).toBeNull();

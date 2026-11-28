@@ -1,5 +1,5 @@
 ---
-id: "003132"
+id: "003171"
 title: The form editor shows its parts as tabs
 kind: non-functional
 status: approved

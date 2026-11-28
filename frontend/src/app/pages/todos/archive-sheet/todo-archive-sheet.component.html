@@ -16,25 +16,29 @@
       @if (failed()) {
         <app-load-error [message]="'todos.archive.error' | t" (retry)="load()" />
       }
-      @if (loading() && !items().length) {
-        <ul class="as__list skel-in" aria-hidden="true">
-          @for (w of ['72%', '58%', '66%', '50%', '62%']; track $index) {
-            <li class="as__row">
-              <span class="as__open">
-                <span class="as__title"><span class="skel-text" [style.width]="w"></span></span>
-                <span class="as__sub"
-                  ><span class="skel-text skel-text--muted as__skelSub"></span
-                ></span>
-              </span>
-              <span class="skel-box as__skelButton"></span>
-            </li>
-          }
-        </ul>
-        <span class="sr-only" role="status">{{ 'todos.archive.loading' | t }}</span>
-      } @else if (!items().length && failed()) {
-        <app-empty-state icon="alert" fill [heading]="'todos.archive.error' | t" />
-      } @else if (!items().length) {
-        <app-empty-state icon="archive" fill rows="3" [heading]="'todos.archive.empty' | t" />
+      @switch (listState()) {
+        @case ('loading') {
+          <ul class="as__list skel-in" aria-hidden="true">
+            @for (w of ['72%', '58%', '66%', '50%', '62%']; track $index) {
+              <li class="as__row">
+                <span class="as__open">
+                  <span class="as__title"><span class="skel-text" [style.width]="w"></span></span>
+                  <span class="as__sub"
+                    ><span class="skel-text skel-text--muted as__skelSub"></span
+                  ></span>
+                </span>
+                <span class="skel-box as__skelButton"></span>
+              </li>
+            }
+          </ul>
+          <span class="sr-only" role="status">{{ 'todos.archive.loading' | t }}</span>
+        }
+        @case ('error') {
+          <app-empty-state icon="alert" fill [heading]="'todos.archive.error' | t" />
+        }
+        @case ('empty') {
+          <app-empty-state icon="archive" fill rows="3" [heading]="'todos.archive.empty' | t" />
+        }
       }
       @if (items().length) {
         <ul class="as__list">

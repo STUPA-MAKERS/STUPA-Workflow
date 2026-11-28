@@ -324,6 +324,17 @@ export class FlowEditorComponent {
     view: this.view,
   });
 
+  /** What the inspector shows: the selected state, transition or group, or nothing. */
+  protected readonly selectedKind = computed<'state' | 'transition' | 'group' | 'none'>(() =>
+    this.selectedState()
+      ? 'state'
+      : this.selectedTransition()
+      ? 'transition'
+      : this.currentGroup()
+      ? 'group'
+      : 'none',
+  );
+
   /**
    * The canvas box is measured, so a small flow shows at its real size instead of blown up to the
    * full box. The level is laid out again whenever its structure changes. Only the answer to the

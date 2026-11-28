@@ -1663,6 +1663,104 @@ async def test_a_refused_vote_sends_the_version_back_to_the_draft(session: Async
     await session.commit()
 
 
+async def _delete_vote(session: AsyncSession, vote_id: uuid.UUID) -> None:
+    """Delete a closed plan vote through its meeting, as the meeting route does."""
+    vote = await session.get_one(Vote, vote_id)
+    assert vote.meeting_id is not None
+    await VotingService(session).delete(vote_id, meeting_id=vote.meeting_id, actor="mgr")
+
+
+async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: AsyncSession) -> None:
+    """The step waits for its Gremium again; a later passed step keeps the vote.
+
+    Rule: §F/meetings/voting/003145.
+    """
+    t = await _tree(session)
+    gremium = await _gremium(session)
+    await t.svc.set_plan_steps(
+        t.top.id,
+        PlanStepsSet(
+            steps=(
+                PlanStepIn(name="Beschluss", gremiumId=gremium),
+                PlanStepIn(name="Genehmigung", gremiumId=gremium),
+            )
+        ),
+    )
+    await session.commit()
+    vid = _version(await _balanced_draft(t)).id
+    first = await _ask(session, t, vid, gremium)
+    await _decide(session, first, gremium, "yes")
+    await _delete_vote(session, first)
+
+    reopened = _version(await t.svc.get_plan(t.top.id, t.fy.id))
+    assert reopened.state == "in_progress"
+    step = reopened.steps[0]
+    assert (step.passed_at, step.vote_id) == (None, None)
+    assert step.requested_at is not None
+    assert await session.get(Vote, first) is None
+    (waiting,) = await t.svc.waiting_plans(gremium)
+    assert waiting.plan_version_id == vid
+    entry = (
+        await session.scalars(
+            select(AuditEntry)
+            .where(AuditEntry.action == AuditAction.BUDGET_PLAN_STEP)
+            .where(AuditEntry.data["reopened"].astext == "true")
+        )
+    ).one()
+    assert (entry.data["voteId"], entry.data["step"]) == (str(first), "Beschluss")
+
+    again = await _prepare(session, vid, gremium)
+    await _decide(session, again, gremium, "yes")
+    later = await _ask(session, t, vid, gremium)
+    await _decide(session, later, gremium, "yes")
+    with pytest.raises(ConflictError) as moved:
+        await _delete_vote(session, again)
+    assert _code(moved) == "plan_step_moved_on"
+    await session.rollback()
+    assert await session.get(Vote, again) is not None
+
+
+async def test_the_delete_of_a_refused_vote_keeps_the_draft(session: AsyncSession) -> None:
+    """A refused vote sent the version back to the draft, and its delete changes nothing.
+
+    Rule: §F/meetings/voting/003145.
+    """
+    t = await _tree(session)
+    gremium = await _gremium(session)
+    await _steps(t, "Beschluss", gremium_id=gremium)
+    vid = _version(await _balanced_draft(t)).id
+    vote_id = await _ask(session, t, vid, gremium)
+    await _decide(session, vote_id, gremium, "no")
+    accepted = await _prepare(session, vid, gremium, status="planned")
+    await _delete_vote(session, vote_id)
+    draft = _version(await t.svc.get_plan(t.top.id, t.fy.id))
+    assert draft.state == "draft"
+    assert await session.get(Vote, vote_id) is None
+    vote = await session.get_one(Vote, accepted)
+    vote.status, vote.result = "closed", "passed"
+    await session.commit()
+    await _delete_vote(session, accepted)
+    assert _version(await t.svc.get_plan(t.top.id, t.fy.id)).state == "draft"
+
+
+async def test_the_delete_of_a_vote_of_a_plan_in_force_is_refused(session: AsyncSession) -> None:
+    """A version in force wrote its allocations, so its vote stays.
+
+    Rule: §F/meetings/voting/003145.
+    """
+    t = await _tree(session)
+    gremium = await _gremium(session)
+    await _steps(t, "Beschluss", gremium_id=gremium)
+    vid = _version(await _balanced_draft(t)).id
+    vote_id = await _ask(session, t, vid, gremium)
+    await _decide(session, vote_id, gremium, "yes")
+    await t.svc.set_plan_state(vid, PlanStateSet(state="in_force"))
+    await session.commit()
+    with pytest.raises(ConflictError) as in_force:
+        await _delete_vote(session, vote_id)
+    assert _code(in_force) == "plan_step_moved_on"
+
+
 async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession) -> None:
     """The open of a plan vote needs a meeting and a step that waits for its Gremium.
 
