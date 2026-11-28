@@ -2,7 +2,7 @@
 id: "000448"
 title: The timeline shows a deleted vote
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 implementation:
