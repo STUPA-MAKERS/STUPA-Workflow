@@ -165,6 +165,20 @@ export class MeetingsComponent {
    */
   private committeeParam = '';
 
+  protected readonly pageState = computed<'forbidden' | 'loading' | 'error' | 'ready' | 'list' | null>(() =>
+    this.showForbidden()
+      ? 'forbidden'
+      : this.loading()
+      ? 'loading'
+      : this.error()
+      ? 'error'
+      : this.meeting()
+      ? 'ready'
+      : !this.detailMode()
+      ? 'list'
+      : null,
+  );
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((qp) => {
       this.agendaSvc.requestTop(qp.get('item'));

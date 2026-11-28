@@ -100,6 +100,17 @@ export class MeetingDelegationCardComponent {
     return Boolean(c && c.canDelegate && !c.meetingStarted && this.hasOpenWindow(c));
   });
 
+  /** The own row of the card: the outgoing delegation, the setup, the passed deadline, or none. */
+  protected readonly ownRow = computed<'outgoing' | 'setup' | 'passed' | null>(() =>
+    this.ctx()?.myDelegation
+      ? 'outgoing'
+      : this.canCreate()
+        ? 'setup'
+        : this.deadlineRow()
+          ? 'passed'
+          : null,
+  );
+
   constructor() {
     effect(() => {
       const id = this.meetingId();

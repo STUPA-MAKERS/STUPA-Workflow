@@ -164,6 +164,13 @@ export class MeetingBeamerComponent {
     return v ? this.describe(v) : null;
   });
 
+  /** How the result of the shown vote draws: the chart of a poll, of an election, the bars, else the turnout. */
+  protected readonly resultView = computed<'poll' | 'election' | 'bars' | 'turnout'>(() => {
+    const v = this.vote();
+    if (!this.text()?.bars || !v?.counts) return 'turnout';
+    return v.poll ? 'poll' : v.election ? 'election' : 'bars';
+  });
+
   private describe(v: BeamerVote): BeamerText {
     const t: Translate = (key, params) => this.i18n.translate(key, params);
     if (v.election) return this.describeElection(v, v.election, t);

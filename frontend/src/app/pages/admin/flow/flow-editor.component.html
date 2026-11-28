@@ -268,80 +268,91 @@
       </div>
 
       @if (!showVersions()) {
-        @if (selectedState(); as s) {
-          <app-state-inspector-view
-            [state]="s"
-            [kindOptions]="kindOptionsSel"
-            [gremiumOptions]="gremiumOptions()"
-            [guardGroups]="guardGroupRows(s.key)"
-            (keyChange)="setStateKey(s.key, $event)"
-            (labelChange)="setStateLabel(s.key, $event)"
-            (colorChange)="setStateColor(s.key, $event)"
-            (makeInitial)="setInitial(s.key)"
-            (editAllowedChange)="setStateEditAllowed(s.key, $event)"
-            (terminalChange)="setStateTerminal(s.key, $event)"
-            (outcomeChange)="setStateOutcome(s.key, $event.outcome, $event.on)"
-            (replacedTargetChange)="setStateReplacedTarget(s.key, $event)"
-            (kindChange)="setStateKind(s.key, $event)"
-            (gremiumChange)="setStateGremium(s.key, $event)"
-            (gremiumSourceChange)="setStateGremiumSource(s.key, $event)"
-            (guardMove)="moveGuard(s.key, $event)"
-            (remove)="removeSelectedState()"
-          />
-          @if (stateTransitionLists(); as lists) {
-            <app-transition-lists-view [lists]="lists" (selectTransition)="selectEdge($event)" />
+        @switch (selectedKind()) {
+          @case ('state') {
+            @if (selectedState(); as s) {
+              <app-state-inspector-view
+                [state]="s"
+                [kindOptions]="kindOptionsSel"
+                [gremiumOptions]="gremiumOptions()"
+                [guardGroups]="guardGroupRows(s.key)"
+                (keyChange)="setStateKey(s.key, $event)"
+                (labelChange)="setStateLabel(s.key, $event)"
+                (colorChange)="setStateColor(s.key, $event)"
+                (makeInitial)="setInitial(s.key)"
+                (editAllowedChange)="setStateEditAllowed(s.key, $event)"
+                (terminalChange)="setStateTerminal(s.key, $event)"
+                (outcomeChange)="setStateOutcome(s.key, $event.outcome, $event.on)"
+                (replacedTargetChange)="setStateReplacedTarget(s.key, $event)"
+                (kindChange)="setStateKind(s.key, $event)"
+                (gremiumChange)="setStateGremium(s.key, $event)"
+                (gremiumSourceChange)="setStateGremiumSource(s.key, $event)"
+                (guardMove)="moveGuard(s.key, $event)"
+                (remove)="removeSelectedState()"
+              />
+              @if (stateTransitionLists(); as lists) {
+                <app-transition-lists-view [lists]="lists" (selectTransition)="selectEdge($event)" />
+              }
+              <app-button-group>
+                <app-button
+                  variant="text"
+                  size="sm"
+                  [disabled]="graph().states.length < 2"
+                  (click)="addTransitionFrom(s.key)"
+                ><app-icon name="plus" /> {{ 'admin.flow.addTransition' | t }}</app-button>
+              </app-button-group>
+            }
           }
-          <app-button-group>
-            <app-button
-              variant="text"
-              size="sm"
-              [disabled]="graph().states.length < 2"
-              (click)="addTransitionFrom(s.key)"
-            ><app-icon name="plus" /> {{ 'admin.flow.addTransition' | t }}</app-button>
-          </app-button-group>
-        } @else if (selectedTransition(); as sel) {
-          <app-transition-inspector-view
-            [transition]="sel.t"
-            [stateOptions]="stateOptions()"
-            [branchOptions]="branchOptionsSel(sel.t.from)"
-            (fromChange)="setTransitionEndpoint(sel.index, 'from', $event)"
-            (toChange)="setTransitionEndpoint(sel.index, 'to', $event)"
-            (labelChange)="setTransitionLabel(sel.index, $event)"
-            (colorChange)="setTransitionColor(sel.index, $event)"
-            (automaticChange)="setTransitionAutomatic(sel.index, $event)"
-            (requiresActionChange)="setTransitionRequiresAction(sel.index, $event)"
-            (branchChange)="setTransitionBranch(sel.index, $event)"
-            (remove)="removeSelectedTransition()"
-          />
-          @if (draftWithdrawal(sel.t)) {
-            <app-note class="fe__warn" icon="alert" data-testid="draft-withdrawal">{{ 'admin.flow.warn.draftWithdrawal' | t }}</app-note>
+          @case ('transition') {
+            @if (selectedTransition(); as sel) {
+              <app-transition-inspector-view
+                [transition]="sel.t"
+                [stateOptions]="stateOptions()"
+                [branchOptions]="branchOptionsSel(sel.t.from)"
+                (fromChange)="setTransitionEndpoint(sel.index, 'from', $event)"
+                (toChange)="setTransitionEndpoint(sel.index, 'to', $event)"
+                (labelChange)="setTransitionLabel(sel.index, $event)"
+                (colorChange)="setTransitionColor(sel.index, $event)"
+                (automaticChange)="setTransitionAutomatic(sel.index, $event)"
+                (requiresActionChange)="setTransitionRequiresAction(sel.index, $event)"
+                (branchChange)="setTransitionBranch(sel.index, $event)"
+                (remove)="removeSelectedTransition()"
+              />
+              @if (draftWithdrawal(sel.t)) {
+                <app-note class="fe__warn" icon="alert" data-testid="draft-withdrawal">{{ 'admin.flow.warn.draftWithdrawal' | t }}</app-note>
+              }
+              <app-transition-detail
+                [transition]="sel.t"
+                [roleOptions]="globalRoleOptions()"
+                [gremiumOptions]="gremiumOptions()"
+                [budgetTree]="budgetTree()"
+                [targetBudgetVote]="targetIsBudgetVote(sel.t.to)"
+                (guardChange)="setGuard(sel.index, $event)"
+                (orderOfferChange)="setOrderOffer(sel.index, $event)"
+                (actionAdd)="addAction(sel.index, $event)"
+                (actionRemove)="removeAction(sel.index, $event)"
+                (actionParamChange)="setActionParam(sel.index, $event.ai, $event.key, $event.value)"
+                (actionMapChange)="setActionMap(sel.index, $event.ai, $event.map)"
+                (recipientAdd)="addRecipient(sel.index, $event)"
+                (recipientRemove)="removeRecipient(sel.index, $event.ai, $event.ri)"
+                (recipientKindChange)="setRecipientKind(sel.index, $event.ai, $event.ri, $event.kind)"
+                (recipientRefChange)="setRecipientRef(sel.index, $event.ai, $event.ri, $event.ref)"
+              />
+            }
           }
-          <app-transition-detail
-            [transition]="sel.t"
-            [roleOptions]="globalRoleOptions()"
-            [gremiumOptions]="gremiumOptions()"
-            [budgetTree]="budgetTree()"
-            [targetBudgetVote]="targetIsBudgetVote(sel.t.to)"
-            (guardChange)="setGuard(sel.index, $event)"
-            (orderOfferChange)="setOrderOffer(sel.index, $event)"
-            (actionAdd)="addAction(sel.index, $event)"
-            (actionRemove)="removeAction(sel.index, $event)"
-            (actionParamChange)="setActionParam(sel.index, $event.ai, $event.key, $event.value)"
-            (actionMapChange)="setActionMap(sel.index, $event.ai, $event.map)"
-            (recipientAdd)="addRecipient(sel.index, $event)"
-            (recipientRemove)="removeRecipient(sel.index, $event.ai, $event.ri)"
-            (recipientKindChange)="setRecipientKind(sel.index, $event.ai, $event.ri, $event.kind)"
-            (recipientRefChange)="setRecipientRef(sel.index, $event.ai, $event.ri, $event.ref)"
-          />
-        } @else if (currentGroup(); as grp) {
-          <app-group-inspector-view
-            [group]="grp"
-            (nameChange)="renameGroup(grp.id, $event)"
-            (colorChange)="setGroupColor(grp.id, $event)"
-            (dissolve)="dissolveCurrentGroup()"
-          />
-        } @else {
-          <app-empty-state plain icon="flow" fill [heading]="'admin.flow.selectHint' | t" />
+          @case ('group') {
+            @if (currentGroup(); as grp) {
+              <app-group-inspector-view
+                [group]="grp"
+                (nameChange)="renameGroup(grp.id, $event)"
+                (colorChange)="setGroupColor(grp.id, $event)"
+                (dissolve)="dissolveCurrentGroup()"
+              />
+            }
+          }
+          @case ('none') {
+            <app-empty-state plain icon="flow" fill [heading]="'admin.flow.selectHint' | t" />
+          }
         }
 
         <details class="fe__json">

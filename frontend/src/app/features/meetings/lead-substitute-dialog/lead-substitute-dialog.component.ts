@@ -112,6 +112,16 @@ export class LeadSubstituteDialogComponent {
     () => this.selected() !== '' && this.allowed() && !this.busy(),
   );
 
+  protected readonly poolState = computed<'loading' | 'list' | 'error' | 'empty'>(() =>
+    this.pool() === null
+      ? 'loading'
+      : this.shown().length
+      ? 'list'
+      : this.failed()
+      ? 'error'
+      : 'empty',
+  );
+
   constructor() {
     effect(() => {
       const m = this.member();

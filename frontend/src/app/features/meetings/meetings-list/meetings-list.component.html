@@ -47,66 +47,37 @@
       appScrollFade="y"
       [attr.aria-busy]="timeline.reloadingList() || null"
     >
-      @if (timeline.loadingList()) {
-        <div class="mtl__skel skel-in">
-          <app-list-group skeleton="7rem" />
-          <app-skeleton
-            class="mtl__skelRows"
-            variant="items"
-            [count]="10"
-            [lead]="true"
-            [grouped]="true"
-            [label]="'meetings.list.loading' | t"
-          />
-        </div>
-      } @else if (timeline.searchActive()) {
-        @if (timeline.searchItems().length) {
-          <section class="mtl__group" [attr.aria-label]="'meetings.overview.hits' | t">
-            <div class="mtl__rows rowgroup" role="list">
-              @for (m of timeline.searchItems(); track m.id) {
-                <ng-container *ngTemplateOutlet="row; context: { $implicit: m, past: m.status === 'closed' }" />
-              }
-            </div>
-          </section>
-        }
-        @if (timeline.searchEmpty()) {
-          <app-empty-state icon="searchOff" shape="date" [heading]="'meetings.list.searchEmpty' | t" />
-        }
-        @if (timeline.searchHasMore() || timeline.loadingSearch()) {
-          <div class="mtl__more">
-            <app-button-group>
-              <app-button variant="text" size="sm" [loading]="timeline.loadingSearch()" (click)="timeline.loadMoreSearch()">
-                <app-icon name="down" />
-                {{ 'meetings.list.loadMore' | t }}
-              </app-button>
-            </app-button-group>
+      @switch (listState()) {
+        @case ('loading') {
+          <div class="mtl__skel skel-in">
+            <app-list-group skeleton="7rem" />
+            <app-skeleton
+              class="mtl__skelRows"
+              variant="items"
+              [count]="10"
+              [lead]="true"
+              [grouped]="true"
+              [label]="'meetings.list.loading' | t"
+            />
           </div>
         }
-      } @else if (!groups().length) {
-        <app-empty-state icon="users" shape="date"
-          [heading]="'meetings.overview.empty' | t"
-          [body]="(canCreate() ? 'meetings.overview.emptyCreate' : 'meetings.overview.emptyBody') | t"
-        />
-        @if (timeline.hasMorePast()) {
-          <ng-container *ngTemplateOutlet="loadPast" />
-        }
-      } @else {
-        <div class="mtl__groups" animate.enter="motion-fade-in" [class.skel-stale]="timeline.reloadingList()" [attr.inert]="timeline.reloadingList() ? '' : null">
-        @if (!hasUpcoming()) {
-          <app-empty-state icon="users" shape="date" class="mtl__upcoming" rows="1" [heading]="'meetings.list.noUpcoming' | t" />
-        }
-        @for (g of groups(); track g.key) {
-          <app-list-group [label]="groupLabel(g)">
-            <div class="mtl__rows rowgroup" role="list">
-              @for (m of g.items; track m.id) {
-                <ng-container *ngTemplateOutlet="row; context: { $implicit: m, past: g.kind === 'past' }" />
-              }
-            </div>
-          </app-list-group>
-          @if (g.kind !== 'past' && timeline.upcomingHasMore() && ($last || groups()[$index + 1].kind === 'past')) {
+        @case ('searching') {
+          @if (timeline.searchItems().length) {
+            <section class="mtl__group" [attr.aria-label]="'meetings.overview.hits' | t">
+              <div class="mtl__rows rowgroup" role="list">
+                @for (m of timeline.searchItems(); track m.id) {
+                  <ng-container *ngTemplateOutlet="row; context: { $implicit: m, past: m.status === 'closed' }" />
+                }
+              </div>
+            </section>
+          }
+          @if (timeline.searchEmpty()) {
+            <app-empty-state icon="searchOff" shape="date" [heading]="'meetings.list.searchEmpty' | t" />
+          }
+          @if (timeline.searchHasMore() || timeline.loadingSearch()) {
             <div class="mtl__more">
               <app-button-group>
-                <app-button variant="text" size="sm" [loading]="timeline.loadingUpcoming()" (click)="timeline.loadMoreUpcoming()">
+                <app-button variant="text" size="sm" [loading]="timeline.loadingSearch()" (click)="timeline.loadMoreSearch()">
                   <app-icon name="down" />
                   {{ 'meetings.list.loadMore' | t }}
                 </app-button>
@@ -114,10 +85,44 @@
             </div>
           }
         }
-        @if (timeline.hasMorePast()) {
-          <ng-container *ngTemplateOutlet="loadPast" />
+        @case ('empty') {
+          <app-empty-state icon="users" shape="date"
+            [heading]="'meetings.overview.empty' | t"
+            [body]="(canCreate() ? 'meetings.overview.emptyCreate' : 'meetings.overview.emptyBody') | t"
+          />
+          @if (timeline.hasMorePast()) {
+            <ng-container *ngTemplateOutlet="loadPast" />
+          }
         }
-        </div>
+        @case ('list') {
+          <div class="mtl__groups" animate.enter="motion-fade-in" [class.skel-stale]="timeline.reloadingList()" [attr.inert]="timeline.reloadingList() ? '' : null">
+          @if (!hasUpcoming()) {
+            <app-empty-state icon="users" shape="date" class="mtl__upcoming" rows="1" [heading]="'meetings.list.noUpcoming' | t" />
+          }
+          @for (g of groups(); track g.key) {
+            <app-list-group [label]="groupLabel(g)">
+              <div class="mtl__rows rowgroup" role="list">
+                @for (m of g.items; track m.id) {
+                  <ng-container *ngTemplateOutlet="row; context: { $implicit: m, past: g.kind === 'past' }" />
+                }
+              </div>
+            </app-list-group>
+            @if (g.kind !== 'past' && timeline.upcomingHasMore() && ($last || groups()[$index + 1].kind === 'past')) {
+              <div class="mtl__more">
+                <app-button-group>
+                  <app-button variant="text" size="sm" [loading]="timeline.loadingUpcoming()" (click)="timeline.loadMoreUpcoming()">
+                    <app-icon name="down" />
+                    {{ 'meetings.list.loadMore' | t }}
+                  </app-button>
+                </app-button-group>
+              </div>
+            }
+          }
+          @if (timeline.hasMorePast()) {
+            <ng-container *ngTemplateOutlet="loadPast" />
+          }
+          </div>
+        }
       }
     </div>
 
