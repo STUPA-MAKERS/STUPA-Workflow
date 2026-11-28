@@ -16,7 +16,6 @@ export {
   fundingProblem,
   groupsFromFields,
   groupsToFields,
-  moveQuestionTo,
   normalizeFormField,
   participantsProblem,
   validateFormField,

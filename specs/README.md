@@ -1108,7 +1108,7 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [NF/usability/layout/002905](requirements/non-functional/usability/layout/002905_pick-dialog-tight-body.md) | A dialog with a search or a list has a tight body | approved |
 | [NF/usability/layout/003130](requirements/non-functional/usability/layout/003130_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
 | [NF/usability/layout/003131](requirements/non-functional/usability/layout/003131_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
-| [NF/usability/layout/003132](requirements/non-functional/usability/layout/003132_form-settings-in-outline.md) | The settings of a form are entries of the outline | approved |
+| [NF/usability/layout/003132](requirements/non-functional/usability/layout/003132_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [NF/usability/layout/003138](requirements/non-functional/usability/layout/003138_pane-back-arrow.md) | A sub-page in the pane has a back arrow before its title | approved |
 | [P/integrations/webhooks/000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [S/backend/database/000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |

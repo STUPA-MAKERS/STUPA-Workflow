@@ -129,9 +129,7 @@ export class FormEditorComponent {
   protected readonly togglingActive = signal(false);
   protected readonly preview = signal(false);
 
-  /** The group whose cards show in the middle column. */
-  protected readonly activeGroup = signal(0);
-  /** The selected question: outlined card, highlighted outline row. */
+  /** The selected question: its card has an outline. */
   protected readonly selected = signal<QuestionPos | null>(null);
 
   /** The version of the form beside its title ("v7"), or nothing before the first save. */
@@ -231,7 +229,6 @@ export class FormEditorComponent {
         this.groups.set(
           groupsFromFields(draft.fields.map((f) => ({ ...f, label: { ...f.label } }))),
         );
-        this.activeGroup.set(0);
         this.selected.set(this.groups()[0]?.fields.length ? { gi: 0, qi: 0 } : null);
         const d = draft.description ?? {};
         this.description.set({ de: '', en: '', ...d });
