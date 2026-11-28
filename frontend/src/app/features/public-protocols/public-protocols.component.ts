@@ -14,7 +14,6 @@ import {
   ButtonGroupComponent,
   DateBlockComponent,
   EmptyStateComponent,
-  FilterSelectComponent,
   formatBytes,
   type Action,
   type LoadState,
@@ -22,7 +21,6 @@ import {
   HighlightComponent,
   IconComponent,
   NoteComponent,
-  SearchPillComponent,
   SkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import type {
@@ -30,6 +28,7 @@ import type {
   PublicVoteResult,
 } from './public-protocols.models';
 import { publicList } from './public-list';
+import { PublicListToolbarComponent } from './public-list-toolbar.component';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { PublicProtocolsService } from './public-protocols.service';
 import {
@@ -55,6 +54,7 @@ import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PublicListToolbarComponent,
     HighlightComponent,
     RouterLink,
     TranslatePipe,
@@ -63,9 +63,7 @@ import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
     IconComponent,
     DateBlockComponent,
     EmptyStateComponent,
-    FilterSelectComponent,
     NoteComponent,
-    SearchPillComponent,
     SkeletonComponent,
     PublicScreenComponent,
     ScreenBodyDirective,
@@ -79,7 +77,7 @@ export class PublicProtocolsComponent {
   private readonly i18n = inject(I18nService);
 
   /** The list logic that this page shares with "Beschlüsse". */
-  private readonly list = publicList<PublicProtocolSummary>({
+  protected readonly list = publicList<PublicProtocolSummary>({
     load: (query) => this.api.list(query),
     semesterQuery: (filters) => filters,
   });

@@ -3,7 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LocalizedDatePipe } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  ButtonComponent,
+  ButtonComponent, EditButtonComponent,
   IconComponent,
   NoteComponent,
   RowMenuComponent,
@@ -32,7 +32,7 @@ import { formatMoney } from '@shared/format-money';
   selector: 'app-transfer-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FactsComponent, SectionComponent, ButtonComponent, TransferLegComponent, NoteComponent, SheetBarComponent, SheetBarTitleDirective, IconComponent, LocalizedDatePipe, RowMenuComponent, TranslatePipe],
+  imports: [EditButtonComponent, FactsComponent, SectionComponent, ButtonComponent, TransferLegComponent, NoteComponent, SheetBarComponent, SheetBarTitleDirective, IconComponent, LocalizedDatePipe, RowMenuComponent, TranslatePipe],
   templateUrl: './transfer-detail.component.html',
   styleUrl: './transfer-detail.component.scss',
 })
