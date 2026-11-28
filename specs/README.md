@@ -244,9 +244,9 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [F/applications/flow/001651](requirements/functional/applications/flow/001651_force-status-report.md) | An admin page lists the forced status changes | approved |
 | [F/applications/flow/001652](requirements/functional/applications/flow/001652_force-status-old-reason.md) | A forced change without a reason counts as Ohne Grund | approved |
 | [F/applications/flow/001653](requirements/functional/applications/flow/001653_force-approval-asks-amount.md) | A forced approval asks for the approved amount | approved |
-| [F/applications/flow/003133](requirements/functional/applications/flow/003133_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | approved |
 | [F/applications/flow/003134](requirements/functional/applications/flow/003134_flow-layout-from-initial-state.md) | The flow layout runs from the initial state to the terminal states | approved |
 | [F/applications/flow/003137](requirements/functional/applications/flow/003137_flow-selection-in-view.md) | A selected item of the flow moves into view | approved |
+| [F/applications/flow/003173](requirements/functional/applications/flow/003173_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | approved |
 | [F/applications/forms/000133](requirements/functional/applications/forms/000133_positions-shape.md) | A positions answer has label and offers | approved |
 | [F/applications/forms/000134](requirements/functional/applications/forms/000134_offer-limits.md) | Offer counts have limits | approved |
 | [F/applications/forms/000135](requirements/functional/applications/forms/000135_funding-field.md) | The requested funding is separate from the costs | approved |
@@ -1120,10 +1120,10 @@ files, for example `requirements/functional/meetings/voting/000024_every-vote-is
 | [NF/usability/layout/002903](requirements/non-functional/usability/layout/002903_delegation-pick-rows.md) | The delegation dialogs use the pick rows | approved |
 | [NF/usability/layout/002904](requirements/non-functional/usability/layout/002904_delegation-vote-line.md) | The delegation dialog says that the vote moves | removed |
 | [NF/usability/layout/002905](requirements/non-functional/usability/layout/002905_pick-dialog-tight-body.md) | A dialog with a search or a list has a tight body | approved |
-| [NF/usability/layout/003131](requirements/non-functional/usability/layout/003131_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [NF/usability/layout/003138](requirements/non-functional/usability/layout/003138_pane-back-arrow.md) | A sub-page in the pane has a back arrow before its title | approved |
 | [NF/usability/layout/003170](requirements/non-functional/usability/layout/003170_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
 | [NF/usability/layout/003171](requirements/non-functional/usability/layout/003171_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
+| [NF/usability/layout/003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [P/integrations/webhooks/000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [S/backend/database/000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [S/backend/database/000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |

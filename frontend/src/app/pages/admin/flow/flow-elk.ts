@@ -47,7 +47,7 @@ export interface LayoutBox {
   readonly layer?: 'first' | 'last';
   /**
    * The initial state starts the flow, a terminal state ends it (spec 003134). A box that
-   * follows a terminal state (its end event, spec 003133) is `after`: it goes with the ends in
+   * follows a terminal state (its end event, spec 003173) is `after`: it goes with the ends in
    * the order, so its line is no back edge, but it has no layer of its own.
    */
   readonly role?: 'start' | 'end' | 'after';
@@ -62,7 +62,7 @@ export interface LayoutLink {
   readonly label: string;
   readonly automatic: boolean;
   /**
-   * The line joins a state to a shape of its own (its gateway or end event, spec 003133): the
+   * The line joins a state to a shape of its own (its gateway or end event, spec 003173): the
    * layering keeps it as short as it can, so the shape stands right after the state.
    */
   readonly tight?: boolean;

@@ -234,7 +234,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  it('opens the inspector in the side sheet for a selection and closes it with Escape (§ NF/usability/layout/003131)', async () => {
+  it('opens the inspector in the side sheet for a selection and closes it with Escape (§ NF/usability/layout/003172)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -263,7 +263,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.sheetOpen()).toBe(true);
   });
 
-  it('puts the delete and the dissolve into the head of the side sheet (§ NF/usability/layout/003131)', async () => {
+  it('puts the delete and the dissolve into the head of the side sheet (§ NF/usability/layout/003172)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -3012,7 +3012,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     };
 
     /** The legend names the start, the end, the gateway and the automatic transition. */
-    it('bpmn: draws a start event, an end event per terminal state and a gateway per vote state (spec 003133)', async () => {
+    it('bpmn: draws a start event, an end event per terminal state and a gateway per vote state (spec 003173)', async () => {
       const { container } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
       expect(container.querySelectorAll('.fc__event:not(.fc__event--end)')).toHaveLength(1);
       expect(container.querySelectorAll('.fc__event--end')).toHaveLength(2);

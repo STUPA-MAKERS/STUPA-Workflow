@@ -1,5 +1,5 @@
 ---
-id: "003131"
+id: "003172"
 title: The flow inspector opens in the side sheet of the app
 kind: non-functional
 status: approved

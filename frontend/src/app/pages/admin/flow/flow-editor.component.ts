@@ -552,7 +552,7 @@ export class FlowEditorComponent {
   private readonly groupSheetClosed = signal(false);
 
   /**
-   * The inspector side sheet (spec 003131): open for a selection, for the open group and for
+   * The inspector side sheet (spec 003172): open for a selection, for the open group and for
    * "Versionen", closed otherwise.
    */
   protected readonly sheetOpen = computed(
@@ -679,7 +679,7 @@ export class FlowEditorComponent {
     })),
   );
 
-  /** The gateways after the vote states, with the branch dots (spec 003133). */
+  /** The gateways after the vote states, with the branch dots (spec 003173). */
   protected readonly canvasGateways = computed<readonly FlowCanvasGateway[]>(() =>
     this.vm.gateways().map((g) => ({ ...g, dots: g.dots.map(canvasDot) })),
   );

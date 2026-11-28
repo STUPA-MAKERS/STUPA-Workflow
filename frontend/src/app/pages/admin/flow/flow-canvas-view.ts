@@ -11,7 +11,7 @@
  * the boxes stand at the stored positions and the lines are plain curves. While a newer
  * input waits for its layout, a line without a route is left out, so no curve flashes up.
  *
- * The level is drawn in BPMN notation (spec 003133): a start event before the initial state, an
+ * The level is drawn in BPMN notation (spec 003173): a start event before the initial state, an
  * end event after each terminal state, and an exclusive gateway after each vote state. The
  * branches of a vote leave the gateway. These shapes are boxes of the layout like the states, and
  * the lines that join them to their state have negative indices (`bpmnLinks`), so no transition
