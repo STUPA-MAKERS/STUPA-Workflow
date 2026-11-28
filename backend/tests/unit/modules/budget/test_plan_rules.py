@@ -349,3 +349,21 @@ def test_a_predecessor_takes_its_line_of_the_year_before_from_its_own_cost_cente
     """
     a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     assert plan_rules.compared_with([(a, None), (b, a), (c, None)]) == {a: None, b: a, c: c}
+
+
+def test_the_step_of_a_deleted_vote_opens_again() -> None:
+    """Rule: §F/meetings/voting/003145."""
+    voted = {**_DONE, "voteId": "v1", "requestedAt": "2026-11-11T10:00:00+00:00"}
+    steps = [voted, _OPEN]
+    assert plan_rules.passed_step_of_vote(steps, "v1") == 0
+    assert plan_rules.passed_step_of_vote(steps, "v2") is None
+    assert plan_rules.is_last_passed(steps, 0) is True
+    assert plan_rules.is_last_passed([voted, _DONE], 0) is False
+    reopened = plan_rules.with_step_reopened(steps, 0)
+    assert reopened[0] == {
+        "name": "Beschluss",
+        "gremiumId": None,
+        "passedAt": None,
+        "requestedAt": "2026-11-11T10:00:00+00:00",
+    }
+    assert reopened[1] == _OPEN

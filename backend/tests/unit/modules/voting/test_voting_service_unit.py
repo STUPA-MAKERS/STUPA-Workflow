@@ -1169,11 +1169,10 @@ async def test_delete_vote_in_meeting_removes_audits_and_commits(status: str) ->
     assert entry.data["status"] == status
 
 
-@pytest.mark.parametrize("status", ["open", "closed"])
-async def test_delete_open_or_closed_vote_in_meeting_conflicts(status: str) -> None:
-    """An open or closed vote is part of the record; it also keeps its TOP."""
+async def test_delete_open_vote_in_meeting_conflicts() -> None:
+    """An open vote is still running (spec 003140); it also keeps its TOP."""
     mid = uuid4()
-    vote = _vote(meeting_id=mid, agenda_item_id=uuid4(), status=status)
+    vote = _vote(meeting_id=mid, agenda_item_id=uuid4(), status="open")
     db = fake_session(result(vote))
     with pytest.raises(ConflictError) as ei:
         await VotingService(db).delete(vote.id, meeting_id=mid, actor="mgr")
@@ -1547,10 +1546,9 @@ async def test_delete_standalone_meeting_bound_409() -> None:
     assert db.deleted == []
 
 
-@pytest.mark.parametrize("status", ["open", "closed"])
-async def test_delete_standalone_open_or_closed_vote_409(status: str) -> None:
-    """An open or closed vote stays in the record (§F/meetings/voting/000029)."""
-    vote = _vote(meeting_id=None, status=status)
+async def test_delete_standalone_open_vote_409() -> None:
+    """An open vote is still running and stays (spec 003140)."""
+    vote = _vote(meeting_id=None, status="open")
     db = fake_session(result(vote))
     with pytest.raises(ConflictError) as ei:
         await VotingService(db).delete_standalone(vote.id, actor="mgr")
@@ -1559,7 +1557,7 @@ async def test_delete_standalone_open_or_closed_vote_409(status: str) -> None:
 
 
 async def test_delete_standalone_cancelled_vote_ok() -> None:
-    """A cancelled vote can be deleted like a draft (§F/meetings/voting/000029)."""
+    """A cancelled vote can be deleted like a draft (spec 003140)."""
     vote = _vote(meeting_id=None, status="cancelled")
     db = fake_session(result(vote))
     await VotingService(db).delete_standalone(vote.id, actor="mgr")

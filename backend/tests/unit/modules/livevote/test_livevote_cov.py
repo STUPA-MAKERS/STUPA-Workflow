@@ -2681,7 +2681,10 @@ class _FakeVotingService:
             tally=TallyOut(counts={}, eligible=0, quorumMet=True),
         )
 
-    async def delete(self, vote_id, *, meeting_id, actor):
+    async def lock_deletable(self, vote_id, *, meeting_id):
+        return SimpleNamespace(id=vote_id, meeting_id=meeting_id, status="draft")
+
+    async def delete(self, vote_id, *, meeting_id, actor, commit=True):
         self.deleted.append((vote_id, meeting_id, actor))
 
 
@@ -3522,16 +3525,13 @@ def test_delete_meeting_vote_ok(app: FastAPI, client: TestClient, fakes, status:
     assert fakes["voting"].deleted[0][2] == "p"
 
 
-def test_delete_meeting_vote_closed_meeting_conflict(
-    app: FastAPI, client: TestClient, fakes
-) -> None:
-    """After the close a meeting vote is part of the record."""
+def test_delete_meeting_vote_after_the_close(app: FastAPI, client: TestClient, fakes) -> None:
+    """A closed meeting deletes a vote too (spec 003140)."""
     fakes["meeting"]._meeting_out = _meeting_out(status="closed", can_manage_votes=True)
     _login(app)
     r = client.delete(f"/api/meetings/{uuid4()}/votes/{uuid4()}")
-    assert r.status_code == 409
-    assert r.json()["code"] == "meeting_closed"
-    assert fakes["voting"].deleted == []
+    assert r.status_code == 200
+    assert len(fakes["voting"].deleted) == 1
 
 
 class _FakeWS:

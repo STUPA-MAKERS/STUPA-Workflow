@@ -107,6 +107,36 @@ def vote_decides_next(steps: Sequence[Mapping[str, Any]], vote_id: str) -> bool:
     return index is not None and steps[index].get("voteId") == vote_id
 
 
+def passed_step_of_vote(steps: Sequence[Mapping[str, Any]], vote_id: str) -> int | None:
+    """Return the index of the passed step that `vote_id` decided, or `None`."""
+    return next(
+        (
+            i
+            for i, step in enumerate(steps)
+            if step.get("voteId") == vote_id and step.get("passedAt") is not None
+        ),
+        None,
+    )
+
+
+def is_last_passed(steps: Sequence[Mapping[str, Any]], index: int) -> bool:
+    """Say if the step at `index` is the last passed step: no step after it passed."""
+    return all(step.get("passedAt") is None for step in steps[index + 1 :])
+
+
+def with_step_reopened(steps: Sequence[Mapping[str, Any]], index: int) -> list[dict[str, Any]]:
+    """Return `steps` with the step at `index` open again and without its vote.
+
+    The step keeps `requestedAt`, so it waits for its Gremium again (`waiting_gremium`).
+    """
+    return [
+        {k: v for k, v in step.items() if k != "voteId"} | {"passedAt": None}
+        if i == index
+        else dict(step)
+        for i, step in enumerate(steps)
+    ]
+
+
 #: The step name of an agenda item that reads a draft, without a decision.
 READING = "Lesung"
 

@@ -611,7 +611,7 @@ describe('VoteCastComponent', () => {
       await openDelete();
       await userEvent.click(
         within(screen.getByRole('dialog', { name: 'Abstimmung löschen?' })).getByRole('button', {
-          name: 'Löschen',
+          name: 'Abstimmung löschen',
         }),
       );
       expect(deleteVote).toHaveBeenCalledWith('v1');
@@ -639,6 +639,11 @@ describe('VoteCastComponent', () => {
       expect(screen.queryByRole('button', { name: 'Weitere Aktionen' })).not.toBeInTheDocument();
     });
 
+    it('offers the delete for a closed standalone vote (§F/meetings/voting/003140)', async () => {
+      await setup({ vote: draftVote({ status: 'closed', result: 'passed' }), canManage: true });
+      expect(screen.getByRole('button', { name: 'Weitere Aktionen' })).toBeInTheDocument();
+    });
+
     it('offers the delete for a cancelled standalone vote', async () => {
       await setup({ vote: draftVote({ status: 'cancelled' }), canManage: true });
       expect(screen.getByRole('button', { name: 'Weitere Aktionen' })).toBeInTheDocument();
@@ -650,9 +655,10 @@ describe('VoteCastComponent', () => {
     });
 
     it.each([
+      ['vote_not_deletable', 'Eine offene Abstimmung läuft noch. Brich sie zuerst ab.'],
       [
-        'vote_not_deletable',
-        'Eine offene oder geschlossene Abstimmung bleibt erhalten. Brich eine offene Abstimmung ab.',
+        'vote_has_successor',
+        'Eine erneute Abstimmung oder ein weiterer Wahlgang setzt diese Abstimmung fort. Lösche zuerst die neueste.',
       ],
       ['vote_meeting_bound', 'Diese Abstimmung gehört zu einer Sitzung. Sie wird dort gelöscht.'],
       ['something_else', 'Die Abstimmung ist in einem Zustand, der das Löschen ausschließt.'],

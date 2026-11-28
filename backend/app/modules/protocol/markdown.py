@@ -706,6 +706,26 @@ def replace_vote_blocks(body: str, pairs: Sequence[tuple[str, str]]) -> str:
     )
 
 
+def drop_vote_block(body: str, snippets: Sequence[str], index: int) -> str:
+    """Remove the callout of the vote at `index` from `body` (spec 003142).
+
+    `snippets` are the snippets of the votes of the agenda item, oldest first, as in
+    `votes_in_body`, so a block goes to one vote only. The text around the block stays;
+    the blank lines that the block leaves collapse into one.
+    """
+    lines = body.split("\n")
+    blocks = _quote_blocks(lines)
+    texts = tuple(tuple(line.strip() for line in lines[start:stop]) for start, stop in blocks)
+    owner = {n: k for k, n in _assign_blocks(texts, snippets).items()}
+    match owner.get(index):
+        case None:
+            return body
+        case k:
+            start, stop = blocks[k]
+            joined = "\n".join((*lines[:start], *lines[stop:]))
+            return re.sub(r"\n{3,}", "\n\n", joined).strip("\n")
+
+
 def _mark_from(lines: tuple[str, ...], head: str, marked: str, start: int) -> tuple[str, ...]:
     """Add `marked` below the first block from `start` on that starts with `head` and lacks it."""
     match next((k for k in range(start, len(lines)) if lines[k].strip() == head), None):

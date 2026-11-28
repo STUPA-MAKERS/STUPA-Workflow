@@ -566,14 +566,18 @@ export class StatusTimelineComponent {
 
   /**
    * Make the machine note of a vote readable; a tie is a rejection. `vote:repeat` marks
-   * the move back into the vote state when a meeting votes on the application again, and
-   * `vote:repeat-cancelled` the return to the first decision after a cancelled repeat.
+   * the move back into the vote state when a meeting votes on the application again,
+   * `vote:repeat-cancelled` the return to the first decision after a cancelled repeat, and
+   * `vote:deleted` the move back after the delete of the vote (§F/meetings/voting/003141).
    */
   noteText(note: string): string {
-    if (note === 'vote:repeat') return this.i18n.translate('status.history.voteRepeat');
-    if (note === 'vote:repeat-cancelled') {
-      return this.i18n.translate('status.history.voteRepeatCancelled');
-    }
+    const marks: Readonly<Record<string, TranslationKey>> = {
+      'vote:repeat': 'status.history.voteRepeat',
+      'vote:repeat-cancelled': 'status.history.voteRepeatCancelled',
+      'vote:deleted': 'status.history.voteDeleted',
+    };
+    const mark = marks[note];
+    if (mark) return this.i18n.translate(mark);
     const resultKeys = {
       'vote:passed': 'vote.result.passed',
       'vote:rejected': 'vote.result.rejected',

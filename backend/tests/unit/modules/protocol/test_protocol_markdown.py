@@ -10,6 +10,7 @@ from app.modules.protocol.markdown import (
     build_protocol_document,
     build_vote_snippet,
     demote_headings,
+    drop_vote_block,
     protocol_variant_for,
     sanitize_user_markdown,
     votes_in_body,
@@ -371,3 +372,16 @@ def test_sanitizer_is_linear_on_adversarial_open_brackets() -> None:
     out = sanitize_user_markdown(adversarial)
     assert time.perf_counter() - start < 1.0
     assert out == adversarial
+
+
+def test_drop_vote_block_removes_the_callout_of_the_vote_only() -> None:
+    """The block of the vote goes, the text and a plain quote stay (spec 003142)."""
+    snippet = "> **Beschlussfrage**\n> Ja: 3"
+    body = f"Vorher.\n\n{snippet}\n\n> Ein Zitat.\n\nNachher."
+    assert drop_vote_block(body, [snippet], 0) == "Vorher.\n\n> Ein Zitat.\n\nNachher."
+
+
+def test_drop_vote_block_keeps_a_text_without_the_callout() -> None:
+    """A vote without a block in the text changes nothing."""
+    body = "Vorher.\n\n> Ein Zitat.\n\nNachher."
+    assert drop_vote_block(body, ["> **Beschlussfrage**\n> Ja: 3"], 0) == body
