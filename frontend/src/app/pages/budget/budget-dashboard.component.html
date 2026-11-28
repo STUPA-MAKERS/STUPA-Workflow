@@ -1,560 +1,571 @@
 @if (appsError()) {
   <app-load-error [message]="(canSeeBookings() ? 'budget.dash.itemsError' : 'budget.dash.appsError') | t" (retry)="loadApps()" />
 }
-@if (error()) {
-  <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
-  <app-load-error face [message]="'budget.error' | t" (retry)="load()" />
-} @else if (showSkeleton()) {
-  <div class="bd skel-in" [class.bd--wide]="wide()" aria-busy="true">
-    <span class="sr-only" role="status">{{ 'budget.loading' | t }}</span>
-    @if (wide()) {
-      <section class="ld-pane ld-pane--fill bd__pane" aria-hidden="true">
-        <app-page-header [pane]="true" [title]="'nav.budget' | t" />
-        <div class="ld-pane__filters">
+@switch (pageState()) {
+  @case ('error') {
+    <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
+    <app-load-error face [message]="'budget.error' | t" (retry)="load()" />
+  }
+  @case ('loading') {
+    <div class="bd skel-in" [class.bd--wide]="wide()" aria-busy="true">
+      <span class="sr-only" role="status">{{ 'budget.loading' | t }}</span>
+      @if (wide()) {
+        <section class="ld-pane ld-pane--fill bd__pane" aria-hidden="true">
+          <app-page-header [pane]="true" [title]="'nav.budget' | t" />
+          <div class="ld-pane__filters">
+            @if (planTop()) {
+              <span class="skel-box bd__skSeg"></span>
+            }
+            <span class="skel-box bd__skSearch"></span>
+            <div class="bd__chips">
+              <span class="skel-box bd__skChip"></span>
+              <span class="skel-box bd__skChip"></span>
+            </div>
+          </div>
+          <div class="bd__tree">
+            @for (row of skeletonRows; track $index) {
+              <div class="tn" [style.--tn-depth]="row.depth">
+                <span class="tn__chev"></span>
+                <div class="tn__main">
+                  <span class="tn__line">
+                    <span class="tn__name"><span class="skel-text" [style.width.%]="row.width"></span></span>
+                    <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
+                  </span>
+                  <span class="skel-box bd__skBar"></span>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      } @else {
+        <div class="bd__top" aria-hidden="true">
+          <div class="bd__topRow">
+            <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
+          </div>
           @if (planTop()) {
             <span class="skel-box bd__skSeg"></span>
           }
-          <span class="skel-box bd__skSearch"></span>
           <div class="bd__chips">
+            <span class="skel-box bd__skChip bd__skChip--wide"></span>
             <span class="skel-box bd__skChip"></span>
             <span class="skel-box bd__skChip"></span>
           </div>
         </div>
-        <div class="bd__tree">
-          @for (row of skeletonRows; track $index) {
-            <div class="tn" [style.--tn-depth]="row.depth">
-              <span class="tn__chev"></span>
-              <div class="tn__main">
-                <span class="tn__line">
-                  <span class="tn__name"><span class="skel-text" [style.width.%]="row.width"></span></span>
-                  <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-                </span>
-                <span class="skel-box bd__skBar"></span>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-    } @else {
-      <div class="bd__top" aria-hidden="true">
-        <div class="bd__topRow">
-          <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
-        </div>
-        @if (planTop()) {
-          <span class="skel-box bd__skSeg"></span>
-        }
-        <div class="bd__chips">
-          <span class="skel-box bd__skChip bd__skChip--wide"></span>
-          <span class="skel-box bd__skChip"></span>
-          <span class="skel-box bd__skChip"></span>
-        </div>
-      </div>
-    }
-    <div class="bd__sheet bd__main" aria-hidden="true">
-      @if (wide()) {
-        <header class="sheet-head bd__head">
-          <app-sheet-bar>
-            <h2 appSheetBarTitle class="sheet-title"><span class="skel-text bd__skTitle"></span></h2>
-            <span class="skel-grp">
-              <span class="skel-box skel-btn"></span>
-              <span class="skel-box skel-btn"></span>
-            </span>
-          </app-sheet-bar>
-          <p class="sheet-line bd__line">
-            <span class="skel-chips">
-              <span class="skel-box skel-chip" style="--skel-w: 3.5rem"></span>
-              <span class="skel-box skel-chip" style="--skel-w: 4.5rem"></span>
-            </span>
-          </p>
-        </header>
       }
-      <div class="bd__sheetBody">
-        <dl class="bd__figs">
-          @for (f of figureList(); track f.key) {
-            <div class="bd__fig" [class.bd__fig--main]="f.key === 'available'">
-              <dt class="bd__figLabel">{{ f.label }}</dt>
-              <dd class="bd__figValue">
-                <span class="skel-text bd__skFig" [class.skel-text--accent]="f.key === 'available'"></span>
-              </dd>
-            </div>
-          }
-        </dl>
-        <div class="bd__cols">
-          <app-section class="bd__sec" size="lg" [heading]="'budget.dash.distribution' | t">
-            <span sectionAction class="skel-box bd__skChip"></span>
-            <app-budget-pie [label]="metricLabel(metric())" [slices]="[]" [loading]="true" />
-          </app-section>
-          <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingNode' | t">
-            <div class="bd__usageCols">
-              <span class="bd__grow"></span>
-              <span class="bd__c1">{{ 'budget.dash.fig.requested' | t }}</span>
-              <span class="bd__c2">{{ 'budget.usage.bar' | t }}</span>
-              <span class="bd__c3">{{ 'budget.dash.fig.available' | t }}</span>
-            </div>
-            <ul class="bd__usage">
-              @for (row of skeletonUsage; track $index) {
-                <li class="bd__urow">
-                  <div class="bd__uline">
-                    <span class="bd__ucell"><span class="skel-text" [style.width.%]="row"></span></span>
-                    <span class="bd__c1"><span class="skel-text bd__skNum"></span></span>
-                    <span class="bd__c2"><span class="skel-text bd__skNum bd__skNum--short"></span></span>
-                    <span class="bd__c3"><span class="skel-text bd__skNum"></span></span>
-                  </div>
-                  <span class="skel-box bd__skUsage"></span>
-                </li>
-              }
-            </ul>
+      <div class="bd__sheet bd__main" aria-hidden="true">
+        @if (wide()) {
+          <header class="sheet-head bd__head">
+            <app-sheet-bar>
+              <h2 appSheetBarTitle class="sheet-title"><span class="skel-text bd__skTitle"></span></h2>
+              <span class="skel-grp">
+                <span class="skel-box skel-btn"></span>
+                <span class="skel-box skel-btn"></span>
+              </span>
+            </app-sheet-bar>
+            <p class="sheet-line bd__line">
+              <span class="skel-chips">
+                <span class="skel-box skel-chip" style="--skel-w: 3.5rem"></span>
+                <span class="skel-box skel-chip" style="--skel-w: 4.5rem"></span>
+              </span>
+            </p>
+          </header>
+        }
+        <div class="bd__sheetBody">
+          <dl class="bd__figs">
+            @for (f of figureList(); track f.key) {
+              <div class="bd__fig" [class.bd__fig--main]="f.key === 'available'">
+                <dt class="bd__figLabel">{{ f.label }}</dt>
+                <dd class="bd__figValue">
+                  <span class="skel-text bd__skFig" [class.skel-text--accent]="f.key === 'available'"></span>
+                </dd>
+              </div>
+            }
+          </dl>
+          <div class="bd__cols">
+            <app-section class="bd__sec" size="lg" [heading]="'budget.dash.distribution' | t">
+              <span sectionAction class="skel-box bd__skChip"></span>
+              <app-budget-pie [label]="metricLabel(metric())" [slices]="[]" [loading]="true" />
+            </app-section>
+            <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingNode' | t">
+              <div class="bd__usageCols">
+                <span class="bd__grow"></span>
+                <span class="bd__c1">{{ 'budget.dash.fig.requested' | t }}</span>
+                <span class="bd__c2">{{ 'budget.usage.bar' | t }}</span>
+                <span class="bd__c3">{{ 'budget.dash.fig.available' | t }}</span>
+              </div>
+              <ul class="bd__usage">
+                @for (row of skeletonUsage; track $index) {
+                  <li class="bd__urow">
+                    <div class="bd__uline">
+                      <span class="bd__ucell"><span class="skel-text" [style.width.%]="row"></span></span>
+                      <span class="bd__c1"><span class="skel-text bd__skNum"></span></span>
+                      <span class="bd__c2"><span class="skel-text bd__skNum bd__skNum--short"></span></span>
+                      <span class="bd__c3"><span class="skel-text bd__skNum"></span></span>
+                    </div>
+                    <span class="skel-box bd__skUsage"></span>
+                  </li>
+                }
+              </ul>
+            </app-section>
+          </div>
+          <app-section class="bd__sec bd__sec--apps" size="lg" [heading]="itemsTitle()">
+            <app-skeleton variant="rows" [count]="3" />
           </app-section>
         </div>
-        <app-section class="bd__sec bd__sec--apps" size="lg" [heading]="itemsTitle()">
-          <app-skeleton variant="rows" [count]="3" />
-        </app-section>
       </div>
     </div>
-  </div>
-} @else if (emptyReason() === 'noFiscalYear') {
-  <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
-  <div class="bd__empty">
-    <app-empty-state plain icon="cal"
-      fill
-      [heading]="'budget.empty.noFiscalYear.title' | t"
-      [body]="'budget.empty.noFiscalYear.body' | t"
-    >
-      @if (canManageStructure()) {
-        <a class="bd__emptyLink" [routerLink]="['/admin/budgets']">
-          {{ 'budget.empty.noFiscalYear.action' | t }}
-        </a>
-      }
-    </app-empty-state>
-  </div>
-} @else if (emptyReason()) {
-  <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
-  <div class="bd__empty">
-    <app-empty-state plain icon="pie" fill [heading]="'budget.empty.title' | t" [body]="'budget.empty.body' | t" />
-  </div>
-} @else {
-  <div class="bd" [class.bd--wide]="wide()">
-    @if (wide()) {
-      <section class="ld-pane ld-pane--fill bd__pane" [attr.aria-label]="'budget.dash.tree' | t">
-        <app-page-header [pane]="true" [title]="'nav.budget' | t" />
-        <div class="ld-pane__filters">
+  }
+  @case ('noFiscalYear') {
+    <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
+    <div class="bd__empty">
+      <app-empty-state plain icon="cal"
+        fill
+        [heading]="'budget.empty.noFiscalYear.title' | t"
+        [body]="'budget.empty.noFiscalYear.body' | t"
+      >
+        @if (canManageStructure()) {
+          <a class="bd__emptyLink" [routerLink]="['/admin/budgets']">
+            {{ 'budget.empty.noFiscalYear.action' | t }}
+          </a>
+        }
+      </app-empty-state>
+    </div>
+  }
+  @case ('empty') {
+    <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
+    <div class="bd__empty">
+      <app-empty-state plain icon="pie" fill [heading]="'budget.empty.title' | t" [body]="'budget.empty.body' | t" />
+    </div>
+  }
+  @case ('ready') {
+    <div class="bd" [class.bd--wide]="wide()">
+      @if (wide()) {
+        <section class="ld-pane ld-pane--fill bd__pane" [attr.aria-label]="'budget.dash.tree' | t">
+          <app-page-header [pane]="true" [title]="'nav.budget' | t" />
+          <div class="ld-pane__filters">
+            <ng-container *ngTemplateOutlet="modes" />
+            <app-search-pill size="lg" [placeholder]="'budget.dash.search' | t" [(value)]="query" />
+            <div class="bd__chips">
+              <ng-container *ngTemplateOutlet="yearChip" />
+              <button type="button" class="chip" (click)="overviewOpen.set(true)">
+                <app-icon name="grid" [size]="15" /><span class="chip__text">{{ 'budget.overview.button' | t }}</span>
+              </button>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="tree" />
+        </section>
+      } @else {
+        <div class="bd__top">
+          <div class="bd__topRow">
+            <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
+            @if (phone()) {
+              <ng-container *ngTemplateOutlet="actions" />
+            }
+          </div>
           <ng-container *ngTemplateOutlet="modes" />
-          <app-search-pill size="lg" [placeholder]="'budget.dash.search' | t" [(value)]="query" />
           <div class="bd__chips">
+            <button
+              type="button"
+              class="chip on bd__pathChip"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="navOpen()"
+              [title]="pathLabel()"
+              (click)="navOpen.set(true)"
+            >
+              <app-icon name="pie" [size]="15" />
+              <span class="ell">{{ pathLabel() }}</span>
+              <app-icon name="down" [size]="15" />
+            </button>
             <ng-container *ngTemplateOutlet="yearChip" />
-            <button type="button" class="chip" (click)="overviewOpen.set(true)">
+            <button
+              type="button"
+              class="chip"
+              aria-haspopup="dialog"
+              [class.on]="overviewOpen()"
+              (click)="overviewOpen.set(true)"
+            >
               <app-icon name="grid" [size]="15" /><span class="chip__text">{{ 'budget.overview.button' | t }}</span>
             </button>
+            @if (!phone()) {
+              <div class="bd__chipActions"><ng-container *ngTemplateOutlet="actions" /></div>
+            }
           </div>
         </div>
-        <ng-container *ngTemplateOutlet="tree" />
-      </section>
-    } @else {
-      <div class="bd__top">
-        <div class="bd__topRow">
-          <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
-          @if (phone()) {
-            <ng-container *ngTemplateOutlet="actions" />
-          }
-        </div>
-        <ng-container *ngTemplateOutlet="modes" />
-        <div class="bd__chips">
-          <button
-            type="button"
-            class="chip on bd__pathChip"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="navOpen()"
-            [title]="pathLabel()"
-            (click)="navOpen.set(true)"
-          >
-            <app-icon name="pie" [size]="15" />
-            <span class="ell">{{ pathLabel() }}</span>
-            <app-icon name="down" [size]="15" />
-          </button>
-          <ng-container *ngTemplateOutlet="yearChip" />
-          <button
-            type="button"
-            class="chip"
-            aria-haspopup="dialog"
-            [class.on]="overviewOpen()"
-            (click)="overviewOpen.set(true)"
-          >
-            <app-icon name="grid" [size]="15" /><span class="chip__text">{{ 'budget.overview.button' | t }}</span>
-          </button>
-          @if (!phone()) {
-            <div class="bd__chipActions"><ng-container *ngTemplateOutlet="actions" /></div>
-          }
-        </div>
-      </div>
-    }
-
-    <article
-      class="bd__sheet bd__main"
-      [attr.aria-labelledby]="wide() ? 'bd-title' : null"
-      [attr.aria-label]="wide() ? null : pathLabel()"
-    >
-      @if (wide()) {
-        @let ks = current();
-        @let parent = breadcrumbs().at(-2);
-        @let year = selectedYear();
-        <header class="sheet-head bd__head">
-          <app-sheet-bar>
-            <h2 appSheetBarTitle id="bd-title" class="sheet-title">{{ ks?.name }}</h2>
-            <ng-container *ngTemplateOutlet="actions" />
-          </app-sheet-bar>
-          <p class="sheet-line bd__line">
-            <span class="bd__parts">
-              @if (ks?.pathKey) {
-                <span class="bd__part bd__keyPart">
-                  @if (colors().get(ks!.id); as color) {
-                    <span class="bd__keySwatch" aria-hidden="true" [style.background]="color"></span>
-                  }
-                  <span class="mono">{{ ks!.pathKey | simplifyPath }}</span>
-                </span>
-              }
-              @if (parent) {
-                <span class="bd__part ell" [title]="pathLabel()">{{ parent.name }}</span>
-              }
-              @if (year) {
-                <span class="bd__part">{{
-                  (year.closedAt ? 'budget.dash.yearShortClosed' : 'budget.dash.yearShort') | t: { year: year.display }
-                }}</span>
-              }
-            </span>
-          </p>
-        </header>
       }
-      <div class="bd__sheetBody" [class.bd__sheetBody--fab]="byHand()" appScrollFade="y">
-        @if (!wide()) {
-          <h2 class="sr-only">{{ current()?.name }}</h2>
+
+      <article
+        class="bd__sheet bd__main"
+        [attr.aria-labelledby]="wide() ? 'bd-title' : null"
+        [attr.aria-label]="wide() ? null : pathLabel()"
+      >
+        @if (wide()) {
+          @let ks = current();
+          @let parent = breadcrumbs().at(-2);
+          @let year = selectedYear();
+          <header class="sheet-head bd__head">
+            <app-sheet-bar>
+              <h2 appSheetBarTitle id="bd-title" class="sheet-title">{{ ks?.name }}</h2>
+              <ng-container *ngTemplateOutlet="actions" />
+            </app-sheet-bar>
+            <p class="sheet-line bd__line">
+              <span class="bd__parts">
+                @if (ks?.pathKey) {
+                  <span class="bd__part bd__keyPart">
+                    @if (colors().get(ks!.id); as color) {
+                      <span class="bd__keySwatch" aria-hidden="true" [style.background]="color"></span>
+                    }
+                    <span class="mono">{{ ks!.pathKey | simplifyPath }}</span>
+                  </span>
+                }
+                @if (parent) {
+                  <span class="bd__part ell" [title]="pathLabel()">{{ parent.name }}</span>
+                }
+                @if (year) {
+                  <span class="bd__part">{{
+                    (year.closedAt ? 'budget.dash.yearShortClosed' : 'budget.dash.yearShort') | t: { year: year.display }
+                  }}</span>
+                }
+              </span>
+            </p>
+          </header>
         }
-
-        <dl #figs class="bd__figs" [style.--fig-min]="figMin()" [style.--fig-cols]="figCols()">
-          @for (f of figureList(); track f.key) {
-            <div class="bd__fig" [class.bd__fig--main]="f.main">
-              <dt class="bd__figLabel">{{ f.label }}</dt>
-              <dd class="bd__figValue mono" [class.bd__neg]="f.value < 0">{{ money(f.value, current()?.currency) }}</dd>
-            </div>
-          }
-        </dl>
-
-        @if (current(); as ks) {
-          @if (allocatable()) {
-            <app-section class="bd__sec" size="lg" [heading]="'budget.cc.allocationHeading' | t">
-              <app-currency-input
-                [name]="'allocation-' + ks.id"
-                [label]="'budget.cc.allocation' | t: { year: selectedYear()?.display ?? '' }"
-                [ngModel]="allocationValue()"
-                (ngModelChange)="editAllocation($event)"
-                (focusout)="saveAllocation()"
-                (keydown.enter)="saveAllocation()"
-              />
-            </app-section>
-          }
-          @if (editable()) {
-            <app-section class="bd__sec" size="lg" [heading]="levelKey(ks) | t">
-              <app-cost-centre-settings [node]="ks" [gremiumOptions]="gremiumOptions()" [textLocked]="!!createTop()?.planEnabled && ks.parentId !== null" (saved)="refreshTree(null, !$event)" />
-            </app-section>
-          }
-        }
-
-        <div class="bd__cols" [class.bd__cols--single]="!hasChildren() || selectedIsIncome()">
-          @if (hasChildren() && !selectedIsIncome()) {
-            <app-section class="bd__sec" size="lg" [heading]="'budget.dash.distribution' | t">
-              <app-filter-select
-                sectionAction
-                [label]="'budget.dash.metric' | t"
-                [options]="metricOptions()"
-                [value]="metric()"
-                (valueChange)="onMetricChange($event)"
-                [active]="true"
-              />
-              <app-budget-pie
-                [label]="metricLabel(metric())"
-                [ariaLabel]="('budget.dash.distributionOf' | t: { metric: metricLabel(metric()) })"
-                [slices]="distribution()"
-                [currency]="current()?.currency ?? 'EUR'"
-                (sliceClick)="selectKs($event)"
-              />
-            </app-section>
+        <div class="bd__sheetBody" [class.bd__sheetBody--fab]="byHand()" appScrollFade="y">
+          @if (!wide()) {
+            <h2 class="sr-only">{{ current()?.name }}</h2>
           }
 
-          <div class="bd__usageStack">
-          @if (expenseRows().length) {
-          <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingNode' | t">
-            <div class="bd__usageCols" aria-hidden="true">
-              <span class="bd__grow"></span>
-              <span class="bd__c1">{{ 'budget.dash.fig.requested' | t }}</span>
-              <span class="bd__c2">{{ 'budget.usage.bar' | t }}</span>
-              <span class="bd__c3">{{ 'budget.dash.fig.available' | t }}</span>
-            </div>
-            <ul class="bd__usage">
-              @for (row of expenseRows(); track row.node.id) {
-                <li class="bd__urow" [style.--color-accent]="row.color" [title]="usageLabel(row)">
-                  <div class="bd__uline">
-                    <div class="bd__ucell">
-                      <button
-                        type="button"
-                        class="bd__uname ell"
-                        [title]="row.node.name"
-                        [disabled]="row.node.id === selectedKsId()"
-                        (click)="drillInto(row.node)"
-                      >{{ row.node.name }}</button>
-                      <span class="bd__ureq">
-                        {{ 'budget.dash.fig.requested' | t }}:
-                        <span class="mono">{{ row.figures.requested ? moneyShort(row.figures.requested, row.node.currency) : '—' }}</span>
+          <dl #figs class="bd__figs" [style.--fig-min]="figMin()" [style.--fig-cols]="figCols()">
+            @for (f of figureList(); track f.key) {
+              <div class="bd__fig" [class.bd__fig--main]="f.main">
+                <dt class="bd__figLabel">{{ f.label }}</dt>
+                <dd class="bd__figValue mono" [class.bd__neg]="f.value < 0">{{ money(f.value, current()?.currency) }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (current(); as ks) {
+            @if (allocatable()) {
+              <app-section class="bd__sec" size="lg" [heading]="'budget.cc.allocationHeading' | t">
+                <app-currency-input
+                  [name]="'allocation-' + ks.id"
+                  [label]="'budget.cc.allocation' | t: { year: selectedYear()?.display ?? '' }"
+                  [ngModel]="allocationValue()"
+                  (ngModelChange)="editAllocation($event)"
+                  (focusout)="saveAllocation()"
+                  (keydown.enter)="saveAllocation()"
+                />
+              </app-section>
+            }
+            @if (editable()) {
+              <app-section class="bd__sec" size="lg" [heading]="levelKey(ks) | t">
+                <app-cost-centre-settings [node]="ks" [gremiumOptions]="gremiumOptions()" [textLocked]="!!createTop()?.planEnabled && ks.parentId !== null" (saved)="refreshTree(null, !$event)" />
+              </app-section>
+            }
+          }
+
+          <div class="bd__cols" [class.bd__cols--single]="!hasChildren() || selectedIsIncome()">
+            @if (hasChildren() && !selectedIsIncome()) {
+              <app-section class="bd__sec" size="lg" [heading]="'budget.dash.distribution' | t">
+                <app-filter-select
+                  sectionAction
+                  [label]="'budget.dash.metric' | t"
+                  [options]="metricOptions()"
+                  [value]="metric()"
+                  (valueChange)="onMetricChange($event)"
+                  [active]="true"
+                />
+                <app-budget-pie
+                  [label]="metricLabel(metric())"
+                  [ariaLabel]="('budget.dash.distributionOf' | t: { metric: metricLabel(metric()) })"
+                  [slices]="distribution()"
+                  [currency]="current()?.currency ?? 'EUR'"
+                  (sliceClick)="selectKs($event)"
+                />
+              </app-section>
+            }
+
+            <div class="bd__usageStack">
+            @if (expenseRows().length) {
+            <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingNode' | t">
+              <div class="bd__usageCols" aria-hidden="true">
+                <span class="bd__grow"></span>
+                <span class="bd__c1">{{ 'budget.dash.fig.requested' | t }}</span>
+                <span class="bd__c2">{{ 'budget.usage.bar' | t }}</span>
+                <span class="bd__c3">{{ 'budget.dash.fig.available' | t }}</span>
+              </div>
+              <ul class="bd__usage">
+                @for (row of expenseRows(); track row.node.id) {
+                  <li class="bd__urow" [style.--color-accent]="row.color" [title]="usageLabel(row)">
+                    <div class="bd__uline">
+                      <div class="bd__ucell">
+                        <button
+                          type="button"
+                          class="bd__uname ell"
+                          [title]="row.node.name"
+                          [disabled]="row.node.id === selectedKsId()"
+                          (click)="drillInto(row.node)"
+                        >{{ row.node.name }}</button>
+                        <span class="bd__ureq">
+                          {{ 'budget.dash.fig.requested' | t }}:
+                          <span class="mono">{{ row.figures.requested ? moneyShort(row.figures.requested, row.node.currency) : '—' }}</span>
+                        </span>
+                      </div>
+                      <span class="bd__c1 mono">
+                        <span class="sr-only">{{ 'budget.dash.fig.requested' | t }}:</span>
+                        {{ row.figures.requested ? moneyShort(row.figures.requested, row.node.currency) : '—' }}
+                      </span>
+                      <span class="bd__c2 mono">
+                        <span class="sr-only">{{ 'budget.usage.bar' | t }}:</span>
+                        {{ row.percent === null ? '—' : row.percent + ' %' }}
+                      </span>
+                      <span class="bd__c3 mono" [class.bd__neg]="row.figures.available < 0">
+                        <span class="sr-only">{{ 'budget.dash.fig.available' | t }}:</span>
+                        {{ moneyShort(row.figures.available, row.node.currency) }}
                       </span>
                     </div>
-                    <span class="bd__c1 mono">
-                      <span class="sr-only">{{ 'budget.dash.fig.requested' | t }}:</span>
-                      {{ row.figures.requested ? moneyShort(row.figures.requested, row.node.currency) : '—' }}
-                    </span>
-                    <span class="bd__c2 mono">
-                      <span class="sr-only">{{ 'budget.usage.bar' | t }}:</span>
-                      {{ row.percent === null ? '—' : row.percent + ' %' }}
-                    </span>
-                    <span class="bd__c3 mono" [class.bd__neg]="row.figures.available < 0">
-                      <span class="sr-only">{{ 'budget.dash.fig.available' | t }}:</span>
-                      {{ moneyShort(row.figures.available, row.node.currency) }}
-                    </span>
-                  </div>
-                  <app-seg-bar [segments]="row.segments" [total]="row.total" [label]="usageLabel(row)" />
-                </li>
-              }
-            </ul>
-          </app-section>
-          }
-          @if (incomeRows().length) {
-          <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingIncome' | t">
-            <div class="bd__usageCols" aria-hidden="true">
-              <span class="bd__grow"></span>
-              <span class="bd__c1">{{ 'budget.dash.fig.planned' | t }}</span>
-              <span class="bd__c2">{{ 'budget.usage.reached' | t }}</span>
-              <span class="bd__c3">{{ 'budget.dash.fig.actual' | t }}</span>
-            </div>
-            <ul class="bd__usage">
-              @for (row of incomeRows(); track row.node.id) {
-                <li class="bd__urow" [style.--color-accent]="row.color" [title]="usageLabel(row)">
-                  <div class="bd__uline">
-                    <div class="bd__ucell">
-                      <button
-                        type="button"
-                        class="bd__uname ell"
-                        [title]="row.node.name"
-                        [disabled]="row.node.id === selectedKsId()"
-                        (click)="drillInto(row.node)"
-                      >{{ row.node.name }}</button>
-                      <span class="bd__ureq">
-                        {{ 'budget.dash.fig.planned' | t }}:
-                        <span class="mono">{{ moneyShort(row.figures.planned ?? 0, row.node.currency) }}</span>
+                    <app-seg-bar [segments]="row.segments" [total]="row.total" [label]="usageLabel(row)" />
+                  </li>
+                }
+              </ul>
+            </app-section>
+            }
+            @if (incomeRows().length) {
+            <app-section class="bd__sec" size="lg" [heading]="'budget.usage.headingIncome' | t">
+              <div class="bd__usageCols" aria-hidden="true">
+                <span class="bd__grow"></span>
+                <span class="bd__c1">{{ 'budget.dash.fig.planned' | t }}</span>
+                <span class="bd__c2">{{ 'budget.usage.reached' | t }}</span>
+                <span class="bd__c3">{{ 'budget.dash.fig.actual' | t }}</span>
+              </div>
+              <ul class="bd__usage">
+                @for (row of incomeRows(); track row.node.id) {
+                  <li class="bd__urow" [style.--color-accent]="row.color" [title]="usageLabel(row)">
+                    <div class="bd__uline">
+                      <div class="bd__ucell">
+                        <button
+                          type="button"
+                          class="bd__uname ell"
+                          [title]="row.node.name"
+                          [disabled]="row.node.id === selectedKsId()"
+                          (click)="drillInto(row.node)"
+                        >{{ row.node.name }}</button>
+                        <span class="bd__ureq">
+                          {{ 'budget.dash.fig.planned' | t }}:
+                          <span class="mono">{{ moneyShort(row.figures.planned ?? 0, row.node.currency) }}</span>
+                        </span>
+                      </div>
+                      <span class="bd__c1 mono">
+                        <span class="sr-only">{{ 'budget.dash.fig.planned' | t }}:</span>
+                        {{ moneyShort(row.figures.planned ?? 0, row.node.currency) }}
+                      </span>
+                      <span class="bd__c2 mono">
+                        <span class="sr-only">{{ 'budget.usage.reached' | t }}:</span>
+                        {{ row.percent === null ? '—' : row.percent + ' %' }}
+                      </span>
+                      <span class="bd__c3 mono" [class.bd__neg]="row.figures.incomeActual < 0">
+                        <span class="sr-only">{{ 'budget.dash.fig.actual' | t }}:</span>
+                        {{ moneyShort(row.figures.incomeActual, row.node.currency) }}
                       </span>
                     </div>
-                    <span class="bd__c1 mono">
-                      <span class="sr-only">{{ 'budget.dash.fig.planned' | t }}:</span>
-                      {{ moneyShort(row.figures.planned ?? 0, row.node.currency) }}
-                    </span>
-                    <span class="bd__c2 mono">
-                      <span class="sr-only">{{ 'budget.usage.reached' | t }}:</span>
-                      {{ row.percent === null ? '—' : row.percent + ' %' }}
-                    </span>
-                    <span class="bd__c3 mono" [class.bd__neg]="row.figures.incomeActual < 0">
-                      <span class="sr-only">{{ 'budget.dash.fig.actual' | t }}:</span>
-                      {{ moneyShort(row.figures.incomeActual, row.node.currency) }}
-                    </span>
-                  </div>
-                  <app-seg-bar [segments]="row.segments" [total]="row.total" [label]="usageLabel(row)" />
-                </li>
-              }
-            </ul>
-          </app-section>
-          }
+                    <app-seg-bar [segments]="row.segments" [total]="row.total" [label]="usageLabel(row)" />
+                  </li>
+                }
+              </ul>
+            </app-section>
+            }
+            </div>
           </div>
-        </div>
 
-        <app-section class="bd__sec bd__sec--apps" size="lg" headingId="bd-apps" [heading]="itemsTitle()">
-          @if (previewItems().length) {
-            <app-button-group ngProjectAs="[sectionAction]">
-              <app-button sectionAction variant="text" size="sm" (click)="openApplications()">{{
-                (phone() ? 'budget.dash.viewAppsShort' : 'budget.dash.viewApps') | t
-              }}</app-button>
-              @if (canSeeBookings()) {
-                <app-button sectionAction variant="text" size="sm" (click)="openBookings()">{{
-                  (phone() ? 'budget.dash.viewBookingsShort' : 'budget.usage.viewExpenses') | t
+          <app-section class="bd__sec bd__sec--apps" size="lg" headingId="bd-apps" [heading]="itemsTitle()">
+            @if (previewItems().length) {
+              <app-button-group ngProjectAs="[sectionAction]">
+                <app-button sectionAction variant="text" size="sm" (click)="openApplications()">{{
+                  (phone() ? 'budget.dash.viewAppsShort' : 'budget.dash.viewApps') | t
                 }}</app-button>
+                @if (canSeeBookings()) {
+                  <app-button sectionAction variant="text" size="sm" (click)="openBookings()">{{
+                    (phone() ? 'budget.dash.viewBookingsShort' : 'budget.usage.viewExpenses') | t
+                  }}</app-button>
+                }
+              </app-button-group>
+            }
+            @switch (previewState()) {
+              @case ('loading') {
+                <app-skeleton variant="rows" [count]="3" [label]="(canSeeBookings() ? 'budget.dash.itemsLoading' : 'budget.dash.appsLoading') | t" />
               }
-            </app-button-group>
+              @case ('error') {
+                <app-empty-state icon="alert" [heading]="(canSeeBookings() ? 'budget.dash.itemsError' : 'budget.dash.appsError') | t" />
+              }
+              @case ('empty') {
+                <app-empty-state icon="swap" rows="1" [heading]="(canSeeBookings() ? 'budget.dash.itemsNone' : 'budget.dash.appsNone') | t" />
+              }
+              @case ('list') {
+                <app-budget-item-list [items]="previewItems()" [names]="nodeNames()" />
+              }
+            }
+          </app-section>
+          @if (current(); as cur) {
+            <app-todo-linked-list class="bd__sec" size="lg" kind="budget" headingId="bd-todos" [targetId]="cur.id" [actions]="true" [linkLabel]="cur.name" />
           }
-          @if (apps() === null) {
-            <app-skeleton variant="rows" [count]="3" [label]="(canSeeBookings() ? 'budget.dash.itemsLoading' : 'budget.dash.appsLoading') | t" />
-          } @else if (!previewItems().length && appsError()) {
-            <app-empty-state icon="alert" [heading]="(canSeeBookings() ? 'budget.dash.itemsError' : 'budget.dash.appsError') | t" />
-          } @else if (!previewItems().length) {
-            <app-empty-state icon="swap" rows="1" [heading]="(canSeeBookings() ? 'budget.dash.itemsNone' : 'budget.dash.appsNone') | t" />
-          } @else {
-            <app-budget-item-list [items]="previewItems()" [names]="nodeNames()" />
-          }
-        </app-section>
-        @if (current(); as cur) {
-          <app-todo-linked-list class="bd__sec" size="lg" kind="budget" headingId="bd-todos" [targetId]="cur.id" [actions]="true" [linkLabel]="cur.name" />
-        }
-      </div>
-    </article>
-  </div>
-
-  @if (!wide()) {
-    <app-side-sheet
-      [side]="phone() ? 'bottom' : 'start'"
-      [contentScrolls]="true"
-      [heading]="'budget.dash.tree' | t"
-      [(open)]="navOpen"
-    >
-      <ng-template sheetBody>
-        <ng-container *ngTemplateOutlet="treePane" />
-      </ng-template>
-    </app-side-sheet>
-  }
-
-  <ng-template #treePane>
-    <div class="bd__paneBody bd__paneBody--side">
-      <app-search-pill size="md" [placeholder]="'budget.dash.search' | t" [(value)]="query" />
-      <ng-container *ngTemplateOutlet="tree" />
+        </div>
+      </article>
     </div>
-  </ng-template>
 
-  <ng-template #tree>
-    <nav
-      class="bd__tree"
-      appScrollFade="y"
-      [attr.aria-label]="'budget.dash.tree' | t"
-      (focusin)="revealRow($event)"
-    >
-      @for (row of treeRows(); track row.node.id) {
-        <div
-          class="tn"
-          [class.tn--on]="row.node.id === selectedKsId()"
-          [style.--tn-depth]="row.depth"
-          [style.--color-accent]="row.color"
-        >
-          @if (row.hasChildren) {
-            <button
-              type="button"
-              class="tn__chev"
-              [attr.aria-expanded]="row.expanded"
-              [attr.aria-label]="(row.expanded ? 'budget.dash.collapse' : 'budget.dash.expand') | t: { name: row.node.name }"
-              [disabled]="!!query().trim()"
-              (click)="toggle(row.node.id)"
-            >
-              <app-icon [name]="row.expanded ? 'down' : 'right'" [size]="17" />
-            </button>
-          } @else {
-            <span class="tn__chev" aria-hidden="true"></span>
-          }
-          <button
-            type="button"
-            class="tn__main"
-            [attr.aria-current]="row.node.id === selectedKsId() ? 'true' : null"
-            [title]="row.node.name + ' · ' + (row.node.pathKey | simplifyPath)"
-            (click)="selectKs(row.node.id)"
-          >
-            <span class="tn__line">
-              @if (row.swatch) {
-                <span class="tn__swatch" [style.background]="row.color" aria-hidden="true"></span>
-              }
-              <span class="tn__name ell" [class.tn__name--root]="row.depth === 0">{{ row.node.name }}</span>
-              @if (!row.node.active) {
-                <app-status-text kind="muted">{{ 'budget.cc.inactive' | t }}</app-status-text>
-              }
-              <span class="tn__amt mono">{{ moneyShort(row.allocated, row.node.currency) }}</span>
-            </span>
-            <app-seg-bar
-              size="thin"
-              [segments]="row.segments"
-              [total]="row.total"
-              [label]="(row.income ? 'budget.dash.treeBarIncome' : 'budget.dash.treeBar') | t: { percent: row.percent ?? 0 }"
-            />
-          </button>
-        </div>
-      } @empty {
-        <app-empty-state icon="searchOff" rows="1" [heading]="'budget.dash.searchNone' | t" />
-      }
-    </nav>
-  </ng-template>
+    @if (!wide()) {
+      <app-side-sheet
+        [side]="phone() ? 'bottom' : 'start'"
+        [contentScrolls]="true"
+        [heading]="'budget.dash.tree' | t"
+        [(open)]="navOpen"
+      >
+        <ng-template sheetBody>
+          <ng-container *ngTemplateOutlet="treePane" />
+        </ng-template>
+      </app-side-sheet>
+    }
 
-  <ng-template #actions>
-    @if (phone()) {
-      @if (actionSections()[0].items.length || actionSections().length > 1) {
-        <app-button-group>
-          <app-row-menu class="bd__more" [sections]="actionSections()" (selected)="onAction($event)" />
-        </app-button-group>
-      }
-    } @else {
-      <div class="bd__actions">
-        <app-button-group>
-          @if (moreSections().length) {
-            <app-row-menu class="bd__more" data-testid="bd-more" [sections]="moreSections()" (selected)="onAction($event)" />
-          }
-        </app-button-group>
+    <ng-template #treePane>
+      <div class="bd__paneBody bd__paneBody--side">
+        <app-search-pill size="md" [placeholder]="'budget.dash.search' | t" [(value)]="query" />
+        <ng-container *ngTemplateOutlet="tree" />
       </div>
-    }
-  </ng-template>
+    </ng-template>
 
-  <ng-template #modes>
-    @if (planTop()) {
-      <app-segmented
-        width="fill"
-        size="lg"
-        [ariaLabel]="'budget.view.label' | t"
-        [options]="modeOptions()"
-        value="run"
-        (valueChange)="setMode($event)"
-      />
-    }
-  </ng-template>
-
-  <ng-template #yearChip>
-<app-filter-select
-      icon="cal"
-      [label]="'budget.dash.year' | t"
-      [options]="yearOptions()"
-      [value]="selectedFyId()"
-      (valueChange)="selectYear($event)"
-      [active]="true"
-    />
-  </ng-template>
-
-  <app-dialog
-    [open]="overviewOpen()"
-    [heading]="'budget.overview.title' | t"
-    [closeLabel]="'action.close' | t"
-    size="lg"
-    (closed)="overviewOpen.set(false)"
-  >
-    <ng-template dialogBody>
-      @if (visibleOverviewMetrics().length > 1) {
-        <div class="bd__ovTabs" role="tablist" [attr.aria-label]="'budget.overview.title' | t">
-          @for (m of visibleOverviewMetrics(); track m) {
+    <ng-template #tree>
+      <nav
+        class="bd__tree"
+        appScrollFade="y"
+        [attr.aria-label]="'budget.dash.tree' | t"
+        (focusin)="revealRow($event)"
+      >
+        @for (row of treeRows(); track row.node.id) {
+          <div
+            class="tn"
+            [class.tn--on]="row.node.id === selectedKsId()"
+            [style.--tn-depth]="row.depth"
+            [style.--color-accent]="row.color"
+          >
+            @if (row.hasChildren) {
+              <button
+                type="button"
+                class="tn__chev"
+                [attr.aria-expanded]="row.expanded"
+                [attr.aria-label]="(row.expanded ? 'budget.dash.collapse' : 'budget.dash.expand') | t: { name: row.node.name }"
+                [disabled]="!!query().trim()"
+                (click)="toggle(row.node.id)"
+              >
+                <app-icon [name]="row.expanded ? 'down' : 'right'" [size]="17" />
+              </button>
+            } @else {
+              <span class="tn__chev" aria-hidden="true"></span>
+            }
             <button
               type="button"
-              role="tab"
-              class="chip"
-              [class.on]="activeOverviewMetric() === m"
-              [attr.aria-selected]="activeOverviewMetric() === m"
-              (click)="overviewMetric.set(m)"
+              class="tn__main"
+              [attr.aria-current]="row.node.id === selectedKsId() ? 'true' : null"
+              [title]="row.node.name + ' · ' + (row.node.pathKey | simplifyPath)"
+              (click)="selectKs(row.node.id)"
             >
-              <span class="chip__text">{{ metricLabel(m) }}</span>
+              <span class="tn__line">
+                @if (row.swatch) {
+                  <span class="tn__swatch" [style.background]="row.color" aria-hidden="true"></span>
+                }
+                <span class="tn__name ell" [class.tn__name--root]="row.depth === 0">{{ row.node.name }}</span>
+                @if (!row.node.active) {
+                  <app-status-text kind="muted">{{ 'budget.cc.inactive' | t }}</app-status-text>
+                }
+                <span class="tn__amt mono">{{ moneyShort(row.allocated, row.node.currency) }}</span>
+              </span>
+              <app-seg-bar
+                size="thin"
+                [segments]="row.segments"
+                [total]="row.total"
+                [label]="(row.income ? 'budget.dash.treeBarIncome' : 'budget.dash.treeBar') | t: { percent: row.percent ?? 0 }"
+              />
             </button>
-          }
+          </div>
+        } @empty {
+          <app-empty-state icon="searchOff" rows="1" [heading]="'budget.dash.searchNone' | t" />
+        }
+      </nav>
+    </ng-template>
+
+    <ng-template #actions>
+      @if (phone()) {
+        @if (actionSections()[0].items.length || actionSections().length > 1) {
+          <app-button-group>
+            <app-row-menu class="bd__more" [sections]="actionSections()" (selected)="onAction($event)" />
+          </app-button-group>
+        }
+      } @else {
+        <div class="bd__actions">
+          <app-button-group>
+            @if (moreSections().length) {
+              <app-row-menu class="bd__more" data-testid="bd-more" [sections]="moreSections()" (selected)="onAction($event)" />
+            }
+          </app-button-group>
         </div>
       }
-      <app-budget-sunburst
-        [root]="overviewRoot()"
-        [fyId]="selectedFyId()"
-        [metric]="activeOverviewMetric()"
-        [colors]="colors()"
-        (nodeClick)="onOverviewPick($event)"
+    </ng-template>
+
+    <ng-template #modes>
+      @if (planTop()) {
+        <app-segmented
+          width="fill"
+          size="lg"
+          [ariaLabel]="'budget.view.label' | t"
+          [options]="modeOptions()"
+          value="run"
+          (valueChange)="setMode($event)"
+        />
+      }
+    </ng-template>
+
+    <ng-template #yearChip>
+  <app-filter-select
+        icon="cal"
+        [label]="'budget.dash.year' | t"
+        [options]="yearOptions()"
+        [value]="selectedFyId()"
+        (valueChange)="selectYear($event)"
+        [active]="true"
       />
     </ng-template>
-  </app-dialog>
+
+    <app-dialog
+      [open]="overviewOpen()"
+      [heading]="'budget.overview.title' | t"
+      [closeLabel]="'action.close' | t"
+      size="lg"
+      (closed)="overviewOpen.set(false)"
+    >
+      <ng-template dialogBody>
+        @if (visibleOverviewMetrics().length > 1) {
+          <div class="bd__ovTabs" role="tablist" [attr.aria-label]="'budget.overview.title' | t">
+            @for (m of visibleOverviewMetrics(); track m) {
+              <button
+                type="button"
+                role="tab"
+                class="chip"
+                [class.on]="activeOverviewMetric() === m"
+                [attr.aria-selected]="activeOverviewMetric() === m"
+                (click)="overviewMetric.set(m)"
+              >
+                <span class="chip__text">{{ metricLabel(m) }}</span>
+              </button>
+            }
+          </div>
+        }
+        <app-budget-sunburst
+          [root]="overviewRoot()"
+          [fyId]="selectedFyId()"
+          [metric]="activeOverviewMetric()"
+          [colors]="colors()"
+          (nodeClick)="onOverviewPick($event)"
+        />
+      </ng-template>
+    </app-dialog>
+  }
 }
 
 <app-cost-centre-create

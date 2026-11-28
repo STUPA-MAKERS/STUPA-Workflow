@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, model, output, signal, untracked, computed } from '@angular/core';
 import type { Page, Uuid } from '@core/api/models';
 import { TodosApiService, type TodoCardDetail, type TodoCardTile } from '@core/api/todos.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -70,6 +70,16 @@ export class TodoArchiveSheetComponent {
     reset: () => this.load(),
     error: () => this.fail(),
   });
+
+  protected readonly listState = computed<'loading' | 'error' | 'empty' | null>(() =>
+    this.loading() && !this.items().length
+      ? 'loading'
+      : !this.items().length && this.failed()
+      ? 'error'
+      : !this.items().length
+      ? 'empty'
+      : null,
+  );
 
   constructor() {
     effect(() => {

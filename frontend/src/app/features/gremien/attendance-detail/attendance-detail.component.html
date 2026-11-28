@@ -2,42 +2,47 @@
   <app-load-error [message]="'gremien.attendance.detailError' | t" (retry)="retry()" />
 }
 <ng-template #body>
-  @if (loading()) {
-    <app-skeleton variant="lines" [count]="2" [label]="'gremien.attendance.detailLoading' | t" />
-  } @else if (empty() && error()) {
-    <app-empty-state fill icon="alert" [heading]="'gremien.attendance.detailError' | t" />
-  } @else if (empty()) {
-    <app-empty-state fill icon="users" rows="1" [heading]="'gremien.attendance.detailEmpty' | t" />
-  } @else {
-    @for (g of groups(); track g.month) {
-      @if (g.meetings.length) {
-        @if (g.label) {
-          <h3 class="gad__month">{{ g.label }}</h3>
-        }
-        <ul class="gad__rows" [class.rowgroup]="phone()" [class.rowgroup--bg3]="phone()">
-          @for (m of g.meetings; track m.meetingId) {
-            <li class="gad__row">
-              <span class="mono gad__day">{{ day(m.date) }}</span>
-              <span class="gad__what">
-                <span class="gad__title">{{ m.title }}</span>
-                @if (m.status === 'delegated' && m.delegateName) {
-                  <span class="gad__note">{{ 'gremien.attendance.delegateTo' | t: { name: m.delegateName } }}</span>
-                }
-                @if (m.status === 'seat' && m.delegateName) {
-                  <span class="gad__note">{{ 'gremien.attendance.seatFor' | t: { name: m.delegateName } }}</span>
-                }
-              </span>
-              <app-status-text [kind]="state(m.status).kind">{{ state(m.status).key | t }}</app-status-text>
-              @if (m.lateExcuseUntil) {
-                <app-button-group>
-                  <app-button class="gad__excuse" variant="tonal" size="sm" (click)="askExcuse(m)">
-                    {{ 'meetings.lateExcuse.title' | t }}
-                  </app-button>
-                </app-button-group>
-              }
-            </li>
+  @switch (listState()) {
+    @case ('loading') {
+      <app-skeleton variant="lines" [count]="2" [label]="'gremien.attendance.detailLoading' | t" />
+    }
+    @case ('error') {
+      <app-empty-state fill icon="alert" [heading]="'gremien.attendance.detailError' | t" />
+    }
+    @case ('empty') {
+      <app-empty-state fill icon="users" rows="1" [heading]="'gremien.attendance.detailEmpty' | t" />
+    }
+    @case ('ready') {
+      @for (g of groups(); track g.month) {
+        @if (g.meetings.length) {
+          @if (g.label) {
+            <h3 class="gad__month">{{ g.label }}</h3>
           }
-        </ul>
+          <ul class="gad__rows" [class.rowgroup]="phone()" [class.rowgroup--bg3]="phone()">
+            @for (m of g.meetings; track m.meetingId) {
+              <li class="gad__row">
+                <span class="mono gad__day">{{ day(m.date) }}</span>
+                <span class="gad__what">
+                  <span class="gad__title">{{ m.title }}</span>
+                  @if (m.status === 'delegated' && m.delegateName) {
+                    <span class="gad__note">{{ 'gremien.attendance.delegateTo' | t: { name: m.delegateName } }}</span>
+                  }
+                  @if (m.status === 'seat' && m.delegateName) {
+                    <span class="gad__note">{{ 'gremien.attendance.seatFor' | t: { name: m.delegateName } }}</span>
+                  }
+                </span>
+                <app-status-text [kind]="state(m.status).kind">{{ state(m.status).key | t }}</app-status-text>
+                @if (m.lateExcuseUntil) {
+                  <app-button-group>
+                    <app-button class="gad__excuse" variant="tonal" size="sm" (click)="askExcuse(m)">
+                      {{ 'meetings.lateExcuse.title' | t }}
+                    </app-button>
+                  </app-button-group>
+                }
+              </li>
+            }
+          </ul>
+        }
       }
     }
   }

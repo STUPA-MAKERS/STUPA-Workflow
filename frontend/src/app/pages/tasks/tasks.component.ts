@@ -268,6 +268,18 @@ export class TasksComponent {
       : groupByMonth(this.rows(), (r) => r.createdAt, this.i18n.formatLocale()),
   );
 
+  protected readonly listState = computed<'loading' | 'error' | 'noMatch' | 'empty' | 'list'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.rows().length && !this.hasTodos()
+      ? 'error'
+      : this.query() && !this.rows().length && !this.todoRows().length
+      ? 'noMatch'
+      : !this.rows().length && !this.hasTodos()
+      ? 'empty'
+      : 'list',
+  );
+
   constructor() {
     prefetchDetails({
       items: this.rows,

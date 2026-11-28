@@ -37,71 +37,76 @@
         <app-load-error [message]="'meetings.leadSubstitute.loadFailed' | t" (retry)="retry()" />
       }
       <div class="dd__slot">
-        @if (pool() === null) {
-          <app-skeleton variant="rows" [count]="3" [label]="'meetings.leadSubstitute.loading' | t" />
-        } @else if (shown().length) {
-          <div class="dd__list" data-testid="delegation-list">
-            <section class="dd__group" [attr.aria-label]="'meetings.leadSubstitute.pool' | t">
-              <h3 class="dd__cap cap">{{ 'meetings.leadSubstitute.pool' | t }}</h3>
-              <div
-                class="dd__rows rowgroup rowgroup--bg3"
-                role="radiogroup"
-                [attr.aria-label]="'meetings.leadSubstitute.pool' | t"
-              >
-                @for (r of shown(); track r.principalId) {
-                  @let on = selected() === r.principalId;
-                  <label class="dd__row" [class.dd__row--on]="on" [class.dd__row--off]="!allowed()">
-                    <input
-                      class="dd__radio"
-                      type="radio"
-                      name="lead-substitute"
-                      [value]="r.principalId"
-                      [checked]="on"
-                      [disabled]="!allowed()"
-                      (change)="selected.set(r.principalId)"
-                    />
-                    <app-avatar
-                      class="dd__avatar"
-                      [name]="name(r)"
-                      [principalId]="r.principalId"
-                      size="sm"
-                      [decorative]="true"
-                    />
-                    <span class="dd__text">
-                      <span
-                        class="dd__name ell"
-                        [appTruncated]="name(r)"
-                        #cut="appTruncated"
-                        [attr.title]="cut.truncated() ? name(r) : null"
-                        >{{ name(r) }}</span
-                      >
-                      <span class="dd__sub ell">{{
-                        (r.isMember
-                          ? 'participant.delegation.member'
-                          : 'participant.delegation.substitute'
-                        ) | t
-                      }}</span>
-                    </span>
-                    @if (on) {
-                      <app-icon class="dd__check" name="check" [size]="18" />
-                    }
-                  </label>
-                }
-              </div>
-            </section>
-          </div>
-        } @else if (failed()) {
-          <app-empty-state icon="alert" [heading]="'meetings.leadSubstitute.loadFailed' | t" />
-        } @else {
-          <app-empty-state
-            [icon]="query() ? 'searchOff' : 'users'"
-            shape="person"
-            rows="3"
-            [heading]="
-              (query() ? 'participant.delegation.noMember' : 'meetings.leadSubstitute.empty')
-                | t: { name: memberName() }
-            "
-          />
+        @switch (poolState()) {
+          @case ('loading') {
+            <app-skeleton variant="rows" [count]="3" [label]="'meetings.leadSubstitute.loading' | t" />
+          }
+          @case ('list') {
+            <div class="dd__list" data-testid="delegation-list">
+              <section class="dd__group" [attr.aria-label]="'meetings.leadSubstitute.pool' | t">
+                <h3 class="dd__cap cap">{{ 'meetings.leadSubstitute.pool' | t }}</h3>
+                <div
+                  class="dd__rows rowgroup rowgroup--bg3"
+                  role="radiogroup"
+                  [attr.aria-label]="'meetings.leadSubstitute.pool' | t"
+                >
+                  @for (r of shown(); track r.principalId) {
+                    @let on = selected() === r.principalId;
+                    <label class="dd__row" [class.dd__row--on]="on" [class.dd__row--off]="!allowed()">
+                      <input
+                        class="dd__radio"
+                        type="radio"
+                        name="lead-substitute"
+                        [value]="r.principalId"
+                        [checked]="on"
+                        [disabled]="!allowed()"
+                        (change)="selected.set(r.principalId)"
+                      />
+                      <app-avatar
+                        class="dd__avatar"
+                        [name]="name(r)"
+                        [principalId]="r.principalId"
+                        size="sm"
+                        [decorative]="true"
+                      />
+                      <span class="dd__text">
+                        <span
+                          class="dd__name ell"
+                          [appTruncated]="name(r)"
+                          #cut="appTruncated"
+                          [attr.title]="cut.truncated() ? name(r) : null"
+                          >{{ name(r) }}</span
+                        >
+                        <span class="dd__sub ell">{{
+                          (r.isMember
+                            ? 'participant.delegation.member'
+                            : 'participant.delegation.substitute'
+                          ) | t
+                        }}</span>
+                      </span>
+                      @if (on) {
+                        <app-icon class="dd__check" name="check" [size]="18" />
+                      }
+                    </label>
+                  }
+                </div>
+              </section>
+            </div>
+          }
+          @case ('error') {
+            <app-empty-state icon="alert" [heading]="'meetings.leadSubstitute.loadFailed' | t" />
+          }
+          @case ('empty') {
+            <app-empty-state
+              [icon]="query() ? 'searchOff' : 'users'"
+              shape="person"
+              rows="3"
+              [heading]="
+                (query() ? 'participant.delegation.noMember' : 'meetings.leadSubstitute.empty')
+                  | t: { name: memberName() }
+              "
+            />
+          }
         }
       </div>
     </div>

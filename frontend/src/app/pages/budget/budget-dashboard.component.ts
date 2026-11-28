@@ -772,6 +772,28 @@ export class BudgetDashboardComponent {
    * query-string-only change; otherwise the URL named one cost centre and the page went on showing
    * another.
    */
+  protected readonly previewState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
+    this.apps() === null
+      ? 'loading'
+      : !this.previewItems().length && this.appsError()
+      ? 'error'
+      : !this.previewItems().length
+      ? 'empty'
+      : 'list',
+  );
+
+  protected readonly pageState = computed<'error' | 'loading' | 'noFiscalYear' | 'empty' | 'ready'>(() =>
+    this.error()
+      ? 'error'
+      : this.showSkeleton()
+      ? 'loading'
+      : this.emptyReason() === 'noFiscalYear'
+      ? 'noFiscalYear'
+      : this.emptyReason()
+      ? 'empty'
+      : 'ready',
+  );
+
   constructor() {
     this.api.changed.pipe(takeUntilDestroyed()).subscribe(() => this.refreshTree());
     pageItemTitle(() => {

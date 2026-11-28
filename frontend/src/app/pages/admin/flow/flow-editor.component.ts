@@ -303,6 +303,16 @@ export class FlowEditorComponent {
    * it; it then falls back to the top level. Only structural graph changes (states and transitions,
    * not positions) are undo steps, so node moves do not flood the history.
    */
+  protected readonly selectedKind = computed<'state' | 'transition' | 'group' | 'none'>(() =>
+    this.selectedState()
+      ? 'state'
+      : this.selectedTransition()
+      ? 'transition'
+      : this.currentGroup()
+      ? 'group'
+      : 'none',
+  );
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopHold());
     injectPanePage(this.wide);

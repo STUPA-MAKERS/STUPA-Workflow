@@ -94,6 +94,16 @@ export class PublicDecisionsComponent {
 
   private readonly loaded = this.list.loaded;
 
+  protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && this.items().length === 0
+      ? 'error'
+      : this.items().length === 0
+      ? 'empty'
+      : 'list',
+  );
+
   constructor() {
     useNoindex();
   }

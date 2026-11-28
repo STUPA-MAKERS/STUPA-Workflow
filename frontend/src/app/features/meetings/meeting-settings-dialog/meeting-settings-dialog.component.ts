@@ -207,6 +207,16 @@ export class MeetingSettingsDialogComponent {
       !!this.time().trim(),
   );
 
+  protected readonly lockReason = computed<'locked' | 'closed' | 'keeper' | null>(() =>
+    this.locked()
+      ? 'locked'
+      : this.closedMeeting()
+      ? 'closed'
+      : this.keeperLocked()
+      ? 'keeper'
+      : null,
+  );
+
   constructor() {
     effect(() => {
       const m = this.meeting();
