@@ -5593,5 +5593,6 @@
   "admin.audit.action.pretix_unlink": "Pretix-Veranstaltung gelöst",
   "admin.audit.action.mollie_connection": "Mollie-Verbindung geändert",
   "sales.mollie.title": "Zahlungen",
-  "sales.link.action": "Pretix-Veranstaltung verknüpfen"
+  "sales.link.action": "Pretix-Veranstaltung verknüpfen",
+  "sales.section": "Verkauf und Zahlungen"
 }

@@ -5593,5 +5593,6 @@
   "admin.audit.action.pretix_unlink": "Pretix event unlinked",
   "admin.audit.action.mollie_connection": "Mollie connection changed",
   "sales.mollie.title": "Payments",
-  "sales.link.action": "Link pretix event"
+  "sales.link.action": "Link pretix event",
+  "sales.section": "Sales and payments"
 }

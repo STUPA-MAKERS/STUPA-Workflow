@@ -1,44 +1,46 @@
 @if (sales(); as current) {
-  @for (group of groups(); track group.key) {
-    <app-section data-testid="es-section" [heading]="group.heading" [meta]="$first ? readAt() : ''">
-      @if ($first && current.refreshable) {
-        <app-button-group ngProjectAs="[sectionAction]">
-          <app-button
-            data-testid="es-refresh"
-            variant="text"
-            size="sm"
-            [iconOnly]="true"
-            [ariaLabel]="'sales.refresh.action' | t"
-            [disabled]="refreshing()"
-            (click)="refresh()"
-          >
-            <app-icon name="reload" />
+  <app-section [heading]="'sales.section' | t" [hideHeading]="true">
+    @for (group of groups(); track group.key) {
+      <app-section data-testid="es-section" [heading]="group.heading" [meta]="$first ? readAt() : ''">
+        @if ($first && current.refreshable) {
+          <app-button-group ngProjectAs="[sectionAction]">
+            <app-button
+              data-testid="es-refresh"
+              variant="text"
+              size="sm"
+              [iconOnly]="true"
+              [ariaLabel]="'sales.refresh.action' | t"
+              [disabled]="refreshing()"
+              (click)="refresh()"
+            >
+              <app-icon name="reload" />
+            </app-button>
+          </app-button-group>
+        }
+        <app-field-group>
+          @for (line of group.lines; track $index) {
+            @if (line.length > 1) {
+              <app-field-pair>
+                @for (row of line; track row.label) {
+                  <app-field-row [attr.data-testid]="'es-' + group.key" [label]="row.label" [value]="row.value" [mono]="!!row.mono" />
+                }
+              </app-field-pair>
+            } @else {
+              <app-field-row [attr.data-testid]="'es-' + group.key" [label]="line[0].label" [value]="line[0].value" [mono]="!!line[0].mono" />
+            }
+          }
+        </app-field-group>
+      </app-section>
+    }
+    @if (linkOffer()) {
+      <app-section data-testid="es-offer" [heading]="'sales.title' | t">
+        <app-button-group>
+          <app-button data-testid="es-link-action" variant="tonal" (click)="openLink()">
+            <app-icon name="link" />
+            {{ 'sales.link.action' | t }}
           </app-button>
         </app-button-group>
-      }
-      <app-field-group>
-        @for (line of group.lines; track $index) {
-          @if (line.length > 1) {
-            <app-field-pair>
-              @for (row of line; track row.label) {
-                <app-field-row [attr.data-testid]="'es-' + group.key" [label]="row.label" [value]="row.value" [mono]="!!row.mono" />
-              }
-            </app-field-pair>
-          } @else {
-            <app-field-row [attr.data-testid]="'es-' + group.key" [label]="line[0].label" [value]="line[0].value" [mono]="!!line[0].mono" />
-          }
-        }
-      </app-field-group>
-    </app-section>
-  }
-  @if (linkOffer()) {
-    <app-section data-testid="es-offer" [heading]="'sales.title' | t">
-      <app-button-group>
-        <app-button data-testid="es-link-action" variant="tonal" (click)="openLink()">
-          <app-icon name="link" />
-          {{ 'sales.link.action' | t }}
-        </app-button>
-      </app-button-group>
-    </app-section>
-  }
+      </app-section>
+    }
+  </app-section>
 }

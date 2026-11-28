@@ -47,7 +47,7 @@ describe('EventSalesComponent', () => {
   it('stays hidden without a part', async () => {
     const empty = { ...MOCK_EVENT_SALES, link: null, pretix: null, mollie: null, linkable: false };
     const { fixture } = await setup(empty);
-    expect((fixture.nativeElement as HTMLElement).style.display).toBe('none');
+    expect((fixture.nativeElement as HTMLElement).hasAttribute('hidden')).toBe(true);
   });
 
   it('offers the link to a person who may set it', async () => {
@@ -55,7 +55,7 @@ describe('EventSalesComponent', () => {
     const { fixture } = await setup(offer);
     const router = TestBed.inject(Router);
     const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-    expect((fixture.nativeElement as HTMLElement).style.display).toBe('contents');
+    expect((fixture.nativeElement as HTMLElement).hasAttribute('hidden')).toBe(false);
     (screen.getByTestId('es-link-action').querySelector('button') ?? screen.getByTestId('es-link-action')).click();
     expect(navigate).toHaveBeenCalledWith(['/events', 'e-1', 'edit'], { queryParamsHandling: 'preserve' });
   });
@@ -74,7 +74,7 @@ describe('EventSalesComponent', () => {
 
   it('stays hidden after a failed read', async () => {
     const { fixture } = await setup(null);
-    expect((fixture.nativeElement as HTMLElement).style.display).toBe('none');
+    expect((fixture.nativeElement as HTMLElement).hasAttribute('hidden')).toBe(true);
   });
 
   it('shows a link without a cost centre, an unlimited quota, a settlement without a day and no read time', async () => {

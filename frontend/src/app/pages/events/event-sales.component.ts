@@ -59,7 +59,7 @@ export interface SalesGroup {
     IconComponent,
     SectionComponent,
   ],
-  host: { '[style.display]': "shown() ? 'contents' : 'none'" },
+  host: { '[attr.hidden]': 'shown() ? null : ""' },
   templateUrl: './event-sales.component.html',
 })
 export class EventSalesComponent {
