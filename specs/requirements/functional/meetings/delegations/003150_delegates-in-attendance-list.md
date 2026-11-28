@@ -2,7 +2,7 @@
 id: "003150"
 title: The attendance list of a meeting shows the delegates
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

@@ -2,7 +2,7 @@
 id: "003152"
 title: A pool seat or a ballot marks a delegate present
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
