@@ -2,12 +2,10 @@
 id: "000029"
 title: A vote can be deleted only as draft or cancelled
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/voting/service
-  - frontend/src/app/features/voting/vote-cast.component.ts
+updated: 2026-11-28
+replaced_by: F/meetings/voting/003140
 scope:
   - backend/app/modules/voting
   - frontend/src/app/features/voting
