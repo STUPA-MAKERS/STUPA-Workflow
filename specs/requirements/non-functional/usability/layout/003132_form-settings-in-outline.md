@@ -2,7 +2,7 @@
 id: "003132"
 title: The settings of a form are entries of the outline
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
