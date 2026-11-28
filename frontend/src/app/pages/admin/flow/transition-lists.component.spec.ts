@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import type { TransitionLists } from './flow-editor.models';
 import { TransitionListsViewComponent as TransitionListsComponent } from '@stupa-makers/ui-kit/views/flow-editor';
 
@@ -23,10 +23,12 @@ describe('TransitionListsComponent', () => {
     view.fixture.componentInstance.selectTransition.subscribe((i) => picked.push(i));
     const headings = screen.getAllByRole('heading').map((h) => h.textContent?.trim());
     expect(headings).toEqual(['Eingehend', 'Ausgehend']);
-    screen.getByRole('button', { name: /^Automatisch: b → c/ }).click();
+    const auto = screen.getByRole('button', { name: 'b → c' });
+    expect(within(auto.closest('[role="listitem"]') as HTMLElement).getByRole('img', { name: 'Automatisch' })).toBeTruthy();
+    auto.click();
     screen.getByRole('button', { name: /^Ablehnen/ }).click();
     expect(picked).toEqual([1, 2]);
-    expect(screen.getByRole('button', { name: /^Ablehnen/ }).textContent).toContain('fail');
+    expect(screen.getByRole('button', { name: /^Ablehnen/ }).closest('[role="listitem"]')?.textContent).toContain('fail');
   });
 
   it('says so when a list is empty', async () => {

@@ -28,13 +28,10 @@
   font-size: var(--fs-sm);
 }
 
-.fe__versions {
+.fe__stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-.fe__hidden {
-  display: none;
+  gap: var(--space-4);
 }
 
 .fe__json {

@@ -3207,7 +3207,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       fixture.detectChanges();
       expect(screen.getByRole('heading', { name: 'Eingehend' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Ausgehend' })).toBeInTheDocument();
-      screen.getByRole('button', { name: /^Automatisch:/ }).click();
+      const bolt = screen.getByRole('img', { name: 'Automatisch' });
+      within(bolt.closest('[role="listitem"]') as HTMLElement).getByRole('button').click();
       expect(c.selection()).toEqual({ kind: 'transition', index: 0 });
     });
   });
