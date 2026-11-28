@@ -1,6 +1,6 @@
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
 import { NEVER, Subject, of, throwError } from 'rxjs';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ToastService } from '@stupa-makers/ui-kit';
 import type { FlowGraph, Guard } from '../admin.models';
@@ -234,32 +234,56 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  it('opens the inspector as a sheet for a selection and closes it with Escape (§ NF/usability/layout/003131)', async () => {
-    const { container, fixture } = await setup();
+  it('opens the inspector in the side sheet for a selection and closes it with Escape (§ NF/usability/layout/003131)', async () => {
+    const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
     buildValid(c);
     c.selection.set(null);
     fixture.detectChanges();
-    const panel = (): HTMLElement => container.querySelector('.fc__panel') as HTMLElement;
-    expect(panel().hidden).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
     c.selection.set({ kind: 'state', key: 'a' });
     fixture.detectChanges();
-    expect(panel().hidden).toBe(false);
+    const sheet = screen.getByRole('dialog', { name: 'Status bearbeiten' });
+    expect(within(sheet).getByRole('button', { name: 'Status löschen' })).toBeTruthy();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
-    expect(panel().hidden).toBe(true);
+    expect(c.sheetOpen()).toBe(false);
     c.toggleVersions();
     fixture.detectChanges();
-    expect(panel().hidden).toBe(false);
-    await userEvent.click(screen.getByRole('button', { name: 'Schließen' }));
-    expect(panel().hidden).toBe(true);
+    expect(c.sheetHeading()).toBe('Versionen');
+    expect(c.sheetActions()).toEqual([]);
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Versionen' })).getByRole('button', { name: 'Schließen' }));
+    expect(c.sheetOpen()).toBe(false);
     const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     c.selection.set({ kind: 'state', key: 'a' });
     handled.preventDefault();
     document.dispatchEvent(handled);
     fixture.detectChanges();
-    expect(panel().hidden).toBe(false);
+    expect(c.sheetOpen()).toBe(true);
+  });
+
+  it('puts the delete and the dissolve into the head of the side sheet (§ NF/usability/layout/003131)', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    buildValid(c);
+    c.selection.set({ kind: 'transition', index: 0 });
+    expect(c.sheetHeading()).toBe('Übergang bearbeiten');
+    expect(c.sheetActions().map((a: { key: string }) => a.key)).toEqual(['remove']);
+    const before = c.graph().transitions.length;
+    c.onSheetAction('remove');
+    expect(c.graph().transitions.length).toBe(before - 1);
+    c.selection.set({ kind: 'state', key: 'a' });
+    c.onSheetAction('remove');
+    expect(c.graph().states.some((s: { key: string }) => s.key === 'a')).toBe(false);
+    c.selection.set(null);
+    c.currentGroupId.set('none');
+    expect(c.sheetHeading()).toBe('Gruppe');
+    expect(c.sheetActions()).toEqual([]);
+    const dissolve = jest.spyOn(c, 'dissolveCurrentGroup');
+    c.onSheetAction('dissolve');
+    expect(dissolve).toHaveBeenCalledTimes(1);
   });
 
   it('shows the inspector of an open group until the reader closes it', async () => {
@@ -286,16 +310,22 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       { key: 'b', x: 700, y: 100, w: 100, h: 50 },
     ];
     c.edges = () => [{ index: 0, mx: 1000, my: 900 }];
+    const box = c.canvasWrap().nativeElement as HTMLElement;
+    jest.spyOn(box, 'getBoundingClientRect').mockReturnValue({ right: 1000 } as DOMRect);
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
     c.reveal({ kind: 'state', key: 'a' });
     expect(c.view()).toEqual({ x: 0, y: 0, w: 800, h: 400 });
     c.reveal({ kind: 'state', key: 'b' });
-    expect(c.view().x).toBe(700 + 100 + 24 - (800 - 380 - 16));
+    // The sheet starts at 1200 - 640 = 560 px and covers 1000 - 560 + 16 = 456 px of the canvas.
+    expect(c.view().x).toBe(700 + 100 + 24 - (800 - 456));
     expect(c.view().y).toBe(0);
     c.reveal({ kind: 'transition', index: 0 });
     expect(c.view().y).toBe(900 + 16 + 24 - 400);
     c.reveal({ kind: 'state', key: 'none' });
     c.canvasSize.set({ w: 0, h: 0 });
     c.reveal({ kind: 'state', key: 'a' });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   });
 
   it('starts the layouter before the flow answers (§ NF/performance/loading/003136)', async () => {

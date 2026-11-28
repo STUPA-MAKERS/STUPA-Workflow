@@ -43,7 +43,6 @@
     [multiCount]="multiCount()"
     [hiddenBy]="hiddenBy()"
     [heldSide]="heldSide()"
-    [sheetOpen]="sheetOpen()"
     (tool)="onTool($event)"
     (navigate)="navigateTo($event)"
     (canvasDown)="onCanvasPointerDown($event)"
@@ -59,20 +58,24 @@
     (tonguePress)="onTonguePress($event.event, $event.id)"
     (tongueStop)="stopHold()"
     (tongueKey)="onTongueKey($event.event, $event.side)"
-    (closeSheet)="closeSheet()"
   >
     <app-load-state canvasState [state]="loadState()" [errorText]="'admin.flow.loadFailed' | t" (retry)="loadFlow()">
       <ng-template #loading>
         <app-skeleton variant="panel" [label]="'common.loading' | t" />
       </ng-template>
     </app-load-state>
-    <ng-container ngProjectAs="[inspector]">
+  </app-flow-canvas-view>
+
+  <app-side-sheet
+    side="auto"
+    [open]="sheetOpen()"
+    [heading]="sheetHeading()"
+    [actions]="sheetActions()"
+    (action)="onSheetAction($event.key)"
+    (closed)="closeSheet()"
+  >
+    <ng-template sheetBody>
       <div class="fe__versions" [class.fe__hidden]="!showVersions()">
-        <app-button-group>
-          <app-button class="fe__back" variant="text" size="sm" (click)="showVersions.set(false)">
-            <app-icon name="back" /> {{ 'admin.flow.versionsClose' | t }}
-          </app-button>
-        </app-button-group>
         <app-version-history
           entityType="flow"
           entityId="global"
@@ -104,7 +107,6 @@
             (gremiumChange)="setStateGremium(s.key, $event)"
             (gremiumSourceChange)="setStateGremiumSource(s.key, $event)"
             (guardMove)="moveGuard(s.key, $event)"
-            (remove)="removeSelectedState()"
           />
           @if (stateTransitionLists(); as lists) {
             <app-transition-lists-view [lists]="lists" (selectTransition)="selectEdge($event)" />
@@ -129,7 +131,6 @@
             (automaticChange)="setTransitionAutomatic(sel.index, $event)"
             (requiresActionChange)="setTransitionRequiresAction(sel.index, $event)"
             (branchChange)="setTransitionBranch(sel.index, $event)"
-            (remove)="removeSelectedTransition()"
           />
           @if (draftWithdrawal(sel.t)) {
             <app-note class="fe__warn" icon="alert" data-testid="draft-withdrawal">{{ 'admin.flow.warn.draftWithdrawal' | t }}</app-note>
@@ -156,12 +157,11 @@
             [group]="grp"
             (nameChange)="renameGroup(grp.id, $event)"
             (colorChange)="setGroupColor(grp.id, $event)"
-            (dissolve)="dissolveCurrentGroup()"
           />
         }
       }
-    </ng-container>
-  </app-flow-canvas-view>
+    </ng-template>
+  </app-side-sheet>
 
   @if (dirty()) {
     <app-fab icon="check" [label]="'action.save' | t" [loading]="saving()" [disabled]="!validation().valid" (activate)="save()" />

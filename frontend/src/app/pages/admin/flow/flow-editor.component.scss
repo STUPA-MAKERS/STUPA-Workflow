@@ -28,11 +28,6 @@
   font-size: var(--fs-sm);
 }
 
-.fe__back {
-  align-self: flex-start;
-  margin-left: calc(-1 * var(--space-2));
-}
-
 .fe__versions {
   display: flex;
   flex-direction: column;

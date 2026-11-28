@@ -1194,11 +1194,14 @@ describe('FormEditorComponent — layout of the redesign', () => {
    */
   it('opens the type menu below its button, or above it near the bottom, and closes it on a press outside', async () => {
     const { v } = await setup(draft(TWO_GROUPS));
-    const button = (top: number) =>
-      ({ currentTarget: { getBoundingClientRect: () => ({ left: 20, top, bottom: top + 32 }) } }) as unknown as Event;
+    const button = (top: number, right = 500) =>
+      ({ currentTarget: { getBoundingClientRect: () => ({ right, top, bottom: top + 32 }) } }) as unknown as Event;
     v.toggleTypeMenu(0, button(100));
     expect(v.typeMenuGroup()).toBe(0);
-    expect(v.menuPos()).toEqual({ left: 20, top: 136, bottom: null });
+    expect(v.menuPos()).toEqual({ left: 500 - 440, top: 136, bottom: null });
+    v.toggleTypeMenu(0, button(100));
+    v.toggleTypeMenu(0, button(100, 300));
+    expect(v.menuPos().left).toBe(8);
     v.toggleTypeMenu(0, button(100));
     expect(v.typeMenuGroup()).toBeNull();
     v.toggleTypeMenu(1, button(window.innerHeight - 40));

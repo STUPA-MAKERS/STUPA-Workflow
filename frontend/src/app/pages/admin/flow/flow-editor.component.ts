@@ -27,11 +27,14 @@ import {
   mediaQuery,
   NoteComponent,
   observeElementSize,
+  type Action,
   PageHeaderComponent,
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
   type SelectOption,
+  SheetBodyDirective,
+  SideSheetComponent,
   SkeletonComponent,
   StatusTextComponent,
   ToastService,
@@ -120,9 +123,11 @@ const EDGE_SLACK = 1;
 /** A side of the canvas, and the direction its scroll tongue pans to. */
 export type PanSide = 'left' | 'right' | 'up' | 'down';
 
-/** The width in px of the inspector sheet before it is measured (23.75rem). */
-const SHEET_W = 380;
-/** The gap in px between the inspector sheet and the edge of the canvas. */
+/** The width in px of `app-side-sheet` from the end (40rem). */
+const SHEET_W = 640;
+/** The room in px that `app-side-sheet` leaves free beside it on a narrow window. */
+const SHEET_FREE = 32;
+/** The gap in px between the inspector sheet and a revealed item. */
 const SHEET_GAP = 16;
 /** The room in px that a revealed item keeps from the edge of the visible canvas. */
 const REVEAL_PAD = 24;
@@ -179,6 +184,8 @@ const MIN_FIT_SCALE = 0.75;
     NoteComponent,
     RowMenuComponent,
     FlowCanvasViewComponent,
+    SideSheetComponent,
+    SheetBodyDirective,
   ],
   host: {
     '[class.fe-pane]': 'wide()',
@@ -195,11 +202,9 @@ export class FlowEditorComponent {
   private readonly i18n = inject(I18nService);
   private readonly opts = inject(FlowEditorOptionsService);
 
-  /** The canvas view of the kit: the SVG, its box and the inspector sheet. */
+  /** The canvas view of the kit: the SVG and its box. */
   private readonly canvasView = viewChild(FlowCanvasViewComponent);
   protected readonly canvas = computed(() => this.canvasView()?.svg());
-  /** The inspector. Wide, it scrolls inside itself. */
-  private readonly panel = computed(() => this.canvasView()?.sheet());
   /** The box around the canvas. Its size sets the scale of the fitted view. */
   private readonly canvasWrap = computed(() => this.canvasView()?.box());
 
@@ -214,7 +219,7 @@ export class FlowEditorComponent {
   protected readonly currentVersion = signal<number | null>(null);
   /** The size of the canvas box in px (0 until it is measured). */
   private readonly canvasSize = signal({ w: 0, h: 0 });
-  /** Version sidebar. The editor reloads it after each save. */
+  /** The version list in the side sheet. The editor reloads it after each save. */
   protected readonly versionHistory = viewChild(VersionHistoryComponent);
 
   protected readonly compareOps = COMPARE_OPS;
@@ -536,8 +541,8 @@ export class FlowEditorComponent {
   private readonly groupSheetClosed = signal(false);
 
   /**
-   * The inspector sheet over the canvas (spec 003131): open for a selection, for the open group
-   * and for "Versionen", closed otherwise.
+   * The inspector side sheet (spec 003131): open for a selection, for the open group and for
+   * "Versionen", closed otherwise.
    */
   protected readonly sheetOpen = computed(
     () =>
@@ -545,6 +550,37 @@ export class FlowEditorComponent {
       this.selection() !== null ||
       (this.currentGroupId() !== null && !this.groupSheetClosed()),
   );
+
+  /** The title of the side sheet: what it shows now. */
+  protected readonly sheetHeading = computed(() => {
+    if (this.showVersions()) return this.i18n.translate('admin.flow.versions');
+    if (this.selectedState()) return this.i18n.translate('admin.flow.stateInspector');
+    if (this.selectedTransition()) return this.i18n.translate('admin.flow.transitionInspector');
+    return this.i18n.translate('admin.flow.group.inspector');
+  });
+
+  /** The actions in the head of the side sheet, before its close button. */
+  protected readonly sheetActions = computed<readonly Action[]>(() => {
+    if (this.showVersions()) return [];
+    if (this.selectedState()) return [{ key: 'remove', label: this.i18n.translate('admin.flow.removeState'), kind: 'danger' }];
+    if (this.selectedTransition()) return [{ key: 'remove', label: this.i18n.translate('admin.flow.removeTransition'), kind: 'danger' }];
+    if (this.currentGroup()) return [{ key: 'dissolve', label: this.i18n.translate('admin.flow.group.dissolve') }];
+    return [];
+  });
+
+  protected onSheetAction(key: string): void {
+    if (key === 'remove') this.deleteSelected();
+    if (key === 'dissolve') this.dissolveCurrentGroup();
+  }
+
+  /** How many px of the canvas the side sheet covers on its right, with the gap; 0 on a phone. */
+  private sheetCover(): number {
+    const box = this.canvasWrap()?.nativeElement.getBoundingClientRect();
+    if (this.phone() || !box) return 0;
+    const vw = window.innerWidth;
+    const left = vw - Math.min(SHEET_W, vw - SHEET_FREE);
+    return Math.max(0, box.right - left) + SHEET_GAP;
+  }
 
   /**
    * Pan the canvas until the selected state or transition is fully visible beside the inspector
@@ -561,7 +597,7 @@ export class FlowEditorComponent {
     const vh = h / scale;
     const x0 = v.x - (vw - v.w) / 2;
     const y0 = v.y - (vh - v.h) / 2;
-    const sheet = this.phone() ? 0 : (this.panel()?.nativeElement.offsetWidth || SHEET_W) + SHEET_GAP;
+    const sheet = this.sheetCover();
     const pad = REVEAL_PAD / scale;
     const right = x0 + vw - sheet / scale;
     const shift = (lo: number, hi: number, a: number, b: number): number =>
@@ -591,7 +627,7 @@ export class FlowEditorComponent {
     if (!event.defaultPrevented) this.closeSheet();
   }
 
-  /** Close the inspector sheet: the close button and Escape. */
+  /** Close the inspector sheet: its close button, its scrim and Escape. */
   protected closeSheet(): void {
     this.showVersions.set(false);
     this.selection.set(null);
@@ -1128,15 +1164,10 @@ export class FlowEditorComponent {
     this.selection.set({ kind: 'transition', index });
   }
 
-  /**
-   * A new selection on the canvas (or in a list) brings the inspector back from the
-   * versions, and the inspector starts at its top.
-   */
+  /** A new selection on the canvas (or in a list) brings the inspector back from the versions. */
   private readonly onSelect = effect(() => {
     if (this.selection() === null) return;
     this.showVersions.set(false);
-    const panel = this.panel()?.nativeElement;
-    if (panel) panel.scrollTop = 0;
   });
 
   protected clearSelection(): void {
@@ -1181,6 +1212,7 @@ export class FlowEditorComponent {
         this.savedJson.set(json);
         this.toast.show(this.i18n.translate('admin.common.saved'), 'success');
         this.versionHistory()?.reload();
+        this.loadCurrentVersion();
       },
       error: (err: { error?: { detail?: string } }) => {
         this.saving.set(false);
@@ -1190,6 +1222,20 @@ export class FlowEditorComponent {
         );
       },
     });
+  }
+
+  /**
+   * The number of the active version for the header. The version list in the side sheet
+   * renders only while the sheet shows "Versionen", so the editor reads it itself.
+   */
+  private loadCurrentVersion(): void {
+    this.api
+      .listConfigRevisions('flow', 'global')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => this.currentVersion.set(rows.find((r) => r.isCurrent)?.version ?? null),
+        error: () => this.currentVersion.set(null),
+      });
   }
 
   /** Reload the active global flow (after a version restore from the sidebar). */
@@ -1211,6 +1257,7 @@ export class FlowEditorComponent {
    * which reads the stored flow again.
    */
   protected loadFlow(): void {
+    this.loadCurrentVersion();
     this.loading.set(true);
     this.loadFailed.set(false);
     this.api
