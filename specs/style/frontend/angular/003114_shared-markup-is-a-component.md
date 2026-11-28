@@ -2,7 +2,7 @@
 id: "003114"
 title: Markup that two templates repeat is one component
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 implementation:

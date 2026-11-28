@@ -2,7 +2,7 @@
 id: "003113"
 title: A choice of three or more cases is a switch
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 implementation:
