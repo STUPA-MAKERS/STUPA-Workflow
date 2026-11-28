@@ -4,168 +4,176 @@
 </app-page-header>
 }
 
-@if (showForbidden()) {
-  <p class="mtg__status" role="alert">{{ 'rbac.forbidden' | t }}</p>
-} @else if (loading()) {
-  <app-meeting-page-skeleton />
-} @else if (error()) {
-  <app-load-error face [message]="'meetings.error' | t" (retry)="retryMeeting()" />
-} @else if (meeting(); as m) {
-  <app-meeting-page
-    [meeting]="m"
-    [protocol]="protocol()"
-    [agenda]="agenda()"
-    [top]="selectedTop()"
-    [topIndex]="selectedIndex()"
-    [canEdit]="canEditProtocol()"
-    [saveState]="saveState()"
-    [attendance]="attendance()"
-    [savingAttendance]="savingAttendance()"
-    [viewers]="viewers()"
-    [casting]="casting()"
-    [deletingVote]="deletingVote()"
-    [finalizing]="finalizing()"
-    [choices]="myChoices()"
-    [savingAgenda]="savingAgenda()"
-    [renamingTopId]="renamingTopId()"
-    [(renameDraft)]="renameDraft"
-    [attendanceConflict]="attendanceConflict()"
-    (back)="goBack()"
-    (selectTop)="jumpTo($event)"
-    (nextTop)="jumpNext($event.id, $event.from)"
-    (bodyChange)="onTopBodyChange($event.itemId, $event.body)"
-    (castVote)="cast($event.voteId, $event.choice)"
-    (voteOpen)="openVote($event)"
-    (voteClose)="closeVote($event)"
-    (electionChanged)="reloadMeeting()"
-    (voteCancel)="cancelVote($event)"
-    (voteDelete)="deleteVote($event)"
-    (voteDialog)="openVoteDialog($event)"
-    (voteSource)="openVoteSource($event)"
-    (startSession)="startMeeting()"
-    (closeSession)="askCloseMeeting()"
-    (finalize)="finalize()"
-    (openSettings)="openSettings(m)"
-    (setProtokollant)="setProtokollant(m, $event)"
-    (pickHandover)="askHandover($event)"
-    (cancelHandover)="cancelHandover(m)"
-    (deleteMeeting)="askDeleteMeeting(m)"
-    (toggleBeamer)="openBeamer(m)"
-    (attendanceChange)="setAttendance($event.member, $event.status, $event.note)"
-    (attendanceReset)="resetAttendance($event)"
-    (attendanceConflictResolved)="clearAttendanceConflict($event)"
-    (addTop)="openAgendaDialog()"
-    (removeFromAgenda)="removeFromAgenda($event)"
-    (startRename)="startRename($event)"
-    (cancelRename)="cancelRename()"
-    (renameTop)="renameTop($event)"
-    (setNonPublic)="setNonPublic($event.item, $event.nonPublic)"
-    (setDone)="setDone($event.item, $event.done)"
-    (setDuration)="setDuration($event.item, $event.minutes)"
-    (moveTop)="moveTop($event.from, $event.to)"
-  />
+@switch (pageState()) {
+  @case ('forbidden') {
+    <p class="mtg__status" role="alert">{{ 'rbac.forbidden' | t }}</p>
+  }
+  @case ('loading') {
+    <app-meeting-page-skeleton />
+  }
+  @case ('error') {
+    <app-load-error face [message]="'meetings.error' | t" (retry)="retryMeeting()" />
+  }
+  @case ('ready') {
+    @if (meeting(); as m) {
+      <app-meeting-page
+        [meeting]="m"
+        [protocol]="protocol()"
+        [agenda]="agenda()"
+        [top]="selectedTop()"
+        [topIndex]="selectedIndex()"
+        [canEdit]="canEditProtocol()"
+        [saveState]="saveState()"
+        [attendance]="attendance()"
+        [savingAttendance]="savingAttendance()"
+        [viewers]="viewers()"
+        [casting]="casting()"
+        [deletingVote]="deletingVote()"
+        [finalizing]="finalizing()"
+        [choices]="myChoices()"
+        [savingAgenda]="savingAgenda()"
+        [renamingTopId]="renamingTopId()"
+        [(renameDraft)]="renameDraft"
+        [attendanceConflict]="attendanceConflict()"
+        (back)="goBack()"
+        (selectTop)="jumpTo($event)"
+        (nextTop)="jumpNext($event.id, $event.from)"
+        (bodyChange)="onTopBodyChange($event.itemId, $event.body)"
+        (castVote)="cast($event.voteId, $event.choice)"
+        (voteOpen)="openVote($event)"
+        (voteClose)="closeVote($event)"
+        (electionChanged)="reloadMeeting()"
+        (voteCancel)="cancelVote($event)"
+        (voteDelete)="deleteVote($event)"
+        (voteDialog)="openVoteDialog($event)"
+        (voteSource)="openVoteSource($event)"
+        (startSession)="startMeeting()"
+        (closeSession)="askCloseMeeting()"
+        (finalize)="finalize()"
+        (openSettings)="openSettings(m)"
+        (setProtokollant)="setProtokollant(m, $event)"
+        (pickHandover)="askHandover($event)"
+        (cancelHandover)="cancelHandover(m)"
+        (deleteMeeting)="askDeleteMeeting(m)"
+        (toggleBeamer)="openBeamer(m)"
+        (attendanceChange)="setAttendance($event.member, $event.status, $event.note)"
+        (attendanceReset)="resetAttendance($event)"
+        (attendanceConflictResolved)="clearAttendanceConflict($event)"
+        (addTop)="openAgendaDialog()"
+        (removeFromAgenda)="removeFromAgenda($event)"
+        (startRename)="startRename($event)"
+        (cancelRename)="cancelRename()"
+        (renameTop)="renameTop($event)"
+        (setNonPublic)="setNonPublic($event.item, $event.nonPublic)"
+        (setDone)="setDone($event.item, $event.done)"
+        (setDuration)="setDuration($event.item, $event.minutes)"
+        (moveTop)="moveTop($event.from, $event.to)"
+      />
 
-  @if (looseVotes().length) {
-    <app-card [heading]="'meetings.control.title' | t">
-      <ul class="mtg__votes">
-        @for (vote of looseVotes(); track vote.id) {
-          <li class="mtg__vote" [class.mtg__vote--active]="vote.applicationId && vote.applicationId === m.activeApplicationId">
-            <div class="mtg__voteHead">
-              <span class="font-medium mr-auto">{{ vote.question || vote.title || ('meetings.vote.untitled' | t) }}</span>
-              <app-badge [variant]="voteVariant(vote.status)">{{ voteStatusKey(vote.status) | t }}</app-badge>
-              @if (vote.applicationId && vote.applicationId === m.activeApplicationId) {
-                <app-badge variant="accent">{{ 'meetings.vote.active' | t }}</app-badge>
-              }
-              @if (vote.result) { <app-badge [variant]="voteResultVariant(vote.result)">{{ voteResultKey(vote.result) | t }}</app-badge> }
-              @if (vote.result === 'rejected' && vote.failedReason === 'quorum') {
-                <span class="text-xs text-danger font-medium">{{ 'vote.failedQuorum' | t }}</span>
-              }
-            </div>
-            @if (vote.status === 'open') {
-              <p class="mtg__voteProgress">{{ 'meetings.vote.progress' | t: { voted: vote.voted, present: vote.present } }}</p>
-            }
-            @if (vote.revealed && vote.counts) {
-              <dl class="mtg__tally" [attr.aria-label]="'meetings.vote.tally' | t">
-                @for (entry of countEntries(vote); track entry.key) {
-                  <div [class.mtg__tally--leading]="entry.key === vote.leading"><dt>{{ voteOptionLabel(entry.key) }}</dt><dd>{{ entry.value }}</dd></div>
+      @if (looseVotes().length) {
+        <app-card [heading]="'meetings.control.title' | t">
+          <ul class="mtg__votes">
+            @for (vote of looseVotes(); track vote.id) {
+              <li class="mtg__vote" [class.mtg__vote--active]="vote.applicationId && vote.applicationId === m.activeApplicationId">
+                <div class="mtg__voteHead">
+                  <span class="font-medium mr-auto">{{ vote.question || vote.title || ('meetings.vote.untitled' | t) }}</span>
+                  <app-badge [variant]="voteVariant(vote.status)">{{ voteStatusKey(vote.status) | t }}</app-badge>
+                  @if (vote.applicationId && vote.applicationId === m.activeApplicationId) {
+                    <app-badge variant="accent">{{ 'meetings.vote.active' | t }}</app-badge>
+                  }
+                  @if (vote.result) { <app-badge [variant]="voteResultVariant(vote.result)">{{ voteResultKey(vote.result) | t }}</app-badge> }
+                  @if (vote.result === 'rejected' && vote.failedReason === 'quorum') {
+                    <span class="text-xs text-danger font-medium">{{ 'vote.failedQuorum' | t }}</span>
+                  }
+                </div>
+                @if (vote.status === 'open') {
+                  <p class="mtg__voteProgress">{{ 'meetings.vote.progress' | t: { voted: vote.voted, present: vote.present } }}</p>
                 }
-              </dl>
-            } @else if (vote.status === 'open') {
-              <p class="mtg__voteHidden text-text-muted">{{ 'meetings.vote.progressHidden' | t }}</p>
-            }
-            @if (vote.status === 'open' && canVote()) {
-              <div class="mtg__voteActions">
-                <app-button-group>
-                  @for (opt of voteOptionsFor(vote); track opt) {
-                    <app-button size="sm" variant="tonal" [ariaPressed]="myChoice(vote.id) === opt" [loading]="casting() === vote.id" (click)="cast(vote.id, opt)"><span>{{ voteOptionLabel(opt) }}</span>@if (myChoice(vote.id) === opt) { <app-icon name="check" /> }</app-button>
-                  }
-                </app-button-group>
-              </div>
-            }
-            @if (m.canManageVotes) {
-              <div class="mtg__voteActions">
-                <app-button-group [main]="true">
-                  @if (vote.applicationId) {
-                    <app-button variant="text" [disabled]="vote.applicationId === m.activeApplicationId" (click)="setActive(vote.applicationId)">{{ 'meetings.vote.setActive' | t }}</app-button>
-                  }
-                  @if (vote.status !== 'open') {
-                    @if (m.isProtokollant) {
-                      <app-button variant="fill" [disabled]="vote.status === 'closed'" (click)="openVote(vote.id)">{{ 'meetings.vote.open' | t }}</app-button>
+                @if (vote.revealed && vote.counts) {
+                  <dl class="mtg__tally" [attr.aria-label]="'meetings.vote.tally' | t">
+                    @for (entry of countEntries(vote); track entry.key) {
+                      <div [class.mtg__tally--leading]="entry.key === vote.leading"><dt>{{ voteOptionLabel(entry.key) }}</dt><dd>{{ entry.value }}</dd></div>
                     }
-                  } @else {
-                    @if (m.isProtokollant) {
-                      <app-button variant="danger" (click)="closeVote(vote.id)">{{ 'meetings.vote.close' | t }}</app-button>
-                      <app-button variant="danger" (click)="cancelVote(vote.id)">{{ 'meetings.vote.cancel' | t }}</app-button>
-                    }
-                  }
-                </app-button-group>
-              </div>
+                  </dl>
+                } @else if (vote.status === 'open') {
+                  <p class="mtg__voteHidden text-text-muted">{{ 'meetings.vote.progressHidden' | t }}</p>
+                }
+                @if (vote.status === 'open' && canVote()) {
+                  <div class="mtg__voteActions">
+                    <app-button-group>
+                      @for (opt of voteOptionsFor(vote); track opt) {
+                        <app-button size="sm" variant="tonal" [ariaPressed]="myChoice(vote.id) === opt" [loading]="casting() === vote.id" (click)="cast(vote.id, opt)"><span>{{ voteOptionLabel(opt) }}</span>@if (myChoice(vote.id) === opt) { <app-icon name="check" /> }</app-button>
+                      }
+                    </app-button-group>
+                  </div>
+                }
+                @if (m.canManageVotes) {
+                  <div class="mtg__voteActions">
+                    <app-button-group [main]="true">
+                      @if (vote.applicationId) {
+                        <app-button variant="text" [disabled]="vote.applicationId === m.activeApplicationId" (click)="setActive(vote.applicationId)">{{ 'meetings.vote.setActive' | t }}</app-button>
+                      }
+                      @if (vote.status !== 'open') {
+                        @if (m.isProtokollant) {
+                          <app-button variant="fill" [disabled]="vote.status === 'closed'" (click)="openVote(vote.id)">{{ 'meetings.vote.open' | t }}</app-button>
+                        }
+                      } @else {
+                        @if (m.isProtokollant) {
+                          <app-button variant="danger" (click)="closeVote(vote.id)">{{ 'meetings.vote.close' | t }}</app-button>
+                          <app-button variant="danger" (click)="cancelVote(vote.id)">{{ 'meetings.vote.cancel' | t }}</app-button>
+                        }
+                      }
+                    </app-button-group>
+                  </div>
+                }
+              </li>
             }
-          </li>
-        }
-      </ul>
-    </app-card>
+          </ul>
+        </app-card>
+      }
+
+      <app-vote-open-dialog
+        [meeting]="m"
+        [item]="dialogs.voteItem()"
+        [topNumber]="voteTopNumber()"
+        [members]="attendance()"
+        [source]="dialogs.voteSource()"
+        (closed)="dialogs.closeVoteDialog()"
+        (opened)="dialogs.voteOpened($event)"
+      />
+
+      <app-agenda-item-dialog
+        [open]="dialogs.agendaOpen()"
+        [meeting]="m"
+        [agenda]="agenda()"
+        (closed)="dialogs.agendaOpen.set(false)"
+        (added)="agendaAdded($event)"
+      />
+
+      @if (m.status === 'live') {
+        <app-handover-dialog
+          [meeting]="m"
+          [agenda]="agenda()"
+          [target]="dialogs.handoverTarget()"
+          [saving]="dialogs.handoverSaving()"
+          [refusal]="dialogs.handoverRefusal()"
+          (closed)="dialogs.closeHandover()"
+          (repick)="changeHandover()"
+          (confirm)="handOver(m, $event)"
+        />
+      }
+
+      <app-close-meeting-dialog
+        [open]="dialogs.closeOpen()"
+        [meeting]="m"
+        (closed)="dialogs.closeOpen.set(false)"
+        (meetingClosed)="dialogs.meetingClosed($event)"
+      />
+    }
   }
-
-  <app-vote-open-dialog
-    [meeting]="m"
-    [item]="dialogs.voteItem()"
-    [topNumber]="voteTopNumber()"
-    [members]="attendance()"
-    [source]="dialogs.voteSource()"
-    (closed)="dialogs.closeVoteDialog()"
-    (opened)="dialogs.voteOpened($event)"
-  />
-
-  <app-agenda-item-dialog
-    [open]="dialogs.agendaOpen()"
-    [meeting]="m"
-    [agenda]="agenda()"
-    (closed)="dialogs.agendaOpen.set(false)"
-    (added)="agendaAdded($event)"
-  />
-
-  @if (m.status === 'live') {
-    <app-handover-dialog
-      [meeting]="m"
-      [agenda]="agenda()"
-      [target]="dialogs.handoverTarget()"
-      [saving]="dialogs.handoverSaving()"
-      [refusal]="dialogs.handoverRefusal()"
-      (closed)="dialogs.closeHandover()"
-      (repick)="changeHandover()"
-      (confirm)="handOver(m, $event)"
-    />
+  @case ('list') {
+    <app-meetings-overview />
   }
-
-  <app-close-meeting-dialog
-    [open]="dialogs.closeOpen()"
-    [meeting]="m"
-    (closed)="dialogs.closeOpen.set(false)"
-    (meetingClosed)="dialogs.meetingClosed($event)"
-  />
-} @else if (!detailMode()) {
-  <app-meetings-overview />
 }
 
 <app-meeting-settings-dialog

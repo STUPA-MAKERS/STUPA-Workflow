@@ -387,6 +387,16 @@ export class VotingComponent implements OnDestroy {
     ];
   });
 
+  protected readonly emptyState = computed<'error' | 'noMatch' | 'split' | 'empty'>(() =>
+    this.error()
+      ? 'error'
+      : this.activeFilterCount() > 0
+      ? 'noMatch'
+      : this.split()
+      ? 'split'
+      : 'empty',
+  );
+
   constructor() {
     prefetchDetails({
       items: this.items,

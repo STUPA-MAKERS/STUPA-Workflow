@@ -15,39 +15,44 @@
     @let tx = text()!;
     <h1 class="bm__q">{{ v.question }}</h1>
 
-    @if (tx.bars && v.counts && v.poll) {
-      <app-poll-result-view
-        variant="beamer"
-        [poll]="v.poll"
-        [result]="v.pollResult ?? null"
-        [counts]="v.counts"
-        [answered]="v.pollResult?.ballots ?? v.voted"
-        [total]="v.present"
-      />
-    } @else if (tx.bars && v.counts && v.election) {
-      <app-election-result-view
-        variant="beamer"
-        [election]="v.election"
-        [result]="v.status === 'closed' ? v.result : null"
-        [electionResult]="v.electionResult ?? null"
-        [counts]="v.counts"
-      />
-    } @else if (tx.bars && v.counts) {
-      <app-vote-bars-view variant="beamer" [options]="v.options" [counts]="v.counts" />
-    } @else {
-      <div class="bm__turnout" role="status">
-        <p class="bm__count">
-          <span class="bm__big mono">{{ v.voted }}</span>
-          <span class="bm__of">{{ 'beamer.ofPresent' | t: { n: v.present } }}</span>
-        </p>
-        <app-seg-bar
-          size="xl"
-          [segments]="[{ value: v.voted, tone: 'filled' }]"
+    @switch (resultView()) {
+      @case ('poll') {
+        <app-poll-result-view
+          variant="beamer"
+          [poll]="v.poll!"
+          [result]="v.pollResult ?? null"
+          [counts]="v.counts!"
+          [answered]="v.pollResult?.ballots ?? v.voted"
           [total]="v.present"
-          [label]="tx.turnout"
         />
-        <p class="bm__hint">{{ tx.hiddenKey | t }}</p>
-      </div>
+      }
+      @case ('election') {
+        <app-election-result-view
+          variant="beamer"
+          [election]="v.election!"
+          [result]="v.status === 'closed' ? v.result : null"
+          [electionResult]="v.electionResult ?? null"
+          [counts]="v.counts!"
+        />
+      }
+      @case ('bars') {
+        <app-vote-bars-view variant="beamer" [options]="v.options" [counts]="v.counts!" />
+      }
+      @case ('turnout') {
+        <div class="bm__turnout" role="status">
+          <p class="bm__count">
+            <span class="bm__big mono">{{ v.voted }}</span>
+            <span class="bm__of">{{ 'beamer.ofPresent' | t: { n: v.present } }}</span>
+          </p>
+          <app-seg-bar
+            size="xl"
+            [segments]="[{ value: v.voted, tone: 'filled' }]"
+            [total]="v.present"
+            [label]="tx.turnout"
+          />
+          <p class="bm__hint">{{ tx.hiddenKey | t }}</p>
+        </div>
+      }
     }
 
     <span class="bm__fill" aria-hidden="true"></span>

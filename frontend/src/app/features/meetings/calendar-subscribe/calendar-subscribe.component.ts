@@ -8,8 +8,7 @@ import {
   input,
   signal,
   untracked,
-  viewChild,
-} from '@angular/core';
+  viewChild, computed } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ApiClient } from '@core/api/api-client.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -124,6 +123,18 @@ export class CalendarSubscribeComponent {
    * each render that changes the open state, the mode or the element, the new element goes into the
    * top layer and is placed before the browser paints it.
    */
+  protected readonly feedState = computed<'fixed' | 'loading' | 'feed' | 'error' | 'idle'>(() =>
+    this.fixedUrl()
+      ? 'fixed'
+      : this.loading()
+      ? 'loading'
+      : this.url()
+      ? 'feed'
+      : this.error()
+      ? 'error'
+      : 'idle',
+  );
+
   constructor() {
     watchAnchoredPopover({
       isOpen: () => this.isOpen() && !this.phone(),
