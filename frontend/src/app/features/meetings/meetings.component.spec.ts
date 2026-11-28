@@ -1706,9 +1706,14 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.casting()).toBeNull();
     });
 
-    it('deletes a vote', async () => {
+    /** §F/meetings/voting/003146: the delete waits for the dialog. */
+    it('deletes a vote after the dialog', async () => {
       const { cmp, http } = await loaded();
       cmp.deleteVote('v-1');
+      expect(cmp.voteToDelete()?.id).toBe('v-1');
+      http.expectNone('/api/meetings/m-1/votes/v-1');
+      cmp.confirmDeleteVote();
+      expect(cmp.voteToDelete()).toBeNull();
       const req = http.expectOne('/api/meetings/m-1/votes/v-1');
       expect(req.request.method).toBe('DELETE');
       req.flush({ ...MEETING, votes: [] });
@@ -1719,10 +1724,13 @@ describe('MeetingsComponent — methods', () => {
     /** The refusal reloads the meeting, which may have closed in another tab. */
     it('ignores deleteVote without a meeting or while deleting, and handles errors', async () => {
       const { cmp, http } = await loaded();
+      cmp.confirmDeleteVote();
       cmp.deletingVote.set('v-1');
       cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
       cmp.deletingVote.set(null);
       cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
       http
         .expectOne('/api/meetings/m-1/votes/v-1')
         .flush(
@@ -1732,6 +1740,17 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.deletingVote()).toBeNull();
       http.expectOne('/api/meetings/m-1').flush({ ...MEETING, status: 'closed' });
       expect(cmp.meeting()!.status).toBe('closed');
+    });
+
+    it('names the reason of a refused delete', async () => {
+      const { cmp, http } = await loaded();
+      cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
+      http
+        .expectOne('/api/meetings/m-1/votes/v-1')
+        .flush({ code: 'protocol_finalized' }, { status: 409, statusText: 'Conflict' });
+      http.expectOne('/api/meetings/m-1').flush(MEETING);
+      expect(cmp.deletingVote()).toBeNull();
     });
   });
 

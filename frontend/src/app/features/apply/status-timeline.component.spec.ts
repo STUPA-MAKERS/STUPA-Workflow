@@ -266,7 +266,7 @@ describe('StatusTimelineComponent', () => {
     expect(comp.historyEntries().map((e) => e.title)).toEqual(['Version 1 gespeichert']);
   });
 
-  it('names a vote that went with its meeting', async () => {
+  it('names a deleted vote', async () => {
     const { comp } = await setup(fakeApi({ timeline: () => of([]), versions: () => of([]) }));
     await screen.findByRole('heading', { level: 1 });
     comp.timeline.set([
@@ -282,7 +282,7 @@ describe('StatusTimelineComponent', () => {
       },
     ]);
     expect(comp.historyEntries()[0].body).toBe(
-      'Abstimmungsergebnis: Angenommen\nAbstimmung gelöscht (mit Sitzung)',
+      'Abstimmungsergebnis: Angenommen\nAbstimmung gelöscht',
     );
   });
 

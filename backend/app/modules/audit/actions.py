@@ -114,8 +114,10 @@ class AuditAction(StrEnum):
             carries the ``mode`` (``now``, ``next_item``, ``activate`` when an agenda
             move starts the planned period, ``cancel`` when the planned handover goes
             away), the principal ids ``from`` and ``to`` and the current agenda item.
-        VOTE_DELETE: Vote removed before it opened. A vote with ballots is not
-            deletable.
+        VOTE_DELETE: Vote removed from the database: a draft, a cancelled or a closed
+            vote (spec 003140). ``data`` holds the references and the status; for a
+            closed vote also the question, the result and the counts per option
+            (spec 003143), never a voter.
         VOTE_CLOSE: ``data`` holds the result and the counts per option, never a
             voter.
         VOTE_CANCEL: ``data`` holds the reason: a person cancelled, or the application

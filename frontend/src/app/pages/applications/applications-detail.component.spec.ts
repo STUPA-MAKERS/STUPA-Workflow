@@ -1311,7 +1311,7 @@ describe('ApplicationsDetailComponent', () => {
     expect(linked.link).toEqual({ label: 'Zur Abstimmung', route: ['/voting', 'v1'] });
     expect(linked.body).toBeNull();
     expect(deleted.link).toBeNull();
-    expect(deleted.body).toBe('Abstimmung gelöscht (mit Sitzung)');
+    expect(deleted.body).toBe('Abstimmung gelöscht');
     flushAttachments(http);
     http.verify();
   });

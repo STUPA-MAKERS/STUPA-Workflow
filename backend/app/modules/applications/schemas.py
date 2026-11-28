@@ -456,9 +456,10 @@ class TimelineEventOut(FrozenCamelModel, frozen=True):
             ``system:*`` key. Never a raw ``sub``. The frontend renders ``actorInfo``.
         vote_id: The vote whose close fired this event. Null for every other event,
             for a deleted vote, and in the applicant view (no vote access).
-        vote_deleted: A vote close fired this event (note ``vote:<result>``) and a
-            meeting delete deleted the vote with its meeting. The application keeps
-            the status that the vote decided.
+        vote_deleted: A vote close fired this event (note ``vote:<result>``) and the
+            vote is gone: deleted alone (spec 003140, the application then goes back
+            into the vote state when it can) or with its meeting (it then keeps the
+            status that the vote decided).
         decision: The decision that this status change carried (approved amount,
             number of conditions), else null.
         kind: ``status`` for a status change, ``amountChange`` for a later change of
