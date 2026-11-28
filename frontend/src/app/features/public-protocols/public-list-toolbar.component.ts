@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ButtonComponent, ButtonGroupComponent, FilterSelectComponent, ListToolbarComponent } from '@stupa-makers/ui-kit';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { PublicList } from './public-list';
@@ -18,4 +18,9 @@ export class PublicListToolbarComponent {
   readonly list = input.required<PublicList<unknown>>();
   readonly placeholder = input.required<string>();
   readonly count = input.required<string>();
+
+  /** The hits that the field shows, once the list is loaded. */
+  protected readonly results = computed(() => (this.list().loading() ? null : this.list().total()));
+  /** The count at the end of the chips row, once the list is loaded. */
+  protected readonly shownCount = computed(() => (this.list().loading() ? null : this.count()));
 }

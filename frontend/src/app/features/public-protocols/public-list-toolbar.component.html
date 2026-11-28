@@ -1,9 +1,9 @@
 @let l = list();
 <app-list-toolbar
   [placeholder]="placeholder()"
-  [results]="l.loading() ? null : l.total()"
+  [results]="results()"
   [value]="l.search.text()"
-  [count]="l.loading() ? null : count()"
+  [count]="shownCount()"
   (valueChange)="l.search.set($event)"
   (commit)="l.search.flush()"
 >
