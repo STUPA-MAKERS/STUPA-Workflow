@@ -1081,7 +1081,7 @@
       "to": "notifications"
     },
     {
-      "count": 2,
+      "count": 3,
       "from": "livevote",
       "to": "protocol"
     },
@@ -1496,7 +1496,7 @@
       "to": "site_config"
     },
     {
-      "count": 15,
+      "count": 16,
       "from": "protocol",
       "to": "voting"
     },
@@ -1836,12 +1836,12 @@
       "to": "shared"
     },
     {
-      "count": 12,
+      "count": 13,
       "from": "voting",
       "to": "applications"
     },
     {
-      "count": 14,
+      "count": 16,
       "from": "voting",
       "to": "audit"
     },
@@ -1851,7 +1851,7 @@
       "to": "auth"
     },
     {
-      "count": 3,
+      "count": 4,
       "from": "voting",
       "to": "budget"
     },
@@ -1861,7 +1861,7 @@
       "to": "delegations"
     },
     {
-      "count": 9,
+      "count": 10,
       "from": "voting",
       "to": "flow"
     },
@@ -1881,7 +1881,7 @@
       "to": "notifications"
     },
     {
-      "count": 29,
+      "count": 30,
       "from": "voting",
       "to": "shared"
     },
