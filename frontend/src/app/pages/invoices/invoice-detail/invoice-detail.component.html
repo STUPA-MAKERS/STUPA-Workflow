@@ -13,19 +13,7 @@
         ><app-icon name="file" /></app-button>
       }
       @if (canManage()) {
-        @if (phone()) {
-          <app-button variant="tonal" (click)="edit.emit()">
-            <span class="fd__btn"><app-icon name="edit" />{{ 'action.edit' | t }}</span>
-          </app-button>
-        } @else {
-          <app-button
-            variant="text"
-            [iconOnly]="true"
-            [ariaLabel]="'invoices.edit' | t"
-            [title]="'invoices.edit' | t"
-            (click)="edit.emit()"
-          ><app-icon name="edit" /></app-button>
-        }
+        <app-edit-button [phone]="phone()" [label]="'invoices.edit' | t" [text]="'action.edit' | t" (pressed)="edit.emit()" />
       }
       @if (menu().length) {
         <app-row-menu [label]="'invoices.detail.menu' | t" [sections]="menu()" (selected)="onMenu($event)" />

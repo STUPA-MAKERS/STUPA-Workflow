@@ -147,6 +147,7 @@ export class ShellComponent {
       key: item.key,
       path: item.path,
       label: this.i18n.translate(item.labelKey),
+      railLabel: item.railLabelKey ? this.i18n.translate(item.railLabelKey) : undefined,
       icon: item.icon,
       place: item.place,
       exact: item.exact,
