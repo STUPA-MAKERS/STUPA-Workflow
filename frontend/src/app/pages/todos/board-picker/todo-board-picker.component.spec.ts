@@ -32,7 +32,7 @@ describe('TodoBoardPickerComponent', () => {
     expect(screen.getByText('Persönlich')).toBeInTheDocument();
     expect(screen.getByText('Teams')).toBeInTheDocument();
     expect(screen.queryByText('Gremien')).toBeNull();
-    expect(screen.getByText('Team')).toBeInTheDocument();
+    expect(screen.getByText('Nach Berechtigung')).toBeInTheDocument();
     expect(screen.getByText('nur du')).toBeInTheDocument();
     expect(screen.getByText('für ticket.manage')).toBeInTheDocument();
     expect(screen.queryByText(/offen/)).toBeNull();

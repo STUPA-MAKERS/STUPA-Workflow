@@ -2,7 +2,7 @@
 id: "003130"
 title: The board picker calls the group of the team boards Teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:
@@ -22,7 +22,8 @@ icon of the tab Teams (`network`), not the icon of a Gremium (`landmark`). The o
 groups (001067) and the groups `Persönlich` and `Weitere Boards` must not change.
 
 Reason: Since 003067 a board belongs to a team, not to a Gremium, and the tab is called Teams.
-The old heading and icon name an owner that the board no longer has.
+The old heading and icon name an owner that the board no longer has. A group `Team` next to
+`Teams` reads as the same group (decided 2026-11-28).
 
 Test: A frontend test shows the board of a team under the heading `Teams` with the icon
-`network`.
+`network`, and the board Plattform under `Nach Berechtigung`.

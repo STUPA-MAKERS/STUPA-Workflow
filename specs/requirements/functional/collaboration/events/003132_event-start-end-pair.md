@@ -2,7 +2,7 @@
 id: "003132"
 title: The detail of an Event shows the start and the end side by side
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-11-28
 tests:

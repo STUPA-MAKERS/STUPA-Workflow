@@ -261,7 +261,7 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Anträge/ })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Aufgaben/ })).toBeInTheDocument();
-      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Rechnungen/, /^Verwaltung/, /^Abstimmungen/, /^Sitzungen/]) {
+      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Belege/, /^Verwaltung/, /^Voting/, /^Sitzungen/]) {
         expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
       }
     });
@@ -270,12 +270,12 @@ describe('ShellComponent', () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['session.manage'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
-      expect(nav.getByRole('link', { name: /^Abstimmungen/ })).toHaveAttribute('href', '/voting');
+      expect(nav.getByRole('link', { name: /^Voting/ })).toHaveAttribute('href', '/voting');
     });
 
     it('shows Abstimmungen for vote.cast in a gremium', async () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } });
-      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Abstimmungen/ })).toBeInTheDocument();
+      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Voting/ })).toBeInTheDocument();
     });
 
     it('shows Sitzungen for a gremium member and for meeting.view_all', async () => {
@@ -290,8 +290,10 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Buchungen/ })).not.toBeInTheDocument();
     });
 
+    /** ui-kit 003133: the long labels show their short rail label, the full one as the title. */
     it('shows every entry to the admin, Verwaltung last', async () => {
       await setup({ ...MEMBER, roles: ['admin'] });
+      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Events/ })).toHaveAttribute('title', 'Veranstaltungen');
       expect(labels()).toEqual([
         'Aktivität',
         'Anträge',
@@ -300,12 +302,12 @@ describe('ShellComponent', () => {
         'Kalender',
         'Sitzungen',
         'Teams',
-        'Abstimmungen',
+        'Voting',
         'Haushalt',
         'Buchungen',
-        'Rechnungen',
-        'Bestellungen',
-        'Veranstaltungen',
+        'Belege',
+        'Einkäufe',
+        'Events',
         'Tickets',
         'Graph',
         'Protokolle',
