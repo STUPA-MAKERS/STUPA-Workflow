@@ -1,0 +1,23 @@
+@let l = list();
+<app-list-toolbar
+  [placeholder]="placeholder()"
+  [results]="l.loading() ? null : l.total()"
+  [value]="l.search.text()"
+  [count]="l.loading() ? null : count()"
+  (valueChange)="l.search.set($event)"
+  (commit)="l.search.flush()"
+>
+  <app-filter-select
+    [label]="'publicProtocols.filter.semester' | t"
+    [options]="l.semesterOptions()"
+    [value]="l.semesterFilter()"
+    (valueChange)="l.onSemester($event)"
+    [text]="l.semesterText()"
+    [active]="l.semesterFilter() !== ''"
+  />
+  @if (l.hasFilters()) {
+    <app-button-group>
+      <app-button variant="text" size="sm" (click)="l.resetFilters()">{{ 'publicProtocols.filter.resetAll' | t }}</app-button>
+    </app-button-group>
+  }
+</app-list-toolbar>

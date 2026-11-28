@@ -35,7 +35,8 @@ import { RowChevronComponent } from '../../../shared/ui/row-chevron/row-chevron.
   selector: 'app-invoice-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EditButtonComponent, 
+  imports: [
+    EditButtonComponent,
     FactsComponent,
     InvoiceOrdersComponent,
     RowChevronComponent,
