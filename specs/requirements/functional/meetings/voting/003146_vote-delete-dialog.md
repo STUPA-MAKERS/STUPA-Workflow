@@ -5,7 +5,11 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "frontend/src/app/features/voting/delete-vote-dialog/delete-vote-dialog.component.spec.ts:DeleteVoteDialogComponent"
+implementation:
+  - frontend/src/app/features/voting/delete-vote-dialog/delete-vote-dialog.component.ts
+  - frontend/src/app/features/meetings/meetings.component.ts
 scope:
   - frontend/src/app/features/voting
   - frontend/src/app/features/meetings

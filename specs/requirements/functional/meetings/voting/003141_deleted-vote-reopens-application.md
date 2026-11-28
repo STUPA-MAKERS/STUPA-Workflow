@@ -5,7 +5,12 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "backend/tests/integration/modules/livevote/test_delete_held_vote.py:test_the_delete_moves_the_application_back_into_the_vote_state"
+  - "backend/tests/integration/modules/livevote/test_delete_held_vote.py:test_an_application_that_moved_on_keeps_its_state"
+implementation:
+  - backend/app/modules/voting/held_delete.py
+  - frontend/src/app/features/apply/status-timeline.component.ts
 scope:
   - backend/app/modules/voting
   - backend/app/modules/livevote

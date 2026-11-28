@@ -5,7 +5,13 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_delete_of_an_accepted_vote_opens_its_step_again"
+  - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_delete_of_a_refused_vote_keeps_the_draft"
+  - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_delete_of_a_vote_of_a_plan_in_force_is_refused"
+implementation:
+  - backend/app/modules/budget/tree/plans.py
+  - backend/app/modules/budget/plan_rules.py
 scope:
   - backend/app/modules/voting
   - backend/app/modules/budget

@@ -5,7 +5,10 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "backend/tests/unit/modules/voting/test_delete_held_vote_unit.py:test_the_audit_entry_of_an_election_and_of_a_poll_keeps_the_counts"
+implementation:
+  - backend/app/modules/voting/service/delete.py
 scope:
   - backend/app/modules/voting
   - backend/app/modules/audit

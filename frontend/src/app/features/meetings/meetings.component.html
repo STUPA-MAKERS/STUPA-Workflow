@@ -185,6 +185,12 @@
   (confirmed)="confirmFinalize($event)"
 />
 
+<app-delete-vote-dialog
+  [vote]="voteToDelete()"
+  (confirm)="confirmDeleteVote()"
+  (cancel)="voteToDelete.set(null)"
+/>
+
 <app-delete-meeting-dialog
   [meeting]="dialogs.deleteMeeting()"
   (closed)="dialogs.cancelDelete()"

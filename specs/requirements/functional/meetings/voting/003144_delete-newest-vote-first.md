@@ -5,7 +5,11 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "backend/tests/integration/modules/livevote/test_meeting_vote_delete_rules.py:test_a_repeat_keeps_the_vote_it_repeats"
+implementation:
+  - backend/app/modules/voting/held_delete.py
+  - frontend/vendor/ui-kit/views/voting/src/vote-card-view.component.ts
 scope:
   - backend/app/modules/voting
   - frontend/src/app/features/meetings

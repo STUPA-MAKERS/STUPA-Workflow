@@ -5,7 +5,15 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-11-28
-implementation: null
+tests:
+  - "backend/tests/integration/modules/livevote/test_meeting_vote_delete_rules.py:test_delete_meeting_vote_is_audited"
+  - "backend/tests/unit/modules/voting/test_delete_held_vote_unit.py:test_a_closed_standalone_vote_is_deleted_with_its_result"
+  - "frontend/src/app/features/voting/vote-cast.component.spec.ts:VoteCastComponent"
+implementation:
+  - backend/app/modules/voting/service/delete.py
+  - backend/app/modules/livevote/router.py
+  - frontend/vendor/ui-kit/views/voting/src/vote-card-view.component.ts
+  - frontend/src/app/features/voting/vote-cast.component.ts
 scope:
   - backend/app/modules/voting
   - backend/app/modules/livevote

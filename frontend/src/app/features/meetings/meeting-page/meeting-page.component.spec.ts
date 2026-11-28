@@ -1112,7 +1112,7 @@ describe('MeetingPageComponent', () => {
       expect(on.voteCancel).toHaveBeenCalledWith('v-1');
       await userEvent.click(screen.getByRole('button', { name: 'Ja' }));
       expect(on.castVote).toHaveBeenCalledWith({ voteId: 'v-1', choice: 'yes' });
-      await chooseVoteMenu('Beschlussfrage löschen');
+      await chooseVoteMenu('Abstimmung löschen');
       expect(on.voteDelete).toHaveBeenCalledWith('v-0');
       expect(screen.getByRole('button', { name: 'Beschlussfrage hinzufügen' })).toBeEnabled();
     });

@@ -1903,6 +1903,51 @@ class PlanOps(NodeOps, AllocationOps):
         )
         return True
 
+    async def reset_step_by_vote(self, version_id: UUID, vote_id: UUID) -> bool:
+        """Open the step again that a deleted, passed vote passed (spec 003145), no commit.
+
+        The delete of the vote calls this after it locked the vote. The step then waits
+        for its Gremium again, so the Gremium can vote again. A draft version took the
+        steps back already, so the call changes nothing there and says False.
+
+        Raises:
+            ConflictError: `plan_step_moved_on` (409) when the version is in force or
+                replaced, or when a later step passed after the step of the vote.
+        """
+        version = await self.lock_plan_of_version(version_id)
+        if version is None or version.state == "draft":
+            return False
+        steps = list(version.steps or [])
+        index = plan_rules.passed_step_of_vote(steps, str(vote_id))
+        if (
+            version.state != "in_progress"
+            or index is None
+            or not plan_rules.is_last_passed(steps, index)
+        ):
+            raise ConflictError(
+                "The plan moved on after the vote. Set the state of the plan by hand first.",
+                code="plan_step_moved_on",
+            )
+        _version, plan, fy, top = await self._version_context(version_id)
+        self._keep_steps(version, plan_rules.with_step_reopened(steps, index))
+        await self._audit(
+            AuditAction.BUDGET_PLAN_STEP,
+            target_type="budget_plan",
+            target_id=str(plan.id),
+            data={
+                "budget": top.path_key,
+                "year": fy.year,
+                "fiscalYearId": str(fy.id),
+                "versionId": str(version.id),
+                "number": version.number,
+                "step": steps[index]["name"],
+                "gremiumId": steps[index]["gremiumId"],
+                "voteId": str(vote_id),
+                "reopened": True,
+            },
+        )
+        return True
+
     async def set_plan_state(self, version_id: UUID, payload: PlanStateSet) -> PlanOut:
         """Bring a version into force, or move a version in progress back to draft.
 
