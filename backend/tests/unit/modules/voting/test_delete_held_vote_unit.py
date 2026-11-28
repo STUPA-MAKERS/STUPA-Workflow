@@ -189,3 +189,29 @@ async def test_the_move_back_skips_an_event_of_another_vote() -> None:
     db.scalar_results.append(event.to_state_id)
     assert await held_delete.reopen_application(db, vote, actor="mgr") is False  # type: ignore[arg-type]
     assert await held_delete.reopen_application(db, _vote(application_id=None), actor="mgr") is False  # type: ignore[arg-type]
+
+
+async def test_the_move_back_reverts_the_branch_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rule: §F/meetings/voting/003141. The revert names the branch event and the note."""
+    calls: list[dict[str, Any]] = []
+
+    class _Flow:
+        def __init__(self, _session: object) -> None:
+            pass
+
+        async def revert_status(self, application_id: UUID, **kw: Any) -> UUID:
+            calls.append({"application_id": application_id, **kw})
+            return uuid4()
+
+    monkeypatch.setattr(held_delete, "FlowService", _Flow)
+    vote = _vote()
+    event = SimpleNamespace(id=uuid4(), vote_id=vote.id, to_state_id=uuid4(), from_state_id=uuid4())
+    db = fake_session(result(event))
+    db.scalar_results.extend([event.to_state_id, 7])
+    assert await held_delete.reopen_application(db, vote, actor="mgr") is True  # type: ignore[arg-type]
+    [call] = calls
+    assert call["application_id"] == vote.application_id
+    assert call["from_state_id"] == event.from_state_id
+    assert call["reverted_audit_id"] == 7
+    assert call["note"] == "vote:deleted"
+    assert call["commit"] is False
