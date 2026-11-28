@@ -157,7 +157,10 @@ async def test_the_audit_entry_of_an_election_and_of_a_poll_keeps_the_counts(
         result=None,
         application_id=None,
         config=PollConfig.model_validate(
-            {"mode": "single", "options": [{"id": "o1", "label": "Ja"}, {"id": "o2", "label": "Nein"}]}
+            {
+                "mode": "single",
+                "options": [{"id": "o1", "label": "Ja"}, {"id": "o2", "label": "Nein"}],
+            }
         ).model_dump(by_alias=True),
     )
     db = fake_session(result(poll), result())
@@ -188,7 +191,8 @@ async def test_the_move_back_skips_an_event_of_another_vote() -> None:
     db = fake_session(result(event))
     db.scalar_results.append(event.to_state_id)
     assert await held_delete.reopen_application(db, vote, actor="mgr") is False  # type: ignore[arg-type]
-    assert await held_delete.reopen_application(db, _vote(application_id=None), actor="mgr") is False  # type: ignore[arg-type]
+    no_app = _vote(application_id=None)
+    assert await held_delete.reopen_application(db, no_app, actor="mgr") is False  # type: ignore[arg-type]
 
 
 async def test_the_move_back_reverts_the_branch_event(monkeypatch: pytest.MonkeyPatch) -> None:
