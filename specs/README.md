@@ -33,7 +33,7 @@ specs/
     backend/   database, functional, python
     docs/      uml
     frontend/  angular, functional
-    shared/    agents, api, functional, git, testing, tooling, writing
+    shared/    api, functional, git, testing, tooling
     specs/     content, format, protocols, structure
   .upstream/
     github.com/STUPA-MAKERS/ui-kit/
