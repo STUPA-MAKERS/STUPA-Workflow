@@ -1,6 +1,5 @@
 @use 'breakpoints' as bp;
 @use '../../../shared/ui/dialog-form' as df;
-@use 'field' as f;
 @use '../../../shared/ui/pick-rows' as pr;
 
 @include df.host;
@@ -52,7 +51,6 @@
   }
 }
 
-
 .aid__slot {
   display: flex;
   flex: 1 1 auto;
@@ -69,38 +67,6 @@
 .aid__list {
   @include pr.list;
 }
-.aid__row {
-  @include pr.row;
-}
-@media (hover: hover) {
-  .aid__row:hover {
-    @include pr.row-hover;
-  }
-}
-.aid__row--on {
-  @include f.highlight-chosen;
-}
-.aid__row:has(.aid__radio:focus-visible) {
-  @include pr.row-focus;
-}
-.aid__radio {
-  @include pr.radio;
-}
-.aid__text {
-  @include pr.text;
-}
-.aid__title {
-  @include pr.title;
-}
-.aid__row--on .aid__title {
-  @include pr.title-on;
-}
-.aid__sub {
-  @include pr.sub;
-}
-.aid__check {
-  @include pr.check;
-}
 
 .aid__np {
   justify-content: center;
@@ -110,4 +76,3 @@
   background: var(--color-surface-3);
   cursor: pointer;
 }
-

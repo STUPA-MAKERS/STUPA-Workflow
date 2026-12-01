@@ -53,8 +53,8 @@ describe('TodoPickDialogComponent', () => {
     expect(list?.classList).toContain('rowgroup--bg3');
     const rows = Array.from(document.querySelectorAll('[data-testid="pick-row"]'));
     expect(rows).toHaveLength(2);
-    expect(rows.map((r) => r.querySelector('.pd__check') !== null)).toEqual([false, true]);
-    expect(rows[1].classList).toContain('pd__row--on');
+    expect(rows.map((r) => r.querySelector('.pr__check') !== null)).toEqual([false, true]);
+    expect(rows[1].querySelector('label')!.classList).toContain('pr--on');
     expect(document.querySelector('.pd__mark')).toBeNull();
   });
 

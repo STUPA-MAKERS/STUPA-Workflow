@@ -51,43 +51,16 @@
                   [attr.aria-label]="'meetings.leadSubstitute.pool' | t"
                 >
                   @for (r of shown(); track r.principalId) {
-                    @let on = selected() === r.principalId;
-                    <label class="dd__row" [class.dd__row--on]="on" [class.dd__row--off]="!allowed()">
-                      <input
-                        class="dd__radio"
-                        type="radio"
-                        name="lead-substitute"
-                        [value]="r.principalId"
-                        [checked]="on"
-                        [disabled]="!allowed()"
-                        (change)="selected.set(r.principalId)"
-                      />
-                      <app-avatar
-                        class="dd__avatar"
-                        [name]="name(r)"
-                        [principalId]="r.principalId"
-                        size="sm"
-                        [decorative]="true"
-                      />
-                      <span class="dd__text">
-                        <span
-                          class="dd__name ell"
-                          [appTruncated]="name(r)"
-                          #cut="appTruncated"
-                          [attr.title]="cut.truncated() ? name(r) : null"
-                          >{{ name(r) }}</span
-                        >
-                        <span class="dd__sub ell">{{
-                          (r.isMember
-                            ? 'participant.delegation.member'
-                            : 'participant.delegation.substitute'
-                          ) | t
-                        }}</span>
-                      </span>
-                      @if (on) {
-                        <app-icon class="dd__check" name="check" [size]="18" />
-                      }
-                    </label>
+                    <app-pick-row
+                      name="lead-substitute"
+                      [value]="r.principalId"
+                      [label]="name(r)"
+                      [sub]="(r.isMember ? 'participant.delegation.member' : 'participant.delegation.substitute') | t"
+                      [principalId]="r.principalId"
+                      [checked]="selected() === r.principalId"
+                      [disabled]="!allowed()"
+                      (chosen)="selected.set(r.principalId)"
+                    />
                   }
                 </div>
               </section>

@@ -24,14 +24,12 @@ import { LocalizedDatePipe } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import {
-  AvatarComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   liveSearch,
   SearchPillComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 
@@ -66,14 +64,12 @@ const REFUSAL_TEXT: Readonly<Record<string, TranslationKey>> = {
   imports: [
     DialogBodyDirective,
     EmptyStateComponent,
-    TruncatedDirective,
     SearchPillComponent,
     NgTemplateOutlet,
     TranslatePipe,
     LocalizedDatePipe,
-    AvatarComponent,
     DialogComponent,
-    IconComponent,
+    PickRowComponent,
     ],
   templateUrl: './delegation-dialog.component.html',
   styleUrl: './delegation-dialog.component.scss',

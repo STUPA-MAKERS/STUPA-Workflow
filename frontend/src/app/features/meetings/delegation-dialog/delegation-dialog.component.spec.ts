@@ -181,7 +181,7 @@ describe('DelegationDialogComponent', () => {
     const { dialog } = await setup();
     const radio = within(dialog()).getByRole('radio', { name: /Mara Keller/ });
     await userEvent.click(radio);
-    expect(radio.closest('label')?.querySelector('.dd__check')).not.toBeNull();
+    expect(radio.closest('label')?.querySelector('.pr__check')).not.toBeNull();
   });
 
   it('shows the reason of a refusal and keeps the dialog', async () => {

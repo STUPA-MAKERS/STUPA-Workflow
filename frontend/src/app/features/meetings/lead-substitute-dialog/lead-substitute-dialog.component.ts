@@ -19,14 +19,12 @@ import type { Attendance, Uuid } from '@core/api/models';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  AvatarComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   SearchPillComponent,
   SkeletonComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { personLabel } from '@shared/person-label.util';
@@ -57,12 +55,10 @@ const SEARCH_ABOVE = 5;
     LoadErrorComponent,
     EmptyStateComponent,
     SkeletonComponent,
-    TruncatedDirective,
     SearchPillComponent,
     TranslatePipe,
-    AvatarComponent,
       DialogComponent,
-    IconComponent,
+    PickRowComponent,
     ],
   templateUrl: './lead-substitute-dialog.component.html',
   styleUrl: './lead-substitute-dialog.component.scss',

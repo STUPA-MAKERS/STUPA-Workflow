@@ -1,6 +1,5 @@
 @use 'breakpoints' as bp;
 @use '../../../shared/ui/dialog-form' as df;
-@use 'field' as f;
 @use '../../../shared/ui/pick-rows' as pr;
 
 @include df.host;
@@ -43,36 +42,3 @@
 .pd__list {
   @include pr.list;
 }
-.pd__row {
-  @include pr.row;
-}
-@media (hover: hover) {
-  .pd__row:hover {
-    @include pr.row-hover;
-  }
-}
-.pd__row--on {
-  @include f.highlight-chosen;
-}
-.pd__row:has(.pd__radio:focus-visible) {
-  @include pr.row-focus;
-}
-.pd__radio {
-  @include pr.radio;
-}
-.pd__text {
-  @include pr.text;
-}
-.pd__title {
-  @include pr.title;
-}
-.pd__row--on .pd__title {
-  @include pr.title-on;
-}
-.pd__sub {
-  @include pr.sub;
-}
-.pd__check {
-  @include pr.check;
-}
-
