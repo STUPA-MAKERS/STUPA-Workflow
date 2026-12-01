@@ -56,7 +56,7 @@ def test_fetches_through_the_checked_address() -> None:
 
 
 def test_private_address_gets_no_request() -> None:
-    """§F/meetings/calendar/000722: a URL that resolves to a private address is not fetched."""
+    """(spec 000722): a URL that resolves to a private address is not fetched."""
     fetcher, seen = _fetcher(
         lambda _r: httpx.Response(200, content=b"x"),
         {"intern.example.org": ["10.0.0.5"], "mixed.example.org": [PUBLIC, "127.0.0.1"]},

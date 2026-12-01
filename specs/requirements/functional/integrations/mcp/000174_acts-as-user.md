@@ -15,5 +15,4 @@ scope:
 
 # The MCP server acts as the logged-in user
 
-The MCP server must act on the platform through the API as the logged-in user with a PKCE
-grant. It must have no rights of its own.
+The MCP server must act on the platform through the API as the logged-in user with a PKCE grant. It must have no rights of its own.

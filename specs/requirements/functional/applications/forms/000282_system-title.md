@@ -15,5 +15,4 @@ scope:
 
 # Every form has a title field
 
-The effective form must start with a required `title` field, unless the type defines a field
-with the key `title`. The form builder must not be able to edit this field.
+The effective form must start with a required `title` field, unless the type defines a field with the key `title`. The form builder must not be able to edit this field.

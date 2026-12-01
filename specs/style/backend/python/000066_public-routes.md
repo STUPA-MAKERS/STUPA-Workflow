@@ -5,7 +5,8 @@ kind: style
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-06
-replaced_by: NF/security/access/000179
+replaced_by:
+  - "000179"
 scope:
   - backend/app/
 ---

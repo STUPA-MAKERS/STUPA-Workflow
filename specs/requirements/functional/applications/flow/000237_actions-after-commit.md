@@ -16,5 +16,4 @@ scope:
 
 # Actions run after the commit and never undo it
 
-Worker actions run after the commit. Each action is idempotent and has a stable idempotency
-key. A failed action is logged and must not roll back the state change.
+Worker actions run after the commit. Each action is idempotent and has a stable idempotency key. A failed action is logged and must not roll back the state change.

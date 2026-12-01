@@ -16,9 +16,7 @@ scope:
 
 # A member can give an excuse after the meeting
 
-A member must be able to change the own status from `absent` to `excused` until
-`lateExcuseDays` days after the close of the meeting (000917). The period must end with the
-end of its last day in local time. The change must need a note.
+A member must be able to change the own status from `absent` to `excused` until `lateExcuseDays` days after the close of the meeting (spec 000917). The period must end with the end of its last day in local time. The change must need a note.
 
 Reason: The Geschäftsordnung lets a member give the excuse within one week with the cause.
 

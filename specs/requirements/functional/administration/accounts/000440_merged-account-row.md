@@ -15,5 +15,4 @@ scope:
 
 # A merged account stays as a locked row
 
-After a merge, the old principal must stay as a locked row "merged into". The display must
-resolve old IDs to the new principal. The merge must not rewrite the audit log.
+After a merge, the old principal must stay as a locked row "merged into". The display must resolve old IDs to the new principal. The merge must not rewrite the audit log.

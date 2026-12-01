@@ -52,10 +52,10 @@ interface Member {
 /**
  * Members of a gremium on its own page (`/admin/committees/:id/members`).
  *
- * A list page of Verwaltung (§002690) with the search of Benutzer (§002691). The members come
+ * A list page of Verwaltung (spec 002690) with the search of Benutzer (spec 002691). The members come
  * only from the OIDC groups of the IdP, so the list is read-only: avatar, name, e-mail and the
  * gremium role. The membership rows carry the name and the e-mail of the member, so the page loads no principal
- * list. The substitute pool has its own page (§002692). The last crumb shows the name of the
+ * list. The substitute pool has its own page (spec 002692). The last crumb shows the name of the
  * gremium once it loads.
  */
 @Component({
@@ -115,9 +115,9 @@ export class GremiumMembersComponent {
     return rows.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   });
 
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.failed())

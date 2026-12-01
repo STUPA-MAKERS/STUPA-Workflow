@@ -2,7 +2,7 @@
 
 The route keeps the prefix `/auth`. It is in the module `account` and not in `auth`,
 because it asks other modules which tabs a person can see (tickets, substitute pools,
-cost centers), and `auth` must import no higher module (§S/backend/python/000649).
+cost centers), and `auth` must import no higher module (spec 000649).
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ async def my_profile(
     """Return the profile page: the stored facts and the SSO claims about the person.
 
     The claims come from the `id_token` of the session cookie, and only when that session
-    belongs to the principal of the request (§F/administration/accounts/001120). An OAuth
+    belongs to the principal of the request (spec 001120). An OAuth
     bearer request has no such token and gets the stored fields as claims.
     """
     row = (
@@ -176,7 +176,7 @@ async def _has_reported_tickets(db: DbSession, sub: str) -> bool:
 
 
 async def _in_any_team(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal is a member of at least one team (003076)."""
+    """Tell if the principal is a member of at least one team (spec 003076)."""
     from app.modules.teams.members import member_team_ids
 
     return bool(await member_team_ids(db, principal))

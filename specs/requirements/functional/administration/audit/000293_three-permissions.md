@@ -13,5 +13,4 @@ scope:
 
 # Read, check and revert are separate permissions
 
-`audit.read` must be the permission to read the log, `audit.verify` to run a chain check and
-`audit.revert` to undo a change. Each route must need exactly its permission.
+`audit.read` must be the permission to read the log, `audit.verify` to run a chain check and `audit.revert` to undo a change. Each route must need exactly its permission.

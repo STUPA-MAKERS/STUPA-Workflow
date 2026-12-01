@@ -100,7 +100,7 @@ describe('OrdersPageComponent', () => {
     });
   });
 
-  /** §F/finance/orders/002883, 002884: the list starts with "Offen" and shows no count. */
+  /** (spec 002883), 002884: the list starts with "Offen" and shows no count. */
   it('lists the Bestellungen of the segment "Offen" with status, price and link', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query());
@@ -122,7 +122,7 @@ describe('OrdersPageComponent', () => {
     expect(cmp.filters()[0].options.map((o: { label: string }) => o.label)).toEqual(['Ohne Bestellung', 'Offen', 'Geliefert', 'Erledigt']);
   });
 
-  /** §F/finance/orders/002934: "Ohne Bestellung" lists the Anträge that wait for a purchase. */
+  /** (spec 002934): "Ohne Bestellung" lists the Anträge that wait for a purchase. */
   it('lists the Anträge without a Bestellung and gives the action "Bestellung anlegen" to a person with order.manage', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query({ segment: 'pending', gremium: 'g-1' }));
@@ -213,7 +213,7 @@ describe('OrdersPageComponent', () => {
     expect(rows()).toMatchObject({ state: 'error' });
   });
 
-  /** §F/finance/orders/002885: the chips of the filter. */
+  /** (spec 002885): the chips of the filter. */
   it('offers the chips for year, Kostenstelle, Gremium, kind and the own purchases', async () => {
     const { cmp } = await setup();
     expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment', 'fiscalYear', 'gremium', 'kind', 'buyer']);
@@ -231,7 +231,7 @@ describe('OrdersPageComponent', () => {
     expect(cmp.filters().map((f: { key: string }) => f.key)).not.toContain('gremium');
   });
 
-  /** §F/finance/orders/002886: the export takes the filter of the list. */
+  /** (spec 002886): the export takes the filter of the list. */
   it('exports the list with its filter and says when the export fails', async () => {
     const { cmp, api, toast } = await setup();
     const show = jest.spyOn(toast, 'show');
@@ -254,7 +254,7 @@ describe('OrdersPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
-  /** §F/finance/orders/002886: the export needs `finance.export`, not `order.manage`. */
+  /** (spec 002886): the export needs `finance.export`, not `order.manage`. */
   it.each([
     [['order.manage'], ['new']],
     [['budget.view', 'finance.export'], ['export']],

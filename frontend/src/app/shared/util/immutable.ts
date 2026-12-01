@@ -1,9 +1,9 @@
 /**
  * Helpers for the functional style (specs/style/shared/functional).
  *
- * `assertNever` closes an exhaustive `switch` (000086). `toggled`, `withEntry`,
+ * `assertNever` closes an exhaustive `switch` (spec github.com/frederikbeimgraben/spezi-functional:000006). `toggled`, `withEntry`,
  * `withoutEntry` and `withoutKey` build a new collection instead of changing one in place
- * (000084), so a signal `.update()` gets a pure function (000091).
+ * (spec github.com/frederikbeimgraben/spezi-functional:000004), so a signal `.update()` gets a pure function (spec 000091).
  */
 
 /** A value that may be absent. */

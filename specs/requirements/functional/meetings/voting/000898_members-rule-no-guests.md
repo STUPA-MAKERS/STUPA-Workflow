@@ -19,8 +19,7 @@ scope:
 
 # A vote with a members rule has no guest ballots
 
-The server must refuse a vote that has a members rule together with `guestsVote`. The answer
-must be 422 `guests_vote_unavailable`.
+The server must refuse a vote that has a members rule together with `guestsVote`. The answer must be 422 `guests_vote_unavailable`.
 
 Reason: A guest is not a member, so a guest ballot cannot count against the number of members.
 

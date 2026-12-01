@@ -387,7 +387,7 @@ async def test_update_gremium_quorum_set_to_null() -> None:
 async def test_update_gremium_takes_the_ballot_from_guests() -> None:
     """A quorum or the switch off sets the open meetings to "nur zuschauen".
 
-    §F/meetings/meetings/000904, §F/meetings/meetings/000905. The meetings change only
+    (spec 000904), (spec 000905). The meetings change only
     when the Gremium let guests vote before.
     """
     row = gremium_row(guests_may_vote=True)
@@ -407,7 +407,7 @@ async def test_update_gremium_takes_the_ballot_from_guests() -> None:
 
 
 async def test_update_gremium_sets_the_delegation_limit_and_the_election_switch() -> None:
-    """§F/meetings/delegations/000909, §F/meetings/delegations/000910."""
+    """(spec 000909), (spec 000910)."""
     row = gremium_row()
     s, _ = svc([*audit_results()], gets=[row])
     out = await s.update_gremium(
@@ -1366,7 +1366,7 @@ async def test_update_webhook_all_fields() -> None:
 
 
 async def test_update_webhook_events_and_filters() -> None:
-    """A given list replaces the stored one. §F/integrations/webhooks/002410, 002414."""
+    """A given list replaces the stored one. (spec 002410), 002414."""
     row = webhook_row()
     gid = uuid.uuid4()
     s, _ = svc([*audit_results()], gets=[row])
@@ -1397,7 +1397,7 @@ def test_webhook_out_drops_an_unknown_event() -> None:
 
 
 def test_webhook_subscription_validation() -> None:
-    """Unknown or twice listed events and fields give 422. §F/integrations/webhooks/002412."""
+    """Unknown or twice listed events and fields give 422. (spec 002412)."""
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
@@ -1438,7 +1438,7 @@ def test_webhook_catalog_out() -> None:
 
 
 async def test_send_test_delivery() -> None:
-    """A test delivery is a pending row with example data. §F/integrations/webhooks/002416."""
+    """A test delivery is a pending row with example data. (spec 002416)."""
     row = webhook_row(subscriptions=[{"event": "vote.closed", "fields": ["result"]}])
     s, session = svc(gets=[row])
     out = await s.send_test_delivery(row.id)

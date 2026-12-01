@@ -265,7 +265,7 @@ def test_write_route_calls_the_service_and_commits(
 def test_write_route_needs_budget_structure(
     method: str, url: str, body: dict[str, Any] | None, call: tuple[str, Any]
 ) -> None:
-    """§F/finance/budget/000800: each plan write needs budget.structure."""
+    """(spec 000800): each plan write needs budget.structure."""
     fake = _FakePlans()
     resp = _client(fake, "budget.view", "budget.book").request(method, url, json=body)
     assert resp.status_code == 403
@@ -275,7 +275,7 @@ def test_write_route_needs_budget_structure(
 
 
 def test_the_side_and_the_preview_routes_are_gone(client: TestClient, fake: _FakePlans) -> None:
-    """§F/finance/budget/000853: no route sets a side on a node or previews the switch."""
+    """(spec 000853): no route sets a side on a node or previews the switch."""
     assert client.put(f"/api/budgets/{_NODE}/side", json={"side": "income"}).status_code == 404
     assert client.get(f"/api/budgets/{_TOP}/plan-switch/preview").status_code in (404, 405)
     refused = client.put(
@@ -286,7 +286,7 @@ def test_the_side_and_the_preview_routes_are_gone(client: TestClient, fake: _Fak
 
 
 def test_state_by_hand_needs_its_own_permission(fake: _FakePlans) -> None:
-    """§F/finance/budget/000855: only `budget.plan.set_state` sets a state by hand."""
+    """(spec 000855): only `budget.plan.set_state` sets a state by hand."""
     url = f"/api/budget-plan-versions/{_VERSION}/state"
     body = {"state": "in_progress", "step": 1, "reason": " Beschluss vom 3. März "}
     denied = _client(fake, "budget.structure", "budget.book").put(url, json=body)
@@ -302,7 +302,7 @@ def test_state_by_hand_needs_its_own_permission(fake: _FakePlans) -> None:
 def test_a_state_change_asks_for_a_paperless_filing_run(
     fake: _FakePlans, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§F/integrations/paperless/002523: the route asks for the run after the commit."""
+    """(spec 002523): the route asks for the run after the commit."""
     asked: list[tuple[object | None, int]] = []
 
     async def _request(pool: object | None) -> None:
@@ -331,7 +331,7 @@ def test_a_state_change_asks_for_a_paperless_filing_run(
     ],
 )
 def test_state_by_hand_refuses_a_wrong_body(fake: _FakePlans, body: dict[str, Any]) -> None:
-    """§F/finance/budget/000855: the state by hand needs a state and a reason."""
+    """(spec 000855): the state by hand needs a state and a reason."""
     resp = _client(fake, "budget.plan.set_state").put(
         f"/api/budget-plan-versions/{_VERSION}/state", json=body
     )
@@ -354,7 +354,7 @@ def test_a_plan_input_refuses_unknown_fields_and_blank_names(
 ) -> None:
     """An input schema refuses unknown fields.
 
-    Rules: §S/shared/api/000040, §F/finance/budget/000823.
+    Rules: (spec 000040), (spec 000823).
     """
     resp = client.request(method, url, json=body)
     assert resp.status_code == 422
@@ -394,7 +394,7 @@ def test_get_plan_steps() -> None:
 def test_get_plan_follows_the_read_rule_of_the_cost_centre(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§F/finance/budget/000800: a read follows the read rule of the Kostenstelle."""
+    """(spec 000800): a read follows the read rule of the Kostenstelle."""
 
     async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
@@ -411,7 +411,7 @@ def test_the_plan_of_a_version_follows_the_read_rule_of_its_budget(
 ) -> None:
     """The read by version follows the read rule of the budget of the plan.
 
-    Rule: §F/finance/budget/000800.
+    Rule: (spec 000800).
     """
 
     async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
@@ -429,7 +429,7 @@ def test_the_readable_route_answers_200_without_the_read_right(
 ) -> None:
     """The question for the read right answers 200 with yes or no, and never 403 or 404.
 
-    Rule: §F/finance/budget/000928.
+    Rule: (spec 000928).
     """
 
     async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
@@ -463,7 +463,7 @@ def test_line_amount_is_validated(client: TestClient, fake: _FakePlans) -> None:
 
 
 def test_the_step_route_passes_the_named_step(client: TestClient, fake: _FakePlans) -> None:
-    """Rule: §F/finance/budget/000841."""
+    """Rule: (spec 000841)."""
     resp = client.post(f"/api/budget-plan-versions/{_VERSION}/steps/next", json={"step": 1})
     assert resp.status_code == 200
     assert ("next", (_VERSION, 1)) in fake.calls
@@ -478,13 +478,13 @@ def test_the_step_route_passes_the_named_step(client: TestClient, fake: _FakePla
 def test_the_steps_route_needs_its_list(client: TestClient) -> None:
     """A body without `steps` must not empty the list of a budget.
 
-    Rule: §F/finance/budget/000824.
+    Rule: (spec 000824).
     """
     assert client.put(f"/api/budgets/{_TOP}/plan-steps", json={}).status_code == 422
 
 
 def test_the_node_schemas_refuse_what_they_cannot_store() -> None:
-    """Rules: §F/finance/budget/000246, §F/finance/budget/000831."""
+    """Rules: (spec 000246), (spec 000831)."""
     from pydantic import ValidationError
 
     from app.modules.budget.plan_schemas import PlanLineSet
@@ -514,7 +514,7 @@ def test_the_node_schemas_refuse_what_they_cannot_store() -> None:
 def test_an_allocation_has_two_decimal_places() -> None:
     """An allocation with a third decimal place is refused, and the rest gets two places.
 
-    Rule: §F/finance/budget/000846.
+    Rule: (spec 000846).
     """
     from pydantic import ValidationError
 
@@ -533,7 +533,7 @@ def test_an_allocation_has_two_decimal_places() -> None:
 def test_an_amount_of_minus_zero_is_zero() -> None:
     """An amount of "-0" has no sign in the answer and in the audit entry.
 
-    Rule: §F/finance/budget/000794.
+    Rule: (spec 000794).
     """
     from app.modules.budget.plan_schemas import PlanLineSet
 
@@ -546,7 +546,7 @@ def test_an_amount_of_minus_zero_is_zero() -> None:
 def test_a_name_needs_a_visible_character(name: str) -> None:
     """A name of zero-width characters is empty for a reader.
 
-    Rules: §F/finance/budget/000823, §F/finance/budget/000831.
+    Rules: (spec 000823), (spec 000831).
     """
     from pydantic import ValidationError
 
@@ -599,7 +599,7 @@ def audited(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def test_a_reader_of_the_plan_loads_the_xlsx_file(audited: list[dict[str, Any]]) -> None:
-    """Rule: §F/finance/budget/000875. The export needs the view of the budget, no permission."""
+    """Rule: (spec 000875). The export needs the view of the budget, no permission."""
     fake = _FakePlans(visible=True)
     resp = _client(fake).get(f"/api/budget-plan-versions/{_VERSION}/export.xlsx")
     assert resp.status_code == 200, resp.text
@@ -618,7 +618,7 @@ def test_a_reader_of_the_plan_loads_the_xlsx_file(audited: list[dict[str, Any]])
 def test_a_reader_of_the_plan_loads_the_pdf_file(
     monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
 ) -> None:
-    """Rule: §F/finance/budget/000875. The render service gets the plan variant."""
+    """Rule: (spec 000875). The render service gets the plan variant."""
     typst = _Typst()
     monkeypatch.setattr(plan_router, "build_typst_client", lambda settings: typst)
     resp = _client(_FakePlans()).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
@@ -637,7 +637,7 @@ def test_a_reader_of_the_plan_loads_the_pdf_file(
 def test_the_pdf_carries_the_export_logo(
     monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
 ) -> None:
-    """Rule: §F/administration/admin/000891. The export logo is the only logo of the plan."""
+    """Rule: (spec 000891). The export logo is the only logo of the plan."""
     typst = _Typst()
     monkeypatch.setattr(plan_router, "build_typst_client", lambda settings: typst)
     fake = _FakePlans()

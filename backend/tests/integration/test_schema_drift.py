@@ -1,4 +1,4 @@
-"""Integration tests for the schema compare on a real Postgres 16 (§000626, §000627)."""
+"""Integration tests for the schema compare on a real Postgres 16 (spec 000626, 000627)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.integration
 
 
 def test_migrated_database_equals_the_models(engine: Engine) -> None:
-    """§000626: after `alembic upgrade head` the schema has no difference to the models."""
+    """(spec 000626): after `alembic upgrade head` the schema has no difference to the models."""
     with engine.connect() as conn:
         assert schema_differences(conn) == ()
 
@@ -25,7 +25,7 @@ def test_hand_made_check_constraint_is_logged_as_error(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§000627: the compare of the `migrate` service logs a difference and does not raise.
+    """(spec 000627): the compare of the `migrate` service logs a difference and does not raise.
 
     The Alembic upgrade of the fixture loads `alembic.ini`, which disables every logger
     that exists at that time, so the test enables the logger of the compare again.

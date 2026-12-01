@@ -55,7 +55,7 @@ async def build_meeting_vote(
     The admitted guests vote by default in a meeting where guests vote, on a public
     item, and never in an election unless the lead switches them on. On the item of a
     Haushaltsplan only the members vote, with the quorum of the Gremium. An election
-    takes the rule ``members_majority`` for one seat (§F/meetings/voting/000912), and
+    takes the rule ``members_majority`` for one seat (spec 000912), and
     every other rule of the body means the relative majority. A vote with
     guests and a poll have no quorum; without an explicit percent the vote inherits
     the percent quorum of the Gremium. A vote without guests also takes the least number

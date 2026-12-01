@@ -8,5 +8,5 @@
 ``service`` handles upload, quarantine, download and scan completion.
 ``body`` reads an upload body with a size cap.
 
-The routes are in the module `attachments` (§S/backend/python/000651).
+The routes are in the module `attachments` (spec 000651).
 """

@@ -20,7 +20,7 @@ one of them. The change right of an end is the right that changes the element it
 
 A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
 the other end is (``may_touch``, spec 001410). A link with a Paperless end also needs
-``paperless.use`` (§F/integrations/paperless/002764).
+``paperless.use`` (spec 002764).
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ class LinkRights:
 
     @staticmethod
     def may_touch(kind: str, principal: Principal) -> bool:
-        """Tell if the principal may add or remove a link with an end of ``kind`` (001410).
+        """Tell if the principal may add or remove a link with an end of ``kind`` (spec 001410).
 
         A cost centre end needs a budget write right, whatever the other end is.
         """

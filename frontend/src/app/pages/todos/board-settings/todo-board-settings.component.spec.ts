@@ -77,7 +77,7 @@ describe('TodoBoardSettingsComponent', () => {
     expect(screen.getByText('Keine Labels')).toBeInTheDocument();
   });
 
-  /** § 001077, 003068: the own team is fixed, the other entries change and go. */
+  /** (spec 001077), 003068: the own team is fixed, the other entries change and go. */
   it('lists the members of a team board and changes the other entries', async () => {
     const { api, cmp, changed, detect } = await setup();
     const members = screen.getByRole('list', { name: 'Mitglieder' });
@@ -97,7 +97,7 @@ describe('TodoBoardSettingsComponent', () => {
     expect(screen.queryByRole('button', { name: 'Board archivieren' })).toBeNull();
   });
 
-  /** § 001064, 001068: the last manager stays; a free board goes to the archive. */
+  /** (spec 001064), 001068: the last manager stays; a free board goes to the archive. */
   it('says why the last manager stays and archives a free board', async () => {
     const { api, cmp, toast, archived, detect } = await setup(board({ kind: 'free', gremiumId: null }));
     api.patchEntry.mockReturnValueOnce(refuse('last_manager'));

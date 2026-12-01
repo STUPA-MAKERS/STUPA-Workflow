@@ -1,4 +1,4 @@
-"""The PDF branding against the database (specs 000891, 000892).
+"""The PDF branding against the database (spec 000891, 000892).
 
 The admin service stores the export logo and the footer graphic (PNG, JPEG, WebP, SVG
 or PDF), resets them to the built-in graphics or empties them, and the PDFs read them.
@@ -42,7 +42,7 @@ def _service(session: AsyncSession, storage: FakeStorage | None) -> PdfBrandingS
 async def test_the_export_logo_is_uploaded_replaced_reset_and_removed(
     session: AsyncSession,
 ) -> None:
-    """Rule: §F/administration/admin/000891. One logo per slot, SVG and PDF allowed, audited."""
+    """Rule: (spec 000891). One logo per slot, SVG and PDF allowed, audited."""
     storage = FakeStorage()
     svc = _service(session, storage)
     assert await svc.get("logo") is None
@@ -87,7 +87,7 @@ async def test_the_export_logo_is_uploaded_replaced_reset_and_removed(
 
 
 async def test_the_footer_graphic_has_its_own_slot(session: AsyncSession) -> None:
-    """Rule: §F/administration/admin/000892. The footer graphic is the Skyline by default."""
+    """Rule: (spec 000892). The footer graphic is the Skyline by default."""
     storage = FakeStorage()
     svc = _service(session, storage)
     await svc.reset("footer", "admin")

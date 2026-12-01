@@ -50,7 +50,7 @@ describe('timeline lines', () => {
     expect(forcedLine('gone', t)).toBe('Status erzwungen · Ohne Grund');
   });
 
-  /** §F/finance/orders/002866: the create, a status change and the delete of a Bestellung. */
+  /** (spec 002866): the create, a status change and the delete of a Bestellung. */
   it('names the event of a Bestellung with its Bezeichnung and its number', () => {
     const base = { orderId: 'o-1', number: 'B-7K3QX9MD', title: 'Beamer' };
     const names: Record<string, string> = { delivered: 'Geliefert' };

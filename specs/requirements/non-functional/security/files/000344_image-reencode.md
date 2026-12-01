@@ -14,7 +14,6 @@ scope:
 
 # Markdown images are re-encoded
 
-An image for Markdown must be re-encoded with Pillow. The upload must accept only PNG, JPEG,
-GIF and WebP, and it must never accept SVG.
+An image for Markdown must be re-encoded with Pillow. The upload must accept only PNG, JPEG, GIF and WebP, and it must never accept SVG.
 
 Reason: The re-encode removes a polyglot or a payload in the metadata.

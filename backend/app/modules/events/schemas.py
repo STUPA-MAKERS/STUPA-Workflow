@@ -19,7 +19,7 @@ Participants = Annotated[int, Field(ge=0, le=1_000_000)]
 
 
 class _Dates(FrozenStrictCamelModel, frozen=True):
-    """The dates of an Event and their check (000736)."""
+    """The dates of an Event and their check (spec 000736)."""
 
     starts_on: date | None = Field(default=None, alias="startsOn")
     start_time: time | None = Field(default=None, alias="startTime")
@@ -82,7 +82,7 @@ class EventStatusIn(FrozenStrictCamelModel, frozen=True):
 
 
 class EventTotalsOut(FrozenCamelModel, frozen=True):
-    """The money of an Event as decimal strings with two places (000479)."""
+    """The money of an Event as decimal strings with two places (spec 000479)."""
 
     requested: str = "0.00"
     approved: str = "0.00"
@@ -124,7 +124,7 @@ class EventOut(FrozenCamelModel, frozen=True):
 
 
 class EventDecisionOut(FrozenCamelModel, frozen=True):
-    """A decision of an Event: the valid decision of an Antrag or a closed vote (000482)."""
+    """A decision of an Event: the valid decision of an Antrag or a closed vote (spec 000482)."""
 
     kind: Literal["decision", "vote"]
     target_id: UUID | None = Field(default=None, alias="targetId")
@@ -137,7 +137,7 @@ class EventDecisionOut(FrozenCamelModel, frozen=True):
 
 
 class EventEditionOut(FrozenCamelModel, frozen=True):
-    """Another Event of the series that the viewer reads (000483)."""
+    """Another Event of the series that the viewer reads (spec 000483)."""
 
     id: UUID
     number: str
@@ -151,7 +151,7 @@ class EventEditionOut(FrozenCamelModel, frozen=True):
 
 
 class EventDetailOut(EventOut, frozen=True):
-    """One Event with its decisions and the other Events of its series (003029).
+    """One Event with its decisions and the other Events of its series (spec 003029).
 
     Attributes:
         hidden_editions: The Events of the series that the viewer does not read.
@@ -163,7 +163,7 @@ class EventDetailOut(EventOut, frozen=True):
 
 
 class EventRefOut(FrozenCamelModel, frozen=True):
-    """An Event that the caller writes: an option of the picker of a Buchung (003033)."""
+    """An Event that the caller writes: an option of the picker of a Buchung (spec 003033)."""
 
     id: UUID
     number: str

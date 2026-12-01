@@ -48,7 +48,7 @@ describe('BudgetPlanApi', () => {
     expectCall('DELETE', '/api/budget-plan-versions/v');
   });
 
-  it('§F/finance/budget/000875: loads a version as a file with the name of the server', () => {
+  it('(spec 000875): loads a version as a file with the name of the server', () => {
     const files: { filename: string; size: number }[] = [];
     const keep = (file: { blob: Blob; filename: string }) => files.push({ filename: file.filename, size: file.blob.size });
     api.exportVersion('v', 'pdf').subscribe(keep);
@@ -90,7 +90,7 @@ describe('BudgetPlanApi', () => {
     expectCall('PUT', '/api/budget-plan-versions/v/lines/b', { side: 'income' });
   });
 
-  it('§F/finance/budget/000855: sets the state of a version by hand', () => {
+  it('(spec 000855): sets the state of a version by hand', () => {
     const body = { state: 'in_progress' as const, step: 1, reason: 'Altbestand' };
     api.setStateByHand('v', body).subscribe();
     expectCall('PUT', '/api/budget-plan-versions/v/state', body);

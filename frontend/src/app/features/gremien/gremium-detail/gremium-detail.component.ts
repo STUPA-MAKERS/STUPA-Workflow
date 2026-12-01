@@ -319,7 +319,7 @@ export class GremiumDetailComponent {
       (!this.phone() || !this.canPlan()),
   );
 
-  /** The tabs, by their labels alone: a tab shows no count (spec 000560). */
+  /** The tabs, by their labels alone: a tab shows no count (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   readonly tabs = computed<TabItem[]>(() =>
     this.shownTabs()
       .filter((id) => id !== 'todos' || !!this.boardId())
@@ -328,7 +328,7 @@ export class GremiumDetailComponent {
   /** The calendar subscription needs `Kalender`. */
   readonly canSubscribe = computed(() => this.features.isOn('calendar'));
 
-  /** Rename or delete: a manager of a free team (spec 003066 for the admin). */
+  /** Rename or delete: a manager of a free team (spec 003066) (for the admin). */
   readonly canManageTeam = computed(() => !!this.team()?.canManage);
   readonly renameOpen = signal(false);
   readonly deleteOpen = signal(false);
@@ -469,7 +469,7 @@ export class GremiumDetailComponent {
     if (next) void this.router.navigate(['/meetings', next.id]);
   }
 
-  /** "Gremium verwalten": the Gremien page of the Verwaltung with this row open (002600). */
+  /** "Gremium verwalten": the Gremien page of the Verwaltung with this row open (spec 002600). */
   openAdmin(): void {
     const id = this.id();
     if (id) void this.router.navigate(['/admin/committees'], { queryParams: { open: id } });

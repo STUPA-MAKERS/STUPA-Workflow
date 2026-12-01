@@ -27,7 +27,7 @@ export interface DeletableVote {
 }
 
 /**
- * "Abstimmung löschen?": the confirmation before a vote goes for good (§F/meetings/voting/003146).
+ * "Abstimmung löschen?": the confirmation before a vote goes for good (spec 003146).
  *
  * The text names the question of the vote and, for a closed vote, its result, and it
  * says that the delete cannot be undone. The meeting page and the page of a vote

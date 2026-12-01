@@ -79,7 +79,7 @@ import {
 
 /** The steps of the arrow keys in the month grid, in days. */
 /**
- * The Kalender (`/calendar`, § 000710-000714, 000726-000728, 000737): the meetings, the
+ * The Kalender (`/calendar`, (spec 000710, 000711, 000712, 000713, 000714), 000726-000728, 000737): the meetings, the
  * due cards, the Events and the Termine that the person reads, in one page.
  *
  * A desktop shows the month grid or the week view (`Woche | Monat`, kept per browser)
@@ -93,7 +93,7 @@ import {
  * picks its day (on a phone it opens the entry). `?appointment=<id>` opens a Termin,
  * so the link of a mail lands on it.
  *
- * The route `/public-calendar` (route data `public`, § 000731-000733) shows the same
+ * The route `/public-calendar` (route data `public`, (spec 000731, 000732, 000733)) shows the same
  * views without a sign-in. It reads the public API, which gives only the public Termine
  * and the meetings of the Gremien with public protocols. It has the filter by Gremium
  * and no other filter, no button that creates a Termin, and an entry opens its public
@@ -213,7 +213,7 @@ export class CalendarComponent implements OnDestroy {
     { value: '', label: this.i18n.translate('calendar.filter.allGremien') },
     ...this.gremien().map((g) => ({ value: g.id, label: g.name })),
   ]);
-  /** The chip text (spec 000663): the name, then name and value. */
+  /** The chip text (spec github.com/STUPA-MAKERS/ui-kit:000663): the name, then name and value. */
   readonly gremiumText = computed(() => {
     const name = this.i18n.translate('calendar.filter.gremium');
     const hit = this.gremium() ? this.gremien().find((g) => g.id === this.gremium()) : undefined;

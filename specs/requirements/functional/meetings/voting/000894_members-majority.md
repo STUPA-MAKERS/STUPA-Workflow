@@ -17,11 +17,8 @@ scope:
 
 # A vote can need the majority of the members
 
-The majority rule `members_majority` must pass a motion only when the yes ballots are more than
-half of the eligible count. An abstention and a missing ballot must have the effect of a no
-ballot.
+The majority rule `members_majority` must pass a motion only when the yes ballots are more than half of the eligible count. An abstention and a missing ballot must have the effect of a no ballot.
 
-Reason: The Organisationssatzung asks for the "Mehrheit der Mitglieder" for a Satzung, a
-Haushaltsplan and the Beitrag.
+Reason: The Organisationssatzung asks for the "Mehrheit der Mitglieder" for a Satzung, a Haushaltsplan and the Beitrag.
 
 Test: A unit test of `tally.result` with the rule `members_majority`.

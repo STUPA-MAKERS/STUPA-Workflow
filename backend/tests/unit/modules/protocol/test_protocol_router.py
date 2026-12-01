@@ -326,7 +326,7 @@ def test_finalize_protocol_refused_while_rendering(
 def test_send_protocol_mails_behind_the_finalize_gate(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """§F/meetings/protocols/003019: the send needs ``protocol.finalize`` and commits."""
+    """(spec 003019): the send needs ``protocol.finalize`` and commits."""
     _writer(app)
     r = client.post(f"/api/protocols/{PROTOCOL_ID}/send")
     assert r.status_code == 200, r.text

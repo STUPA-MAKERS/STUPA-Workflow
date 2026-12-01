@@ -15,6 +15,4 @@ scope:
 
 # Only the protokollant opens and closes a meeting vote
 
-Only the protokollant must be able to open and close a vote in a meeting. A holder of
-`session.manage` or `vote.manage` in the Gremium and the protokollant must be able to prepare,
-cancel and delete a vote.
+Only the protokollant must be able to open and close a vote in a meeting. A holder of `session.manage` or `vote.manage` in the Gremium and the protokollant must be able to prepare, cancel and delete a vote.

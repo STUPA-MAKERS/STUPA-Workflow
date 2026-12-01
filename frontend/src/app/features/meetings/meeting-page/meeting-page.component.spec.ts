@@ -154,7 +154,7 @@ async function openMenu(): Promise<HTMLElement> {
 
 const VOTE_MENU = 'Aktionen der Abstimmung';
 
-/** Open the side sheet of the vote cards from the dock, unless it is open (spec 001460). */
+/** Open the side sheet of the vote cards from the dock, unless it is open (spec github.com/STUPA-MAKERS/ui-kit:001460). */
 async function openVoteSheet(): Promise<HTMLElement> {
   const open = screen.queryByRole('dialog', { name: 'Abstimmungen' });
   if (open) return open;
@@ -522,7 +522,7 @@ describe('MeetingPageComponent', () => {
     });
   });
 
-  /** §ui-kit:001304 (protocolHead) */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001304) (protocolHead) */
   describe('protocolHead', () => {
     const closed = meeting({ status: 'closed' });
     const final = (over: Partial<Protocol> = {}) =>
@@ -536,7 +536,7 @@ describe('MeetingPageComponent', () => {
         ...over,
       });
 
-    /** § F/integrations/paperless/002525 */
+    /** (spec 002525) */
     it('opens the filed final protocol in Paperless from the menu', async () => {
       const link = jest
         .spyOn(PaperlessService.prototype, 'documentUrl')
@@ -625,7 +625,7 @@ describe('MeetingPageComponent', () => {
       ).toHaveAttribute('href', '/meetings/m-2');
     });
 
-    /** The page runs the actions of the bar through its session (§ 000924, § 000925, § 000983). */
+    /** The page runs the actions of the bar through its session (spec 000924, 000925, 000983). */
     describe('actions', () => {
       function fakeSession() {
         return {
@@ -664,7 +664,7 @@ describe('MeetingPageComponent', () => {
         expect(files.open).toHaveBeenCalledWith(expect.objectContaining({ kind: 'pdf', url: expect.stringMatching(/draft-pdf$/) }));
       });
 
-      /** STUPA-Workflow:003019 */
+      /** 003019 */
       it('sends a final protocol that did not go out from the head, after the confirmation', async () => {
         const { session } = await withSession(final({ sentAt: null, isSent: false }));
         const head = screen.getByRole('toolbar', { name: 'Sitzungssteuerung' });
@@ -1244,7 +1244,7 @@ describe('MeetingPageComponent', () => {
       expect(screen.queryByRole('button', { name: 'Abstimmung öffnen' })).toBeNull();
     });
 
-    /** §F/finance/budget/000838: the item of a Haushaltsplan holds one vote, like an application item. */
+    /** (spec 000838): the item of a Haushaltsplan holds one vote, like an application item. */
     it('offers one vote on the item of a Haushaltsplan', async () => {
       const top = { ...AGENDA[0], planVersionId: 'pv-1' };
       const { fixture, http } = await setup({ top, meeting: meeting({ votes: [] }) }, [MEDIA.wide]);
@@ -1262,7 +1262,7 @@ describe('MeetingPageComponent', () => {
       expect(screen.queryByRole('button', { name: 'Abstimmung öffnen' })).toBeNull();
     });
 
-    /** §F/finance/budget/000876: a draft of a plan is on the agenda for a reading and takes no vote. */
+    /** (spec 000876): a draft of a plan is on the agenda for a reading and takes no vote. */
     it('offers no vote on a draft of a Haushaltsplan', async () => {
       const top = { ...AGENDA[0], planVersionId: 'pv-1', planReading: true };
       const { http } = await setup({ top, meeting: meeting({ votes: [] }) }, [MEDIA.wide]);

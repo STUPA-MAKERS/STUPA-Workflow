@@ -177,7 +177,7 @@ MODEL_MODULES = {
 
 
 def test_model_in_module_of_its_subject() -> None:
-    """Each model is in the module of its subject (§S/backend/python/000645)."""
+    """Each model is in the module of its subject (spec 000645)."""
     modules = {
         mapper.local_table.name: mapper.class_.__module__
         for mapper in Base.registry.mappers

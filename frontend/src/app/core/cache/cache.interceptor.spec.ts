@@ -24,7 +24,7 @@ describe('cacheInterceptor', () => {
   afterEach(() => mock.verify());
 
   /** A page that reads again after its save gets the state after that save. */
-  it('§NF/performance/loading/000847: does not join or store a read that started before a write', () => {
+  it('(spec 000847): does not join or store a read that started before a write', () => {
     const seen: unknown[] = [];
     http.get('/api/things', { context: cached(60_000) }).subscribe((b) => seen.push(b));
     http.patch('/api/things/1', {}).subscribe();
@@ -48,7 +48,7 @@ describe('cacheInterceptor', () => {
     expect(after).toEqual([['after the write']]);
   });
 
-  it('§NF/performance/loading/000847: a read in the answer of a write does not join a read that started while the write ran', () => {
+  it('(spec 000847): a read in the answer of a write does not join a read that started while the write ran', () => {
     const seen: unknown[] = [];
     http.patch('/api/things/1', {}).subscribe(() => http.get('/api/things', { context: cached(60_000) }).subscribe((b) => seen.push(b)));
     http.get('/api/things', { context: cached(60_000) }).subscribe((b) => seen.push(b));
@@ -62,7 +62,7 @@ describe('cacheInterceptor', () => {
     mock.expectOne('/api/things').flush(['new']);
   });
 
-  it('§NF/performance/loading/000847: the answer of a read of another path that comes while a write runs is not stored', () => {
+  it('(spec 000847): the answer of a read of another path that comes while a write runs is not stored', () => {
     const seen: unknown[] = [];
     http.post('/api/expenses', {}).subscribe();
     http.get('/api/budgets', { context: cached(60_000) }).subscribe();

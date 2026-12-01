@@ -17,5 +17,4 @@ scope:
 
 # The member frees the pool seat
 
-A check-in or an own ballot of the member must free the seat of the pool substitute. A ballot
-already cast for the member must stay.
+A check-in or an own ballot of the member must free the seat of the pool substitute. A ballot already cast for the member must stay.

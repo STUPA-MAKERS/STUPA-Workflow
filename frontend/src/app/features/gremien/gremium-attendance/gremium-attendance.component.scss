@@ -385,7 +385,7 @@ tfoot .gat__foot--name {
   }
 }
 
-/* Very high contrast (000605): the row group is one surface with a 2px white edge. */
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the row group is one surface with a 2px white edge. */
 @include d.host-on(veryHigh) {
   .gat__mx {
     border-spacing: 0;

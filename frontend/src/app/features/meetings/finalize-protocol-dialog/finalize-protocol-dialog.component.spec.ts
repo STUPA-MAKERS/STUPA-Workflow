@@ -27,7 +27,7 @@ describe('FinalizeProtocolDialogComponent', () => {
     );
   });
 
-  /** askBeforeFinalize (§ 000952): a gremium without public protocols gets the bare question. */
+  /** askBeforeFinalize (spec 000952): a gremium without public protocols gets the bare question. */
   it('asks without the public notice for a gremium that does not publish', async () => {
     const { confirmed } = await setup(false, false);
     const dialog = screen.getByRole('dialog', { name: 'Protokoll finalisieren?' });

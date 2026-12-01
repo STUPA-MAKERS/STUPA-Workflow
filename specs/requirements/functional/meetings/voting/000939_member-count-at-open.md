@@ -16,12 +16,8 @@ scope:
 
 # A vote without a meeting counts the members at its open
 
-A vote without a meeting must read the number of the eligible members of its Gremium when it
-opens. This number must apply until the vote closes. A draft must not keep the number of the
-time it was made.
+A vote without a meeting must read the number of the eligible members of its Gremium when it opens. This number must apply until the vote closes. A draft must not keep the number of the time it was made.
 
-Reason: The members that are eligible at the open get a ballot. The majority of the members
-(000894) must count the same persons.
+Reason: The members that are eligible at the open get a ballot. The majority of the members (spec 000894) must count the same persons.
 
-Test: An integration test that makes a circular draft, adds a member, opens the vote and reads
-the number of eligible members.
+Test: An integration test that makes a circular draft, adds a member, opens the vote and reads the number of eligible members.

@@ -38,7 +38,7 @@ function setup(links = [OLD], fail = false) {
 describe('EventLinkState', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/collaboration/events/003033: the picker lists the Events that the person writes. */
+  /** (spec 003033): the picker lists the Events that the person writes. */
   it('lists the open Events and links the picked one to a new booking', () => {
     const { api, state, touched } = setup();
     state.load(null);

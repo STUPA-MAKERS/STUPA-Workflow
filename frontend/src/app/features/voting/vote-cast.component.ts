@@ -80,7 +80,7 @@ const NOT_CAST: MyBallot = { cast: false, choice: null };
  *   the beamer for a person who may run the meeting. A vote without a meeting links its
  *   application, and a draft of it can be deleted.
  * - A phone uses the detail bar of the list/detail layout like every other detail
- *   (§ui-kit:000674): the back arrow, the menu and, after a scroll, the title. The meeting line
+ *   (spec github.com/STUPA-MAKERS/ui-kit:000674): the back arrow, the menu and, after a scroll, the title. The meeting line
  *   stands in the status line below the title. The button bar of the ballot is pinned at
  *   the bottom.
  * - The route reuses the component from one vote to the next, so the pane loads again
@@ -175,7 +175,7 @@ export class VoteCastComponent implements OnDestroy {
 
   /**
    * The confirmation to delete a standalone vote. The route accepts a draft, a cancelled
-   * and a closed vote (§F/meetings/voting/003140); an open vote still runs. It refuses a
+   * and a closed vote (spec 003140); an open vote still runs. It refuses a
    * meeting-bound vote, because that one goes through its meeting.
    */
   readonly confirmDelete = signal(false);
@@ -248,7 +248,7 @@ export class VoteCastComponent implements OnDestroy {
   });
   /**
    * An eligible member can object to an open Umlaufverfahren; this cancels it. The action
-   * is a button, not a menu item (§F/meetings/voting/000947).
+   * is a button, not a menu item (spec 000947).
    */
   readonly canObject = computed(() => {
     const vote = this.loaded();
@@ -311,7 +311,7 @@ export class VoteCastComponent implements OnDestroy {
   }
 
   /**
-   * The live connection is lost and the client tries again (§ui-kit:000678). Not while the
+   * The live connection is lost and the client tries again (spec github.com/STUPA-MAKERS/ui-kit:000678). Not while the
    * server or the network is away: then the bar "Server nicht erreichbar" says so.
    */
   readonly connectionLost = computed(
@@ -621,7 +621,7 @@ export class VoteCastComponent implements OnDestroy {
   }
 
   /**
-   * Read out that the shown vote opened or closed (spec 000518). The change comes over the
+   * Read out that the shown vote opened or closed (spec github.com/STUPA-MAKERS/ui-kit:000518). The change comes over the
    * live channel or the poll, without an action of the reader, so a screen reader would
    * not notice it. The text names the vote and its TOP, and the result on a close.
    */

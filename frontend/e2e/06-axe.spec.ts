@@ -6,7 +6,7 @@ import { createApplication, readArtifacts, uniqueEmail } from './helpers';
 import { measureYellow } from './very-high-contrast';
 
 /**
- * §ui-kit:NF/accessibility/conformance/000491: every route passes an axe check in both themes.
+ * (spec github.com/STUPA-MAKERS/ui-kit:000491): every route passes an axe check in both themes.
  *
  * jsdom cannot compute contrast or layout, so only a real browser finds these errors. The
  * check uses the WCAG 2.0, 2.1 and 2.2 A and AA tags, and a violation fails the test. The
@@ -106,7 +106,7 @@ for (const theme of THEMES) {
 }
 
 /**
- * § NF/accessibility/settings/000614 and 000621: with "Hoher Kontrast" every control of
+ * (spec github.com/STUPA-MAKERS/ui-kit:000614) and 000621: with "Hoher Kontrast" every control of
  * every route shows yellow, and every text on a yellow fill is black. The names
  * `everyControlShowsYellow` and `textOnYellowIsBlack` are the tests of the two rules.
  */

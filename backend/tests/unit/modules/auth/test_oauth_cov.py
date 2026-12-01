@@ -371,7 +371,7 @@ def test_consent_request_unheld_scope() -> None:
 
 
 def test_consent_request_marks_the_opt_in_scope() -> None:
-    """The default request holds `paperless:use`; a holder sees it marked opt-in (002920)."""
+    """The default request holds `paperless:use`; a holder sees it marked opt-in (spec 002920)."""
     p = Principal(sub="u", permissions={"mcp.use", "application.read", "paperless.use"})
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope=oauth.DEFAULT_SCOPE))

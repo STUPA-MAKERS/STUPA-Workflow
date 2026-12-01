@@ -13,8 +13,6 @@ scope:
 
 # A migration that adds a table is idempotent
 
-A migration that adds a table must use `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT
-EXISTS` and `DROP TABLE IF EXISTS`.
+A migration that adds a table must use `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS` and `DROP TABLE IF EXISTS`.
 
-Reason: The baseline builds the schema from the models, so the table already exists on a fresh
-database.
+Reason: The baseline builds the schema from the models, so the table already exists on a fresh database.

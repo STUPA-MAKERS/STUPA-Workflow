@@ -24,7 +24,7 @@
 .td__bar {
   flex: none;
 }
-// Beyond a phone the board shows no title (001500): the buttons of the header stand at the
+// Beyond a phone the board shows no title (spec github.com/STUPA-MAKERS/ui-kit:001500): the buttons of the header stand at the
 // end of the filter line, as high as the board picker at its start. The line is as high as
 // the search bar, so the buttons move down by half the difference, onto the line of the picker.
 @include bp.not-phone {
@@ -162,7 +162,7 @@
 .td--phone .td__chips {
   flex-basis: 100%;
   max-width: none;
-  // The row runs from screen edge to screen edge and cuts at the edge of the screen (000193).
+  // The row runs from screen edge to screen edge and cuts at the edge of the screen (spec github.com/STUPA-MAKERS/ui-kit:000193).
   margin-inline: calc(-1 * var(--space-4));
   padding-inline: var(--space-4);
   scroll-padding-inline: var(--space-4);
@@ -267,7 +267,7 @@
 }
 
 // In very high contrast the board body has no frame of its own: each board has its white edge
-// (spec 001442), and a frame around them would double it.
+// (spec github.com/STUPA-MAKERS/ui-kit:001442), and a frame around them would double it.
 @include d.host-on(veryHigh) {
   .td.ld-pane--head > .td__body--rows.ld-pane__rows:has(> app-todo-board-view, > app-todo-board-rows) {
     border: 0 !important;

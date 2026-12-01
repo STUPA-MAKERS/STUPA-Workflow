@@ -1,4 +1,4 @@
-"""§F/administration/admin/003035: the status tools send the requests of the status routes."""
+"""(spec 003035): the status tools send the requests of the status routes."""
 
 from __future__ import annotations
 

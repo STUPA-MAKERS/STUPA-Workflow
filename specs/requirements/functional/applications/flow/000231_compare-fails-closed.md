@@ -16,5 +16,4 @@ scope:
 
 # A guard on a field fails closed
 
-A `compare` guard must use the type of the field in the pinned form version. A missing field or
-an unknown operator must give false.
+A `compare` guard must use the type of the field in the pinned form version. A missing field or an unknown operator must give false.

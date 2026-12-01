@@ -70,7 +70,7 @@ describe('GremienApiService', () => {
     req.flush({});
   });
 
-  /** § 001311 */
+  /** (spec 001311) */
   it('reads the pool seats of one pool substitute in one month', () => {
     api.memberAttendance('g-1', 'p-7', '2026-09', true).subscribe();
     const req = http.expectOne((r) => r.url === '/api/committees/g-1/attendance/p-7');
@@ -78,7 +78,7 @@ describe('GremienApiService', () => {
     req.flush({});
   });
 
-  /** § 000923 */
+  /** (spec 000923) */
   it('reads the attendance list of a date range as a file', () => {
     api.attendanceExport('g-1', '2026-04-01', '2026-09-30').subscribe();
     const req = http.expectOne((r) => r.url === '/api/committees/g-1/attendance/export.xlsx');

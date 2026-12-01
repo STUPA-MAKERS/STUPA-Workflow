@@ -1,11 +1,11 @@
 """Integration: the web push API of the own account (real Postgres).
 
-§F/collaboration/notifications/002500: one subscription per device, a list, a remove.
-§F/collaboration/notifications/002501: the push switches do not touch the mail switches.
-§F/collaboration/notifications/002502: only the urgent kinds push by default.
-§F/collaboration/notifications/002505: the platform makes its key once and keeps it.
-§F/collaboration/notifications/002507: only accounts reach the routes.
-§F/collaboration/notifications/002510: only endpoints of known push services.
+(spec 002500): one subscription per device, a list, a remove.
+(spec 002501): the push switches do not touch the mail switches.
+(spec 002502): only the urgent kinds push by default.
+(spec 002505): the platform makes its key once and keeps it.
+(spec 002507): only accounts reach the routes.
+(spec 002510): only endpoints of known push services.
 """
 
 from __future__ import annotations

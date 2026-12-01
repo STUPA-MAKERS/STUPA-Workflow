@@ -1,24 +1,24 @@
 """arq cron tasks: fetch the mails of each Postfach that is on, and send the answers.
 
-``fetch_ticket_mails`` runs every minute (§F/integrations/ticket-mail/002723). It opens
-no connection for a Postfach whose switch is off (§F/integrations/ticket-mail/002722),
+``fetch_ticket_mails`` runs every minute (spec 002723). It opens
+no connection for a Postfach whose switch is off (spec 002722),
 and it checks the host against ``TICKET_MAIL_HOST_ALLOWLIST`` again before each
-connection (§NF/security/network/002744), because the list can change after the save.
+connection (spec 002744), because the list can change after the save.
 
 Each mail has its own transaction. The job moves a mail to the folder for done mails
 after the commit of its ticket, and it stores the position in the inbox after that. A
 failure in the middle leaves the mail in the inbox, and the next run takes it again; the
-identity of the mail then stops a second ticket (§F/integrations/ticket-mail/002724).
+identity of the mail then stops a second ticket (spec 002724).
 
 A mail above the rate limit of its address stays in the inbox, and the position stops
-before it, so a later run takes it (§F/integrations/ticket-mail/002741).
+before it, so a later run takes it (spec 002741).
 
 A failure of one Postfach counts on that Postfach and does not stop the others. The run
 that fails stores the short cause code. The admin page shows it after eight failed runs
 in sequence. A run without a failure clears the count.
 
 ``send_ticket_mails`` runs twice a minute and sends each mail of a ticket that waits
-(§F/integrations/ticket-mail/002737). The wait and the count of the tries are on the
+(spec 002737). The wait and the count of the tries are on the
 mail row (``mail_send.py``), so an outage of the worker or of Redis loses no answer.
 """
 

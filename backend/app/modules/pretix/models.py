@@ -37,10 +37,10 @@ class PretixSettings(Base):
         base_url: The address of the instance, or NULL without a connection.
         organizer: The short name of the organizer.
         token: The token of a team of the organizer. No read of the API returns it
-            (§NF/security/network/003101).
-        show_sales: The switch `Verkaufszahlen zeigen` (§F/integrations/pretix/003082).
+            (spec 003101).
+        show_sales: The switch `Verkaufszahlen zeigen` (spec 003082).
         book_income: The switch `Einnahmen buchen`. The Mollie bookings follow it too
-            (§F/integrations/mollie/003097, 003103).
+            ((spec 003097), 003103).
     """
 
     __tablename__ = "pretix_settings"
@@ -56,7 +56,7 @@ class PretixSettings(Base):
 
 
 class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
-    """The link of one Event to one pretix event (§F/integrations/pretix/003083).
+    """The link of one Event to one pretix event (spec 003083).
 
     Attributes:
         event_id: The Event. Each Event links at most one pretix event.
@@ -64,7 +64,7 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
             one Event.
         name: The name of the pretix event at the moment of the link.
         date_from: The first day of the pretix event.
-        income_budget_id: The field `Einnahmen-Kostenstelle` (003086), else NULL. The
+        income_budget_id: The field `Einnahmen-Kostenstelle` (spec 003086), else NULL. The
             first run after it is set books every paid order, also the older ones.
         sales: The sums and numbers of 003084 from the newest read that worked, else NULL.
         sales_ok_at: The moment of the newest read that worked.
@@ -92,7 +92,7 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
 
 
 class PretixBooking(UUIDPkMixin, CreatedAtMixin, Base):
-    """One paid order or one refund that the platform booked (§F/integrations/pretix/003086).
+    """One paid order or one refund that the platform booked (spec 003086).
 
     The unique key keeps one row per order and refund, so a second run never books twice.
     The row has no foreign key to its link: it stays after an unlink, so a new link of

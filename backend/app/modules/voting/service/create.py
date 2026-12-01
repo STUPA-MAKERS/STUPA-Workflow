@@ -63,7 +63,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         The server sets ``eligible_count`` from the roster of the gremium (members
         with ``vote.cast``). The client cannot send it. The vote is always secret
         (``secret_only``): ``config.secret`` false gives 422. A tie always rejects a
-        motion (§F/meetings/voting/000026), so ``tieBreak`` other than ``rejected``
+        motion (spec 000026), so ``tieBreak`` other than ``rejected``
         gives 422.
 
         Only a meeting vote of a public meeting has guests. An unconfirmed guest
@@ -370,7 +370,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         can change, so its caller counts the roster again and gives
         ``eligible_count``, which replaces the count of the create. A vote without a
         meeting counts the roster of its Gremium again here, so a draft does not keep
-        the count of the day it was made (§F/meetings/voting/000939).
+        the count of the day it was made (spec 000939).
 
         A meeting vote opens only in a ``live`` meeting. The method locks the meeting
         row before the vote row, as the meeting close does.
@@ -435,7 +435,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         """Return the eligible count of an opening vote.
 
         The caller of a meeting vote gives the count. A vote without a meeting counts
-        its roster now (000939) and keeps the stored count only with a free group key.
+        its roster now (spec 000939) and keeps the stored count only with a free group key.
         """
         if given is not None or vote.meeting_id is not None:
             return vote.eligible_count if given is None else given

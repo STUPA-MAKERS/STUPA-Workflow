@@ -1,6 +1,6 @@
 """Sealed columns: a secret of an integration rests in the database only encrypted.
 
-`Sealed` is the one column type that seals a value (§NF/security/integrity/002810). A module
+`Sealed` is the one column type that seals a value (spec 002810). A module
 declares a secret column as ``mapped_column(Sealed("<table>.<column>"))`` and reads and writes
 the plain value, and only the database sees the sealed text. No module seals by itself.
 
@@ -11,7 +11,7 @@ sealed value that someone copies into another column does not open.
 
 Keys: `SECRETS_KEY` seals and opens, and `SECRETS_KEY_OLD` (a list) only opens. The next write
 of a value seals it with the current key, so a rotation needs no migration
-(§NF/security/integrity/002811). Without a key and outside strict security, the key comes from
+(spec 002811). Without a key and outside strict security, the key comes from
 `SESSION_SECRET`, so a dev instance and the unit tests work without a new setting. Strict
 security refuses to start without a key (`Settings`).
 

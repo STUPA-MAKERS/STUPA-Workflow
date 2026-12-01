@@ -2,7 +2,7 @@
 
 ``form_version`` gets ``rules`` (spec 001670), an empty list for every existing version.
 ``application_type`` gets ``attachment_required`` (spec 001732), off for every existing
-type. ``attachment`` gets ``position_id`` (spec 001730), NULL for every existing file.
+type. ``attachment`` gets ``position_id``, NULL for every existing file.
 
 Idempotent. A fresh database already has the columns from the ``create_all`` baseline
 (0001).

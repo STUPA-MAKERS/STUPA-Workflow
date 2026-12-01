@@ -38,7 +38,7 @@ Gremium, the message to its members and the work on the teams.
 ``tickets:write`` lets the gremium permission ``ticket.work`` through: the work on the
 tickets of the Bereiche of a Gremium.
 ``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end, their
-search and the address of a filed document (§F/integrations/mcp/002920). It is part of
+search and the address of a filed document (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
 consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
 person gives it on purpose. No scope holds ``admin.paperless``.
@@ -111,7 +111,7 @@ SCOPES: dict[str, frozenset[str]] = {
 }
 
 #: The opt-in scopes: the consent page shows them only to a holder and starts them unticked
-#: (§F/integrations/mcp/002920).
+#: (spec 002920).
 OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use"})
 
 #: The full curated range that MCP requests by default, the opt-in scopes included. The
@@ -170,7 +170,7 @@ def offered_scopes(requested: list[str], held: set[str]) -> list[str]:
     """The requested scopes that the consent page shows, in display order.
 
     The page shows every requested scope, held or not, except an opt-in scope that the
-    user does not hold (§F/integrations/mcp/002920).
+    user does not hold (spec 002920).
     """
     return [s for s in SCOPE_ORDER if s in requested and (s not in OPT_IN_SCOPES or s in held)]
 

@@ -63,7 +63,7 @@ describe('NavService', () => {
     expect(NAV_ITEMS.findIndex((i) => i.key === 'tickets')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
   });
 
-  /** §F/finance/orders/002883: "Bestellungen" needs `order.manage` or a read permission of the Haushalt. */
+  /** (spec 002883): "Bestellungen" needs `order.manage` or a read permission of the Haushalt. */
   it.each([
     [['order.manage'], true],
     [['budget.view'], true],
@@ -84,7 +84,7 @@ describe('NavService', () => {
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
-  /** §F/collaboration/events/003027: the entry "Veranstaltungen" right after "Bestellungen". */
+  /** (spec 003027): the entry "Veranstaltungen" right after "Bestellungen". */
   it('puts the Veranstaltungen after the Bestellungen, with the routes of the list, the form and the detail', () => {
     const item = NAV_ITEMS.find((i) => i.key === 'events');
     expect(item).toMatchObject({ path: '/events', labelKey: 'nav.events', feature: 'events', permissions: [], place: 'main' });
@@ -94,7 +94,7 @@ describe('NavService', () => {
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
-  /** § F/collaboration/graph/001420 and 001421: the entry "Graph" needs `graph.view`. */
+  /** (spec 001420) and 001421: the entry "Graph" needs `graph.view`. */
   it('opens the graph with graph.view, after the tickets', () => {
     expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'events', 'graph', 'protocols', 'decisions', 'publicCalendar']);
     const item = NAV_ITEMS.find((i) => i.key === 'graph');
@@ -114,7 +114,7 @@ describe('NavService', () => {
     expect(NAV_ITEMS.findIndex((i) => i.key === 'todos')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'tasks') + 1);
   });
 
-  /** § 000710: a person without a Gremium sees the Kalender too. */
+  /** (spec 000710): a person without a Gremium sees the Kalender too. */
   it('shows the Kalender to every session, after the Boards', () => {
     const calendar = NAV_ITEMS.find((i) => i.key === 'calendar');
     expect(calendar).toMatchObject({ path: '/calendar', labelKey: 'nav.calendar', icon: 'cal', permissions: [] });
@@ -179,7 +179,7 @@ describe('NavService', () => {
     expect(keysFor(BASE)).not.toContain('gremien');
   });
 
-  /** § F/public/public-pages/001303: the public pages form the group "Öffentlich". */
+  /** (spec 001303): the public pages form the group "Öffentlich". */
   it('groups the public pages as "Öffentlich" after the other main entries', () => {
     const grouped = NAV_ITEMS.filter((i) => i.group === 'public');
     expect(grouped.map((i) => [i.key, i.path])).toEqual([

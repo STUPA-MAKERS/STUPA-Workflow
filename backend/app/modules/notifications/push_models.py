@@ -7,10 +7,10 @@ per origin; a second subscribe of the same device replaces the keys of the row.
 `push_preference` stores the push switch of one notification kind, only where it
 differs from the push default (`push_kinds.push_default`), the way
 `notification_preference` does for mail. The two tables never change each other
-(002501).
+(spec 002501).
 
 `push_vapid_key` is a single row with the VAPID key pair that the platform makes at the
-first need and never replaces (002505). It lives in the database, so a restore brings
+first need and never replaces (spec 002505). It lives in the database, so a restore brings
 it back with the subscriptions that depend on it.
 """
 

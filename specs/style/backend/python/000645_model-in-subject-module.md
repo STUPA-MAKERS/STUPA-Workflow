@@ -19,15 +19,8 @@ scope:
 
 # A model is in the module of its subject
 
-A database model must be in the module that owns its subject. The models `Gremium`,
-`GremiumRole`, `GremiumMembership`, `GremiumMembershipMapping` and `GremiumRoleMapping` must be
-in `gremien`. The model `ApplicationType` must be in `application_types`. The models `Webhook`
-and `WebhookDelivery` must be in `webhooks`. The models `SiteConfigVersion`, `CdVariant` and
-`CdVariantLogo` must be in `site_config`, together with the branding schema and the read of the
-active site configuration. The module `admin` must hold no model. It keeps the admin routes and
-the services that write the site configuration and the design variants.
+A database model must be in the module that owns its subject. The models `Gremium`, `GremiumRole`, `GremiumMembership`, `GremiumMembershipMapping` and `GremiumRoleMapping` must be in `gremien`. The model `ApplicationType` must be in `application_types`. The models `Webhook` and `WebhookDelivery` must be in `webhooks`. The models `SiteConfigVersion`, `CdVariant` and `CdVariantLogo` must be in `site_config`, together with the branding schema and the read of the active site configuration. The module `admin` must hold no model. It keeps the admin routes and the services that write the site configuration and the design variants.
 
-Reason: A module that needs a committee or the branding then imports `gremien` or `site_config`
-and not the whole administration, which imports almost every other module.
+Reason: A module that needs a committee or the branding then imports `gremien` or `site_config` and not the whole administration, which imports almost every other module.
 
 Test: A unit test reads the module of each of these models.

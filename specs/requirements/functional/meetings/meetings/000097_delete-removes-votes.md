@@ -15,5 +15,4 @@ scope:
 
 # A meeting delete removes its votes
 
-The delete of a meeting must delete all its votes with their ballots and markers. An Antrag
-that such a vote decided must keep its status.
+The delete of a meeting must delete all its votes with their ballots and markers. An Antrag that such a vote decided must keep its status.

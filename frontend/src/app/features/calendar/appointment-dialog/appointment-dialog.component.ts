@@ -59,7 +59,7 @@ const SAVE_ERRORS: Readonly<Record<string, TranslationKey>> = {
 };
 
 /**
- * The dialog "Termin anlegen" and "Termin bearbeiten" (§ 000715-000718, 001074).
+ * The dialog "Termin anlegen" and "Termin bearbeiten" ((spec 000715, 000716, 000717, 000718), 001074).
  *
  * A Termin has a title, a start and an end, all-day or with times, and can have a place
  * and a description. It invites teams (the teams of the person, every team with

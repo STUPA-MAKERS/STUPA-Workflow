@@ -13,10 +13,8 @@ scope:
 
 # One gate job sums up the CI run
 
-The job `ci-ok` must need every other job of `ci.yml` and must run always. It must fail when a
-job failed or was cancelled, and when `detect` is not green. A skipped job must count as green.
+The job `ci-ok` must need every other job of `ci.yml` and must run always. It must fail when a job failed or was cancelled, and when `detect` is not green. A skipped job must count as green.
 
-Reason: GitHub counts a skipped job as green. When `detect` fails, every job after it is skipped,
-and only the gate job can turn the run red.
+Reason: GitHub counts a skipped job as green. When `detect` fails, every job after it is skipped, and only the gate job can turn the run red.
 
 Test: The job `ci-ok` in `.github/workflows/ci.yml`.

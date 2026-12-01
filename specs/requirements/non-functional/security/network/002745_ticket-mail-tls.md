@@ -17,9 +17,7 @@ scope:
 
 # The platform talks to a mail server only through TLS
 
-Each connection to the IMAP account and to the SMTP account of a Postfach must use TLS from the
-start or STARTTLS before the login, with a checked certificate. When the server offers no TLS,
-the platform must end the connection before it sends the password.
+Each connection to the IMAP account and to the SMTP account of a Postfach must use TLS from the start or STARTTLS before the login, with a checked certificate. When the server offers no TLS, the platform must end the connection before it sends the password.
 
 Reason: The connection carries the password of the account and the mails of persons.
 

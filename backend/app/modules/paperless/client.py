@@ -1,19 +1,19 @@
 """The HTTP client of the Paperless-ngx REST API.
 
-Each call carries the token of the connection (§F/integrations/paperless/002513). The
+Each call carries the token of the connection (spec 002513). The
 client checks the host of the address against the deploy setting
 `PAPERLESS_HOST_ALLOWLIST` before each call and follows no redirect
-(§NF/security/network/002514), so a changed list also stops a stored address. The client
-has no call with the method DELETE (§F/integrations/paperless/002522).
+(spec 002514), so a changed list also stops a stored address. The client
+has no call with the method DELETE (spec 002522).
 
-`search` and `download` serve the insert from Paperless (§F/integrations/paperless/002527,
-002528). `search` has a time limit of 5 seconds (§F/integrations/paperless/002529).
+`search` and `download` serve the insert from Paperless ((spec 002527),
+002528). `search` has a time limit of 5 seconds (spec 002529).
 `search` and `document` serve the links to Paperless documents
-(§F/integrations/paperless/002765, 002766).
+((spec 002765), 002766).
 
 A failure is a `PaperlessError` with a short cause code and never the text of an
 exception or of an answer, because such a text can hold the token or an internal address
-(§NF/security/network/002515).
+(spec 002515).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ NameList = Literal["document_types", "tags", "custom_fields"]
 
 TIMEOUT_SECONDS = 20.0
 
-#: The time limit of the search of the insert (§F/integrations/paperless/002529).
+#: The time limit of the search of the insert (spec 002529).
 SEARCH_TIMEOUT_SECONDS = 5.0
 
 #: The most hits of one search.
@@ -456,7 +456,7 @@ def link_address(base_url: str | None, public_url: str | None) -> str | None:
     """The address that a browser link names: the address for links, else the address.
 
     The server calls the API only on ``base_url``. A person opens Paperless on its public
-    name, which often differs (§F/integrations/paperless/002844). None without either.
+    name, which often differs (spec 002844). None without either.
     """
     return public_url or base_url or None
 
@@ -464,7 +464,7 @@ def link_address(base_url: str | None, public_url: str | None) -> str | None:
 def link_address_valid(url: str) -> bool:
     """Tell whether an address for links is an absolute ``http`` or ``https`` address.
 
-    The server never calls it, so the allowlist does not apply (002844).
+    The server never calls it, so the allowlist does not apply (spec 002844).
     """
     parts = urlsplit(url)
     return parts.scheme.lower() in ("http", "https") and bool(parts.hostname)

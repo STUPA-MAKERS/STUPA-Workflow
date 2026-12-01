@@ -46,7 +46,7 @@ def test_names_sorted_case_insensitive() -> None:
 
 
 def test_viewers_carry_principal_id_and_name() -> None:
-    """Keep the principal id next to the name, so the client can load the avatar (000574)."""
+    """Keep the principal id next to the name, so the client can load the avatar (spec 000574)."""
     p = MeetingPresence()
     pid = uuid4()
     _, viewers = p.join(MID, "sub-a", "Alice", pid)

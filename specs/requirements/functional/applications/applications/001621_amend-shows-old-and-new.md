@@ -16,11 +16,7 @@ scope:
 
 # The timeline and the audit show the old and the new approved amount
 
-A change of the approved amount (001620) must add a timeline entry
-`Genehmigter Betrag geändert` (`Approved amount changed`) with the old amount, the new amount,
-the reason, and the date and the Gremium of the decision. It must write an
-`application_decision` audit entry with the old and the new amount. The applicant must get a
-mail with the old and the new amount.
+A change of the approved amount (spec 001620) must add a timeline entry `Genehmigter Betrag geändert` (`Approved amount changed`) with the old amount, the new amount, the reason, and the date and the Gremium of the decision. It must write an `application_decision` audit entry with the old and the new amount. The applicant must get a mail with the old and the new amount.
 
 Reason: The change of an approved amount changes the money of the applicant and of the budget, so every reader must see it.
 

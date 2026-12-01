@@ -14,4 +14,4 @@ scope:
 
 # Mail placeholders use camelCase
 
-A placeholder in a mail template must use camelCase. 000184 holds the sandbox rule.
+A placeholder in a mail template must use camelCase. (spec 000184) holds the sandbox rule.

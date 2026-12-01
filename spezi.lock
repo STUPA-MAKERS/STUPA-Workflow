@@ -1,0 +1,25 @@
+# Written by spezi init, install, update, add, remove and configure (000082). Do not edit.
+
+[upstream."github.com/STUPA-MAKERS/ui-kit"]
+ref = "development"
+commit = "6a72b07ce9eefecc0cf3459573385c34a7000c8c"
+include = []
+hash = "sha256-p/+EsK61EepEIfhVjQoSj2NF9mielb+x8lpJkzVhR8o="
+
+[upstream."github.com/frederikbeimgraben/spezi"]
+ref = "main"
+commit = "e0555b13460bb7f452abb1e41c72803a230ff811"
+include = []
+hash = "sha256-lOwgNiaAYVE+3BKFKse9ZsUa/Rqcks4QRwQrGJbP23w="
+
+[upstream."github.com/frederikbeimgraben/spezi-functional"]
+ref = "main"
+commit = "ee94b4c7256a96ed3af25228809c5eca89dfd46e"
+include = []
+hash = "sha256-PlOPvG0pizZ9ydlFpGXlOkkEt5NC2Zp6Ru8suckFZh0="
+
+[upstream."github.com/frederikbeimgraben/spezi-python"]
+ref = "main"
+commit = "0f49dcbd2f84cac934529e4e54a530a9655e9a79"
+include = []
+hash = "sha256-AY7SqjPTTc6wZKgx+ma10umrVKk6q38+IcgMA/XDIrU="

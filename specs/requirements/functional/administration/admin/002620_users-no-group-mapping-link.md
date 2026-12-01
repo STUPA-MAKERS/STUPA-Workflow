@@ -20,10 +20,8 @@ scope:
 
 # Benutzer and Gremien have no link to the Gruppen-Zuordnung
 
-The pages Verwaltung › Benutzer, Verwaltung › Gremien and the members page of a Gremium must
-not show a note row with a link to the page Gruppen-Zuordnung.
+The pages Verwaltung › Benutzer, Verwaltung › Gremien and the members page of a Gremium must not show a note row with a link to the page Gruppen-Zuordnung.
 
-Reason: The Verwaltung menu already leads to the Gruppen-Zuordnung. A second way in on top of
-the page takes a row and adds nothing.
+Reason: The Verwaltung menu already leads to the Gruppen-Zuordnung. A second way in on top of the page takes a row and adds nothing.
 
 Test: The unit tests of the three pages find no link to the Gruppen-Zuordnung.

@@ -502,7 +502,7 @@ export class ExpenseDialogsState {
       });
   }
 
-  /** The receipt opens in the file viewer (spec 001080), streamed through the API. */
+  /** The receipt opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080), streamed through the API. */
   openInvoiceFile(inv: Invoice): void {
     this.files.open({ name: inv.fileName || 'Beleg.pdf', url: this.api.invoiceFileUrl(inv.id), kind: 'pdf' });
   }

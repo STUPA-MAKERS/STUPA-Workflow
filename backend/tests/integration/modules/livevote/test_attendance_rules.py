@@ -269,7 +269,7 @@ async def test_lead_changes_are_audited_without_the_note(
 async def test_closed_meeting_freezes_the_own_report_and_the_lead_corrects(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/meetings/000951: the lead corrects until the protocol is final."""
+    """(spec 000951): the lead corrects until the protocol is final."""
     s = await seed(maker, status="closed", items=0, protocol="draft")
     sub, pid = await _member(maker, s.gremium_id, "Anna")
     async with maker() as session:

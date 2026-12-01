@@ -1,16 +1,16 @@
 """Find the files that the platform must file in Paperless.
 
-Three events file a document: a protocol becomes final (§F/integrations/paperless/002516),
-an Antrag enters an end state of the flow (§F/integrations/paperless/003110,
-§F/integrations/paperless/002535), and a version of a Haushaltsplan comes into force
-(§F/integrations/paperless/002518). An end state is a state with `is_terminal`, also the
+Three events file a document: a protocol becomes final (spec 002516),
+an Antrag enters an end state of the flow ((spec 003110),
+(spec 002535)), and a version of a Haushaltsplan comes into force
+(spec 002518). An end state is a state with `is_terminal`, also the
 state of a replaced Antrag, so an approved state on the way does not file a copy.
 `new_filings` finds the events since the switch of their part went on. `backfill_filings`
-finds the elements from before that have no document (§F/integrations/paperless/002530).
+finds the elements from before that have no document (spec 002530).
 Both give only files without a job, and the unique key of the record stops a second job
 when two runs race.
 
-A part whose switch is off gives no file (§F/integrations/paperless/002512).
+A part whose switch is off gives no file (spec 002512).
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ async def _protocols(
     """The final protocols without a job for their internal or their public PDF.
 
     With ``since`` the job belongs to one finalization, so a protocol that becomes final
-    again gets a new job (§F/integrations/paperless/002521). Without it a protocol with
+    again gets a new job (spec 002521). Without it a protocol with
     any job is left out.
     """
     kind = "protocol_public" if public else "protocol"
@@ -118,7 +118,7 @@ async def _protocols(
 
 
 def _end_state() -> ColumnElement[bool]:
-    """The state is an end state of the flow config (§F/integrations/paperless/003110)."""
+    """The state is an end state of the flow config (spec 003110)."""
     return State.is_terminal.is_(True)
 
 
@@ -126,7 +126,7 @@ async def _attachments(session: AsyncSession, events: Sequence[NewFiling]) -> li
     """The clean attachments of the Anträge in an end state that have no job.
 
     An attachment without a clean virus scan is left out
-    (§F/integrations/paperless/002535).
+    (spec 002535).
     """
     by_application = {event.element_id: event for event in events}
     if not by_application:
@@ -265,7 +265,7 @@ def open_kinds(settings: PaperlessSettings) -> tuple[str, ...]:
     """The kinds of filing whose part is on. A job of another kind waits.
 
     A file of a ticket has no switch: a person files it by hand while the connection is
-    on (§F/integrations/ticket-mail/002742).
+    on (spec 002742).
     """
     connected = bool(settings.base_url and settings.token)
     return (

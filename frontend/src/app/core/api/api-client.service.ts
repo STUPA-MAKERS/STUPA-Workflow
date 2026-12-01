@@ -480,12 +480,12 @@ export class ApiClient {
     });
   }
 
-  /** POST /applications/{id}/new-version — create the new version of an Antrag (001720). */
+  /** POST /applications/{id}/new-version — create the new version of an Antrag (spec 001720). */
   newVersion(id: Uuid): Observable<NewVersionCreated> {
     return this.http.post<NewVersionCreated>(`${this.base}/applications/${id}/new-version`, {});
   }
 
-  /** POST /bulk/applications/transitions — the targets that every Antrag reaches (001701). */
+  /** POST /bulk/applications/transitions — the targets that every Antrag reaches (spec 001701). */
   bulkTransitions(ids: readonly Uuid[]): Observable<BulkTransitionOption[]> {
     const lang = this.i18n.uiLocale();
     return this.http
@@ -495,7 +495,7 @@ export class ApiClient {
       .pipe(map((list) => list.map((w) => mapBulkOption(w, lang))));
   }
 
-  /** POST /bulk/applications/transition — move every Antrag into one state (001701). */
+  /** POST /bulk/applications/transition — move every Antrag into one state (spec 001701). */
   fireBulkTransition(ids: readonly Uuid[], toStateId: Uuid): Observable<readonly BulkItemResult[]> {
     return this.http
       .post<{ results: readonly BulkItemResult[] }>(`${this.base}/bulk/applications/transition`, {
@@ -505,7 +505,7 @@ export class ApiClient {
       .pipe(map((res) => res.results));
   }
 
-  /** POST /bulk/applications/comments — one public comment on each Antrag (001702). */
+  /** POST /bulk/applications/comments — one public comment on each Antrag (spec 001702). */
   bulkComment(ids: readonly Uuid[], body: string): Observable<readonly BulkItemResult[]> {
     return this.http
       .post<{ results: readonly BulkItemResult[] }>(`${this.base}/bulk/applications/comments`, {
@@ -1051,7 +1051,7 @@ export class ApiClient {
 
   /**
    * POST /meetings/{id}/attendance/me/late-excuse — change the own absence of a closed
-   * meeting to an excuse, with the reason (§ 000922). 409 `late_excuse_expired` after the period.
+   * meeting to an excuse, with the reason (spec 000922). 409 `late_excuse_expired` after the period.
    */
   excuseLate(meetingId: Uuid, note: string): Observable<Attendance[]> {
     return this.http.post<Attendance[]>(`${this.base}/meetings/${meetingId}/attendance/me/late-excuse`, {
@@ -1413,7 +1413,7 @@ export class ApiClient {
   /**
    * GET /budget-plan-versions/{id}/readable — say if the reader may read the
    * Haushaltsplan that holds this version. The vote of a step links to the plan only
-   * then. The server answers 200 for a reader without the right too (§ 000928).
+   * then. The server answers 200 for a reader without the right too (spec 000928).
    */
   planOfVersionReadable(versionId: Uuid): Observable<boolean> {
     return this.http
@@ -1475,7 +1475,7 @@ export class ApiClient {
       .pipe(map(mapProtocol));
   }
 
-  /** GET /meetings/{id}/known-names — the first and last names for the automatic blackout (000970). */
+  /** GET /meetings/{id}/known-names — the first and last names for the automatic blackout (spec 000970). */
   getKnownNames(meetingId: Uuid): Observable<readonly KnownName[]> {
     return this.http.get<readonly KnownName[]>(`${this.base}/meetings/${meetingId}/known-names`, {
       context: skipLoading(),
@@ -1508,7 +1508,7 @@ export class ApiClient {
 
   /**
    * POST /protocols/{id}/draft-mail — send the PDF of a draft, with the watermark
-   * "Entwurf", to the members of the Gremium (§ 000925). The state stays `draft`.
+   * "Entwurf", to the members of the Gremium (spec 000925). The state stays `draft`.
    */
   sendProtocolDraft(
     protocolId: Uuid,
@@ -1521,7 +1521,7 @@ export class ApiClient {
 
   /**
    * PUT /protocols/{id}/approval — mark a final protocol as approved by `meetingId`;
-   * `null` removes the mark (DELETE). Needs the right to finalize (§ 000924).
+   * `null` removes the mark (DELETE). Needs the right to finalize (spec 000924).
    */
   setProtocolApproval(protocolId: Uuid, meetingId: Uuid | null): Observable<Protocol> {
     const url = `${this.base}/protocols/${protocolId}/approval`;
@@ -1533,7 +1533,7 @@ export class ApiClient {
 
   /**
    * POST /protocols/{id}/reopen — set a final protocol back to draft. Needs the right to
-   * finalize; 409 `protocol_approved` with an approval mark (§ 000983).
+   * finalize; 409 `protocol_approved` with an approval mark (spec 000983).
    */
   reopenProtocol(protocolId: Uuid): Observable<Protocol> {
     return this.http
@@ -1544,7 +1544,7 @@ export class ApiClient {
   /**
    * POST /protocols/{id}/send — mail the stored PDF of a final protocol to the members and
    * the mailing list. Needs the right to finalize; 409 `protocol_not_final` or
-   * `protocol_no_recipients` (§ 003019).
+   * `protocol_no_recipients` (spec 003019).
    */
   sendProtocol(protocolId: Uuid): Observable<{ recipients: number; protocol: Protocol }> {
     return this.http
@@ -1552,7 +1552,7 @@ export class ApiClient {
       .pipe(map(({ recipients, protocol }) => ({ recipients, protocol: mapProtocol(protocol) })));
   }
 
-  /** POST /protocols/{id}/finalize — →PDF (typst) → MinIO, without a mail (§ 003019).
+  /** POST /protocols/{id}/finalize — →PDF (typst) → MinIO, without a mail (spec 003019).
    *  `publicWithheld` keeps the protocol of a public gremium off the public page. */
   finalizeProtocol(
     protocolId: Uuid,

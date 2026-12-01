@@ -16,5 +16,4 @@ scope:
 
 # A meeting delete names the vote count
 
-The confirmation dialog of a meeting delete must name the number of votes. The audit entry must
-carry the vote count.
+The confirmation dialog of a meeting delete must name the number of votes. The audit entry must carry the vote count.

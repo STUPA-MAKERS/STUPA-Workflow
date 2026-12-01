@@ -16,11 +16,8 @@ scope:
 
 # A card can be duplicated
 
-A card must have the action `Duplizieren` (`Duplicate`). It must open the create dialog with the
-title, the description, the labels, the assignees, the due date, the links and the checklist of
-the card. All checklist items must be open. The copy must not take the comments, the files of the
-comments or the history.
+A card must have the action `Duplizieren` (`Duplicate`). It must open the create dialog with the title, the description, the labels, the assignees, the due date, the links and the checklist of the card. All checklist items must be open. The copy must not take the comments, the files of the comments or the history.
 
-Reason: Many cards repeat with small changes, and spec 000142 gives a booking the same action.
+Reason: Many cards repeat with small changes, and spec (spec 000142) gives a booking the same action.
 
 Test: A frontend unit test duplicates a card and checks the copied fields and the open items.

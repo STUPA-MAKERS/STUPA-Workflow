@@ -34,7 +34,7 @@ done (`completed_at`).
   Migration `527854b79d68` adds `vote_id`, `gremium_id`, `invoice_id`, `expense_id`;
   `b3b70dda7d08` adds `budget_id`; `d85b3e6a1f47` adds `appointment_id`.
   A card carries no event data: the table `todo_card_event` is gone (migration
-  `7c4e2a9d1b85` made each event card an `event` row, F/collaboration/events/003031), and
+  `7c4e2a9d1b85` made each event card an `event` row, (spec 003031)), and
   `CardCreate` refuses an `event` field with 422. `TodoEventSeries` stays here as the
   table of the series of the Events. Constants
   `DEFAULT_COLUMNS`, `PERSONAL_BOARD_NAME`, `TEAM_BOARD_NAME`/`TEAM_BOARD_PERMISSION`.
@@ -333,10 +333,10 @@ be-auth, frontend
 - `link_rights.py`: `LinkRights.can_change(kind, id, principal)`, the change right of
   each kind (spec 001404). A change needs read on both ends and change on one.
   A cost centre end also needs `budget.book` or `budget.structure` (`LinkRights.may_touch`,
-  spec 001410): no search hit, no remove, no `canLink` on a cost centre without it.
+  spec (spec 001410)): no search hit, no remove, no `canLink` on a cost centre without it.
 - `link_service.py`: `of` (the list, 404 when the element is unreadable; a linked Event
   first, then `LINK_KINDS` order, newest first; only a card end resolves with grants,
-  spec 001405), `add`, `remove`, `view` (needs a readable card end), `targets` (search
+  spec (spec 001405)), `add`, `remove`, `view` (needs a readable card end), `targets` (search
   without the excluded element and its links).
 - `links_router.py`: `GET /links?kind&id`, `POST /links` (`{a, b}`), `DELETE
   /links/{id}`, `GET /links/targets` (`q`, `kind`, `excludeKind`, `excludeId`), `GET

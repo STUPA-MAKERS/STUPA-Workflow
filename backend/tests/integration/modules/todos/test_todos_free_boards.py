@@ -1,10 +1,11 @@
 """Integration: free boards and the member entries of a board (real Postgres).
 
-Covers the create right (spec 001061), the roles of the entries (001062), the live
-gremium entry (001063), the last manager (001064), the assignees (001065), the global
-keys (001066), the archive and the delete (001068), the agenda (001069), the mail of a
-person entry (001071), the transfer (001075), the entries of a gremium board (001077)
-and the rights of a gremium board (001078).
+Covers the create right (spec 001061), the roles of the entries (spec 001062), the live
+gremium entry (spec 001063), the last manager (spec 001064), the assignees (spec 001065), the global
+keys (spec 001066), the archive and the delete (spec 001068), the agenda (spec 001069), the mail of
+a
+person entry (spec 001071), the transfer (spec 001075), the entries of a gremium board (spec 001077)
+and the rights of a gremium board (spec 001078).
 """
 
 from __future__ import annotations
@@ -108,7 +109,7 @@ async def test_only_the_permission_creates_a_free_board(
 async def test_the_roles_of_the_entries_and_the_live_gremium(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Read with a gremium entry while a member, and lose it at once (specs 001062, 001063)."""
+    """Read with a gremium entry while a member, and lose it at once (spec 001062, 001063)."""
     owner, _ = await add_person(maker, "Mara")
     reader, reader_id = await add_person(maker, "Rita")
     gid, _ = await add_gremium(maker, "Fachschaft")
@@ -238,7 +239,7 @@ async def test_a_global_key_reads_a_free_board(
 async def test_a_team_board_takes_entries_and_every_member_edits(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Edit as a member, manage with team.manage, add a guest (specs 001077, 001078, 003066)."""
+    """Edit as a member, manage with team.manage, add a guest (spec 001077, 001078, 003066)."""
     gid, bid = await add_gremium(maker, "StuPa")
     member, member_id = await add_person(maker, "Mia")
     lead, lead_id = await add_person(maker, "Lena")
@@ -279,7 +280,7 @@ async def test_a_team_board_takes_entries_and_every_member_edits(
 async def test_a_card_of_a_free_board_goes_on_the_agenda_of_its_gremien(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Put a card on a meeting of an entry gremium; another gremium is refused (001069)."""
+    """Put a card on a meeting of an entry gremium; another gremium is refused (spec 001069)."""
     from app.modules.meetings.models import Meeting
 
     on_board, _ = await add_gremium(maker, "AStA")
@@ -335,7 +336,10 @@ async def test_a_card_moves_between_a_free_board_and_a_gremium_board(
 async def test_the_picker_finds_teams_and_persons(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Find teams by name and persons from two characters on (specs 001074, 003071)."""
+    """Find teams by name and persons from two characters on.
+
+    Specs: (spec github.com/STUPA-MAKERS/ui-kit:001074, 003071).
+    """
     tag = f"Zq{uuid.uuid4().hex[:8]}"
     me, _ = await add_person(maker, "Mara")
     await add_person(maker, f"{tag} Astrid")

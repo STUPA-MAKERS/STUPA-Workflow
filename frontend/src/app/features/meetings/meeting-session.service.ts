@@ -116,7 +116,7 @@ export class MeetingSessionService implements OnDestroy {
   readonly myChoices = signal<Record<string, string>>({});
 
   private channel: MeetingChannel | null = null;
-  /** Failed reconnects in a row without a frame of the server (§F/meetings/meetings/001738). */
+  /** Failed reconnects in a row without a frame of the server (spec 001738). */
   private liveAttempts = 0;
   private liveTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
@@ -448,7 +448,7 @@ export class MeetingSessionService implements OnDestroy {
     });
   }
 
-  /** A refused delete names its reason (§F/meetings/voting/003140), else the general toast. */
+  /** A refused delete names its reason (spec 003140), else the general toast. */
   private voteDeleteFailed(err: unknown): void {
     const code = problemCode(err);
     if (deleteConflictKey(code) === 'voting.delete.conflict.other') {
@@ -589,7 +589,7 @@ export class MeetingSessionService implements OnDestroy {
   /** The mark "genehmigt" is being saved. */
   readonly approvalSaving = signal(false);
 
-  /** "Entwurf senden": the PDF of the draft goes to the members (§ 000925). */
+  /** "Entwurf senden": the PDF of the draft goes to the members (spec 000925). */
   sendProtocolDraft(): void {
     const proto = this.protocol();
     if (!proto || this.draftSending()) return;
@@ -617,7 +617,7 @@ export class MeetingSessionService implements OnDestroy {
     });
   }
 
-  /** Mark the final protocol as approved by a meeting; `null` removes the mark (§ 000924). */
+  /** Mark the final protocol as approved by a meeting; `null` removes the mark (spec 000924). */
   setProtocolApproval(meetingId: Uuid | null): void {
     const proto = this.protocol();
     if (!proto || this.approvalSaving()) return;
@@ -643,7 +643,7 @@ export class MeetingSessionService implements OnDestroy {
   /** The send of the final protocol is on its way to the server. */
   readonly finalSending = signal(false);
 
-  /** "Protokoll senden": the PDF of the final protocol goes to the mailing list (§ 003019). */
+  /** "Protokoll senden": the PDF of the final protocol goes to the mailing list (spec 003019). */
   sendProtocol(): void {
     const proto = this.protocol();
     if (!proto || this.finalSending()) return;
@@ -669,7 +669,7 @@ export class MeetingSessionService implements OnDestroy {
 
   readonly reopenSaving = signal(false);
 
-  /** Set the final protocol back to draft, until it has an approval mark (§ 000983). */
+  /** Set the final protocol back to draft, until it has an approval mark (spec 000983). */
   reopenProtocol(): void {
     const proto = this.protocol();
     if (!proto || this.reopenSaving()) return;
@@ -793,7 +793,7 @@ export class MeetingSessionService implements OnDestroy {
         this.savingAttendance.set(false);
         this.attendance.set(rows);
         if (this.attendanceConflict() === principalId) this.attendanceConflict.set(null);
-        // A correction after the close counts the meeting again (§ 000951).
+        // A correction after the close counts the meeting again (spec 000951).
         if (this.meeting()?.status === 'closed') this.reloadMeeting();
       },
       error: (err: unknown) => {
@@ -934,7 +934,7 @@ export class MeetingSessionService implements OnDestroy {
 
   /**
    * The socket ended without a close of the page: open it again with a growing wait and read the
-   * state again, because the events of the gap are lost (§F/meetings/meetings/001738). After
+   * state again, because the events of the gap are lost (spec 001738). After
    * `LIVE_MAX_ATTEMPTS` failed tries in a row the page waits for its next return.
    */
   private onLiveClosed(ch: MeetingChannel, meetingId: Uuid): void {
@@ -952,7 +952,7 @@ export class MeetingSessionService implements OnDestroy {
   }
 
   /**
-   * The page is back from the background (§F/meetings/meetings/001739). iOS drops the socket of a
+   * The page is back from the background (spec 001739). iOS drops the socket of a
    * frozen PWA, often without a `close` event, so the page opens a new socket at once and reads
    * the state again.
    */

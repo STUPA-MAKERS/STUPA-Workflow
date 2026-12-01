@@ -1,6 +1,6 @@
 """The prefill of a Folgeantrag picks the answers of the Vorgänger that the current form takes.
 
-§ F/applications/applications/000544: only a key of the current form with a valid value;
+(spec 000544): only a key of the current form with a valid value;
 file, derived and structural fields and unreadable ``isPII`` fields stay out.
 """
 
@@ -18,7 +18,7 @@ def _field(key: str, type_: str = "text", **extra: Any) -> FormFieldDef:
 
 
 def test_prefill_keeps_only_fitting_answers() -> None:
-    """§ 000544: a removed key, an invalid value, a file and a hidden key stay out."""
+    """(spec 000544): a removed key, an invalid value, a file and a hidden key stay out."""
     fields = [
         _field("title"),
         _field("short", validation={"maxLen": 3}),
@@ -44,7 +44,7 @@ def test_prefill_keeps_only_fitting_answers() -> None:
 
 
 def test_value_is_valid_needs_a_present_valid_value() -> None:
-    """§ 000544: an absent value is not copied, a wrong type neither."""
+    """(spec 000544): an absent value is not copied, a wrong type neither."""
     number = _field("n", "number")
     assert value_is_valid(number, 3)
     assert not value_is_valid(number, "drei")

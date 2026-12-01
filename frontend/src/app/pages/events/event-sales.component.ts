@@ -36,14 +36,14 @@ export interface SalesGroup {
 }
 
 /**
- * The sections "Verkauf" and "Zahlungen" of an Event (specs 003084, 003096): the sales of the
+ * The sections "Verkauf" and "Zahlungen" of an Event (spec 003084, 003096): the sales of the
  * linked pretix event and the money of its Mollie payments, with the time of the last read.
  *
  * Each person who reads the Event sees the sums. The action "Aktualisieren" sits in the head
- * of the first section and reads them at once (003085), at most once a minute; the server
+ * of the first section and reads them at once (spec 003085), at most once a minute; the server
  * answers 429 `refresh_too_soon` before. While pretix is connected and the Event has no link,
  * a person who may link it gets the action "Pretix-Veranstaltung verknüpfen", which opens the
- * form of the Event (003083). Nothing shows while the integrations are off (003081, 003093).
+ * form of the Event (spec 003083). Nothing shows while the integrations are off (spec 003081, 003093).
  */
 @Component({
   selector: 'app-event-sales',
@@ -91,7 +91,7 @@ export class EventSalesComponent {
 
   protected readonly shown = computed(() => this.groups().length > 0 || this.linkOffer());
 
-  /** The pretix event and its cost centre, the sums, each product and the free places (003084). */
+  /** The pretix event and its cost centre, the sums, each product and the free places (spec 003084). */
   private readonly pretixLines = computed<readonly SalesLine[]>(() => {
     const s = this.sales();
     const link = s?.link;
@@ -127,7 +127,7 @@ export class EventSalesComponent {
     ];
   });
 
-  /** The Mollie sums in pairs and one line per settlement (003096). */
+  /** The Mollie sums in pairs and one line per settlement (spec 003096). */
   private readonly mollieLines = computed<readonly SalesLine[]>(() => {
     const m = this.sales()?.mollie;
     if (!m) return [];

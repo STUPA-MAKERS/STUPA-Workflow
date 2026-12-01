@@ -17,12 +17,12 @@ describe('orderAddress', () => {
     expect(run({ id: ['a', 'b'], new: 'invoice' })).toBe(true);
   });
 
-  /** §F/finance/orders/002936: `/orders?id=<id>` opens the detail of the Bestellung. */
+  /** (spec 002936): `/orders?id=<id>` opens the detail of the Bestellung. */
   it('leads the address with an id to the detail and keeps the filter', () => {
     expect(run({ id: 'o-1', segment: 'done' })).toBe('/orders/o-1?segment=done');
   });
 
-  /** §F/finance/orders/002937: `/orders?new=order&application=<id>` opens the form for this Antrag. */
+  /** (spec 002937): `/orders?new=order&application=<id>` opens the form for this Antrag. */
   it('leads the address of a new Bestellung to the form with its Antrag', () => {
     expect(run({ new: 'order', application: 'a-1' })).toBe('/orders/new?application=a-1');
     expect(run({ new: 'order', id: 'o-1' })).toBe('/orders/new');

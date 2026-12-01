@@ -95,7 +95,7 @@ async def test_ballots_of_needs_every_delegator_and_the_election_switch() -> Non
     """Two delegators: the vote is represented when both have a ballot.
 
     An election counts the delegators only for a Gremium with
-    ``delegation_in_elections`` (§F/meetings/delegations/000910).
+    ``delegation_in_elections`` (spec 000910).
     """
     meeting, gremium = uuid4(), uuid4()
     half = _row(meeting_id=meeting, gremium=gremium)

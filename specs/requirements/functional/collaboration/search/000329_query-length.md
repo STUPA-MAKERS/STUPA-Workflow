@@ -16,5 +16,4 @@ scope:
 
 # Search needs two characters
 
-A search with fewer than 2 characters must give an empty result, never an error. The query must
-be at most 200 characters long.
+A search with fewer than 2 characters must give an empty result, never an error. The query must be at most 200 characters long.

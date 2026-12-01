@@ -179,7 +179,7 @@ export class FeaturesComponent {
     this.i18n.translate('admin.features.confirm', { names: this.goingOff().join(', ') }),
   );
 
-  /** The state of the settings screen (§ui-kit:002244). */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
   protected readonly screenState = computed<SettingsState>(() => {
     const s = this.state();
     if (s === 'loading') return { state: 'loading' };

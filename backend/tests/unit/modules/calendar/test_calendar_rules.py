@@ -29,7 +29,7 @@ def _span(**kw: object) -> Span:
 
 
 def test_read_rule() -> None:
-    """§F/meetings/calendar/000718, 003069: the creator, the invited, all with the switch."""
+    """(spec 000718), 003069: the creator, the invited, all with the switch."""
     me = Viewer(id=ME, team_ids=frozenset({GREMIUM}))
     assert rules.can_read(me, ME, Targets(), for_all=False)
     assert not rules.can_read(me, OTHER, Targets(), for_all=False)
@@ -42,7 +42,7 @@ def test_read_rule() -> None:
 
 
 def test_edit_and_answer_rules() -> None:
-    """§F/meetings/calendar/000716: only the creator and a manager change a Termin."""
+    """(spec 000716): only the creator and a manager change a Termin."""
     me = Viewer(id=ME)
     invited = Targets(principal_ids=frozenset({ME}))
     assert rules.can_edit(me, ME) and not rules.can_edit(me, OTHER)
@@ -54,7 +54,7 @@ def test_edit_and_answer_rules() -> None:
 
 
 def test_change_rules() -> None:
-    """§F/meetings/calendar/000719: only a moved start or end clears the answers."""
+    """(spec 000719): only a moved start or end clears the answers."""
     base = _span()
     assert not rules.time_changed(base, _span(place="Aula"))
     assert rules.needs_mail(base, _span(place="Aula"))
@@ -64,7 +64,7 @@ def test_change_rules() -> None:
 
 
 def test_has_ended() -> None:
-    """§F/meetings/calendar/000719: an answer is open until the Termin ends."""
+    """(spec 000719): an answer is open until the Termin ends."""
     timed = _span()
     assert not rules.has_ended(timed, date(2031, 5, 5), time(15, 59))
     assert rules.has_ended(timed, date(2031, 5, 5), time(16, 0))
@@ -105,7 +105,7 @@ class _Broken:
 
 
 async def test_mail_failure_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§F/meetings/calendar/000720: the mails are best effort."""
+    """(spec 000720): the mails are best effort."""
     settings = load_settings(
         database_url="postgresql+asyncpg://x/y",
         session_secret="session-secret-0123",

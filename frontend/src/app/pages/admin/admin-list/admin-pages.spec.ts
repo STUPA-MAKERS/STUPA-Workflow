@@ -33,7 +33,7 @@ const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
 };
 
 describe('adminEditors', () => {
-  it('opens the form editor and the flow editor in the pane of the list page (§ NF/usability/layout/003170)', () => {
+  it('opens the form editor and the flow editor in the pane of the list page (spec 003170)', () => {
     const shell = routes.find((r) => r.children?.some((c) => c.path === 'admin'));
     const siblings = shell?.children ?? routes;
     const admin = siblings.find((r) => r.path === 'admin');
@@ -57,12 +57,12 @@ describe('ADMIN_PAGES', () => {
     expect(ADMIN_PAGES.map((p) => p.link)).not.toContain('gremien');
   });
 
-  it('gives every entry its own icon (§ F/administration/admin/000638)', () => {
+  it('gives every entry its own icon (spec 000638)', () => {
     const icons = ADMIN_PAGES.map((p) => p.icon);
     expect(icons.filter((icon, i) => icons.indexOf(icon) !== i)).toEqual([]);
   });
 
-  it('keeps the component of an admin route in the folder of its route segment (§ S/frontend/angular/000639)', () => {
+  it('keeps the component of an admin route in the folder of its route segment (spec 000639)', () => {
     const source = readFileSync(join(__dirname, '../../../app.routes.ts'), 'utf8');
     const admin = source.slice(source.indexOf("path: 'admin',"), source.indexOf("path: 'oauth/consent'"));
     // Each child route: its path, then the first lazy import after it.

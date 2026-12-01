@@ -119,7 +119,7 @@ class SiteConfigVersion(UUIDPkMixin, CreatedAtMixin, Base):
 
 
 class PdfAsset(UUIDPkMixin, CreatedAtMixin, Base):
-    """A graphic of the PDF branding (specs 000891, 000892), one row per slot.
+    """A graphic of the PDF branding (spec 000891, 000892), one row per slot.
 
     ``slot`` is ``logo`` (the export logo) or ``footer`` (the graphic at the foot of
     each page). A row names either an upload (``object_key`` with its file name, sniffed

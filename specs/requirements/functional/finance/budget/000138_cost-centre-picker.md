@@ -14,5 +14,4 @@ scope:
 
 # The cost centre pickers are fixed
 
-Every cost centre picker must be the search list of `app-cost-centre-select`. The one exception
-is the form field "Kostenstelle": it must use the tree picker with colour swatches.
+Every cost centre picker must be the search list of `app-cost-centre-select`. The one exception is the form field "Kostenstelle": it must use the tree picker with colour swatches.

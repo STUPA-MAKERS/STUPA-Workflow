@@ -16,5 +16,4 @@ scope:
 
 # Search shows 5 hits per kind
 
-Each source must return at most 5 hits. If there are more, the palette must say that the list
-is not complete.
+Each source must return at most 5 hits. If there are more, the palette must say that the list is not complete.

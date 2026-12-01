@@ -24,15 +24,8 @@ scope:
 
 # An inactive Kostenstelle is hidden in the Haushalt tab
 
-The Haushalt tab and each Kostenstelle picker must not show a Kostenstelle that is not
-active, and none below it. The Kostenstelle options of the application form and the global
-search must follow the same rule. A person with `budget.structure` must still see it in the
-Haushalt tab, marked "inaktiv", so that the person can set it active again. A Kostenstelle
-must have no separate flag that hides it in the Haushalt tab: the platform must not keep
-`hiddenInBudget`.
+The Haushalt tab and each Kostenstelle picker must not show a Kostenstelle that is not active, and none below it. The Kostenstelle options of the application form and the global search must follow the same rule. A person with `budget.structure` must still see it in the Haushalt tab, marked "inaktiv", so that the person can set it active again. A Kostenstelle must have no separate flag that hides it in the Haushalt tab: the platform must not keep `hiddenInBudget`.
 
-Reason: Two switches with the same effect make a person choose between them without a
-difference.
+Reason: Two switches with the same effect make a person choose between them without a difference.
 
-Test: The dashboard test reads the tree with and without `budget.structure`. The backend test
-sets a Kostenstelle inactive and reads the form options and the search.
+Test: The dashboard test reads the tree with and without `budget.structure`. The backend test sets a Kostenstelle inactive and reads the form options and the search.

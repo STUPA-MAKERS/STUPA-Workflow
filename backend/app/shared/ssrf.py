@@ -107,7 +107,7 @@ def host_allowed(host: str, port: int | None, allowlist: Iterable[str]) -> bool:
     """Tell whether a host, or the host with its port, is in a host allowlist.
 
     This is the one check of a host against an allowlist of the deploy configuration
-    (§S/backend/python/002818). An entry names a host, or a host with its port, and the
+    (spec 002818). An entry names a host, or a host with its port, and the
     compare ignores case and blanks around an entry. An empty list allows no host, so a
     caller whose empty list means "no limit" asks only while its list is set.
     """

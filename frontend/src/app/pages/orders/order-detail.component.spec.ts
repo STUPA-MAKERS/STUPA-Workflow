@@ -107,7 +107,7 @@ describe('OrderDetailComponent', () => {
     jest.useRealTimers();
   });
 
-  /** §F/finance/orders/002936: head, fields, positions, sum and the built-in rows of "Verknüpft". */
+  /** (spec 002936): head, fields, positions, sum and the built-in rows of "Verknüpft". */
   it('shows the Bestellung with its difference, its positions, the sum and the linked rows', async () => {
     const first = order({
       positionIds: ['p-1', 'gone'],
@@ -181,7 +181,7 @@ describe('OrderDetailComponent', () => {
     expect(client.fireTransition).not.toHaveBeenCalled();
   });
 
-  /** §F/finance/orders/003014: a Bestellung without an Antrag shows the bookings that name it. */
+  /** (spec 003014): a Bestellung without an Antrag shows the bookings that name it. */
   it('lists the bookings of a Bestellung without an Antrag', async () => {
     const { cmp, api } = await setup({ first: order({ applicationId: null, applicationTitle: null }) });
     expect(api.list).not.toHaveBeenCalled();
@@ -253,7 +253,7 @@ describe('OrderDetailComponent', () => {
     expect(cmp.linked()).toHaveLength(3);
   });
 
-  /** §F/finance/orders/002870: the field "Status" holds every status, the menu the other actions. */
+  /** (spec 002870): the field "Status" holds every status, the menu the other actions. */
   it('offers every status in the field "Status" and the other actions in the menu', async () => {
     const { cmp, keys } = await setup();
     expect(cmp.statusOptions()).toEqual([
@@ -294,7 +294,7 @@ describe('OrderDetailComponent', () => {
     expect(cmp.statusPick()).toBe('ordered');
   });
 
-  /** §F/finance/orders/002931: after "Bestellt" the detail offers the marked transitions; nothing fires by itself. */
+  /** (spec 002931): after "Bestellt" the detail offers the marked transitions; nothing fires by itself. */
   it('sets the next status and offers the transition of the Antrag without firing it', async () => {
     const { cmp, api, client, touched, toast } = await setup();
     cmp.setStatus('ordered');
@@ -351,7 +351,7 @@ describe('OrderDetailComponent', () => {
     expect(client.transitions).not.toHaveBeenCalled();
   });
 
-  /** §F/finance/orders/002881: a cancel of a Bestellung with bookings asks first. */
+  /** (spec 002881): a cancel of a Bestellung with bookings asks first. */
   it('asks before the cancel of a Bestellung with bookings', async () => {
     const { cmp, api } = await setup({ first: order({ bookedAmount: '40.00' }) });
     cmp.statusPick.set('cancelled');
@@ -389,7 +389,7 @@ describe('OrderDetailComponent', () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  /** §F/finance/orders/002873: the pick of an invoice, and the removal of the link. */
+  /** (spec 002873): the pick of an invoice, and the removal of the link. */
   it('links an invoice from the search and takes the link away again', async () => {
     jest.useFakeTimers();
     const { cmp, api, budget, touched } = await setup();

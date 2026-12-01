@@ -663,7 +663,7 @@ async def test_update_expense_all_fields_with_app() -> None:
 
 
 async def test_update_expense_unknown_invoice_404() -> None:
-    """An edit that links an unknown invoice gives 404 (§ 001290: the edit pays nothing).
+    """An edit that links an unknown invoice gives 404 ((spec 001290): the edit pays nothing).
 
     The gets are the booking, its fiscal year (missing, so open) and the invoice (missing).
     """
@@ -1527,8 +1527,8 @@ async def test_get_tree_with_gremium_scope() -> None:
     """Reach scope_forest with visible_gremium_ids set.
 
     The fake session serves the top, three empty reads, no income Titel for the
-    bookings (001262), no plan line (001260), two empty plan reads, no income Titel
-    (001030) and the scoped ids.
+    bookings (spec 001262), no plan line (spec 001260), two empty plan reads, no income Titel
+    (spec 001030) and the scoped ids.
     """
     g = uuid.uuid4()
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS", view_gremium_id=g)
@@ -2066,7 +2066,7 @@ async def test_delete_fiscal_year_of_other_budget_404() -> None:
 async def test_delete_fiscal_year_with_bookings_409() -> None:
     """A fiscal year with bookings answers 409 fiscal_year_has_bookings.
 
-    Rule: §F/finance/budget/000836.
+    Rule: (spec 000836).
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
@@ -2084,7 +2084,7 @@ async def test_delete_fiscal_year_with_bookings_409() -> None:
 async def test_delete_fiscal_year_with_allocations_409() -> None:
     """A fiscal year with allocations answers 409 fiscal_year_has_allocations.
 
-    Rule: §F/finance/budget/000836.
+    Rule: (spec 000836).
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
@@ -2104,7 +2104,7 @@ async def test_delete_fiscal_year_with_applications_409() -> None:
     ``application.fiscal_year_id`` has no cascade, so an unguarded delete would fail on
     the foreign key with a 500.
 
-    Rule: §F/finance/budget/000836.
+    Rule: (spec 000836).
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
@@ -2420,7 +2420,7 @@ async def test_update_of_one_transfer_leg_409() -> None:
     """One side of a transfer keeps its amount and its cost center.
 
     The gets are the booking and its fiscal year (missing, so open). The fake session
-    serves ``_child_counts``. Rule: §F/finance/budget/000256.
+    serves ``_child_counts``. Rule: (spec 000256).
     """
     _tid, out, _income = _transfer_pair()
     for payload in (ExpenseUpdate(amount=Decimal("5")), ExpenseUpdate(budgetId=uuid.uuid4())):

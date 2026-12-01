@@ -17,7 +17,6 @@ scope:
 
 # Only the vote result fires a vote branch
 
-A transition with the branch `pass` or `fail` must fire only from the result of a vote. A
-manual fire of a branch transition or of an automatic transition must give 409.
+A transition with the branch `pass` or `fail` must fire only from the result of a vote. A manual fire of a branch transition or of an automatic transition must give 409.
 
 Reason: Nobody can set a vote result by hand.

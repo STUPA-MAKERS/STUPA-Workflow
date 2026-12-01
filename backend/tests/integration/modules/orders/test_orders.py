@@ -1,15 +1,16 @@
 """Bestellungen of an Antrag on a real Postgres.
 
-§ F/finance/orders/002850 a Bestellung belongs to one Antrag and goes with it. § 002858 the
-create needs an approved Antrag of a type with money. § 002853 each status from each other
-status, with the dates. § 002860 a position belongs to at most one Bestellung that is not
-cancelled. § 002862 only ``order.manage`` writes. § 002863 the read follows the Antrag
+(spec 002850) a Bestellung belongs to one Antrag and goes with it. (spec 002858) the
+create needs an approved Antrag of a type with money. (spec 002853) each status from each other
+status, with the dates. (spec 002860) a position belongs to at most one Bestellung that is not
+cancelled. (spec 002862) only ``order.manage`` writes. (spec 002863) the read follows the Antrag
 or a read permission of the Haushalt.
-§ 002864 the applicant view. § 002865 the audit entries and the revert. § 002866 the
-timeline. § 002867 the version. § 002868 the sum. § 002930 no migration creates a Bestellung.
-§ 002873 at most one invoice, § 002874 the real price from the invoice, § 002877 the
-Bestellungen of an invoice. § 002878 a booking names a Bestellung, § 002880 the marks,
-§ 002881 the cancel keeps the bookings.
+(spec 002864) the applicant view. (spec 002865) the audit entries and the revert. (spec 002866) the
+timeline. (spec 002867) the version. (spec 002868) the sum. (spec 002930) no migration creates a
+Bestellung.
+(spec 002873) at most one invoice, (spec 002874) the real price from the invoice, (spec 002877) the
+Bestellungen of an invoice. (spec 002878) a booking names a Bestellung, (spec 002880) the marks,
+(spec 002881) the cancel keeps the bookings.
 """
 
 from __future__ import annotations
@@ -172,7 +173,7 @@ async def _audit(maker: async_sessionmaker[AsyncSession], action: str) -> list[A
 async def test_no_bestellung_exists_before_a_person_creates_one(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 002930: the migrations and the create of an Antrag create no Bestellung."""
+    """(spec 002930): the migrations and the create of an Antrag create no Bestellung."""
     await _antrag(maker, seed)
     assert await _count(maker) == 0
 
@@ -184,7 +185,7 @@ async def test_create_needs_an_approved_antrag_of_a_type_with_money(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002858 + § 002862 + § 002856 + § 002852: the gates of the create."""
+    """(spec 002858) + (spec 002862) + (spec 002856) + (spec 002852): the gates of the create."""
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed, approved=False)
     base = f"/api/applications/{app_id}/orders"
@@ -248,7 +249,10 @@ async def test_status_version_and_change(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002853 + § 002867 + § 002852 + § 002858: status, version, kind and the left state."""
+    """+ + +: status, version, kind and the left state.
+
+    Specs: (spec 002853), (spec 002867), (spec 002852), (spec 002858).
+    """
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
     order = api.post(f"/api/applications/{app_id}/orders", json={"title": "Regal"}).json()
@@ -313,7 +317,7 @@ async def test_positions_belong_to_one_bestellung(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002860: unknown id, taken position, free again after the cancel."""
+    """(spec 002860): unknown id, taken position, free again after the cancel."""
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
     base = f"/api/applications/{app_id}/orders"
@@ -354,7 +358,10 @@ async def test_sum_applicant_view_timeline_and_delete(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002868 + § 002864 + § 002866 + § 002850: sum, short view, timeline, delete."""
+    """+ + +: sum, short view, timeline, delete.
+
+    Specs: (spec 002868), (spec 002864), (spec 002866), (spec 002850).
+    """
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
     base = f"/api/applications/{app_id}/orders"
@@ -421,7 +428,7 @@ async def test_audit_revert_sets_the_old_values(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002865: the revert of a change and of a status change; no revert of a delete."""
+    """(spec 002865): the revert of a change and of a status change; no revert of a delete."""
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
     async with maker() as session:
@@ -489,7 +496,7 @@ async def test_a_bestellung_has_files_of_its_own(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002871: upload, list, download and delete; the Antrag does not show the files."""
+    """(spec 002871): upload, list, download and delete; the Antrag does not show the files."""
     storage = MemoryStorage()
     api = _client(migrated, settings, monkeypatch, _MANAGER, storage=storage)
     app_id = await _antrag(maker, seed)
@@ -554,7 +561,10 @@ async def test_the_buyer_follows_the_privacy_rules(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002892: export, merge and erasure of the buyer; the anonymized Antrag keeps its rows."""
+    """: export, merge and erasure of the buyer; the anonymized Antrag keeps its rows.
+
+    Specs: (spec 002892).
+    """
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
     async with maker() as session:
@@ -641,7 +651,10 @@ async def test_the_invoice_of_a_bestellung(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002873 + § 002874 + § 002877: set, real price, list, revert, delete of the invoice."""
+    """+ +: set, real price, list, revert, delete of the invoice.
+
+    Specs: (spec 002873), (spec 002874), (spec 002877).
+    """
     api = _client(migrated, settings, monkeypatch, _FINANCE)
     app_id = await _antrag(maker, seed)
     base = f"/api/applications/{app_id}/orders"
@@ -729,7 +742,10 @@ async def test_a_booking_names_a_bestellung(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 002878 + § 002880 + § 002881: bookings, the marks, the refused delete, the cancel."""
+    """+ +: bookings, the marks, the refused delete, the cancel.
+
+    Specs: (spec 002878), (spec 002880), (spec 002881).
+    """
     api = _client(migrated, settings, monkeypatch, _FINANCE)
     app_id = await _antrag(maker, seed)
     other_id = await _antrag(maker, seed)

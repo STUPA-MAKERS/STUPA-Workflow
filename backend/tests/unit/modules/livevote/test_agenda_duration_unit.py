@@ -27,7 +27,7 @@ ITEM = uuid.uuid4()
 
 
 def test_a_duration_outside_1_to_480_is_refused() -> None:
-    """§001140: the duration is a whole number from 1 to 480, or empty."""
+    """(spec 001140): the duration is a whole number from 1 to 480, or empty."""
     assert AgendaDurationBody.model_validate({"minutes": 1}).minutes == 1
     assert AgendaDurationBody.model_validate({"minutes": 480}).minutes == 480
     assert AgendaDurationBody.model_validate({"minutes": None}).minutes is None
@@ -64,7 +64,7 @@ def _service(session: ScriptedSession, status: str, audits: list[Any]) -> Agenda
 
 
 async def test_a_new_freetext_item_takes_the_duration() -> None:
-    """§001140: the add stores the estimate on the new item."""
+    """(spec 001140): the add stores the estimate on the new item."""
     session = ScriptedSession()
     assert await _service(session, "planned", []).add_in_tx(
         MEETING, title="Bericht", estimated_minutes=15
@@ -79,7 +79,7 @@ def _row(minutes: int | None) -> MeetingAgendaItem:
 
 
 async def test_set_duration_changes_clears_and_audits_once() -> None:
-    """§001140: a change writes ``agenda_item_update``; the same value writes nothing."""
+    """(spec 001140): a change writes ``agenda_item_update``; the same value writes nothing."""
     audits: list[Any] = []
     row = _row(None)
     service = _service(ScriptedSession(), "live", audits)
@@ -97,7 +97,7 @@ async def test_set_duration_changes_clears_and_audits_once() -> None:
 
 
 async def test_set_duration_on_a_closed_meeting_is_refused() -> None:
-    """§001140: the duration follows the add and the move, so a closed meeting refuses it."""
+    """(spec 001140): the duration follows the add and the move, so a closed meeting refuses it."""
     service = _service(ScriptedSession(), "closed", [])
     with pytest.raises(ConflictError) as err:
         await service.set_duration_in_tx(MEETING, ITEM, 10, actor="p")
@@ -144,7 +144,7 @@ def _app(calls: list[Any], *, can_write: bool = True) -> TestClient:
 
 
 def test_the_routes_pass_the_duration() -> None:
-    """§001140: the add and ``PUT …/duration`` hand the minutes to the service."""
+    """(spec 001140): the add and ``PUT …/duration`` hand the minutes to the service."""
     calls: list[Any] = []
     client = _app(calls)
     resp = client.post(
@@ -165,7 +165,7 @@ def test_the_routes_pass_the_duration() -> None:
 
 
 def test_the_duration_route_needs_the_write_right() -> None:
-    """§001140: only a person who may change the agenda sets the duration."""
+    """(spec 001140): only a person who may change the agenda sets the duration."""
     calls: list[Any] = []
     resp = _app(calls, can_write=False).put(
         f"/api/meetings/{MEETING}/agenda/{ITEM}/duration", json={"minutes": 30}
@@ -175,7 +175,7 @@ def test_the_duration_route_needs_the_write_right() -> None:
 
 
 def test_the_public_shapes_carry_no_duration() -> None:
-    """§001145: the guest view and the public protocol carry no time plan."""
+    """(spec 001145): the guest view and the public protocol carry no time plan."""
     from app.modules.livevote.public_schemas import GuestAgendaItem
     from app.modules.protocol.public import PublicTop, PublicTopOut
 

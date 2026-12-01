@@ -1,8 +1,8 @@
 """Unit tests of the pretix client against a fake organizer.
 
-§F/integrations/pretix/003089 the client has only GET calls. §F/integrations/pretix/003088
-an order holds no personal value. §NF/security/network/003100 the client calls only a host
-of the allowlist and follows no redirect. §NF/security/network/003101 an error carries a
+(spec 003089) the client has only GET calls. (spec 003088)
+an order holds no personal value. (spec 003100) the client calls only a host
+of the allowlist and follows no redirect. (spec 003101) an error carries a
 cause code and no text.
 """
 

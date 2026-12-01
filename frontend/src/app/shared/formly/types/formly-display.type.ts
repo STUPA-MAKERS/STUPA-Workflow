@@ -10,7 +10,7 @@ import { formatComputed } from '@shared/forms/answer-format';
  *
  * The content is an info text (`markdown`) or a derived value (`computed`). The field
  * collects no applicant input. A computed value shows in its `format` in the language of
- * the interface (specs 002842, 002964): `money` as EUR, `percent` as a percent.
+ * the interface (spec 002842, 002964): `money` as EUR, `percent` as a percent.
  */
 @Component({
   selector: 'app-formly-display',

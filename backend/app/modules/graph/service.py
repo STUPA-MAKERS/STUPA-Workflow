@@ -1,4 +1,4 @@
-"""The graph of one reader (specs 001420-001426, 001432).
+"""The graph of one reader (spec 001420, 001421, 001422, 001423, 001424, 001432).
 
 The service reads every relation and resolves every element of a relation for the
 reader with the link resolver, so a node shows only by the read rule of its kind or
@@ -121,7 +121,7 @@ class GraphService:
         A kind of a feature that is off is no kind of the graph (spec 001432). The kind
         of the Paperless documents is no kind for a person without ``paperless.use``, so
         that person gets neither the node nor its lines
-        (§F/integrations/paperless/002768).
+        (spec 002768).
 
         Raises:
             ValidationProblem: The cursor is not a count.

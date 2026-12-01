@@ -21,14 +21,11 @@ scope:
 
 A form version must have a list `rules`. A rule must have:
 
-- `logic`: a JsonLogic expression with only the allowed operators (000285). It is true when the
-  answers meet the rule.
+- `logic`: a JsonLogic expression with only the allowed operators (spec 000285). It is true when the answers meet the rule.
 - `message`: a text in German and in English.
 - `severity`: `block` or `warn`.
 
-The expression must read the answers by field key, `amount` (the amount of the Antrag) and
-`costTotal` (the sum of the preferred offers). The form editor must have a section `Regeln`
-(`Rules`) to add, change, order and remove rules.
+The expression must read the answers by field key, `amount` (the amount of the Antrag) and `costTotal` (the sum of the preferred offers). The form editor must have a section `Regeln` (`Rules`) to add, change, order and remove rules.
 
 Reason: Prod data holds 6 Anträge where a rule of the Antragsart was explained only in a comment, for example the QSM minimum of 500 €.
 

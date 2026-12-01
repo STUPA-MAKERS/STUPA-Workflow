@@ -113,7 +113,7 @@ describe('touch styles', () => {
   });
 
   /**
-   * Nothing shrinks on press (001314). A press state of its own paints the ripple. An `:active` rule
+   * Nothing shrinks on press (spec github.com/STUPA-MAKERS/ui-kit:001314). A press state of its own paints the ripple. An `:active` rule
    * that shows the grab cursor is no press, and the canvases of the flow editor and the graph are in the kit.
    */
   it('shrinks no pressed element of the app and paints the ripple in a press state of its own', () => {

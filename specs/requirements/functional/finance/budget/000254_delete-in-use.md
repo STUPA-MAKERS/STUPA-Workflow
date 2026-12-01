@@ -13,5 +13,4 @@ scope:
 
 # A cost centre in use is not deleted
 
-The delete of a cost centre with children, bookings or assigned Anträge must answer 409. The
-allocations of the cost centre must go with it.
+The delete of a cost centre with children, bookings or assigned Anträge must answer 409. The allocations of the cost centre must go with it.

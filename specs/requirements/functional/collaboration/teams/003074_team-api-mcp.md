@@ -13,9 +13,7 @@ scope:
 
 # Teams have an API and MCP tools
 
-The API must list, read, create, rename, move and delete teams and change their members under
-`/api/teams`. The MCP server must have a tool for each of these routes. Every route must check
-the rights of 003063 to 003066 on the server.
+The API must list, read, create, rename, move and delete teams and change their members under `/api/teams`. The MCP server must have a tool for each of these routes. Every route must check the rights of (spec 003063) to (spec 003066) on the server.
 
 Reason: Agents act through the API like a person (MCP rule).
 

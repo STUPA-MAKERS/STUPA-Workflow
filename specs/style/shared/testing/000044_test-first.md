@@ -17,6 +17,4 @@ scope:
 
 # A change comes with its tests
 
-A change must come with the tests of its rule in the same pull request. The author must write
-the code and its tests first and must then let CI run them (000048). A test must not use
-`skip` or `xfail` without a written reason.
+A change must come with the tests of its rule in the same pull request. The author must write the code and its tests first and must then let CI run them (spec 000048). A test must not use `skip` or `xfail` without a written reason.

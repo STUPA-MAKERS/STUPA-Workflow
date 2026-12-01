@@ -16,13 +16,8 @@ scope:
 
 # The attachments of an Antrag are filed with its PDF
 
-When the platform files the PDF of an Antrag (003110), it must also file each attachment of
-that Antrag as a document of its own. The platform must file only an attachment whose virus
-scan is clean. Each attachment document must carry the data of 002519, with the title of the
-Antrag and the file name as its title.
+When the platform files the PDF of an Antrag (spec 003110), it must also file each attachment of that Antrag as a document of its own. The platform must file only an attachment whose virus scan is clean. Each attachment document must carry the data of (spec 002519), with the title of the Antrag and the file name as its title.
 
-Reason: The attachments are a part of the Antrag that the Gremium decided. The archive must
-hold the whole Antrag.
+Reason: The attachments are a part of the Antrag that the Gremium decided. The archive must hold the whole Antrag.
 
-Test: A unit test moves an Antrag with two clean attachments and one unscanned attachment into
-an end state and expects three jobs.
+Test: A unit test moves an Antrag with two clean attachments and one unscanned attachment into an end state and expects three jobs.

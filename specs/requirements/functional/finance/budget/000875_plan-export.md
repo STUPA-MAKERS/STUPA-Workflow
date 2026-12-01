@@ -40,28 +40,13 @@ Each person who can read the plan can load both files. Each version exports, a d
 
 Both files must hold:
 
-- the head: the name of the Haushalt, the fiscal year, the version ("Haushaltsplan" or
-  "Nachtrag n") and its state. The XLSX file also holds the date of the export. A version that is not in force
-  must show its state on each page of the PDF and in the head of the sheet: "Entwurf"
-  for a draft, and for a version in progress the name of the step that it waits for,
-  for example "Genehmigung Rektorat";
-- the lines in the order of the plan, Einnahmen first and then Ausgaben, each with its
-  sum, and then the balance of the two sums;
-- per line: the key, the name, the Ansatz, the Ansatz and the Ist of the year before
-  (Finanzordnung § 4 (3); both only under 000889), the Vermerke ("übertragbar", "deckungsfähig"), the blocked
-  amount and the note;
+- the head: the name of the Haushalt, the fiscal year, the version ("Haushaltsplan" or "Nachtrag n") and its state. The XLSX file also holds the date of the export. A version that is not in force must show its state on each page of the PDF and in the head of the sheet: "Entwurf" for a draft, and for a version in progress the name of the step that it waits for, for example "Genehmigung Rektorat";
+- the lines in the order of the plan, Einnahmen first and then Ausgaben, each with its sum, and then the balance of the two sums;
+- per line: the key, the name, the Ansatz, the Ansatz and the Ist of the year before (Finanzordnung § 4 (3); both only under (spec 000889)), the Vermerke ("übertragbar", "deckungsfähig"), the blocked amount and the note;
 - for a Nachtrag: the Ansatz of the version before it and the change.
 
-A decided version must print the names and the keys of the decision (000821). The XLSX
-file must hold the amounts as numbers. The PDF must be A4 landscape in the design of the
-protocols, with the export logo of the branding (000891). The file name must be `Haushaltsplan_<Haushalt>_<fiscal year>[_Nachtrag-n][_Entwurf]`
-with the extension of the format. An export is an entry in the audit log.
+A decided version must print the names and the keys of the decision (spec 000821). The XLSX file must hold the amounts as numbers. The PDF must be A4 landscape in the design of the protocols, with the export logo of the branding (spec 000891). The file name must be `Haushaltsplan_<Haushalt>_<fiscal year>[_Nachtrag-n][_Entwurf]` with the extension of the format. An export is an entry in the audit log.
 
-Reason: The Finanzordnung (§ 7, § 9) says that the draft goes to the STUPA and the decided
-plan to the Präsidium. Both get a file. The person who can read the plan on the page gets
-no more data from the file.
+Reason: The Finanzordnung (§ 7, § 9) says that the draft goes to the STUPA and the decided plan to the Präsidium. Both get a file. The person who can read the plan on the page gets no more data from the file.
 
-Test: An integration test builds the export of a first plan with a year before and of a
-Nachtrag with the version before. Unit tests compare the rows of the sheet and of the PDF
-with the lines, load both routes with and without the view of the Haushalt, and read the
-amounts of the workbook as numbers. A test of the typst service renders the plan layout.
+Test: An integration test builds the export of a first plan with a year before and of a Nachtrag with the version before. Unit tests compare the rows of the sheet and of the PDF with the lines, load both routes with and without the view of the Haushalt, and read the amounts of the workbook as numbers. A test of the typst service renders the plan layout.

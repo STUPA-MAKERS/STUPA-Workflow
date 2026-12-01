@@ -33,7 +33,7 @@ interface Offer {
 
 /** A cost position with several comparison offers. */
 interface Position {
-  /** The stable id of the position: the files of the position name it (spec 001730). */
+  /** The stable id of the position: the files of the position name it (spec 002932). */
   readonly id?: string;
   readonly label: string;
   readonly offers: readonly Offer[];

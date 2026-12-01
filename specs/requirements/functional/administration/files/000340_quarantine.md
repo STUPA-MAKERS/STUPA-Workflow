@@ -15,5 +15,4 @@ scope:
 
 # An unscanned file is not served
 
-A download of an unscanned file must answer 409. A download of an infected or removed file must
-answer 410.
+A download of an unscanned file must answer 409. A download of an infected or removed file must answer 410.

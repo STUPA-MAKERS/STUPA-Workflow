@@ -14,11 +14,8 @@ scope:
 ---
 # A kind of a feature that is off does not show in the graph
 
-The graph must not show a node of a kind whose feature is off
-(F/administration/admin/000757), and the filter "Art" must not offer the kind.
+The graph must not show a node of a kind whose feature is off (spec 000757), and the filter "Art" must not offer the kind.
 
-Reason: A feature that is off does not show anywhere in the UI
-(F/administration/admin/000758).
+Reason: A feature that is off does not show anywhere in the UI (spec 000758).
 
-Test: A backend unit test switches `Rechnungen` off and reads a graph that has no invoice
-node.
+Test: A backend unit test switches `Rechnungen` off and reads a graph that has no invoice node.

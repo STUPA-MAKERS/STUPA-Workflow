@@ -827,7 +827,7 @@ async def test_checklist() -> None:
 
 
 async def test_a_link_between_two_cards_shows_on_both() -> None:
-    """§ 001401: card B shows its links without direction; an unreadable card stays out."""
+    """(spec 001401): card B shows its links without direction; an unreadable card stays out."""
     b = board()
     col = column(b.id)
     a_card, b_card = card(b, col), card(b, col)
@@ -849,7 +849,7 @@ async def test_a_link_between_two_cards_shows_on_both() -> None:
 
 
 async def test_a_card_reads_a_link_from_either_end() -> None:
-    """§ 001401: a stored link shows on the card whatever the order of its ends."""
+    """(spec 001401): a stored link shows on the card whatever the order of its ends."""
     session, _b, col, c, service = _setup()
     other = card(_b, col)
     first = link_row(("todo", other.id), ("todo", c.id))

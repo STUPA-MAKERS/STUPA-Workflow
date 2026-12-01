@@ -39,7 +39,7 @@
   align-items: flex-start;
   gap: 12px;
 }
-// The button is as high as the field beside it (001910). The group sets the height of
+// The button is as high as the field beside it (spec github.com/STUPA-MAKERS/ui-kit:001910). The group sets the height of
 // its buttons, so the group gets the height.
 .od__add > app-button-group {
   --btn-grp-h: var(--field-height);

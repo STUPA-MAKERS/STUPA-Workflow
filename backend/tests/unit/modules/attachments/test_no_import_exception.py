@@ -1,4 +1,4 @@
-"""The import contract has no exception (§S/backend/python/000651)."""
+"""The import contract has no exception (spec 000651)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ _PYPROJECT = Path(__file__).resolve().parents[4] / "pyproject.toml"
 
 
 def test_import_contract_has_no_entry_in_ignore_imports() -> None:
-    """§S/backend/python/000651: no contract has an entry in `ignore_imports`."""
+    """(spec 000651): no contract has an entry in `ignore_imports`."""
     contracts = tomllib.loads(_PYPROJECT.read_text())["tool"]["importlinter"]["contracts"]
     assert contracts
     assert [

@@ -73,7 +73,7 @@ import { PredecessorFieldComponent } from './predecessor-field/predecessor-field
 export type StepKey = 'type' | 'details' | 'contact' | 'review';
 
 /** The autosave of one application type (`sessionStorage`, this tab). */
-/** One block of step 1: a group, or the types without a group (specs 001181, 001182). */
+/** One block of step 1: a group, or the types without a group (spec 001181, 001182). */
 interface TypeBlock {
   readonly id: string;
   /** The heading; empty for the one list of a step without groups. */
@@ -121,7 +121,7 @@ const STEP_LABEL: Record<StepKey, TranslationKey> = {
  *
  * Steps:
  * 1. Antragsart: the active types by group, each group with its heading and its text
- *    (specs 001181, 001182); the types without a group last under "Weitere Anträge".
+ *    (spec 001181, 001182); the types without a group last under "Weitere Anträge".
  * 2. Angaben: every section of the effective form in one grid (`toFormlySections`),
  *    without the PII fields. A `file` field uploads its files as drafts; the block
  *    "Anhänge" below takes any other file (`DraftAttachmentsService`).
@@ -304,7 +304,7 @@ export class ApplyWizardComponent {
       ),
   );
 
-  /** The `positions` fields: their files belong to a position (spec 001730). */
+  /** The keys of the `positions` fields. */
   private readonly positionKeys = computed<ReadonlySet<string>>(
     () => new Set(this.allFields().filter((f) => f.type === 'positions').map((f) => f.key)),
   );
@@ -340,7 +340,7 @@ export class ApplyWizardComponent {
   );
 
   /**
-   * The messages of the rules that the answers break (specs 001670, 001671), in the UI
+   * The messages of the rules that the answers break (spec 001670, 001671), in the UI
    * language: a `block` rule stops the submit, a `warn` rule only shows.
    */
   readonly ruleMessages = computed(() => {
@@ -410,7 +410,7 @@ export class ApplyWizardComponent {
   readonly formContext = computed(() => ({ has_budget: this.effForm()?.hasBudget ?? false }));
 
   /**
-   * The blocks of step 1 (specs 001181, 001182): each group with an offered type, with its
+   * The blocks of step 1 (spec 001181, 001182): each group with an offered type, with its
    * heading and its rendered text, then the types without a group under "Weitere Anträge".
    * Without a shown group there is one block without a heading. The server sends the types
    * in this order, so a block keeps it.
@@ -517,7 +517,7 @@ export class ApplyWizardComponent {
   }
 
   /**
-   * Bring the wizard to the URL (specs 001170, 001171, 001173).
+   * Bring the wizard to the URL (spec 001170, 001171, 001173).
    *
    * - `/apply/<key>`: that type, past the type step. An unknown key goes back to `/apply`
    *   with a toast.
@@ -1028,7 +1028,7 @@ export class ApplyWizardComponent {
   }
 
   /**
-   * Focus the first field with an error after the form drew it (spec 000519); without a
+   * Focus the first field with an error after the form drew it (spec github.com/STUPA-MAKERS/ui-kit:000519); without a
    * field in error, scroll to the first error text.
    */
   private revealError(): void {

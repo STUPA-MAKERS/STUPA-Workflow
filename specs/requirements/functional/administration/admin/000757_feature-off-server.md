@@ -24,17 +24,8 @@ scope:
 
 # A feature that is off is closed on the server
 
-While a feature is off, each API route of the feature must answer 404 with the problem code
-`feature_disabled`, for every person and for every token. A job of the feature that sends a
-mail, fetches a source or changes a record must not run. A retention job must run on, because
-the duties of data protection do not depend on a switch. The MCP server must pass the 404 on. The answer must not
-depend on a permission, so an admin also gets the 404.
+While a feature is off, each API route of the feature must answer 404 with the problem code `feature_disabled`, for every person and for every token. A job of the feature that sends a mail, fetches a source or changes a record must not run. A retention job must run on, because the duties of data protection do not depend on a switch. The MCP server must pass the 404 on. The answer must not depend on a permission, so an admin also gets the 404.
 
-Reason: The server decides on access, not the UI. A feature that is only hidden stays open
-through the API and through an agent.
+Reason: The server decides on access, not the UI. A feature that is only hidden stays open through the API and through an agent.
 
-Test: `backend/tests/integration/modules/features/test_features_api.py` switches each feature off
-and calls one read route and one write route of the feature as admin. Each call gets 404 with
-`feature_disabled`. `backend/tests/unit/modules/site_config/test_features.py` finds every route of
-the app in the expected feature. `backend/tests/unit/worker/test_worker_features.py` runs each job of
-a feature that is off and finds that it opens no further session.
+Test: `backend/tests/integration/modules/features/test_features_api.py` switches each feature off and calls one read route and one write route of the feature as admin. Each call gets 404 with `feature_disabled`. `backend/tests/unit/modules/site_config/test_features.py` finds every route of the app in the expected feature. `backend/tests/unit/worker/test_worker_features.py` runs each job of a feature that is off and finds that it opens no further session.

@@ -1,0 +1,27 @@
+forge = "github"
+base_ref = "origin/development"
+code_dirs = ["admin-cli", "backend", "deploy", "frontend", "mcp", "scripts", "typst"]
+code_suffixes = [".TXT", ".asc", ".conf", ".example", ".html", ".ico", ".ini", ".js", ".json", ".lock", ".mako", ".md", ".otf", ".png", ".py", ".scss", ".sh", ".sql", ".svg", ".toml", ".ts", ".txt", ".typ", ".wasm", ".webmanifest", ".yml"]
+max_elements = 25
+ste = true
+own = []
+repo = "github.com/STUPA-MAKERS/STUPA-Workflow"
+
+[features]
+mcp = true
+agents = true
+claude = true
+ci = false
+skills = true
+
+[upstream."github.com/frederikbeimgraben/spezi"]
+ref = "main"
+
+[upstream."github.com/frederikbeimgraben/spezi-python"]
+ref = "main"
+
+[upstream."github.com/frederikbeimgraben/spezi-functional"]
+ref = "main"
+
+[upstream."github.com/STUPA-MAKERS/ui-kit"]
+ref = "development"

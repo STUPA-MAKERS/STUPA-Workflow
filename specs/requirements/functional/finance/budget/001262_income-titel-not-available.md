@@ -22,17 +22,9 @@ scope:
 
 # The Ist of an income Titel does not raise the Verfügbar of the Haushalt
 
-The bookings of a node that is income in the fiscal year must not count in `income`,
-`expended` or `available` of that node or of the nodes above it (exception to 000247 and
-000248). They count only in `incomeActual`, which rolls up. A node above an income Titel
-must show `incomeActual` in a tile of its own, "Einnahmen (Ist)", before "Verfügbar". An
-income on a node on the expense side (for example a refund of an expense) still raises the
-Verfügbar as before. More income becomes money to spend only through a Nachtrag (000799).
-The Ist of the year before in the plan export and on the plan page must read
-`income + incomeActual` for an income line.
+The bookings of a node that is income in the fiscal year must not count in `income`, `expended` or `available` of that node or of the nodes above it (exception to (spec 000247) and (spec 000248)). They count only in `incomeActual`, which rolls up. A node above an income Titel must show `incomeActual` in a tile of its own, "Einnahmen (Ist)", before "Verfügbar". An income on a node on the expense side (for example a refund of an expense) still raises the Verfügbar as before. More income becomes money to spend only through a Nachtrag (spec 000799).
+The Ist of the year before in the plan export and on the plan page must read `income + incomeActual` for an income line.
 
-Reason: The plan is balanced (000795), so the expense Ansätze are already covered by the
-income Ansätze. Counting the Ist of the income on top covers the same expense twice.
+Reason: The plan is balanced (spec 000795), so the expense Ansätze are already covered by the income Ansätze. Counting the Ist of the income on top covers the same expense twice.
 
-Test: The backend tests read the Verfügbar of the Haushalt with an income on an income Titel
-and with an income on an expense node. The page test reads the tiles of the Haushalt.
+Test: The backend tests read the Verfügbar of the Haushalt with an income on an income Titel and with an income on an expense node. The page test reads the tiles of the Haushalt.

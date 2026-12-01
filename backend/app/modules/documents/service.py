@@ -63,7 +63,7 @@ LANG = "de"
 logger = logging.getLogger("app.documents")
 
 #: The results of a motion vote as the Antrag PDF prints them. A tie rejects a motion
-#: (§F/meetings/voting/000026), so a stored ``tie`` prints as a rejection.
+#: (spec 000026), so a stored ``tie`` prints as a rejection.
 _RESULTS: dict[str, str] = {
     "passed": "Angenommen",
     "rejected": "Abgelehnt",
@@ -155,7 +155,7 @@ class ApplicationPdfService:
         return resolve_i18n(names, LANG) if isinstance(names, dict) else None
 
     async def _signs(self, type_id: uuid.UUID) -> tuple[tuple[str, str], ...]:
-        """Return the signature rows that end the Antrag PDF of the type (specs 003005, 003009).
+        """Return the signature rows that end the Antrag PDF of the type (spec 003005, 003009).
 
         Every status and the Anlage of a protocol get the rows; an empty list gives none.
         """
@@ -417,7 +417,7 @@ class ApplicationPdfService:
             return None
 
     async def render(self, doc: ApplicationDoc) -> bytes:
-        """Render a document with the export logo and the footer graphic (specs 000891, 000892).
+        """Render a document with the export logo and the footer graphic (spec 000891, 000892).
 
         Raises:
             ServiceUnavailableError: The render service is not configured or failed for

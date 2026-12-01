@@ -16,12 +16,8 @@ scope:
 
 # The profile page hides the claims of the token itself
 
-The profile page (`F/administration/accounts/001120`) must not show the claims of the token
-mechanics: `iss`, `aud`, `exp`, `iat`, `nbf`, `auth_time`, `nonce`, `at_hash`, `c_hash`,
-`s_hash`, `azp`, `sid`, `jti`, `acr` and `amr`.
+The profile page (`F/administration/accounts/001120`) must not show the claims of the token mechanics: `iss`, `aud`, `exp`, `iat`, `nbf`, `auth_time`, `nonce`, `at_hash`, `c_hash`, `s_hash`, `azp`, `sid`, `jti`, `acr` and `amr`.
 
-Reason: These claims describe the token, not the person, and tell the person nothing about
-the profile.
+Reason: These claims describe the token, not the person, and tell the person nothing about the profile.
 
-Test: The unit test gives every one of these claims and gets none of them back. The
-integration test finds no `iss` and no `nonce` on the page.
+Test: The unit test gives every one of these claims and gets none of them back. The integration test finds no `iss` and no `nonce` on the page.

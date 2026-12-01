@@ -198,10 +198,10 @@ export class UsersComponent {
    * the list does not jump on every key press.
    */
   protected readonly loading = signal(true);
-  /** The last read of the list failed (§ui-kit:000576). */
+  /** The last read of the list failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
   /**
-   * The rows of the records screen (§ui-kit:002257). The first load shows skeleton rows; a later
+   * The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). The first load shows skeleton rows; a later
    * search keeps the rows and only turns the magnifier into a spinner.
    */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {

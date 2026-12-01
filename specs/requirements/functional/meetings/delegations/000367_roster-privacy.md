@@ -13,5 +13,4 @@ scope:
 
 # Roster names are visible only to the Gremium
 
-Only an admin, `admin.delegations`, `meeting.view_all`, members, pool members and
-`session.manage` of the Gremium must see the roster and pool names.
+Only an admin, `admin.delegations`, `meeting.view_all`, members, pool members and `session.manage` of the Gremium must see the roster and pool names.

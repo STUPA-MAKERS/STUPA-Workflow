@@ -15,5 +15,4 @@ scope:
 
 # A booking can be duplicated
 
-A booking must have the action "Duplizieren". It must open the booking form with the values of
-the booking.
+A booking must have the action "Duplizieren". It must open the booking form with the values of the booking.

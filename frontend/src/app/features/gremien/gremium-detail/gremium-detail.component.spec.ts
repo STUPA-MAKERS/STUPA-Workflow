@@ -204,7 +204,7 @@ describe('GremiumDetailComponent', () => {
     expect(screen.getByRole('button', { name: 'Zur laufenden Sitzung' })).toBeTruthy();
   });
 
-  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.gremien (002600)', async () => {
+  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.gremien (spec 002600)', async () => {
     const s = await start('/teams/g-1', { plan: true, admin: true });
     restore = s.restore;
     const d = s.detail();
@@ -254,7 +254,7 @@ describe('GremiumDetailComponent', () => {
     expect(s.router.url).toBe('/meetings?committee=g-1');
   });
 
-  /** § 001850: "Mitglieder benachrichtigen" for `members.notify`, not for the admin. */
+  /** (spec 001850): "Mitglieder benachrichtigen" for `members.notify`, not for the admin. */
   it('offers "Mitglieder benachrichtigen" to a holder of members.notify only', async () => {
     const s = await start('/teams/g-1', { media: [MEDIA.wide], notify: true });
     restore = s.restore;

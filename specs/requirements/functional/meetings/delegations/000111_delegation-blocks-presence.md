@@ -16,6 +16,4 @@ scope:
 
 # A member with an active delegation is not present
 
-A member with an active delegation must not be able to report "present", and the lead must not
-be able to set them present. Both must answer 409 `delegation_active` until the delegation is
-revoked.
+A member with an active delegation must not be able to report "present", and the lead must not be able to set them present. Both must answer 409 `delegation_active` until the delegation is revoked.

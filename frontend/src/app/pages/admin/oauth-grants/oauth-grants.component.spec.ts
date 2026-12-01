@@ -139,7 +139,7 @@ describe('AdminOAuthGrantsComponent', () => {
     expect(screen.getByText('Alex Admin')).toBeInTheDocument();
   });
 
-  /** The search runs on the server as `q` and restarts at page one (§002691). */
+  /** The search runs on the server as `q` and restarts at page one (spec 002691). */
   it('searches on the server and shows the total as hits', async () => {
     const { api, inst } = await setup();
     inst.offset.set(25);

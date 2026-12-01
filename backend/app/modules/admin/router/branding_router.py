@@ -74,7 +74,7 @@ async def get_page_head(service: SiteServiceDep, settings: SettingsDep) -> Respo
 
     The web server includes the fragment into ``index.html`` with an SSI subrequest, so a
     link preview reads the name, the description and the image of the active branding
-    (§ F/administration/admin/001090). The route is auth-free like the manifest.
+    (spec 001090). The route is auth-free like the manifest.
     """
     return Response(
         content=await service.page_head(settings.public_base_url),
@@ -101,7 +101,7 @@ async def get_branding_preview(service: SiteServiceDep) -> Response:
 
 @public_router.get("/branding/icons/{name}", include_in_schema=False)
 async def get_branding_icon(name: str, service: SiteServiceDep) -> Response:
-    """Serve an app icon from the Bildmarke (§ F/administration/admin/001092).
+    """Serve an app icon from the Bildmarke (spec 001092).
 
     Answers 404 for an unknown file name or without an inline Bildmarke.
     """

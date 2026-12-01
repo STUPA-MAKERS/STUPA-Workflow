@@ -17,8 +17,7 @@ scope:
 
 # A file is filed only once
 
-The platform must store the number of the Paperless document for each file that it files. The
-platform must not file a file that has a stored number or an open job.
+The platform must store the number of the Paperless document for each file that it files. The platform must not file a file that has a stored number or an open job.
 
 Reason: A retry or a second event must not make a second document of the same file.
 

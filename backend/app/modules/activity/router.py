@@ -1,10 +1,10 @@
-"""Activity API (specs 001270-001277).
+"""Activity API (spec 001270, 001271, 001272, 001273, 001274, 001275, 001276).
 
 * ``GET /api/activity`` — one step of the events of the items of the caller.
 * ``GET /api/activity/status`` — whether an event of another person waits.
 * ``POST /api/activity/seen`` — the time up to which the caller has seen the page.
 * ``GET /api/navigation/status`` — the four marks of the navigation in one read
-  (spec 002001, `navigation.py`).
+  (spec 002001) (`navigation.py`).
 
 The routes hold no authorization beyond a session or a token. Each source inside the
 service reuses the read rule of its own module (spec 001272), so the page shows only what

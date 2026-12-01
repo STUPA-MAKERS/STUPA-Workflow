@@ -1,7 +1,7 @@
 """Unit tests of the mail parser and of the inbox client.
 
-They cover the text of a mail (spec 002728), the identity of a mail (002724), the
-automatic mails (002732) and the move to the folder for done mails (002731). The inbox
+They cover the text of a mail (spec 002728), the identity of a mail (spec 002724), the
+automatic mails (spec 002732) and the move to the folder for done mails (spec 002731). The inbox
 tests run against a scripted IMAP connection and open no socket.
 """
 

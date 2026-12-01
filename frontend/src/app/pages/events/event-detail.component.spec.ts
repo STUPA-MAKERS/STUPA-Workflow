@@ -74,7 +74,7 @@ async function setup(first: EventDetail = FULL) {
 describe('EventDetailComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/collaboration/events/003029: the sections in their order. */
+  /** (spec 003029): the sections in their order. */
   it('shows the head, the fields, the money, the decisions, the series and "Verknüpft" in this order', async () => {
     const { cmp, api, container } = await setup();
     expect(api.get).toHaveBeenCalledWith('e-1');
@@ -90,7 +90,7 @@ describe('EventDetailComponent', () => {
     expect(screen.getByTestId('ed-description')).toHaveTextContent('Party im');
   });
 
-  /** §F/collaboration/events/003132: "Beginn" and "Ende" as two fields in one row. */
+  /** (spec 003132): "Beginn" and "Ende" as two fields in one row. */
   it('shows the start and the end side by side', async () => {
     const { cmp } = await setup();
     const pair = screen.getByTestId('ed-pair');
@@ -107,7 +107,7 @@ describe('EventDetailComponent', () => {
     expect(day({ startsOn: null })).toBeNull();
   });
 
-  /** §F/collaboration/events/003024: the shop opens in a new tab. */
+  /** (spec 003024): the shop opens in a new tab. */
   it('shows the shop as a link that opens a new tab', async () => {
     await setup();
     const link = screen.getByTestId('ed-shop');
@@ -116,7 +116,7 @@ describe('EventDetailComponent', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  /** §F/collaboration/todos/000482 and 000483: the decisions and the other editions. */
+  /** (spec 000482) and 000483: the decisions and the other editions. */
   it('writes the decisions and the other Events of the series', async () => {
     const { cmp } = await setup();
     const [decision, vote, bare] = FULL.decisions;
@@ -155,7 +155,7 @@ describe('EventDetailComponent', () => {
     expect(screen.getByTestId('ed-hidden')).toBeInTheDocument();
   });
 
-  /** §F/collaboration/events/003042 and 003030: the field "Status", the menu and the follow-up. */
+  /** (spec 003042) and 003030: the field "Status", the menu and the follow-up. */
   it('offers every status in the field "Status" and keeps the menu free of statuses', async () => {
     const { cmp, keys } = await setup();
     expect(cmp.statusOptions()).toEqual([

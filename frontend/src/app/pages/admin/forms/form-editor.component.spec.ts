@@ -149,7 +149,7 @@ describe('FormEditorComponent', () => {
    * With nothing changed the page shows no "Speichern", but the save itself still works. A
    * markerless single group serializes back to exactly the original flat fields.
    */
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" reads the stored form again and hides with "Speichern"', async () => {
     const { c, v, fixture, createFormVersion } = await setup(
       draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }], { de: 'Hallo', en: '' }),
@@ -739,7 +739,7 @@ describe('FormEditorComponent — validation setters & JsonLogic', () => {
   });
 
   /** Specs 003000-003004: the switches that are on by default store only false. */
-  it('stores the hint texts of positions and only false for the funding cap (specs 003004, 003010)', async () => {
+  it('stores the hint texts of positions and only false for the funding cap (spec 003004, 003010)', async () => {
     const { c, v, fixture } = await setup(
       draft([
         { key: 'q', type: 'positions', label: { de: 'A', en: '' } },
@@ -1082,7 +1082,7 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(c.selected()).toEqual({ gi: 0, qi: 0 });
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('the phone header menu holds "Verwerfen" while the form has changes', async () => {
     const { c, v, api } = await setup(draft(TWO_GROUPS, { de: 'Hallo', en: '' }));
     const getFormDraft = api['getFormDraft'] as jest.Mock;
@@ -1271,7 +1271,7 @@ describe('group serialize/deserialize round-trip', () => {
     expect(groups[0].title['de']).toBe('Erster');
     expect(groupsToFields(groups)).toEqual(flat);
   });
-  describe('rules, participants, root and "Anhang Pflicht" (specs 001631, 001670, 001680, 001732)', () => {
+  describe('rules, participants, root and "Anhang Pflicht" (spec 003010, 001670, 001680, 001732)', () => {
     const rule = {
       logic: { '>=': [{ var: 'amount' }, 500] },
       message: { de: 'Ab 500 €.', en: 'From 500 €.' },

@@ -6,17 +6,17 @@ The routes of ``/api/links`` (spec 001409) use this service. A link has no direc
 * Any two elements of the kinds of ``LINK_KINDS`` link, also two of one kind, never an
   element to itself, at most once per pair (spec 001400).
 * A person adds or removes a link when the person reads both ends by the rule of their
-  kind and may change at least one of them (spec 001404, ``LinkRights``).
-* Only a card gives read access to its links (specs 000487, 001405): the links of a
+  kind and may change at least one of them (spec 001404) (``LinkRights``).
+* Only a card gives read access to its links (spec 000487, 001405): the links of a
   card resolve with ``grants``, the links of any other element without.
 * A link with a Paperless document needs ``paperless.use`` and the change right of the
   other element. Two Paperless documents do not link. A new link stores the title, the
-  type and the date of the document (§F/integrations/paperless/002763-002765).
+  type and the date of the document (spec 002763, 002764, 002765).
 * A link with a card end writes the card events ``linked`` and ``unlinked`` and touches
   the board.
 * An Event keeps its Antrag, Buchung or invoice to itself (000481, ``event_link_taken``).
 * Each added or removed link writes an audit entry with the grant of a token
-  (§F/collaboration/links/002923, ``link_audit``).
+  ((spec 002923), ``link_audit``).
 
 The list shows a linked Event first, then the other links in the order of the kinds of
 ``LINK_KINDS``, and in each kind the newest link first (spec 001407).
@@ -54,7 +54,7 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, Vali
 GRANTING_KIND = "todo"
 #: The kind of an Event (F/collaboration/events/003033).
 EVENT_KIND = "event"
-#: The kind of a Paperless document (§F/integrations/paperless/002763).
+#: The kind of a Paperless document (spec 002763).
 PAPERLESS_KIND = "paperless"
 
 
@@ -93,7 +93,7 @@ class LinkService:
 
     @property
     def paperless_down(self) -> bool:
-        """Tell if Paperless did not answer the newest search over all kinds (002766)."""
+        """Tell if Paperless did not answer the newest search over all kinds (spec 002766)."""
         return self.todos.links.paperless_down
 
     async def _reads(self, end: LinkEnd, principal: Principal) -> bool:
@@ -184,7 +184,7 @@ class LinkService:
             )
 
     async def _prepare(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
-        """Check and store the Paperless end of a new link (002763-002765).
+        """Check and store the Paperless end of a new link (spec 002763, 002764, 002765).
 
         Raises:
             ValidationProblem: ``link_paperless_pair`` (HTTP 422).
@@ -274,7 +274,7 @@ class LinkService:
             self.todos.note_link(card, board, link.other(end), actor, added=False)
 
     async def view(self, link_id: uuid.UUID, principal: Principal) -> TodoLinkView:
-        """The read sheet of the other end of a card that the principal reads (000487).
+        """The read sheet of the other end of a card that the principal reads (spec 000487).
 
         Raises:
             NotFoundError: The link has no card end that the principal reads, or the other

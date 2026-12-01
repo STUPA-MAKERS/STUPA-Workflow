@@ -71,7 +71,7 @@ def _refs(markdown: str, *docs: str) -> list[dict[str, object]]:
 
 
 def test_number_documents_follows_the_first_reference() -> None:
-    """§000864: one Anlage per PDF, numbered by its first reference, named by it."""
+    """(spec 000864): one Anlage per PDF, numbered by its first reference, named by it."""
     blocks = _refs(
         f"[Zwei](/api/media/documents/{B}) und [Eins](/api/media/documents/{A}).\n\n"
         f"> [Zwei wieder](/api/media/documents/{B})",
@@ -91,7 +91,7 @@ def test_number_documents_follows_the_first_reference() -> None:
 
 
 def test_a_missing_or_unreadable_pdf_or_one_past_the_budget_is_no_anlage() -> None:
-    """§000868: such a reference prints "Anlage nicht eingebunden"."""
+    """(spec 000868): such a reference prints "Anlage nicht eingebunden"."""
     blocks = _refs(
         f"[A](/api/media/documents/{A}) [B](/api/media/documents/{B}) "
         f"[C](/api/media/documents/{C}) [D](/api/media/documents/{C.replace('3', '4')})",
@@ -124,7 +124,7 @@ def _blank_target(*sizes: tuple[float, float]) -> bytes:
 
 
 def test_merge_puts_each_page_under_its_anlage_page_as_an_artifact() -> None:
-    """§000864: the last pages get the pages of the PDFs, in the order of the Anlagen."""
+    """(spec 000864): the last pages get the pages of the PDFs, in the order of the Anlagen."""
     first = make_pdf((595, 842), (842, 595))
     second = make_pdf((595, 842), rotate=90)
     target = _blank_target((595, 842), (595, 842), (842, 595), (842, 595))

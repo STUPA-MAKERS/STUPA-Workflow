@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-25
-replaced_by: F/collaboration/events/003033
+replaced_by:
+  - "003033"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos
@@ -15,11 +16,8 @@ scope:
 
 # A Buchung can name its Event
 
-The form of a Buchung must have a `Veranstaltung` picker. The picker must create or delete the
-link of the Event card to the Buchung. The picker must list only Events on boards that the
-person can write. An Antrag is linked from the Event card.
+The form of a Buchung must have a `Veranstaltung` picker. The picker must create or delete the link of the Event card to the Buchung. The picker must list only Events on boards that the person can write. An Antrag is linked from the Event card.
 
-Reason: The person who captures a Buchung knows the Event. The link must not
-need a second step on the board.
+Reason: The person who captures a Buchung knows the Event. The link must not need a second step on the board.
 
 Test: A frontend unit test checks that the picker creates the card link.

@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-19
-replaced_by: F/collaboration/links/001408
+replaced_by:
+  - "001408"
 scope:
   - frontend/src/app/features/todos
   - frontend/src/app/pages/applications
@@ -17,16 +18,8 @@ scope:
 
 # An element is linked to a card from its detail
 
-The section `Verknüpft` of an Antrag, a vote, an invoice and a Buchung must have the action
-`Verknüpfen` (`Link`). The menu of a TOP must have the action `To-Do verknüpfen` (`Link a to-do`)
-below `To-Do anlegen`, for the same persons. The action must open a search over the cards that the person writes. Without a search term the
-list must show the own cards first and then the newest cards, so that a card without an assignee
-is in the list too. A
-picked card must get a link to the element under the link rules of the card. The search must not
-offer a card that already links the element.
+The section `Verknüpft` of an Antrag, a vote, an invoice and a Buchung must have the action `Verknüpfen` (`Link`). The menu of a TOP must have the action `To-Do verknüpfen` (`Link a to-do`) below `To-Do anlegen`, for the same persons. The action must open a search over the cards that the person writes. Without a search term the list must show the own cards first and then the newest cards, so that a card without an assignee is in the list too. A picked card must get a link to the element under the link rules of the card. The search must not offer a card that already links the element.
 
 Reason: A card often exists before its Antrag or its Buchung.
 
-Test: A frontend unit test links a card from a Buchung and checks the new row in `Verknüpft`. A
-frontend unit test opens `To-Do verknüpfen` from the menu of a TOP and checks that the cards that
-link the TOP are not offered.
+Test: A frontend unit test links a card from a Buchung and checks the new row in `Verknüpft`. A frontend unit test opens `To-Do verknüpfen` from the menu of a TOP and checks that the cards that link the TOP are not offered.

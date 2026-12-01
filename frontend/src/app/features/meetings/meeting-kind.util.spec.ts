@@ -4,7 +4,7 @@ import { firstMeetingLink, firstMeetingOptions, lateInviteDays } from './meeting
 const PERIODS = { inviteDaysOrdinary: 7, inviteDaysExtraordinary: 3 };
 const TODAY = new Date(2026, 10, 14);
 
-/** § 000918 */
+/** (spec 000918) */
 describe('lateInviteDays', () => {
   it('gives the period of an ordinary meeting when the date is nearer', () => {
     expect(lateInviteDays('2026-11-20', 'ordinary', PERIODS, TODAY)).toBe(7);
@@ -23,7 +23,7 @@ describe('lateInviteDays', () => {
   });
 });
 
-/** §F/meetings/meetings/000940 */
+/** (spec 000940) */
 describe('first meeting of a repeat meeting', () => {
   const MEETINGS = [
     { id: 'a', title: '34. Sitzung', date: '2026-11-03' },

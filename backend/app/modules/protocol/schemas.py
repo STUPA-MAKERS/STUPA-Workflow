@@ -74,14 +74,14 @@ class ProtocolOut(FrozenCamelModel, frozen=True):
     #: The gremium publishes its final protocols. The editor then shows the notice
     #: that the public TOPs become public.
     gremium_protocols_public: bool = Field(default=False, alias="gremiumProtocolsPublic")
-    #: The approval of the final protocol (§F/meetings/protocols/000924): the moment of
+    #: The approval of the final protocol (spec 000924): the moment of
     #: the mark and the meeting that approved it. All null without a mark. The title
     #: and the date are null when that meeting was deleted.
     approved_at: datetime | None = Field(default=None, alias="approvedAt")
     approved_meeting_id: UUID | None = Field(default=None, alias="approvedMeetingId")
     approved_meeting_title: str | None = Field(default=None, alias="approvedMeetingTitle")
     approved_meeting_date: date | None = Field(default=None, alias="approvedMeetingDate")
-    #: The last send of the draft by mail (§F/meetings/protocols/000937), else null.
+    #: The last send of the draft by mail (spec 000937), else null.
     draft_sent_at: datetime | None = Field(default=None, alias="draftSentAt")
 
 

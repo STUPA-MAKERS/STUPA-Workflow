@@ -303,7 +303,7 @@ def test_get_effective_form_injects_dynamic_options() -> None:
 
 
 def test_get_effective_form_without_budget_source_raises() -> None:
-    """Refuse a cost-center field when no caller wired the options (§S/backend/python/000651)."""
+    """Refuse a cost-center field when no caller wired the options (spec 000651)."""
     at = _app_type(active_form_version_id=uuid.uuid4())
     rows = [_form_field_row("ziel_b", "budget_select")]
     svc = FormsService(_Session(results=[_Result(rows)], gets=[at]))  # type: ignore[arg-type]

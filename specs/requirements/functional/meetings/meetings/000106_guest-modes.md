@@ -17,5 +17,4 @@ scope:
 
 # Guests vote or only watch
 
-A meeting with guests must be in the mode "Gäste dürfen abstimmen" or "nur zuschauen". The mode
-must not change from vote to watch while a vote with guests is open.
+A meeting with guests must be in the mode "Gäste dürfen abstimmen" or "nur zuschauen". The mode must not change from vote to watch while a vote with guests is open.

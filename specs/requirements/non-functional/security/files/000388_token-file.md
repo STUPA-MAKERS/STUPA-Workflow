@@ -13,5 +13,4 @@ scope:
 
 # The MCP token file is private
 
-The MCP client must store its token per base URL in `~/.config/antragsplattform-mcp/` with the
-directory mode 0700 and the file mode 0600.
+The MCP client must store its token per base URL in `~/.config/antragsplattform-mcp/` with the directory mode 0700 and the file mode 0600.

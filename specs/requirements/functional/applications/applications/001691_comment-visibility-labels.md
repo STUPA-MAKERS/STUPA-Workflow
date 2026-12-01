@@ -15,11 +15,11 @@ scope:
 
 # The visibility switch names who reads the comment
 
-The visibility switch of the comment field (ui-kit:002283) must have these two options:
+The visibility switch of the comment field (spec github.com/STUPA-MAKERS/ui-kit:002283) must have these two options:
 
 - `Intern` (`Internal`),
 - `Öffentlich` (`Public`).
 
-Reason: The solid frame of a public draft (001692) shows that the applicant reads the comment.
+Reason: The solid frame of a public draft (spec 001692) shows that the applicant reads the comment.
 
 Test: A frontend unit test checks the two labels in German and in English.

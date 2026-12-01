@@ -1,8 +1,8 @@
-"""New versions of an Antrag on a real Postgres (specs 001720-001722).
+"""New versions of an Antrag on a real Postgres (spec 001720, 001721, 001722).
 
-§ 001720 a denied or returned Antrag offers "Neue Fassung" to its applicant and to
-``application.manage``; the new draft gets the answers. § 001721 both Anträge show the
-link. § 001722 the submit of the new version moves the old Antrag into the target for
+(spec 001720) a denied or returned Antrag offers "Neue Fassung" to its applicant and to
+``application.manage``; the new draft gets the answers. (spec 001721) both Anträge show the
+link. (spec 001722) the submit of the new version moves the old Antrag into the target for
 replaced Anträge, with the note "Ersetzt durch <number>".
 """
 
@@ -143,7 +143,7 @@ async def test_a_returned_antrag_gets_a_new_version_with_its_answers(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001720, § 001721: the owner creates the draft, both Anträge show the link."""
+    """(spec 001720), (spec 001721): the owner creates the draft, both Anträge show the link."""
     returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
     old = await _create(maker, seed)
     await _move(maker, old, returned)
@@ -179,7 +179,7 @@ async def test_a_manager_may_and_another_member_may_not(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001720: the applicant and ``application.manage`` only; the owner stays the owner."""
+    """(spec 001720): the applicant and ``application.manage`` only; the owner stays the owner."""
     denied = await _state(maker, seed, "abgelehnt", is_terminal=True, is_denied=True)
     old = await _create(maker, seed)
     await _move(maker, old, denied)
@@ -201,7 +201,7 @@ async def test_a_draft_or_locked_antrag_offers_no_new_version(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001720: the initial state and a locked state that is not denied refuse it."""
+    """(spec 001720): the initial state and a locked state that is not denied refuse it."""
     old = await _create(maker, seed)
     client = _client(migrated, settings, monkeypatch, _OWNER)
     res = client.post(f"/api/applications/{old}/new-version")
@@ -214,7 +214,7 @@ async def test_a_draft_or_locked_antrag_offers_no_new_version(
 async def test_the_submit_closes_the_old_antrag(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 001722: the old Antrag moves into the target, with the note and an audit entry."""
+    """(spec 001722): the old Antrag moves into the target, with the note and an audit entry."""
     returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
     target = await _replaced_target(maker, seed)
     old = await _create(maker, seed)
@@ -251,7 +251,7 @@ async def test_the_submit_closes_the_old_antrag(
 async def test_the_old_antrag_stays_without_target_or_when_terminal(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 001722: no target, or an old Antrag in a terminal state, changes nothing."""
+    """(spec 001722): no target, or an old Antrag in a terminal state, changes nothing."""
     denied = await _state(maker, seed, "abgelehnt", is_terminal=True, is_denied=True)
     returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
     first = await _create(maker, seed)

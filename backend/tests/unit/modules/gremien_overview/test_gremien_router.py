@@ -173,7 +173,7 @@ def test_attendance_passes_the_range(calls: _Calls) -> None:
 
 
 def test_attendance_passes_the_term(calls: _Calls) -> None:
-    """§F/meetings/meetings/000941: the term is a day, inside the calendar."""
+    """(spec 000941): the term is a day, inside the calendar."""
     client = _client(Principal(sub="u1"))
     resp = client.get(f"/api/committees/{GID}/attendance?term=2024-10-01")
     assert resp.status_code == 200

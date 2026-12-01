@@ -1,4 +1,4 @@
-"""The module `notifications` holds the mail engine only (§S/backend/python/000648)."""
+"""The module `notifications` holds the mail engine only (spec 000648)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ _PYPROJECT = Path(__file__).resolve().parents[4] / "pyproject.toml"
 
 
 def test_import_contract_has_no_exception_for_notifications() -> None:
-    """§S/backend/python/000648: no import exception starts in `notifications`."""
+    """(spec 000648): no import exception starts in `notifications`."""
     contracts = tomllib.loads(_PYPROJECT.read_text())["tool"]["importlinter"]["contracts"]
     assert [
         entry

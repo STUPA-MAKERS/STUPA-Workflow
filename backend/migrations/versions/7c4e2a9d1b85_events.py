@@ -4,17 +4,17 @@ The upgrade
 
 1. creates the table ``event`` (F/collaboration/events/003022, 003023),
 2. adds the kind ``event`` to the kind checks of ``link`` and the trigger
-   ``link_drop_ends`` to ``event``, so a deleted Event takes its links with it (003033),
-3. makes an Event of each card with event data (003031): the fields, the creator and the
+   ``link_drop_ends`` to ``event``, so a deleted Event takes its links with it (spec 003033),
+3. makes an Event of each card with event data (spec 003031): the fields, the creator and the
    date of the card; the team of the board of the card, else the one team entry of the
    board with the role edit or manage, else a new team with the name of the board, its
    person entries as members and its own board; the status ``settled`` for a card in the
    done column or in the archive, else the start status; each link of the card also at
    the Event; and a link between the card and its Event,
-4. drops ``todo_card_event``: a card holds no event data (003022).
+4. drops ``todo_card_event``: a card holds no event data (spec 003022).
 
 The upgrade grants no permission, because the rights to an Event come from its team
-(003026).
+(spec 003026).
 
 Every step is idempotent. A fresh database already has ``event`` from the ``create_all``
 baseline (0001), and its ``todo_card_event`` (from 84414cd99f16) holds no row.
@@ -144,7 +144,7 @@ def _number(taken: set[str]) -> str:
 
 
 def _status(bind: sa.Connection, done: bool) -> str:
-    """The status of a migrated Event: ``settled`` when done, else the start (003031)."""
+    """The status of a migrated Event: ``settled`` when done, else the start (spec 003031)."""
     wanted = "settled" if done else "planned"
     found = bind.execute(
         sa.text(
@@ -158,7 +158,7 @@ def _status(bind: sa.Connection, done: bool) -> str:
 
 
 def _new_team(bind: sa.Connection, board: Mapping[str, Any], creator: uuid.UUID) -> uuid.UUID:
-    """Make a team for a board without one team entry, with its own board (003031, 003067)."""
+    """Make a team for a board without one team entry, with its own board (spec 003031, 003067)."""
     team_id = uuid.uuid4()
     bind.execute(
         sa.text("INSERT INTO team (id, name) VALUES (:id, :name)"),
@@ -201,7 +201,7 @@ def _new_team(bind: sa.Connection, board: Mapping[str, Any], creator: uuid.UUID)
 def _team_of(
     bind: sa.Connection, board: Mapping[str, Any], creator: uuid.UUID, made: dict[Any, Any]
 ) -> uuid.UUID:
-    """The team of an Event of a card on ``board`` (003031)."""
+    """The team of an Event of a card on ``board`` (spec 003031)."""
     if board["team_id"] is not None:
         return board["team_id"]
     if board["id"] in made:
@@ -236,7 +236,7 @@ ORDER BY c.created_at, c.id
 
 
 def _migrate_cards(bind: sa.Connection) -> None:
-    """Make an Event of each card with event data (003031)."""
+    """Make an Event of each card with event data (spec 003031)."""
     if bind.execute(sa.text("SELECT to_regclass('todo_card_event')")).scalar() is None:
         return
     taken = set(bind.execute(sa.text("SELECT number FROM event")).scalars().all())

@@ -1,4 +1,4 @@
-"""The draft of a protocol by mail (§F/meetings/protocols/000925).
+"""The draft of a protocol by mail (spec 000925).
 
 The keeper sends the PDF of a draft to the members of the Gremium. Each page has the
 watermark "Entwurf". The send changes no status, no stored PDF and no key column of the
@@ -7,10 +7,10 @@ would mail: the public one when the meeting has a non-public item or the text ha
 blackout mark.
 
 A live meeting refuses the send, because its draft is not complete, and the stored time
-lets the client ask before a second send (§F/meetings/protocols/000937).
+lets the client ask before a second send (spec 000937).
 
 A reader of the meeting also reads the draft as a PDF without a mail (`preview`,
-§F/meetings/protocols/000950): the internal variant or the public one, each with the
+(spec 000950)): the internal variant or the public one, each with the
 watermark, and only after the meeting. This read stores nothing and writes no audit entry.
 """
 

@@ -17,11 +17,8 @@ scope:
 
 # An Event lists its decisions
 
-An Event must list the valid decisions of its linked Anträge and the closed votes of its
-linked TOPs and votes. Each row must show the date, the meeting, the result, the approved
-amount and the conditions. The newest row must be first.
+An Event must list the valid decisions of its linked Anträge and the closed votes of its linked TOPs and votes. Each row must show the date, the meeting, the result, the approved amount and the conditions. The newest row must be first.
 
-Reason: The decisions about an Event are in different meetings. The Gremium must find them in
-one place.
+Reason: The decisions about an Event are in different meetings. The Gremium must find them in one place.
 
 Test: A backend unit test lists a decision of a linked Antrag and the vote of a linked TOP.

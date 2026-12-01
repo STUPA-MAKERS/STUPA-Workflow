@@ -24,16 +24,8 @@ scope:
 
 # Protocol text marks a block for blackout
 
-The Markdown of a protocol must mark a block of lines for blackout. A line that holds only
-`%%` opens the block, and the next line that holds only `%%` closes it. The lines between can
-hold each kind of Markdown: paragraphs, lists, tables, images and embedded PDFs (000862). A
-block must not hold a second block. A `%%Name%%` in a block is allowed and has no extra
-effect. The block must work in each Markdown text of a protocol: the TOP texts and the free
-protocol text. A block without its closing line is an open marker (000686).
+The Markdown of a protocol must mark a block of lines for blackout. A line that holds only `%%` opens the block, and the next line that holds only `%%` closes it. The lines between can hold each kind of Markdown: paragraphs, lists, tables, images and embedded PDFs (spec 000862). A block must not hold a second block. A `%%Name%%` in a block is allowed and has no extra effect. The block must work in each Markdown text of a protocol: the TOP texts and the free protocol text. A block without its closing line is an open marker (spec 000686).
 
-Reason: A protocol often treats a whole statement or a document that must not appear in
-public. A segment on one line (000685) cannot hold paragraphs or attachments. A `%%` on its own
-line cannot collide with `%%Name%%` in a line of text.
+Reason: A protocol often treats a whole statement or a document that must not appear in public. A segment on one line (spec 000685) cannot hold paragraphs or attachments. A `%%` on its own line cannot collide with `%%Name%%` in a line of text.
 
-Test: Unit tests of the backend redaction, of the typst converter and of the frontend renderer
-parse a block with two paragraphs and an embedded PDF.
+Test: Unit tests of the backend redaction, of the typst converter and of the frontend renderer parse a block with two paragraphs and an embedded PDF.

@@ -2,8 +2,8 @@
 
 A person with the work right in the Bereich and the permission `paperless.use` files a
 clean file of a ticket while the Paperless connection is on
-(§F/integrations/ticket-mail/002742). The action only opens a job: the worker cron
-`process_paperless_filings` uploads the file (§F/integrations/paperless/002523). The
+(spec 002742). The action only opens a job: the worker cron
+`process_paperless_filings` uploads the file (spec 002523). The
 job has the kind `ticket_file`, the ticket as its element and the attachment as its
 source, so a file has at most one document.
 

@@ -57,7 +57,7 @@ export interface LinkedAction {
   readonly queryParams?: Readonly<Record<string, string>>;
 }
 
-/** From this number of Buchungen on, the list of an Event folds them into one row (003041). */
+/** From this number of Buchungen on, the list of an Event folds them into one row (spec 003041). */
 export const FOLD_AT = 4;
 
 /** One row of the list: a link, or the folded Buchungen of an Event. */
@@ -86,7 +86,7 @@ const cardRow = (card: TodoLinkedCard): LinkRow => ({
  * the viewer reads (`GET /links`), of any kind. A linked Event comes first, then the
  * other links in the order of the kinds, the newest first in each kind. In the list of an
  * Event four or more Buchungen fold into one row with their number and their sum, and a
- * press unfolds them (003041). A card shows its
+ * press unfolds them (spec 003041). A card shows its
  * board, its column, the due date and the people and opens on its board; any other
  * element opens its page, or shows "<Kind> (kein Zugriff)".
  *
@@ -175,7 +175,7 @@ export class TodoLinkedListComponent {
   readonly linkLabel = input('');
   /** Shown when nothing links the element; empty: the list shows nothing then. */
   readonly emptyHeading = input('');
-  /** The list is the whole content of a side pane: the empty state centres in its free area (002650). */
+  /** The list is the whole content of a side pane: the empty state centres in its free area (spec github.com/STUPA-MAKERS/ui-kit:002650). */
   readonly fill = input(false, { transform: booleanAttribute });
   readonly size = input<'md' | 'lg'>('md');
 
@@ -220,7 +220,7 @@ export class TodoLinkedListComponent {
     const items = this.items();
     return items ? items.map(cardRow) : (this.loaded()?.links ?? []);
   });
-  /** The folded Buchungen of an Event are open (003041). */
+  /** The folded Buchungen of an Event are open (spec 003041). */
   readonly bookingsOpen = signal(false);
 
   /**

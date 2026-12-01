@@ -3,7 +3,7 @@
 The application writes structured log lines to the console. Never log a secret or
 personal data. The access log of uvicorn holds the path of each request, so a filter
 masks the token of a path whose token is the only right of the request
-(§NF/security/network/002817).
+(spec 002817).
 """
 
 from __future__ import annotations

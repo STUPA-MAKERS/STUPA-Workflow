@@ -77,7 +77,7 @@ module.exports = tseslint.config(
     rules: {
       '@angular-eslint/template/eqeqeq': 'error',
       '@angular-eslint/template/banana-in-box': 'error',
-      // §ui-kit:NF/accessibility/conformance/000492: the a11y preset of the kit.
+      // (spec github.com/STUPA-MAKERS/ui-kit:000492): the a11y preset of the kit.
       ...a11yTemplateRules,
     },
   },

@@ -16,10 +16,8 @@ scope:
 
 # A vote can need two thirds of the members
 
-The majority rule `members_two_thirds` must pass a motion only when the yes ballots are at
-least two thirds of the eligible count. The check must be `3 * yes >= 2 * eligible`.
+The majority rule `members_two_thirds` must pass a motion only when the yes ballots are at least two thirds of the eligible count. The check must be `3 * yes >= 2 * eligible`.
 
-Reason: The Organisationssatzung asks for the "Zweidrittelmehrheit der Mitglieder" for its own
-change and for the Abwahl of an AStA member.
+Reason: The Organisationssatzung asks for the "Zweidrittelmehrheit der Mitglieder" for its own change and for the Abwahl of an AStA member.
 
 Test: A unit test of `tally.result` with the rule `members_two_thirds`.

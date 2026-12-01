@@ -2,7 +2,7 @@
 
 A link preview (messenger, chat, search engine) reads the HTML of a page and runs no
 script, so a title that Angular sets at runtime never reaches it
-(§ F/administration/admin/001090). The web server includes this fragment into
+(spec 001090). The web server includes this fragment into
 ``index.html`` with an SSI subrequest (``deploy/web/nginx.conf``), so every page load
 gets the title, the description, the app name of iOS, the icons and the Open Graph and
 Twitter tags of the active branding. ``index.html`` holds the built-in tags as the stub,

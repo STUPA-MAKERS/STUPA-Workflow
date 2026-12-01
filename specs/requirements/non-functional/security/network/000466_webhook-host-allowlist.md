@@ -15,5 +15,4 @@ scope:
 
 # Webhook targets can be limited to a host list
 
-When `webhook_host_allowlist` is set, a delivery to any other host must end as `dead`. The SSRF
-guard must still apply.
+When `webhook_host_allowlist` is set, a delivery to any other host must end as `dead`. The SSRF guard must still apply.

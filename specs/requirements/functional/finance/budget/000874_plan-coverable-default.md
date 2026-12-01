@@ -23,27 +23,13 @@ scope:
 
 # A budget says if its new plan lines start deckungsfähig
 
-A top-level budget must hold the setting "Ausgaben standardmäßig deckungsfähig"
-(`planCoverableDefault`, yes or no, no at the start). A person with `budget.structure` sets
-it where the plan switch of the budget is set. With the setting on, the platform must set
-the Vermerk "deckungsfähig" (000816) on a plan line of a draft at the moment the line becomes
-an expense line:
+A top-level budget must hold the setting "Ausgaben standardmäßig deckungsfähig" (`planCoverableDefault`, yes or no, no at the start). A person with `budget.structure` sets it where the plan switch of the budget is set. With the setting on, the platform must set the Vermerk "deckungsfähig" (spec 000816) on a plan line of a draft at the moment the line becomes an expense line:
 
 - a new line below a Titel with the side expense, and
-- the line of a Titel and each line below it, when the Titel gets the side expense and did
-  not have it before (000853).
+- the line of a Titel and each line below it, when the Titel gets the side expense and did not have it before (spec 000853).
 
-A request that names "deckungsfähig" for its line wins over the setting. The switch per
-line stays, so a person can take the Vermerk off one line. A change of the setting must
-change no line that exists. A copy of a version keeps the Vermerke of its source. With the
-setting off, a line starts without the Vermerk.
+A request that names "deckungsfähig" for its line wins over the setting. The switch per line stays, so a person can take the Vermerk off one line. A change of the setting must change no line that exists. A copy of a version keeps the Vermerke of its source. With the setting off, a line starts without the Vermerk.
 
-Reason: The Finanzordnung of the Studierendenschaft (§ 5) says that the Titel cover each
-other unless the plan says otherwise. For such a budget the Vermerk is the rule and its
-absence is the exception, so nobody should set it on every line by hand. Other budgets
-follow LHO § 20, where a Vermerk is the exception.
+Reason: The Finanzordnung of the Studierendenschaft (§ 5) says that the Titel cover each other unless the plan says otherwise. For such a budget the Vermerk is the rule and its absence is the exception, so nobody should set it on every line by hand. Other budgets follow LHO § 20, where a Vermerk is the exception.
 
-Test: The backend test sets the setting on and off, sets the side of a Titel with lines
-below it, creates a line below an expense Titel with and without a named Vermerk, and
-changes the setting with lines in a draft. The page test sets the setting in the dialog of
-the budget.
+Test: The backend test sets the setting on and off, sets the side of a Titel with lines below it, creates a line below an expense Titel with and without a named Vermerk, and changes the setting with lines in a draft. The page test sets the setting in the dialog of the budget.

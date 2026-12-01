@@ -16,5 +16,4 @@ scope:
 
 # Role assignments can be revoked without a login
 
-A person can leave an SSO group and not log in again. A holder of `admin.users.revoke_groups`
-must then be able to remove the roles and memberships of that person.
+A person can leave an SSO group and not log in again. A holder of `admin.users.revoke_groups` must then be able to remove the roles and memberships of that person.

@@ -441,7 +441,7 @@ async def test_quorate_percent_not_met() -> None:
 
 
 async def test_quorate_without_a_quorum_is_always_met() -> None:
-    """A Gremium without a quorum is quorate, as each of its votes is (000357)."""
+    """A Gremium without a quorum is quorate, as each of its votes is (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
     session.scalar_results = [10]
@@ -449,7 +449,7 @@ async def test_quorate_without_a_quorum_is_always_met() -> None:
 
 
 async def test_quorate_uses_the_least_number_of_present_persons() -> None:
-    """The least number of present persons counts beside the percent (000357)."""
+    """The least number of present persons counts beside the percent (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
     gremium = _gremium(quorum_percent=50, quorum_min_present=7)
@@ -460,7 +460,7 @@ async def test_quorate_uses_the_least_number_of_present_persons() -> None:
 
 
 async def test_quorate_of_a_wiederholungssitzung_uses_the_repeat_quorum() -> None:
-    """A meeting of the kind repeat uses the repeat quorum when it is set (000357)."""
+    """A meeting of the kind repeat uses the repeat quorum when it is set (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
     gremium = _gremium(quorum_percent=50, repeat_quorum_percent=20)

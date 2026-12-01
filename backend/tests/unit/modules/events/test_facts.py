@@ -87,7 +87,7 @@ async def test_totals_approved_falls_back_to_the_requested_amount() -> None:
 
 
 async def test_totals_approved_skips_an_antrag_outside_an_approved_state() -> None:
-    """A decision alone does not count: the state must carry the approved flag (000572)."""
+    """A decision alone does not count: the state must carry the approved flag (spec 000572)."""
     session: Any = ScriptedSession(
         execute=[
             [link(CARD, application_id=A1)],

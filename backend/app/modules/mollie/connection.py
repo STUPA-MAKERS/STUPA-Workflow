@@ -1,8 +1,8 @@
 """The Mollie connection: the read, the save, the test and the client of the worker.
 
 One row holds the token and the two cost centres of the bookings. A save writes an audit
-entry without the token (§F/integrations/mollie/003092). No read returns the token
-(§NF/security/network/003101).
+entry without the token (spec 003092). No read returns the token
+(spec 003101).
 
 No function here commits. The router owns the transaction.
 """

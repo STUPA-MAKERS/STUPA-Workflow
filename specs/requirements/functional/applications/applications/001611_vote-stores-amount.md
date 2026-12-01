@@ -14,9 +14,7 @@ scope:
 
 # A vote that approves stores the approved amount
 
-When a vote passes and its `pass` transition leads into a state with the flag `Bewilligt`, the
-decision must hold an approved amount. It is the amount of the vote proposal (000132), else the
-requested amount at the close of the vote. The value must be stored, never left empty.
+When a vote passes and its `pass` transition leads into a state with the flag `Bewilligt`, the decision must hold an approved amount. It is the amount of the vote proposal (spec 000132), else the requested amount at the close of the vote. The value must be stored, never left empty.
 
 Reason: The approved amount of an Antrag must not depend on whether a person or a vote approved it.
 

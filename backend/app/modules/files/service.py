@@ -21,7 +21,7 @@ never leaves a row whose object is gone.
 
 The operations that read an application (the list of an application, the download of an
 application file, the edit lock) are in `attachments.service.AttachmentService`, because
-`files` imports no higher module (§S/backend/python/000651).
+`files` imports no higher module (spec 000651).
 
 The service only enqueues the scan. Without the queue (no Redis) the file stays
 quarantined and nothing blocks. Without storage an upload is impossible and gives 503.
@@ -183,7 +183,7 @@ class FilesService:
 
         The caller makes sure that the application exists
         (`attachments.service.AttachmentService.upload`), because `files` imports no
-        higher module (§S/backend/python/000651).
+        higher module (spec 000651).
         """
         if len(data) > self.max_bytes:
             raise PayloadTooLargeError(f"Attachment exceeds {self.max_bytes} bytes.")

@@ -1,5 +1,5 @@
 /**
- * Confirm row contract of the app templates (spec 001960). jsdom renders no layout, so this
+ * Confirm row contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001960). jsdom renders no layout, so this
  * spec reads the HTML. The action group at the end of a dialog, a sheet, a popover or an
  * inline form is a confirm row: the footer of `app-dialog` (`dialog-footer`) or an
  * `app-button-group` with `[main]="true"`. The kit gives every button of a confirm row the
@@ -110,7 +110,7 @@ describe('ConfirmRowTemplates', () => {
     ).toEqual([]);
   });
 
-  it('gives every confirm row buttons of one size (001960)', () => {
+  it('gives every confirm row buttons of one size (spec github.com/STUPA-MAKERS/ui-kit:001960)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       confirmRowFindings(readFileSync(path, 'utf8')).map(
         (line) => `${relative(SRC, path)}:${line}`,

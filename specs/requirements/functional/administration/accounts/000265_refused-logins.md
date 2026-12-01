@@ -16,6 +16,4 @@ scope:
 
 # A deactivated or merged account cannot log in
 
-The login of a deactivated principal must fail. A login with the `sub` of a merged account must
-fail: the OIDC callback must redirect to `/?loginError=account_merged`, and the start page must
-say why. A merged account must not be activated again.
+The login of a deactivated principal must fail. A login with the `sub` of a merged account must fail: the OIDC callback must redirect to `/?loginError=account_merged`, and the start page must say why. A merged account must not be activated again.

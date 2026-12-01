@@ -57,7 +57,7 @@ async function setup(manage = true) {
 describe('OrderCommentsDirective', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/finance/orders/002935: the comments of the detail are the comments of the Antrag. */
+  /** (spec 002935): the comments of the detail are the comments of the Antrag. */
   it('reads the comments of the Antrag and posts a new one to the Antrag', async () => {
     const { cmp, api } = await setup();
     expect(api.comments).toHaveBeenCalledWith('a-1', { quiet: true });

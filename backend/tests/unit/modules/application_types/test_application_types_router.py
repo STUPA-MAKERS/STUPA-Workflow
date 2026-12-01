@@ -83,7 +83,7 @@ def _as_user(app: FastAPI) -> None:
 
 
 def test_list_public_ok_camel_case(app_client: TestClient, fake_service: _FakeService) -> None:
-    """The public view gives the key and hides the Gremium (§001172)."""
+    """The public view gives the key and hides the Gremium (spec 001172)."""
     r = app_client.get("/api/application-types")
     assert r.status_code == 200
     body = r.json()

@@ -15,8 +15,7 @@ scope:
 
 # A placeholder warning does not block the submit
 
-A warning of 001640 must not block the submit. The backend must accept an Antrag with such an
-offer when the offer meets 000133 and 000134.
+A warning of (spec 001640) must not block the submit. The backend must accept an Antrag with such an offer when the offer meets (spec 000133) and (spec 000134).
 
 Reason: A real offer can be cheap or short. The warning helps the applicant, and the reviewer decides.
 

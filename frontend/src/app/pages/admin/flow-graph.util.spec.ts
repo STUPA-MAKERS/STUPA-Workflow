@@ -35,7 +35,7 @@ function graph(overrides: Partial<FlowGraph> = {}): FlowGraph {
   };
 }
 
-describe('the target for replaced Anträge (001722) and the draft withdrawal (001712)', () => {
+describe('the target for replaced Anträge (spec 001722) and the draft withdrawal (spec 001712)', () => {
   const withTarget = (extra: Partial<FlowGraph['states'][number]> = {}): FlowGraph =>
     graph({
       states: [

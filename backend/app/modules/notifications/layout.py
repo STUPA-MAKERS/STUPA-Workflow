@@ -9,11 +9,11 @@ escapes and wraps the text body. A text-only template therefore still gets a
 usable HTML alternative.
 
 The name, the logo, the accent colour and the footer come from the branding
-(`brand`, § F/collaboration/notifications/000998 to 001003).
+(`brand`, (spec 000998) to 001003).
 
 The layout uses inline CSS for the light colours because some mail clients
 ignore <style>. A <style> block holds only the dark colours
-(§ F/collaboration/notifications/001004): a client that ignores it shows the
+(spec 001004): a client that ignores it shows the
 light mail. The layout loads no external resources: the logo is an inline part
 of the mail, and the frame shows it by its content id.
 """
@@ -261,7 +261,7 @@ def append_brand_text(text: str, brand: MailBrand, lang: str, base_url: str) -> 
     """End a plain-text body with the footer text and the legal links of the branding.
 
     The copyright line stays out of the plain-text part
-    (§ F/collaboration/notifications/001001 to 001003).
+    ((spec 001001) to 001003).
     """
     footer = brand_text(brand.footer_text, lang)
     links = "\n".join(f"{label}: {url}" for label, url in _legal_links(brand, lang, base_url))
@@ -273,7 +273,7 @@ def _head(brand: MailBrand, base: str) -> str:
     """Return the head: the Wortmarke, or the Bildmarke and the name, or the name.
 
     The logo has the platform name as its alternative text, so the head still names the
-    platform in a client that hides images (§ F/collaboration/notifications/000999).
+    platform in a client that hides images (spec 000999).
     """
     name = html.escape(brand.name)
     logo = brand.logo
@@ -383,7 +383,7 @@ def render_layout(
     layout omits the button when the content already links the URL.
 
     The links of the content take the accent colour of the branding, darkened until it
-    has 4.5:1 on the card (§ F/collaboration/notifications/001000). A link that
+    has 4.5:1 on the card (spec 001000). A link that
     `text_to_html` wrote gets the colour inline, and a link of a template HTML gets it
     from the <style> rule of the card.
     """

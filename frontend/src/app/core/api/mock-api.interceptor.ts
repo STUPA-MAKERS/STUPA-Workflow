@@ -956,7 +956,7 @@ const MOCK_TRANSITIONS: readonly TransitionOutWire[] = [
 
 const LOGOUT_OUT = { logout_url: null };
 
-/** `localStorage.mockNoStart = '1'` drops the start time of the planned meeting (time plan without a start, § 001142). */
+/** `localStorage.mockNoStart = '1'` drops the start time of the planned meeting (time plan without a start, (spec 001142)). */
 function mockNoStart(): boolean {
   try {
     return globalThis.localStorage?.getItem('mockNoStart') === '1';
@@ -1359,7 +1359,7 @@ interface MockAttendance {
   readonly canKeepProtocol: boolean;
   /** The member has an own vote (`vote.cast`) and can be substituted. */
   readonly canVote: boolean;
-  /** The members whose voting right a delegate holds (§ 003150). */
+  /** The members whose voting right a delegate holds (spec 003150). */
   readonly represents?: readonly { readonly principalId: string; readonly displayName: string | null }[];
   /** False for a delegate who is no member. */
   readonly isMember?: boolean;
@@ -1629,7 +1629,7 @@ function mockStartPlannedHandover(fromItem: string | null | undefined, toItem: s
   };
 }
 
-/** The forced status changes of the demo (specs 001651, 001652). */
+/** The forced status changes of the demo (spec 001651, 001652). */
 const FORCED_EVENTS: readonly ForcedEvent[] = [
   { applicationId: 'a1000000-0000-0000-0000-000000000010', title: 'Banner für den Tag der offenen Tür', at: '2026-11-12T10:15:00Z', reason: 'outside_decision', note: 'Beschluss StuPa-Sitzung 11.11.', fromLabel: { de: 'Auf Tagesordnung', en: 'On the agenda' }, toLabel: { de: 'Bewilligt', en: 'Approved' } },
   { applicationId: 'a1000000-0000-0000-0000-000000000013', title: 'Drucker für den Fachschaftsraum', at: '2026-11-03T09:40:00Z', reason: 'outside_decision', note: null, fromLabel: { de: 'Auf Tagesordnung', en: 'On the agenda' }, toLabel: { de: 'Bewilligt', en: 'Approved' } },
@@ -1751,7 +1751,7 @@ function mockDraftUpload(body: unknown): DraftAttachmentOutWire {
 
 let MOCK_MEDIA_SEQ = 0;
 
-/** The documents of the mock Paperless (§F/integrations/paperless/002534), the newest first. */
+/** The documents of the mock Paperless (spec 002534), the newest first. */
 const MOCK_PAPERLESS_HITS = [
   { documentId: 418, title: 'Angebot Beamer Hörsaal 3', documentType: 'Angebot', created: '2026-11-18' },
   { documentId: 417, title: 'Zuwendungsbescheid Sommerfest', documentType: 'Bescheid', created: '2026-11-12' },

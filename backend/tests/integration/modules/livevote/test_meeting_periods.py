@@ -1,13 +1,13 @@
 """The periods of the Geschäftsordnung through the real API.
 
 * ``GET/PUT /admin/meeting-periods`` hold the six periods with their start values,
-  check the bounds and write a ``config_change`` (§F/administration/admin/000917).
+  check the bounds and write a ``config_change`` (spec 000917).
 * ``GET /committees/{id}/meeting-defaults`` gives the invitation periods to the meeting
-  form (§F/meetings/meetings/000918).
+  form (spec 000918).
 * A member changes the own ``absent`` of a closed meeting to ``excused`` with a reason,
-  until ``lateExcuseDays`` days after the close (§F/meetings/meetings/000922).
+  until ``lateExcuseDays`` days after the close (spec 000922).
 * The close of an ordinary meeting mails the persons with ``session.manage`` when a
-  member reaches the limit minus 1 or the limit (§F/meetings/meetings/000921).
+  member reaches the limit minus 1 or the limit (spec 000921).
 """
 
 from __future__ import annotations
@@ -403,7 +403,7 @@ async def test_late_excuse_mails_the_managers_with_the_reason(
     migrated: tuple[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§F/meetings/meetings/000943: the persons with ``session.manage`` get the mail."""
+    """(spec 000943): the persons with ``session.manage`` get the mail."""
     s = await seed(maker, status="live", items=0)
     sub, pid = await _member(maker, s.gremium_id, "Anna")
     ben_sub, _ = await _member(maker, s.gremium_id, "Ben")

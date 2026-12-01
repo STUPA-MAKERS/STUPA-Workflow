@@ -9,7 +9,7 @@ The roster of a meeting therefore holds:
 - each principal who has an attendance record for the meeting, also without
   a membership. A recorded attendance never disappears from the roster,
 - and each delegate who holds a delegation with the voting right in the meeting, also
-  without a membership (§F/meetings/delegations/003150).
+  without a membership (spec 003150).
 
 A membership has no term, so the roster does not depend on the time of the
 meeting.

@@ -5,6 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-16
+replaces:
+  - "000170"
 implementation:
   - backend/app/modules/calendar/public.py
   - frontend/vendor/ui-kit/views/calendar/src/public-entry-view.component.html
@@ -16,19 +18,11 @@ scope:
 
 # The public calendar shows the meetings of Gremien with public protocols
 
-The public calendar must show each meeting of a Gremium that has `protocols_public`. A public
-meeting must show its title, its date, its start time, its end time, the name of its Gremium and
-the titles of its public TOPs (F/public/public-pages/000172). A past meeting
-must also show a link to its public protocol when that protocol is public
-(F/public/public-pages/000171). A public meeting must never show a non-public TOP, the text or
-the attachments of a TOP, the attendance, the votes, the live state or a link into the meeting.
+The public calendar must show each meeting of a Gremium that has `protocols_public`. A public meeting must show its title, its date, its start time, its end time, the name of its Gremium and the titles of its public TOPs (spec 000172). A past meeting must also show a link to its public protocol when that protocol is public (spec 000171). A public meeting must never show a non-public TOP, the text or the attachments of a TOP, the attendance, the votes, the live state or a link into the meeting.
 A meeting of a Gremium without `protocols_public` must never be public.
 
 No other public page must list meetings. Guest participation by QR must create no public list.
 
-Reason: A Gremium that publishes its protocols meets in public, so the date of its meeting is
-public too. The content of a meeting stays internal until its protocol is final.
+Reason: A Gremium that publishes its protocols meets in public, so the date of its meeting is public too. The content of a meeting stays internal until its protocol is final.
 
-Test: A backend unit test reads the public entries without a session, finds the meeting of a
-Gremium with `protocols_public` with these fields and without its non-public TOP, and does not find the meeting of a
-Gremium without it.
+Test: A backend unit test reads the public entries without a session, finds the meeting of a Gremium with `protocols_public` with these fields and without its non-public TOP, and does not find the meeting of a Gremium without it.

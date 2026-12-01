@@ -7,7 +7,7 @@ description: Veranstaltungen (Events) as an element of their own with a team (ta
 
 **Does:** An Event is an element of its own with a team (specs
 `specs/requirements/functional/collaboration/events/003022-003034`, `003041`, and the
-still valid 000479-000483, 000736). It moves no money: its totals come from the Anträge,
+still valid 000479-000483, (spec 000736)). It moves no money: its totals come from the Anträge,
 Buchungen and invoices that a link joins to it. **No code names a status key, a team or a
 Gremium**; the status keys come from the list `event` of `app/modules/statuses`, and the
 code reads only the phase (`open`, `done`, `void`).
@@ -86,4 +86,4 @@ Specs `specs/requirements/functional/integrations/pretix/003080-003091`,
   `event-pretix-link.ts` (the two form fields), `shared/sales-sync.ts` ("Daten abrufen"),
   `pages/admin/pretix`, `pages/admin/mollie`, `pages/admin/sales-admin.ts`.
 - Trap: a Mollie payment of a pretix event that no Event links yet is booked on the
-  Kostenstelle without an Event (003103); a later link books the pretix order too.
+  Kostenstelle without an Event (spec 003103); a later link books the pretix order too.

@@ -16,9 +16,7 @@ scope:
 
 # A draft without a change for 7 days gets one reminder mail
 
-When a draft (001710) has had no change for 7 days, the worker must send the mail
-`draft_reminder` to the applicant. The mail must link to the draft. Each draft must get this mail
-at most once. The applicant must be able to switch the mail off in the notification settings.
+When a draft (spec 001710) has had no change for 7 days, the worker must send the mail `draft_reminder` to the applicant. The mail must link to the draft. Each draft must get this mail at most once. The applicant must be able to switch the mail off in the notification settings.
 
 Reason: A draft that nobody submits is an Antrag that nobody decides.
 

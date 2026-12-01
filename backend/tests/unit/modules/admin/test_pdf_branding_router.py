@@ -1,4 +1,4 @@
-"""The routes of the PDF branding (specs 000891, 000892): permission, upload, download."""
+"""The routes of the PDF branding (spec 000891, 000892): permission, upload, download."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _client(fake: _FakePdfBranding, *permissions: str) -> TestClient:
 
 
 def test_the_pdf_branding_routes() -> None:
-    """Rule: §F/administration/admin/000891. Upload, reset and remove on the branding page."""
+    """Rule: (spec 000891). Upload, reset and remove on the branding page."""
     fake = _FakePdfBranding()
     client = _client(fake, "admin.site")
     assert client.get("/api/admin/pdf-assets/logo").json() is None

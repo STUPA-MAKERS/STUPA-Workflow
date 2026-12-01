@@ -89,7 +89,7 @@ describe('AppVersionService', () => {
     document.body.innerHTML = '';
   });
 
-  /** §ui-kit:002151, §002340: another server version reloads at once, without a download. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002151), (spec 002340): another server version reloads at once, without a download. */
   it('reloads at once when the header names another build', async () => {
     const s = setup();
     answer(s, 'bbb');
@@ -104,7 +104,7 @@ describe('AppVersionService', () => {
     });
   });
 
-  /** §ui-kit:002151: an error answer carries the header too. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002151): an error answer carries the header too. */
   it('reloads on the header of an error answer', async () => {
     const s = setup('aaa', false);
     answer(s, 'bbb', 404);
@@ -125,7 +125,7 @@ describe('AppVersionService', () => {
     expect(d.reload).not.toHaveBeenCalled();
   });
 
-  /** §ui-kit:002151: a focused text field holds the reload until the next page change. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002151): a focused text field holds the reload until the next page change. */
   it('waits while a text field has the focus and reloads at the next page change', async () => {
     const s = setup();
     const input = document.createElement('input');
@@ -139,7 +139,7 @@ describe('AppVersionService', () => {
     expect(s.reload).toHaveBeenCalledTimes(1);
   });
 
-  /** §ui-kit:002151: the next answer while no text field has the focus reloads. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002151): the next answer while no text field has the focus reloads. */
   it('reloads at the next answer after the focus left the field', async () => {
     const s = setup();
     const area = document.createElement('textarea');
@@ -154,7 +154,7 @@ describe('AppVersionService', () => {
     expect(s.reload).toHaveBeenCalledTimes(1);
   });
 
-  /** §ui-kit:002152: the same server version reloads only once within the guard time. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002152): the same server version reloads only once within the guard time. */
   it('does not reload a third time for the same server version', async () => {
     stored('bbb', 2);
     const s = setup();
@@ -176,7 +176,7 @@ describe('AppVersionService', () => {
     expect(s.reload).toHaveBeenCalledTimes(1);
   });
 
-  /** §ui-kit:002152: an entry of the earlier guard without a count holds the reload. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002152): an entry of the earlier guard without a count holds the reload. */
   it('treats an entry without a count as two reloads', async () => {
     sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ version: 'bbb', at: Date.now() }));
     const s = setup();
@@ -185,7 +185,7 @@ describe('AppVersionService', () => {
     expect(s.reload).not.toHaveBeenCalled();
   });
 
-  /** §002340: the old version after one reload removes the service worker and reloads again. */
+  /** (spec 002340): the old version after one reload removes the service worker and reloads again. */
   it('removes the service worker before the second reload for the same version', async () => {
     stored('bbb', 1);
     const s = setup();
@@ -196,7 +196,7 @@ describe('AppVersionService', () => {
     expect(JSON.parse(sessionStorage.getItem(RELOAD_KEY) ?? '{}').tries).toBe(2);
   });
 
-  /** §002340: a removal that does not end still reloads after a short wait. */
+  /** (spec 002340): a removal that does not end still reloads after a short wait. */
   it('reloads when the removal of the service worker does not end', async () => {
     jest.useFakeTimers();
     try {
@@ -213,7 +213,7 @@ describe('AppVersionService', () => {
     }
   });
 
-  /** §002340: a failed removal still reloads. */
+  /** (spec 002340): a failed removal still reloads. */
   it('reloads when the removal of the service worker fails', async () => {
     stored('bbb', 1);
     const s = setup();
@@ -223,7 +223,7 @@ describe('AppVersionService', () => {
     expect(s.reload).toHaveBeenCalledTimes(1);
   });
 
-  /** §002341: a return of the page reads the API once, and its header reloads. */
+  /** (spec 002341): a return of the page reads the API once, and its header reloads. */
   it('reads the API when the page comes back and reloads on another build', async () => {
     const s = setup();
     s.resume.next();
@@ -234,7 +234,7 @@ describe('AppVersionService', () => {
     expect(s.reload).toHaveBeenCalledTimes(1);
   });
 
-  /** §002341: a failed read after a return does nothing. */
+  /** (spec 002341): a failed read after a return does nothing. */
   it('ignores a failed read after a return of the page', async () => {
     const s = setup();
     s.resume.next();
@@ -249,7 +249,7 @@ describe('AppVersionService', () => {
     s.ctrl.expectNone('/api/health');
   });
 
-  /** §002340: a reload that waits for the end of typing still counts the earlier reloads. */
+  /** (spec 002340): a reload that waits for the end of typing still counts the earlier reloads. */
   it('does not run a held reload after two reloads', async () => {
     const s = setup();
     const input = document.createElement('input');

@@ -15,6 +15,4 @@ scope:
 
 # A failed render keeps the draft
 
-The finalize must set the protocol to `rendering`, and the worker must render it. A transient
-render error must retry, up to `pdf_max_tries`. A permanent error must set the protocol to
-`draft` again. The upload and the mail must run only after a successful render.
+The finalize must set the protocol to `rendering`, and the worker must render it. A transient render error must retry, up to `pdf_max_tries`. A permanent error must set the protocol to `draft` again. The upload and the mail must run only after a successful render.

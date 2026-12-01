@@ -203,9 +203,9 @@ def test_list_transitions_ok(app: FastAPI, client: TestClient, fake_service: _Fa
 def test_list_transitions_keeps_the_offered_ones(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """§ F/finance/orders/002931: ``orderStatus`` keeps the transitions with the setting.
+    """(spec 002931): ``orderStatus`` keeps the transitions with the setting.
 
-    Any key of the configured list passes (003035); a key that no list can hold is 422.
+    Any key of the configured list passes (spec 003035); a key that no list can hold is 422.
     """
     _as_principal(app, "application.transition")
     url = f"/api/applications/{uuid4()}/transitions"
@@ -215,7 +215,7 @@ def test_list_transitions_keeps_the_offered_ones(
 
 
 def test_the_offer_of_a_status_change_of_a_bestellung() -> None:
-    """§ F/finance/orders/002931: a flow with the setting, one without, and no right."""
+    """(spec 002931): a flow with the setting, one without, and no right."""
 
     def out(offer: str | None) -> TransitionOut:
         return TransitionOut.model_validate(
@@ -387,7 +387,7 @@ def test_force_routes_hide_unconfirmed(
 def test_force_route_passes_the_decision(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """§ 001653: the force call carries the approved amount to the service."""
+    """(spec 001653): the force call carries the approved amount to the service."""
     _as_principal(app, "application.force_status")
     r = client.post(
         f"/api/applications/{uuid4()}/force-status",
@@ -462,7 +462,7 @@ def test_force_routes_check_read_access(
 def test_force_status_needs_a_reason(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """§ 001650: a reason is required, and `other` needs a note of 10 characters."""
+    """(spec 001650): a reason is required, and `other` needs a note of 10 characters."""
     _as_principal(app, "application.force_status")
     url = f"/api/applications/{uuid4()}/force-status"
     state = str(uuid4())

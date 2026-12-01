@@ -14,7 +14,7 @@ import { ServerReachabilityService } from '@core/api/server-reachability.service
 import { I18nService } from '@core/i18n/i18n.service';
 
 /**
- * The load error of a page or a pane (§ui-kit:000576, §ui-kit:000577, §ui-kit:000579). It renders nothing in
+ * The load error of a page or a pane (spec github.com/STUPA-MAKERS/ui-kit:000576, github.com/STUPA-MAKERS/ui-kit:000564, github.com/STUPA-MAKERS/ui-kit:000579). It renders nothing in
  * the page: while it is in the page, an error toast with `message` and the action "Erneut
  * versuchen" shows. The toast does not close by its time, because it holds the only retry
  * of the page. It closes on the action, on a swipe or its close button, and when the
@@ -27,7 +27,7 @@ import { I18nService } from '@core/i18n/i18n.service';
  * ```
  *
  * With `face`, the element also shows the empty-state face with `message` in the page, for a
- * failed load that has no content to show (§ui-kit:002405). The retry stays in the toast only.
+ * failed load that has no content to show (spec github.com/STUPA-MAKERS/ui-kit:002405). The retry stays in the toast only.
  *
  * When the load failed because the browser is offline or the server is unreachable
  * ({@link ServerReachabilityService}), the offline bar already names the cause, so no toast

@@ -22,9 +22,7 @@ scope:
 
 # An election takes no delegation ballot
 
-An election must refuse a ballot of a delegation with 403 `delegation_not_in_election`. A
-Gremium must have the switch `delegationInElections`, off at the start, that allows such a
-ballot.
+An election must refuse a ballot of a delegation with 403 `delegation_not_in_election`. A Gremium must have the switch `delegationInElections`, off at the start, that allows such a ballot.
 
 Reason: The Organisationssatzung excludes the Stimmrechtsübertragung for Wahlen.
 

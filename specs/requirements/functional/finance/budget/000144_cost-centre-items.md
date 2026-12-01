@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-20
-replaced_by: F/finance/budget/001873
+replaced_by:
+  - "001873"
 scope:
   - backend/app/modules/budget
   - frontend/src/app/pages/budget

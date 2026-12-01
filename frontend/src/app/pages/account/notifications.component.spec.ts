@@ -280,7 +280,7 @@ describe('AccountNotificationsComponent', () => {
     expect(screen.queryByText('Protokolle')).toBeNull();
   });
 
-  describe('push (§F/collaboration/notifications/002500-002502)', () => {
+  describe('push (spec 002500, 002501, 002502)', () => {
     it('shows no push group and calls no push route on a browser without push', async () => {
       const { api } = await setup();
       expect(screen.queryByText('Per Push')).toBeNull();

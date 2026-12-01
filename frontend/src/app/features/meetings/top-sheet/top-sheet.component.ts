@@ -40,7 +40,7 @@ export type { EditorMode, SaveState } from '@stupa-makers/ui-kit/views/protocol'
 
 const NO_FORMATS: ReadonlySet<MarkdownFormat> = new Set();
 
-/** The ID of the slash command that opens the Paperless search (§F/integrations/paperless/002527). */
+/** The ID of the slash command that opens the Paperless search (spec 002527). */
 export const PAPERLESS_COMMAND = 'paperless';
 
 /**
@@ -48,7 +48,7 @@ export const PAPERLESS_COMMAND = 'paperless';
  * (S/framework/views/002273) with the parts of the app. This component gives the view the
  * vote cards of the meeting, the keeper line, the rows of the application and of the linked
  * to-dos, the media store (`PROTOCOL_API`), the PDF viewer and the Paperless search that the
- * slash command `Paperless` opens (§F/integrations/paperless/002527).
+ * slash command `Paperless` opens (spec 002527).
  *
  * The meeting page reaches the format tools of the view through it (`toolGroups`,
  * `activeFormats`, `toggleFormat`, the inserts), because on a phone the dock holds them.
@@ -118,7 +118,7 @@ export class TopSheetComponent {
     this.view()?.insertTimeNote();
   }
 
-  /** The PDF in the overlay (spec 000863). */
+  /** The PDF in the overlay (spec github.com/STUPA-MAKERS/ui-kit:000863). */
   protected readonly shownDocument = signal<ShownDocument | null>(null);
 
   protected openDocument(ref: MarkdownDocumentRef): void {
@@ -127,7 +127,7 @@ export class TopSheetComponent {
 
   /**
    * The slash menu of the text has the command `Paperless` only for a person with
-   * `paperless.use` and while the part is on (§F/integrations/paperless/002527).
+   * `paperless.use` and while the part is on (spec 002527).
    */
   readonly paperlessOn = toSignal(inject(PaperlessService).insertOn(), { initialValue: false });
   protected readonly extraCommands = computed<readonly SlashCommand[]>(() =>

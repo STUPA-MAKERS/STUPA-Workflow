@@ -142,7 +142,7 @@ describe('DelegationsComponent', () => {
     expect(c.period()).toBe('active');
   });
 
-  /** §002690, §002691: the search finds the meeting and both persons. */
+  /** (spec 002690), (spec 002691): the search finds the meeting and both persons. */
   it('searches the delegations by meeting and person', async () => {
     const { fixture } = await setup();
     const pill = screen.getByRole('searchbox', { name: 'Vertretungen durchsuchen' });
@@ -204,7 +204,7 @@ describe('DelegationsComponent', () => {
     expect(screen.getByText('Keine aktiven Vertretungen.')).toBeInTheDocument();
   });
 
-  /** §002692: the pool has its own page below the Gremien. */
+  /** (spec 002692): the pool has its own page below the Gremien. */
   it('shows no substitute pool', async () => {
     const api = makeApi();
     await setup(api);

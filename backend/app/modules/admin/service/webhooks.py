@@ -1,8 +1,8 @@
 """Webhook admin CRUD, the event catalog, the test delivery and the delivery diagnostics.
 
 A webhook holds its event subscriptions with the chosen fields and its filters
-(§F/integrations/webhooks/002410, 002412, 002414). The schemas check the events and the
-fields against the catalog. The test delivery (§F/integrations/webhooks/002416) is a
+((spec 002410), 002412, 002414). The schemas check the events and the
+fields against the catalog. The test delivery (spec 002416) is a
 `pending` row with example values; the worker cron hands it to the delivery job like every
 other delivery.
 """
@@ -242,7 +242,7 @@ class WebhookOps(ConfigServiceBase):
 
         The ``webhook_delivery`` rows hang on the webhook with ``ON DELETE
         CASCADE``, so the delete needs no guard and answers no 409
-        (§F/integrations/webhooks/000403). ``active: false`` only pauses a webhook
+        (spec 000403). ``active: false`` only pauses a webhook
         and keeps the target URL and the secret in the database.
 
         Raises:
@@ -256,7 +256,7 @@ class WebhookOps(ConfigServiceBase):
         await self.session.commit()
 
     async def send_test_delivery(self, webhook_id: UUID) -> WebhookTestOut:
-        """Queue a test delivery with example values (§F/integrations/webhooks/002416).
+        """Queue a test delivery with example values (spec 002416).
 
         The row goes through the same worker path as every other delivery: SSRF guard,
         signature and retry. An inactive webhook sends nothing, so it answers 409.

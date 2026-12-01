@@ -3,7 +3,7 @@ import { DestroyRef, effect, inject, signal, untracked, type Signal } from '@ang
 
 /**
  * Give an open dialog an entry in the history of the browser, so that "back" closes the
- * dialog and the page behind it stays (§ 000931). Call it in an injection context.
+ * dialog and the page behind it stays (spec 000931). Call it in an injection context.
  *
  * The entry keeps the URL and the state of the page, so the router reads the step back as
  * a navigation to the URL that it already shows and does nothing. A close by a button

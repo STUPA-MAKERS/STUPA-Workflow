@@ -4,7 +4,7 @@ import { ApiClient } from '@core/api/api-client.service';
 import type { KnownName } from '@stupa-makers/ui-kit/markdown-editor';
 import { KnownNamesService } from './known-names.service';
 
-describe('KnownNamesService (000970)', () => {
+describe('KnownNamesService (spec 000970)', () => {
   it('loads the names of a meeting once and gives them when they are there', () => {
     const answer = new Subject<readonly KnownName[]>();
     const getKnownNames = jest.fn(() => answer);

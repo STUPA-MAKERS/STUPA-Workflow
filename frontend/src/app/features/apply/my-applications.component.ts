@@ -119,7 +119,7 @@ export class MyApplicationsComponent implements MyApplicationsPage {
       .filter((row) => !needle || row.title.toLocaleLowerCase().includes(needle));
   });
 
-  /** A draft says that it is not submitted yet (001710); every other state shows its label. */
+  /** A draft says that it is not submitted yet (spec 001710); every other state shows its label. */
   private stateOf(
     state: ApplicantApplicationItem['state'],
     lang: Lang,

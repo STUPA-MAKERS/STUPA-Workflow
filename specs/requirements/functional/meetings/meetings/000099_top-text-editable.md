@@ -15,5 +15,4 @@ scope:
 
 # A TOP text is editable until the protocol is final
 
-The protokollant must be able to edit a TOP text while the meeting is planned (000095), live or
-closed and the protocol is a draft.
+The protokollant must be able to edit a TOP text while the meeting is planned (spec 000095), live or closed and the protocol is a draft.

@@ -16,5 +16,4 @@ scope:
 
 # An admin merges two accounts
 
-A holder of `admin.users.merge` must be able to merge an old principal into a new one in
-Verwaltung → Benutzer. A preview must show what changes before the merge runs.
+A holder of `admin.users.merge` must be able to merge an old principal into a new one in Verwaltung → Benutzer. A preview must show what changes before the merge runs.

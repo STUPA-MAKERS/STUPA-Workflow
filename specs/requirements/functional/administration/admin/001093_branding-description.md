@@ -22,12 +22,8 @@ scope:
 
 # The branding holds the description of the platform
 
-The page "Texte" of the branding must have a field "Beschreibung" per language, of at most
-300 characters. The page head, the link preview and the PWA manifest must use it. An empty
-language must use the text of German, and an empty field must use a built-in text that names
-no platform.
+The page "Texte" of the branding must have a field "Beschreibung" per language, of at most 300 characters. The page head, the link preview and the PWA manifest must use it. An empty language must use the text of German, and an empty field must use a built-in text that names no platform.
 
-Reason: The description names the platform to a person who has not opened it yet. A fixed
-text with a platform name is wrong for every other branding.
+Reason: The description names the platform to a person who has not opened it yet. A fixed text with a platform name is wrong for every other branding.
 
 Test: Unit tests check the fallback, the cap and the description of the manifest.

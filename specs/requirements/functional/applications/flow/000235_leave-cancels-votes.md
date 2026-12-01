@@ -16,5 +16,4 @@ scope:
 
 # Leaving a vote state cancels its votes
 
-A transition without a branch, a forced status and a revert must cancel the open votes of the
-Antrag and the drafts of the state that the Antrag leaves. A vote branch must cancel nothing.
+A transition without a branch, a forced status and a revert must cancel the open votes of the Antrag and the drafts of the state that the Antrag leaves. A vote branch must cancel nothing.

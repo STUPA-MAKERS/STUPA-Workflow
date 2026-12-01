@@ -41,7 +41,7 @@ async function setup(opts: { files?: Attachment[]; canManage?: boolean; fail?: b
   return { ...view, cmp, orders, api, toast, opened };
 }
 
-/** §F/finance/orders/002871: a Bestellung has files of its own. */
+/** (spec 002871): a Bestellung has files of its own. */
 describe('OrderFilesComponent', () => {
   afterEach(() => localStorage.clear());
 

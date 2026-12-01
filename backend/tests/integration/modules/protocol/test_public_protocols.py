@@ -490,7 +490,7 @@ async def test_withhold_toggle_and_finalize_option(
 async def test_a_reopened_protocol_leaves_the_public_page_until_it_is_final_again(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/protocols/000983: a draft again is not public, the next final one is."""
+    """(spec 000983): a draft again is not public, the next final one is."""
     storage = _Storage()
     _, _, protocol_id = await _seed(maker)
 

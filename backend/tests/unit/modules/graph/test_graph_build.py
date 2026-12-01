@@ -1,4 +1,4 @@
-"""The rules of the graph (specs 001422-001426), without a database."""
+"""The rules of the graph (spec 001422, 001423, 001424), without a database."""
 
 from __future__ import annotations
 

@@ -15,5 +15,4 @@ scope:
 
 # eslint-plugin-functional warns on mutation
 
-The frontend and the ui-kit must run `eslint-plugin-functional`. Its rules must be warnings,
-not errors.
+The frontend and the ui-kit must run `eslint-plugin-functional`. Its rules must be warnings, not errors.

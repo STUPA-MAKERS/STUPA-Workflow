@@ -32,7 +32,7 @@ type Period = 'active' | 'past';
 
 /**
  * The admin overview of the delegations (`/admin/delegations`), a list page of Verwaltung
- * (§002690) with the search of Benutzer (§002691).
+ * (spec 002690) with the search of Benutzer (spec 002691).
  *
  * The chip "Zeitraum" shows the delegations of the meetings from today on (or without a
  * date), newest meeting last, or those of the past meetings, newest first. Each row has
@@ -40,7 +40,7 @@ type Period = 'active' | 'past';
  * menu (danger, with a confirmation). An admin may revoke at any time. A member creates
  * the own delegation on the meeting page; the gremium must allow it.
  *
- * The substitute pool of a gremium has its own page below the Gremien (§002692).
+ * The substitute pool of a gremium has its own page below the Gremien (spec 002692).
  */
 @Component({
   selector: 'app-delegations',
@@ -123,9 +123,9 @@ export class DelegationsComponent {
     ),
   );
 
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())

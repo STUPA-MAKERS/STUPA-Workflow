@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Count the functional style violations per file and hold them under a baseline.
 
-The rules are the specs in `specs/style/shared/functional/` (§ S/shared/functional/000437).
+The rules are the specs in `specs/style/shared/functional/` (spec 000437).
 The Python part reads the AST of `backend/app`, `backend/worker`, `mcp/` and `typst/` and counts
 per file:
 
-- `rebind` (000083): a second assignment to a local name, and every augmented assignment.
-- `mutate` (000084): a mutating method call or a subscript write or `del` on a local name.
-- `chain` (000086): an `if`/`elif` chain with three or more branches.
-- `dataclass` (000087): a `@dataclass` without `frozen=True`.
-- `pydantic` (000087): a Pydantic model that is not frozen, neither by its own `frozen=True`
+- `rebind` (spec github.com/frederikbeimgraben/spezi-functional:000003): a second assignment to a
+  local name, and every augmented assignment.
+- `mutate` (spec github.com/frederikbeimgraben/spezi-functional:000004): a mutating method call or a
+  subscript write or `del` on a local name.
+- `chain` (spec github.com/frederikbeimgraben/spezi-functional:000006): an `if`/`elif` chain with
+  three or more branches.
+- `dataclass` (spec 000087): a `@dataclass` without `frozen=True`.
+- `pydantic` (spec 000087): a Pydantic model that is not frozen, neither by its own `frozen=True`
   nor by a frozen base. A base name resolves to the class of the same file first, because
   several modules define a private base with the same name (`_CamelModel`), and only then to a
   class of that name anywhere else.

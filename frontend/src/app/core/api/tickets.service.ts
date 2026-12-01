@@ -311,7 +311,7 @@ export interface TicketMail {
   readonly cc: readonly string[];
   readonly subject: string | null;
   readonly automatic: boolean;
-  /** An imported mail answers a mail that the Postfach sent to its sender (002816). */
+  /** An imported mail answers a mail that the Postfach sent to its sender (spec 002816). */
   readonly senderChecked: boolean;
   readonly source: 'clean' | 'infected' | 'closed' | 'gone';
   readonly sourceSize: number;
@@ -686,7 +686,7 @@ export class TicketsApiService {
 
   /**
    * "In Paperless ablegen": open the job that files one clean file of a ticket
-   * (§F/integrations/ticket-mail/002742). The answer is the file with its new state.
+   * (spec 002742). The answer is the file with its new state.
    */
   fileInPaperless(ticketId: Uuid, attachmentId: Uuid): Observable<TicketPaperlessFile> {
     return this.http.post<TicketPaperlessFile>(

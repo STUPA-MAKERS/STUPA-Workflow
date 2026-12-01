@@ -188,7 +188,7 @@ describe('election.util', () => {
     expect(closedStatus(undefined, 'tie').key).toBe('vote.result.rejected');
   });
 
-  /** §F/meetings/voting/000912: an election for one seat with the majority of the members. */
+  /** (spec 000912): an election for one seat with the majority of the members. */
   it('reads the rule and the result of an election with the majority of the members', () => {
     const members: ElectionConfig = { ...SINGLE, majorityRule: 'members_majority' };
     expect(electionCaption(members, 1, t)).toContain(' · meetings.vote.rule.members_majority');
@@ -202,7 +202,7 @@ describe('election.util', () => {
     expect(CATALOG.de['election.status.noMajority']).toBe('Keine Mehrheit');
   });
 
-  /** §F/meetings/voting/000971: the second and the third Wahlgang. */
+  /** (spec 000971): the second and the third Wahlgang. */
   it('names the Wahlgang and its majority, and finds the next Wahlgang', () => {
     const members: ElectionConfig = { ...SINGLE, majorityRule: 'members_majority' };
     expect(electionCaption(members, 2, t)).toBe(

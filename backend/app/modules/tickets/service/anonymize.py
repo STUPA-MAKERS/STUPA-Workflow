@@ -53,7 +53,7 @@ class AnonymizeOps(TicketServiceBase):
         """Remove the sources and the addresses of the mails of a ticket.
 
         The row and its ``Message-ID`` stay, so the fetch never imports the mail again
-        (§F/integrations/ticket-mail/002724, 002729).
+        ((spec 002724), 002729).
         """
         keys = (
             await self.session.scalars(

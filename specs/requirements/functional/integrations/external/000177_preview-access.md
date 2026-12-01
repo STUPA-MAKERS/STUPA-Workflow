@@ -13,5 +13,4 @@ scope:
 
 # A link preview uses the access of the viewer
 
-A link preview must resolve with the access of the person who views it. The platform must store
-only the URL. A preview must never go into a PDF or a public page.
+A link preview must resolve with the access of the person who views it. The platform must store only the URL. A preview must never go into a PDF or a public page.

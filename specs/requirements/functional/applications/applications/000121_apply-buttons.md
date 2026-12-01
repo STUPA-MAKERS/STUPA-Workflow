@@ -15,5 +15,4 @@ scope:
 
 # The wizard submit button is Antrag anlegen
 
-The submit button of the apply wizard must read "Antrag anlegen". The floating buttons of the
-Anträge list are in 001982.
+The submit button of the apply wizard must read "Antrag anlegen". The floating buttons of the Anträge list are in (spec 001982).

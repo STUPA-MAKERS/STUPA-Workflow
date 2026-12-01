@@ -19,9 +19,7 @@ scope:
 
 # The timeline and the audit show the old and the new Antragsart
 
-A change of the Antragsart (001660) must add a timeline entry `Antragsart geändert`
-(`Application type changed`) with the old and the new Antragsart. It must write an audit entry
-with the old and the new Antragsart.
+A change of the Antragsart (spec 001660) must add a timeline entry `Antragsart geändert` (`Application type changed`) with the old and the new Antragsart. It must write an audit entry with the old and the new Antragsart.
 
 Reason: A change of the Antragsart changes the form and the later flow guards, so every reader must see it.
 

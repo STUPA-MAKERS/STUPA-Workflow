@@ -15,5 +15,4 @@ scope:
 
 # The eligible count comes from the roster
 
-The server must count the eligible voters from the roster. It must never use the logged-in
-users or a value from the client. A missing count must fail the quorum.
+The server must count the eligible voters from the roster. It must never use the logged-in users or a value from the client. A missing count must fail the quorum.

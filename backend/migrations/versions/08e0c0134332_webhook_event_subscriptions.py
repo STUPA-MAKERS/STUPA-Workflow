@@ -1,10 +1,10 @@
 """webhook_event_subscriptions: events, payload fields and filters per webhook.
 
 ``webhook`` gets ``subscriptions``, ``gremium_ids``, ``type_ids`` and ``state_keys``
-(§F/integrations/webhooks/002410, 002412, 002414), all empty lists. ``webhook_delivery``
+((spec 002410), 002412, 002414), all empty lists. ``webhook_delivery``
 gets ``created_at``, which the worker cron that enqueues new deliveries reads.
 
-The flow has no ``webhook`` action any more (§F/integrations/webhooks/002410). The upgrade
+The flow has no ``webhook`` action any more (spec 002410). The upgrade
 turns each ``webhook`` action of the active flow into a subscription: the named webhook
 gets the event ``application.transition`` without fields and the status keys of the target
 states of every transition that named it as ``state_keys``. It then removes the

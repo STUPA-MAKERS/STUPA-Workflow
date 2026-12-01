@@ -35,7 +35,7 @@ describe('MeetingPageSkeletonComponent', () => {
     expect(container.querySelectorAll('.mps__row')).toHaveLength(5);
   });
 
-  /** The head and the dock hold their buttons as connected groups, like the page (spec 000893). */
+  /** The head and the dock hold their buttons as connected groups, like the page (spec github.com/STUPA-MAKERS/ui-kit:000893). */
   it('draws the agenda head, the head buttons and the dock as the page does', async () => {
     setViewport(true);
     const { container } = await render(MeetingPageSkeletonComponent);

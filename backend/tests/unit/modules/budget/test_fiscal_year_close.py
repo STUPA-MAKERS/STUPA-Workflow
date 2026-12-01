@@ -265,7 +265,7 @@ async def test_assign_budget_out_of_closed_year_409() -> None:
 
 
 async def test_move_out_of_closed_year_into_an_open_year() -> None:
-    """Rule: §F/finance/budget/000991."""
+    """Rule: (spec 000991)."""
     top = _budget(id=uuid.uuid4())
     current = _closed_fy(budget_id=top.id, year=2025)
     target = _fy(budget_id=top.id, year=date.today().year)

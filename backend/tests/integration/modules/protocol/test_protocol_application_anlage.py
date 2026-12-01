@@ -1,9 +1,9 @@
 """The Antrag of a TOP as an Anlage of the protocol, on a real Postgres.
 
-§ F/meetings/protocols/000884 a TOP of an Antrag prints the reference below its heading,
-and the render gets the Antrag PDF as the asset of that reference. § 000885 the Anlage
+(spec 000884) a TOP of an Antrag prints the reference below its heading,
+and the render gets the Antrag PDF as the asset of that reference. (spec 000885) the Anlage
 holds the version from the vote opening, else from the close of the TOP; a later edit
-does not change it. § 000886 the public Anlage prints the ``isPII`` answers and the
+does not change it. (spec 000886) the public Anlage prints the ``isPII`` answers and the
 applicant as a black bar, and a non-public TOP has no Anlage there.
 """
 
@@ -177,7 +177,10 @@ def _protocol_calls(typst: _Typst) -> list[tuple[str, Mapping[str, bytes]]]:
 async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 000884 + § 000885 + § 000886 + § 003009: reference, frozen version, bar, signatures."""
+    """+ + +: reference, frozen version, bar, signatures.
+
+    Specs: (spec 000884), (spec 000885), (spec 000886), (spec 003009).
+    """
     start = datetime.now(UTC) - timedelta(hours=2)
     async with maker() as session:
         await session.execute(
@@ -220,7 +223,7 @@ async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top
     assert "\n".join(field_row("Version", ["`1`"])) in internal_antrag
     assert _IBAN in internal_antrag and "Luis Meyer" in internal_antrag
     assert "[!feld] Status" not in internal_antrag and "# Beschluss" not in internal_antrag
-    assert internal_antrag.count("[!unterschrift]") == 1  # § 003009
+    assert internal_antrag.count("[!unterschrift]") == 1  # (spec 003009)
     assert public_antrag.count("[!unterschrift]") == 1
     assert _IBAN not in public_antrag and "Luis Meyer" not in public_antrag
     assert "\n".join(field_row("IBAN", [BAR])) in public_antrag
@@ -230,7 +233,7 @@ async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top
 async def test_the_vote_opening_fixes_the_version(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 000885: the last vote that opened decides, a cancelled one does not count."""
+    """(spec 000885): the last vote that opened decides, a cancelled one does not count."""
     start = datetime.now(UTC) - timedelta(hours=3)
     async with maker() as session:
         app_id = await _application(session, seed, zweck="v1")
@@ -269,7 +272,7 @@ async def test_the_vote_opening_fixes_the_version(
 async def test_an_antrag_that_does_not_render_leaves_the_protocol_whole(
     maker: async_sessionmaker[AsyncSession], seed: GuestSeed
 ) -> None:
-    """§ 000868: the Anlage is left out, the protocol still renders with its reference."""
+    """(spec 000868): the Anlage is left out, the protocol still renders with its reference."""
     async with maker() as session:
         app_id = await _application(session, seed, zweck="x")
         protocol, (item,) = await _meeting(session, seed, [(app_id, False, None)])

@@ -17,5 +17,4 @@ scope:
 
 # Pool seats never exceed the member seats
 
-Each pool substitute must take one seat, and each member seat must get one ballot. Members and
-substitutes must never exceed the seats.
+Each pool substitute must take one seat, and each member seat must get one ballot. Members and substitutes must never exceed the seats.

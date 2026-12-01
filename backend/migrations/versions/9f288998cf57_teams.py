@@ -3,17 +3,17 @@
 The upgrade
 
 1. creates ``team`` and ``team_member`` (F/collaboration/teams/003060, 003063),
-2. creates the inherent team of every Gremium without one (003061),
+2. creates the inherent team of every Gremium without one (spec 003061),
 3. renames the board kind ``team`` (a board of a global permission) to ``permission``
-   (003073), then the kind ``gremium`` to ``team``, and replaces
+   (spec 003073), then the kind ``gremium`` to ``team``, and replaces
    ``todo_board.gremium_id`` by ``todo_board.team_id``: the board of a Gremium becomes
-   the board of its inherent team (003067),
+   the board of its inherent team (spec 003067),
 4. creates a board for every team without one, with the four default columns,
-5. replaces ``gremium_id`` by ``team_id`` in ``todo_board_entry`` (003068),
-   ``calendar_invitation`` (003069) and ``calendar_external`` (003070); each row moves
+5. replaces ``gremium_id`` by ``team_id`` in ``todo_board_entry`` (spec 003068),
+   ``calendar_invitation`` (spec 003069) and ``calendar_external`` (spec 003070); each row moves
    to the inherent team of its Gremium,
 6. gives the Gremium permission ``team.manage`` to every Gremium role that holds
-   ``todo.configure`` (003066).
+   ``todo.configure`` (spec 003066).
 
 Every step is idempotent. A fresh database already has the new tables and columns from
 the ``create_all`` baseline (0001), so a step that finds no ``gremium_id`` column skips.

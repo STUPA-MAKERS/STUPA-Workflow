@@ -1,11 +1,11 @@
 """The read-only HTTP client of the pretix REST API.
 
 Each call carries the team token of the connection and uses the method GET only
-(§F/integrations/pretix/003089). The client checks the host of the address against the
+(spec 003089). The client checks the host of the address against the
 deploy setting `PRETIX_HOST_ALLOWLIST` before each call and follows no redirect
-(§NF/security/network/003100), so a changed list also stops a stored address.
+(spec 003100), so a changed list also stops a stored address.
 
-The client reads only the values that the platform keeps (§F/integrations/pretix/003088):
+The client reads only the values that the platform keeps (spec 003088):
 of an event its slug, name, dates and public address; of a product its id and name; of a
 quota its name and free places; of an order its code, status, sum, dates, the products of
 its positions, and the amounts and dates of its payments and refunds. It never reads a
@@ -13,7 +13,7 @@ name, an email address, an address or an answer of an order into a value of its 
 
 A failure is a `PretixError` with a short cause code and never the text of an exception or
 of an answer, because such a text can hold the token or an internal address
-(§NF/security/network/003101).
+(spec 003101).
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def normalize_url(url: str) -> str:
 def address_allowed(url: str, allowlist: Sequence[str]) -> bool:
     """Tell whether the address is `http` or `https` and its host is in the allowlist.
 
-    An empty list allows no address (§NF/security/network/003100).
+    An empty list allows no address (spec 003100).
     """
     parts = urlsplit(url)
     host = parts.hostname or ""
@@ -108,7 +108,7 @@ class Money:
 
 @dataclass(frozen=True, slots=True)
 class Order:
-    """One order without any personal value (§F/integrations/pretix/003088).
+    """One order without any personal value (spec 003088).
 
     Attributes:
         code: The code of the order.

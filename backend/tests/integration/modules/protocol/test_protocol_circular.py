@@ -96,7 +96,7 @@ async def _protocol(session: AsyncSession, meeting: Meeting) -> Protocol:
 
 
 async def test_a_protocol_lists_no_circular_vote(session: AsyncSession) -> None:
-    """§F/meetings/voting/000949: no variant of a protocol holds a circular vote."""
+    """(spec 000949): no variant of a protocol holds a circular vote."""
     gremium = await _gremium(session)
     await _meeting(session, gremium, "Sitzung 1", T0)
     meeting = await _meeting(session, gremium, "Sitzung 2", T0 + timedelta(days=14))
@@ -115,7 +115,7 @@ async def test_a_protocol_lists_no_circular_vote(session: AsyncSession) -> None:
 async def test_the_public_decisions_hold_the_circular_votes_of_a_public_gremium(
     session: AsyncSession,
 ) -> None:
-    """§F/meetings/voting/000949: a closed circular vote of a public Gremium is public.
+    """(spec 000949): a closed circular vote of a public Gremium is public.
 
     The vote of a Gremium without public protocols and the vote that an objection
     cancelled stay out. The newest close comes first.

@@ -83,7 +83,7 @@ export interface GremiumForm {
   readonly repeatQuorumPercent: number | null;
   /** Guests of a public meeting can get a ballot. Counts only without a quorum. */
   readonly guestsMayVote: boolean;
-  /** The month in which a term starts. `null`: a new Gremium takes the setting (§ 000948). */
+  /** The month in which a term starts. `null`: a new Gremium takes the setting (spec 000948). */
   readonly termStartMonth: number | null;
   /** Extra protocol recipients, one address per line. */
   readonly mailRecipients: string;
@@ -309,7 +309,7 @@ export class GremiumDialogComponent {
   }
 
   /**
-   * A new Gremium starts with the defaults of the meeting settings (§ 000906). A field
+   * A new Gremium starts with the defaults of the meeting settings (spec 000906). A field
    * that the admin changed before the answer stays.
    */
   private loadDefaults(): void {
@@ -393,7 +393,7 @@ export class GremiumDialogComponent {
     this.save();
   }
 
-  /** Read the counts of the question; also the retry of the load error (§ui-kit:000576). */
+  /** Read the counts of the question; also the retry of the load error (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected loadPreview(): void {
     const g = this.gremium();
     if (!g) return;

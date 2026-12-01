@@ -105,7 +105,7 @@ async def test_delete_gremium_that_decides_a_vote_raises_conflict() -> None:
 
 @pytest.mark.asyncio
 async def test_delete_gremium_with_a_budget_raises_conflict() -> None:
-    """§F/finance/budget/000844: a Gremium that a budget belongs to cannot go away."""
+    """(spec 000844): a Gremium that a budget belongs to cannot go away."""
     gid = uuid.uuid4()
     session = _FakeSession(gremium=_Row(id=gid), in_use=None, budget=uuid.uuid4())
     svc = ConfigService(session)  # type: ignore[arg-type]

@@ -4,7 +4,7 @@ import { ADMIN_STATE } from './global-setup';
 import { measureOpaqueHeads } from './opaque-heads';
 
 /**
- * §ui-kit:NF/usability/layout/002420: on a phone, every bar and head that sticks over
+ * (spec github.com/STUPA-MAKERS/ui-kit:002420): on a phone, every bar and head that sticks over
  * scrolling content is opaque in every state, also before the page script has noted the
  * scroll. The name `opaqueBeforeScript` is the test of the rule.
  *

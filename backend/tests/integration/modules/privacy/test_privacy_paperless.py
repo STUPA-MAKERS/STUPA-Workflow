@@ -1,8 +1,8 @@
 """The Paperless documents in the erasure and in the data export (real Postgres).
 
-§ F/administration/privacy/002532 an erasure of an Antrag, of an address and of an
+(spec 002532) an erasure of an Antrag, of an address and of an
 account lists each filed document with its number and its link, and the documents stay.
-§ F/administration/privacy/002533 the data export names them with the number.
+(spec 002533) the data export names them with the number.
 """
 
 from __future__ import annotations

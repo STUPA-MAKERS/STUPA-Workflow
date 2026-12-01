@@ -16,7 +16,7 @@ storage cannot deliver or that passes the budget is left out, and the PDF then s
 its alt text.
 
 ``upload_document``, ``open_document``, ``document_info`` and ``render_documents``
-do the same for the PDFs that a protocol text embeds (specs 000862, 000868, 000869).
+do the same for the PDFs that a protocol text embeds (spec 000862, 000868, 000869).
 A PDF has no clean re-encode, so the upload scans it, then checks it with pypdf
 (``documents.check_pdf``) and stores the bytes of the client. The render loads the
 PDFs within their own budget as ``doc-<id>.pdf`` assets.
@@ -306,7 +306,7 @@ class MediaService:
             total += len(data)
         return assets
 
-    # -- embedded PDFs (specs 000862, 000868, 000869) ------------------------
+    # -- embedded PDFs (spec 000862, 000868, 000869) ------------------------
 
     async def upload_document(
         self,
@@ -319,7 +319,7 @@ class MediaService:
         """Scan, check and store one PDF for a protocol text of the Sitzung ``meeting_id``.
 
         ``paperless_document_id`` is the number of the Paperless document of which the
-        PDF is a copy (§F/integrations/paperless/002528).
+        PDF is a copy (spec 002528).
 
         The ClamAV scan runs before pypdf reads the bytes. The stored bytes are the
         bytes of the client: a PDF has no clean re-encode.
@@ -352,7 +352,7 @@ class MediaService:
 
         The protocol stores the PDF of a Haushaltsplan with this call (spec 000876).
         The row keeps the Sitzung, because the read of the PDF needs the read right of
-        its Sitzung (§NF/security/files/000979).
+        its Sitzung (spec 000979).
 
         Raises:
             ServiceUnavailableError: The storage is off or failed (503).

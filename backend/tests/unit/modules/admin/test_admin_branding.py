@@ -38,7 +38,7 @@ def test_empty_branding_defaults() -> None:
 
 
 def test_the_accessibility_statement_defaults_to_the_built_in_draft() -> None:
-    """A config without the statement reads as the draft; an edited one stays (000495)."""
+    """A config without the statement reads as the draft; an edited one stays (spec 000495)."""
     statement = Branding().freetexts.accessibility_statement
     assert set(statement) == {"de", "en"}
     assert "teilweise vereinbar" in statement["de"]

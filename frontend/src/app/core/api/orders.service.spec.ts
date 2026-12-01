@@ -57,7 +57,7 @@ describe('OrdersApiService', () => {
     remove.flush(null);
   });
 
-  /** §F/finance/orders/002871 */
+  /** (spec 002871) */
   it('reads, uploads and deletes the files of a Bestellung', () => {
     const wire = { id: 'f-1', filename: 'a.pdf', mime: 'application/pdf', size: 10, scanned: true, scanResult: 'clean' };
     const listed = jest.fn();
@@ -79,7 +79,7 @@ describe('OrdersApiService', () => {
     remove.flush(null);
   });
 
-  /** §F/finance/orders/002873 + §F/finance/orders/002877 */
+  /** (spec 002873) + (spec 002877) */
   it('reads one Bestellung, sets its invoice and reads the Bestellungen of an invoice', () => {
     svc.get('o-1').subscribe();
     const one = http.expectOne('/api/orders/o-1');
@@ -98,7 +98,7 @@ describe('OrdersApiService', () => {
     expect(got).toHaveBeenCalledWith({ items: [], total: '0' });
   });
 
-  /** §F/finance/orders/002883, 002934, 002886: the list, the Anträge without a Bestellung, the export. */
+  /** (spec 002883), 002934, 002886: the list, the Anträge without a Bestellung, the export. */
   it('reads a page of the Bestellungen, the waiting Anträge, the export and the bookings', () => {
     svc.page({ segment: 'open', q: 'Beamer', limit: 50, offset: 0 }).subscribe();
     const page = http.expectOne((r) => r.url === '/api/orders');

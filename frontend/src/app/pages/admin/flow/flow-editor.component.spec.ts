@@ -204,7 +204,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(graph.layout?.positions).toBeDefined();
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" reads the stored flow again and hides with "Speichern"', async () => {
     const { fixture, createGlobalFlowVersion } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -234,7 +234,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  it('opens the inspector in the side sheet for a selection and closes it with Escape (§ NF/usability/layout/003172)', async () => {
+  it('opens the inspector in the side sheet for a selection and closes it with Escape (spec 003172)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -263,7 +263,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.sheetOpen()).toBe(true);
   });
 
-  it('puts the delete and the dissolve into the head of the side sheet (§ NF/usability/layout/003172)', async () => {
+  it('puts the delete and the dissolve into the head of the side sheet (spec 003172)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -298,7 +298,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.sheetOpen()).toBe(true);
   });
 
-  it('pans a selected state into view beside the sheet, and leaves a visible one alone (§ F/applications/flow/003137)', async () => {
+  it('pans a selected state into view beside the sheet, and leaves a visible one alone (spec 003137)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -328,7 +328,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   });
 
-  it('starts the layouter before the flow answers (§ NF/performance/loading/003136)', async () => {
+  it('starts the layouter before the flow answers (spec 003136)', async () => {
     const layouter = jest.fn(() => new Promise<LevelLayout>(() => undefined));
     const elk = await import('./flow-elk');
     const warm = jest.spyOn(elk, 'warmLayouter').mockImplementation(() => undefined);
@@ -799,7 +799,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.branchesFor(key)).toEqual([]);
   });
 
-  /** § 000571: the switches "Bewilligt" and "Abgelehnt" sit on a normal state only. */
+  /** (spec 000571): the switches "Bewilligt" and "Abgelehnt" sit on a normal state only. */
   it('sets the outcome of a state with its switches', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -894,7 +894,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.branchesFor(key)).toEqual(['pass', 'fail']);
   });
 
-  /** §F/finance/orders/002931 */
+  /** (spec 002931) */
   it('sets the status of a Bestellung that offers a transition and clears it', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -3401,7 +3401,7 @@ describe('FlowEditorDragAlternative', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   /** A transition needs no drag: the state inspector adds one, and the inspector opens on it. */
-  it('adds a transition from the state inspector without a drag (000515)', async () => {
+  it('adds a transition from the state inspector without a drag (spec github.com/STUPA-MAKERS/ui-kit:000515)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;

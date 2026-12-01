@@ -46,7 +46,7 @@ const SURFACES: readonly (readonly [string, string])[] = [
   ['features/apply/altcha.component.scss', '.altcha__btn'],
 ];
 
-describe('highlightedFields (§ui-kit:000598)', () => {
+describe('highlightedFields (spec github.com/STUPA-MAKERS/ui-kit:000598)', () => {
   it.each(SURFACES)('%s %s includes the highlight surface', (file, selector) => {
     const body = rule(readFileSync(join(APP, file), 'utf8'), selector);
     expect(body).toMatch(/@include f\.highlight-surface;/);

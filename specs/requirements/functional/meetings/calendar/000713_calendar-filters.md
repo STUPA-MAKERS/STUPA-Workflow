@@ -13,9 +13,7 @@ scope:
 
 # The Kalender filters by kind and by Gremium
 
-The Kalender must have a filter for the kind of entry and a filter for the Gremium, in the
-filter controls that the lists of the app use. The Gremium filter must keep the entries without a
-Gremium only when no Gremium is picked.
+The Kalender must have a filter for the kind of entry and a filter for the Gremium, in the filter controls that the lists of the app use. The Gremium filter must keep the entries without a Gremium only when no Gremium is picked.
 
 Reason: A member of several Gremien needs the dates of one Gremium alone.
 

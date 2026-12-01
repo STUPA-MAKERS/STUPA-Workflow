@@ -165,7 +165,7 @@ async def test_create_internal_unknown_application_404() -> None:
 async def test_open_sets_window_and_counts_the_roster(monkeypatch: pytest.MonkeyPatch) -> None:
     """The open sets the window and counts the roster of the Gremium again.
 
-    §F/meetings/voting/000939: a vote without a meeting takes the roster count of its
+    (spec 000939): a vote without a meeting takes the roster count of its
     open, not the count of its draft. The count never comes from the logged-in users.
     The open writes a vote_open audit entry with id references only.
     """
@@ -319,7 +319,7 @@ async def test_cast_nonvoting_delegation_does_not_block_member(marks: mock.Async
 async def test_cast_exercising_delegated_vote_is_audited(marks: mock.AsyncMock) -> None:
     """A delegated ballot runs under the sub of the delegator and is audited.
 
-    The ballot marks the delegate present (§F/meetings/delegations/003152).
+    The ballot marks the delegate present (spec 003152).
 
     The external substitute is not in eligible_group, but receives a vote delegation of
     the meeting. The ballot with as_delegation=True writes a DELEGATION_USE audit entry.
@@ -347,7 +347,7 @@ async def test_cast_exercising_delegated_vote_is_audited(marks: mock.AsyncMock) 
 async def test_cast_own_ballot_counts_for_each_represented_member(
     marks: mock.AsyncMock,
 ) -> None:
-    """One cast of a member with two delegations writes three ballots (000932).
+    """One cast of a member with two delegations writes three ballots (spec 000932).
 
     Each represented ballot writes one DELEGATION_USE audit entry. The fake session
     serves the delegations, three ballot inserts and two audit entries.
@@ -368,7 +368,7 @@ async def test_cast_own_ballot_counts_for_each_represented_member(
 
 
 async def test_cast_as_delegation_with_an_open_own_ballot_409() -> None:
-    """The represented cast of a member with an open own ballot is refused (000932)."""
+    """The represented cast of a member with an open own ballot is refused (spec 000932)."""
     gid = uuid4()
     vote = _vote(meeting_id=uuid4(), eligible_group=str(gid))
     db = fake_session(result(vote), result(_incoming("delegator-1")))
@@ -421,7 +421,7 @@ def _election(gid: UUID) -> SimpleNamespace:
 
 
 async def test_cast_election_refuses_the_delegation_ballot_403() -> None:
-    """An election takes no delegation ballot without the gremium switch (000910).
+    """An election takes no delegation ballot without the gremium switch (spec 000910).
 
     The scalars are the gremium of the meeting and the switch.
     """
@@ -585,7 +585,7 @@ def _persons(count: int) -> Any:
 
 
 async def test_voters_counts_the_markers_of_distinct_casters() -> None:
-    """§F/meetings/voting/000933: the turnout counts persons; no marker reads as 0."""
+    """(spec 000933): the turnout counts persons; no marker reads as 0."""
     db = fake_session()
     db.scalar_results = [2, None]
     svc = VotingService(db)

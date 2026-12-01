@@ -20,12 +20,8 @@ scope:
 
 # Filing runs in the worker and never blocks an action
 
-The platform must file a document in a job of the worker. The action that causes the filing
-must end before the job runs and must not fail when Paperless fails. The job must try again
-after a failure, at most 8 times.
+The platform must file a document in a job of the worker. The action that causes the filing must end before the job runs and must not fail when Paperless fails. The job must try again after a failure, at most 8 times.
 
-Reason: An outage of Paperless must not stop the finalization of a protocol or a decision
-(000176).
+Reason: An outage of Paperless must not stop the finalization of a protocol or a decision (spec 000176).
 
-Test: A unit test finalizes a protocol while the client raises an error and expects the
-protocol final.
+Test: A unit test finalizes a protocol while the client raises an error and expects the protocol final.

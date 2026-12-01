@@ -189,7 +189,7 @@ class CreateOps(BlockOps):
         the ticket and that note, else None.
 
         A ticket for an address needs a Postfach of the Bereich, because the first
-        public message goes out as a mail (§F/collaboration/tickets/002712). The
+        public message goes out as a mail (spec 002712). The
         message of such a ticket is stored with its mail.
 
         Raises:

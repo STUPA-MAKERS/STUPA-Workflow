@@ -23,27 +23,12 @@ scope:
 
 # A Kostenstelle can be marked Intern, and the Kostenstellen below it are Intern too
 
-The settings of a Kostenstelle must have the switch "Intern". The switch must be off for a new
-Kostenstelle and for every Kostenstelle that exists before this rule. The switch must exist on
-every level: Haushalt, Titel and Kostenstelle.
+The settings of a Kostenstelle must have the switch "Intern". The switch must be off for a new Kostenstelle and for every Kostenstelle that exists before this rule. The switch must exist on every level: Haushalt, Titel and Kostenstelle.
 
-A Kostenstelle must count as Intern when its own switch is on or when the switch of a node
-above it is on. Below a node that is Intern, the switch must show on and must be disabled,
-because only the switch of the node above turns it off. A disabled switch that is on still looks
-on (003020). No hint text is shown under the switch (000206). The own
-value of the node below stays stored, so it applies again when the node above turns off.
+A Kostenstelle must count as Intern when its own switch is on or when the switch of a node above it is on. Below a node that is Intern, the switch must show on and must be disabled, because only the switch of the node above turns it off. A disabled switch that is on still looks on (003020). No hint text is shown under the switch (000206). The own value of the node below stays stored, so it applies again when the node above turns off.
 
-The switch must stay changeable in a Haushalt whose plan is in force, in the Budget tab and in
-the pane of the plan. A change of the switch must not need a draft, a Nachtrag or a vote,
-because the switch changes no figure of the plan. The person who can change the other
-settings of the Kostenstelle (for example "Aktiv") can change the switch. The audit log must
-record the change like a change of the other settings.
+The switch must stay changeable in a Haushalt whose plan is in force, in the Budget tab and in the pane of the plan. A change of the switch must not need a draft, a Nachtrag or a vote, because the switch changes no figure of the plan. The person who can change the other settings of the Kostenstelle (for example "Aktiv") can change the switch. The audit log must record the change like a change of the other settings.
 
-Reason: Some Kostenstellen are only for the internal work of the Gremien and must not be
-chosen by an applicant (003012). A whole Titel is often internal, so one switch must cover
-every Kostenstelle below it.
+Reason: Some Kostenstellen are only for the internal work of the Gremien and must not be chosen by an applicant (spec 003012). A whole Titel is often internal, so one switch must cover every Kostenstelle below it.
 
-Test: Integration tests: a new node is not Intern, the switch turns on at each level, a node
-below an Intern node reads as Intern and keeps its own value, the switch changes while the
-plan of the Haushalt is in force. Component test: the switch saves, and below an Intern node it
-shows on and cannot change.
+Test: Integration tests: a new node is not Intern, the switch turns on at each level, a node below an Intern node reads as Intern and keeps its own value, the switch changes while the plan of the Haushalt is in force. Component test: the switch saves, and below an Intern node it shows on and cannot change.

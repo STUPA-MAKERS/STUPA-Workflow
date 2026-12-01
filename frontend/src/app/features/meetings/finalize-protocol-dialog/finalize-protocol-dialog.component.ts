@@ -17,7 +17,7 @@ import {
 } from '@stupa-makers/ui-kit';
 
 /**
- * "Protokoll finalisieren?": the question before each finalize (§ 000952).
+ * "Protokoll finalisieren?": the question before each finalize (spec 000952).
  *
  * For a gremium that publishes its protocols the finalize puts the public version on the
  * public protocol page. The dialog then says so, reminds the reader that the free text

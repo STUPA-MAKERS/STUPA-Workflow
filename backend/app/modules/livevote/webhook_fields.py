@@ -1,7 +1,7 @@
 """The webhook fields of a meeting and the emit of its events.
 
 The meeting service calls `emit_meeting_event` in the transaction of the create, the start
-or the close (§F/integrations/webhooks/002410, 002417).
+or the close ((spec 002410), 002417).
 """
 
 from __future__ import annotations

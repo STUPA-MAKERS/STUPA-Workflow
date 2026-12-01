@@ -25,15 +25,8 @@ scope:
 
 # A repeated application vote moves the application in one step and has a way back
 
-The open of a repeat of a closed application vote moves the application back into its vote
-state. The move back and the open of the repeat must commit together. A refused open must
-leave the application in the state that the first vote decided.
+The open of a repeat of a closed application vote moves the application back into its vote state. The move back and the open of the repeat must commit together. A refused open must leave the application in the state that the first vote decided.
 
-The cancel of an open repeat must bring the application back to the state that the first
-vote decided, and the decision of the first vote must be valid again. The timeline of the
-application must show this step with the note `vote:repeat-cancelled`. The cancel must not
-move an application that left the vote state by another way.
+The cancel of an open repeat must bring the application back to the state that the first vote decided, and the decision of the first vote must be valid again. The timeline of the application must show this step with the note `vote:repeat-cancelled`. The cancel must not move an application that left the vote state by another way.
 
-Reason: An application in a vote state without a vote has no way out except a manual status
-change. After a cancelled repeat, the first vote is the only decision of the Gremium, so the
-application and the protocol must say the same.
+Reason: An application in a vote state without a vote has no way out except a manual status change. After a cancelled repeat, the first vote is the only decision of the Gremium, so the application and the protocol must say the same.

@@ -1,11 +1,11 @@
 """Observers of an application on a real Postgres.
 
-§ F/applications/applications/000751 the applicant adds and removes up to five observers;
-an observer and a member without ``application.manage`` cannot. § 000752 an observer
+(spec 000751) the applicant adds and removes up to five observers;
+an observer and a member without ``application.manage`` cannot. (spec 000752) an observer
 reads the application through an account or an e-mail session and changes nothing; the
-lists mark the observed application. § 000753 the observer view has no ``isPII`` answer
-and no applicant block. § 000754 the end link removes the observer without a login.
-§ 000755 a removed observer gets 403 at once, the audit has no address, and the
+lists mark the observed application. (spec 000753) the observer view has no ``isPII`` answer
+and no applicant block. (spec 000754) the end link removes the observer without a login.
+(spec 000755) a removed observer gets 403 at once, the audit has no address, and the
 anonymization deletes the observers.
 """
 
@@ -164,7 +164,7 @@ async def test_the_applicant_manages_up_to_five_observers(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000751 + § 000755: add, list, limit, duplicate, own address, remove, audit."""
+    """(spec 000751) + (spec 000755): add, list, limit, duplicate, own address, remove, audit."""
     app_id = await _create(maker, seed)
     owner = _client(migrated, settings, monkeypatch, mails, _OWNER)
     base = f"/api/applications/{app_id}/observers"
@@ -207,7 +207,7 @@ async def test_only_the_applicant_and_a_manager_manage_observers(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000751: an observer, a reader and a stranger get 403; a manager and a session pass."""
+    """(spec 000751): an observer, a reader and a stranger get 403; a manager and a session pass."""
     app_id = await _create(maker, seed)
     base = f"/api/applications/{app_id}/observers"
     assert (
@@ -239,7 +239,7 @@ async def test_an_observer_reads_without_pii_and_changes_nothing(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000752 + § 000753: account and e-mail session read; every write gets 403."""
+    """(spec 000752) + (spec 000753): account and e-mail session read; every write gets 403."""
     app_id = await _create(maker, seed)
     owner = _client(migrated, settings, monkeypatch, mails, _OWNER)
     assert owner.post(f"/api/applications/{app_id}/observers", json={"email": _ADRIAN}).is_success
@@ -310,7 +310,7 @@ async def test_the_lists_mark_an_observed_application(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000752: the Anträge page and Meine Anträge show the observed application."""
+    """(spec 000752): the Anträge page and Meine Anträge show the observed application."""
     app_id = await _create(maker, seed)
     owner = _client(migrated, settings, monkeypatch, mails, _OWNER)
     assert owner.post(f"/api/applications/{app_id}/observers", json={"email": _ADRIAN}).is_success
@@ -350,7 +350,7 @@ async def test_a_removed_observer_loses_the_access(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000755 + § 000754: removal and the end link end the access at once."""
+    """(spec 000755) + (spec 000754): removal and the end link end the access at once."""
     app_id = await _create(maker, seed)
     owner = _client(migrated, settings, monkeypatch, mails, _OWNER)
     added = owner.post(f"/api/applications/{app_id}/observers", json={"email": _ADRIAN}).json()
@@ -380,7 +380,7 @@ async def test_the_anonymization_deletes_the_observers(
     seed: GuestSeed,
     mails: list[tuple[uuid.UUID, uuid.UUID]],
 ) -> None:
-    """§ 000755: no observer row survives the anonymization; no new one is possible."""
+    """(spec 000755): no observer row survives the anonymization; no new one is possible."""
     app_id = await _create(maker, seed)
     owner = _client(migrated, settings, monkeypatch, mails, _OWNER)
     assert owner.post(f"/api/applications/{app_id}/observers", json={"email": _ADRIAN}).is_success
@@ -403,7 +403,7 @@ async def test_an_observer_address_gets_the_email_login(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000752: the e-mail login sends a link to an address that only observes."""
+    """(spec 000752): the e-mail login sends a link to an address that only observes."""
     app_id = await _create(maker, seed)
     sent: list[str] = []
     async with maker() as session:

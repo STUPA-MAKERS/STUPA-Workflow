@@ -211,7 +211,7 @@ describe('TodosComponent', () => {
     expect(router.url).toBe('/todos/b-2');
   });
 
-  /** § 001061, 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
+  /** (spec 001061), 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
   it('opens a new free board, drops an archived one and reads the boards after a restore', async () => {
     const { cmp, router, api, settle } = await start('/todos/b-2');
     cmp.onBoardCreated(board({ id: 'b-9', name: 'Ersti-Woche' }));
@@ -1567,7 +1567,7 @@ describe('TodosComponent', () => {
         expect(screen.getByRole('list', { name: 'Meine To-Dos' })).toHaveTextContent('Privat');
         expect(root.querySelector('.td__body')).toHaveClass('td__body--rows');
         expect(root.querySelector('.td__body')).toHaveClass('td__body--fab');
-        // The body runs under the head of the column, without a fade (spec 000527).
+        // The body runs under the head of the column, without a fade (spec github.com/STUPA-MAKERS/ui-kit:002010).
         expect(root.querySelector('.td__body')).not.toHaveAttribute('appScrollFade');
         expect(root.querySelector('.td')).toHaveClass('ld-pane');
         expect(root.querySelector('.td__bar')).toHaveClass('ld-pane__filters');
@@ -1760,7 +1760,7 @@ describe('TodosComponent', () => {
       /**
        * The board is a pane page: on the phone it pulls the foot gap of the main column back, so
        * the pages reach the bottom bar. A page does not fade: it runs under the head and
-       * the tab line, and the bottom bar cuts it (spec 000527).
+       * the tab line, and the bottom bar cuts it (spec github.com/STUPA-MAKERS/ui-kit:002010).
        */
       it('keeps the tab board for a gremium board and its list view', async () => {
         const { cmp, harness } = await start('/todos/b-1');

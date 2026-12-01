@@ -1,11 +1,11 @@
-"""The one count of present members of a meeting (§F/meetings/meetings/000946).
+"""The one count of present members of a meeting (spec 000946).
 
 The head of a meeting, its attendance list, its votes and its protocol show this count.
-It is the count of the quorum (§F/meetings/voting/000900): each member with a voting
+It is the count of the quorum (spec 000900): each member with a voting
 right and the attendance status `present`, and each present delegate
-(§F/meetings/delegations/003151). A delegate holds a delegation with the voting right in
+(spec 003151). A delegate holds a delegation with the voting right in
 the meeting. The delegate is present with the attendance status `present`, or, as a pool
-substitute on a seat (§F/meetings/delegations/000113), without a record. A person counts
+substitute on a seat (spec 000113), without a record. A person counts
 one time only, also with several delegations. A member without a voting right, a former
 member and a guest do not count.
 """
@@ -94,7 +94,7 @@ async def meeting_delegates(
     """Return per meeting its delegates with the voting right; a meeting without one is missing.
 
     A delegation without the voting right is the history of an older rule and makes
-    nobody a delegate (§F/meetings/delegations/002900).
+    nobody a delegate (spec 002900).
     """
     rows = (
         await session.execute(
@@ -153,7 +153,7 @@ def delegate_status(
     """Return the attendance status of a delegate: the record, else `present` on a pool seat.
 
     A pool substitute takes a seat only in the live meeting, so a seat without a record
-    means present (§F/meetings/delegations/003152).
+    means present (spec 003152).
     """
     status = statuses.get(principal_id)
     if status is None and principal_id in delegates.seat_holders:

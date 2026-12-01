@@ -3,13 +3,13 @@
 `MeetingDelegation` holds a meeting-bound delegation. Each (meeting, delegator)
 pair has exactly one outgoing delegation. The gremium of the row is the gremium
 of the meeting. `delegate_voting` transfers the voting right. A new row always
-sets it (§F/meetings/delegations/002900), and a false value is the history of an
+sets it (spec 002900), and a false value is the history of an
 older rule in a held meeting. The transfer is exclusive and never a duplicate.
 The delegator cannot vote in that meeting.
 
 The substitute pool of a gremium (`DelegationSubstitute`) is in `gremien.models`,
 because the pool belongs to a gremium and gives its read scope
-(§S/backend/python/000652).
+(spec 000652).
 """
 
 from __future__ import annotations

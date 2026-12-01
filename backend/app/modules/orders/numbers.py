@@ -1,4 +1,4 @@
-"""The number of a Bestellung: ``B-`` and eight random characters (§F/finance/orders/002855).
+"""The number of a Bestellung: ``B-`` and eight random characters (spec 002855).
 
 The number is made like the number of a ticket: the digits ``2`` to ``9`` and the capital
 letters without ``I``, ``L`` and ``O``, because those look like ``0`` and ``1``. A number in

@@ -16,5 +16,4 @@ scope:
 
 # File access follows the access to the Antrag
 
-The read access to an attachment must follow the read access to its Antrag. An attachment of a
-personal data field must be visible only to who can see personal data.
+The read access to an attachment must follow the read access to its Antrag. An attachment of a personal data field must be visible only to who can see personal data.

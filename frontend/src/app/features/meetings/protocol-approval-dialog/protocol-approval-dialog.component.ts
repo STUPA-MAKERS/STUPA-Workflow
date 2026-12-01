@@ -37,7 +37,7 @@ export function approvalCandidates(own: Meeting, all: readonly Meeting[]): reado
 }
 
 /**
- * "Als genehmigt markieren": pick the meeting that approved a final protocol (§ 000924).
+ * "Als genehmigt markieren": pick the meeting that approved a final protocol (spec 000924).
  *
  * The list holds the later meetings of the same Gremium that started, the next one first
  * and preselected, because a Gremium approves a protocol in its next Sitzung. A failed

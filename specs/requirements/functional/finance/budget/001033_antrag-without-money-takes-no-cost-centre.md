@@ -26,25 +26,15 @@ scope:
 
 # An Antrag of a type without money takes no Kostenstelle
 
-An Antragsart without the flag "Mit Budget" (`has_budget` false) asks for no money, for
-example "IT-Zugang" or "Nicht-monetärer Antrag". An Antrag of such a type must not take a
-Kostenstelle.
+An Antragsart without the flag "Mit Budget" (`has_budget` false) asks for no money, for example "IT-Zugang" or "Nicht-monetärer Antrag". An Antrag of such a type must not take a Kostenstelle.
 
-- The Antrag detail must not show the row "Kostenstelle" and must not offer "Zuordnen"
-  for such an Antrag.
-- The server must refuse the assignment of a Kostenstelle to such an Antrag with 422
-  `application_without_budget`. This holds for the route and for the MCP tool, which
-  uses the route.
-- The flow actions that assign a Kostenstelle (`assignBudget`, `assignBudgetFromField`,
-  `assignBudgetFromApplicantGremium`, `assignBudgetFromMap`) must do nothing for such an
-  Antrag.
+- The Antrag detail must not show the row "Kostenstelle" and must not offer "Zuordnen" for such an Antrag.
+- The server must refuse the assignment of a Kostenstelle to such an Antrag with 422 `application_without_budget`. This holds for the route and for the MCP tool, which uses the route.
+- The flow actions that assign a Kostenstelle (`assignBudget`, `assignBudgetFromField`, `assignBudgetFromApplicantGremium`, `assignBudgetFromMap`) must do nothing for such an Antrag.
 
-An Antrag that already has a Kostenstelle keeps it and shows it. Its row offers only
-"Entfernen", and the server accepts the removal. This case occurs when an admin removes
-the flag from a type that already has Anträge with a Kostenstelle.
+An Antrag that already has a Kostenstelle keeps it and shows it. Its row offers only "Entfernen", and the server accepts the removal. This case occurs when an admin removes the flag from a type that already has Anträge with a Kostenstelle.
 
-Reason: A Kostenstelle holds money. An Antrag without an amount has nothing to spend from
-it, so an assignment only adds a wrong Antrag to the list of the Kostenstelle.
+Reason: A Kostenstelle holds money. An Antrag without an amount has nothing to spend from it, so an assignment only adds a wrong Antrag to the list of the Kostenstelle.
 
 Test: Integration test: the assignment is refused and an old assignment can be removed.
 Unit tests: the service refuses the assignment, the flow action skips it. Component test:

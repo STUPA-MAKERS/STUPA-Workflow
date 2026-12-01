@@ -10,7 +10,7 @@
   min-width: 0;
 }
 
-/* The hits: a popover in the top layer at the field, so a dialog does not grow (spec 001074). */
+/* The hits: a popover in the top layer at the field, so a dialog does not grow (spec github.com/STUPA-MAKERS/ui-kit:001074). */
 .gpp__menu {
   @include om.menu;
   @include om.motion;

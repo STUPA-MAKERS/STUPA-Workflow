@@ -1,4 +1,4 @@
-"""§F/collaboration/links/001409: the link tools send the requests of ``/links``."""
+"""(spec 001409): the link tools send the requests of ``/links``."""
 
 from __future__ import annotations
 

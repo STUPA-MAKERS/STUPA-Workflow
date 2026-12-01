@@ -670,7 +670,7 @@ export class TicketDetailComponent {
 
   /**
    * The clean files of the ticket for "In Paperless ablegen"; empty without `paperless.use`,
-   * while the connection is off and for a reporter (§F/integrations/ticket-mail/002742).
+   * while the connection is off and for a reporter (spec 002742).
    */
   protected readonly paperlessFiles = computed<readonly TicketPaperlessFile[]>(() =>
     this.manager ? (this.ticket()?.paperless?.files ?? []) : [],

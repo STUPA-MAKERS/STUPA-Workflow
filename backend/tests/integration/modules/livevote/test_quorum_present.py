@@ -1,13 +1,13 @@
 """The quorum of a meeting vote counts the present persons, and the members rules.
 
 * A meeting vote with a quorum closes with few ballots when enough roster persons are
-  present (§F/meetings/voting/000900).
+  present (spec 000900).
 * A Gremium with ``quorumMinPresent`` needs that number of present persons
-  (§F/meetings/voting/000901).
+  (spec 000901).
 * A vote of a Wiederholungssitzung starts with the repeat quorum of the Gremium
-  (§F/meetings/voting/000902).
+  (spec 000902).
 * The dialog of a meeting vote stores ``quorumBasis = present`` and the least number of
-  the Gremium, and it refuses guests on a members rule (§F/meetings/voting/000898).
+  the Gremium, and it refuses guests on a members rule (spec 000898).
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ async def test_close_meets_the_quorum_by_present_members(
 ) -> None:
     """Two of five are present (40 %): the vote closes without a ballot.
 
-    Rule: §F/meetings/voting/000900.
+    Rule: (spec 000900).
     """
     _, vote_id = await _world(maker, present=2)
     closed = await _close(maker, vote_id)
@@ -120,7 +120,7 @@ async def test_close_misses_the_quorum_with_too_few_present(
 ) -> None:
     """One of five is present: the manual close is refused.
 
-    Rules: §F/meetings/voting/000900, §F/meetings/voting/000380.
+    Rules: (spec 000900), (spec 000380).
     """
     _, vote_id = await _world(maker, present=1)
     with pytest.raises(ConflictError):
@@ -133,7 +133,7 @@ async def test_a_closed_vote_keeps_the_seats_of_its_close(
     """One member and one pool substitute are present; the seat goes after the close.
 
     The closed vote still shows the quorum as met, because the close fixed the seats.
-    Rule: §F/meetings/voting/000900.
+    Rule: (spec 000900).
     """
     s, vote_id = await _world(maker, present=1)
     async with maker() as session:
@@ -186,7 +186,7 @@ async def test_close_needs_the_least_number_of_present_members(
 ) -> None:
     """40 % are present, and the least number of three is not.
 
-    Rule: §F/meetings/voting/000901.
+    Rule: (spec 000901).
     """
     _, low = await _world(maker, present=2, min_present=3)
     _, enough = await _world(maker, present=3, min_present=3)
@@ -198,7 +198,7 @@ async def test_close_needs_the_least_number_of_present_members(
 async def test_meeting_vote_takes_the_presence_rules_of_the_gremium(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """A prepared vote stores the basis ``present`` and the least number (§000901)."""
+    """A prepared vote stores the basis ``present`` and the least number (spec 000901)."""
     s = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
@@ -243,7 +243,7 @@ async def test_a_repeat_meeting_uses_the_repeat_quorum(
 ) -> None:
     """A vote of a Wiederholungssitzung takes the repeat quorum of its Gremium.
 
-    Rule: §F/meetings/voting/000902. An ordinary meeting of the same Gremium keeps the
+    Rule: (spec 000902). An ordinary meeting of the same Gremium keeps the
     normal quorum, and a Gremium without a repeat quorum uses the normal one.
     """
     repeat = await seed(maker, status="live")
@@ -274,7 +274,7 @@ async def test_a_draft_takes_the_quorum_of_its_open(
 ) -> None:
     """A draft of an ordinary meeting opens with the repeat quorum after a change of kind.
 
-    Rule: §F/meetings/voting/000902.
+    Rule: (spec 000902).
     """
     s = await seed(maker, status="live")
     async with maker() as session:
@@ -316,7 +316,7 @@ async def test_a_draft_takes_the_quorum_of_its_open(
 async def test_members_rule_refuses_guest_ballots(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """A members rule with ``guestsVote`` answers 422 (§000898)."""
+    """A members rule with ``guestsVote`` answers 422 (spec 000898)."""
     s = await seed(maker, status="live")
     body = {
         "agendaItemId": str(s.item_ids[0]),

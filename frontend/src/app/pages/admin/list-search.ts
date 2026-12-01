@@ -5,7 +5,7 @@ import type { ListRow, LoadState } from '@stupa-makers/ui-kit';
 export type SearchText = string | null | undefined;
 
 /**
- * The search of a Verwaltung list page that holds all its rows (§002691). The search pill of
+ * The search of a Verwaltung list page that holds all its rows (spec 002691). The search pill of
  * the records screen writes {@link ListSearch.text}; a row stays when each word of the text
  * occurs in one of its shown texts, without regard to case.
  */

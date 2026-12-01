@@ -107,7 +107,7 @@
   scroll-padding-block: var(--space-5);
 }
 // Beside the board the column runs through the bottom padding of the sheet to its lower edge,
-// which is the screen edge, and cuts there (000575).
+// which is the screen edge, and cuts there (spec github.com/STUPA-MAKERS/ui-kit:000193).
 @include bp.not-phone {
   :host-context(.td__drawer) .cd__col--details {
     margin-bottom: calc(-1 * var(--space-6));
@@ -177,7 +177,7 @@
   @include lbl.dot;
 }
 // "+ Label" and the "+" beside the assignees have the box and the type of a chip of the card,
-// with a dashed border (spec 000581).
+// with a dashed border (spec github.com/STUPA-MAKERS/ui-kit:000581).
 .cd__addLabel ::ng-deep .fs__chip,
 .cd__addPerson ::ng-deep .fs__chip {
   gap: 5px;
@@ -473,7 +473,7 @@ button.cd__linkOpen {
   gap: var(--space-6);
   padding-top: var(--space-4);
 }
-// On a phone the panel ends on the bottom bar. The last row keeps room above the bar (000580).
+// On a phone the panel ends on the bottom bar. The last row keeps room above the bar (spec github.com/STUPA-MAKERS/ui-kit:000580).
 :host(.cd--phone) .cd__panel {
   padding-bottom: var(--space-6);
 }

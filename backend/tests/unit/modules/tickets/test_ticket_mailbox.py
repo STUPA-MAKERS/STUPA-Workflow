@@ -246,7 +246,7 @@ async def test_a_patch_checks_the_hosts_and_needs_a_postfach() -> None:
 async def test_an_account_change_without_its_password_is_422(
     body: dict[str, Any], field: str, audits: list[dict[str, Any]]
 ) -> None:
-    """§F/integrations/ticket-mail/002812: a stored password does not follow a change."""
+    """(spec 002812): a stored password does not follow a change."""
     row = _row()
     session = ScriptedSession(scalar=[row])
     with pytest.raises(ValidationProblem) as exc:

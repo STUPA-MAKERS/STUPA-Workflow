@@ -253,7 +253,7 @@ export class PublicProtocolsComponent {
     return this.api.pdfUrl(p.id);
   }
 
-  /** The PDF opens in the file viewer (spec 001080); a click with a modifier keeps the link. */
+  /** The PDF opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080); a click with a modifier keeps the link. */
   protected openPdf(event: MouseEvent, p: PublicProtocolSummary): void {
     this.files.click(event, { name: `${p.title}.pdf`, url: this.pdfUrl(p), kind: 'pdf' });
   }

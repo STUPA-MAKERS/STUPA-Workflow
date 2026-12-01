@@ -13,6 +13,4 @@ scope:
 
 # Meeting rights are per Gremium
 
-`session.manage` in the Gremium of the meeting must manage it. The assigned protokollant and
-`protocol.write` must be able to write status, agenda and protocol. `vote.manage` must add the
-votes.
+`session.manage` in the Gremium of the meeting must manage it. The assigned protokollant and `protocol.write` must be able to write status, agenda and protocol. `vote.manage` must add the votes.

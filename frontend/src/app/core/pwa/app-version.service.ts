@@ -10,7 +10,7 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { PageResumeService } from '@core/browser/page-resume.service';
 import { APP_BUILD_ID } from './build-id';
 
-/** The response header with the build ID of the frontend that the server serves (§ 002150). */
+/** The response header with the build ID of the frontend that the server serves (spec 002150). */
 export const APP_VERSION_HEADER = 'X-App-Version';
 
 /** The build ID of the running frontend. A token, so that a test can set it. */
@@ -22,17 +22,17 @@ export const APP_BUILD = new InjectionToken<string>('APP_BUILD', {
 /** The build ID that never reloads: a local build or `ng serve`. */
 export const DEV_BUILD = 'dev';
 
-/** The session storage key of the last reload, for the loop guard (§ui-kit:002152). */
+/** The session storage key of the last reload, for the loop guard (spec github.com/STUPA-MAKERS/ui-kit:002152). */
 export const RELOAD_KEY = 'appVersionReload';
 
-/** How long the app does not reload a third time for the same server version (§ui-kit:002152). */
+/** How long the app does not reload a third time for the same server version (spec github.com/STUPA-MAKERS/ui-kit:002152). */
 export const RELOAD_GUARD_MS = 10 * 60 * 1000;
 
 /** The longest wait for the removal of the service worker before the second reload. */
 export const SW_REMOVE_MS = 5_000;
 
 /**
- * Removes every service worker registration of the page (§002340). A reload after the
+ * Removes every service worker registration of the page (spec 002340). A reload after the
  * removal loads the app from the network. A token, so that a test can replace it.
  */
 export const SW_UNREGISTER = new InjectionToken<() => Promise<unknown>>('SW_UNREGISTER', {
@@ -62,13 +62,13 @@ const NO_TEXT_INPUTS = new Set([
 ]);
 
 /**
- * The reload of the app when the server serves another frontend build (§ui-kit:002151).
+ * The reload of the app when the server serves another frontend build (spec github.com/STUPA-MAKERS/ui-kit:002151).
  *
  * `appVersionInterceptor` reports the header `X-App-Version` of each API answer. When the
  * value is not the build ID of the running app, the service reloads the page at once. The
  * app shows no update notice.
  *
- * The reload waits for no download of the service worker (§002340). The service worker
+ * The reload waits for no download of the service worker (spec 002340). The service worker
  * loads a page from the network first (`navigationRequestStrategy: "freshness"` in
  * `ngsw-config.json`), and the new `index.html` names the new files, which the network
  * serves while the service worker does not hold them. When the next answer after that
@@ -76,14 +76,14 @@ const NO_TEXT_INPUTS = new Set([
  * reloads a second time, so that a service worker of an older config cannot hold the old
  * version.
  *
- * When the page comes back to the user (§002341), the service reads `/api/health` once, so
+ * When the page comes back to the user (spec 002341), the service reads `/api/health` once, so
  * that a page that only talks over a WebSocket notices a new version too.
  *
- * While a text field has the focus, the reload waits (§ui-kit:002151): it runs at the next
+ * While a text field has the focus, the reload waits (spec github.com/STUPA-MAKERS/ui-kit:002151): it runs at the next
  * page change or at the next reported answer while no text field has the focus, so typed
  * text is not lost.
  *
- * The loop guard (§ui-kit:002152): before a reload, the service writes the server version,
+ * The loop guard (spec github.com/STUPA-MAKERS/ui-kit:002152): before a reload, the service writes the server version,
  * the number of reloads for it and the time into the session storage. After two reloads
  * for the same version within {@link RELOAD_GUARD_MS}, the service does not reload again.
  * A missing header or the build ID `dev` never reloads.

@@ -16,10 +16,8 @@ scope:
 
 # Each call to Paperless uses the token of the connection
 
-The platform must make each call to Paperless with the token of the connection. The platform
-must not hold a Paperless token of a person.
+The platform must make each call to Paperless with the token of the connection. The platform must not hold a Paperless token of a person.
 
-Reason: One account in Paperless holds the rights of the platform. The permission
-`paperless.use` decides who uses that account (002524).
+Reason: One account in Paperless holds the rights of the platform. The permission `paperless.use` decides who uses that account (spec 002524).
 
 Test: A unit test of the client expects the token of the connection in each request.

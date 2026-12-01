@@ -193,7 +193,7 @@ describe('GremiumDialogComponent', () => {
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ created: true }));
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('starts a new Gremium with the defaults, and keeps what the admin typed before', async () => {
     const api = makeApi({
       getGremiumDefaults: jest.fn(() =>
@@ -228,13 +228,13 @@ describe('GremiumDialogComponent', () => {
     );
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('reads no defaults for a stored Gremium', async () => {
     const stored = await setup(STUPA);
     expect(stored.api.getGremiumDefaults).not.toHaveBeenCalled();
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('keeps what the admin changed before the defaults arrive', async () => {
     const answer = new Subject<GremiumDefaults>();
     const api = makeApi({ getGremiumDefaults: jest.fn(() => answer) });
@@ -269,7 +269,7 @@ describe('GremiumDialogComponent', () => {
     );
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('drops the defaults that arrive after the dialog closed', async () => {
     const answer = new Subject<GremiumDefaults>();
     const api = makeApi({ getGremiumDefaults: jest.fn(() => answer) });
@@ -294,8 +294,8 @@ describe('GremiumDialogComponent', () => {
     expect(screen.getByRole('spinbutton', { name: 'Quorum (%)' })).toHaveValue(null);
   });
 
-  /** §F/meetings/voting/000902, §F/meetings/meetings/000904 */
-  /** § 000948: a stored Gremium has its own start month; a new one takes the setting. */
+  /** (spec 000902), (spec 000904) */
+  /** (spec 000948): a stored Gremium has its own start month; a new one takes the setting. */
   it('saves the start month of the term of a stored Gremium', async () => {
     const stored = await setup({ ...STUPA, termStartMonth: 4 });
     expect(screen.getByText('Beginn der Amtszeit')).toBeTruthy();

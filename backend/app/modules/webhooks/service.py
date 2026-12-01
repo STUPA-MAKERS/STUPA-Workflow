@@ -10,7 +10,7 @@ domain event. This service has the two jobs after that.
   HMAC signature, POST without redirects, and a write-back of status, attempts and
   backoff. It returns a `DeliveryOutcome`. The worker translates `retry` into
   `arq.Retry`. A delivery that is already `ok` or `dead` gives `gone`, so a late
-  second job sends nothing twice (§F/integrations/webhooks/000299).
+  second job sends nothing twice (spec 000299).
 
 The service never logs the per-webhook `secret`.
 """
@@ -215,7 +215,7 @@ class WebhookService:
 
         A 3xx or 4xx goes to the dead-letter state at once, because a retry does not
         change it: the client follows no redirect, and a 4xx is a client or config
-        error. A 5xx and a 1xx retry (§F/integrations/webhooks/000298).
+        error. A 5xx and a 1xx retry (spec 000298).
         """
         match status_code // 100:
             case 2:

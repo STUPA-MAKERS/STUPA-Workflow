@@ -46,7 +46,7 @@ async def get_status_list(
 async def set_status_list(
     kind: StatusList, payload: StatusListSet, session: DbSession, principal: StatusAdmin
 ) -> StatusListOut:
-    """Replace a status list; a removed status in use needs a replacement (003038)."""
+    """Replace a status list; a removed status in use needs a replacement (spec 003038)."""
     out = await StatusListAdmin(session).save(kind, payload, principal.sub)
     await session.commit()
     return out

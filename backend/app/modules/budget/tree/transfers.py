@@ -51,7 +51,7 @@ class TransferOps(ExpenseOps):
 
         The fiscal year must belong to the top level of both cost centers. A past
         year that is not closed takes the transfer when its payment date lies in the
-        year. Both cost centers must be leaves (001032).
+        year. Both cost centers must be leaves (spec 001032).
         """
         src = await self._get_node(payload.from_budget_id)
         dst = await self._get_node(payload.to_budget_id)

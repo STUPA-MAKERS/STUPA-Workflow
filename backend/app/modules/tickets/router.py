@@ -682,7 +682,7 @@ async def file_ticket_file_in_paperless(
     the Paperless connection is off the answer is 409 ``paperless_off``, and for a file
     without a clean scan 409 ``file_not_clean``. An OAuth token gets 403
     ``cookie_session_required``, also with the scope ``paperless:use``
-    (§F/integrations/mcp/002921).
+    (spec 002921).
     """
     refuse_agent_token(user, "Agent tokens cannot file in Paperless.")
     out = await service.file_in_paperless(
@@ -703,7 +703,7 @@ async def get_mail_source(
     """The full source of a mail of the ticket as a download (``message/rfc822``).
 
     Only a source with a clean scan result leaves the platform; each other one answers
-    409 ``mail_source_closed`` (§F/integrations/ticket-mail/002729).
+    409 ``mail_source_closed`` (spec 002729).
     """
     stream, filename, size = await service.mail_source(ticket_id, mail_id, areas=worker.areas)
     headers = {

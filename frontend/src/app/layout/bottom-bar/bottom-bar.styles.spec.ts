@@ -43,7 +43,7 @@ describe('bottom bar styles', () => {
     );
   });
 
-  it('is solid in the bar colour, with no shadow and no rule (spec 002010)', () => {
+  it('is solid in the bar colour, with no shadow and no rule (spec github.com/STUPA-MAKERS/ui-kit:002010)', () => {
     const bb = rule(bar, '.bb');
     expect(bb).toMatch(/@include bar\(var\(--color-bar\)\);/);
     expect(bar).not.toMatch(/box-shadow|backdrop-filter|frosted\(/);

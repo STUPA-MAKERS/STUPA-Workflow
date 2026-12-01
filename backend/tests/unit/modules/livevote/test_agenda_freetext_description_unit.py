@@ -24,7 +24,7 @@ GREMIUM = uuid.uuid4()
 
 
 def test_description_goes_only_with_a_title() -> None:
-    """§000861: the body takes a description only for a free-text item."""
+    """(spec 000861): the body takes a description only for a free-text item."""
     body = AgendaAddBody.model_validate({"title": "TOP", "description": "Info"})
     assert body.description == "Info"
     for bad in (
@@ -36,7 +36,7 @@ def test_description_goes_only_with_a_title() -> None:
 
 
 def test_block_quote_prefixes_every_line() -> None:
-    """§000861: each line of the description gets the prefix ``> ``."""
+    """(spec 000861): each line of the description gets the prefix ``> ``."""
     assert block_quote("  Eins\r\nZwei  \n\nDrei\n\n") == "> Eins\n> Zwei\n>\n> Drei"
     assert block_quote("solo") == "> solo"
 
@@ -61,7 +61,7 @@ def _service(session: ScriptedSession) -> AgendaService:
 
 
 async def test_a_description_starts_the_text_as_a_quote() -> None:
-    """§000861: the text of the new free-text item is the description as a quote."""
+    """(spec 000861): the text of the new free-text item is the description as a quote."""
     session = ScriptedSession()
     service = _service(session)
     assert await service.add_in_tx(MEETING, title=" Bericht ", description="Zeile 1\nZeile 2")
@@ -70,7 +70,7 @@ async def test_a_description_starts_the_text_as_a_quote() -> None:
 
 
 async def test_no_or_a_blank_description_leaves_the_text_empty() -> None:
-    """§000861: a free-text item without a description has no text."""
+    """(spec 000861): a free-text item without a description has no text."""
     for description in (None, "  \n "):
         session = ScriptedSession()
         assert await _service(session).add_in_tx(MEETING, title="Bericht", description=description)
@@ -78,7 +78,7 @@ async def test_no_or_a_blank_description_leaves_the_text_empty() -> None:
 
 
 def test_the_route_passes_the_description() -> None:
-    """§000861: ``POST …/agenda`` hands the description to the service."""
+    """(spec 000861): ``POST …/agenda`` hands the description to the service."""
     calls: list[Any] = []
 
     class _Meetings:

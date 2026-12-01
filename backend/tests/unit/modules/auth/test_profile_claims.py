@@ -1,4 +1,4 @@
-"""Unit: the claims of the profile page (§F/administration/accounts/001120, 001121)."""
+"""Unit: the claims of the profile page ((spec 001120), 001121)."""
 
 from __future__ import annotations
 

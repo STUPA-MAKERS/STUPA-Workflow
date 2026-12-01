@@ -40,7 +40,7 @@
   flex-direction: column;
   min-width: 0;
 }
-// The folded Buchungen of an Event (003041): a button that looks like the link of a row,
+// The folded Buchungen of an Event (spec 003041): a button that looks like the link of a row,
 // so it comes before `.tl__link`, which gives it the colour and the weight.
 .tl__fold {
   all: unset;

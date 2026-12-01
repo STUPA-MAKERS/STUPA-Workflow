@@ -1,7 +1,7 @@
 """The pure rules of the Paperless integration (no database).
 
-§ NF/security/network/002515 no OAuth scope carries a Paperless permission. § 002523 the
-wait between two tries grows. § 002512 a part without a connection or with its switch
+(spec 002515) no OAuth scope carries a Paperless permission. (spec 002523) the
+wait between two tries grows. (spec 002512) a part without a connection or with its switch
 off is off.
 """
 
@@ -32,7 +32,7 @@ def _settings(**values: object) -> PaperlessSettings:
 
 
 def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
-    """§F/integrations/mcp/002920: `paperless:use` alone carries it; the default asks for it."""
+    """(spec 002920): `paperless:use` alone carries it; the default asks for it."""
     assert {"admin.paperless", "paperless.use"} <= set(PERMISSION_CATALOGUE)
     carriers = {
         name for name, scope in oauth.SCOPES.items() if scope & {"admin.paperless", "paperless.use"}

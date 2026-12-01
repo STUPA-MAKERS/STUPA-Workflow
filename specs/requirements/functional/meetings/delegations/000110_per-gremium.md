@@ -16,5 +16,4 @@ scope:
 
 # Vote delegation is a Gremium setting
 
-Vote delegation must be on or off only per Gremium (`allowVoteDelegation`). It must not be a
-setting of the instance, a person or a role.
+Vote delegation must be on or off only per Gremium (`allowVoteDelegation`). It must not be a setting of the instance, a person or a role.

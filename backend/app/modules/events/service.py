@@ -1,9 +1,9 @@
 """Service of the Veranstaltungen: reads, create, change, status change, delete and series.
 
-Each read and write needs a member of the team of the Event (003026); a person who is
+Each read and write needs a member of the team of the Event (spec 003026); a person who is
 not a member gets 404, so the answer does not tell that the Event exists. The service
 does not commit; the router owns the transaction. Each write raises the version and
-emits its webhook event (003034).
+emits its webhook event (spec 003034).
 """
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ class EventService:
         )
 
     async def _check_team(self, team_id: uuid.UUID, principal: Principal) -> None:
-        """Refuse a team of which the caller is not a member (003026).
+        """Refuse a team of which the caller is not a member (spec 003026).
 
         Raises:
             ForbiddenError: ``event_team_forbidden`` (HTTP 403).
@@ -218,7 +218,7 @@ class EventService:
 
     @staticmethod
     def _check_version(row: Event, version: int) -> None:
-        """Refuse a write that read an older version (003023).
+        """Refuse a write that read an older version (spec 003023).
 
         Raises:
             ConflictError: ``event_version_conflict`` (HTTP 409).
@@ -275,7 +275,7 @@ class EventService:
     async def set_status(
         self, event_id: uuid.UUID, status: str, version: int, principal: Principal
     ) -> Event:
-        """Set a status of the list; each status follows each other one (003025).
+        """Set a status of the list; each status follows each other one (spec 003025).
 
         Raises:
             NotFoundError: The caller does not read the Event.
@@ -292,7 +292,7 @@ class EventService:
         return saved
 
     async def delete(self, event_id: uuid.UUID, principal: Principal) -> None:
-        """Delete an Event; the trigger of ``link`` drops its links (003033).
+        """Delete an Event; the trigger of ``link`` drops its links (spec 003033).
 
         Raises:
             NotFoundError: The caller does not read the Event.
@@ -325,7 +325,7 @@ class EventService:
         ]
 
     async def detail(self, row: Event, principal: Principal) -> EventDetailOut:
-        """Build the detail: the fields, the totals, the decisions and the series (003029)."""
+        """Build the detail: the fields, the totals, the decisions and the series (spec 003029)."""
         base = (await self.views([row]))[0]
         teams = await self.teams(principal)
         others, hidden = await facts.editions(self.session, row, Event.team_id.in_(list(teams)))
@@ -357,7 +357,7 @@ class EventService:
     async def refs(self, q: str | None, principal: Principal) -> list[EventRefOut]:
         """The Events in the phase ``open`` that the caller writes: the options of the picker.
 
-        The picker ``Veranstaltung`` of a Buchung lists only these (003033).
+        The picker ``Veranstaltung`` of a Buchung lists only these (spec 003033).
         """
         teams = await self.teams(principal)
         if not teams:
@@ -404,7 +404,7 @@ class EventService:
         return [SeriesOut(id=row.id, name=row.name) for row in rows]
 
     async def create_series(self, name: str, principal: Principal) -> SeriesOut:
-        """Create a series; its name is unique, case ignored (000483).
+        """Create a series; its name is unique, case ignored (spec 000483).
 
         Each member of a team creates a series, because each member creates an Event.
 

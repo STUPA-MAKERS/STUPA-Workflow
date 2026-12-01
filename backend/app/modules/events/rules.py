@@ -45,7 +45,7 @@ def dates_problem(
     ends_on: date | None,
     end_time: time | None,
 ) -> tuple[str, str] | None:
-    """Return the code and the field of a wrong set of dates, else None (000736, 003023).
+    """Return the code and the field of a wrong set of dates, else None (spec 000736, 003023).
 
     The end must not be before the start, and a time needs its day. An Event without a
     time is an all-day entry.

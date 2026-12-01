@@ -1,4 +1,4 @@
-"""Attachment: drop the link to a position (spec 001730 removed).
+"""Attachment: drop the link to a position. The rule of files per position is removed.
 
 A position of a ``positions`` field no longer takes its own files, so
 ``attachment.position_id`` goes. The files stay attachments of their Antrag.

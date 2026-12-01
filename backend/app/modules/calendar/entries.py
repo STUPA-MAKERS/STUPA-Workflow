@@ -79,7 +79,7 @@ def card_entry(
 
 
 def event_entry(event: Event, team: str, gremium_of: Mapping[UUID, UUID]) -> EntryOut:
-    """An Event as an entry from its start to its end, with its times (003033).
+    """An Event as an entry from its start to its end, with its times (spec 003033).
 
     An Event without an end takes a day. An end time shows only with a start time. Each
     member of the team works on the Event, so it is ``mine``.

@@ -86,7 +86,7 @@ const TRANSITION = 'application.transition';
 /** The example ID of the payload preview. */
 const EXAMPLE_ID = '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f';
 
-/** The fields of a new subscription: every field that is not personal (§F/integrations/webhooks/002413). */
+/** The fields of a new subscription: every field that is not personal (spec 002413). */
 function defaultFields(event: WebhookCatalogEvent): readonly string[] {
   return event.fields.filter((f) => !f.personal).map((f) => f.key);
 }
@@ -103,7 +103,7 @@ export function withSubscription(
 
 /**
  * The example body of one event with the chosen fields, as the receiver gets it
- * (§F/integrations/webhooks/002415, P/integrations/webhooks/000963).
+ * ((spec 002415), P/integrations/webhooks/000963).
  */
 export function previewBody(event: WebhookCatalogEvent, fields: readonly string[]): string {
   const chosen = new Set(fields);
@@ -170,12 +170,12 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
  * Without P(`webhook.manage`) a press on the row opens the body, because there is no edit.
  *
  * Create and edit run in a dialog. The client validation asks for a valid http or https
- * URL. The dialog lists the events of the catalog by group (§F/integrations/webhooks/002410,
+ * URL. The dialog lists the events of the catalog by group ((spec 002410),
  * 002411). A checked event shows its fields as checkboxes; a personal field carries the mark
- * "personenbezogen" and a new subscription starts with it off (002412, 002413). The filters
+ * "personenbezogen" and a new subscription starts with it off (spec 002412, 002413). The filters
  * Gremien, Antragsarten and (with a subscribed status change) Ziel-Status narrow the events
- * (002414). The preview shows the body of each subscribed event with example values (002415).
- * The ⋮ menu sends a test delivery (002416) and deletes through a confirm dialog. Every
+ * (spec 002414). The preview shows the body of each subscribed event with example values (spec 002415).
+ * The ⋮ menu sends a test delivery (spec 002416) and deletes through a confirm dialog. Every
  * change needs P(`webhook.manage`), which the backend enforces.
  */
 @Component({
@@ -223,16 +223,16 @@ export class WebhooksComponent {
    * request is still out, which asserts there is nothing when nothing has arrived yet.
    */
   protected readonly loading = signal(true);
-  /** The read of the webhooks failed (§ui-kit:000576). */
+  /** The read of the webhooks failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
 
   protected readonly hooks = signal<readonly WebhookConfig[]>([]);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /** The hits of the search for the pill. */
   protected readonly hits = computed(() => hitCount(this.rows(), this.search));
 
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())

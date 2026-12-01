@@ -51,7 +51,7 @@ function draftOf(s: MeetingPeriods): Draft {
 const EMPTY: Draft = Object.fromEntries(KEYS.map((k) => [k, ''])) as Draft;
 
 /**
- * "Sitzungsfristen" on the deadlines page: the periods of the Geschäftsordnung (§ 000917).
+ * "Sitzungsfristen" on the deadlines page: the periods of the Geschäftsordnung (spec 000917).
  *
  * Seven settings of `GET/PUT /admin/meeting-periods` (permission `admin.deadlines`): the
  * invitation periods of an ordinary and of every other meeting, the period of the

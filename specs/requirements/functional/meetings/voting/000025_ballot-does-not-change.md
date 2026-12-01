@@ -14,7 +14,6 @@ scope:
 
 # A cast ballot does not change
 
-A voter must not change or withdraw a ballot after the cast. The UI must not offer
-"Stimme nach Abgabe änderbar".
+A voter must not change or withdraw a ballot after the cast. The UI must not offer "Stimme nach Abgabe änderbar".
 
 Reason: A changed ballot rewrites a decision after the fact.

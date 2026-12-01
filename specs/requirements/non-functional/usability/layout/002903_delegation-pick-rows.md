@@ -14,10 +14,7 @@ scope:
 
 # The delegation dialogs use the pick rows
 
-The person rows of "Vertretung einrichten" and "Vertretung eintragen" must use the rows of the
-pick dialogs ("TOP hinzufügen"): tiles on surface 3, no radio circle, and a check mark after the
-text of the chosen row. Each row must keep the avatar before the name. A group of the list must
-start with its caption inside the scroll box.
+The person rows of "Vertretung einrichten" and "Vertretung eintragen" must use the rows of the pick dialogs ("TOP hinzufügen"): tiles on surface 3, no radio circle, and a check mark after the text of the chosen row. Each row must keep the avatar before the name. A group of the list must start with its caption inside the scroll box.
 
 Reason: The dialogs looked different from every other pick dialog of the app and the kit.
 

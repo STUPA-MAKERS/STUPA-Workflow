@@ -45,7 +45,7 @@ async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] }
 
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label);
 
-/** § 000917 */
+/** (spec 000917) */
 describe('MeetingPeriodsSettingsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 

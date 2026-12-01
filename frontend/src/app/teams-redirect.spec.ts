@@ -1,5 +1,5 @@
 /**
- * § F/collaboration/teams/003072: the tab Gremien is the tab Teams. `/committees` leads to
+ * (spec 003072): the tab Gremien is the tab Teams. `/committees` leads to
  * `/teams`, and an old link to a Gremium leads to the list with `?gremium=`, which opens the
  * inherent team.
  */
@@ -15,7 +15,7 @@ class TeamsStub {}
 const shell = routes.find((r) => r.children?.some((c) => c.path === 'teams'));
 const redirects: Route[] = (shell?.children ?? []).filter((r) => r.path?.startsWith('committees'));
 
-describe('the old route /committees (003072)', () => {
+describe('the old route /committees (spec 003072)', () => {
   async function open(url: string): Promise<string> {
     TestBed.configureTestingModule({
       providers: [provideRouter([...redirects, { path: 'teams', component: TeamsStub, children: [] }])],

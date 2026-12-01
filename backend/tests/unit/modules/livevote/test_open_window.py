@@ -85,7 +85,7 @@ def test_no_window(meeting: Meeting) -> None:
 
 
 def test_check_open() -> None:
-    """§F/meetings/meetings/000092: from ``opens_at`` on the open needs nothing more."""
+    """(spec 000092): from ``opens_at`` on the open needs nothing more."""
     w = OpenWindow(opens_at=datetime(2026, 10, 20, 15, 0, tzinfo=UTC))
     check_open(None, now=datetime(2000, 1, 1, tzinfo=UTC))
     with pytest.raises(ConflictError) as ei:
@@ -125,7 +125,7 @@ async def test_update_creates_the_row_and_audits(monkeypatch: pytest.MonkeyPatch
 async def test_gremium_defaults_start_with_the_values_of_the_satzung() -> None:
     """A missing row gives the defaults 40, 25, off, off, 120 and 2.
 
-    §F/administration/admin/000906.
+    (spec 000906).
     """
     row = await MeetingSettingsService(_Session()).get()  # type: ignore[arg-type]
     assert gremium_defaults(row) == {
@@ -143,7 +143,7 @@ async def test_update_gremium_defaults_audits_only_the_change(
 ) -> None:
     """Replace the defaults: the audit entry names only the changed values.
 
-    §F/administration/admin/000906.
+    (spec 000906).
     """
     calls: list[dict[str, Any]] = []
 

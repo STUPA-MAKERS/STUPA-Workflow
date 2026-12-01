@@ -17,8 +17,7 @@ scope:
 
 # An answer of the sender ends Wartet auf Antwort
 
-A message of the sender on a ticket with the status `Wartet auf Antwort` must set the status `In
-Bearbeitung` and write a status event without a person.
+A message of the sender on a ticket with the status `Wartet auf Antwort` must set the status `In Bearbeitung` and write a status event without a person.
 
 Reason: The team must see without a look into each ticket that the answer is there.
 

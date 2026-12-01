@@ -55,7 +55,7 @@ function firefoxSpace(title: string): void {
 describe('TodoBoardViewComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('shows the columns by name without a count (spec 000560), the done tag and the cards', async () => {
+  it('shows the columns by name without a count (spec github.com/STUPA-MAKERS/ui-kit:000560), the done tag and the cards', async () => {
     const { on } = await setup();
     expect(screen.getByRole('heading', { name: 'Offen' })).toHaveTextContent(/^\s*Offen\s*$/);
     expect(screen.getByText('Erledigt-Spalte')).toBeInTheDocument();

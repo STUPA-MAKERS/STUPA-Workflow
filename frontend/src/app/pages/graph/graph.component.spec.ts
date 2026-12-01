@@ -22,7 +22,7 @@ import { type CanvasNode, GraphCanvasViewComponent as GraphCanvasComponent } fro
 import { GraphComponent, SEARCH_PAUSE } from './graph.component';
 import { AUTO_NODES, defaultFilters, localDay } from './graph.util';
 
-/** The filters of a fresh page (spec 001425): the last 30 days, only the links of persons. */
+/** The filters of a fresh page (spec github.com/STUPA-MAKERS/ui-kit:001425): the last 30 days, only the links of persons. */
 const FRESH = defaultFilters(localDay(new Date()));
 
 @Component({ standalone: true, template: '<p>Ziel</p>' })
@@ -137,11 +137,11 @@ describe('GraphComponent', () => {
     localStorage.clear();
   });
 
-  /** § F/collaboration/graph/001420 and 001428: the drawing with its nodes, lines and label. */
+  /** (spec 001420) and 001428: the drawing with its nodes, lines and label. */
   it('draws the first page and names the drawing for a screen reader', async () => {
     const { calls, el, router } = await start('/graph', [() => of(FULL)]);
     expect(calls).toEqual([{ filters: FRESH, cursor: null }]);
-    // §ui-kit:001425: no title shows, and the filters are in the layer over the drawing.
+    // (spec github.com/STUPA-MAKERS/ui-kit:001425): no title shows, and the filters are in the layer over the drawing.
     expect(el.querySelector('#gr-title')).toHaveTextContent('Graph');
     expect(el.querySelector('#gr-title')).toHaveClass('sr-only');
     expect(el.querySelector('.gr__float .gr__bar [role="search"]')).not.toBeNull();
@@ -157,12 +157,12 @@ describe('GraphComponent', () => {
     ).toBeInTheDocument();
     const meeting = screen.getByRole('button', { name: 'Sitzung: Sondersitzung' });
     expect(meeting).toHaveAttribute('data-kind', 'meeting');
-    // §ui-kit:001428: a node names its neighbours for a screen reader.
+    // (spec github.com/STUPA-MAKERS/ui-kit:001428): a node names its neighbours for a screen reader.
     expect(meeting).toHaveAccessibleDescription(
       'Verbunden mit: TOP 1: Haushalt, Flyer drucken, Antrag Sommerfest, Rechnung (kein Zugriff)',
     );
     expect(screen.getByRole('button', { name: 'Abstimmung: Ohne Titel' })).toBeInTheDocument();
-    // § 001422: an element without access has its kind only.
+    // (spec 001422): an element without access has its kind only.
     expect(screen.getByRole('button', { name: 'Rechnung (kein Zugriff)' })).toHaveClass('gc__node--muted');
     expect(el.querySelectorAll('.gc__line')).toHaveLength(5);
     expect(el.querySelectorAll('.gc__line--builtin')).toHaveLength(2);
@@ -171,17 +171,17 @@ describe('GraphComponent', () => {
     expect(router.url).toBe('/graph');
   });
 
-  /** § F/collaboration/graph/001432: a kind of a feature that is off is not offered. */
+  /** (spec 001432): a kind of a feature that is off is not offered. */
   it('does not offer the kinds of a feature that is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['invoices']));
     const { cmp } = await start();
-    // A Paperless document is a kind only with `paperless.use` and its switch (002768).
+    // A Paperless document is a kind only with `paperless.use` and its switch (spec 002768).
     expect(cmp.kinds()).toEqual(GRAPH_KINDS.filter((k) => k !== 'invoice' && k !== 'paperless'));
     expect(cmp.kindOptions().map((o) => o.label)).not.toContain('Rechnung');
     expect(cmp.kindOptions().map((o) => o.label)).toContain('TOP');
   });
 
-  /** §ui-kit:F/collaboration/graph/001426: the build-up, page by page, until 300 nodes show. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001426): the build-up, page by page, until 300 nodes show. */
   it('loads the pages by itself until 300 nodes show, then "Mehr laden" loads on', async () => {
     const first = cards(0, 60, '60');
     const { calls, cmp, settle } = await start(
@@ -281,7 +281,7 @@ describe('GraphComponent', () => {
     expect(screen.queryByText('Noch keine Verknüpfungen')).toBeNull();
   });
 
-  /** §ui-kit:F/collaboration/graph/001425: the filters are in the query of the URL, the server applies them. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001425): the filters are in the query of the URL, the server applies them. */
   it('reads the filters from the URL and resets them', async () => {
     const { calls, cmp, settle, router } = await start(
       '/graph?kinds=meeting,todo&from=2026-01-01&to=2026-12-31&rel=links&q=Haushalt&single=1&noaccess=1',
@@ -353,7 +353,7 @@ describe('GraphComponent', () => {
     expect(calls).toHaveLength(count);
   });
 
-  /** § F/collaboration/graph/001434: "Schritte" sets how far the neighbours of the hits show. */
+  /** (spec 001434): "Schritte" sets how far the neighbours of the hits show. */
   it('sets the steps with the field and its buttons, from 0 to 5', async () => {
     const { calls, settle, router } = await start('/graph?depth=4');
     const field = screen.getByTestId<HTMLInputElement>('gr-depth');
@@ -433,7 +433,7 @@ describe('GraphComponent', () => {
     expect(calls).toHaveLength(count);
   });
 
-  /** §ui-kit:F/collaboration/graph/001429: a press chooses a node: the panel, the dimmed nodes and "Öffnen". */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001429): a press chooses a node: the panel, the dimmed nodes and "Öffnen". */
   it('shows the panel of the pressed node with "Öffnen" and dims the other nodes', async () => {
     const { settle, cmp, el } = await start('/graph', [() => of(FULL)]);
     expect(el.querySelector('.gr__panel')).toBeNull();
@@ -495,7 +495,7 @@ describe('GraphComponent', () => {
     expect(cmp.selected()).toBeNull();
   });
 
-  /** §ui-kit:F/collaboration/graph/001429: on a phone the chosen element shows in a sheet. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001429): on a phone the chosen element shows in a sheet. */
   it('shows the chosen element in a sheet on a phone', async () => {
     const restore = matchMediaQueries(MEDIA.phone);
     try {

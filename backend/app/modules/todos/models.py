@@ -12,7 +12,7 @@ A board has one of four kinds, and the kind decides its owner column:
 ``ck_todo_board_owner`` keeps exactly the owner column of the kind set.
 
 ``todo_board_entry`` holds the member entries of a free board and the extra entries of a
-team board (specs 001060, 001077, 003068): exactly one of ``team_id`` and
+team board (spec 001060, 001077, 003068): exactly one of ``team_id`` and
 ``principal_id``, with the role ``read``, ``edit`` or ``manage``. The own team of a
 team board is no row, it is a fixed member (spec 003067).
 
@@ -22,7 +22,7 @@ sorts inside its column by ``rank``, a lexorank string with the collation ``C``,
 a move writes one row only (``lexorank.py``). ``version`` guards the content edits
 (title, description, due date) against a lost update.
 
-``link`` connects two elements of any two kinds (specs 001400-001402): an application,
+``link`` connects two elements of any two kinds (spec 001400, 001401, 001402): an application,
 a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a gremium, an
 invoice, a booking (``budget_expense``), a Bestellung, an Event, a cost centre (``budget``),
 a ticket, a card or a Paperless document.

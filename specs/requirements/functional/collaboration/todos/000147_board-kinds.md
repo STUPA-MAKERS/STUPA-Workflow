@@ -16,5 +16,4 @@ scope:
 
 # Boards per Gremium, per person and per team
 
-There must be boards per Gremium, one personal board per person and the team board "Plattform"
-for `ticket.manage`.
+There must be boards per Gremium, one personal board per person and the team board "Plattform" for `ticket.manage`.

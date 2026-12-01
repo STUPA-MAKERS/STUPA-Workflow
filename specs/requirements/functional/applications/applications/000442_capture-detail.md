@@ -14,5 +14,4 @@ scope:
 
 # The detail names who captured the Antrag
 
-The detail of a captured Antrag must show "Erfasst von <Name> am <Datum>" and the optional
-"Eingang".
+The detail of a captured Antrag must show "Erfasst von <Name> am <Datum>" and the optional "Eingang".

@@ -23,9 +23,7 @@ scope:
 
 # A delegate holds a limited number of delegations
 
-A Gremium must have the setting `delegationMaxPerDelegate`. In one meeting a delegate must not
-hold more delegations than this value. A further delegation must answer 409 `delegate_limit`. A
-pool seat must not count.
+A Gremium must have the setting `delegationMaxPerDelegate`. In one meeting a delegate must not hold more delegations than this value. A further delegation must answer 409 `delegate_limit`. A pool seat must not count.
 
 Reason: The Organisationssatzung lets a member hold at most two Stimmrechtsübertragungen.
 

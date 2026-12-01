@@ -1,1 +1,1 @@
-"""Bestellungen: what a person ordered or bought for an Antrag (§F/finance/orders/002850)."""
+"""Bestellungen: what a person ordered or bought for an Antrag (spec 002850)."""

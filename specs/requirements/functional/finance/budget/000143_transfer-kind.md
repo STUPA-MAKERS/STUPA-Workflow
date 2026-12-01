@@ -14,5 +14,4 @@ scope:
 
 # A transfer is a kind in the Art filter
 
-Bookings must show "Umschichtung" as one value of the "Art" filter. There must be no view switch
-for transfers.
+Bookings must show "Umschichtung" as one value of the "Art" filter. There must be no view switch for transfers.

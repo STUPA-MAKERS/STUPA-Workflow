@@ -260,7 +260,7 @@ describe('the head of a repeat', () => {
   });
 });
 
-/** §F/meetings/voting/000912: the same lines as the backend `build_election_snippet`. */
+/** (spec 000912): the same lines as the backend `build_election_snippet`. */
 describe('the snippet of an election with the majority of the members', () => {
   const election = (elected: string[]): MeetingVote =>
     vote({

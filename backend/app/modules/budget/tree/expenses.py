@@ -238,7 +238,7 @@ class ExpenseOps(BudgetTreeServiceBase):
             ValidationProblem: `budgetId` is missing, no fiscal year resolves, or the
                 year is past and neither the payment date nor the invoice date lies
                 in it (422). `cost_centre_not_leaf` (422) for a node with
-                Kostenstellen below it (001032).
+                Kostenstellen below it (spec 001032).
         """
         if payload.budget_id is None:
             raise ValidationProblem(

@@ -1,4 +1,4 @@
-"""The message of a Gremium to its members (specs 001850-001854).
+"""The message of a Gremium to its members (spec 001850, 001851, 001852, 001853, 001854).
 
 The send needs the gremium permission ``members.notify`` from the own gremium role,
 without the admin bypass, because a gremium right comes only from the membership. The

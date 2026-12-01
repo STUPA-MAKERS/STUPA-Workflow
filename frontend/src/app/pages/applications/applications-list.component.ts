@@ -233,15 +233,15 @@ export class ApplicationsListComponent {
   private readonly page = inject(ApplicationsPageService);
 
   readonly canExport = computed(() => this.auth.can('application.export'));
-  /** The multiple selection with its bulk actions (001700). */
+  /** The multiple selection with its bulk actions (spec 001700). */
   readonly canBulk = computed(() => this.auth.can('application.manage'));
-  /** The ⋮ of a row shows only when it holds an action (spec 001981). */
+  /** The ⋮ of a row shows only when it holds an action (spec github.com/STUPA-MAKERS/ui-kit:001981). */
   readonly showRowMenu = computed(() => rowMenuShown(this.auth));
   /** The rows show check boxes. */
   readonly selecting = signal(false);
   readonly selected = signal<ReadonlySet<Uuid>>(new Set());
   readonly selectedCount = computed(() => this.selected().size);
-  /** One action takes at most `BULK_MAX` Anträge (001700). */
+  /** One action takes at most `BULK_MAX` Anträge (spec 001700). */
   readonly overMax = computed(() => this.selectedCount() > BULK_MAX);
   readonly allSelected = computed(() => {
     const list = this.rows();
@@ -474,7 +474,7 @@ export class ApplicationsListComponent {
     })),
   );
 
-  /** A draft says that it is not submitted yet (001710). */
+  /** A draft says that it is not submitted yet (spec 001710). */
   private stateOf(item: ApplicationListItem): Pick<ListRow, 'stateLabel' | 'stateKind'> {
     if (item.state?.isInitial) {
       return { stateLabel: this.i18n.translate('status.draft.note'), stateKind: 'warn' };
@@ -519,7 +519,7 @@ export class ApplicationsListComponent {
     return [{ label: this.i18n.translate('applications.list.sort.title'), items: sorts }];
   });
 
-  /** The ⋮ menu of a wider screen: the export (spec 001812). */
+  /** The ⋮ menu of a wider screen: the export (spec github.com/STUPA-MAKERS/ui-kit:001812). */
   readonly moreSections = computed<RowMenuSection[]>(() =>
     this.exportShown()
       ? [
@@ -540,7 +540,7 @@ export class ApplicationsListComponent {
     refreshMenuSection((key) => this.i18n.translate(key)),
   ]);
 
-  /** "Mehrere auswählen" for a person with `application.manage` (001700). */
+  /** "Mehrere auswählen" for a person with `application.manage` (spec 001700). */
   readonly selectSections = computed<RowMenuSection[]>(() =>
     this.canBulk() && !this.selecting()
       ? [{ items: [{ id: 'select', label: this.i18n.translate('applications.bulk.start'), icon: 'check' }] }]
@@ -802,7 +802,7 @@ export class ApplicationsListComponent {
     });
   }
 
-  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec 001811). */
+  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   toggleSelecting(): void {
     if (this.selecting()) this.stopSelecting();
     else this.selecting.set(true);
@@ -830,7 +830,7 @@ export class ApplicationsListComponent {
 
   /**
    * A long press on a row (or its context menu key): start the selection with this Antrag,
-   * or, in the selection already, toggle it (000211, 001810).
+   * or, in the selection already, toggle it (spec github.com/STUPA-MAKERS/ui-kit:000211, github.com/STUPA-MAKERS/ui-kit:001810).
    */
   selectWith(item: ApplicationListItem): void {
     if (!this.canBulk()) return;

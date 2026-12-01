@@ -14,12 +14,12 @@ reachable only with its id.
 
 The routes of an embedded PDF (`/api/media/documents/{id}`, its info route and the
 upload ``POST /api/meetings/{id}/documents``) are in `protocol.documents_router`,
-because they check a right on the Sitzung (spec 000862, §NF/security/files/000979).
+because they check a right on the Sitzung (spec 000862, (spec 000979)).
 This module only builds their answer (`document_response`).
 
 The route of the images of a public protocol is in `protocol.public_images_router`,
 because it reads the protocol, and `media` imports no higher module
-(§S/backend/python/000651).
+(spec 000651).
 
 Every image answer is inline, ``nosniff`` and carries ``default-src 'none'; sandbox``,
 so a browser that opens the URL directly runs nothing. The stored type is one of four

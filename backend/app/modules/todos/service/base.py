@@ -312,7 +312,7 @@ class TodoServiceBase:
     ) -> tuple[dict[uuid.UUID, tuple[CardLink, ...]], dict[LinkRef, Resolved]]:
         """The links of the cards ``ids`` and the resolved first link of each card.
 
-        A linked card shows only when the principal reads it (spec 000573).
+        A linked card shows only when the principal reads it (spec 001401).
         """
         firsts = {edge.own_id: edge.target for edge in reversed(rows)}
         resolved = await self.links.resolve(

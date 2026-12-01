@@ -14,6 +14,4 @@ scope:
 
 # A meeting socket checks the origin
 
-A meeting socket must authenticate from the session cookie and must check the `Origin` against
-an allowlist. A person must have at most 5 sockets per meeting, with a frame rate limit. A cast
-on an open socket must check again that the account is active and not merged.
+A meeting socket must authenticate from the session cookie and must check the `Origin` against an allowlist. A person must have at most 5 sockets per meeting, with a frame rate limit. A cast on an open socket must check again that the account is active and not merged.

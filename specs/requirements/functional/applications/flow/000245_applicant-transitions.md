@@ -16,7 +16,5 @@ scope:
 
 # Applicant transitions need actorIsApplicant
 
-The applicant must be able to fire only a manual transition that `actorIsApplicant` opens. Only
-the magic-link applicant, the applicant with an e-mail login session (000583) and the logged-in
-creator must be able to use the applicant routes.
+The applicant must be able to fire only a manual transition that `actorIsApplicant` opens. Only the magic-link applicant, the applicant with an e-mail login session (spec 000583) and the logged-in creator must be able to use the applicant routes.
 Any other person must get 403.

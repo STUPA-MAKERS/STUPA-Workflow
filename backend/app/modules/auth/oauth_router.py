@@ -303,7 +303,7 @@ async def consent_request(
     counts when the user holds it globally OR through a gremium role in any gremium;
     otherwise a gremium chair would see ``meetings:write`` as not held. An opt-in scope
     (``paperless:use``) shows only when the user holds it, and ``optIn`` tells the page to
-    start it unticked (§F/integrations/mcp/002920).
+    start it unticked (spec 002920).
     """
     tx_cookie = request.cookies.get(settings.oauth_tx_cookie_name)
     tx = (

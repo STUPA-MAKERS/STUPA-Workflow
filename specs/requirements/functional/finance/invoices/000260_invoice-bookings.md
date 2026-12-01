@@ -13,5 +13,4 @@ scope:
 
 # An invoice is a document with many bookings
 
-One invoice can have many bookings. The delete of an invoice must keep its bookings and must
-remove the link.
+One invoice can have many bookings. The delete of an invoice must keep its bookings and must remove the link.

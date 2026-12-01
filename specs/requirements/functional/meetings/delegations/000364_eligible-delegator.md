@@ -13,5 +13,4 @@ scope:
 
 # Only an eligible member delegates
 
-Only a member whose Gremium role holds `vote.cast` must be able to delegate. A global role or
-an OIDC group must not count.
+Only a member whose Gremium role holds `vote.cast` must be able to delegate. A global role or an OIDC group must not count.

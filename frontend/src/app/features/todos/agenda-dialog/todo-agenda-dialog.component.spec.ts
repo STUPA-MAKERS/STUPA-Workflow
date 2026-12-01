@@ -42,7 +42,7 @@ describe('TodoAgendaDialogComponent (spec 000553)', () => {
     expect(cmp.pick()).toBe('m-1');
   });
 
-  /** § 001069: meetings of several Gremien name their Gremium. */
+  /** (spec 001069): meetings of several Gremien name their Gremium. */
   it('names the Gremium when the meetings come from several Gremien', async () => {
     const mixed = [
       { id: 'm-1', title: '34. Sitzung', gremiumId: 'g-1', gremiumName: 'AStA', date: '2026-11-12', startTime: null },

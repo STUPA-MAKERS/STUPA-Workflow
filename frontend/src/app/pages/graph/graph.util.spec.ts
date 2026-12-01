@@ -49,7 +49,7 @@ describe('graph util', () => {
     expect(AUTO_NODES).toBe(300);
   });
 
-  /** §ui-kit:F/collaboration/graph/001426: the nodes that already show keep their identity. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001426): the nodes that already show keep their identity. */
   it('adds a page and keeps the nodes and the lines that already show', () => {
     const first = merged(EMPTY_GRAPH, page([m, t], [edge(m, t, 'builtin'), edge(m, t, 'builtin')]));
     expect(first.nodes).toEqual([m, t]);
@@ -75,7 +75,7 @@ describe('graph util', () => {
   const TODAY = '2026-03-10';
   const FRESH = defaultFilters(TODAY);
 
-  /** §ui-kit:F/collaboration/graph/001425: a fresh page shows the last 30 days and only the links of persons. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001425): a fresh page shows the last 30 days and only the links of persons. */
   it('starts with the last 30 days and the links of persons', () => {
     expect(localDay(new Date(2026, 2, 5, 23, 59))).toBe('2026-03-05');
     expect(daysBefore(TODAY, 30)).toBe('2026-02-08');
@@ -103,7 +103,7 @@ describe('graph util', () => {
     }
   });
 
-  /** §ui-kit:F/collaboration/graph/001425: the filters are in the query of the URL. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001425): the filters are in the query of the URL. */
   it('reads the filters from the query', () => {
     expect(filtersOf(convertToParamMap({}), TODAY)).toEqual(FRESH);
     const query = convertToParamMap({
@@ -131,7 +131,7 @@ describe('graph util', () => {
     expect(filtersOf(convertToParamMap({ to: '2026-12-31' }), TODAY)).toEqual({ ...FRESH, from: '', to: '2026-12-31' });
   });
 
-  /** § F/collaboration/graph/001434: the steps are `depth` in the query; a fresh page has 2. */
+  /** (spec 001434): the steps are `depth` in the query; a fresh page has 2. */
   it('reads the steps from the query and keeps them in their range', () => {
     expect(FRESH.depth).toBe(2);
     const read = (depth: string): number => filtersOf(convertToParamMap({ depth }), TODAY).depth;
@@ -201,7 +201,7 @@ describe('graph util', () => {
     expect(sameFilters({ ...NO_FILTERS, kinds: ['todo', 'meeting'] }, { ...NO_FILTERS, kinds: ['meeting', 'todo'] })).toBe(true);
   });
 
-  /** § F/collaboration/graph/001432: the kinds of a feature. */
+  /** (spec 001432): the kinds of a feature. */
   it('names the feature of each kind that has one', () => {
     expect(KIND_FEATURE.invoice).toBe('invoices');
     expect(KIND_FEATURE.agenda_item).toBe('meetings');

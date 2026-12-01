@@ -14,5 +14,4 @@ scope:
 
 # OIDC endpoints come from discovery
 
-The server reads the OIDC endpoints from the discovery document. The `issuer` must equal
-`OIDC_ISSUER` exactly. An unreachable IdP answers 503.
+The server reads the OIDC endpoints from the discovery document. The `issuer` must equal `OIDC_ISSUER` exactly. An unreachable IdP answers 503.

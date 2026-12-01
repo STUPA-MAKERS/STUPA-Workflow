@@ -216,7 +216,7 @@ describe('tickets.util', () => {
       ...over,
     });
 
-    it('names an unchecked sender of an imported mail only (002816)', () => {
+    it('names an unchecked sender of an imported mail only (spec 002816)', () => {
       expect(uncheckedLine(mail({ senderChecked: false }), t)).toBe('Absender nicht geprüft');
       expect(uncheckedLine(mail(), t)).toBe('');
       expect(uncheckedLine(mail({ direction: 'out', senderChecked: false }), t)).toBe('');

@@ -10,7 +10,7 @@ State rules:
 
 * Add, reorder and remove need a `planned` or `live` meeting. A closed
   meeting gives 409 `meeting_closed`: the list and the order of the items close with
-  the meeting (§F/meetings/meetings/000982).
+  the meeting (spec 000982).
 * Remove gives 409 `agenda_item_has_vote` while the item has an open or closed vote.
   It deletes the draft and cancelled votes of the item first, each with a
   `vote_delete` audit entry. To delete these votes the caller needs the

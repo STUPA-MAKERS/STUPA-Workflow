@@ -53,7 +53,7 @@ export class MarkdownViewComponent {
   /** The URL of an image from its uuid. `null` shows the alt text (anonymous views). */
   readonly imageSrc = input<((id: string) => string) | null>(defaultImageSrc);
   /**
-   * The URL of an embedded PDF from its uuid (spec 000863). The reference then shows as a
+   * The URL of an embedded PDF from its uuid (spec github.com/STUPA-MAKERS/ui-kit:000863). The reference then shows as a
    * file badge that opens the PDF in the overlay. `null` shows the plain name.
    */
   readonly documentSrc = input<((id: string) => string) | null>(defaultDocumentSrc);

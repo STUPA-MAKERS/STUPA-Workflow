@@ -73,7 +73,7 @@ export class JoinQrComponent {
   protected readonly copiedMs = JOIN_COPIED_MS;
 
   /**
-   * The icon trigger in the dock is a segment of the button group of the dock (spec 001354):
+   * The icon trigger in the dock is a segment of the button group of the dock (spec github.com/STUPA-MAKERS/ui-kit:001354):
    * the host carries `btn-grp__seg` and holds the button itself, so the code button and the
    * buttons beside it form one group. Without a link the host carries no class and leaves no
    * gap in the shape.

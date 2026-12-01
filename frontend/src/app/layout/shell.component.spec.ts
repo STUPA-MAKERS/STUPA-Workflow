@@ -168,7 +168,7 @@ describe('ShellComponent', () => {
       expect(container.querySelector('app-bottom-bar')).toBeNull();
       expect(container.querySelector('app-public-header')).toBeNull();
       expect(container.querySelector('app-site-footer')).toBeNull();
-      // The search palette loads after the start, so it stays out of the start bundle (002003).
+      // The search palette loads after the start, so it stays out of the start bundle (spec 002003).
       expect(container.querySelector('app-command-palette')).toBeNull();
       const [block] = await fixture.getDeferBlocks();
       await block.render(DeferBlockState.Complete);
@@ -473,7 +473,7 @@ describe('ShellComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Mehr' })).not.toBeInTheDocument();
     });
 
-    /** §ui-kit:000593 the person sets one display switch after the other, so the sheet stays open. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000593) the person sets one display switch after the other, so the sheet stays open. */
     it('keeps the sheet open when a display switch changes and when the display settings reset', async () => {
       const { fixture } = await setup(ADMIN);
       await userEvent.click(more());
@@ -528,7 +528,7 @@ describe('ShellComponent', () => {
   });
 
   describe('rail foot', () => {
-    /** §ui-kit:000647 "Barrierefreiheit" sits directly above "Hilfe". */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000647) "Barrierefreiheit" sits directly above "Hilfe". */
     it('puts the accessibility menu, the help menu and the account menu at the foot of the rail', async () => {
       const { container } = await setup(MEMBER);
       const tools = Array.from(container.querySelectorAll('.rail__tools app-help-menu'));

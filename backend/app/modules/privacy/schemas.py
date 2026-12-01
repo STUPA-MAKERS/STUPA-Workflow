@@ -20,7 +20,7 @@ class ErasureRequestOut(FrozenCamelModel, frozen=True):
 
     ``paperlessDocuments`` lists the documents that the platform filed in Paperless for
     the data of the request. They stay there after the erasure
-    (§F/administration/privacy/002532).
+    (spec 002532).
     """
 
     id: UUID
@@ -44,7 +44,7 @@ class TicketMailCountOut(FrozenCamelModel, frozen=True):
     """The mails of an erased address in one Postfach that stay on the mail server.
 
     ``mailbox`` is the address of the Postfach; null for a Postfach that is removed.
-    ``count`` is the number of mails that the platform imported or sent (002747).
+    ``count`` is the number of mails that the platform imported or sent (spec 002747).
     """
 
     mailbox: str | None = None
@@ -54,7 +54,7 @@ class TicketMailCountOut(FrozenCamelModel, frozen=True):
 class PrincipalErasureOut(FrozenCamelModel, frozen=True):
     """What stays in Paperless and on the mail servers after the erasure of an account.
 
-    §F/administration/privacy/002532, 002747
+    (spec 002532), 002747
     """
 
     paperless_documents: tuple[FiledDocumentOut, ...] = Field(
@@ -92,7 +92,7 @@ class EmailErasureOut(FrozenCamelModel, frozen=True):
 
     ``principalId`` names an account under the address. Its erasure is a separate
     step, because it deactivates the account. ``paperlessDocuments`` lists the documents
-    of the anonymized Anträge that stay in Paperless (002532).
+    of the anonymized Anträge that stay in Paperless (spec 002532).
     """
 
     applications: int

@@ -2,11 +2,11 @@
 
 Each connection uses TLS from the start (IMAP port 993, SMTP port 465) or STARTTLS
 before the login, with a checked certificate. A server that offers no STARTTLS ends in
-``tls_missing`` before the password goes out (§NF/security/network/002745).
+``tls_missing`` before the password goes out (spec 002745).
 
 The standard library clients block, so the callers run these functions in a thread
 (``asyncio.to_thread``). A failure is a ``MailError`` with a short cause code. The code
-never holds a text of the server or a password (§NF/security/network/002746).
+never holds a text of the server or a password (spec 002746).
 """
 
 from __future__ import annotations

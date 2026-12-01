@@ -1,4 +1,4 @@
-"""Every ``ConflictError`` in ``app/`` names its own ``code`` (§S/shared/api/000042).
+"""Every ``ConflictError`` in ``app/`` names its own ``code`` (spec 000042).
 
 Without ``code=`` the error answers with the generic ``conflict``, and a client cannot
 tell one 409 from another.
@@ -47,5 +47,5 @@ def test_every_conflict_error_passes_a_code() -> None:
 
 
 def test_no_conflict_error_uses_the_generic_code() -> None:
-    """§S/shared/api/000468: every ``ConflictError`` names a specific code."""
+    """(spec 000468): every ``ConflictError`` names a specific code."""
     assert _generic_conflict_codes() == []

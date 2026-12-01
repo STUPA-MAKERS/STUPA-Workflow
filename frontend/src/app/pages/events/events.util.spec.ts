@@ -47,7 +47,7 @@ describe('events.util', () => {
     });
   });
 
-  /** §F/collaboration/events/003030: the plan is copied, the dates and the status are not. */
+  /** (spec 003030): the plan is copied, the dates and the status are not. */
   it('copies the plan of an Event for the next edition', () => {
     const value = followUpValue(eventDetail());
     expect(value).toMatchObject({

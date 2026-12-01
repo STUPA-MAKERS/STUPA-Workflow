@@ -392,7 +392,7 @@ async def test_rate_limit_ticket_messages_keys_on_the_account() -> None:
 
 
 async def test_rate_limit_pdf_render_keys_on_the_session() -> None:
-    """§NF/security/access/000976: a PDF made on request counts per session."""
+    """(spec 000976): a PDF made on request counts per session."""
     import pytest
 
     from app.modules.auth.principal import Principal
@@ -418,7 +418,7 @@ async def test_rate_limit_pdf_render_keys_on_the_session() -> None:
 
 
 def test_each_route_that_renders_a_pdf_has_the_limit() -> None:
-    """§NF/security/access/000976: the three routes carry the dependency and name 429."""
+    """(spec 000976): the three routes carry the dependency and name 429."""
     from app.shared.antiabuse import rate_limit_pdf_render
     from tests.unit.test_public_routes import _routes
 
@@ -434,7 +434,7 @@ def test_each_route_that_renders_a_pdf_has_the_limit() -> None:
 
 
 async def test_the_observer_add_limit_counts_per_antrag() -> None:
-    """§NF/security/access/000977: ten adds an hour per Antrag, none given back."""
+    """(spec 000977): ten adds an hour per Antrag, none given back."""
     import pytest
 
     from app.shared.antiabuse import enforce_observer_add_limit

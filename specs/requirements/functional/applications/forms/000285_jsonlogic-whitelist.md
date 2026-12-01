@@ -15,5 +15,4 @@ scope:
 
 # JsonLogic uses a whitelist
 
-`visibleIf` and `compute` must use only `== != > >= < <= and or not var + - * / in`. If a
-`visibleIf` fails to evaluate, the field must count as visible and must be validated.
+`visibleIf` and `compute` must use only `== != > >= < <= and or not var + - * / in`. If a `visibleIf` fails to evaluate, the field must count as visible and must be validated.

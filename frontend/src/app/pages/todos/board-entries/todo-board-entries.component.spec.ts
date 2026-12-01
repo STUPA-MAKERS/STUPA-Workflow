@@ -30,7 +30,7 @@ async function setup(failGremien = false) {
 describe('TodoBoardEntriesComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 001064, 001077: the fixed own Gremium shows its role only, a person has a role and a ×. */
+  /** (spec 001064), 001077: the fixed own Gremium shows its role only, a person has a role and a ×. */
   it('lists the entries, changes a role, removes and adds an entry', async () => {
     const view = await setup();
     const list = screen.getByRole('list', { name: 'Mitglieder' });
@@ -58,7 +58,7 @@ describe('TodoBoardEntriesComponent', () => {
     expect(view.added).toHaveBeenCalledWith({ hit: { kind: 'person', id: 'p-2', name: 'Bert' }, role: 'edit' });
   });
 
-  /** § 003063: the members of a team show "Mitglied" and "Verwaltung"; a role outside the list shows the default. */
+  /** (spec 003063): the members of a team show "Mitglied" and "Verwaltung"; a role outside the list shows the default. */
   it('names the roles of the list it gets', async () => {
     const view = await setup();
     view.fixture.componentRef.setInput('roles', [

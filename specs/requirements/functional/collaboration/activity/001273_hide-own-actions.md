@@ -15,8 +15,6 @@ scope:
 
 # The activity page hides the own actions by default
 
-The page must hide by default the events whose actor is the person. A filter chip "Auch
-eigene" must show them. The choice must stay for the next visit of the same browser.
+The page must hide by default the events whose actor is the person. A filter chip "Auch eigene" must show them. The choice must stay for the next visit of the same browser.
 
-Reason: The page answers what others did on the items of the person; the own actions stay one
-tap away.
+Reason: The page answers what others did on the items of the person; the own actions stay one tap away.

@@ -1,4 +1,4 @@
-"""Where the Antrag flow and the Antragsarten use a feature (§F/administration/admin/000761).
+"""Where the Antrag flow and the Antragsarten use a feature (spec 000761).
 
 A feature in use cannot go off, and a flow or an Antragsart cannot start to use a feature
 that is off. Both checks read the same list of uses, so they cannot differ. The functions

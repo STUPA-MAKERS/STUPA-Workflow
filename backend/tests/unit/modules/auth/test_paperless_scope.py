@@ -1,4 +1,4 @@
-"""The OAuth scope `paperless:use` (§F/integrations/mcp/002920), without a database."""
+"""The OAuth scope `paperless:use` (spec 002920), without a database."""
 
 from __future__ import annotations
 

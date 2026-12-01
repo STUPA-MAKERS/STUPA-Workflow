@@ -70,7 +70,7 @@ async function setup(options: Options = {}) {
 describe('EventFormComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/collaboration/events/003023: the fields of an Event. */
+  /** (spec 003023): the fields of an Event. */
   it('opens the empty form with the one team and the start status', async () => {
     const { cmp, fields } = await setup();
     expect(cmp.title()).toBe('Veranstaltung anlegen');
@@ -107,7 +107,7 @@ describe('EventFormComponent', () => {
     expect(cmp.value()['teamId']).toBe('');
   });
 
-  /** §F/collaboration/events/003030: the plan of the Event, no dates and the start status. */
+  /** (spec 003030): the plan of the Event, no dates and the start status. */
   it('fills a follow-up from another Event', async () => {
     const { cmp, api } = await setup({ from: 'e-1' });
     expect(api.get).toHaveBeenCalledWith('e-1');
@@ -203,7 +203,7 @@ describe('EventFormComponent', () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
-  /** §F/integrations/pretix/003083, 003086: the picker and the income cost centre. */
+  /** (spec 003083), 003086: the picker and the income cost centre. */
   describe('pretix', () => {
     const field = (fields: () => { key: string; visible?: boolean }[], key: string) => fields().find((f) => f.key === key);
 

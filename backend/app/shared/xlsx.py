@@ -42,7 +42,7 @@ class _Allocation(Protocol):
 class _BudgetNode(Protocol):
     """One cost center of the budget tree, as the budget sheet reads it.
 
-    The shared code imports no module (§S/backend/python/000644), so it names the fields
+    The shared code imports no module (spec 000644), so it names the fields
     that it reads and not the schema of the module `budget`.
     """
 
@@ -68,7 +68,7 @@ class _State(Protocol):
 
 
 class _ApplicationRow(Protocol):
-    """One application of the list, as the application sheet reads it (000644)."""
+    """One application of the list, as the application sheet reads it (spec 000644)."""
 
     @property
     def title(self) -> str | None: ...
@@ -340,7 +340,7 @@ def build_applications_workbook(
 
 
 def _approved(item: _ApplicationRow) -> Decimal | None:
-    """Return the approved amount, only for an application in an approved state (001612).
+    """Return the approved amount, only for an application in an approved state (spec 001612).
 
     An approved application without its own amount was approved as requested.
     """
