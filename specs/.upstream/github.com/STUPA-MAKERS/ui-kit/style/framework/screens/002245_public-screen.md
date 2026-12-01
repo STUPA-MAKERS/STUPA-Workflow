@@ -36,7 +36,7 @@ Outputs: `action: { key }` (a pill button without a route).
 
 Behaviour:
 
-- The public frame of the shell draws the header with its button group (spec 001356) and the footer with the link to the accessibility statement (spec github.com/STUPA-MAKERS/STUPA-Workflow:000496). The screen draws only the column.
+- The public frame of the shell draws the header with its button group (spec 001356) and the footer with the link to the accessibility statement. The screen draws only the column.
 - The head is the page header of the signed-in pages (`app-page-header`): the crumbs above the title, the lede as its subtitle, the actions as a button group beside the title (under it on a phone).
 - `narrow` is the text column of 45rem, `wide` the list column of 67.5rem; both are centred (spec 000201).
 - A crumb without a link is the current page. An action with a route is a link, else it reports its key.

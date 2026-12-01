@@ -37,7 +37,7 @@ Texts: the view reads its texts through `UI_KIT_INTL` (`chat.*`), so an app can 
 Behaviour: every rule of `app-chat` of STUPA-Workflow stays (groups within 5 minutes, day separators, events in the middle, "N neue", follow at the end, composer up to 6 lines, Enter sends on a desktop, draft per thread, optimistic send with retry, edit and delete on hover or a long press on a phone, files by the paperclip, paste and drop, "@" mentions), and:
 
 - The composer has the same gap below as at its side (spec 000602).
-- The visibility switch names who reads the message (spec github.com/STUPA-MAKERS/STUPA-Workflow:001691).
+- The visibility switch names who reads the message.
 
 Reason: Every comment thread then looks the same, and the app only maps its API.
 

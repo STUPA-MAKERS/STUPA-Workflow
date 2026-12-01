@@ -19,8 +19,8 @@ Every other format must download as before, for example XLSX, CSV, ICS and archi
 - the Antrag PDF,
 - the PDF export of a Haushaltsplan,
 - the protocol PDFs (internal, public, draft) and the public protocol pages,
-- the receipt of an invoice and of a booking (spec github.com/STUPA-MAKERS/STUPA-Workflow:001083),
-- the logos of a CD variant and of the branding (spec github.com/STUPA-MAKERS/STUPA-Workflow:001083).
+- the receipt of an invoice and of a booking,
+- the logos of a CD variant and of the branding.
 
 The top bar of the viewer must have a download button that downloads the shown file under its server name. A click with Ctrl, Cmd, Shift or the middle button must keep the default of the browser.
 

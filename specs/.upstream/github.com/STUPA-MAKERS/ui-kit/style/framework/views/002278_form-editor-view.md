@@ -35,7 +35,7 @@ App parts: the view knows no route, no permission and no server.
 
 Texts: the view reads its texts through `UI_KIT_INTL` (`admin.form.*`, `admin.forms.*`), so an app can map them to its own catalogue.
 
-Behaviour: every rule of the app component stays ((spec 000135), (spec 000136), 001631, 001670, 001680, 001732).
+Behaviour: every rule of the app component stays.
 
 Reason: The Formular-Editor page then needs only data, and another app gets the same editor.
 

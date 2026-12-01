@@ -32,7 +32,7 @@ scope?: ScreenScope              // 002795, with the output scopeChange
 
 The `fill` width is in (spec 002795), `reset` in (spec 002796).
 
-Slots: `screenRow` (optional, replaces the content of a row with kit components), `screenListHead` (optional, a block above the rows, for example the running meeting of (spec github.com/STUPA-MAKERS/STUPA-Workflow:001302)), and `screenFilters`, `screenTools` and `screenBody` of (spec 002795).
+Slots: `screenRow` (optional, replaces the content of a row with kit components), `screenListHead` (optional, a block above the rows, for example the running meeting of the app), and `screenFilters`, `screenTools` and `screenBody` of (spec 002795).
 
 Outputs: `query: ListQuery`, `action: { key, ids? }`, `more: void`, `refresh: void` (pull to refresh).
 

@@ -17,10 +17,10 @@ The page must have these filters:
 | --- | --- |
 | "Art" (`Kind`) | several kinds; only nodes of these kinds are hits |
 | "Zeitraum" (`Period`) | from and to; only nodes with their date in the period are hits |
-| "Beziehungen" (`Relations`) | the choices of (spec github.com/STUPA-MAKERS/STUPA-Workflow:001424) |
+| "Beziehungen" (`Relations`) | the choices of |
 | search | only nodes with the term in their title are hits |
 
-The hits show, and their neighbours up to the count of steps (spec github.com/STUPA-MAKERS/STUPA-Workflow:001434).
+The hits show, and their neighbours up to the count of steps.
 The page must have no filter for a Gremium.
 
 The date of a node must be: the date of a meeting and of its TOPs, the start of a Termin, the invoice date of an invoice, the invoice date of a Buchung and else its creation, the due date of a card and else its creation, and the creation of an Antrag, a vote and a ticket. A Gremium and a cost centre have no date and must pass every period. The filters must be in the query of the URL. The server must apply the filters.

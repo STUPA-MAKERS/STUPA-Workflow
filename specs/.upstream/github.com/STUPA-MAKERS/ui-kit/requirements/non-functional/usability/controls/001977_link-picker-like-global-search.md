@@ -12,7 +12,7 @@ scope:
 
 # The link picker looks like the global search
 
-At every width, the "Verknüpfen" picker (spec github.com/STUPA-MAKERS/STUPA-Workflow:001408) must look like the global search (the command palette of the kit):
+At every width, the "Verknüpfen" picker must look like the global search (the command palette of the kit):
 
 1. The panel has the same frosted glass, the same scrim and the same corner radius: the radius of the search pill plus its inset, so the corner and the pill keep one even gap.
 2. The search field is the search pill of the global search: the height `--control-height-lg`, a magnifier of 22px at the start, the accent ring while it has the focus, and the key "Esc" (⎋ on Apple devices) at the end. The key is the close button. There is no separate ✕ button.

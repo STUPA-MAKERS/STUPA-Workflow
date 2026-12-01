@@ -1156,6 +1156,9 @@ specs/
 | [000651](style/backend/python/000651_no-import-exception.md) | The import contract has no exception | approved |
 | [000652](style/backend/python/000652_meeting-core-module.md) | The meeting core is in the module meetings | approved |
 | [002818](style/backend/python/002818_one-host-allowlist.md) | A host allowlist has one check | approved |
+| [003174](style/backend/python/003174_frozen-data-types.md) | A Python data type is a frozen dataclass or a frozen Pydantic model | draft |
+| [003175](style/backend/python/003175_tests-folders.md) | The Python tests are in backend/tests and in the tests package of the MCP server | draft |
+| [003176](style/backend/python/003176_basedpyright-standard.md) | basedpyright checks in the standard mode | draft |
 | [000679](style/docs/uml/000679_uml-folder.md) | The UML data of the app is in docs/uml | draft |
 | [000680](style/docs/uml/000680_uml-generated.md) | A script writes the generated UML views, and CI checks that they are current | approved |
 | [000681](style/docs/uml/000681_uml-components.md) | The component view shows the backend modules, their layers and their imports | approved |
@@ -1163,31 +1166,13 @@ specs/
 | [000683](style/docs/uml/000683_uml-deployment.md) | The deployment view shows the services of the compose stack | approved |
 | [000684](style/docs/uml/000684_uml-states.md) | A state view is written by hand and has the states of its check constraint | draft |
 | [000073](style/frontend/angular/000073_i18n-parity.md) | Every UI text is in both catalogs | approved |
-| [000074](style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
-| [000075](style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
-| [000076](style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |
-| [000078](style/frontend/angular/000078_after-next-render.md) | Wait for a render with afterNextRender | approved |
-| [000079](style/frontend/angular/000079_ui-kit-parts.md) | Shared UI parts live in the ui-kit | approved |
-| [000080](style/frontend/angular/000080_standalone-components.md) | Components are standalone with own files | approved |
 | [000396](style/frontend/angular/000396_route-guards.md) | A route guard is only for the UX | approved |
 | [000397](style/frontend/angular/000397_gremium-checks.md) | Gremium rights come from the Gremium API | approved |
 | [000398](style/frontend/angular/000398_mock-dev-only.md) | The mock API runs only in dev builds | approved |
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
-| [003112](style/frontend/angular/003112_no-template-comments.md) | A template has no comments | approved |
-| [003113](style/frontend/angular/003113_switch-for-many-cases.md) | A choice of three or more cases is a switch | approved |
-| [003114](style/frontend/angular/003114_shared-markup-is-a-component.md) | Markup that two templates repeat is one component | approved |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
-| [000175](style/shared/agents/000175_prod-data.md) | Production data changes only on request | approved |
-| [000426](style/shared/agents/000426_ask-with-options.md) | Ask with options | approved |
-| [000427](style/shared/agents/000427_report-bugs.md) | Report a possible bug | approved |
-| [000428](style/shared/agents/000428_no-unasked-features.md) | Do not build what exists | approved |
-| [000429](style/shared/agents/000429_mockup-remark.md) | A mockup remark does not change the ui-kit | approved |
-| [000430](style/shared/agents/000430_attach-mockups.md) | Mockup images go into the thread | approved |
-| [000431](style/shared/agents/000431_plan-in-main.md) | Plan in the main session | approved |
-| [000432](style/shared/agents/000432_no-main-checkout.md) | Do not touch the main checkout | approved |
-| [000433](style/shared/agents/000433_no-imitation.md) | No page imitates an organization | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |
 | [000040](style/shared/api/000040_camelcase-base-model.md) | Schemas use the shared camelCase base model | approved |
 | [000041](style/shared/api/000041_one-source.md) | Shared data has one source | approved |
@@ -1207,23 +1192,10 @@ specs/
 | [000089](style/shared/functional/000089_exceptions.md) | The exceptions are named | removed |
 | [000437](style/shared/functional/000437_functional-ratchet.md) | A CI ratchet keeps the functional style from getting worse | approved |
 | [000043](style/shared/git/000043_mcp-version.md) | The MCP version rises with the tool set | approved |
-| [000051](style/shared/git/000051_commits.md) | Commits are unsigned and have no trailers | approved |
-| [000052](style/shared/git/000052_no-auto-merge.md) | A pull request is never set to auto-merge | approved |
-| [000053](style/shared/git/000053_release-tags.md) | Only the owner tags a release | approved |
-| [000054](style/shared/git/000054_merge-go.md) | A merge needs the go of the owner | approved |
-| [000055](style/shared/git/000055_ui-screenshots.md) | A UI change is approved on screenshots | approved |
-| [000056](style/shared/git/000056_ui-kit-flow.md) | ui-kit changes go to ui-kit development first | approved |
 | [000057](style/shared/git/000057_release-notes.md) | Release notes list migrations and steps | approved |
-| [000224](style/shared/git/000224_target-development.md) | An app pull request targets development | approved |
-| [000225](style/shared/git/000225_found-bugs.md) | A found bug is fixed, a behaviour change is asked | approved |
 | [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | approved |
-| [000423](style/shared/git/000423_one-pr-per-package.md) | One branch and one pull request per package | approved |
-| [000424](style/shared/git/000424_sync-main.md) | Sync main into development first | approved |
-| [000425](style/shared/git/000425_shared-in-kit.md) | Shared list parts live in the ui-kit | replaced |
 | [000434](style/shared/git/000434_environments.md) | Dev follows development, production follows tags | approved |
-| [000436](style/shared/git/000436_release-flow.md) | A release goes from development to main by pull request | approved |
 | [000477](style/shared/git/000477_readme-links-git-specs.md) | The README links to the git specs | approved |
-| [000628](style/shared/git/000628_required-checks.md) | The branches development and main require the CI checks | approved |
 | [000044](style/shared/testing/000044_test-first.md) | A change comes with its tests | approved |
 | [000045](style/shared/testing/000045_coverage-gates.md) | Coverage gates hold | approved |
 | [000046](style/shared/testing/000046_critical-modules.md) | Critical modules have full branch coverage | approved |
@@ -1241,11 +1213,6 @@ specs/
 | [001243](style/shared/testing/001243_part-table.md) | A part also runs for a change of a file that it reads | draft |
 | [001244](style/shared/testing/001244_gate-job.md) | One gate job sums up the CI run | approved |
 | [000067](style/shared/tooling/000067_nix-dev-shell.md) | Commands run in the Nix dev shell | approved |
-| [000034](style/shared/writing/000034_ste-english.md) | Repository texts are written in STE English | approved |
-| [000035](style/shared/writing/000035_stupa-in-capitals.md) | STUPA is written in capitals | approved |
-| [000036](style/shared/writing/000036_no-task-references.md) | Texts do not refer to old tasks | approved |
-| [000037](style/shared/writing/000037_current-fact.md) | Texts state the current fact | approved |
-| [000038](style/shared/writing/000038_true-docstrings.md) | A docstring is true | approved |
 | [000015](style/specs/content/000015_only-the-rule.md) | A spec contains only the rule | removed |
 | [000016](style/specs/content/000016_one-thing.md) | One rule controls one thing | removed |
 | [000017](style/specs/content/000017_examinable.md) | A rule can be examined | removed |
@@ -1285,6 +1252,15 @@ The rules of different repositories that apply to this project (spec github.com/
 
 | ID | Title | Status |
 | --- | --- | --- |
+| [github.com/STUPA-MAKERS/ui-kit:000175](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000175_prod-data.md) | Production data changes only on request | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000426](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000426_ask-with-options.md) | Ask with options | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000427](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000427_report-bugs.md) | Report a possible bug | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000428](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000428_no-unasked-features.md) | Do not build what exists | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000429](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000429_mockup-remark.md) | A mockup remark does not change the ui-kit | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000430](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000430_attach-mockups.md) | Mockup images go into the thread | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000431](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000431_plan-in-main.md) | Plan in the main session | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000432](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000432_no-main-checkout.md) | Do not touch the main checkout | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000433](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000433_no-imitation.md) | No page imitates an organization | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002210](.upstream/github.com/STUPA-MAKERS/ui-kit/conventions/specs/sharing/002210_what-lives-in-the-kit.md) | A spec about the look and the behaviour of the UI lives in the kit | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002211](.upstream/github.com/STUPA-MAKERS/ui-kit/conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | draft |
 | [github.com/STUPA-MAKERS/ui-kit:000165](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
@@ -1644,10 +1620,36 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002280](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002280_activity-view.md) | The activity view takes entries | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002791](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002791_uml-view.md) | The UML view takes the drawing of the spec explorer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003131](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000074](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000075](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000076](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000078](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000078_after-next-render.md) | Wait for a render with afterNextRender | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000079](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000079_ui-kit-parts.md) | Shared UI parts live in the ui-kit | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000080](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000080_standalone-components.md) | Components are standalone with own files | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000395](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000395_semantic-tokens.md) | Components use semantic colour tokens | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000632](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000632_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000636](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000636_no-unused-class.md) | A component stylesheet has no class without a use | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000637](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000637_admin-container-widths.md) | Container queries in Verwaltung use three named widths | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003112](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/003112_no-template-comments.md) | A template has no comments | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003113](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/003113_switch-for-many-cases.md) | A choice of three or more cases is a switch | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003114](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/003114_shared-markup-is-a-component.md) | Markup that two templates repeat is one component | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000034](.upstream/github.com/STUPA-MAKERS/ui-kit/style/shared/writing/000034_ste-english.md) | Repository texts are written in STE English | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000035](.upstream/github.com/STUPA-MAKERS/ui-kit/style/shared/writing/000035_stupa-in-capitals.md) | STUPA is written in capitals | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000036](.upstream/github.com/STUPA-MAKERS/ui-kit/style/shared/writing/000036_no-task-references.md) | Texts do not refer to old tasks | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000037](.upstream/github.com/STUPA-MAKERS/ui-kit/style/shared/writing/000037_current-fact.md) | Texts state the current fact | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000038](.upstream/github.com/STUPA-MAKERS/ui-kit/style/shared/writing/000038_true-docstrings.md) | A docstring is true | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000051](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000051_commits.md) | Commits are unsigned and have no trailers | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000052](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000052_no-auto-merge.md) | A pull request is never set to auto-merge | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000053](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000053_release-tags.md) | Only the owner tags a release | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000054](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000054_merge-go.md) | A merge needs the go of the owner | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000055](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000055_ui-screenshots.md) | A UI change is approved on screenshots | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000056](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000056_ui-kit-flow.md) | ui-kit changes go to ui-kit development first | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000224](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000224_target-development.md) | An app pull request targets development | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000225](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000225_found-bugs.md) | A found bug is fixed, a behaviour change is asked | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000423](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000423_one-pr-per-package.md) | One branch and one pull request per package | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000424](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000424_sync-main.md) | Sync main into development first | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000436](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000436_release-flow.md) | A release goes from development to main by pull request | approved |
+| [github.com/STUPA-MAKERS/ui-kit:000628](.upstream/github.com/STUPA-MAKERS/ui-kit/workflow/changes/git/000628_required-checks.md) | The branches development and main require the CI checks | approved |
 | [github.com/frederikbeimgraben/spezi-functional:000001](.upstream/github.com/frederikbeimgraben/spezi-functional/style/shared/functional/000001_body-shape.md) | A function body has one shape | approved |
 | [github.com/frederikbeimgraben/spezi-functional:000002](.upstream/github.com/frederikbeimgraben/spezi-functional/style/shared/functional/000002_readability-limit.md) | An expression is at most three levels deep | approved |
 | [github.com/frederikbeimgraben/spezi-functional:000003](.upstream/github.com/frederikbeimgraben/spezi-functional/style/shared/functional/000003_bind-once.md) | A local is bound once | approved |
@@ -1671,7 +1673,6 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/frederikbeimgraben/spezi-python:000023](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/functional/000023_no-mutation-means.md) | Python code changes no value in place | approved |
 | [github.com/frederikbeimgraben/spezi-python:000024](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/functional/000024_comprehension-means.md) | Python code builds a value with a comprehension | approved |
 | [github.com/frederikbeimgraben/spezi-python:000025](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/functional/000025_assert-never.md) | A match that the type checker cannot see as exhaustive ends with assert_never | approved |
-| [github.com/frederikbeimgraben/spezi-python:000026](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/functional/000026_frozen-dataclass.md) | A Python data type is a frozen dataclass with slots | approved |
 | [github.com/frederikbeimgraben/spezi-python:000027](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/functional/000027_immutable-field-types.md) | A collection field has the type tuple, frozenset or Mapping | approved |
 | [github.com/frederikbeimgraben/spezi-python:000005](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/lint/000005_ruff-clean.md) | ruff reports no warning | approved |
 | [github.com/frederikbeimgraben/spezi-python:000006](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/lint/000006_ruff-format.md) | ruff format changes nothing | approved |
@@ -1679,7 +1680,6 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/frederikbeimgraben/spezi-python:000029](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/lint/000029_explicit-selection.md) | The rule selection of ruff is an explicit list | approved |
 | [github.com/frederikbeimgraben/spezi-python:000030](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/lint/000030_noqa.md) | Code turns off a ruff rule only when it cannot obey it | approved |
 | [github.com/frederikbeimgraben/spezi-python:000017](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/naming/000017_private-names.md) | A name that a module does not export starts with _ | approved |
-| [github.com/frederikbeimgraben/spezi-python:000007](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/testing/000007_tests-folder.md) | Python tests are in tests/ | approved |
 | [github.com/frederikbeimgraben/spezi-python:000008](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/testing/000008_mirror-package.md) | tests/ mirrors the folders of a package with subpackages | approved |
 | [github.com/frederikbeimgraben/spezi-python:000009](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/testing/000009_test-functions.md) | A Python test is a function test_<behavior> | approved |
 | [github.com/frederikbeimgraben/spezi-python:000010](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/testing/000010_checked-tests.md) | The code checks also apply to the tests | approved |
@@ -1689,7 +1689,6 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/frederikbeimgraben/spezi-python:000002](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/typing/000002_strict-types.md) | basedpyright reports no error | approved |
 | [github.com/frederikbeimgraben/spezi-python:000020](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/typing/000020_no-explicit-any.md) | Python code uses no explicit Any | approved |
 | [github.com/frederikbeimgraben/spezi-python:000021](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/typing/000021_closed-sets.md) | A closed set of values is an Enum or a Literal | approved |
-| [github.com/frederikbeimgraben/spezi-python:000035](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/typing/000035_strict-mode.md) | basedpyright checks in the strict mode | approved |
 | [github.com/frederikbeimgraben/spezi-python:000001](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/version/000001_python-313.md) | Python code needs Python 3.13 or later | approved |
 | [github.com/frederikbeimgraben/spezi-python:000018](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/version/000018_ruff-target.md) | The target version of ruff is Python 3.13 | approved |
 | [github.com/frederikbeimgraben/spezi-python:000019](.upstream/github.com/frederikbeimgraben/spezi-python/style/python/version/000019_basedpyright-target.md) | The Python version of basedpyright is 3.13 | approved |

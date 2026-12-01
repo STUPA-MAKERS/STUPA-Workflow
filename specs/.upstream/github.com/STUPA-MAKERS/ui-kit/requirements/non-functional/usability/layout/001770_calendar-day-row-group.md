@@ -13,7 +13,7 @@ scope:
 # The entries of the picked day are a row group without a frame
 
 On a wide screen, the Kalender must show the entries of the picked day beside the grid as the rows of one row group, like the list of the page Aktivität. The group must not have a visible label with the day, because the grid marks the picked day; the day stays the accessible name of the column. The column must not have a surface, a rounded frame or an inner padding of its own. Each row must have the icon of the kind as its lead, the title, a line with the kind, the time, the Gremium or calendar and the own answer to a Termin, and the chevron at its end.
-The whole row must be pressable (spec github.com/STUPA-MAKERS/STUPA-Workflow:000714).
+The whole row must be pressable.
 
 In the very high contrast mode (spec 000605), the column must not have the white edge, and the rows must look like the rows of Aktivität in that mode.
 

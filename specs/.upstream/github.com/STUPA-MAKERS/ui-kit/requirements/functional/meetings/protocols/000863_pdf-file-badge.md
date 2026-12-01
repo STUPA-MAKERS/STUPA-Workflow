@@ -12,7 +12,7 @@ scope:
 
 # An embedded PDF shows as a file badge
 
-The app must show the reference of an embedded PDF (spec github.com/STUPA-MAKERS/STUPA-Workflow:000862) as a file badge with a PDF icon, the file name and the page count. This applies in the editor, in the read view of a Sitzung and on the public protocol page. A click or Enter on the badge must open the PDF in the overlay file viewer of the kit. The viewer must have a download button.
+The app must show the reference of an embedded PDF as a file badge with a PDF icon, the file name and the page count. This applies in the editor, in the read view of a Sitzung and on the public protocol page. A click or Enter on the badge must open the PDF in the overlay file viewer of the kit. The viewer must have a download button.
 
 Reason: A PDF is too large to show in the text. The badge keeps the text readable, and the overlay opens the document without a page change.
 

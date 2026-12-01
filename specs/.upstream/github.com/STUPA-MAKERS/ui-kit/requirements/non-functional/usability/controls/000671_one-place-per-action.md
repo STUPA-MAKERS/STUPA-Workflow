@@ -12,7 +12,7 @@ scope:
 
 # A view shows an action in one place
 
-A view must not show the same action two times. An action that belongs to a section must stand in the head of that section. The invoice detail must show "Buchung anlegen" as a button only in the head of the section "Buchungen". The head menu has it too (spec github.com/STUPA-MAKERS/STUPA-Workflow:001292).
+A view must not show the same action two times. An action that belongs to a section must stand in the head of that section. The invoice detail must show "Buchung anlegen" as a button only in the head of the section "Buchungen". The head menu has it too.
 
 Reason: The invoice detail shows "Buchung anlegen" below the title and again in the section.
 The person cannot tell if the two buttons do the same.

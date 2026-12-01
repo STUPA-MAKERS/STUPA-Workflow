@@ -12,7 +12,7 @@ scope:
 
 # The app reloads at most twice for the same server version
 
-Before a reload of (spec 002151), the app must store the server version, the number of reloads for it and the time in the session storage of the tab. The second reload for the same server version removes the service worker first (spec github.com/STUPA-MAKERS/STUPA-Workflow:002340). After two reloads for the same server version within 10 minutes, the app must not reload again.
+Before a reload of (spec 002151), the app must store the server version, the number of reloads for it and the time in the session storage of the tab. The second reload for the same server version removes the service worker first. After two reloads for the same server version within 10 minutes, the app must not reload again.
 
 Reason: A broken service worker cache or a proxy cache can keep the old frontend after the reload. Without the guard, the app would reload without end.
 

@@ -1,6 +1,6 @@
 import { computed, type Signal } from '@angular/core';
 
-/** The case of a detail page that reads one record (spec 003113). */
+/** The case of a detail page that reads one record (spec github.com/STUPA-MAKERS/ui-kit:003113). */
 export type DetailState = 'loading' | 'notFound' | 'error' | 'ready' | 'none';
 
 /**

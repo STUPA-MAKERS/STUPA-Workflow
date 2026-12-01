@@ -1,5 +1,5 @@
 /**
- * (spec 003112): a component template has no comments.
+ * (spec github.com/STUPA-MAKERS/ui-kit:003112): a component template has no comments.
  *
  * The spec reads every `.html` file below `src/app` and fails for each one that holds a
  * comment. A directive to eslint is a comment that a tool reads, so it passes.

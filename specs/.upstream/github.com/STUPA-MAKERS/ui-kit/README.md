@@ -24,8 +24,13 @@ specs/
   style/
     framework/  actions, architecture, config, forms, material, overlays, packages, screens, shell, state, testing, texts, types, views
     frontend/   angular
+    shared/     writing
   conventions/
     specs/  sharing
+  workflow/
+    changes/  git
+  agents/
+    work/  conduct
   .upstream/
     github.com/frederikbeimgraben/spezi/
     github.com/frederikbeimgraben/spezi-functional/
@@ -35,6 +40,15 @@ specs/
 
 | ID | Title | Status |
 | --- | --- | --- |
+| [000175](agents/work/conduct/000175_prod-data.md) | Production data changes only on request | approved |
+| [000426](agents/work/conduct/000426_ask-with-options.md) | Ask with options | approved |
+| [000427](agents/work/conduct/000427_report-bugs.md) | Report a possible bug | approved |
+| [000428](agents/work/conduct/000428_no-unasked-features.md) | Do not build what exists | approved |
+| [000429](agents/work/conduct/000429_mockup-remark.md) | A mockup remark does not change the ui-kit | approved |
+| [000430](agents/work/conduct/000430_attach-mockups.md) | Mockup images go into the thread | approved |
+| [000431](agents/work/conduct/000431_plan-in-main.md) | Plan in the main session | approved |
+| [000432](agents/work/conduct/000432_no-main-checkout.md) | Do not touch the main checkout | approved |
+| [000433](agents/work/conduct/000433_no-imitation.md) | No page imitates an organization | approved |
 | [002210](conventions/specs/sharing/002210_what-lives-in-the-kit.md) | A spec about the look and the behaviour of the UI lives in the kit | approved |
 | [002211](conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | draft |
 | [002212](conventions/specs/sharing/002212_cross-repo-reference.md) | A reference to a spec of another repository names the repository | removed |
@@ -413,11 +427,38 @@ specs/
 | [002280](style/framework/views/002280_activity-view.md) | The activity view takes entries | approved |
 | [002791](style/framework/views/002791_uml-view.md) | The UML view takes the drawing of the spec explorer | approved |
 | [003131](style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
+| [000074](style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
+| [000075](style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
+| [000076](style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |
 | [000077](style/frontend/angular/000077_load-bar.md) | Only foreground reads show the load bar | replaced |
+| [000078](style/frontend/angular/000078_after-next-render.md) | Wait for a render with afterNextRender | approved |
+| [000079](style/frontend/angular/000079_ui-kit-parts.md) | Shared UI parts live in the ui-kit | approved |
+| [000080](style/frontend/angular/000080_standalone-components.md) | Components are standalone with own files | approved |
 | [000395](style/frontend/angular/000395_semantic-tokens.md) | Components use semantic colour tokens | approved |
 | [000632](style/frontend/angular/000632_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
 | [000636](style/frontend/angular/000636_no-unused-class.md) | A component stylesheet has no class without a use | approved |
 | [000637](style/frontend/angular/000637_admin-container-widths.md) | Container queries in Verwaltung use three named widths | approved |
+| [003112](style/frontend/angular/003112_no-template-comments.md) | A template has no comments | approved |
+| [003113](style/frontend/angular/003113_switch-for-many-cases.md) | A choice of three or more cases is a switch | approved |
+| [003114](style/frontend/angular/003114_shared-markup-is-a-component.md) | Markup that two templates repeat is one component | approved |
+| [000034](style/shared/writing/000034_ste-english.md) | Repository texts are written in STE English | approved |
+| [000035](style/shared/writing/000035_stupa-in-capitals.md) | STUPA is written in capitals | approved |
+| [000036](style/shared/writing/000036_no-task-references.md) | Texts do not refer to old tasks | approved |
+| [000037](style/shared/writing/000037_current-fact.md) | Texts state the current fact | approved |
+| [000038](style/shared/writing/000038_true-docstrings.md) | A docstring is true | approved |
+| [000051](workflow/changes/git/000051_commits.md) | Commits are unsigned and have no trailers | approved |
+| [000052](workflow/changes/git/000052_no-auto-merge.md) | A pull request is never set to auto-merge | approved |
+| [000053](workflow/changes/git/000053_release-tags.md) | Only the owner tags a release | approved |
+| [000054](workflow/changes/git/000054_merge-go.md) | A merge needs the go of the owner | approved |
+| [000055](workflow/changes/git/000055_ui-screenshots.md) | A UI change is approved on screenshots | approved |
+| [000056](workflow/changes/git/000056_ui-kit-flow.md) | ui-kit changes go to ui-kit development first | approved |
+| [000224](workflow/changes/git/000224_target-development.md) | An app pull request targets development | approved |
+| [000225](workflow/changes/git/000225_found-bugs.md) | A found bug is fixed, a behaviour change is asked | approved |
+| [000423](workflow/changes/git/000423_one-pr-per-package.md) | One branch and one pull request per package | approved |
+| [000424](workflow/changes/git/000424_sync-main.md) | Sync main into development first | approved |
+| [000425](workflow/changes/git/000425_shared-in-kit.md) | Shared list parts live in the ui-kit | replaced |
+| [000436](workflow/changes/git/000436_release-flow.md) | A release goes from development to main by pull request | approved |
+| [000628](workflow/changes/git/000628_required-checks.md) | The branches development and main require the CI checks | approved |
 
 ## Upstream
 

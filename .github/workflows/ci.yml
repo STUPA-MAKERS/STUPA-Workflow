@@ -719,7 +719,7 @@ jobs:
 
   # One check that sums up the run (spec 001244). It needs every job, runs always and
   # fails when a job failed or was cancelled. A skipped job counts as green. The branch
-  # protection must require this check (spec 000628): when `detect` fails, every other
+  # protection must require this check (spec github.com/STUPA-MAKERS/ui-kit:000628): when `detect` fails, every other
   # job is skipped, and only this job turns red.
   ci-ok:
     runs-on: ubuntu-latest

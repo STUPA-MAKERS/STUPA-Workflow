@@ -14,7 +14,7 @@ scope:
 
 The plan page must show every amount with its cents, also an amount without cents ("0,00 €", not "0 €"). This applies to the tables, the figures, the group sums and the tree.
 
-In a table with amount fields (spec github.com/STUPA-MAKERS/STUPA-Workflow:000810), the sum of a parent must have the width and the inner padding of a field, with its € at the place of the € of a field, and the weight of the text of a field. So each amount and each € of the column end on one edge.
+In a table with amount fields, the sum of a parent must have the width and the inner padding of a field, with its € at the place of the € of a field, and the weight of the text of a field. So each amount and each € of the column end on one edge.
 
 On a wide screen the rows of the plan tables must stand on surface 2 of the sheet (surface 1), with surface 1 between them, as the row groups on a pane do.
 
