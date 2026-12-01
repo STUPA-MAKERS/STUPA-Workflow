@@ -2,7 +2,7 @@
 id: "003218"
 title: A meeting moves from planned to live to closed
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: state
