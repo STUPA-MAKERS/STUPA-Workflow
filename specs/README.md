@@ -1167,7 +1167,7 @@ specs/
 | [000681](style/docs/uml/000681_uml-components.md) | The layer specs show the backend modules, their layers and their imports | approved |
 | [000682](style/docs/uml/000682_uml-classes.md) | The model specs show every database model and its relations, one spec for each module | approved |
 | [000683](style/docs/uml/000683_uml-deployment.md) | The stack spec shows the services of the compose stack | approved |
-| [000684](style/docs/uml/000684_uml-states.md) | A state spec is written by hand and has the states of its check constraint | draft |
+| [000684](style/docs/uml/000684_uml-states.md) | A state spec is written by hand and has the states of its check constraint | approved |
 | [000073](style/frontend/angular/000073_i18n-parity.md) | Every UI text is in both catalogs | approved |
 | [000396](style/frontend/angular/000396_route-guards.md) | A route guard is only for the UX | approved |
 | [000397](style/frontend/angular/000397_gremium-checks.md) | Gremium rights come from the Gremium API | approved |
@@ -1256,11 +1256,11 @@ specs/
 | [003182](structures/backend/layers/003182_layer-5.md) | The modules of layer 5 and their imports | approved |
 | [003183](structures/backend/layers/003183_layer-6.md) | The modules of layer 6 and their imports | approved |
 | [003184](structures/backend/layers/003184_layer-7.md) | The modules of layer 7 and their imports | approved |
-| [003217](structures/backend/lifecycles/003217_backup-status.md) | A backup moves from pending to done or failed | draft |
-| [003218](structures/backend/lifecycles/003218_meeting-status.md) | A meeting moves from planned to live to closed | draft |
-| [003219](structures/backend/lifecycles/003219_meeting-guest-status.md) | A guest of a public meeting waits, is admitted, rejected or removed, or leaves | draft |
-| [003220](structures/backend/lifecycles/003220_protocol-status.md) | A protocol moves from draft through rendering to final | draft |
-| [003221](structures/backend/lifecycles/003221_vote-status.md) | A vote moves from draft to open to closed, or is cancelled | draft |
+| [003217](structures/backend/lifecycles/003217_backup-status.md) | A backup moves from pending to done or failed | approved |
+| [003218](structures/backend/lifecycles/003218_meeting-status.md) | A meeting moves from planned to live to closed | approved |
+| [003219](structures/backend/lifecycles/003219_meeting-guest-status.md) | A guest of a public meeting waits, is admitted, rejected or removed, or leaves | approved |
+| [003220](structures/backend/lifecycles/003220_protocol-status.md) | A protocol moves from draft through rendering to final | approved |
+| [003221](structures/backend/lifecycles/003221_vote-status.md) | A vote moves from draft to open to closed, or is cancelled | approved |
 | [003185](structures/backend/models/003185_models-activity.md) | The database models of the module activity | approved |
 | [003186](structures/backend/models/003186_models-application-types.md) | The database models of the module application_types | approved |
 | [003187](structures/backend/models/003187_models-applications.md) | The database models of the module applications | approved |

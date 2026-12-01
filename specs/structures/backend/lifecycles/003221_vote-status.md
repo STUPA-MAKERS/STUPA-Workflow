@@ -2,7 +2,7 @@
 id: "003221"
 title: A vote moves from draft to open to closed, or is cancelled
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: state
