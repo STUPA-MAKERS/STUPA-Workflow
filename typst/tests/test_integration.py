@@ -243,7 +243,10 @@ def test_skipped_heading_level_keeps_the_top_numbers(tmp_path: Path) -> None:
 
 
 def test_time_notes_print_centered_above_the_top(tmp_path: Path) -> None:
-    """(spec 000871) and (spec 000872): the time of a TOP is a centered line right above its heading."""
+    """The time of a TOP is a centered line right above its heading.
+
+    Specs: (spec 000871, 000872).
+    """
     source = (
         "---\ntitle: T\n---\n\n"
         "> [!anmerkung 18:30]\n\n# Begrüßung\n\nText.\n\n"
@@ -263,8 +266,11 @@ def test_time_notes_print_centered_above_the_top(tmp_path: Path) -> None:
 
 
 def test_embedded_pdfs_become_watermarked_anlagen_with_linked_references(tmp_path: Path) -> None:
-    """(spec 000864), (spec 000865) and (spec 000866): the Anlagen follow the protocol, each page has the
-    watermark, and the reference prints the page of the Anlage and links to it."""
+    """The Anlagen follow the protocol, and each page has the watermark.
+
+    The reference prints the page of the Anlage and links to it.
+    Specs: (spec 000864, 000865, 000866).
+    """
     from pypdf import PdfReader
 
     from typst_service.app import _appendix_of, _document_sizes
@@ -351,7 +357,10 @@ def test_an_antrag_never_cuts_a_value_but_cuts_a_long_table_cell(tmp_path: Path)
 
 
 def test_an_antrag_draws_signature_rows_and_rules_in_a_nested_table(tmp_path: Path) -> None:
-    """(spec 000888): a signature row prints its two captions. (spec 000881): a nested table renders."""
+    """A signature row prints its two captions, and a nested table renders.
+
+    Specs: (spec 000888, 000881).
+    """
     source = (
         '---\ntitle: "A"\ntyp: antrag\n---\n\n'
         "> [!feld] Kosten\n>\n> | Position | Angebot |\n> |---|---|\n"
