@@ -2,7 +2,7 @@
 id: "003174"
 title: A Python data type is a frozen dataclass or a frozen Pydantic model
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 replaces:
