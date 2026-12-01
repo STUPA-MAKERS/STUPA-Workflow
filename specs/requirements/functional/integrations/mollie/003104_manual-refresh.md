@@ -2,7 +2,7 @@
 id: "003104"
 title: The pages Buchungen and Veranstaltungen fetch the pretix and Mollie data on demand
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation:

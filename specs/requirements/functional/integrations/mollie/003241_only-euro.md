@@ -2,7 +2,7 @@
 id: "003241"
 title: The pretix and Mollie bookings take only amounts in euro
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation: null

@@ -2,7 +2,7 @@
 id: "003242"
 title: A chargeback of a payment of an Event is booked on the Event
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation: null

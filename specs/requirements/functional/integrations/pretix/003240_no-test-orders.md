@@ -2,7 +2,7 @@
 id: "003240"
 title: The platform ignores the test orders of pretix
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation: null

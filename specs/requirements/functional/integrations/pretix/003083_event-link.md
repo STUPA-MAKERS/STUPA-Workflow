@@ -2,7 +2,7 @@
 id: "003083"
 title: An Event links one pretix event
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation:

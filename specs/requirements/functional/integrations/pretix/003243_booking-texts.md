@@ -2,7 +2,7 @@
 id: "003243"
 title: An admin sets the texts of the pretix and Mollie bookings
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 implementation: null
