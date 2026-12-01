@@ -16,13 +16,8 @@ scope:
 
 # A Bestellung shows marks for its invoice and its bookings
 
-A Bestellung must show the mark "Rechnung offen" or "Rechnung bezahlt" from the status of its
-invoice. It must show the mark "Verbucht" with the booked amount when it has a booking. The API
-must give these values as `invoiceStatus` and `bookedAmount`. The platform must read them from
-the invoice and the bookings at each read and must not store them at the Bestellung.
+A Bestellung must show the mark "Rechnung offen" or "Rechnung bezahlt" from the status of its invoice. It must show the mark "Verbucht" with the booked amount when it has a booking. The API must give these values as `invoiceStatus` and `bookedAmount`. The platform must read them from the invoice and the bookings at each read and must not store them at the Bestellung.
 
-Reason: A stored copy goes wrong when a person reverts a booking or sets an invoice to open. A
-value that is read each time cannot contradict its source.
+Reason: A stored copy goes wrong when a person reverts a booking or sets an invoice to open. A value that is read each time cannot contradict its source.
 
-Test: A backend integration test books for a Bestellung, reads `bookedAmount`, reverts the
-booking and reads 0.
+Test: A backend integration test books for a Bestellung, reads `bookedAmount`, reverts the booking and reads 0.

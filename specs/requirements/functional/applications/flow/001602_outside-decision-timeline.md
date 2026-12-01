@@ -15,11 +15,7 @@ scope:
 
 # The timeline shows a decision made outside the platform
 
-The timeline of the Antrag must show a decision made outside the platform (001600) as
-`Beschluss außerhalb der Plattform` (`Decision outside the platform`). The entry must show the
-result, the date of the meeting and the Gremium. When they were given, it must also show the
-counts and the link to the meeting or the protocol. The applicant must see the entry without
-the name of the person who recorded it.
+The timeline of the Antrag must show a decision made outside the platform (spec 001600) as `Beschluss außerhalb der Plattform` (`Decision outside the platform`). The entry must show the result, the date of the meeting and the Gremium. When they were given, it must also show the counts and the link to the meeting or the protocol. The applicant must see the entry without the name of the person who recorded it.
 
 Reason: The reader of an Antrag must see where and when the decision was made, also when the platform did not hold the vote.
 

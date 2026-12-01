@@ -1,13 +1,13 @@
 """The fixed catalog of the webhook events and their payload fields.
 
-A webhook subscribes only to an event of `EVENTS` (§F/integrations/webhooks/002411). For
-each event it chooses fields from the `fields` of that event (§F/integrations/webhooks/002412).
+A webhook subscribes only to an event of `EVENTS` (spec 002411). For
+each event it chooses fields from the `fields` of that event (spec 002412).
 A field with `personal=True` is personal data: the dialog marks it, and a new subscription
-starts with it off (§F/integrations/webhooks/002413). The ID keys are always in the body.
+starts with it off (spec 002413). The ID keys are always in the body.
 
 The table of the protocol spec P/integrations/webhooks/000963 mirrors this module. The
-example values feed the payload preview of the dialog (§F/integrations/webhooks/002415)
-and the test delivery (§F/integrations/webhooks/002416).
+example values feed the payload preview of the dialog (spec 002415)
+and the test delivery (spec 002416).
 """
 
 from __future__ import annotations

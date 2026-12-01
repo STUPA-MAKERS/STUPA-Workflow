@@ -16,14 +16,9 @@ scope:
 
 # The seeded subject of the access link mail names the branding
 
-A migration must replace the seeded subject of the mail template `magic_link` with the
-built-in subject, which names the platform with `{{ platformName }}`. The migration must
-change a language only where the subject is still the exact seed text. A subject that an
-admin changed must stay as it is.
+A migration must replace the seeded subject of the mail template `magic_link` with the built-in subject, which names the platform with `{{ platformName }}`. The migration must change a language only where the subject is still the exact seed text. A subject that an admin changed must stay as it is.
 
 Reason: The seed put the template into the database with the fixed name "Antragsplattform".
-A template in the database wins over the built-in text, so every installation sent the old
-name in the subject.
+A template in the database wins over the built-in text, so every installation sent the old name in the subject.
 
-Test: An integration test runs the migration on a seeded subject and on a changed subject,
-and back.
+Test: An integration test runs the migration on a seeded subject and on a changed subject, and back.

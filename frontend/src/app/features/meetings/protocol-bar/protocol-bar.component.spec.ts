@@ -42,7 +42,7 @@ async function setup(m: Meeting, p: Protocol, opts: { session?: boolean; compact
   return { ...view, finalize, send, sendDraft, reopen, approve, publish, approvalRequest, pdfOpen, labels, select, opened };
 }
 
-/** §ui-kit:001304: the protocol part of the meeting head. */
+/** (spec github.com/STUPA-MAKERS/ui-kit:001304): the protocol part of the meeting head. */
 describe('ProtocolBarViewComponent', () => {
   it('offers the finalize of a draft to a holder of the right as the one head action', async () => {
     const { finalize, labels } = await setup(closed(), protocol());
@@ -110,7 +110,7 @@ describe('ProtocolBarViewComponent', () => {
     expect(labels()).not.toContain('PDF öffentlich');
   });
 
-  /** § 000950 (draftPdf): every reader of a closed meeting opens the draft as a PDF. */
+  /** (spec 000950) (draftPdf): every reader of a closed meeting opens the draft as a PDF. */
   it('offers the draft PDF in both variants in the menu', async () => {
     const { fixture, labels } = await setup(closed({ canFinalize: false, canWrite: false }), protocol(), { session: false });
     expect(labels()).toEqual(['PDF intern', 'PDF öffentlich']);
@@ -119,7 +119,7 @@ describe('ProtocolBarViewComponent', () => {
     expect(labels()).toEqual([]);
   });
 
-  /** STUPA-Workflow:003019 (sendFinal): finalize and send are two actions. */
+  /** 003019 (sendFinal): finalize and send are two actions. */
   describe('send of a final protocol', () => {
     it('offers the PDF and "Senden" in the head until the protocol went out, then the PDF', async () => {
       const { fixture, send, labels } = await setup(closed(), final({ pdfUrl: '/p.pdf', isSent: false }));
@@ -156,7 +156,7 @@ describe('ProtocolBarViewComponent', () => {
   });
 
   describe('draft mail and approval', () => {
-    /** § 000925 */
+    /** (spec 000925) */
     it('sends the draft to the members after a confirmation', async () => {
       const { sendDraft, select } = await setup(closed(), protocol());
       await select('Entwurf senden');
@@ -168,7 +168,7 @@ describe('ProtocolBarViewComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Entwurf senden?' })).toBeNull();
     });
 
-    /** §F/meetings/protocols/000937 (draftSentAt) */
+    /** (spec 000937) (draftSentAt) */
     it('names the date of the last send in the confirmation of a second send', async () => {
       const { sendDraft, select } = await setup(closed(), protocol({ draftSentAt: '2026-11-03T18:30:00Z' }));
       await select('Entwurf senden');
@@ -192,7 +192,7 @@ describe('ProtocolBarViewComponent', () => {
       expect(labels()).not.toContain('Entwurf senden');
     });
 
-    /** § 000924: the page shows the dialog of the pick; the view asks before it removes the mark. */
+    /** (spec 000924): the page shows the dialog of the pick; the view asks before it removes the mark. */
     it('asks the page for the approval pick, and removes the mark after a confirmation', async () => {
       const { approve, approvalRequest, fixture, select, labels } = await setup(closed(), final());
       expect(labels()).not.toContain('Entwurf senden');
@@ -215,7 +215,7 @@ describe('ProtocolBarViewComponent', () => {
       expect(labels()).not.toContain('Als genehmigt markieren');
     });
 
-    /** § 000983 (reopenProtocol) */
+    /** (spec 000983) (reopenProtocol) */
     it('sets a final protocol back to draft after a confirmation, and not an approved one', async () => {
       const { reopen, fixture, select, labels } = await setup(closed(), final());
       await select('Zurück in Entwurf');
@@ -264,7 +264,7 @@ describe('ProtocolBarViewComponent', () => {
     });
   });
 
-  /** §ui-kit:001304: the PDF items of the menu open the file viewer, with the title of the meeting. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001304): the PDF items of the menu open the file viewer, with the title of the meeting. */
   describe('PDF items', () => {
     it('opens the final PDF and the public one', async () => {
       const { fixture, pdfOpen, opened } = await setup(closed(), final({ pdfUrl: '/p.pdf', publicPdfUrl: '/pub.pdf' }), { compact: true });

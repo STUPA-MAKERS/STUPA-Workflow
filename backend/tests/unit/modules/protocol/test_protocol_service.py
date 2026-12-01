@@ -277,7 +277,7 @@ async def test_embed_votes_on_final_conflict() -> None:
 
 
 async def test_finalize_renders_and_stores_without_a_mail() -> None:
-    """§F/meetings/protocols/003019: the finalization renders and stores, and sends nothing."""
+    """(spec 003019): the finalization renders and stores, and sends nothing."""
     proto = _protocol()
     storage = FakeStorage()
     typst = FakeTypst(pdf=b"%PDF-1.4 ok")
@@ -332,7 +332,7 @@ async def test_protocol_mail_links_the_public_version_when_public() -> None:
 
 
 async def test_a_second_send_goes_out_again() -> None:
-    """§F/meetings/protocols/003019: the key of the mail holds the time of the send."""
+    """(spec 003019): the key of the mail holds the time of the send."""
     proto = _protocol(status="final")
     mail = FakeMailQueue()
     session = FakeSession(
@@ -730,7 +730,7 @@ def _no_audit(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 async def test_send_mails_the_stored_pdf(_no_audit: list[dict[str, Any]]) -> None:
-    """§F/meetings/protocols/003019: the send mails the stored PDF and marks the protocol sent.
+    """(spec 003019): the send mails the stored PDF and marks the protocol sent.
 
     The PDF travels as an attachment, because a link to the API needs a login and a
     meeting right, which the recipients do not have. The mail links the meeting page,
@@ -777,7 +777,7 @@ async def test_send_without_mail_queue_is_unavailable() -> None:
 async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
     _no_audit: list[dict[str, Any]],
 ) -> None:
-    """A non-public item or a blackout mark sends the public variant (000691)."""
+    """A non-public item or a blackout mark sends the public variant (spec 000691)."""
     from app.modules.protocol.service import protocol_public_storage_key
 
     storage = FakeStorage()
@@ -800,7 +800,7 @@ async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
 
 
 def test_a_send_before_the_last_finalization_does_not_count() -> None:
-    """A protocol finalized again after "Zurück in Entwurf" counts as not sent (003019)."""
+    """A protocol finalized again after "Zurück in Entwurf" counts as not sent (spec 003019)."""
     from app.modules.protocol.service.common import is_sent
 
     assert is_sent(_protocol(status="final", finalized_at=NOW, sent_at=NOW))

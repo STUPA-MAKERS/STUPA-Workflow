@@ -15,5 +15,4 @@ scope:
 
 # A Gremium delete deletes its meetings
 
-The delete of a Gremium must run the meeting delete for each meeting. Votes without a meeting
-must stay. An open vote must refuse the delete with 409 `open_vote`.
+The delete of a Gremium must run the meeting delete for each meeting. Votes without a meeting must stay. An open vote must refuse the delete with 409 `open_vote`.

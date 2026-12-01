@@ -1,6 +1,6 @@
 """Unit: the read of an external feed in a process of its own.
 
-§F/meetings/calendar/000974: the worker stops a read that does not end, and stores the
+(spec 000974): the worker stops a read that does not end, and stores the
 cause ``timeout``.
 """
 

@@ -147,7 +147,7 @@
   max-width: none;
 }
 // The plain look, without the edge and the padding of a field. Very high contrast keeps the look
-// of the kit: there a select has a yellow edge (spec 000614), which needs the padding.
+// of the kit: there a select has a yellow edge (spec github.com/STUPA-MAKERS/ui-kit:000614), which needs the padding.
 :host-context(html:not([data-very-high-contrast='on'])) .td__select ::ng-deep .fs__chip {
   height: auto;
   padding: 0;

@@ -1,4 +1,4 @@
-"""The routes of each feature and the gate that closes them (§F/administration/admin/000757).
+"""The routes of each feature and the gate that closes them (spec 000757).
 
 A route of a feature that is off answers 404 ``feature_disabled`` for every person and
 every token, before the permission check of the route, so an admin gets the 404 too. The

@@ -264,7 +264,7 @@ describe('MeetingsListComponent', () => {
     timelineReq(view.http, 'past').flush({ items: [], nextCursor: null });
   });
 
-  it('writes the Gremium of the chip into the URL and takes it out again (§ 001871)', async () => {
+  it('writes the Gremium of the chip into the URL and takes it out again (spec 001871)', async () => {
     const view = await setup({ url: '/meetings' });
     load(view, { gremien: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'Finanzausschuss' }] });
     view.timeline.selectGremiumFilter('g-2');
@@ -362,7 +362,7 @@ describe('MeetingsListComponent', () => {
       expect(await runAxe(view.container)).toHaveNoViolations();
     });
 
-    /** The month grid and the subscription are on the Kalender page (§ 000710). */
+    /** The month grid and the subscription are on the Kalender page (spec 000710). */
     it('offers the FAB, and neither a view switch nor the calendar subscription', async () => {
       const view = await setup();
       load(view);
@@ -399,7 +399,7 @@ describe('MeetingsListComponent', () => {
         'Live · seit 18:04 · 8 TOPs',
       );
       expect(liveRow.querySelector('.li')).toHaveClass('li--wrap');
-      // §ui-kit:000675: a phone list row ends with its last text, not with an arrow.
+      // (spec github.com/STUPA-MAKERS/ui-kit:000675): a phone list row ends with its last text, not with an arrow.
       expect(view.container.querySelector('app-row-chevron')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Sitzung' })).toBeNull();
       expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Sitzungen durchsuchen');

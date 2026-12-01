@@ -20,16 +20,8 @@ scope:
 
 # A person records a passed step
 
-A person with `budget.structure` must record the next step of a version as passed
-(`POST /budget-plan-versions/{id}/steps/next`). The first step must answer 422
-`plan_not_balanced` for a version that is not balanced (000795). A step with a vote that is
-not cancelled must answer 409 `plan_step_has_vote`, and the plan page must not offer the
-record for it. The record must write an audit entry with the name of the step and its
-Gremium. The plan page must ask for a confirmation before the record (000840).
+A person with `budget.structure` must record the next step of a version as passed (`POST /budget-plan-versions/{id}/steps/next`). The first step must answer 422 `plan_not_balanced` for a version that is not balanced (spec 000795). A step with a vote that is not cancelled must answer 409 `plan_step_has_vote`, and the plan page must not offer the record for it. The record must write an audit entry with the name of the step and its Gremium. The plan page must ask for a confirmation before the record (spec 000840).
 
-Reason: A decision can happen outside the platform, for example the approval of the
-Präsidium, so a person must be able to record it. The request names its step (000841). A step that a vote decides must not get
-a second result by hand.
+Reason: A decision can happen outside the platform, for example the approval of the Präsidium, so a person must be able to record it. The request names its step (spec 000841). A step that a vote decides must not get a second result by hand.
 
-Test: The tests record each step of a version, the first step of an unbalanced version, and a
-step that has a vote.
+Test: The tests record each step of a version, the first step of an unbalanced version, and a step that has a vote.

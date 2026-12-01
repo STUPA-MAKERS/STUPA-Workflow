@@ -15,9 +15,7 @@ scope:
 
 # A final protocol can be marked as approved
 
-A person with `protocol.finalize` in the Gremium must be able to mark a final protocol as
-approved. The mark must name the meeting that approved the protocol. The protocol list must
-show the mark.
+A person with `protocol.finalize` in the Gremium must be able to mark a final protocol as approved. The mark must name the meeting that approved the protocol. The protocol list must show the mark.
 
 Reason: The Gremium approves each protocol in its next Sitzung.
 

@@ -18,9 +18,7 @@ scope:
 
 # A card moves between a free board and other shared boards
 
-A free board must be a shared board for the transfer rules (000321, 000322): a card can move
-between a free board and a board of a Gremium, a team board or another free board, and must not
-move from a free board to a personal board.
+A free board must be a shared board for the transfer rules (spec 000321, 000322): a card can move between a free board and a board of a Gremium, a team board or another free board, and must not move from a free board to a personal board.
 
 Reason: Work moves from a project group to a Gremium and back.
 

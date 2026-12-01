@@ -14,7 +14,6 @@ scope:
 
 # A gate names a permission, not a role
 
-A gate must name a permission key, never the role name `"admin"`. A destructive action that
-needs its own key must get one, and a migration must grant it to the admin role.
+A gate must name a permission key, never the role name `"admin"`. A destructive action that needs its own key must get one, and a migration must grant it to the admin role.
 
 Reason: A role check cannot be delegated.

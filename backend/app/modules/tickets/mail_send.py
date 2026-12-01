@@ -1,27 +1,27 @@
 """Send the mails of a ticket through the SMTP account of the Postfach of its Bereich.
 
 A public message of the team on a mail ticket goes out as a mail
-(§F/integrations/ticket-mail/002733). A mail ticket is a ticket from a mail or a ticket
+(spec 002733). A mail ticket is a ticket from a mail or a ticket
 by hand for an address: its sender has no account. ``queue_answer`` stores the mail with
 the state ``sending`` in the transaction of the message. ``MailSender.send_due`` runs in
-the worker and sends each waiting mail (§F/integrations/ticket-mail/002737).
+the worker and sends each waiting mail (spec 002737).
 
 A sent mail has its own ``Message-ID``, names the last mail of the ticket in
 ``In-Reply-To`` and each mail of the ticket in ``References``, and has the title of the
-ticket with the number as its subject (§F/integrations/ticket-mail/002734). ``From`` is
+ticket with the number as its subject (spec 002734). ``From`` is
 the address of the Postfach with the name of the Bereich, and the text ends with the
-signature of the Postfach (§F/integrations/ticket-mail/002736).
+signature of the Postfach (spec 002736).
 
 A failed send counts on the mail. The wait doubles after each failure, and the eighth
 failure ends in the state ``failed``. A file of the message without a clean scan result
 is a failure with the cause ``files_not_scanned``, so no unchecked file leaves the
 platform.
 
-The confirmation of a new ticket (§F/integrations/ticket-mail/002738) is a sent mail
+The confirmation of a new ticket (spec 002738) is a sent mail
 without a message and with the mark ``automatic``. It carries ``Auto-Submitted:
 auto-replied``. Its subject and its text name only the number, never a value of the
-incoming mail (§F/integrations/ticket-mail/002814), and a Postfach sends at most
-``CONFIRM_CAP`` of them an hour over all addresses (§F/integrations/ticket-mail/002815),
+incoming mail (spec 002814), and a Postfach sends at most
+``CONFIRM_CAP`` of them an hour over all addresses (spec 002815),
 because the ``From`` of a mail is not checked: else a stranger could send a text of their
 own from the address of the Bereich to any address.
 """
@@ -144,7 +144,7 @@ def thread_recipients(ticket: Ticket, mails: Sequence[TicketMail], own: str) -> 
     """Return the sender in ``to`` and each other address of the thread in ``cc``.
 
     The address of the Postfach is in neither list
-    (§F/integrations/ticket-mail/002735).
+    (spec 002735).
     """
     mine = own.strip().lower()
     to = _clean([ticket.reporter_email])
@@ -286,7 +286,7 @@ async def queue_answer(
 
     Raises:
         ConflictError: The Bereich has no Postfach, or its switch is off (HTTP 409,
-            ``mailbox_off``, §F/integrations/ticket-mail/002722).
+            ``mailbox_off``, (spec 002722)).
         ValidationProblem: No address is left in ``to`` (HTTP 422,
             ``mail_without_recipient``).
     """

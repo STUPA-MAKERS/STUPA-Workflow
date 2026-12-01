@@ -70,7 +70,7 @@ describe('MeetingSessionService', () => {
 
   /**
    * The open before the window sends no PATCH, and the page reads the meeting again for a fresh
-   * window. In the window the open sends the PATCH at once (§F/meetings/meetings/000092).
+   * window. In the window the open sends the PATCH at once (spec 000092).
    */
   it('refuses an open before the window and opens in it without a question', () => {
     const { http, session, toasts } = setup();
@@ -192,7 +192,7 @@ describe('MeetingSessionService', () => {
     expect(toasts().some((t) => t.startsWith('Aktion fehlgeschlagen.'))).toBe(true);
   });
 
-  /** § 000925 */
+  /** (spec 000925) */
   it('sends the protocol draft once and reports the number of addresses or the failure', () => {
     const { http, session, toasts } = setup();
     session.sendProtocolDraft();
@@ -223,7 +223,7 @@ describe('MeetingSessionService', () => {
     expect(toasts()).toContain('Aktion fehlgeschlagen.');
   });
 
-  /** § 000924 */
+  /** (spec 000924) */
   it('marks the protocol as approved, removes the mark and reports a refusal', () => {
     const { http, session, toasts } = setup();
     session.setProtocolApproval('m-2');
@@ -252,7 +252,7 @@ describe('MeetingSessionService', () => {
     expect(toasts()).toContain('Aktion fehlgeschlagen.: Andere Sitzung');
   });
 
-  /** § 000983 */
+  /** (spec 000983) */
   it('sets the final protocol back to draft and reports a refusal', () => {
     const { http, session, toasts } = setup();
     session.reopenProtocol();
@@ -275,7 +275,7 @@ describe('MeetingSessionService', () => {
     http.match(() => true);
   });
 
-  /** § 003019 */
+  /** (spec 003019) */
   it('sends the final protocol once, takes the sent protocol and reports a refusal', () => {
     const { http, session, toasts } = setup();
     session.sendProtocol();
@@ -653,7 +653,7 @@ function liveSetup() {
   return { channels, resume, http, session, reads };
 }
 
-/** The live channel survives a drop and a return of the page (§F/meetings/meetings/001738, 001739). */
+/** The live channel survives a drop and a return of the page ((spec 001738), 001739). */
 describe('MeetingSessionService live channel', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());

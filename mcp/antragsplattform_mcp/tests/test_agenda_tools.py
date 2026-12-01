@@ -50,7 +50,7 @@ class _PostApi:
 
 
 def test_add_agenda_item_sends_the_description(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§000861: a free-text item takes a description."""
+    """(spec 000861): a free-text item takes a description."""
     fake = _PostApi()
     monkeypatch.setattr(_common, "_client", fake)
     asyncio.run(meetings.add_agenda_item("m1", title="Bericht", description="Info"))
@@ -62,7 +62,7 @@ def test_add_agenda_item_sends_the_description(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_add_agenda_item_sends_the_duration(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§001140: a new item takes an estimated duration."""
+    """(spec 001140): a new item takes an estimated duration."""
     fake = _PostApi()
     monkeypatch.setattr(_common, "_client", fake)
     asyncio.run(meetings.add_agenda_item("m1", title="Bericht", estimated_minutes=15))
@@ -81,7 +81,7 @@ class _PutApi:
 
 
 def test_set_agenda_item_duration_puts_the_minutes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§001140: the duration of an item changes and clears."""
+    """(spec 001140): the duration of an item changes and clears."""
     fake = _PutApi()
     monkeypatch.setattr(_common, "_client", fake)
     asyncio.run(meetings.set_agenda_item_duration("m1", "i1", 20))
@@ -140,7 +140,7 @@ def test_http_error_keeps_status_prefix(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_add_agenda_item_sends_the_plan_version(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§F/finance/budget/000838: a waiting plan goes on the agenda by its version."""
+    """(spec 000838): a waiting plan goes on the agenda by its version."""
     fake = _PostApi()
     monkeypatch.setattr(_common, "_client", fake)
     asyncio.run(meetings.add_agenda_item("m1", plan_version_id="pv1"))

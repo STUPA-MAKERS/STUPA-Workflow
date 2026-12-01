@@ -3,7 +3,7 @@
 ``POST /api/admin/application-types/{type_id}/form-versions`` needs the
 ``form.configure`` permission. It creates a new form version and validates the
 definition. The route is in `admin`, because the write records a config revision
-(§S/backend/python/000651). The URL and the response are those of the forms routes.
+(spec 000651). The URL and the response are those of the forms routes.
 
 A 400 means a malformed JSON body (parse error). A 422 means a failed schema or
 definition validation.

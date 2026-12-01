@@ -85,7 +85,7 @@ class TicketServiceBase:
         Only a ticket with the status ``waiting``, ``done`` or ``rejected`` changes. The
         status event has no person, so the team sees that the answer is there. The
         message is the webhook event ``ticket.message``, and the status change is
-        ``ticket.status`` (§F/integrations/webhooks/002750, 002751).
+        ``ticket.status`` ((spec 002750), 002751).
         """
         old = ticket.status
         if old == "waiting" or old in CLOSED_STATUSES:

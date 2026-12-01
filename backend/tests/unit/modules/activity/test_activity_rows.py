@@ -1,4 +1,7 @@
-"""Unit tests of the row helpers of the activity page (specs 001272, 001277)."""
+"""Unit tests of the row helpers of the activity page.
+
+Specs: (spec 001272, github.com/STUPA-MAKERS/ui-kit:001277).
+"""
 
 from __future__ import annotations
 

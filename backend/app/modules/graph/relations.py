@@ -1,7 +1,8 @@
 """The reads of the graph: the relations, the ids of each kind and the date of a node.
 
 A relation is a link of the table ``link`` or a relation that the data model holds
-(spec 001424). The date of an element is what the filter "Zeitraum" uses (spec 001425).
+(spec 001424). The date of an element is what the filter "Zeitraum" uses
+(spec github.com/STUPA-MAKERS/ui-kit:001425).
 The reads apply no read rule: the service resolves every element for the reader before it
 shows one.
 """
@@ -123,7 +124,7 @@ def _id_reads() -> Mapping[str, Select[Any]]:
 
 
 async def all_refs(session: AsyncSession, kinds: Collection[str]) -> frozenset[Ref]:
-    """Every element of ``kinds``: the nodes without a relation (specs 001423, 001434)."""
+    """Every element of ``kinds``: the nodes without a relation (spec 001423, 001434)."""
     found = [
         (kind, (await session.scalars(stmt)).all())
         for kind, stmt in _id_reads().items()
@@ -135,7 +136,8 @@ async def all_refs(session: AsyncSession, kinds: Collection[str]) -> frozenset[R
 def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
     """The read ``(id, date, fallback date)`` of the elements of one kind.
 
-    The date of a node (spec 001425): the date of a meeting and of its TOPs, the start of
+    The date of a node (spec github.com/STUPA-MAKERS/ui-kit:001425): the date of a meeting and of
+    its TOPs, the start of
     a Termin, the invoice date of an invoice and of a Buchung, the order date of a
     Bestellung, the start of an Event, the due date of a card,
     the date of a Paperless document, and else the creation. A Gremium and a cost centre

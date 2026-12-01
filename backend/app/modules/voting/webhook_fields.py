@@ -1,7 +1,7 @@
 """The webhook fields of a vote and the emit of `vote.opened` and `vote.closed`.
 
 The service calls `emit_vote_event` in the transaction of the open or the close
-(§F/integrations/webhooks/002410, 002417). `counts` holds the totals of the options only,
+((spec 002410), 002417). `counts` holds the totals of the options only,
 never a ballot, because every vote is secret. The Gremium of the vote is the Gremium whose
 id is the `eligible_group`; another group key gives no Gremium.
 """

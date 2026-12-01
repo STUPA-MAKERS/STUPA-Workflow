@@ -1,9 +1,9 @@
 """Folgeanträge on a real Postgres: the Vorgänger link, its checks, the history and the prefill.
 
-§ F/applications/applications/000542 one Vorgänger of the same type, no self link, no
-cycle, a delete drops the link. § 000543 the Vorgänger needs a login and the read right.
-§ 000544 the prefill copies the fitting answers. § 000545 a later link adds only the
-link, needs the edit right on both and writes audit and history. § 000546 the links show
+(spec 000542) one Vorgänger of the same type, no self link, no
+cycle, a delete drops the link. (spec 000543) the Vorgänger needs a login and the read right.
+(spec 000544) the prefill copies the fitting answers. (spec 000545) a later link adds only the
+link, needs the edit right on both and writes audit and history. (spec 000546) the links show
 only readable applications.
 """
 
@@ -158,7 +158,7 @@ async def test_create_with_predecessor_links_and_records(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000544: the create saves the Vorgänger with history and audit."""
+    """(spec 000544): the create saves the Vorgänger with history and audit."""
     old = await _create(maker, seed.type_id, {"title": "Sommerfest 2025"})
     client = _client(migrated, settings, monkeypatch, _OWNER)
     res = client.post(
@@ -201,7 +201,7 @@ async def test_create_refuses_guest_unreadable_and_other_type(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000543 and § 000542: login, read right and the same type."""
+    """(spec 000543) and (spec 000542): login, read right and the same type."""
     old = await _create(maker, seed.type_id, {"title": "Alt"})
     body = {"typeId": str(seed.type_id), "data": {"title": "Neu"}, "predecessorId": str(old)}
 
@@ -234,7 +234,7 @@ async def test_later_link_needs_edit_on_both_and_keeps_answers(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000545: edit right on both, no new version, audit and history per change."""
+    """(spec 000545): edit right on both, no new version, audit and history per change."""
     mine = await _create(maker, seed.type_id, {"title": "Meins"})
     foreign = await _create(maker, seed.type_id, {"title": "Fremd"}, owner=_OTHER)
     own_old = await _create(maker, seed.type_id, {"title": "Mein altes"})
@@ -302,7 +302,7 @@ async def test_cycle_and_delete(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000542: a cycle fails; a delete drops the link and keeps the Folgeantrag."""
+    """(spec 000542): a cycle fails; a delete drops the link and keeps the Folgeantrag."""
     first = await _create(maker, seed.type_id, {"title": "Eins"})
     second = await _create(maker, seed.type_id, {"title": "Zwei"}, predecessor=first)
     third = await _create(maker, seed.type_id, {"title": "Drei"}, predecessor=second)
@@ -330,7 +330,7 @@ async def test_links_hide_unreadable(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000546: a linked application that the reader cannot open stays hidden."""
+    """(spec 000546): a linked application that the reader cannot open stays hidden."""
     foreign = await _create(maker, seed.type_id, {"title": "Fremd"}, owner=_OTHER)
     mine = await _create(maker, seed.type_id, {"title": "Meins"})
     admin = _client(migrated, settings, monkeypatch, _ADMIN)
@@ -356,7 +356,7 @@ async def test_prefill_copies_fitting_answers(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000544: removed keys, invalid values, files and unreadable PII stay out."""
+    """(spec 000544): removed keys, invalid values, files and unreadable PII stay out."""
     await _form(
         maker,
         seed.type_id,

@@ -17,5 +17,4 @@ scope:
 
 # Tokens can be revoked
 
-A user must be able to list and revoke their own grants. A holder of `admin.users` must be able
-to revoke the grant of any person. Both must use the same revocation path.
+A user must be able to list and revoke their own grants. A holder of `admin.users` must be able to revoke the grant of any person. Both must use the same revocation path.

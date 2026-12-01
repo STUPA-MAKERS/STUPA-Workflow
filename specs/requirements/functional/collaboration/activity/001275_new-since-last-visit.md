@@ -15,10 +15,6 @@ scope:
 
 # New events since the last visit are marked
 
-The platform must store per person the time of the last visit of the page. An event after this
-time must carry a mark "neu". The navigation entry must show a dot without a number while such an
-event exists. Opening the page must set the time to now, after the page has loaded the first
-page of events.
+The platform must store per person the time of the last visit of the page. An event after this time must carry a mark "neu". The navigation entry must show a dot without a number while such an event exists. Opening the page must set the time to now, after the page has loaded the first page of events.
 
-Reason: The person sees what is new at a glance; a dot keeps the rule that titles and
-selectors show no counters.
+Reason: The person sees what is new at a glance; a dot keeps the rule that titles and selectors show no counters.

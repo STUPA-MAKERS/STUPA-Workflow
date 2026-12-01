@@ -1,6 +1,6 @@
 """Integration: the push buttons "Zusagen" and "Absagen" of a Termin (real Postgres).
 
-§F/collaboration/notifications/002509: the button answers as the invited person.
+(spec 002509): the button answers as the invited person.
 """
 
 from __future__ import annotations

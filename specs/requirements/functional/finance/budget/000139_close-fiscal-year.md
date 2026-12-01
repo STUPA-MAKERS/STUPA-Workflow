@@ -16,5 +16,4 @@ scope:
 
 # A fiscal year closes and reopens
 
-A holder of `budget.structure` must be able to close and reopen a fiscal year. "Haushaltsjahr
-abschließen" must be in the ⋮ menu of the selected year.
+A holder of `budget.structure` must be able to close and reopen a fiscal year. "Haushaltsjahr abschließen" must be in the ⋮ menu of the selected year.

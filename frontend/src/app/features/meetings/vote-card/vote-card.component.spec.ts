@@ -145,7 +145,7 @@ describe('VoteCardViewComponent', () => {
       expect(screen.getByText('0 %')).toBeInTheDocument();
     });
 
-    /** An open vote is part of the record, so there is no delete (§ui-kit:001007). */
+    /** An open vote is part of the record, so there is no delete (spec github.com/STUPA-MAKERS/ui-kit:001007). */
     it('closes with the one button and cancels from the menu, both as danger', async () => {
       const { on, container } = await setup();
       const close = screen.getByRole('button', { name: 'Abstimmung schließen' });
@@ -206,7 +206,7 @@ describe('VoteCardViewComponent', () => {
       closedAt: '2026-10-15T17:02:00Z',
     });
 
-    /** A closed vote can go while the protocol is a draft (003140). */
+    /** A closed vote can go while the protocol is a draft (spec 003140). */
     it('shows the result once, the counts, the insert into the text and the delete', async () => {
       const { on } = await setup({ vote: closed, canInsert: true });
       expect(screen.queryByText('Abstimmung geschlossen')).toBeNull();
@@ -219,7 +219,7 @@ describe('VoteCardViewComponent', () => {
       expect(on.remove).toHaveBeenCalledWith('v-1');
     });
 
-    /** A repeat or a next Wahlgang goes first (003144), a final protocol keeps it (003142). */
+    /** A repeat or a next Wahlgang goes first (spec 003144), a final protocol keeps it (spec 003142). */
     it('keeps a closed vote that a successor continues or a final protocol holds', async () => {
       const { fixture } = await setup({ vote: closed, meetingStatus: 'closed', continued: true });
       expect(await menuItem('Abstimmung löschen')).toBeNull();
@@ -245,7 +245,7 @@ describe('VoteCardViewComponent', () => {
       expect(screen.getByText('Abgelehnt')).toBeInTheDocument();
     });
 
-    /** The pending lot is the next step; the insert waits in the menu (§ui-kit:001006, §ui-kit:001007). */
+    /** The pending lot is the next step; the insert waits in the menu (spec github.com/STUPA-MAKERS/ui-kit:001006, github.com/STUPA-MAKERS/ui-kit:001007). */
     it('states a pending lot once and makes "Los ziehen" the one button', async () => {
       const tie = vote({
         status: 'closed',

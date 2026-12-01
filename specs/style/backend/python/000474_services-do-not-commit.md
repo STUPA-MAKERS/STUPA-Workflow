@@ -17,4 +17,4 @@ A service function must not commit. The router or the worker must own the transa
 
 Reason: A caller can then put several service calls into one transaction.
 
-Test: The ratchet of 000640.
+Test: The ratchet of (spec 000640).

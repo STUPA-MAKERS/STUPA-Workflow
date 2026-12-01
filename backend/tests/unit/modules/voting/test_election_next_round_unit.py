@@ -1,6 +1,6 @@
 """The next Wahlgang of an election in the election service, without a database.
 
-Every branch of ``ElectionService.next_round`` runs here (§F/meetings/voting/000971).
+Every branch of ``ElectionService.next_round`` runs here (spec 000971).
 """
 
 from __future__ import annotations

@@ -39,7 +39,7 @@ async function setup(entry: PublicEntry | null, open = true) {
 describe('PublicEntryComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** § 000730: a public Termin shows its time, its place and its description, and no person. */
+  /** (spec 000730): a public Termin shows its time, its place and its description, and no person. */
   it('shows the time, the place and the description of a Termin', async () => {
     const view = await setup({ kind: 'appointment', data: TERMIN });
     const dialog = screen.getByRole('dialog', { name: 'Vollversammlung' });
@@ -58,7 +58,7 @@ describe('PublicEntryComponent', () => {
     expect(dialog.querySelector('.apv__desc')).toBeNull();
   });
 
-  /** § 000731: a public meeting shows its Gremium, its public TOPs and the link to its protocol. */
+  /** (spec 000731): a public meeting shows its Gremium, its public TOPs and the link to its protocol. */
   it('shows the Gremium and the TOPs of a meeting and opens its public protocol', async () => {
     const view = await setup({ kind: 'meeting', data: MEETING });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });

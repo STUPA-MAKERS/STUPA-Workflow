@@ -20,14 +20,12 @@ scope:
 
 # A token does not copy documents into or out of Paperless
 
-An OAuth token must get 403 `cookie_session_required` at these routes, also with the scope
-`paperless:use` (002920):
+An OAuth token must get 403 `cookie_session_required` at these routes, also with the scope `paperless:use` (spec 002920):
 
 - `GET /api/paperless/insert` and `GET /api/paperless/search`
 - `POST /api/meetings/{id}/documents/paperless` (the copy into a protocol text)
 - `POST /api/tickets/{id}/files/{attachmentId}/paperless` (the filing of a ticket file)
 
-Reason: Each of these routes copies a document into the platform or into the archive. The scope
-gives the links and the address of a document only.
+Reason: Each of these routes copies a document into the platform or into the archive. The scope gives the links and the address of a document only.
 
 Test: A backend test calls each route with a token with the scope and expects 403.

@@ -664,7 +664,7 @@ describe('ApplyWizardComponent', () => {
     await waitFor(() => expect(s.comp.currentStep()).toBe('review'));
   });
 
-  /** §001173 */
+  /** (spec 001173) */
   it('replaces an old type id link with the key URL', async () => {
     sessionStorage.setItem(DRAFT_LAST_TYPE, 't1');
     const s = await setup({ query: { type: 't1' } });
@@ -672,7 +672,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.typeId()).toBeNull();
   });
 
-  /** §001171 */
+  /** (spec 001171) */
   it('sends an old link to a type that is not active back to the type step', async () => {
     const s = await setup({ query: { type: 't2' } });
     expect(s.navigate).toHaveBeenCalledWith(['/apply'], { replaceUrl: true });
@@ -680,7 +680,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.typeId()).toBeNull();
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('opens the type that the URL names past the type step', async () => {
     sessionStorage.setItem(DRAFT_LAST_TYPE, 'unknown');
     const s = await setup({ params: { type: 'foerderantrag' } });
@@ -689,21 +689,21 @@ describe('ApplyWizardComponent', () => {
     expect(s.navigate).not.toHaveBeenCalled();
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('opens the type that the URL names on the step of its autosave', async () => {
     sessionStorage.setItem(`${DRAFT_PREFIX}t1`, JSON.stringify({ v: 1, model: { title: 'X' }, step: 'review' }));
     const s = await setup({ form: PLAIN, loggedIn: true, params: { type: 'foerderantrag' } });
     await waitFor(() => expect(s.comp.currentStep()).toBe('review'));
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('takes the type id in the URL too', async () => {
     const s = await setup({ params: { type: 't1' } });
     await waitFor(() => expect(s.comp.typeId()).toBe('t1'));
     expect(s.comp.currentStep()).toBe('details');
   });
 
-  /** §001171 */
+  /** (spec 001171) */
   it('sends an unknown type key back to the type step', async () => {
     const s = await setup({ params: { type: 'gibt-es-nicht' } });
     expect(s.navigate).toHaveBeenCalledWith(['/apply'], { replaceUrl: true });
@@ -712,7 +712,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.activeIndex()).toBe(0);
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('puts the key of the type into the URL on Weiter', async () => {
     const s = await setup();
     await pickType(s);
@@ -727,7 +727,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.navigate).not.toHaveBeenCalled();
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('leads Zurück to the type step back to /apply with the type kept', async () => {
     const s = await setup();
     await pickType(s);
@@ -738,7 +738,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.typeId()).toBe('t1');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('follows the browser buttons between /apply and /apply/<key>', async () => {
     const s = await setup({ params: { type: 'foerderantrag' } });
     await waitFor(() => expect(s.comp.currentStep()).toBe('details'));
@@ -749,7 +749,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('details');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('names a type without a key by its id', async () => {
     const noKey = TYPES.map((t) => ({ ...t, key: null }));
     const s = await setup({ types: () => of(noKey) });
@@ -758,14 +758,14 @@ describe('ApplyWizardComponent', () => {
     expect(s.navigate).toHaveBeenCalledWith(['/apply', 't1'], { replaceUrl: false });
   });
 
-  /** §001173 */
+  /** (spec 001173) */
   it('replaces an old link to a type without a key with its id URL', async () => {
     const noKey = TYPES.map((t) => ({ ...t, key: null }));
     const s = await setup({ types: () => of(noKey), query: { type: 't1' } });
     expect(s.navigate).toHaveBeenCalledWith(['/apply', 't1'], { replaceUrl: true });
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('leads a stepper click on the type step back to /apply', async () => {
     const s = await setup({ params: { type: 'foerderantrag' } });
     await waitFor(() => expect(s.comp.currentStep()).toBe('details'));
@@ -774,7 +774,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('type');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('leaves /apply/<key> for /apply when the draft is discarded', async () => {
     const s = await setup({ params: { type: 'foerderantrag' } });
     await waitFor(() => expect(s.comp.currentStep()).toBe('details'));
@@ -783,7 +783,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('type');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('ignores a navigation that keeps the type of the URL', async () => {
     const s = await setup({ params: { type: 'foerderantrag' } });
     await waitFor(() => expect(s.comp.currentStep()).toBe('details'));
@@ -791,7 +791,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('details');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('switches to another type that the URL names', async () => {
     const two = [TYPES[0], { ...TYPES[0], id: 't3', name: 'Zweiter', key: 'zweiter' }];
     const s = await setup({ types: () => of(two), params: { type: 'foerderantrag' } });
@@ -801,7 +801,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('details');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('drops the form of a type that the user left while it loaded', async () => {
     const forms = new Map<string, Subject<EffectiveForm>>();
     const two = [TYPES[0], { ...TYPES[0], id: 't3', name: 'Zweiter', key: 'zweiter' }];
@@ -821,7 +821,7 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.effForm()?.applicationTypeId).toBe('t3');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('waits for the form before it leaves the type step', async () => {
     const s = await setup({ params: { type: 'foerderantrag' }, effectiveForm: () => new Subject<EffectiveForm>() });
     expect(s.comp.typeId()).toBe('t1');
@@ -831,14 +831,14 @@ describe('ApplyWizardComponent', () => {
     expect(s.comp.currentStep()).toBe('type');
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('takes back only the last autosave type that is an id', async () => {
     sessionStorage.setItem(DRAFT_LAST_TYPE, 'foerderantrag');
     const s = await setup();
     expect(s.comp.typeId()).toBeNull();
   });
 
-  /** §001170 */
+  /** (spec 001170) */
   it('puts the key into the URL when the autosave of /apply is past the type step', async () => {
     sessionStorage.setItem(DRAFT_LAST_TYPE, 't1');
     sessionStorage.setItem(`${DRAFT_PREFIX}t1`, JSON.stringify({ v: 1, model: { title: 'X' }, step: 'review' }));
@@ -975,7 +975,7 @@ describe('ApplyWizardComponent', () => {
     expect(screen.queryByText('Frist:')).not.toBeInTheDocument();
   });
 
-  describe('groups of Antragsarten (specs 001181, 001182)', () => {
+  describe('groups of Antragsarten (spec 001181, 001182)', () => {
     const GROUPED: ApplicationType[] = [
       { ...TYPES[0], id: 'g1t', name: 'VSM', groupId: 'g1' },
       { ...TYPES[0], id: 'g2t', name: 'Ersti', groupId: 'g2' },
@@ -1030,7 +1030,7 @@ describe('ApplyWizardComponent', () => {
     });
   });
 
-  it('gives the field Folgeantrag no own margin (spec 001185)', async () => {
+  it('gives the field Folgeantrag no own margin (spec github.com/STUPA-MAKERS/ui-kit:001185)', async () => {
     const s = await setup({ form: PLAIN, loggedIn: true });
     await waitFor(() => expect(s.comp['loggedIn']()).toBe(true));
     await pickType(s);
@@ -1069,7 +1069,7 @@ describe('ApplyWizardComponent', () => {
     s.comp.activeIndex.set(1);
     expect(s.comp.stepLine()).toBe('Schritt 2 von 3');
   });
-  describe('form rules and files (specs 001641, 001671, 001731, 001732)', () => {
+  describe('form rules and files (spec 001641, 001671, 001731, 001732)', () => {
     /** A form with a cost position, a sum and two rules over the sum. */
     const RULES: EffectiveForm = {
       applicationTypeId: 't1',

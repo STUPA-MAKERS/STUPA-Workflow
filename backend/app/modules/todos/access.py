@@ -391,7 +391,7 @@ class BoardAccess:
         return (await gremien_of_teams(self.session, (board.team_id,))).get(board.team_id)
 
     async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The gremien whose meetings take a card of the board (specs 000326, 001069).
+        """The gremien whose meetings take a card of the board (spec 000326, 001069).
 
         The Gremium of every inherent team of the board: its own team and the teams of
         its entries, whatever their role. A free team, a personal and a permission board

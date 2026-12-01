@@ -18,22 +18,10 @@ scope:
 
 # Verwaltung and Konto are ordinary list/detail pages
 
-`/admin` and `/account` must be list/detail pages built on `app-list-detail`, the same as the
-Gremien and the Tickets. The list is the navigation of the area: the title, the search
-"Einstellungen durchsuchen" (Verwaltung only) and the groups of pages. The list has no
-"Zustand" tiles. The detail is the open page. The app must have no frame component of its own
-for these areas: no own split, no own sheet, no own bar, no own swipe back and no own scroll
-memory of the sheet.
+`/admin` and `/account` must be list/detail pages built on `app-list-detail`, the same as the Gremien and the Tickets. The list is the navigation of the area: the title, the search "Einstellungen durchsuchen" (Verwaltung only) and the groups of pages. The list has no "Zustand" tiles. The detail is the open page. The app must have no frame component of its own for these areas: no own split, no own sheet, no own bar, no own swipe back and no own scroll memory of the sheet.
 
-On a wide screen, the list and the open page sit side by side. The open page scrolls inside a
-round frame 24px inside the sheet (ui-kit:000193), and a sticky bar of the page has the colour of the
-sheet. Without an open page, the detail
-shows the empty pane (ui-kit:000665). One pane at a time, `/admin` and `/account` show the list, and a
-page shows with the bar of `app-list-detail`, which names the page (`barTitle`) and leads back
-to the list.
+On a wide screen, the list and the open page sit side by side. The open page scrolls inside a round frame 24px inside the sheet (spec github.com/STUPA-MAKERS/ui-kit:000193), and a sticky bar of the page has the colour of the sheet. Without an open page, the detail shows the empty pane (spec github.com/STUPA-MAKERS/ui-kit:000665). One pane at a time, `/admin` and `/account` show the list, and a page shows with the bar of `app-list-detail`, which names the page (`barTitle`) and leads back to the list.
 
-Reason: The admin frame differed from a list/detail page only in details, and it repeated
-about 400 lines of layout that `app-list-detail` already has.
+Reason: The admin frame differed from a list/detail page only in details, and it repeated about 400 lines of layout that `app-list-detail` already has.
 
-Test: A unit test of the list page expects `app-list-detail`, the groups filtered by permission,
-feature and search, and the detail open on every page below `/admin` and `/account`.
+Test: A unit test of the list page expects `app-list-detail`, the groups filtered by permission, feature and search, and the detail open on every page below `/admin` and `/account`.

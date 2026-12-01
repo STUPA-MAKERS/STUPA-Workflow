@@ -128,7 +128,7 @@ class SwitchList {
  * are off until switched on. The magic-link mails are essential and have no switch.
  *
  * With the feature push on and a device that can take push, the page adds the push groups
- * (§F/collaboration/notifications/002500-002502): the switch "Push auf diesem Gerät", the list
+ * (spec 002500, 002501, 002502): the switch "Push auf diesem Gerät", the list
  * of the own devices with push, each removable, and a push switch per kind, which never changes
  * the mail switch of the kind. The browser asks for the permission only after the tap on the
  * device switch. A device that cannot take push now gets a disabled switch with the reason
@@ -200,7 +200,7 @@ export class AccountNotificationsComponent {
     this.pushKinds.items().filter((p) => this.shown(p.kind)),
   );
 
-  /** The state of the settings screen (§ui-kit:002244): six grey rows while it loads. */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244): six grey rows while it loads. */
   protected readonly screenState = computed<SettingsState>(() =>
     this.loading()
       ? { state: 'loading', skeleton: { variant: 'rows', count: 6 } }

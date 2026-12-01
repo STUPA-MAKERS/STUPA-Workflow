@@ -1,4 +1,4 @@
-"""The periods of the Geschäftsordnung (§F/administration/admin/000917).
+"""The periods of the Geschäftsordnung (spec 000917).
 
 The one row of ``meeting_settings`` holds them. An admin with ``admin.deadlines``
 changes them (``GET/PUT /admin/meeting-periods``). The meeting form reads the two
@@ -11,7 +11,7 @@ invitation periods with ``GET /committees/{id}/meeting-defaults``.
 - ``circularMinDays``: the least number of days of an Umlaufverfahren.
 - ``termStartMonth``: the month on whose first day a term (Amtszeit) starts.
 
-A changed period does not reach a started case (§F/administration/admin/000942). A
+A changed period does not reach a started case (spec 000942). A
 meeting keeps ``lateExcuseDays`` of the time it was made (``meeting.late_excuse_days``),
 because this period is the only one that a stored meeting reads again: the invitation
 periods give only a warning in the meeting form, and an Umlaufverfahren checks

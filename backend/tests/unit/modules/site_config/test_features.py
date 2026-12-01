@@ -1,9 +1,9 @@
 """Unit: the feature switches, their uses and the route table.
 
-§F/administration/admin/000756: each feature is on without an entry.
-§F/administration/admin/000760: `Rechnungen` is off while `Budget` is off and keeps its
+(spec 000756): each feature is on without an entry.
+(spec 000760): `Rechnungen` is off while `Budget` is off and keeps its
 stored switch.
-§F/administration/admin/000761: the uses of a feature by the flow and the Antragsarten.
+(spec 000761): the uses of a feature by the flow and the Antragsarten.
 """
 
 from __future__ import annotations

@@ -55,7 +55,7 @@ interface PickerGroup {
   readonly key: string;
   readonly label: TranslationKey;
   readonly hits: readonly TodoLinkTarget[];
-  /** A note under the hits: Paperless does not answer (002766). */
+  /** A note under the hits: Paperless does not answer (spec 002766). */
   readonly note?: TranslationKey;
 }
 
@@ -107,7 +107,7 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
  * To-Dos), a
  * linked target carries a check mark. A pick of a linked target takes the link off again.
  *
- * A panel that floats over the whole page and looks like the global search (spec 001977),
+ * A panel that floats over the whole page and looks like the global search (spec github.com/STUPA-MAKERS/ui-kit:001977),
  * on a phone too, with a scrim; a click on the scrim, Escape or the close button ("Esc",
  * on a phone ×) closes it, and the focus goes back to where it was. The panel is rendered
  * at the end of `<body>`, because a dialog or a drawer around the picker clips and
@@ -144,7 +144,7 @@ export class TodoLinkPickerComponent {
   /**
    * The chips of the kinds that this platform has (spec 000758). A cost centre needs a budget
    * write right (spec 001410), a Paperless document `paperless.use` and its switch
-   * (§F/integrations/paperless/002766, 002767).
+   * ((spec 002766), 002767).
    */
   private readonly paperless = inject(PaperlessService);
   /** The picker asks for the part when it opens first, so a page with a closed picker sends nothing. */
@@ -167,7 +167,7 @@ export class TodoLinkPickerComponent {
   readonly kind = signal<PickerKind>('all');
   readonly hits = signal<readonly TodoLinkTarget[]>([]);
   readonly failed = signal(false);
-  /** Paperless did not answer the newest search (§F/integrations/paperless/002766). */
+  /** Paperless did not answer the newest search (spec 002766). */
   readonly paperlessDown = signal(false);
 
   private readonly document = inject(DOCUMENT);
@@ -204,7 +204,7 @@ export class TodoLinkPickerComponent {
     },
   });
 
-  /** Without a term the kind `paperless` lists the newest documents (002766). */
+  /** Without a term the kind `paperless` lists the newest documents (spec 002766). */
   private newest(): void {
     if (this.kind() !== 'paperless') return;
     this.api

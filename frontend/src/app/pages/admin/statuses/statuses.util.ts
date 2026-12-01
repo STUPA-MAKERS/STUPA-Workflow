@@ -192,7 +192,7 @@ export function unchanged(body: StatusListBody, stored: readonly StatusDef[]): b
 
 /**
  * Remove a row. A stored row that elements have names the row that takes them (`to`), which
- * the save sends as its replacement (003038); a new row or one without elements needs none.
+ * the save sends as its replacement (spec 003038); a new row or one without elements needs none.
  */
 export function removeRow(list: ListDraft, index: number, to: string | null): ListDraft {
   const row = list.rows[index];

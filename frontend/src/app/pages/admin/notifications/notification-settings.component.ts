@@ -64,7 +64,7 @@ export class NotificationSettingsComponent {
   });
   readonly valid = computed(() => !this.afterDaysError() && !this.repeatDaysError());
 
-  /** The state of the settings screen (§ui-kit:002244). */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
   protected readonly screenState = computed<SettingsState>(() => {
     if (this.loading()) return { state: 'loading', skeleton: { variant: 'lines', count: 4 } };
     if (!this.settings())
@@ -96,7 +96,7 @@ export class NotificationSettingsComponent {
     this.load();
   }
 
-  /** Reads the settings, again after a failed read (§ui-kit:000576). */
+  /** Reads the settings, again after a failed read (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   load(): void {
     this.loading.set(true);
     this.error.set(null);
@@ -114,7 +114,7 @@ export class NotificationSettingsComponent {
     });
   }
 
-  /** "Verwerfen": back to the stored values (§ui-kit:000635). */
+  /** "Verwerfen": back to the stored values (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   discard(): void {
     this.settings.set(this.saved());
     this.dirty.set(false);

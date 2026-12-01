@@ -98,7 +98,7 @@ class TreeViewOps(BudgetTreeServiceBase):
         return hit is not None
 
     async def _income_in(self, nodes: Sequence[Budget]) -> Mapping[object, Sequence[object]]:
-        """Return the fiscal years in which each node is income (001030)."""
+        """Return the fiscal years in which each node is income (spec 001030)."""
         titel = await self.income_titel_paths()
         years: dict[object, Sequence[object]] = {
             n.id: [fy for fy, path in titel if plan_rules.is_below_path(n.tree_path, (path,))]
@@ -141,8 +141,8 @@ class TreeViewOps(BudgetTreeServiceBase):
     async def _planned_amounts(self) -> Mapping[tuple[object, object], Decimal]:
         """Return the Ansatz of each line of a version in force by `(node, fiscal year)`.
 
-        An income line keeps its allocation at 0 (000797), so the Ansatz of an income
-        Kostenstelle is only on its line (001260).
+        An income line keeps its allocation at 0 (spec 000797), so the Ansatz of an income
+        Kostenstelle is only on its line (spec 001260).
         """
         rows = (
             await self.session.execute(

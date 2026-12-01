@@ -47,7 +47,7 @@ async function setup(items: unknown[] | 'error', off: readonly string[] = []) {
 afterEach(() => localStorage.removeItem('ap.features.off'));
 
 describe('LiveCardsComponent', () => {
-  /** § F/collaboration/activity/001302: the live card of a running meeting. */
+  /** (spec 001302): the live card of a running meeting. */
   it('shows the live meeting with progress, keeper, own vote state and "Live beitreten"', async () => {
     const started = new Date(2026, 8, 29, 18, 4).toISOString();
     await setup([

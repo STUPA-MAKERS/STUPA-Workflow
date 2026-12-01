@@ -1,4 +1,4 @@
-"""The delete of a closed vote: its successors and its application (specs 003141, 003144).
+"""The delete of a closed vote: its successors and its application (spec 003141, 003144).
 
 A closed vote is a decision of the Gremium. Its delete takes the decision back: an
 application that the vote moved on goes back into its vote state, so the Gremium can

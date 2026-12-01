@@ -121,9 +121,9 @@ class AssignmentOps(BudgetTreeServiceBase):
                 method fails with a 422 instead of leaving ``fiscal_year_id``
                 NULL. This mirrors the behavior of bookings.
                 `cost_centre_income` (422) for a Kostenstelle that is income in
-                the year (001030). `cost_centre_not_leaf` (422) for a node with
-                Kostenstellen below it (001031). `application_without_budget` (422)
-                for a Kostenstelle on an Antrag of a type without money (001033).
+                the year (spec 001030). `cost_centre_not_leaf` (422) for a node with
+                Kostenstellen below it (spec 001031). `application_without_budget` (422)
+                for a Kostenstelle on an Antrag of a type without money (spec 001033).
         """
         app = await self._get_application(application_id, for_update=True)
         if await in_budget_vote_state(self.session, app):
@@ -177,7 +177,7 @@ class AssignmentOps(BudgetTreeServiceBase):
             ValidationProblem: `fiscal_year_not_choosable` (422) for a new year that
                 is past or whose plan is not in force.
                 `cost_centre_income` (422) when the Kostenstelle is income in the
-                new year (001030).
+                new year (spec 001030).
         """
         app = await self._get_application(application_id)
         if app.budget_id is None:

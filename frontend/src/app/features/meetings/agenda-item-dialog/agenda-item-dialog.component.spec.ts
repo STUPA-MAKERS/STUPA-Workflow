@@ -131,7 +131,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByLabelText(/Titel/)).toBeInTheDocument();
   });
 
-  /** §F/finance/budget/000876: the plans have their own kind, in a Gremium that decides a plan. */
+  /** (spec 000876): the plans have their own kind, in a Gremium that decides a plan. */
   it('lists a waiting Haushaltsplan under its own kind and puts it on the agenda', async () => {
     const { http, fixture, added } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({
@@ -165,7 +165,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalled();
   });
 
-  /** §F/finance/budget/000876: a draft is a row for a reading, and the row says so. */
+  /** (spec 000876): a draft is a row for a reading, and the row says so. */
   it('lists a draft of a Haushaltsplan for a reading', async () => {
     const { http, fixture, added } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({
@@ -195,7 +195,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalled();
   });
 
-  /** §F/finance/budget/000876: the kind shows also when no plan is due, and says so. */
+  /** (spec 000876): the kind shows also when no plan is due, and says so. */
   it('says that no Haushaltsplan is due, and that none matches a search', async () => {
     const { http, fixture } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({ decides: true, plans: [] });
@@ -218,7 +218,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByText('Kein Haushaltsplan passt zu „xyz“')).toBeInTheDocument();
   });
 
-  /** §F/finance/budget/000876: a Gremium that decides no plan has no kind "Haushalt". */
+  /** (spec 000876): a Gremium that decides no plan has no kind "Haushalt". */
   it('hides the kind Haushalt in a Gremium that decides no plan', async () => {
     const { http, fixture, cmp } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({ decides: false, plans: [] });
@@ -254,7 +254,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalledWith([]);
   });
 
-  /** §000861: a free-text item takes a description; the kind Antrag shows no field. */
+  /** (spec 000861): a free-text item takes a description; the kind Antrag shows no field. */
   it('freetextDescription: sends the description of a free-text item', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -272,7 +272,7 @@ describe('AgendaItemDialogComponent', () => {
     req.flush([]);
   });
 
-  /** §001140: every kind shows the field "Dauer"; a value goes with the add. */
+  /** (spec 001140): every kind shows the field "Dauer"; a value goes with the add. */
   it('topDuration: sends the estimated duration of a new item', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -287,7 +287,7 @@ describe('AgendaItemDialogComponent', () => {
     req.flush([]);
   });
 
-  /** §001140: a duration outside 1 to 480 keeps the add off. */
+  /** (spec 001140): a duration outside 1 to 480 keeps the add off. */
   it('topDuration: refuses a duration outside 1 to 480', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -518,7 +518,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(screen.getByRole('searchbox', { name: 'To-Do suchen' })).toBeInTheDocument();
     });
 
-    it('shows the cards as select-sheet tiles with a check after the chosen one (001790)', async () => {
+    it('shows the cards as select-sheet tiles with a check after the chosen one (spec github.com/STUPA-MAKERS/ui-kit:001790)', async () => {
       const { http, fixture } = await todoSetup();
       flushBoard(http, fixture);
       const group = screen.getByRole('radiogroup', { name: 'Offene To-Dos' });

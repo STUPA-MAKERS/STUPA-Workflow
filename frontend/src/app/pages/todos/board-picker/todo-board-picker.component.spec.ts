@@ -20,7 +20,7 @@ describe('TodoBoardPickerComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => jest.restoreAllMocks());
 
-  /** § 003130: the team boards under "Teams" with the icon of the tab Teams. */
+  /** (spec 003130): the team boards under "Teams" with the icon of the tab Teams. */
   it('names the current board and lists the boards in sections', async () => {
     const { flush } = await setup();
     const chip = screen.getByRole('button', { name: 'Board: Studierendenparlament' });
@@ -43,7 +43,7 @@ describe('TodoBoardPickerComponent', () => {
     expect(BOARD_ICON.team).toBe('network');
   });
 
-  /** § 001067, 001061, 001068: the free boards after the team boards, the actions with their rights. */
+  /** (spec 001067), 001061, 001068: the free boards after the team boards, the actions with their rights. */
   it('lists the free boards after the team boards and offers "Neues Board" with the right', async () => {
     const free = { ...BOARDS[1], id: 'b-free', name: 'Ersti-Woche', kind: 'free' as const, gremiumId: null };
     const { cmp, flush, fixture } = await setup({ boards: [...BOARDS, free] });

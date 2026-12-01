@@ -5,7 +5,7 @@ import { BudgetItemListComponent } from './budget-item-list.component';
 import type { BudgetItem } from './budget-items';
 import { itemApp, itemBooking } from './budget-items.fixtures';
 
-/** The dots of the meta lines: one between two parts (001961). */
+/** The dots of the meta lines: one between two parts (spec github.com/STUPA-MAKERS/ui-kit:001961). */
 const dots = (root: ParentNode = document) =>
   [...root.querySelectorAll('.ml__parts')].reduce((n, l) => n + Math.max(0, l.children.length - 1), 0);
 
@@ -82,7 +82,7 @@ describe('BudgetItemListComponent', () => {
     expect(inc.textContent).not.toContain('Werkstatt');
   });
 
-  it('§F/finance/budget/001261: names an expense on an income cost centre of its year a Rückzahlung', async () => {
+  it('(spec 001261): names an expense on an income cost centre of its year a Rückzahlung', async () => {
     const names = new Map([['b-800', { name: 'Werkstatt', incomeIn: ['fy-1'] }]]);
     const { rows } = await setup(
       [

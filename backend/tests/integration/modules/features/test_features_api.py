@@ -1,12 +1,12 @@
 """Integration: the feature switches end to end (real Postgres).
 
-§F/administration/admin/000756: the switches and their default.
-§F/administration/admin/000757: a feature that is off is closed on the server.
-§F/administration/admin/000758: the search and the public config follow the switches.
-§F/administration/admin/000759: a switch keeps the data.
-§F/administration/admin/000760: `Rechnungen` needs `Budget`.
-§F/administration/admin/000761: a feature in use cannot go off.
-§F/administration/admin/000762: the page needs ``admin.features``, and a save is a
+(spec 000756): the switches and their default.
+(spec 000757): a feature that is off is closed on the server.
+(spec 000758): the search and the public config follow the switches.
+(spec 000759): a switch keeps the data.
+(spec 000760): `Rechnungen` needs `Budget`.
+(spec 000761): a feature in use cannot go off.
+(spec 000762): the page needs ``admin.features``, and a save is a
 version with an audit entry that a revert sets back.
 """
 
@@ -62,13 +62,13 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
         ("GET", "/api/expenses"),
     ),
     Feature.INVOICES: (("GET", "/api/invoices"), ("POST", "/api/invoices/parse")),
-    #: §F/finance/orders/003013. The Bestellungen of an invoice close with `Rechnungen` too.
+    #: (spec 003013). The Bestellungen of an invoice close with `Rechnungen` too.
     Feature.ORDERS: (
         ("GET", "/api/orders"),
         ("GET", "/api/orders/pending-applications"),
         ("GET", f"/api/applications/{uuid.uuid4()}/orders"),
     ),
-    #: §F/collaboration/events/003022.
+    #: (spec 003022).
     Feature.EVENTS: (
         ("GET", "/api/events"),
         ("POST", "/api/events"),
@@ -77,17 +77,17 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
     Feature.TICKETS: (("GET", "/api/tickets"), ("POST", "/api/tickets")),
     Feature.GRAPH: (("GET", "/api/graph"),),
     Feature.PUSH: (("GET", "/api/push/key"), ("GET", "/api/push/devices")),
-    #: §F/integrations/paperless/002762. The copy route is a route of `Sitzungen` too.
+    #: (spec 002762). The copy route is a route of `Sitzungen` too.
     Feature.PAPERLESS: (
         ("GET", "/api/paperless/insert"),
         ("GET", "/api/admin/paperless"),
         ("POST", f"/api/meetings/{uuid.uuid4()}/documents/paperless"),
     ),
-    #: §F/integrations/pretix/003081 and §F/integrations/mollie/003093.
+    #: (spec 003081) and (spec 003093).
     Feature.PRETIX: (("GET", "/api/pretix/events"), ("GET", "/api/admin/pretix")),
     Feature.MOLLIE: (("GET", "/api/admin/mollie"), ("GET", "/api/admin/mollie/failed-bookings")),
     #: Each public page also needs the feature of its records, so these routes close with
-    #: `Sitzungen` and with `Kalender` too (§F/administration/admin/000756).
+    #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (
         ("GET", "/api/public/protocols"),
         ("GET", "/api/public/decisions"),
@@ -200,7 +200,7 @@ async def test_invoices_go_off_with_budget_and_return_to_their_state(
 async def test_orders_go_off_with_budget_and_with_their_own_switch(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/finance/orders/003013."""
+    """(spec 003013)."""
     await _admin(api, maker)
     by_invoice = f"/api/invoices/{uuid.uuid4()}/orders"
     with TestClient(api.app) as client:

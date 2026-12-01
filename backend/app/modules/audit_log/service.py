@@ -3,7 +3,7 @@
 `AuditLogService` adds to `AuditService` the reads that need the models of other
 modules: the label of each target, the label of each id in the entry data, and the
 flag that tells whether the log can revert an entry. They are in `audit_log` and not
-in `audit`, because `audit` must import no higher module (§S/backend/python/000649).
+in `audit`, because `audit` must import no higher module (spec 000649).
 """
 
 from __future__ import annotations

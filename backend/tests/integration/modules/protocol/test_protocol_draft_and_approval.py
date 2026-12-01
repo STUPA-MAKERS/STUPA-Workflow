@@ -1,10 +1,10 @@
 """The draft mail and the approval mark of a protocol through the real stack.
 
 * ``POST /protocols/{id}/draft-mail`` sends the PDF with the watermark "Entwurf" to the
-  members and leaves the protocol a draft (§F/meetings/protocols/000925).
+  members and leaves the protocol a draft (spec 000925).
 * ``PUT`` and ``DELETE /protocols/{id}/approval`` mark a final protocol as approved by
   another meeting of the same Gremium; a draft answers 409
-  (§F/meetings/protocols/000924).
+  (spec 000924).
 * The meeting list of the Gremium page carries the mark.
 """
 
@@ -195,7 +195,7 @@ async def test_draft_mail_route_answers_503_without_a_render_service(
 async def test_draft_mail_of_a_live_meeting_is_refused(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/protocols/000937: the draft of a live meeting is not complete."""
+    """(spec 000937): the draft of a live meeting is not complete."""
     s = await seed(maker, status="live", items=0, protocol="draft")
     with TestClient(api) as client:
         resp = client.post(f"/api/protocols/{s.protocol_id}/draft-mail")
@@ -209,7 +209,7 @@ async def test_draft_mail_of_a_live_meeting_is_refused(
 async def test_draft_pdf_gives_both_variants_and_stores_nothing(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """§F/meetings/protocols/000950: the draft of a closed meeting reads as a PDF."""
+    """(spec 000950): the draft of a closed meeting reads as a PDF."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     final = await seed(maker, status="closed", items=0, protocol="final")
     live = await seed(maker, status="live", items=0, protocol="draft")
@@ -338,7 +338,7 @@ async def test_approval_needs_a_final_protocol_and_another_meeting_of_the_gremiu
 async def test_the_delete_of_the_approving_meeting_removes_the_mark(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/protocols/000924: a mark names its meeting, so it goes with it."""
+    """(spec 000924): a mark names its meeting, so it goes with it."""
     s = await seed(maker, status="closed", items=0, protocol="final")
     async with maker() as session:
         nxt = Meeting(
@@ -358,7 +358,7 @@ async def test_the_delete_of_the_approving_meeting_removes_the_mark(
 async def test_a_final_protocol_goes_back_to_draft_until_it_is_approved(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/protocols/000983: back to draft without a mark, 409 with one."""
+    """(spec 000983): back to draft without a mark, 409 with one."""
     s = await seed(maker, status="closed", items=0, protocol="final")
     marked = await seed(maker, status="closed", items=0, protocol="final")
     async with maker() as session:

@@ -108,7 +108,7 @@ describe('GremienComponent', () => {
     localStorage.clear();
   });
 
-  it('opens no gremium by itself when the panes sit side by side (000664)', async () => {
+  it('opens no gremium by itself when the panes sit side by side (spec github.com/STUPA-MAKERS/ui-kit:000664)', async () => {
     const s = await start('/teams', { media: [MEDIA.wide] });
     restore = s.restore;
     expect(s.cmp.split()).toBe(true);
@@ -120,7 +120,7 @@ describe('GremienComponent', () => {
     expect(s.frame.fill()).toBe(false);
   });
 
-  it('§NF/performance/loading/001280: keeps the skeleton until the logos of the first answer have loaded', async () => {
+  it('(spec 001280): keeps the skeleton until the logos of the first answer have loaded', async () => {
     let done!: () => void;
     const preload = jest.fn(() => new Promise<void>((r) => (done = r)));
     const s = await start('/teams', { preload });
@@ -134,7 +134,7 @@ describe('GremienComponent', () => {
     expect(screen.getByText('Wahlausschuss')).toBeTruthy();
   });
 
-  it('§NF/performance/loading/001280: does not wait without a logo', async () => {
+  it('(spec 001280): does not wait without a logo', async () => {
     const preload = jest.fn(() => Promise.resolve());
     const s = await start('/teams', { preload, items: [gremium()] });
     restore = s.restore;
@@ -229,7 +229,7 @@ describe('GremienComponent', () => {
     const s = await start('/teams', { media: [MEDIA.phone] });
     restore = s.restore;
     expect(screen.queryByRole('button', { name: 'Sitzungen abonnieren' })).toBeNull();
-    // §ui-kit:000675: a phone list row ends with its last text, not with an arrow.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000675): a phone list row ends with its last text, not with an arrow.
     expect((s.harness.routeNativeElement as HTMLElement).querySelector('app-row-chevron')).toBeNull();
     expect(s.cmp.phoneMenu().map((sec) => sec.items.map((i) => i.id))).toEqual([['calendar'], ['refresh']]);
     const abo = { open: jest.fn() } as unknown as CalendarSubscribeComponent;

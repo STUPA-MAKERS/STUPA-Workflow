@@ -15,6 +15,4 @@ scope:
 
 # A poll shows only counts
 
-A poll must show the count per option and "n Antworten". It must not show a disclaimer such as
-"Meinungsbild, kein Beschluss". A poll must have no quorum, no majority and no lot, and it must
-not change an Antrag.
+A poll must show the count per option and "n Antworten". It must not show a disclaimer such as "Meinungsbild, kein Beschluss". A poll must have no quorum, no majority and no lot, and it must not change an Antrag.

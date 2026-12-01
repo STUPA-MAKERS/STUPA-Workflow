@@ -364,7 +364,7 @@ describe('AuditLogComponent', () => {
     expect((cmp as unknown as { actors(): AuditActor[] }).actors()).toEqual([]);
   });
 
-  /** §002693: the search goes to the server with the action keys whose label holds it. */
+  /** (spec 002693): the search goes to the server with the action keys whose label holds it. */
   it('searches on the server with q and the matching action labels', async () => {
     const { cmp, listAuditLog } = await setup();
     listAuditLog.mockClear();

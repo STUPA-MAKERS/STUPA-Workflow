@@ -284,7 +284,7 @@ export class ExpensesComponent implements OnDestroy {
   readonly fiscalYearId = this.list.fiscalYearId;
   /**
    * The Haushaltsjahr chip shows with a cost centre, because a fiscal year belongs to one top
-   * cost centre (§ 001874). Its options are the years of that top cost centre.
+   * cost centre (spec 001874). Its options are the years of that top cost centre.
    */
   readonly showYearChip = computed(() => !!this.budgetId());
   readonly yearOptions = computed<FilterSelectOption[]>(() => {
@@ -368,7 +368,7 @@ export class ExpensesComponent implements OnDestroy {
   /** The value of the "Art" chip: "transfer" while the transfers show, else the kind. */
   readonly kindValue = computed(() => (this.tab() === 'transfers' ? 'transfer' : this.kind()));
 
-  /** The search placeholder with the number of bookings (§ui-kit:000661). */
+  /** The search placeholder with the number of bookings (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -401,10 +401,10 @@ export class ExpensesComponent implements OnDestroy {
   /** The action "Daten abrufen" of pretix and Mollie (spec 003104). */
   private readonly sync = inject(SalesSyncAction);
 
-  /** The page actions in the ⋮ menu of the header: the transfer, the export (spec 001812)
+  /** The page actions in the ⋮ menu of the header: the transfer, the export (spec github.com/STUPA-MAKERS/ui-kit:001812)
    *  and "Daten abrufen" while pretix or Mollie is configured (spec 003104).
    *  On a phone the sort and "Mehrere auswählen" join them; a wider screen has a button for
-   *  each (spec 001811). */
+   *  each (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   readonly headerMenu = computed<RowMenuSection[]>(() => {
     const manage = this.canManage();
     const bookings = this.tab() === 'bookings';
@@ -1136,7 +1136,7 @@ export class ExpensesComponent implements OnDestroy {
     this.selecting.set(true);
   }
 
-  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec 001811). */
+  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   toggleSelecting(): void {
     if (this.selecting()) this.stopSelecting();
     else this.startSelecting();

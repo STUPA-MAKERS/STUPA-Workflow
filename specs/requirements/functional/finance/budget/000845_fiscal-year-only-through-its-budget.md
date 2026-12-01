@@ -15,12 +15,8 @@ scope:
 
 # A fiscal year changes only through its own budget
 
-A request that changes, closes, reopens or deletes a fiscal year must name the budget of
-that year. A request that names another budget must answer 404 and must change nothing.
+A request that changes, closes, reopens or deletes a fiscal year must name the budget of that year. A request that names another budget must answer 404 and must change nothing.
 
-Reason: The request takes the lock and the start date of the budget that it names
-(000842, 000251). With another budget the year gets the dates of that budget, and a plan
-write of its own budget does not wait.
+Reason: The request takes the lock and the start date of the budget that it names (spec 000842, 000251). With another budget the year gets the dates of that budget, and a plan write of its own budget does not wait.
 
-Test: The integration test changes, closes and deletes a year through another budget and
-reads the 404 and the unchanged year.
+Test: The integration test changes, closes and deletes a year through another budget and reads the 404 and the unchanged year.

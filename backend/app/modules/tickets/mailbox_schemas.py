@@ -69,7 +69,7 @@ class MailboxOut(FrozenCamelModel, frozen=True):
     """A Postfach without its passwords.
 
     ``error`` is the cause code of the fetch after eight failed runs in sequence, else
-    null (§F/integrations/ticket-mail/002723).
+    null (spec 002723).
     """
 
     area_id: UUID = Field(serialization_alias="areaId")

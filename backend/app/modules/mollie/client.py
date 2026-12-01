@@ -1,18 +1,18 @@
 """The read-only HTTP client of the Mollie API v2.
 
 Each call carries the access token of the connection, uses the method GET only
-(§F/integrations/mollie/003099), goes to `api.mollie.com` only and follows no redirect
-(§NF/security/network/003100). A `next` address of a list that names another host is
+(spec 003099), goes to `api.mollie.com` only and follows no redirect
+(spec 003100). A `next` address of a list that names another host is
 refused.
 
-The client reads only the money values (§F/integrations/mollie/003098): of a payment its
+The client reads only the money values (spec 003098): of a payment its
 id, amount, status, dates, settlement and the pretix values of its metadata; of a refund
 and a chargeback its id, payment, amount, status, date and settlement; of a settlement its
 id, reference, status, date, amount and the costs; of a balance transaction the fee of its
 payment. It never reads the name, the email address, the IBAN or the card of a payer.
 
 A failure is a `MollieError` with a short cause code and never the text of an exception or
-of an answer (§NF/security/network/003101).
+of an answer (spec 003101).
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ class MollieError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Payment:
-    """One payment without a value of the payer (§F/integrations/mollie/003098).
+    """One payment without a value of the payer (spec 003098).
 
     Attributes:
         id: The id (`tr_…`).

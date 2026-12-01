@@ -41,8 +41,8 @@ The non-negotiables. Source of truth: this skill, `.github/pull_request_template
 
 ## Functional style
 
-The rules are the specs in `specs/style/shared/functional/` (000081-000089, 000437),
-`specs/style/backend/functional/000090` and `specs/style/frontend/functional/` (000091, 000438).
+The rules are the specs in `specs/style/shared/functional/` (000081-000089, (spec 000437)),
+`specs/style/backend/functional/000090` and `specs/style/frontend/functional/` (spec 000091, 000438).
 Read them before you change code. In short:
 
 - **Body shape:** guard raises, then locals bound once, then one `return` of an expression or one
@@ -66,7 +66,7 @@ Read them before you change code. In short:
   `asyncio.gather` over one `AsyncSession`; use `[await f(x) for x in xs]`.
 - **Signals:** `computed()` is a pure expression; `.update(fn)` gets a pure `fn`
   (`(s) => toggled(s, key)`), never copy-then-mutate.
-- **Exceptions (000089):** ORM rows and migrations, tests, `try`/`with`/`raise`, Pydantic
+- **Exceptions (spec github.com/frederikbeimgraben/spezi-functional:000008):** ORM rows and migrations, tests, `try`/`with`/`raise`, Pydantic
   validators and framework wiring, signals in event handlers, ngx-formly configs and Reactive
   Forms, DOM APIs and RxJS subscriptions.
 - **Reference examples:** `_majority` in `backend/app/modules/voting/tally.py` (match per case) and

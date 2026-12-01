@@ -30,7 +30,7 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
 
 
 class ConnectionOut(FrozenCamelModel, frozen=True):
-    """The connection without its token (§NF/security/network/003101)."""
+    """The connection without its token (spec 003101)."""
 
     token_set: bool = Field(serialization_alias="tokenSet")
     organization: str | None = None

@@ -1,13 +1,13 @@
 """The pretix and Mollie integrations on a real Postgres, against a fake pretix and Mollie.
 
-§F/integrations/pretix/003080, mollie/003092 the admin pages save the connection, test it and
-need their permission. §NF/security/network/003100, 003101 the allowlist and no read returns
-the token. §F/integrations/pretix/003083 the link, its shop and 409 for a second Event.
-§003084 the section "Verkauf". §003085 the action "Aktualisieren", once a minute.
-§003086 one booking per paid order and per refund, each once, and a failure with its cause.
-§003090 the audit entries. §F/integrations/mollie/003094-003097, 003103 the read of the
+(spec 003080), mollie/003092 the admin pages save the connection, test it and
+need their permission. (spec 003100), 003101 the allowlist and no read returns
+the token. (spec 003083) the link, its shop and 409 for a second Event.
+(spec 003084) the section "Verkauf". (spec 003085) the action "Aktualisieren", once a minute.
+(spec 003086) one booking per paid order and per refund, each once, and a failure with its cause.
+(spec 003090) the audit entries. (spec 003094, 003095, 003096, 003097), 003103 the read of the
 payments, the fees with one sub-booking per Event, and the money without an Event.
-§003104 the action "Daten abrufen" and 409 `sync_running`.
+(spec 003104) the action "Daten abrufen" and 409 `sync_running`.
 """
 
 from __future__ import annotations

@@ -16,5 +16,4 @@ scope:
 
 # An applicant can request the erasure of an Antrag
 
-`POST /applications/{id}/erasure-request` must create an `open` request. Only `privacy.manage`
-must execute or reject it. Each step must mail the applicant after the commit.
+`POST /applications/{id}/erasure-request` must create an `open` request. Only `privacy.manage` must execute or reject it. Each step must mail the applicant after the commit.

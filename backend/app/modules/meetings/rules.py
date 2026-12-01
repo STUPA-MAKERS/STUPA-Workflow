@@ -8,7 +8,7 @@ included. The `meeting.view_all` permission is global, read-only, and purely add
 
 `MeetingRules` is the class for a caller that needs only the rules (`voting`, `flow`).
 `livevote.service.MeetingService` takes the same methods through `MeetingRuleOps`
-(§S/backend/python/000652).
+(spec 000652).
 """
 
 from __future__ import annotations
@@ -179,7 +179,7 @@ class MeetingRuleOps(MeetingReads):
         The manager path needs only `session.manage`. The meeting lead includes
         vote management and the agenda-item change, so a `meetings:write` token
         of a manager can manage votes without `votes:write`. Nobody manages a vote while
-        `Abstimmungen` is off (§F/administration/admin/000757).
+        `Abstimmungen` is off (spec 000757).
         """
         if not await feature_on(self.session, Feature.VOTING):
             return False
@@ -220,7 +220,7 @@ class MeetingRuleOps(MeetingReads):
         Voting also stays human. `vote.cast` sits in FORBIDDEN_PERMISSIONS, and the
         cast gate refuses every scoped OAuth token.
 
-        Nobody votes while `Abstimmungen` is off (§F/administration/admin/000757).
+        Nobody votes while `Abstimmungen` is off (spec 000757).
         """
         if not await feature_on(self.session, Feature.VOTING):
             return False

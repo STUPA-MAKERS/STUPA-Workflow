@@ -442,7 +442,7 @@ describe('PrivacyComponent', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" sets the retention back and hides with "Speichern"', async () => {
     const { fixture, api } = await setup();
     const field = screen.getByDisplayValue('24');
@@ -505,7 +505,7 @@ describe('PrivacyComponent', () => {
     expect(container.querySelector('textarea')).toBeInTheDocument();
   });
 
-  /** §F/administration/privacy/002532: the admin sees the documents that stay in Paperless. */
+  /** (spec 002532): the admin sees the documents that stay in Paperless. */
   it('lists the Paperless documents after an erasure with filed documents', async () => {
     const api = makeApi({
       executeErasure: jest.fn(() => of({ ...OPEN, status: 'executed', paperlessDocuments: DOCUMENTS })),

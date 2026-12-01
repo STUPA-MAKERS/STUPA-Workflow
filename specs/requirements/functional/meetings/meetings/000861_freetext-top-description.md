@@ -24,8 +24,4 @@ scope:
 
 # A free-text TOP takes a description that opens its text as a quote
 
-The dialog "TOP hinzufügen" must show an optional multi-line field "Beschreibung" for the kind
-Freitext. When the person adds the TOP with a description, the TOP text must start with the
-description as a Markdown block quote: each line gets the prefix `> `. Thus the description goes
-into the protocol as a block quote. A free-text TOP without a description must have an empty text,
-as before. The kinds Antrag and To-Do must not show the field.
+The dialog "TOP hinzufügen" must show an optional multi-line field "Beschreibung" for the kind Freitext. When the person adds the TOP with a description, the TOP text must start with the description as a Markdown block quote: each line gets the prefix `> `. Thus the description goes into the protocol as a block quote. A free-text TOP without a description must have an empty text, as before. The kinds Antrag and To-Do must not show the field.

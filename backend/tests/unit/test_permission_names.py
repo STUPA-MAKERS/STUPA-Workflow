@@ -1,6 +1,6 @@
 """Every key of the permission catalogue has a German and an English name.
 
-Rule: §F/administration/admin/003017. The names are the UI texts `admin.perm.<key>` of the
+Rule: (spec 003017). The names are the UI texts `admin.perm.<key>` of the
 built-in frontend catalogue, so the page "Übersetzungen" can change them.
 """
 

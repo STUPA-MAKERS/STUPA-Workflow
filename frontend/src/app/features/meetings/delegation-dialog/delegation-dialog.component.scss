@@ -3,8 +3,8 @@
 @use '../../../shared/ui/pick-rows' as pr;
 
 // "Vertretung einrichten" and "Vertretung eintragen" (the second one uses this sheet too).
-// The search stays on top and only the list below it scrolls, in its own box (002902). The
-// rows are the rows of the pick dialogs, with the avatar before the name (002903).
+// The search stays on top and only the list below it scrolls, in its own box (spec 002902). The
+// rows are the rows of the pick dialogs, with the avatar before the name (spec 002903).
 @include df.host;
 
 .dd {
@@ -48,7 +48,7 @@
   gap: var(--space-4);
   min-height: 0;
   overflow-y: auto;
-  // No fade at the ends: the box cuts the list hard at its rounded corners (002902).
+  // No fade at the ends: the box cuts the list hard at its rounded corners (spec 002902).
   border-radius: var(--radius-lg);
 }
 

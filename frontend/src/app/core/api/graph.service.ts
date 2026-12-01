@@ -75,7 +75,7 @@ export interface GraphPage {
 export const GRAPH_DEPTH_DEFAULT = 2;
 export const GRAPH_DEPTH_MAX = 5;
 
-/** The filters of the page (spec 001425), the steps (spec 001434) and its two switches. */
+/** The filters of the page (spec github.com/STUPA-MAKERS/ui-kit:001425), the steps (spec 001434) and its two switches. */
 export interface GraphFilters {
   readonly kinds: readonly GraphKind[];
   readonly from: string;

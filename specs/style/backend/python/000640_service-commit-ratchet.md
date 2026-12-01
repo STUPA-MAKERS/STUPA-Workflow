@@ -19,11 +19,8 @@ scope:
 
 # A CI ratchet lowers the commits in services
 
-A script must count the `commit()` calls in `backend/app` outside the router files, per file,
-against a stored baseline. CI must fail when the count of a file goes up. A file that is not in
-the baseline must have the count 0. A change that lowers the count must also lower the baseline.
+A script must count the `commit()` calls in `backend/app` outside the router files, per file, against a stored baseline. CI must fail when the count of a file goes up. A file that is not in the baseline must have the count 0. A change that lowers the count must also lower the baseline.
 
-Reason: The rule 000474 holds for new code at once. The old calls move to the routers module by
-module, and the baseline shows what is left.
+Reason: The rule (spec 000474) holds for new code at once. The old calls move to the routers module by module, and the baseline shows what is left.
 
 Test: The CI job `functional`.

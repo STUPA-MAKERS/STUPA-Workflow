@@ -18,14 +18,8 @@ scope:
 
 # The attendance matrix shows the pool substitutes
 
-The attendance matrix of a Gremium (tab "Anwesenheit") must have a row for each pool
-substitute of the Gremium (000112): each person with an entry in the substitute pool, and
-each person who took a pool seat (000113) in the range. A row must show also a pool
-substitute without a seat in the range. A pool substitute who is no member must have no
-member row, unless the range holds a present, excused or transferred meeting of that person
-as a member. A member in the pool must have a member row and a pool row.
+The attendance matrix of a Gremium (tab "Anwesenheit") must have a row for each pool substitute of the Gremium (spec 000112): each person with an entry in the substitute pool, and each person who took a pool seat (spec 000113) in the range. A row must show also a pool substitute without a seat in the range. A pool substitute who is no member must have no member row, unless the range holds a present, excused or transferred meeting of that person as a member. A member in the pool must have a member row and a pool row.
 
 Reason: The Gremium must see who represents its members, and how often.
 
-Test: A backend unit test and an integration test read the matrix of a Gremium with a pool
-substitute who is no member, a member in the pool and a pool entry without a seat.
+Test: A backend unit test and an integration test read the matrix of a Gremium with a pool substitute who is no member, a member in the pool and a pool entry without a seat.

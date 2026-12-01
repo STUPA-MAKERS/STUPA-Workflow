@@ -14,5 +14,4 @@ scope:
 
 # A protocol shows at most 48 images
 
-A protocol PDF must hold at most 48 images, 8 MiB each and 24 MiB in total. A missing image or
-an image over the limit must be left out.
+A protocol PDF must hold at most 48 images, 8 MiB each and 24 MiB in total. A missing image or an image over the limit must be left out.

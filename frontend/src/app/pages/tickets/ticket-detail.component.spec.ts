@@ -699,7 +699,7 @@ describe('TicketDetailComponent', () => {
   /** The shared dialog starts from the ticket: its title and the link to it. */
   it('opens the to-do dialog and reloads after a new card', async () => {
     const { cmp, api, todosApi, harness } = await start('/tickets/t40', { split: true });
-    // §ui-kit:000669: the action of the section is an icon button with its text as name.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000669): the action of the section is an icon button with its text as name.
     const add = screen.getByRole('button', { name: 'To-Do anlegen' });
     expect(add.textContent?.trim()).toBe('');
     await userEvent.click(add);
@@ -1510,7 +1510,7 @@ describe('TicketDetailComponent', () => {
       expect(cmp.areaOptions().map((o) => o.label)).toEqual(['Plattform', 'AStA-Büro']);
     });
 
-    /** § F/integrations/ticket-mail/002816: the team sees an unchecked sender. */
+    /** (spec 002816): the team sees an unchecked sender. */
     it('names an unchecked sender under a mail message, and none for a sent mail', async () => {
       const mail = {
         id: 'm1',
@@ -1717,7 +1717,7 @@ describe('TicketDetailComponent', () => {
           expect(screen.queryByText('In Paperless ablegen')).toBeNull();
         });
 
-        it('files a clean file and then links the document. §F/integrations/ticket-mail/002742', async () => {
+        it('files a clean file and then links the document. (spec 002742)', async () => {
           const { cmp, api, toast } = await open(mailTicket({ paperless: { files: [file] } }));
           api.fileInPaperless.mockReturnValueOnce(of({ ...file, state: 'pending' }));
           cmp.fileInPaperless(file);

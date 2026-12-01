@@ -43,7 +43,7 @@ async function setup(opts: { managed?: string[] } = {}) {
 }
 
 describe('MeetingsOverviewComponent', () => {
-  /** The month grid is on the Kalender page (§ 000710). */
+  /** The month grid is on the Kalender page (spec 000710). */
   it('shows the list and no switch to a calendar view', async () => {
     const { fixture } = await setup();
     expect(fixture.nativeElement.querySelector('app-meetings-list')).not.toBeNull();

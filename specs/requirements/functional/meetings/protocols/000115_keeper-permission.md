@@ -16,5 +16,4 @@ scope:
 
 # The keeper holds protocol.write
 
-The protocol keeper must hold `protocol.write`. The server checks it at the assignment and at
-each handover. A handover takes effect "ab jetzt" or "ab nächstem TOP".
+The protocol keeper must hold `protocol.write`. The server checks it at the assignment and at each handover. A handover takes effect "ab jetzt" or "ab nächstem TOP".

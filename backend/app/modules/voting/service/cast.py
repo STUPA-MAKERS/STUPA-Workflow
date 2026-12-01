@@ -77,7 +77,7 @@ class VoteCastOps(VoteAccessOps):
         audits the use of the delegation. A member who casts the own ballot in a meeting
         takes part in the meeting, which frees a pool seat of the member
         (``release_pool_seat_of``). The own or a represented ballot in a meeting marks
-        the caster present (§F/meetings/delegations/003152).
+        the caster present (spec 003152).
 
         A pool substitute without a voting delegation claims a free seat with the
         represented cast (``claim_pool_seat``). The claim stores a delegation, so the

@@ -105,7 +105,7 @@ export class FormEditorComponent {
   protected readonly description = signal<I18nMap>({ de: '', en: '' });
   /** "With budget": the application may select a pot (application_type.has_budget). */
   protected readonly hasBudget = signal(false);
-  /** The signature rows of the Antrag PDF, in order; empty gives none (specs 003005, 003009). */
+  /** The signature rows of the Antrag PDF, in order; empty gives none (spec 003005, 003009). */
   protected readonly signatureRows = signal<readonly SignatureRow[]>([]);
   /** "Anhang Pflicht": an Antrag of this type needs a file (spec 001732). */
   protected readonly attachmentRequired = signal(false);
@@ -243,7 +243,7 @@ export class FormEditorComponent {
     });
   }
 
-  /** "Verwerfen": read the stored form and type again (§ui-kit:000635). */
+  /** "Verwerfen": read the stored form and type again (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discard(): void {
     const id = this.typeId();
     if (id) this.load(id);

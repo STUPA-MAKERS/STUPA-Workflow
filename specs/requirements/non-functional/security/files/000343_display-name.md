@@ -14,5 +14,4 @@ scope:
 
 # A file name is cleaned
 
-The display name must keep Unicode, but it must lose the path, control characters and bidi
-characters. Every download header must encode it safely.
+The display name must keep Unicode, but it must lose the path, control characters and bidi characters. Every download header must encode it safely.

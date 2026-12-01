@@ -18,11 +18,8 @@ scope:
 
 # CI runs only the jobs of the changed parts
 
-The CI must run the jobs of a part of the repository only when a file of the part changed since
-the base (001241). The job `specs` must run on every change. A change of rule specs only must run
-no other check job.
+The CI must run the jobs of a part of the repository only when a file of the part changed since the base (spec 001241). The job `specs` must run on every change. A change of rule specs only must run no other check job.
 
-Reason: A full run takes about 20 minutes, and a change of one spec or of the frontend waited
-for the backend suites.
+Reason: A full run takes about 20 minutes, and a change of one spec or of the frontend waited for the backend suites.
 
 Test: `backend/tests/unit/scripts/test_ci_scope.py`, and the job summary of `detect` lists the parts that run.

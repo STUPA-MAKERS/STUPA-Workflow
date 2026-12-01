@@ -13,6 +13,4 @@ scope:
 
 # A ZUGFeRD invoice fills the form
 
-An uploaded ZUGFeRD or Factur-X PDF must fill the invoice data from its embedded XML. The
-import must tolerate invoices that a strict EN16931 check refuses. The embedded XML must be at
-most 16 MiB.
+An uploaded ZUGFeRD or Factur-X PDF must fill the invoice data from its embedded XML. The import must tolerate invoices that a strict EN16931 check refuses. The embedded XML must be at most 16 MiB.

@@ -52,7 +52,7 @@ async def _feed(maker: async_sessionmaker[AsyncSession], person_id: uuid.UUID) -
 async def test_feed_holds_readable_termine_with_the_answer(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000724: the feed of an invited person, not of a third person."""
+    """(spec 000724): the feed of an invited person, not of a third person."""
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     _, dora_id = await add_person(maker, "Dora")
@@ -90,7 +90,7 @@ async def test_feed_holds_readable_termine_with_the_answer(
 async def test_export_and_erasure(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000725: the Auskunft holds both; the erasure removes the person."""
+    """(spec 000725): the Auskunft holds both; the erasure removes the person."""
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     with TestClient(api.app) as client:

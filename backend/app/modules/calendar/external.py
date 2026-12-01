@@ -243,7 +243,7 @@ class ExternalCalendarService:
         The row is locked, so two workers never fetch the same calendar at once. A
         calendar that is gone, or that another run already moved on, gives False. The
         reader turns the bytes into entries in a process of its own with a time limit
-        (§F/meetings/calendar/000974).
+        (spec 000974).
         """
         row = await self.session.scalar(
             select(ExternalCalendar)

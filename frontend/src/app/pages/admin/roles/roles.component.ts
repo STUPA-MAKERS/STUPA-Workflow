@@ -129,14 +129,14 @@ export class AdminRolesComponent {
   /** True until the first answer, so the table does not claim there are no roles. */
   protected readonly loading = signal(true);
 
-  /** The read of the roles failed (§ui-kit:000576). */
+  /** The read of the roles failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /** The hits of the search for the pill. */
   protected readonly hits = computed(() => hitCount(this.rows(), this.search));
 
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())
@@ -257,7 +257,7 @@ export class AdminRolesComponent {
 
   /**
    * The name of a permission in the UI language (`admin.perm.<key>`, F/administration/admin/003017).
-   * A key without a name gives null, so the checkbox shows the key itself (003018).
+   * A key without a name gives null, so the checkbox shows the key itself (spec 003018).
    */
   protected permName(perm: string): string | null {
     const key = `admin.perm.${perm}` as TranslationKey;
@@ -318,7 +318,7 @@ export class AdminRolesComponent {
   );
   protected readonly rolesDirty = computed(() => this.dirtyRoles().length > 0);
 
-  /** "Verwerfen": every role goes back to its stored name and rights (§ui-kit:000635). */
+  /** "Verwerfen": every role goes back to its stored name and rights (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discardRoles(): void {
     const saved = this.savedRoles();
     this.roles.update((list) => list.map((r) => saved.get(r.id) ?? r));

@@ -47,7 +47,7 @@ BUILTIN_ABSENCE_LIMIT_BODY = {
 }
 
 #: The mail to the persons with ``session.manage`` when a member hands in a late
-#: excuse for a closed meeting (§F/meetings/meetings/000943).
+#: excuse for a closed meeting (spec 000943).
 BUILTIN_LATE_EXCUSE_SUBJECT = {
     "de": "Nachträgliche Entschuldigung: {{ memberName }}{% if gremiumName %} "
     "({{ gremiumName }}){% endif %}",

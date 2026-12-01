@@ -7,7 +7,7 @@ import { ApiClient } from '@core/api/api-client.service';
 import type { PushDevice } from '@core/api/models';
 
 /**
- * Whether this device can take push (§F/collaboration/notifications/002500):
+ * Whether this device can take push (spec 002500):
  * - `ready`: the browser has push and the service worker runs.
  * - `install`: an iPhone or iPad without the app on the home screen; Safari offers push
  *   only to an installed web app.

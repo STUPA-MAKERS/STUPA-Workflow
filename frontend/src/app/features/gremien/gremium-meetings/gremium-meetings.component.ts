@@ -63,7 +63,7 @@ const PROTOCOL_STATUS: Record<string, StatusView> = {
   draft: { kind: 'warn', key: 'gremien.meetings.protocolDraft' },
   rendering: { kind: 'neutral', key: 'gremien.meetings.protocolRendering' },
 };
-/** A final protocol with the mark of the meeting that approved it (§ 000924). */
+/** A final protocol with the mark of the meeting that approved it (spec 000924). */
 const APPROVED: StatusView = { kind: 'accent', key: 'gremien.meetings.protocolApproved' };
 const NO_PROTOCOL: StatusView = { kind: 'muted', key: 'gremien.meetings.protocolMissing' };
 

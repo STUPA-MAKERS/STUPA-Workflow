@@ -22,12 +22,12 @@ export interface PlanRow {
   readonly prev: number | null;
   /** The booked amount of the year before. `null` when there is no year before. */
   readonly actual: number | null;
-  /** The Kostenstelle of the year before that the row compares with instead of its own (001040). */
+  /** The Kostenstelle of the year before that the row compares with instead of its own (spec 001040). */
   readonly predecessorId: Uuid | null;
-  /** The Ansatz and the Ist of the year before that the line sets by hand (001042). */
+  /** The Ansatz and the Ist of the year before that the line sets by hand (spec 001042). */
   readonly prevByHand: number | null;
   readonly actualByHand: number | null;
-  /** The figures of the year before without the values set by hand (001040, 001041). */
+  /** The figures of the year before without the values set by hand (spec 001040, 001041). */
   readonly prevComputed: number | null;
   readonly actualComputed: number | null;
   readonly note: string;
@@ -57,7 +57,7 @@ const lineMap = (version: PlanVersion | null): ReadonlyMap<Uuid, PlanLine> =>
   new Map((version?.lines ?? []).map((l) => [l.budgetId, l] as const));
 
 /** The booked amount of a Kostenstelle in a fiscal year: income for the income side. Below an
- *  income Titel of a plan in force the Ist is `incomeActual` (001261), elsewhere `income`. */
+ *  income Titel of a plan in force the Ist is `incomeActual` (spec 001261), elsewhere `income`. */
 function actualOf(node: BudgetTreeNode | undefined, side: Side | null, fiscalYearId: Uuid | null): number | null {
   const view = node?.byFiscalYear.find((a) => a.fiscalYearId === fiscalYearId);
   if (!fiscalYearId || !side) return null;
@@ -67,7 +67,7 @@ function actualOf(node: BudgetTreeNode | undefined, side: Side | null, fiscalYea
 }
 
 /**
- * The Kostenstelle of the year before that each line compares with (001040). A line with a
+ * The Kostenstelle of the year before that each line compares with (spec 001040). A line with a
  * Vorgänger compares with it. A line without one compares with its own Kostenstelle, unless
  * another line names that Kostenstelle as its Vorgänger: a line of the year before compares
  * with one line only, so the sums of the year before count it once.
@@ -98,7 +98,7 @@ function sumOf(values: readonly (number | null)[]): number | null {
 }
 
 /**
- * The computed Ansatz and Ist of the year before of a row (001040, 001041). A row compares with
+ * The computed Ansatz and Ist of the year before of a row (spec 001040, 001041). A row compares with
  * its Vorgänger or its own Kostenstelle. A row with rows below whose match has no line in the
  * plan of the year before sums the rows directly below it, so a Titel and the side sums follow
  * the Vorgänger. A row without such a match and without rows below shows no figure, not 0,00.

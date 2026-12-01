@@ -1,5 +1,5 @@
 /**
- * § S/shared/api/000591 and § NF/compatibility/links/000592: every route is English, and an
+ * (spec 000591) and (spec 000592): every route is English, and an
  * old German URL reads as its English URL with the same ID, query and fragment.
  */
 import type { Route } from '@angular/router';

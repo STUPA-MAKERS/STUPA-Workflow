@@ -80,7 +80,7 @@ class ElectionResultOut(FrozenCamelModel, frozen=True):
     runoff: ElectionRunoffOut | None = None
     lot: ElectionLotOut | None = None
     #: The lot for a place in the third Wahlgang, after a tie for the second place
-    #: of the second Wahlgang (§F/meetings/voting/000971). It elects nobody.
+    #: of the second Wahlgang (spec 000971). It elects nobody.
     next_round_lot: ElectionLotOut | None = Field(default=None, alias="nextRoundLot")
 
     def public(self) -> ElectionResultOut:

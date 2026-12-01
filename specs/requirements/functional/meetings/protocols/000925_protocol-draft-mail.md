@@ -17,9 +17,7 @@ scope:
 
 # The keeper sends the protocol draft to the members
 
-A person with write access to a draft protocol must be able to send its PDF to the members of
-the Gremium. Each page of this PDF must have the watermark "Entwurf". The send must not change
-the state of the protocol.
+A person with write access to a draft protocol must be able to send its PDF to the members of the Gremium. Each page of this PDF must have the watermark "Entwurf". The send must not change the state of the protocol.
 
 Reason: The Geschäftsordnung asks for the draft of the protocol two weeks after the Sitzung.
 

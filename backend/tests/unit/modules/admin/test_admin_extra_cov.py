@@ -446,7 +446,10 @@ async def test_manifest_dark_scheme_takes_the_dark_bar_colours() -> None:
 
 
 async def test_manifest_contrast_scheme_takes_black_bars() -> None:
-    """The bars of "Hoher Kontrast" are black like its page (spec 000221)."""
+    """The bars of "Hoher Kontrast" are black like its page.
+
+    Specs: (spec github.com/STUPA-MAKERS/ui-kit:000221).
+    """
     active = _scv(1, active=True, branding=Branding().model_dump(by_alias=True))
     db = fake_session(result(active))
     man = await SiteConfigService(db).manifest("contrast")

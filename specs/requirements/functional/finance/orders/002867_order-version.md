@@ -13,12 +13,8 @@ scope:
 
 # A change of a Bestellung names its version
 
-A Bestellung must have a `version` that each write raises by one. A change must name the version
-that the person read. The server must answer 409 `order_version_conflict` when a different
-version is current.
+A Bestellung must have a `version` that each write raises by one. A change must name the version that the person read. The server must answer 409 `order_version_conflict` when a different version is current.
 
-Reason: Two persons can edit the same Bestellung. Without the check the later save deletes the
-change of the first person without a notice.
+Reason: Two persons can edit the same Bestellung. Without the check the later save deletes the change of the first person without a notice.
 
-Test: A backend unit test sends two changes with the same version and expects 409 for the
-second.
+Test: A backend unit test sends two changes with the same version and expects 409 for the second.

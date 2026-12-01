@@ -1,4 +1,4 @@
-"""§ 001200: the checklist (subtasks), the card fields and the board setup have tools.
+"""(spec 001200): the checklist (subtasks), the card fields and the board setup have tools.
 
 Each tool sends exactly one request with the wire keys of the backend.
 """
@@ -48,7 +48,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch) -> _FakeApi:
 
 
 def test_checklist_tools_add_tick_and_remove_a_subtask(fake_api: _FakeApi) -> None:
-    """§ 001200: an agent adds, ticks, renames, moves and removes a subtask of a card."""
+    """(spec 001200): an agent adds, ticks, renames, moves and removes a subtask of a card."""
     asyncio.run(todos.todo_checklist_add("c1", "Raum buchen"))
     asyncio.run(todos.todo_checklist_update("c1", "i1", done=True))
     asyncio.run(todos.todo_checklist_update("c1", "i1", text="Raum A buchen", position=0))
@@ -62,7 +62,7 @@ def test_checklist_tools_add_tick_and_remove_a_subtask(fake_api: _FakeApi) -> No
 
 
 def test_card_create_carries_the_checklist(fake_api: _FakeApi) -> None:
-    """§ 001200: a new card takes its first subtasks in the create."""
+    """(spec 001200): a new card takes its first subtasks in the create."""
     card = S.TodoCardCreate(boardId="b1", title="Fest", checklist=["Bänke", "Grill"])
     asyncio.run(todos.todo_card_create(card))
     assert fake_api.calls == [
@@ -75,7 +75,7 @@ def test_card_create_carries_the_checklist(fake_api: _FakeApi) -> None:
 
 
 def test_card_field_tools(fake_api: _FakeApi) -> None:
-    """§ 001200: assignees and labels change after the create."""
+    """(spec 001200): assignees and labels change after the create."""
     asyncio.run(todos.todo_card_assignee_add("c1", "p1"))
     asyncio.run(todos.todo_card_assignee_remove("c1", "p1"))
     asyncio.run(todos.todo_card_label_add("c1", "l1"))
@@ -89,7 +89,7 @@ def test_card_field_tools(fake_api: _FakeApi) -> None:
 
 
 def test_board_setup_tools(fake_api: _FakeApi) -> None:
-    """§ 001200: columns and labels of a board are set up through tools."""
+    """(spec 001200): columns and labels of a board are set up through tools."""
     asyncio.run(todos.todo_column_add("b1", "Später"))
     asyncio.run(todos.todo_column_update("b1", "col1", is_done=True))
     asyncio.run(todos.todo_columns_order("b1", ["col2", "col1"]))

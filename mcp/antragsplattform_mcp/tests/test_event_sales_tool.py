@@ -1,4 +1,4 @@
-"""§F/integrations/mcp/003102: the event tool reads the pretix and Mollie sums, nothing more."""
+"""(spec 003102): the event tool reads the pretix and Mollie sums, nothing more."""
 
 from __future__ import annotations
 

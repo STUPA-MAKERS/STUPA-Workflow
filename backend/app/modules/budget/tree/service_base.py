@@ -38,7 +38,10 @@ _ZERO = Decimal(0)
 
 
 def _set_invoice_status(inv: Invoice, status: str) -> None:
-    """Write the status of an invoice that a booking pays or a revert reopens (001290, 001291)."""
+    """Write the status of an invoice that a booking pays or a revert reopens.
+
+    Specs: (spec 001290, 001291).
+    """
     inv.status = status
 
 
@@ -348,8 +351,8 @@ class BudgetTreeServiceBase:
     async def current_year(self, top: Budget) -> UUID | None:
         """Return the current year of a budget: the first choosable year that holds today.
 
-        The flow action that assigns a Kostenstelle takes this year (000879), and the
-        options of a form field leave out the income Kostenstellen of it (001030).
+        The flow action that assigns a Kostenstelle takes this year (spec 000879), and the
+        options of a form field leave out the income Kostenstellen of it (spec 001030).
         """
         today = self._today()
         return next(
@@ -362,8 +365,8 @@ class BudgetTreeServiceBase:
     ) -> list[tuple[UUID, str]]:
         """Return `(fiscal year, tree path)` of each income Titel of a version in force.
 
-        Only the line of a Titel holds a side (000853), so these paths and the paths
-        below them are the income Kostenstellen of the year (001030). `None` reads every
+        Only the line of a Titel holds a side (spec 000853), so these paths and the paths
+        below them are the income Kostenstellen of the year (spec 001030). `None` reads every
         year.
         """
         stmt = (
@@ -384,12 +387,12 @@ class BudgetTreeServiceBase:
         return [(fy, path) for fy, path in (await self.session.execute(stmt)).all()]
 
     async def is_income(self, node: Budget, fiscal_year_id: UUID) -> bool:
-        """Tell if a Kostenstelle is income in a fiscal year (001030)."""
+        """Tell if a Kostenstelle is income in a fiscal year (spec 001030)."""
         paths = [path for _fy, path in await self.income_titel_paths([fiscal_year_id])]
         return plan_rules.is_below_path(node.tree_path, paths)
 
     async def _refuse_income(self, node: Budget | None, fiscal_year_id: UUID | None) -> None:
-        """Refuse an Antrag on a Kostenstelle that is income in the year (001030).
+        """Refuse an Antrag on a Kostenstelle that is income in the year (spec 001030).
 
         A cleared assignment has no node and no year, and passes.
 
@@ -406,11 +409,11 @@ class BudgetTreeServiceBase:
             )
 
     async def takes_cost_centre(self, app: Application) -> bool:
-        """Tell if the Antrag takes a Kostenstelle: its type has `has_budget` (001033)."""
+        """Tell if the Antrag takes a Kostenstelle: its type has `has_budget` (spec 001033)."""
         return await type_has_budget(self.session, app.type_id)
 
     async def _refuse_without_amount(self, app: Application) -> None:
-        """Refuse a Kostenstelle on an Antrag of a type without money (001033).
+        """Refuse a Kostenstelle on an Antrag of a type without money (spec 001033).
 
         A type without `has_budget` asks for no amount, so it has nothing to spend from a
         Kostenstelle. The caller skips a cleared assignment, so an old assignment can go
@@ -427,7 +430,7 @@ class BudgetTreeServiceBase:
             )
 
     async def is_leaf(self, node: Budget, fiscal_year_id: UUID | None = None) -> bool:
-        """Tell if a Kostenstelle has no active Kostenstelle below it in the year (001031).
+        """Tell if a Kostenstelle has no active Kostenstelle below it in the year (spec 001031).
 
         In a fiscal year whose plan is in force, only a Kostenstelle below the node that
         the plan holds, or that has a booking or an Antrag in the year, counts. The
@@ -466,7 +469,7 @@ class BudgetTreeServiceBase:
     ) -> None:
         """Refuse an Antrag or a booking on a node with Kostenstellen below it in the year.
 
-        An Antrag (001031) and a booking (001032) take only a leaf. No node passes.
+        An Antrag (spec 001031) and a booking (spec 001032) take only a leaf. No node passes.
 
         Raises:
             ValidationProblem: `cost_centre_not_leaf` (422).

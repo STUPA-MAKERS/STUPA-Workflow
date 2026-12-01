@@ -1,4 +1,4 @@
-"""The plan variant: the data of a Haushaltsplan and its layout (§F/finance/budget/000875)."""
+"""The plan variant: the data of a Haushaltsplan and its layout (spec 000875)."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def test_the_plan_takes_its_title_from_the_source_and_its_logos_from_the_config(
 
 
 def test_a_line_with_lines_below_keeps_its_leaf_flag() -> None:
-    """Rule: §F/finance/budget/000968. `leaf` passes to the template; a row without it is a leaf."""
+    """Rule: (spec 000968). `leaf` passes to the template; a row without it is a leaf."""
     parent = {**_row("line", "Personalausgaben", "64.000,00"), "leaf": False}
     doc = build_document(SOURCE, variant="plan", config=_plan(rows=[parent, _row("sum", "S")]))
     plan = doc["plan"]

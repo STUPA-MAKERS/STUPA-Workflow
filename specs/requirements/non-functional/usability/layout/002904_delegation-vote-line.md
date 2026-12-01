@@ -11,10 +11,8 @@ scope:
 
 # The delegation dialog says that the vote moves
 
-Below the list, "Vertretung einrichten" must show one muted line with one sentence: "Die
-Vertretung stimmt für dich ab." "Vertretung eintragen" must show the same fact for the missing
-member.
+Below the list, "Vertretung einrichten" must show one muted line with one sentence: "Die Vertretung stimmt für dich ab." "Vertretung eintragen" must show the same fact for the missing member.
 
-Reason: Without the switch the member must still know that the own vote moves (002900).
+Reason: Without the switch the member must still know that the own vote moves (spec 002900).
 
 Test: A component test that finds the line.

@@ -160,10 +160,10 @@ export class AdminBudgetsComponent {
   readonly budgets = signal<readonly BudgetTreeNode[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal(false);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /**
-   * The rows of the records screen (§ui-kit:002257): one row per budget with the name, then
+   * The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257): one row per budget with the name, then
    * the key, the start of the fiscal year and "mit/ohne Haushaltsplan".
    */
   protected readonly rows = computed<ScreenLoadState<readonly ListRow[]>>(() => {

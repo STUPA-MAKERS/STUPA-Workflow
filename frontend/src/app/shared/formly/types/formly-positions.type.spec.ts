@@ -827,7 +827,7 @@ const HINTS = {
   useNoOffers: { de: 'Gibt es keine Vergleichsangebote, schalte „{noOffersSwitch}“ ein.' },
 };
 
-describe('FormlyPositionsType — placeholder warnings (specs 001640, 001641, 003010)', () => {
+describe('FormlyPositionsType — placeholder warnings (spec 001640, 001641, 003010)', () => {
   const offers = [
     { label: 'x', value: 1, preferred: true },
     { label: 'Thomann', value: 50, preferred: false },

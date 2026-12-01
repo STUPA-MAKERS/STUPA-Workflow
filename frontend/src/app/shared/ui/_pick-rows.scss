@@ -1,5 +1,5 @@
 // The choice list of a pick dialog ("TOP hinzufügen", "Auf Tagesordnung setzen", spec 001790):
-// a column of `app-pick-row` (ui-kit), the rows of the select sheet (001380) with a
+// a column of `app-pick-row` (ui-kit), the rows of the select sheet (spec github.com/STUPA-MAKERS/ui-kit:001380) with a
 // subtitle, 2px apart, cut at the outer corners `--radius-lg`. The rows style themselves.
 // Emulated encapsulation scopes styles per component, so each dialog includes the mixin.
 //   @use '../../shared/ui/pick-rows' as pr;

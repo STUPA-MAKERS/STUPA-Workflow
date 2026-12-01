@@ -173,7 +173,7 @@ describe('JoinQrComponent', () => {
   });
 
 describe('a Gremium that gives guests no ballot', () => {
-  /** §F/meetings/meetings/000904, §F/meetings/meetings/000905 */
+  /** (spec 000904), (spec 000905) */
   it('keeps the switch usable and shows the lock line in place of the choice', async () => {
     const { fixture } = await render(PublicJoinSettingsComponent, { inputs: { voteAllowed: false } });
     const sw = screen.getByRole('switch', { name: /Öffentliche Teilnahme/ });

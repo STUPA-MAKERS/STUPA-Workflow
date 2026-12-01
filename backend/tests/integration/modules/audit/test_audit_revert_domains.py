@@ -106,7 +106,7 @@ async def test_revert_booking_deletes_expense_and_reopens_invoice(
     """Delete the expense on a booking revert and set its invoice open again.
 
     The booking pays the invoice (spec 001290), so the revert sets it back to open
-    (001291). The test cleans up at the end, because nothing empties the DB between
+    (spec 001291). The test cleans up at the end, because nothing empties the DB between
     integration tests, and a leftover invoice would corrupt the global invoice counter
     of another test.
     """

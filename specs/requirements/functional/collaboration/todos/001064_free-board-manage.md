@@ -21,10 +21,7 @@ scope:
 
 # Members with Verwalten and admins manage a free board
 
-Only the persons with the role `Verwalten` on a free board and the admins must be able to change
-its name, columns, labels, settings and member entries. The settings sheet of the board must have
-the section `Mitglieder` (`Members`) with the member entries and their roles. The last entry with
-`Verwalten` must not be removed or lowered, else the request must answer 409 `last_manager`.
+Only the persons with the role `Verwalten` on a free board and the admins must be able to change its name, columns, labels, settings and member entries. The settings sheet of the board must have the section `Mitglieder` (`Members`) with the member entries and their roles. The last entry with `Verwalten` must not be removed or lowered, else the request must answer 409 `last_manager`.
 
 Reason: Each free board needs a person who can maintain it, also when its creator leaves.
 

@@ -1,9 +1,9 @@
 """arq tasks of the pretix and Mollie integrations: the reads and the bookings.
 
 ``read_pretix_sales`` runs every 15 minutes and reads the sales of each active linked
-pretix event and books its new orders (§F/integrations/pretix/003085, 003086).
+pretix event and books its new orders ((spec 003085), 003086).
 ``read_mollie_money`` runs every hour and reads and books the Mollie data
-(§F/integrations/mollie/003094, 003097, 003103). Both run in one transaction under the lock
+((spec 003094), 003097, 003103). Both run in one transaction under the lock
 of `event_sales.sync`: while a run holds it, the job does nothing, because the other run
 reads the same data. A run reads only the integrations that are on and configured.
 """

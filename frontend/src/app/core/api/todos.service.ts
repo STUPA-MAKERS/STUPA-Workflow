@@ -528,7 +528,7 @@ export class TodosApiService {
     });
   }
 
-  /** The teams and persons of the shared picker (spec 001074, 003071). */
+  /** The teams and persons of the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074, 003071). */
   entryOptions(q = ''): Observable<TodoEntryOptions> {
     return this.http.get<TodoEntryOptions>(`${this.base}/todos/entry-options`, {
       params: httpParams({ q: q || undefined }),
@@ -819,7 +819,7 @@ export class TodosApiService {
   }
 
   /**
-   * The link picker with the state of Paperless (§F/integrations/paperless/002766).
+   * The link picker with the state of Paperless (spec 002766).
    * `paperlessDown` tells that Paperless did not answer: the search over all kinds then has
    * the hits of the other kinds, and the search of the kind `paperless` has none.
    */

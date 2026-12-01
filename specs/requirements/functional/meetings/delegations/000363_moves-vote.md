@@ -15,5 +15,4 @@ scope:
 
 # A delegation moves the vote
 
-A delegation with voting must block the own ballot of the delegator. The delegate must cast one
-more ballot for each delegator.
+A delegation with voting must block the own ballot of the delegator. The delegate must cast one more ballot for each delegator.

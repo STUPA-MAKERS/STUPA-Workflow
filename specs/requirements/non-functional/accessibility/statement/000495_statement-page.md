@@ -22,8 +22,6 @@ scope:
 # A public page holds the accessibility statement
 
 The route `/accessibility` must show the Erklärung zur Barrierefreiheit without a login.
-The statement must state the conformance status, the parts that are not accessible and why,
-the date of the last check, the feedback route and the Schlichtungsstelle.
+The statement must state the conformance status, the parts that are not accessible and why, the date of the last check, the feedback route and the Schlichtungsstelle.
 
-Reason: § 10 L-BGG and the L-BGG-DVO require this statement for every website of a public
-body.
+Reason: § 10 L-BGG and the L-BGG-DVO require this statement for every website of a public body.

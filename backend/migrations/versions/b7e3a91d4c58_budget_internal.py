@@ -1,8 +1,8 @@
-"""Budget tree: the switch "Intern" of a cost center (003011).
+"""Budget tree: the switch "Intern" of a cost center (spec 003011).
 
 ``budget`` gets ``internal`` (false). A node is Intern when its own switch or the
 switch of a node above it is on. The form field ``budget_select`` offers no Intern node
-(003012).
+(spec 003012).
 
 Idempotent. A fresh database already has the column from the ``create_all`` baseline
 (0001), because the model sits in ``app.models``.

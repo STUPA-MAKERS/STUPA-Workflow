@@ -210,7 +210,7 @@ def test_signatures_never_split_across_pages(tmp_path: Path) -> None:
 
 
 def test_protocol_is_pdf_ua_1_with_title_and_language() -> None:
-    """The PDF declares PDF/UA-1, a title and German (§ NF/accessibility/documents/000524)."""
+    """The PDF declares PDF/UA-1, a title and German (spec 000524)."""
     pdf = _render((FIXTURES / "protocol-full.md").read_text(), None)
     assert b"pdfuaid:part" in pdf
     assert b"/Lang (de)" in pdf or b"/Lang(de)" in pdf
@@ -220,7 +220,7 @@ def test_protocol_is_pdf_ua_1_with_title_and_language() -> None:
 def test_decorative_image_and_formula_pass_pdf_ua() -> None:
     """An image without alt text is an artifact, and a formula has its source as alt text.
 
-    § NF/accessibility/documents/000524
+    (spec 000524)
     """
     image_id = "0b7c6f0e-3a51-4c3e-9b8e-6f1d2a3b4c5d"
     name = f"img-{image_id}.png"
@@ -234,7 +234,7 @@ def test_decorative_image_and_formula_pass_pdf_ua() -> None:
 def test_skipped_heading_level_keeps_the_top_numbers(tmp_path: Path) -> None:
     """A `###` after `#` passes PDF/UA-1 and leaves the next TOP number as it was.
 
-    § NF/accessibility/documents/000524
+    (spec 000524)
     """
     source = "---\ngremium: StuPa\n---\n\n# Eins\n\n### Unter\n\nText.\n\n## Zwei\n\nText.\n"
     lines = _lines(_render(source, None), tmp_path)
@@ -243,7 +243,10 @@ def test_skipped_heading_level_keeps_the_top_numbers(tmp_path: Path) -> None:
 
 
 def test_time_notes_print_centered_above_the_top(tmp_path: Path) -> None:
-    """§000871 and §000872: the time of a TOP is a centered line right above its heading."""
+    """The time of a TOP is a centered line right above its heading.
+
+    Specs: (spec 000871, 000872).
+    """
     source = (
         "---\ntitle: T\n---\n\n"
         "> [!anmerkung 18:30]\n\n# Begrüßung\n\nText.\n\n"
@@ -263,8 +266,11 @@ def test_time_notes_print_centered_above_the_top(tmp_path: Path) -> None:
 
 
 def test_embedded_pdfs_become_watermarked_anlagen_with_linked_references(tmp_path: Path) -> None:
-    """§000864, §000865 and §000866: the Anlagen follow the protocol, each page has the
-    watermark, and the reference prints the page of the Anlage and links to it."""
+    """The Anlagen follow the protocol, and each page has the watermark.
+
+    The reference prints the page of the Anlage and links to it.
+    Specs: (spec 000864, 000865, 000866).
+    """
     from pypdf import PdfReader
 
     from typst_service.app import _appendix_of, _document_sizes
@@ -308,7 +314,7 @@ def test_embedded_pdfs_become_watermarked_anlagen_with_linked_references(tmp_pat
 
 
 def test_an_antrag_starts_with_its_title_and_draws_field_tables(tmp_path: Path) -> None:
-    """§000881: no title page; the field rows print label and value side by side."""
+    """(spec 000881): no title page; the field rows print label and value side by side."""
     source = (
         '---\ntitle: "Exkursion Stuttgart"\ntyp: antrag\n---\n\n'
         "> [!feld] Antragsart\n>\n> Finanzantrag\n\n"
@@ -329,7 +335,7 @@ def test_an_antrag_starts_with_its_title_and_draws_field_tables(tmp_path: Path) 
 
 
 def test_an_antrag_never_cuts_a_value_but_cuts_a_long_table_cell(tmp_path: Path) -> None:
-    """§000881: a long value and a long nested table go on; a cell of 3 lines ends in "…"."""
+    """(spec 000881): a long value and a long nested table go on; a cell of 3 lines ends in "…"."""
     long_value = "".join(f"> Zeile {n}\\\n" for n in range(1, 41))
     items = "".join(f"> - Punkt {n}\n" for n in range(1, 61))
     rows = "".join(f"> | Position {n} | Angebot {n} |\n" for n in range(1, 61))
@@ -351,7 +357,10 @@ def test_an_antrag_never_cuts_a_value_but_cuts_a_long_table_cell(tmp_path: Path)
 
 
 def test_an_antrag_draws_signature_rows_and_rules_in_a_nested_table(tmp_path: Path) -> None:
-    """§000888: a signature row prints its two captions. §000881: a nested table renders."""
+    """A signature row prints its two captions, and a nested table renders.
+
+    Specs: (spec 000888, 000881).
+    """
     source = (
         '---\ntitle: "A"\ntyp: antrag\n---\n\n'
         "> [!feld] Kosten\n>\n> | Position | Angebot |\n> |---|---|\n"
@@ -366,7 +375,7 @@ def test_an_antrag_draws_signature_rows_and_rules_in_a_nested_table(tmp_path: Pa
 
 
 def test_an_antrag_starts_every_page_with_its_title(tmp_path: Path) -> None:
-    """§000881: the title heads each page in the same form, at the same place."""
+    """(spec 000881): the title heads each page in the same form, at the same place."""
     rows = "".join(f"> [!feld] Feld {n}\n>\n> Wert {n}\n\n" for n in range(60))
     source = f'---\ntitle: "Exkursion Stuttgart"\ntyp: antrag\n---\n\n{rows}'
     lines = _lines(_render(source, "protocol-stupa"), tmp_path)
@@ -396,7 +405,7 @@ def _dark_rows(pixels: bytes, width: int, x0: int, x1: int) -> list[int]:
 
 
 def test_a_black_bar_sits_on_the_baseline(tmp_path: Path) -> None:
-    """§000887: the bar reaches from just under the baseline to above the cap height."""
+    """(spec 000887): the bar reaches from just under the baseline to above the cap height."""
     pdf = _render("---\ntitle: T\n---\n\nHalli %%%% HHH\n", None)
     lines = _lines(pdf, tmp_path)
     page, x, y = _find(lines, "Halli")
@@ -413,7 +422,7 @@ def test_a_black_bar_sits_on_the_baseline(tmp_path: Path) -> None:
 
 
 def test_a_note_in_a_nested_table_takes_the_empty_cells_after_it(tmp_path: Path) -> None:
-    """§000881: the note uses the columns to its right and may take five lines."""
+    """(spec 000881): the note uses the columns to its right and may take five lines."""
     note = "Hinweis " * 80
     source = (
         '---\ntitle: "A"\ntyp: antrag\n---\n\n'

@@ -314,7 +314,7 @@ class BoardOps(TodoServiceBase):
     async def add_entry(
         self, board_id: uuid.UUID, payload: EntryIn, principal: Principal
     ) -> list[TodoBoardEntryOut]:
-        """Add a team or a person to a board (specs 001064, 001077, 003068).
+        """Add a team or a person to a board (spec 001064, 001077, 003068).
 
         Raises:
             ConflictError: The target is on the board already (409 ``entry_exists``) or

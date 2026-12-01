@@ -4,7 +4,7 @@
 library client blocks, so the worker runs each call in a thread.
 
 The platform never deletes a mail on the mail server
-(§F/integrations/ticket-mail/002731). An imported mail leaves the inbox with the IMAP
+(spec 002731). An imported mail leaves the inbox with the IMAP
 command ``MOVE`` (RFC 6851). A server without ``MOVE`` ends in ``move_unsupported``,
 because the other way, a copy with a delete of the first mail, is a delete.
 

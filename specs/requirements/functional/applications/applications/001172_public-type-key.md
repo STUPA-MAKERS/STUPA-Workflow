@@ -16,10 +16,8 @@ scope:
 
 # The public list of Antragstypen gives the key
 
-`GET /api/application-types` must give the `key` of every type to every caller. The `gremiumId`
-must stay admin-only.
+`GET /api/application-types` must give the `key` of every type to every caller. The `gremiumId` must stay admin-only.
 
-Reason: The apply URL names the type by its key (001170), so the public wizard must know the
-key. The key is a slug of the German name, so it shows nothing that the name does not show.
+Reason: The apply URL names the type by its key (spec 001170), so the public wizard must know the key. The key is a slug of the German name, so it shows nothing that the name does not show.
 
 Test: The router test checks `key` and `gremiumId` in the public view.

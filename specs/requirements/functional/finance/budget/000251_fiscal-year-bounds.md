@@ -14,6 +14,4 @@ scope:
 
 # A fiscal year starts on a day from 1 to 28
 
-A top-level cost centre sets the start month and a start day from 1 to 28. Fiscal years of
-one cost centre must not overlap. The label is `YYYY` for a start on 1 January, else
-`YYYY/YY`.
+A top-level cost centre sets the start month and a start day from 1 to 28. Fiscal years of one cost centre must not overlap. The label is `YYYY` for a start on 1 January, else `YYYY/YY`.

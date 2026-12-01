@@ -48,7 +48,7 @@ async function pick(label: RegExp, option: string): Promise<void> {
 describe('CostCentreSettingsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('§F/finance/budget/000831 §F/finance/budget/000853: shows the fields of the Kostenstelle and no side', async () => {
+  it('(spec 000831) (spec 000853): shows the fields of the Kostenstelle and no side', async () => {
     const view = await setup();
     await waitFor(() => expect(view.field('Schlüssel').value).toBe('800'));
     expect(view.field('Name').value).toBe('Kultur');
@@ -58,7 +58,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(screen.getByRole('combobox', { name: /Entscheidendes Gremium/ })).toHaveTextContent('Wie übergeordnet');
   });
 
-  it('§F/finance/budget/000877: a page with its own save takes the key and the name, and locked fields take none', async () => {
+  it('(spec 000877): a page with its own save takes the key and the name, and locked fields take none', async () => {
     const view = await setup();
     const rename = jest.fn((_id: string, _field: string, _value: string) => of({}));
     view.fixture.componentRef.setInput('rename', rename);
@@ -77,7 +77,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Schlüssel')).toBeDisabled();
   });
 
-  it('§F/finance/budget/000831: saves a changed key or name when the person leaves the field', async () => {
+  it('(spec 000831): saves a changed key or name when the person leaves the field', async () => {
     const view = await setup();
     await retype(view.field('Name'), ' Kultur und Sport ');
     expect(view.api.updateNode).toHaveBeenCalledWith('ks', { name: 'Kultur und Sport' });
@@ -89,7 +89,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenLastCalledWith('ks', { key: '810' });
   });
 
-  it('§F/finance/budget/000849: keeps the text a person types while the page reads the tree again', async () => {
+  it('(spec 000849): keeps the text a person types while the page reads the tree again', async () => {
     const view = await setup();
     await userEvent.clear(view.field('Schlüssel'));
     await userEvent.type(view.field('Schlüssel'), '59');
@@ -105,7 +105,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledWith('ks', { key: '598' });
   });
 
-  it('§F/finance/budget/000831: another Kostenstelle with the same values shows its saved values', async () => {
+  it('(spec 000831): another Kostenstelle with the same values shows its saved values', async () => {
     const view = await setup();
     await retype(view.field('Schlüssel'), '8 1');
     await retype(view.field('Farbe als Hex-Wert'), '#12');
@@ -116,7 +116,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
-  it('§F/finance/budget/000831: takes the saved text again for an empty field and saves nothing', async () => {
+  it('(spec 000831): takes the saved text again for an empty field and saves nothing', async () => {
     const view = await setup();
     await retype(view.field('Schlüssel'), '  ');
     await waitFor(() => expect(view.field('Schlüssel').value).toBe('800'));
@@ -125,7 +125,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
-  it('§F/finance/budget/000246: names the error of a key or a name and saves neither', async () => {
+  it('(spec 000246): names the error of a key or a name and saves neither', async () => {
     const view = await setup();
     await retype(view.field('Schlüssel'), 'A-1');
     expect(screen.getByText('Nur Buchstaben und Ziffern, höchstens 64 Zeichen.')).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
-  it('§F/finance/budget/000849: the switch keeps the focus, and a press while a save runs waits for it', async () => {
+  it('(spec 000849): the switch keeps the focus, and a press while a save runs waits for it', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -160,7 +160,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledTimes(4);
   });
 
-  it('§F/finance/budget/003011: the switch Intern is off at start and saves', async () => {
+  it('(spec 003011): the switch Intern is off at start and saves', async () => {
     const view = await setup();
     const internal = screen.getByRole('switch', { name: 'Intern' });
     expect(internal).toHaveAttribute('aria-checked', 'false');
@@ -171,7 +171,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.saved).toHaveBeenCalledWith(true);
   });
 
-  it('§F/finance/budget/003011: below an Intern node the switch shows on and cannot change', async () => {
+  it('(spec 003011): below an Intern node the switch shows on and cannot change', async () => {
     const view = await setup({ internal: false, internalInherited: true });
     const internal = screen.getByRole('switch', { name: 'Intern' });
     expect(internal).toHaveAttribute('aria-checked', 'true');
@@ -180,7 +180,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
-  it('§F/finance/budget/000831: a save tells the page whether the server took it', async () => {
+  it('(spec 000831): a save tells the page whether the server took it', async () => {
     const taken = await setup();
     await userEvent.click(screen.getByRole('switch', { name: 'Aktiv' }));
     expect(taken.saved).toHaveBeenCalledWith(true);
@@ -189,7 +189,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(refused.saved).toHaveBeenCalledWith(false);
   });
 
-  it('§F/finance/budget/000831: a refused switch shows the saved state again', async () => {
+  it('(spec 000831): a refused switch shows the saved state again', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -203,7 +203,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
   });
 
-  it('§F/finance/budget/000849: the switch keeps the second press while the tree holds the first', async () => {
+  it('(spec 000849): the switch keeps the second press while the tree holds the first', async () => {
     const view = await setup();
     const first = new Subject<object>();
     const second = new Subject<object>();
@@ -224,7 +224,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ active: false }, { active: true }]);
   });
 
-  it('§F/finance/budget/000831: a refused Gremium shows the saved one again', async () => {
+  it('(spec 000831): a refused Gremium shows the saved one again', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -234,7 +234,7 @@ describe('CostCentreSettingsComponent', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('Ohne Gremium'));
   });
 
-  it('§F/finance/budget/000831: a refused deciding Gremium shows the saved one again', async () => {
+  it('(spec 000831): a refused deciding Gremium shows the saved one again', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -244,7 +244,7 @@ describe('CostCentreSettingsComponent', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: /Entscheidendes Gremium/ })).toHaveTextContent('Wie übergeordnet'));
   });
 
-  it('§F/finance/budget/000849: a refused name shows the name of the save before it', async () => {
+  it('(spec 000849): a refused name shows the name of the save before it', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Erst');
     view.api.updateNode.mockReturnValueOnce(throwError(() => ({ status: 409, error: { code: 'x' } })));
@@ -252,7 +252,7 @@ describe('CostCentreSettingsComponent', () => {
     await waitFor(() => expect(view.field('Name').value).toBe('Erst'));
   });
 
-  it('§F/finance/budget/000849: a refused key keeps the text that the person types in the name', async () => {
+  it('(spec 000849): a refused key keeps the text that the person types in the name', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -263,7 +263,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Name').value).toBe('Kultur XY');
   });
 
-  it('§F/finance/budget/000849: each press that waits is saved for its own Kostenstelle', async () => {
+  it('(spec 000849): each press that waits is saved for its own Kostenstelle', async () => {
     const view = await setup();
     const name = new Subject<object>();
     const press = new Subject<object>();
@@ -288,7 +288,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(screen.getByRole('switch', { name: 'Aktiv' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('§F/finance/budget/000849: a refused save of the Kostenstelle before leaves the fields of the selected one', async () => {
+  it('(spec 000849): a refused save of the Kostenstelle before leaves the fields of the selected one', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
@@ -302,7 +302,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Schlüssel').value).toBe('8007');
   });
 
-  it('§F/finance/budget/000849: a choice that is set back while its save runs is saved again, one save at a time', async () => {
+  it('(spec 000849): a choice that is set back while its save runs is saved again, one save at a time', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
@@ -329,7 +329,7 @@ describe('CostCentreSettingsComponent', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
   });
 
-  it('§F/finance/budget/000849: a name keeps the last text when the tree of the save before comes after the last save', async () => {
+  it('(spec 000849): a name keeps the last text when the tree of the save before comes after the last save', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Kultur a');
     await retype(view.field('Name'), 'Kultur b');
@@ -343,7 +343,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Name').value).toBe('Kultur b');
   });
 
-  it('§F/finance/budget/000849: a value of another person that no tree of the own save came before shows with the second tree', async () => {
+  it('(spec 000849): a value of another person that no tree of the own save came before shows with the second tree', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Neu');
     view.fixture.componentRef.setInput('node', { ...KS, name: 'Fremd' });
@@ -357,7 +357,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ name: 'Neu' }, { name: 'Neu' }]);
   });
 
-  it('§F/finance/budget/000849: a Kostenstelle that the person selects again during its save shows the text of that save and sends nothing more', async () => {
+  it('(spec 000849): a Kostenstelle that the person selects again during its save shows the text of that save and sends nothing more', async () => {
     const view = await setup();
     const save = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(save);
@@ -375,7 +375,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode.mock.calls).toEqual([['ks', { name: 'Neu' }]]);
   });
 
-  it('§F/finance/budget/000849: a Kostenstelle that the person selects again during a save shows the text that waits, and the text is saved', async () => {
+  it('(spec 000849): a Kostenstelle that the person selects again during a save shows the text that waits, and the text is saved', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
@@ -395,7 +395,7 @@ describe('CostCentreSettingsComponent', () => {
     ]);
   });
 
-  it('§F/finance/budget/000849: a Kostenstelle that the person selects again shows no Gremium while the save that removes it runs', async () => {
+  it('(spec 000849): a Kostenstelle that the person selects again shows no Gremium while the save that removes it runs', async () => {
     const view = await setup({ viewGremiumId: 'g1' });
     const box = () => screen.getByRole('combobox', { name: /Sichtbar für Gremium/ });
     await waitFor(() => expect(box()).toHaveTextContent('StuPa'));
@@ -409,7 +409,7 @@ describe('CostCentreSettingsComponent', () => {
     await waitFor(() => expect(box()).not.toHaveTextContent('StuPa'));
   });
 
-  it('§F/finance/budget/000849: a text that waits stays when the value of another person takes the place of the save before', async () => {
+  it('(spec 000849): a text that waits stays when the value of another person takes the place of the save before', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Erst');
     view.api.updateNode.mockReturnValueOnce(new Subject<object>());
@@ -426,7 +426,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Name').value).toBe('Neu');
   });
 
-  it('§F/finance/budget/000849: the third press is saved while the tree holds the state of the first', async () => {
+  it('(spec 000849): the third press is saved while the tree holds the state of the first', async () => {
     const view = await setup();
     const first = new Subject<object>();
     const second = new Subject<object>();
@@ -445,7 +445,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(active).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('§F/finance/budget/000849: a Gremium that is removed and set again while the save runs is saved again', async () => {
+  it('(spec 000849): a Gremium that is removed and set again while the save runs is saved again', async () => {
     const view = await setup({ viewGremiumId: 'g1' });
     await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
     const first = new Subject<object>();
@@ -458,7 +458,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa');
   });
 
-  it('§F/finance/budget/000849: the fourth press is saved when the trees of the first two saves come during the third', async () => {
+  it('(spec 000849): the fourth press is saved when the trees of the first two saves come during the third', async () => {
     const view = await setup();
     const saves = [new Subject<object>(), new Subject<object>(), new Subject<object>()];
     saves.forEach((save) => view.api.updateNode.mockReturnValueOnce(save));
@@ -489,7 +489,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(active).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('§F/finance/budget/000849: a Kostenstelle that the person left and selects again counts with its tree value', async () => {
+  it('(spec 000849): a Kostenstelle that the person left and selects again counts with its tree value', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Neu');
     view.fixture.componentRef.setInput('node', { ...KS, id: 'other', name: 'B' });
@@ -504,7 +504,7 @@ describe('CostCentreSettingsComponent', () => {
     ]);
   });
 
-  it('§F/finance/budget/000849: a value that another person set back is saved again', async () => {
+  it('(spec 000849): a value that another person set back is saved again', async () => {
     const view = await setup();
     await retype(view.field('Name'), 'Neu');
     view.fixture.componentRef.setInput('node', { ...KS, name: 'Neu' });
@@ -519,7 +519,7 @@ describe('CostCentreSettingsComponent', () => {
     ]);
   });
 
-  it('§F/finance/budget/000849: a refused save leaves the choice that waits in its switch', async () => {
+  it('(spec 000849): a refused save leaves the choice that waits in its switch', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first).mockReturnValueOnce(new Subject<object>());
@@ -533,7 +533,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ active: false }, { active: false }]);
   });
 
-  it('§F/finance/budget/000849: a choice that is back at the saved value sends nothing for a Kostenstelle that the person left', async () => {
+  it('(spec 000849): a choice that is back at the saved value sends nothing for a Kostenstelle that the person left', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
@@ -548,7 +548,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
   });
 
-  it('§F/finance/budget/000831: a refused text that the section takes again at its close shows its cause once', async () => {
+  it('(spec 000831): a refused text that the section takes again at its close shows its cause once', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
@@ -558,7 +558,7 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
   });
 
-  it('§F/finance/budget/000849: a field that the person left without a change sends nothing after another Kostenstelle is selected', async () => {
+  it('(spec 000849): a field that the person left without a change sends nothing after another Kostenstelle is selected', async () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
@@ -572,14 +572,14 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
   });
 
-  it('§F/finance/budget/000850: a typed key is saved when the section goes off the page', async () => {
+  it('(spec 000850): a typed key is saved when the section goes off the page', async () => {
     const view = await setup();
     await userEvent.type(view.field('Schlüssel'), '9');
     view.fixture.destroy();
     expect(view.api.updateNode).toHaveBeenCalledWith('ks', { key: `${KS.key}9` });
   });
 
-  it('§F/finance/budget/000850: a typed text is saved when the section goes off the page', async () => {
+  it('(spec 000850): a typed text is saved when the section goes off the page', async () => {
     const view = await setup();
     const reread = jest.fn();
     view.api.changed.subscribe(reread);

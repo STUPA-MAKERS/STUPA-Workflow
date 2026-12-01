@@ -537,7 +537,7 @@ class AuskunftService:
         their attachment metadata, and the own ticket messages with file names. A ticket
         from a mail whose sender or ``Cc`` address is the address is part of the export
         with its public messages and never with an internal message
-        (§F/administration/privacy/002748).
+        (spec 002748).
         Deleted messages keep their text until the anonymization, so they are part of
         the export.
 
@@ -895,7 +895,7 @@ def build_auskunft_workbook(
     their files), the sender blocks of the account or the address, the Termine that the
     subject created and the answers of the subject to Termine. An eleventh sheet names
     the Paperless documents that the platform filed for the Anträge of the subject, with
-    the number and the date of the filing (§F/administration/privacy/002533). A twelfth
+    the number and the date of the filing (spec 002533). A twelfth
     sheet lists the Bestellungen that name the subject as the buyer.
     """
     from io import BytesIO

@@ -46,7 +46,7 @@
 }
 
 // The desktop: the tools over both columns, then the grid and the day list. The title is only
-// for a screen reader; the actions stand at the end of the first tools row (spec 001771).
+// for a screen reader; the actions stand at the end of the first tools row (spec github.com/STUPA-MAKERS/ui-kit:001771).
 .cal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -62,7 +62,7 @@
 :host(.cal--wide) .cal__tools {
   grid-column: 1 / -1;
 }
-// The search and its chips are only as wide as the grid column (001946): the tools span both
+// The search and its chips are only as wide as the grid column (spec github.com/STUPA-MAKERS/ui-kit:001946): the tools span both
 // columns, so the day list and the gap come off.
 :host(.cal--wide) .cal__filters {
   max-width: calc(100% - 380px - var(--space-5));
@@ -105,7 +105,7 @@
   gap: var(--space-2);
   min-width: 0;
 }
-// The chips stand in a row of their own below the search (001946), because the 44px pill and
+// The chips stand in a row of their own below the search (spec github.com/STUPA-MAKERS/ui-kit:001946), because the 44px pill and
 // the 32px chips clash on one line.
 .cal__chips {
   display: flex;
@@ -197,7 +197,7 @@
   min-height: 0;
 }
 // Each day is its own segment, 2px apart, like the rows of a row group: only the four outer
-// corners of the month are round. The month view has no surface of its own (spec 001780).
+// corners of the month are round. The month view has no surface of its own (spec github.com/STUPA-MAKERS/ui-kit:001780).
 .cal__grid {
   --cal-gap: 2px;
   --cal-in: 4px;
@@ -221,7 +221,7 @@ app-calendar-week-view.cal__grid {
   height: 36rem;
 }
 // The entries of the picked day: one row group under the day, like the list of Aktivität
-// (spec 001770). The column has no surface and no frame of its own.
+// (spec github.com/STUPA-MAKERS/ui-kit:001770). The column has no surface and no frame of its own.
 :host(:not(.cal--wide)) .cal__panel {
   margin-top: var(--space-3);
 }

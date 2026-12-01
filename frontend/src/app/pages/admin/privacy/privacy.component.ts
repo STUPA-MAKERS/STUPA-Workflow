@@ -48,7 +48,7 @@ const PERSON_HITS = 6;
  * - Erasure requests (Art. 17): status as coloured text, subject, e-mail, date. An open
  *   request is rejected (with an optional reason) or executed; executing erases data and
  *   is the danger action. Both ask for a confirmation.
- * - Paperless (§F/administration/privacy/002532): after an erasure with filed documents a
+ * - Paperless (spec 002532): after an erasure with filed documents a
  *   dialog lists them with number and link, because they stay in Paperless. An executed
  *   request with documents opens the same list from its ⋮ menu.
  * - Access export (Art. 15): every record of an e-mail address as XLSX.
@@ -174,7 +174,7 @@ export class PrivacyComponent {
 
   /**
    * The mails of the erased address per Postfach that the open dialog lists; `null`: no
-   * dialog (§F/administration/privacy/002747).
+   * dialog (spec 002747).
    */
   protected readonly ticketMails = signal<readonly TicketMailCount[] | null>(null);
 
@@ -328,7 +328,7 @@ export class PrivacyComponent {
     });
   }
 
-  /** "Verwerfen": the retention goes back to the stored value (§ui-kit:000635). */
+  /** "Verwerfen": the retention goes back to the stored value (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discardRetention(): void {
     this.retentionMonths.set(this.savedRetention());
   }

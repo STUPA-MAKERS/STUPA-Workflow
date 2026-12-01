@@ -28,7 +28,7 @@ import {
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 
-/** The shortest note of the reason `other` (spec 001650, as the server). */
+/** The shortest note of the reason `other` (spec 001650) (as the server). */
 export const MIN_OTHER_NOTE = 10;
 
 /**

@@ -1,9 +1,9 @@
 """Integration: the Paperless action and the webhook events of a ticket (real Postgres).
 
 Covers the action `In Paperless ablegen` with its job in the worker
-(§F/integrations/ticket-mail/002742) and the events `ticket.message` and `ticket.status`
+(spec 002742) and the events `ticket.message` and `ticket.status`
 of a sender message from a mail and of a status change by the team
-(§F/integrations/webhooks/002750, 002751).
+((spec 002750), 002751).
 """
 
 from __future__ import annotations
@@ -116,7 +116,7 @@ async def test_the_action_needs_paperless_use(
 ) -> None:
     """A person with the work right and without `paperless.use` gets 403.
 
-    §F/integrations/ticket-mail/002742
+    (spec 002742)
     """
     await _connect(maker, settings)
     ticket_id, file_id = await _ticket_with_file(stack)
@@ -152,7 +152,7 @@ async def test_the_worker_files_the_file_with_the_ticket_number(
 ) -> None:
     """The action opens one job, and the worker files the document.
 
-    §F/integrations/ticket-mail/002742
+    (spec 002742)
     """
     await _connect(maker, settings)
     ticket_id, file_id = await _ticket_with_file(stack)
@@ -226,7 +226,7 @@ async def test_a_sender_message_is_an_event_and_a_team_message_is_not(
 ) -> None:
     """One sender mail and one team message give one `ticket.message`.
 
-    The first mail is no `ticket.message`. §F/integrations/webhooks/002750
+    The first mail is no `ticket.message`. (spec 002750)
     """
     await _hook(maker, "ticket.message")
     stack.inbox.put(raw_mail(message_id="<m1@example.org>"))
@@ -253,7 +253,7 @@ async def test_a_sender_message_is_an_event_and_a_team_message_is_not(
 async def test_each_status_change_is_an_event(api: Api, stack: Stack, maker: Maker) -> None:
     """A change by the team and a change without a person give one event each.
 
-    §F/integrations/webhooks/002751
+    (spec 002751)
     """
     await _hook(maker, "ticket.status")
     stack.inbox.put(raw_mail(message_id="<m1@example.org>"))

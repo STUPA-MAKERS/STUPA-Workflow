@@ -300,7 +300,7 @@ describe('AgendaPaneComponent', () => {
       expect(on.remove).not.toHaveBeenCalled();
     });
 
-    /** § 000982 (canEditTop) */
+    /** (spec 000982) (canEditTop) */
     it('keeps the rename and the NÖ switch once the meeting is closed', async () => {
       const { container, fixture, on } = await setup({ meeting: meeting({ status: 'closed' }) });
       expect(screen.queryByRole('button', { name: 'TOP hinzufügen' })).toBeNull();
@@ -404,7 +404,7 @@ describe('AgendaPaneComponent', () => {
       item({ id: 't-3', title: 'Verschiedenes', position: 2 }),
     ];
 
-    it('planRows: shows the planned start and the duration in the sub line and no end line (§ 001141, § 001144)', async () => {
+    it('planRows: shows the planned start and the duration in the sub line and no end line (spec 001141, 001144)', async () => {
       const { container } = await setup({
         meeting: meeting({ status: 'planned', startTime: '18:00' }),
         agenda: TIMED,
@@ -416,7 +416,7 @@ describe('AgendaPaneComponent', () => {
       expect(container.querySelector('.ap__over')).toBeNull();
     });
 
-    it('planRowsOverrun: marks no overrun of the end time of the meeting (§ 001144)', async () => {
+    it('planRowsOverrun: marks no overrun of the end time of the meeting (spec 001144)', async () => {
       const { container } = await setup({
         meeting: meeting({ status: 'planned', startTime: '18:00', endTime: '18:30' }),
         agenda: TIMED,
@@ -426,14 +426,14 @@ describe('AgendaPaneComponent', () => {
       expect(screen.queryByText(/Ende ca\./)).toBeNull();
     });
 
-    it('planRowsNoStart: shows only the durations without a start time (§ 001142)', async () => {
+    it('planRowsNoStart: shows only the durations without a start time (spec 001142)', async () => {
       await setup({ meeting: meeting({ status: 'planned', startTime: null }), agenda: TIMED });
       expect(screen.getByText('5 Min.')).toBeInTheDocument();
       expect(screen.queryByText(/ca\. \d\d:\d\d/)).toBeNull();
       expect(screen.queryByText(/Dauer ca\./)).toBeNull();
     });
 
-    it('planRowsLive: shows the recorded time of a reached item without "ca." (§ 001143)', async () => {
+    it('planRowsLive: shows the recorded time of a reached item without "ca." (spec 001143)', async () => {
       await setup({
         meeting: meeting({
           status: 'live',
@@ -451,13 +451,13 @@ describe('AgendaPaneComponent', () => {
       expect(screen.getByText('18:09 · 30 Min.')).toBeInTheDocument();
     });
 
-    it('planRowsNone: shows no plan without any duration (§ 001141)', async () => {
+    it('planRowsNone: shows no plan without any duration (spec 001141)', async () => {
       const { container } = await setup({ meeting: meeting({ status: 'planned' }) });
       expect(container.querySelector('.ap__over')).toBeNull();
       expect(screen.queryByText(/ca\. \d\d:\d\d/)).toBeNull();
     });
 
-    it('durationMenu: changes and clears the duration from the row menu (§ 001140)', async () => {
+    it('durationMenu: changes and clears the duration from the row menu (spec 001140)', async () => {
       const { on, fixture } = await setup({
         meeting: meeting({ status: 'planned' }),
         agenda: TIMED,
@@ -482,7 +482,7 @@ describe('AgendaPaneComponent', () => {
       expect(on.setDuration).toHaveBeenCalledWith({ item: TIMED[0], minutes: null });
     });
 
-    it('durationMenuRange: keeps the save off for a duration outside 1 to 480 (§ 001140)', async () => {
+    it('durationMenuRange: keeps the save off for a duration outside 1 to 480 (spec 001140)', async () => {
       const { on, fixture } = await setup({
         meeting: meeting({ status: 'planned' }),
         agenda: TIMED,
@@ -541,7 +541,7 @@ describe('AgendaPaneComponent', () => {
       expect(document.querySelectorAll('.tn__chip')).toHaveLength(1);
     });
 
-    it('§F/collaboration/links/001408: opens the one picker for the TOP and links the pick', async () => {
+    it('(spec 001408): opens the one picker for the TOP and links the pick', async () => {
       const view = await setup({ savingAgenda: true }, true);
       const menu = await openMenu(2);
       await userEvent.click(within(menu).getByRole('menuitem', { name: 'Verknüpfen' }));

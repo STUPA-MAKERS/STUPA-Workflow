@@ -1,10 +1,13 @@
 """The page "Bestellungen", the search, the links and the webhook events on a real Postgres.
 
-§ F/finance/orders/002883 the list holds the Bestellungen of the Anträge that the caller
-reads as a member. § 002884 the segments. § 002885 the filters and the search. § 002886 the
-export. § 002934 the approved Anträge without a Bestellung. § 002887 a Bestellung is a link
-end and its delete takes the links. § 002889 the bookings for the list "Verknüpft". § 002890
-the global search. § 002891 the webhook events.
+(spec 002883) the list holds the Bestellungen of the Anträge that the caller
+reads as a member. (spec 002884) the segments. (spec 002885) the filters and the search.
+(spec 002886) the
+export. (spec 002934) the approved Anträge without a Bestellung. (spec 002887) a Bestellung is a
+link
+end and its delete takes the links. (spec 002889) the bookings for the list "Verknüpft".
+(spec 002890)
+the global search. (spec 002891) the webhook events.
 """
 
 from __future__ import annotations
@@ -68,7 +71,10 @@ async def test_the_page_lists_filters_and_exports(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 002883 + § 002884 + § 002885 + § 002886: the list, the segments, the filters, the file."""
+    """+ + +: the list, the segments, the filters, the file.
+
+    Specs: (spec 002883), (spec 002884), (spec 002885), (spec 002886).
+    """
     api = _client(migrated, settings, monkeypatch, _FINANCE)
     first = await _antrag(maker, seed)
     second = await _antrag(maker, seed)
@@ -176,7 +182,7 @@ async def test_the_approved_antraege_without_a_bestellung(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 002934: listed without a Bestellung, gone with one, listed again after its cancel."""
+    """(spec 002934): listed without a Bestellung, gone with one, listed again after its cancel."""
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
 
@@ -206,7 +212,7 @@ async def test_search_links_and_webhooks(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 002890 the search, § 002887 the link kind, § 002891 the webhook events."""
+    """(spec 002890) the search, (spec 002887) the link kind, (spec 002891) the webhook events."""
     async with maker() as session:
         session.add(
             Webhook(

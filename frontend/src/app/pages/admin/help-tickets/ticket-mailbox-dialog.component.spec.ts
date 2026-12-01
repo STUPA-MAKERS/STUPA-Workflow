@@ -144,7 +144,7 @@ describe('the draft of a Postfach', () => {
     expect(draftErrors({ ...draftOf(BOX), imapPort: 'abc' }, draftOf(BOX))).toHaveProperty('imapPort');
   });
 
-  /** § F/integrations/ticket-mail/002812: a stored password does not follow a change. */
+  /** (spec 002812): a stored password does not follow a change. */
   it('asks for the password again when host, port or user of an account changes', () => {
     const stored = draftOf(BOX);
     expect(draftErrors({ ...stored, imapHost: 'other.example.org' }, stored)).toEqual({

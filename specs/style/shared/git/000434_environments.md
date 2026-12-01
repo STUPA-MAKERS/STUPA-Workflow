@@ -15,5 +15,4 @@ scope:
 
 # Dev follows development, production follows tags
 
-`dev.workflow.reutlingen.university` must deploy every merge into `development` and must run
-the migrations. Production must follow the newest release tag `vYYYY.MM.N`, not `main`.
+`dev.workflow.reutlingen.university` must deploy every merge into `development` and must run the migrations. Production must follow the newest release tag `vYYYY.MM.N`, not `main`.

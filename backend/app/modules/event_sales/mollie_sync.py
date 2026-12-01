@@ -1,15 +1,16 @@
 """The read of the Mollie money data and its bookings.
 
 `read_mollie` reads the new payments, refunds, chargebacks, settlements and the fee of
-each payment (§F/integrations/mollie/003094). Mollie lists the newest first, so a read
+each payment (spec 003094). Mollie lists the newest first, so a read
 stops at the first page whose rows the platform already holds in a final state. A failed
 read keeps the stored data and the time of the last read that worked.
 
-`book_mollie` books, while the switch `Einnahmen buchen` is on (003082): each paid out
+`book_mollie` books, while the switch `Einnahmen buchen` is on (spec 003082): each paid out
 settlement with its fees on the field `Gebühren-Kostenstelle`, one sub-booking per Event
-that has a payment in it plus one for the rest (003097), and each paid payment without an
+that has a payment in it plus one for the rest (spec 003097), and each paid payment without an
 Event, its refunds and its chargebacks on the field `Kostenstelle für Zahlungen ohne
-Veranstaltung` (003103). A payment belongs to an Event only by its pretix metadata (003095).
+Veranstaltung` (spec 003103). A payment belongs to an Event only by its pretix metadata
+(spec 003095).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -158,7 +159,7 @@ async def _store_fees(session: AsyncSession, fees: Sequence[Fee]) -> None:
 
 
 async def _mark_read(session: AsyncSession, **values: object) -> None:
-    """Keep the moment or the cause of the newest read on the connection (003094)."""
+    """Keep the moment or the cause of the newest read on the connection (spec 003094)."""
     await session.execute(update(MollieSettings).where(MollieSettings.id == 1).values(**values))
 
 
@@ -194,7 +195,7 @@ class Links:
     by_slug: Mapping[str, PretixEventLink]
 
     def of(self, organizer: str | None, slug: str | None) -> PretixEventLink | None:
-        """Return the link of a payment by its metadata, else None (003095)."""
+        """Return the link of a payment by its metadata, else None (spec 003095)."""
         if self.organizer is None or organizer != self.organizer or slug is None:
             return None
         return self.by_slug.get(slug)
@@ -299,7 +300,7 @@ async def _book_unassigned(session: AsyncSession, budget: uuid.UUID, links: Link
 async def _parts(
     session: AsyncSession, settlement: MollieSettlement, links: Links
 ) -> tuple[Part, ...] | str:
-    """The sub-bookings of a settlement: the fees of each Event and the rest (003097)."""
+    """The sub-bookings of a settlement: the fees of each Event and the rest (spec 003097)."""
     payments = (
         await session.scalars(
             select(MolliePayment).where(MolliePayment.settlement_id == settlement.id)
@@ -386,7 +387,7 @@ async def _book_fees(session: AsyncSession, budget: uuid.UUID, links: Links) -> 
 async def book_mollie(
     session: AsyncSession, row: MollieSettings, pretix: PretixSettings
 ) -> Outcome:
-    """Book the settlements and the payments without an Event (003097, 003103)."""
+    """Book the settlements and the payments without an Event (spec 003097, 003103)."""
     if not pretix.book_income:
         return Outcome()
     links = await links_of(session, pretix)
@@ -404,7 +405,7 @@ async def book_mollie(
 
 
 async def failed_bookings(session: AsyncSession) -> Sequence[MollieBooking]:
-    """Return the Mollie bookings that failed, the newest first (003097)."""
+    """Return the Mollie bookings that failed, the newest first (spec 003097)."""
     return (
         await session.scalars(
             select(MollieBooking)

@@ -439,7 +439,7 @@ export class TodoCardDetailComponent {
 
   /**
    * The item is a card now and leaves the checklist. The new card links this card, and
-   * "Verknüpft" of each card shows that one link (spec 000573).
+   * "Verknüpft" of each card shows that one link (spec 001401).
    */
   onItemCard(): void {
     const item = this.itemCard();

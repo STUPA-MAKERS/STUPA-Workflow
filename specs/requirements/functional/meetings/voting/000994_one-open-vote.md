@@ -18,11 +18,6 @@ scope:
 
 # A meeting has one open vote at a time
 
-The server must refuse the open of a meeting vote while another vote of the same meeting is
-open. This applies to a vote that opens at its create and to the open of a prepared vote. The
-answer must be 409 `vote_open_exists`. A prepared vote must still be possible beside an open
-vote.
+The server must refuse the open of a meeting vote while another vote of the same meeting is open. This applies to a vote that opens at its create and to the open of a prepared vote. The answer must be 409 `vote_open_exists`. A prepared vote must still be possible beside an open vote.
 
-Reason: The room and the beamer show one vote. The page already offers no second open, but a
-second tab, the MCP server or a slow connection can send it. Two open votes hide one of them
-from the voters.
+Reason: The room and the beamer show one vote. The page already offers no second open, but a second tab, the MCP server or a slow connection can send it. Two open votes hide one of them from the voters.

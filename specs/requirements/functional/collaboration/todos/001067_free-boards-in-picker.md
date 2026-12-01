@@ -19,11 +19,7 @@ scope:
 
 # Free boards show in the board picker after the team boards
 
-The board picker of the Boards tab must show the free boards that the person reads in their own
-group `Weitere Boards` (`More boards`) after the team boards (group `Teams`, 003130), sorted by
-name. The
-meta-board `Alle` and `Meine To-Dos` must include the free boards. The route of a free board must
-be `/todos/<boardId>` like every other board. The group heading must not show a count.
+The board picker of the Boards tab must show the free boards that the person reads in their own group `Weitere Boards` (`More boards`) after the team boards (group `Teams`, (spec 003130)), sorted by name. The meta-board `Alle` and `Meine To-Dos` must include the free boards. The route of a free board must be `/todos/<boardId>` like every other board. The group heading must not show a count.
 
 Reason: A free board must be found where every other board is found.
 

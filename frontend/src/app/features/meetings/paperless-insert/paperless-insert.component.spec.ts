@@ -38,7 +38,7 @@ async function setup(api: Partial<Record<'search' | 'insert', jest.Mock>> = {}) 
   return { ...view, search, insert, inserted, toast, show, field, titles, key };
 }
 
-/** § F/integrations/paperless/002534, 002528, 002529: the Paperless search of a protocol text. */
+/** (spec 002534), 002528, 002529: the Paperless search of a protocol text. */
 describe('PaperlessInsertComponent', () => {
   afterEach(() => document.querySelectorAll('.sw-layer').forEach((n) => n.remove()));
 

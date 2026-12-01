@@ -22,7 +22,7 @@ def test_collects_top_level_uuid_values() -> None:
 def test_ignores_non_uuid_values_and_reads_uuid_keys() -> None:
     """A map of changes names each cost center in its key.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     assert data_uuid_strings({_U1: "not-a-uuid", "count": 7, "flag": True}) == {_U1}
 

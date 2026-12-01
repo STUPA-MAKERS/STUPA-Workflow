@@ -1,11 +1,11 @@
 """arq task of the Paperless integration: the filing cron.
 
 ``process_paperless_filings`` runs every minute. Without a connection and while the
-feature `paperless` is off (§F/integrations/paperless/002762) it does nothing.
+feature `paperless` is off (spec 002762) it does nothing.
 It opens a job for each new file (`new_filings`), runs each due job in its own
 transaction, so one broken file does not undo the others, and gives the tag `Ersetzt` to
 the replaced documents. A job of a part whose switch is off waits
-(§F/integrations/paperless/002512). An error of the run itself logs and does not stop
+(spec 002512). An error of the run itself logs and does not stop
 the run.
 """
 

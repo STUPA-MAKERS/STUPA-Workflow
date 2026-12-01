@@ -20,12 +20,8 @@ scope:
 
 # Step 1 has no general text, only the group texts
 
-The step "Antragsart wählen" must show no general text under the Antragsarten. The branding must
-not have the free text "Info unter der Antrags-Auswahl" (`applyInfo`) any more. A saved value of
-it must be ignored and must not be shown. Only the texts of the groups explain the Antragsarten.
+The step "Antragsart wählen" must show no general text under the Antragsarten. The branding must not have the free text "Info unter der Antrags-Auswahl" (`applyInfo`) any more. A saved value of it must be ignored and must not be shown. Only the texts of the groups explain the Antragsarten.
 
-Reason: One long text under the list mixed the explanations of all types. Each part now belongs
-in the text of its group.
+Reason: One long text under the list mixed the explanations of all types. Each part now belongs in the text of its group.
 
-Test: The wizard tests check that the step shows no general text. The branding tests check that
-the editor has no field `applyInfo`.
+Test: The wizard tests check that the step shows no general text. The branding tests check that the editor has no field `applyInfo`.

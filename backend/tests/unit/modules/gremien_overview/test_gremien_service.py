@@ -301,9 +301,9 @@ async def test_attendance_without_people() -> None:
 
 
 async def test_attendance_of_a_past_term_counts_this_term_only() -> None:
-    """§F/meetings/meetings/000941: a past term gives its months, its count, each term.
+    """(spec 000941): a past term gives its months, its count, each term.
 
-    The Gremium starts its term in April (§F/meetings/meetings/000948). The chosen
+    The Gremium starts its term in April (spec 000948). The chosen
     day lies in the term from April 2024, so the count reads this term and the matrix
     holds its twelve months. The Gremium had meetings in two terms, and the current
     term is on offer too.
@@ -356,7 +356,7 @@ async def test_attendance_unknown_principal_row() -> None:
 
 
 async def test_attendance_pool_rows() -> None:
-    """§F/meetings/meetings/001310: the pool substitutes follow as own rows.
+    """(spec 001310): the pool substitutes follow as own rows.
 
     Sub took one seat in May and has a present record that is no member attendance,
     so Sub has a pool row only. Pia has a pool entry and no seat. Mo is a member and in
@@ -391,7 +391,7 @@ async def test_attendance_pool_rows() -> None:
 
 
 async def test_member_attendance_pool_states() -> None:
-    """§F/meetings/meetings/001310: a pool row reads seats with the represented member."""
+    """(spec 001310): a pool row reads seats with the represented member."""
     pid = uuid.uuid4()
     m = [uuid.uuid4() for _ in range(2)]
     day = date(2026, 5, 1)
@@ -505,7 +505,7 @@ async def test_member_attendance_late_excuse_window_of_the_own_absence(stored: i
 
 
 async def test_member_attendance_takes_the_period_that_the_meeting_kept() -> None:
-    """§F/administration/admin/000942: a changed setting does not move a kept window."""
+    """(spec 000942): a changed setting does not move a kept window."""
     kept, legacy = uuid.uuid4(), uuid.uuid4()
     day = date(2026, 5, 1)
     closed = datetime.now(UTC) - timedelta(days=5)

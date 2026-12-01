@@ -20,7 +20,7 @@ async function plannedTimes(): Promise<{ startTime: string | null; endTime: stri
   );
 }
 
-/** `localStorage.mockNoStart` drops the start and end time of the planned meeting (§ 001142). */
+/** `localStorage.mockNoStart` drops the start and end time of the planned meeting (spec 001142). */
 describe('mock planned meeting without a start time', () => {
   afterEach(() => {
     localStorage.removeItem('mockNoStart');

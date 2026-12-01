@@ -14,8 +14,6 @@ scope:
 
 # A booking lowers the bound amount of its Antrag
 
-A booking for an Antrag must lower the bound amount of that Antrag by the booked amount. The
-bound amount must not go below 0.
+A booking for an Antrag must lower the bound amount of that Antrag by the booked amount. The bound amount must not go below 0.
 
-Reason: The money of a booking is expended. If it stayed bound too, the cost centre would
-count it two times.
+Reason: The money of a booking is expended. If it stayed bound too, the cost centre would count it two times.

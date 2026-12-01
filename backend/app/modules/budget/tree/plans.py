@@ -1229,7 +1229,7 @@ class PlanOps(NodeOps, AllocationOps):
     async def set_year_before(
         self, version_id: UUID, budget_id: UUID, payload: PlanLineYearBeforeSet
     ) -> PlanOut:
-        """Set the Ansatz and the Ist of the year before of a draft line by hand (001042).
+        """Set the Ansatz and the Ist of the year before of a draft line by hand (spec 001042).
 
         A value replaces the figure that the line takes from its Vorgänger, its own cost
         center or the rows below it. `None` clears it.

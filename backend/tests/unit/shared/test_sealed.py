@@ -1,4 +1,4 @@
-"""Unit: sealing and opening of the secrets (§NF/security/integrity/002810, 002811)."""
+"""Unit: sealing and opening of the secrets ((spec 002810), 002811)."""
 
 from __future__ import annotations
 

@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-14
-replaced_by: F/meetings/meetings/000905
+replaced_by:
+  - "000905"
 scope:
   - backend/app/modules/livevote
   - frontend/src/app/features/meetings
@@ -13,7 +14,6 @@ scope:
 
 # Public participation only without quorum
 
-A meeting must allow public participation by QR code only if its Gremium has no quorum. The
-server must refuse the switch for a Gremium with a quorum.
+A meeting must allow public participation by QR code only if its Gremium has no quorum. The server must refuse the switch for a Gremium with a quorum.
 
 Reason: Only Fachschaften without a quorum use guests. STUPA and AStA never do.

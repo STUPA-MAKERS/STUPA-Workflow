@@ -1,15 +1,15 @@
 """Routes of the Veranstaltungen (F/collaboration/events/003027).
 
-Every route needs a session. The rights come from the team of the Event (003026): a
+Every route needs a session. The rights come from the team of the Event (spec 003026): a
 member of the team reads and writes it, and every other person gets 404. The feature
 switch ``events`` closes every route under ``/events`` (003032, ``feature_gate``).
 
 - ``GET /events`` lists the Events of the teams of the caller, by segment, team, series
-  and search (003028).
+  and search (spec 003028).
 - ``GET /events/teams`` lists the teams of the caller, ``GET /events/refs`` the Events of
-  the picker of a Buchung (003033), ``GET``/``POST /events/series`` the series (000483).
+  the picker of a Buchung (spec 003033), ``GET``/``POST /events/series`` the series (spec 000483).
 - ``GET /events/export.xlsx`` gives the list of the filter as a file and needs
-  ``finance.export`` (003034).
+  ``finance.export`` (spec 003034).
 - ``POST /events``, ``GET``/``PATCH``/``DELETE /events/{id}`` and
   ``POST /events/{id}/status`` read and write one Event.
 """
@@ -93,7 +93,7 @@ def _wanted(
     series_id: Annotated[UUID | None, Query(alias="series")] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> EventFilter:
-    """Read the filter of the page from the query (003028)."""
+    """Read the filter of the page from the query (spec 003028)."""
     return EventFilter(segment=segment, team_id=team_id, series_id=series_id, q=q)
 
 
@@ -110,7 +110,7 @@ async def list_events(
 ) -> Page[EventOut]:
     """List the Events of the teams of the caller.
 
-    ``segment`` is ``upcoming``, ``past``, ``done`` or ``void`` (003028).
+    ``segment`` is ``upcoming``, ``past``, ``done`` or ``void`` (spec 003028).
     """
     rows, total = await EventListing(db, service.today).page(
         await service.teams(principal), wanted, limit=page.limit, offset=page.offset
@@ -130,7 +130,7 @@ async def list_event_refs(
     principal: Member,
     q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> list[EventRefOut]:
-    """List the open Events that the caller writes: the picker of a Buchung (003033)."""
+    """List the open Events that the caller writes: the picker of a Buchung (spec 003033)."""
     return await service.refs(q, principal)
 
 
@@ -163,7 +163,7 @@ async def create_series(
 async def export_events_xlsx(
     db: DbSession, service: ServiceDep, principal: ExporterDep, wanted: FilterDep
 ) -> Response:
-    """Export the Events of the filter that the caller reads as ``.xlsx`` (003034)."""
+    """Export the Events of the filter that the caller reads as ``.xlsx`` (spec 003034)."""
     from app.shared.xlsx import XLSX_MEDIA_TYPE, build_table_workbook
 
     rows, _ = await EventListing(db, service.today).page(
@@ -234,7 +234,7 @@ async def create_event(
 
 @router.get("/events/{event_id}", response_model=EventDetailOut, responses=_ERRORS)
 async def get_event(event_id: UUID, service: ServiceDep, principal: Member) -> EventDetailOut:
-    """Read one Event with its totals, decisions and series (003029)."""
+    """Read one Event with its totals, decisions and series (spec 003029)."""
     return await service.detail(await service.get(event_id, principal), principal)
 
 
@@ -253,7 +253,7 @@ async def update_event(
 async def set_event_status(
     event_id: UUID, db: DbSession, service: ServiceDep, principal: Member, payload: EventStatusIn
 ) -> EventDetailOut:
-    """Set a status of the list of the Events (003025)."""
+    """Set a status of the list of the Events (spec 003025)."""
     row = await service.set_status(event_id, payload.status, payload.version, principal)
     out = await service.detail(row, principal)
     await db.commit()

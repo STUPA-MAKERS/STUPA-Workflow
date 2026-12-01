@@ -1,6 +1,6 @@
 """Ticket mail: a mail tells whether its sender is checked.
 
-The upgrade adds ``ticket_mail.sender_checked`` (§F/integrations/ticket-mail/002816). An
+The upgrade adds ``ticket_mail.sender_checked`` (spec 002816). An
 imported mail counts as checked only when it answers a mail that the Postfach sent to
 its ``From`` address. Each mail that is already stored stays unchecked, because the
 check was not made at its import. The step is idempotent.

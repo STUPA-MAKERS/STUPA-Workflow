@@ -1,4 +1,6 @@
-"""Integration: the graph page (specs 001420-001432) on a real Postgres.
+"""Integration: the graph page on a real Postgres.
+
+Specs: (spec 001420, 001421, 001422, 001423, 001424, 001431, 001432).
 
 The world of each test is the one of ``_money``: an Antrag with a vote, a meeting of a
 Gremium with a TOP and its vote, and three Buchungen on one cost centre. The read rules

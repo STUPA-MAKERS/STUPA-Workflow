@@ -59,7 +59,7 @@ async function setup(
 describe('AdminStatusesComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 003040: the page Bestellzustände holds the list of the Bestellungen, rows without numbers or moves. */
+  /** (spec 003040): the page Bestellzustände holds the list of the Bestellungen, rows without numbers or moves. */
   it('shows the list of its page only', async () => {
     const { api, c, container } = await setup();
     expect(api.getStatusList).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ describe('AdminStatusesComponent', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  /** § 003040: a new status goes to the end and can be the start; the event page sends its list. */
+  /** (spec 003040): a new status goes to the end and can be the start; the event page sends its list. */
   it('adds a status at the end, makes it the start and saves the list', async () => {
     const { c, api, toast } = await setup({ kind: 'event' });
     expect(screen.getByRole('heading', { name: 'Veranstaltungszustände' })).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe('AdminStatusesComponent', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
-  /** § 003035: the start status needs the kind open; each kind once. */
+  /** (spec 003035): the start status needs the kind open; each kind once. */
   it('refuses a list without an open start or without a kind', async () => {
     const { c } = await setup({ kind: 'event' });
     c.patch(0, { phase: 'done' });
@@ -131,7 +131,7 @@ describe('AdminStatusesComponent', () => {
     expect(c.form.dirty()).toBe(false);
   });
 
-  /** § 003038: the delete of a phase in use asks where its Bestellungen go; Abbrechen keeps it. */
+  /** (spec 003038): the delete of a phase in use asks where its Bestellungen go; Abbrechen keeps it. */
   it('asks the target of a deleted phase in a sheet', async () => {
     const { c, api } = await setup();
     c.remove(3);
@@ -171,7 +171,7 @@ describe('AdminStatusesComponent', () => {
     expect(api.putStatusList).toHaveBeenCalledWith('order', body);
   });
 
-  /** § 003038: a new phase or one without elements goes at once. */
+  /** (spec 003038): a new phase or one without elements goes at once. */
   it('deletes a phase without elements at once', async () => {
     const { c } = await setup();
     c.remove(1);

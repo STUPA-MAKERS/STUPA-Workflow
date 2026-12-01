@@ -299,7 +299,7 @@ describe('StatusTimelineComponent', () => {
     expect(plain.body).toBeNull();
   });
 
-  /** §F/finance/orders/002866: the applicant reads the events of the Bestellungen. */
+  /** (spec 002866): the applicant reads the events of the Bestellungen. */
   it('shows the events of the Bestellungen in the history', async () => {
     const { comp } = await setup(fakeApi({ timeline: () => of([]), versions: () => of([]) }));
     await screen.findByRole('heading', { level: 1 });
@@ -934,7 +934,7 @@ describe('StatusTimelineComponent', () => {
     expect(comp.title()).toBe('Ohne Titel');
   });
 
-  describe('drafts and new versions (001710, 001712, 001720, 001721)', () => {
+  describe('drafts and new versions (spec 001710, 001712, 001720, 001721)', () => {
     const draft = (): Application => ({
       ...app(true),
       state: { id: 's0', key: 'entwurf', label: 'Entwurf', color: null, editAllowed: true, kind: 'normal', isInitial: true },

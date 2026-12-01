@@ -2,12 +2,12 @@
 
 An erasure anonymizes the tickets of an address in the platform, and the copies of the
 mails stay on the mail server. So the erasure counts, for each Postfach, the mails of
-the address that the platform imported or sent (§F/administration/privacy/002747). The
+the address that the platform imported or sent (spec 002747). The
 count is read before the erasure, because the anonymization removes the addresses of
 the mail rows.
 
 The data export holds each ticket whose sender or ``Cc`` address is the address of the
-person, with its public messages (§F/administration/privacy/002748).
+person, with its public messages (spec 002748).
 """
 
 from __future__ import annotations

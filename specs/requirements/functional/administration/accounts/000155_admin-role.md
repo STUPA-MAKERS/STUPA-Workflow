@@ -14,5 +14,4 @@ scope:
 
 # The admin role has every permission
 
-The role `admin` must have every permission, and an admin must not be able to edit it. The
-roles `admin` and `member` must not be deletable.
+The role `admin` must have every permission, and an admin must not be able to edit it. The roles `admin` and `member` must not be deletable.

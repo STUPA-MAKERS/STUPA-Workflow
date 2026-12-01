@@ -14,5 +14,4 @@ scope:
 
 # A route guard is only for the UX
 
-A route sets `data.permission` or `data.gremiumPermission`. A missing permission opens
-`/forbidden`. The backend must enforce the same right.
+A route sets `data.permission` or `data.gremiumPermission`. A missing permission opens `/forbidden`. The backend must enforce the same right.

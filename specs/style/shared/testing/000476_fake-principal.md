@@ -13,7 +13,6 @@ scope:
 
 # Test doubles of Principal model the admin bypass
 
-A fake `Principal` in a test must apply the scope cap and the admin bypass like
-`Principal.has`.
+A fake `Principal` in a test must apply the scope cap and the admin bypass like `Principal.has`.
 
 Reason: Else a test passes for a permission check that fails in production.

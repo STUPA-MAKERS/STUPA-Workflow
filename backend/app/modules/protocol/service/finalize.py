@@ -100,7 +100,7 @@ class FinalizeOps(RenderOps):
         return await self._to_out(protocol)
 
     async def _check_blackout(self, protocol: Protocol) -> None:
-        """Refuse a protocol with an open blackout marker (000686).
+        """Refuse a protocol with an open blackout marker (spec 000686).
 
         Raises:
             ValidationProblem: A `%%` has no closing pair (`blackout_unclosed`). The
@@ -135,7 +135,7 @@ class FinalizeOps(RenderOps):
 
         The method renders two PDFs when the meeting has a non-public item or the
         gremium publishes its protocols: the full internal PDF and the redacted public
-        PDF. With a non-public item or a blackout mark (000691) the send mails only the
+        PDF. With a non-public item or a blackout mark (spec 000691) the send mails only the
         public variant, so neither a non-public item nor a marked name reaches the list.
         A gremium that publishes its protocols always gets the public variant, for the
         public page.
@@ -165,7 +165,7 @@ class FinalizeOps(RenderOps):
         """Mail the stored PDF of a final protocol to MAIL_LIST(gremium) (spec 003019).
 
         The mail carries the public variant when the meeting has a non-public item or
-        a blackout mark (000691), else the internal one. The send sets `sent_at` and
+        a blackout mark (spec 000691), else the internal one. The send sets `sent_at` and
         writes `protocol_send` with the number of recipients. A repeat is allowed: its
         idempotency key holds the time of the send. The caller commits.
 
@@ -212,7 +212,7 @@ class FinalizeOps(RenderOps):
         """Return True if only the public PDF may go to the mailing list.
 
         That is the case with a non-public agenda item, or with a `%%` in a TOP body
-        or in the free text: a blackout mark (000691). The `%%` test is wider than a
+        or in the free text: a blackout mark (spec 000691). The `%%` test is wider than a
         mark on purpose, because the public PDF is the safe choice. One count query
         serves both rules.
         """

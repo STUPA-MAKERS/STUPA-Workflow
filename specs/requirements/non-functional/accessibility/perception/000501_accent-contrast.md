@@ -18,7 +18,6 @@ scope:
 
 # An admin accent colour keeps the contrast
 
-The branding page must refuse an accent colour that the accent check of the kit refuses
-(ui-kit:002286).
+The branding page must refuse an accent colour that the accent check of the kit refuses (spec github.com/STUPA-MAKERS/ui-kit:002286).
 
 Reason: An admin sets the accent colour, so the tokens alone cannot keep WCAG 1.4.3.

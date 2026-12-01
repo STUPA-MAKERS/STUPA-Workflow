@@ -264,7 +264,7 @@ class ApplicationTypeOps(ConfigServiceBase):
     async def create_application_type_group(
         self, payload: ApplicationTypeGroupCreate, actor: str
     ) -> ApplicationTypeGroupOut:
-        """Create a group at the end of the order (specs 001180, 001183)."""
+        """Create a group at the end of the order (spec 001180, 001183)."""
         last = await self.session.scalar(select(func.max(ApplicationTypeGroup.position)))
         row = ApplicationTypeGroup(
             name_i18n=payload.name_i18n,

@@ -103,7 +103,7 @@ async function menu(name: string, action: string): Promise<void> {
 describe('AdminCalendarsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 000729: one row per calendar with the name, the state, the scope and the address. */
+  /** (spec 000729): one row per calendar with the name, the state, the scope and the address. */
   it('lists the calendars with the state of the newest fetch', async () => {
     const view = await setup();
     const [uni, senat, raum] = rows();
@@ -122,7 +122,7 @@ describe('AdminCalendarsComponent', () => {
     expect(fetchState(NEW)).toEqual({ kind: 'muted', key: 'admin.calendars.state.pending' });
   });
 
-  /** § 000729: the body shows the times, the number of entries and the reason. */
+  /** (spec 000729): the body shows the times, the number of entries and the reason. */
   it('opens the fetch details of a row', async () => {
     const view = await setup([RAUM, NEW]);
     await userEvent.click(screen.getByRole('button', { name: 'Abruf: Raumbelegung' }));
@@ -152,7 +152,7 @@ describe('AdminCalendarsComponent', () => {
     expect(rows().length).toBe(1);
   });
 
-  /** § 000729: the dialog refuses an address that does not start with https://. */
+  /** (spec 000729): the dialog refuses an address that does not start with https://. */
   it('subscribes a calendar for all and refuses an address without https', async () => {
     const view = await setup([UNI]);
     await userEvent.click(screen.getByRole('button', { name: 'Kalender abonnieren' }));
@@ -180,7 +180,7 @@ describe('AdminCalendarsComponent', () => {
     expect(view.c.draft()).toBeNull();
   });
 
-  /** § 000729, 003070: "Ein Team" asks for the team, and the interval is one of four. */
+  /** (spec 000729), 003070: "Ein Team" asks for the team, and the interval is one of four. */
   it('edits a calendar on a press on its row and saves a team and an interval', async () => {
     const view = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Hochschulkalender' }));
@@ -224,7 +224,7 @@ describe('AdminCalendarsComponent', () => {
     expect(view.c.draft()).toBeNull();
   });
 
-  /** § 000729: "Jetzt abrufen" only asks the worker; the page says so. */
+  /** (spec 000729): "Jetzt abrufen" only asks the worker; the page says so. */
   it('asks for a fetch from the menu', async () => {
     const view = await setup([RAUM]);
     await menu('Raumbelegung', 'Jetzt abrufen');
@@ -233,7 +233,7 @@ describe('AdminCalendarsComponent', () => {
     expect(rows()[0].textContent).toContain('Abgerufen');
   });
 
-  /** § 000729: "Löschen" asks first and removes the calendar. */
+  /** (spec 000729): "Löschen" asks first and removes the calendar. */
   it('deletes a calendar after a confirmation', async () => {
     const view = await setup([UNI, RAUM]);
     view.c.doDelete();

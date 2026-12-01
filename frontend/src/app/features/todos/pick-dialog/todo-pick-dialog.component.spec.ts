@@ -41,7 +41,7 @@ describe('TodoPickDialogComponent', () => {
     expect(picked).not.toHaveBeenCalled();
   });
 
-  it('lists the rows as select-sheet tiles with a check after the chosen one (001790)', async () => {
+  it('lists the rows as select-sheet tiles with a check after the chosen one (spec github.com/STUPA-MAKERS/ui-kit:001790)', async () => {
     await setup({
       pick: 'r-2',
       rows: [

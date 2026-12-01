@@ -186,7 +186,7 @@ describe('CalendarSubscribeComponent', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('takes the focus on open and keeps Tab inside (spec 000513)', async () => {
+  it('takes the focus on open and keeps Tab inside (spec github.com/STUPA-MAKERS/ui-kit:000513)', async () => {
     const { openIt } = await setup();
     await openIt();
     await new Promise((resolve) => requestAnimationFrame(resolve));

@@ -183,7 +183,7 @@ export class HelpTicketsComponent {
 
   protected readonly dirty = this.form.dirty;
 
-  /** The state of the settings screen (§ui-kit:002244); without a right the blocked senders stay. */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244); without a right the blocked senders stay. */
   protected readonly screenState = computed<SettingsState>(() => {
     switch (this.form.state()) {
       case 'loading':

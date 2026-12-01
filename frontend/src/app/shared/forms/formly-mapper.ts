@@ -196,7 +196,7 @@ function totalText(key: TranslationKey, lang: Lang, total: number): string {
 }
 
 /**
- * The requested funding: the hint is the help of the field and nothing else (specs 002990,
+ * The requested funding: the hint is the help of the field and nothing else (spec 002990,
  * 003006). While the setting `capAtCost` is on, a value above the cost total is an error that
  * names the total (spec 003004). The server checks the same rule (`_check_funding_total`).
  *

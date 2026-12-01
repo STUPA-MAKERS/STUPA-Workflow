@@ -1,6 +1,6 @@
 /**
- * The checks of a form across fields: the rules of a form version (specs 001670,
- * 001671) and the cost line under the Kostenaufstellung (specs 001630-001632).
+ * The checks of a form across fields: the rules of a form version (spec 001670,
+ * 001671) and the cost line under the Kostenaufstellung (spec 003010, 001632).
  *
  * The functions mirror the backend `forms/validation.py` (`rule_context`, `rule_met`,
  * `broken_rules`, `cost_total`, `extract_promoted`). The shared fixture

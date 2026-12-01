@@ -1,4 +1,4 @@
-"""§ 001722: one terminal, denied state of a flow takes the replaced Anträge."""
+"""(spec 001722): one terminal, denied state of a flow takes the replaced Anträge."""
 
 from __future__ import annotations
 

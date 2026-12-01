@@ -391,7 +391,7 @@ async def test_attendance_matrix(maker: async_sessionmaker[AsyncSession], app_fo
 
     The excuse of m1 is a vote transfer, so it counts as delegated only. The pool
     substitute is no member, so the present record does not count, and the pool seat
-    shows in an own pool row (§F/meetings/meetings/001310).
+    shows in an own pool row (spec 001310).
     """
     w = await _world(maker)
     resp = _client(app_for, w.me).get(
@@ -478,7 +478,7 @@ async def test_member_attendance_detail(
 async def test_pool_attendance_detail(
     maker: async_sessionmaker[AsyncSession], app_for: FastAPI
 ) -> None:
-    """§F/meetings/meetings/001310: a pool cell lists the seats with the member."""
+    """(spec 001310): a pool cell lists the seats with the member."""
     w = await _world(maker)
     client = _client(app_for, w.me)
     url = f"/api/committees/{w.gremium_id}/attendance/{w.ids['sub']}"

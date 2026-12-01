@@ -128,7 +128,7 @@
   min-width: 0;
   font-weight: var(--fw-medium);
 }
-// Step 1 (spec 001185): the groups, the types without a group and "Folgeantrag" are
+// Step 1 (spec github.com/STUPA-MAKERS/ui-kit:001185): the groups, the types without a group and "Folgeantrag" are
 // blocks with one gap between them; the text of a group sits between its title and its
 // rows with the gap of a section.
 .wz__groups {
@@ -285,7 +285,7 @@
   }
 }
 
-/* The messages of the form rules and the missing file (specs 001671, 001732). */
+/* The messages of the form rules and the missing file (spec 001671, 001732). */
 .wz__rule {
   display: block;
   margin-top: var(--space-3);

@@ -32,7 +32,7 @@ describe('TodosApiService', () => {
     one.flush([]);
   });
 
-  /** § 001061, 001064, 001068, 001074: free boards, their entries and the picker. */
+  /** (spec 001061), 001064, 001068, 001074: free boards, their entries and the picker. */
   it('creates, archives, restores and deletes a free board and edits its entries', () => {
     const calls: [() => unknown, string, string][] = [
       [() => api.createBoard('Ersti', [{ teamId: 'g-1', role: 'edit' }]), 'POST', '/api/todos/boards'],

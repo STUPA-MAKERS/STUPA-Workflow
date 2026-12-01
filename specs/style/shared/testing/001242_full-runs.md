@@ -16,11 +16,8 @@ scope:
 
 # Main, a manual run and a change of the CI run every job
 
-A push to `main`, a pull request into `main` and a manual run must run every part. A change of
-`.github/`, `scripts/ci_scope.py`, `flake.nix`, `flake.lock` or `.gitmodules` must run every
-part.
+A push to `main`, a pull request into `main` and a manual run must run every part. A change of `.github/`, `scripts/ci_scope.py`, `flake.nix`, `flake.lock` or `.gitmodules` must run every part.
 
-Reason: A release is tested in full once. A change of the CI or of the tool versions can break
-every part, and the table of 001243 cannot see it.
+Reason: A release is tested in full once. A change of the CI or of the tool versions can break every part, and the table of (spec 001243) cannot see it.
 
 Test: `backend/tests/unit/scripts/test_ci_scope.py`.

@@ -2,7 +2,7 @@
 
 Each member of the team of an Event reads and writes it. A member of the parent team or
 of a sub-team gets no access by this alone, because a team does not add the members of
-another team (003064). A token needs ``todo.write`` in its scope, the same right that opens
+another team (spec 003064). A token needs ``todo.write`` in its scope, the same right that opens
 the boards of a team, so the OAuth scopes of the to-dos give the same access.
 """
 

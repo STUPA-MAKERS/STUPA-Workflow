@@ -33,31 +33,16 @@ scope:
 
 # An Antrag takes only a Kostenstelle on the expense side
 
-A Kostenstelle is income in a Haushaltsjahr when the plan version in force of that year
-puts its Titel on the side `income` (000853). Every other Kostenstelle is on the expense
-side, also each one of a Haushalt without a plan. An Antrag must take only a Kostenstelle
-on the expense side.
+A Kostenstelle is income in a Haushaltsjahr when the plan version in force of that year puts its Titel on the side `income` (spec 000853). Every other Kostenstelle is on the expense side, also each one of a Haushalt without a plan. An Antrag must take only a Kostenstelle on the expense side.
 
-- The dialog that assigns a Kostenstelle to an Antrag must not offer a Kostenstelle that
-  is income in the chosen Haushaltsjahr (000879).
-- A form field of the type `budget_select` (Antrag form, capture on behalf, edit) must not
-  offer a Kostenstelle that is income in the current Haushaltsjahr of its Haushalt. The
-  current year is the year that the flow action takes (000879).
-- The server must refuse the assignment of an income Kostenstelle with 422
-  `cost_centre_income`. It must refuse the move of an Antrag into a year where its
-  Kostenstelle is income with the same code.
-- The flow actions that assign a Kostenstelle must do nothing when the Kostenstelle is
-  income in the year that they take.
+- The dialog that assigns a Kostenstelle to an Antrag must not offer a Kostenstelle that is income in the chosen Haushaltsjahr (spec 000879).
+- A form field of the type `budget_select` (Antrag form, capture on behalf, edit) must not offer a Kostenstelle that is income in the current Haushaltsjahr of its Haushalt. The current year is the year that the flow action takes (spec 000879).
+- The server must refuse the assignment of an income Kostenstelle with 422 `cost_centre_income`. It must refuse the move of an Antrag into a year where its Kostenstelle is income with the same code.
+- The flow actions that assign a Kostenstelle must do nothing when the Kostenstelle is income in the year that they take.
 
 An Antrag that already has an income Kostenstelle must keep it, stay readable and show it.
-The filter "Kostenstelle" of the Antrag list must still offer every Kostenstelle, because
-it only finds Anträge. The pickers of the flow editor must still offer every Kostenstelle,
-because the flow action checks the side when it runs.
+The filter "Kostenstelle" of the Antrag list must still offer every Kostenstelle, because it only finds Anträge. The pickers of the flow editor must still offer every Kostenstelle, because the flow action checks the side when it runs.
 
-Reason: An Antrag asks for money to spend. An income Titel holds money that comes in, so
-an Antrag on it would spend from a Titel that the plan has no Ansatz to spend for.
+Reason: An Antrag asks for money to spend. An income Titel holds money that comes in, so an Antrag on it would spend from a Titel that the plan has no Ansatz to spend for.
 
-Test: Unit test of the income nodes of a version. Integration tests: an assignment and a
-move of the year to an income Kostenstelle are refused; the form options and the tree name
-the income Kostenstellen; the flow action skips one. Component test: the picker leaves out
-an income Kostenstelle of the chosen year.
+Test: Unit test of the income nodes of a version. Integration tests: an assignment and a move of the year to an income Kostenstelle are refused; the form options and the tree name the income Kostenstellen; the flow action skips one. Component test: the picker leaves out an income Kostenstelle of the chosen year.

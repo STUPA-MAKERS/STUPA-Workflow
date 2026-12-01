@@ -42,7 +42,7 @@ describe('MeetingHeadViewComponent', () => {
       componentProperties: { link },
     };
 
-    /** §F/meetings/meetings/000940 */
+    /** (spec 000940) */
     it('shows a link after the sub line', async () => {
       const { container } = await render(template, options);
       expect(screen.getByRole('link', { name: 'Erste Sitzung' })).toHaveAttribute(
@@ -126,7 +126,7 @@ describe('MeetingHeadViewComponent', () => {
     expect(scss).toContain('font-size: var(--mh-status-size, var(--fs-small))');
   });
 
-  /** §ui-kit:001305 (statusChip) */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001305) (statusChip) */
   it('draws the status beside the title as a chip centred on the title line', () => {
     const html = readFileSync(
       join(

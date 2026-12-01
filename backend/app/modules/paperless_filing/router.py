@@ -2,15 +2,15 @@
 
 `admin_router` (`/admin/paperless`) serves the admin page behind `admin.paperless`: the
 connection with its switches, the connection test, the failed filings and the action
-`Bestehende Dokumente ablegen` (§F/integrations/paperless/002511, 002526, 002530).
+`Bestehende Dokumente ablegen` ((spec 002511), 002526, 002530).
 `router` (`/paperless`) serves the entry `In Paperless öffnen` behind `paperless.use`
-(§F/integrations/paperless/002524, 002525) and, behind the same permission, the state
-and the search of the insert from Paperless (§F/integrations/paperless/002527, 002529,
+((spec 002524), 002525) and, behind the same permission, the state
+and the search of the insert from Paperless ((spec 002527), 002529,
 002534). The copy of a picked document is a route of the protocol
 (`protocol.documents_router`), because it needs the write right of the Sitzung.
 
 No route here files a document: a write opens jobs, and the worker runs them
-(§F/integrations/paperless/002523).
+(spec 002523).
 """
 
 from __future__ import annotations
@@ -153,7 +153,7 @@ async def read_paperless_document(
     """Read the address of the filed document of an element.
 
     The answer has no address while the element has no filed document or the part of
-    the integration is off (§F/integrations/paperless/002512).
+    the integration is off (spec 002512).
     """
     row = await connection.row()
     on = part_since(row, _PART[kind]) is not None
@@ -171,7 +171,7 @@ async def read_paperless_insert(user: PaperlessUser, connection: Connection) -> 
     """Tell whether the insert from Paperless and the links to Paperless are on.
 
     An OAuth token gets 403 ``cookie_session_required``: a token does not insert
-    (§F/integrations/mcp/002921).
+    (spec 002921).
     """
     refuse_agent_token(user, "Agent tokens cannot insert from Paperless.")
     row = await connection.row()
@@ -190,8 +190,8 @@ async def search_paperless(
     An empty query answers the documents that Paperless added last. The answer is 404
     while the part is off, and 503 `paperless_unavailable` when Paperless does not
     answer within 5 seconds or answers with an error
-    (§F/integrations/paperless/002529). An OAuth token gets 403
-    ``cookie_session_required`` (§F/integrations/mcp/002921).
+    (spec 002529). An OAuth token gets 403
+    ``cookie_session_required`` (spec 002921).
     """
     refuse_agent_token(user, "Agent tokens cannot insert from Paperless.")
     row = await connection.row()

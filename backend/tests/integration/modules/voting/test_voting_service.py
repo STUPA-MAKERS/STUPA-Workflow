@@ -234,7 +234,7 @@ async def test_percent_quorum_denominator_is_roster_not_voters(
     """The percent quorum divides by the roster, not by the voters.
 
     The Gremium holds 20 members with a voting right, independent of who logs in or
-    votes. The open counts them again (§F/meetings/voting/000939), so the count of the
+    votes. The open counts them again (spec 000939), so the count of the
     create does not matter. 5 votes give 5/20 = 25%, below 50%, so the quorum is missed.
     A denominator of the voters alone would give 5/5 = 100% and fail open. A missed
     quorum blocks the close with 409 instead of a silent rejected. The way out is

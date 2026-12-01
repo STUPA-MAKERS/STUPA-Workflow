@@ -66,7 +66,7 @@ async function setup(options: Options = {}) {
 describe('EventsPageComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/collaboration/events/003027 and 003028: the rows of `Kommend`, the default segment. */
+  /** (spec 003027) and 003028: the rows of `Kommend`, the default segment. */
   it('lists the Events of the segment "Kommend" with status, dates, place and link', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query({ team: 't-1' }, ' party '));
@@ -92,7 +92,7 @@ describe('EventsPageComponent', () => {
     expect(state.data[1]).toMatchObject({ meta: [], status: { label: 'Abgerechnet' } });
   });
 
-  /** §F/collaboration/events/003028: four segments in their order, `Kommend` first, no count. */
+  /** (spec 003028): four segments in their order, `Kommend` first, no count. */
   it('offers the segments and the chips Team and Reihe', async () => {
     const { cmp } = await setup();
     const [segment, ...chips] = cmp.filters();
@@ -114,7 +114,7 @@ describe('EventsPageComponent', () => {
     expect(failed.cmp.actions().map((a: { key: string }) => a.key)).toEqual(['export']);
   });
 
-  /** §F/collaboration/events/003027: only a member of a team creates an Event. */
+  /** (spec 003027): only a member of a team creates an Event. */
   it.each([
     [TEAMS, ['finance.export'], ['new', 'export']],
     [TEAMS, [], ['new']],
@@ -164,7 +164,7 @@ describe('EventsPageComponent', () => {
     expect(rows()).toEqual({ state: 'loading' });
   });
 
-  /** §F/collaboration/events/003034: the export takes the segment and the filter. */
+  /** (spec 003034): the export takes the segment and the filter. */
   it('exports the list with its filter and says when the export fails', async () => {
     const { cmp, api, toast } = await setup();
     const show = jest.spyOn(toast, 'show');
@@ -181,7 +181,7 @@ describe('EventsPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
-  /** §F/integrations/mollie/003104: "Daten abrufen" for a member of a team while an integration is on. */
+  /** (spec 003104): "Daten abrufen" for a member of a team while an integration is on. */
   it('offers "Daten abrufen" and reads the list again after the run', async () => {
     const { cmp, sync, api } = await setup({ sync: true });
     expect(sync.load).toHaveBeenCalled();

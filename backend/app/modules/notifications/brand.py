@@ -3,7 +3,7 @@
 Every mail takes these values from the active branding of ``/admin/branding``, and the
 frame (`layout`) shows them. The mail and the app then name and show the same platform.
 
-The logo goes into the mail as an inline PNG part (§ F/collaboration/notifications/000999).
+The logo goes into the mail as an inline PNG part (spec 000999).
 A mail client blocks a remote image and removes a ``data:`` image, so only an inline part
 shows without a click. Not every client shows WebP or ICO, so Pillow re-encodes the logo
 as PNG. A logo that the branding holds only as a URL counts as no logo, because the
@@ -133,7 +133,7 @@ def mail_brand(branding: Branding, settings: Settings) -> MailBrand:
     """Build the mail brand from a branding.
 
     The name is the app name of the branding. An empty app name gives the sender name of
-    the server settings (§ F/collaboration/notifications/000998). A legal link without a
+    the server settings (spec 000998). A legal link without a
     label or with a URL that a mail cannot open is left out.
     """
     return MailBrand(

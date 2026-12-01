@@ -1,4 +1,4 @@
-"""A computed field as the amount of the Antrag (specs 000284, 002840, 002841).
+"""A computed field as the amount of the Antrag (spec 000284, 002840, 002841).
 
 The tests prove: the definition check takes a computed amount field and refuses a second
 source of the amount. The server computes every computed field again, ignores the value

@@ -1,9 +1,9 @@
 """The Paperless documents that an erasure and the data export name.
 
 A copy in Paperless stays after the anonymization in the platform, and the platform
-never deletes it (§F/integrations/paperless/002522). So an erasure lists each filed
-document of the erased data for the admin (§F/administration/privacy/002532), and the
-data export names them for the person (§F/administration/privacy/002533). The documents
+never deletes it (spec 002522). So an erasure lists each filed
+document of the erased data for the admin (spec 002532), and the
+data export names them for the person (spec 002533). The documents
 of a person are the filed documents of the Anträge whose applicant has the address of
 the person, as the data export finds the Anträge.
 """

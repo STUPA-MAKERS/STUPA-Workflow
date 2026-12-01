@@ -202,7 +202,7 @@ export class MeetingAgendaService implements OnDestroy {
     });
   }
 
-  /** Set or clear the estimated duration of a TOP (§ 001140); the server sends the agenda back. */
+  /** Set or clear the estimated duration of a TOP (spec 001140); the server sends the agenda back. */
   setDuration(meetingId: Uuid, itemId: Uuid, minutes: number | null): void {
     this.savingAgenda.set(true);
     this.api.setAgendaDuration(meetingId, itemId, minutes).subscribe({

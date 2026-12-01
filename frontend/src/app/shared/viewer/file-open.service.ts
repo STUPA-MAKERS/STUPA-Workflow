@@ -22,11 +22,11 @@ export interface ShownFile {
 }
 
 /**
- * Opens a file of a download button (spec 001080). A PDF or a raster image opens in the
+ * Opens a file of a download button (spec github.com/STUPA-MAKERS/ui-kit:001080). A PDF or a raster image opens in the
  * file viewer of the kit, which `FileOpenHostComponent` in the root shows above
- * everything (001079). Every other type downloads as before. On a coarse pointer a PDF
+ * everything (spec github.com/STUPA-MAKERS/ui-kit:001079). Every other type downloads as before. On a coarse pointer a PDF
  * opens its inline preview in a new tab, because a phone browser shows no PDF in a frame
- * (001081).
+ * (spec github.com/STUPA-MAKERS/ui-kit:001081).
  */
 @Injectable({ providedIn: 'root' })
 export class FileOpenService {
@@ -38,7 +38,7 @@ export class FileOpenService {
 
   /**
    * The viewer can show the file: a PDF or a raster image. An SVG is no raster image: the
-   * server never serves it inline (001083), so it downloads.
+   * server never serves it inline (spec 001083), so it downloads.
    */
   canView(file: OpenableFile): boolean {
     return !isSvg(file) && fileViewerKind(this.item(file, file.url)) !== 'other';

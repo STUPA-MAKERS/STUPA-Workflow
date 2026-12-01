@@ -14,5 +14,4 @@ scope:
 
 # Every money change is audited and revertable
 
-Every money change must write an audit entry. A revert must remove an added booking, transfer
-or cost centre, and must restore an update from the snapshot. A delete must not be revertable.
+Every money change must write an audit entry. A revert must remove an added booking, transfer or cost centre, and must restore an update from the snapshot. A delete must not be revertable.

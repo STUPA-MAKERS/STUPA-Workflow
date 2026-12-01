@@ -1,4 +1,4 @@
-"""The Wahlgänge of an election by the majority of the members (§F/meetings/voting/000971).
+"""The Wahlgänge of an election by the majority of the members (spec 000971).
 
 The pure tally per Wahlgang and the candidates of the third Wahlgang, without a database.
 """

@@ -147,7 +147,7 @@ export class AgendaItemDialogComponent {
    */
   readonly description = signal('');
   readonly nonPublic = signal(false);
-  /** The estimated duration in minutes (§ 001140); empty means none. */
+  /** The estimated duration in minutes (spec 001140); empty means none. */
   readonly minutes = signal<number | string | null>(null);
   /** The duration as a whole number from 1 to 480, or `null` for an empty field. */
   protected minutesValue(): number | null {

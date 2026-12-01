@@ -1,7 +1,7 @@
 """The pure rules of the observers of an application.
 
-§ F/applications/applications/000751 only the applicant manages the observers; an
-observer never does. § 000754 the end link carries ``<observer id>.<HMAC>`` and works
+(spec 000751) only the applicant manages the observers; an
+observer never does. (spec 000754) the end link carries ``<observer id>.<HMAC>`` and works
 only with the right pepper.
 """
 

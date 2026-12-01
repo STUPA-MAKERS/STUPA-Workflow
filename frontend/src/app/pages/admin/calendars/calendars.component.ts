@@ -100,7 +100,7 @@ function withSaved(
 }
 
 /**
- * The admin page `Kalender` at `/admin/calendars` (§F/meetings/calendar/000729): the
+ * The admin page `Kalender` at `/admin/calendars` (spec 000729): the
  * external calendars that the platform reads. One expand row per calendar: the name with
  * the state of its newest fetch as status text, then the scope, the interval and the
  * whole address as the sub line, and the ⋮ menu with "Jetzt abrufen", "Bearbeiten" and
@@ -153,12 +153,12 @@ export class AdminCalendarsComponent {
   protected readonly loadError = signal(false);
 
   protected readonly calendars = signal<readonly ExternalCalendar[]>([]);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /** The hits of the search for the pill. */
   protected readonly hits = computed(() => hitCount(this.rows(), this.search));
 
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())

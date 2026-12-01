@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-16
-replaced_by: F/integrations/mcp/000462
+replaced_by:
+  - "000462"
 scope:
   - backend/app/modules/auth
   - backend/app/deps.py
@@ -14,5 +15,4 @@ scope:
 
 # An agent never casts a ballot or merges accounts
 
-No token must get `vote.cast` or `admin.users.merge`. An agent can manage votes, but only a
-person must cast a ballot.
+No token must get `vote.cast` or `admin.users.merge`. An agent can manage votes, but only a person must cast a ballot.

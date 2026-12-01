@@ -238,7 +238,7 @@ describe('MeetingAgendaService — the duration of a TOP', () => {
     svc = TestBed.inject(MeetingAgendaService);
   });
 
-  it('takes the agenda that the server sends back (§ 001140)', () => {
+  it('takes the agenda that the server sends back (spec 001140)', () => {
     svc.setDuration('m-1', 't-1', 20);
     expect(api.setAgendaDuration).toHaveBeenCalledWith('m-1', 't-1', 20);
     expect(svc.savingAgenda()).toBe(true);

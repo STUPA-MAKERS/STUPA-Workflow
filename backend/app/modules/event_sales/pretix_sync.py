@@ -1,10 +1,10 @@
 """The read of the pretix sales and the bookings of the paid orders.
 
 `sync_link` reads the orders of one linked pretix event once, stores the sales while the
-part `Verkaufszahlen zeigen` is on (§F/integrations/pretix/003084, 003085) and books each
+part `Verkaufszahlen zeigen` is on ((spec 003084), 003085) and books each
 new paid order and refund while the part `Einnahmen buchen` is on and the Event has its
-field `Einnahmen-Kostenstelle` (003086). A failed read keeps the last sales and their time.
-Without a part that is on, the run calls pretix not at all (003082).
+field `Einnahmen-Kostenstelle` (spec 003086). A failed read keeps the last sales and their time.
+Without a part that is on, the run calls pretix not at all (spec 003082).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -28,7 +28,7 @@ from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSett
 from app.modules.pretix.rules import Candidate, candidates, sales_of
 from app.modules.statuses.service import in_phase
 
-#: The days after its end during which the worker still reads an Event (003085).
+#: The days after its end during which the worker still reads an Event (spec 003085).
 AFTER_END_DAYS = 30
 
 
@@ -174,7 +174,7 @@ async def sync_links(
 
 
 async def failed_bookings(session: AsyncSession) -> Sequence[PretixBooking]:
-    """Return the bookings of orders that failed, the newest first (003086)."""
+    """Return the bookings of orders that failed, the newest first (spec 003086)."""
     return (
         await session.scalars(
             select(PretixBooking)

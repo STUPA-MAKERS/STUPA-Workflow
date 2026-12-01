@@ -61,7 +61,7 @@ class DocumentOps(ProtocolServiceBase):
         is then the whole public body too.
 
         The document holds no circular vote of the Gremium: such a decision shows in the
-        list of decisions only (§F/meetings/voting/000949).
+        list of decisions only (spec 000949).
 
         `public=True` redacts a non-public item and the header metadata. The mailed
         variant must not carry the names of the attendees, of the excused members, of
@@ -187,7 +187,7 @@ class DocumentOps(ProtocolServiceBase):
         """Compute the quorum from the present count and the members with a voting right.
 
         A closed meeting gives the member count that its close fixed, so a new render
-        gives the same quorum (§F/meetings/protocols/000357). A meeting that is not
+        gives the same quorum (spec 000357). A meeting that is not
         closed, and a meeting without a fixed count, counts the members of the Gremium
         whose role holds `vote.cast` now. The rule is the one that closes the votes of
         the meeting (`meeting_quorate`): the quorum of the Gremium in percent, in a
@@ -228,7 +228,7 @@ class DocumentOps(ProtocolServiceBase):
 
         A list entry holds the display name of the principal, or the sub as a
         fallback. A delegate names the represented members: "Lea Kurz (für Max
-        Muster)" (§F/meetings/protocols/003153). The excused members are their own
+        Muster)" (spec 003153). The excused members are their own
         group. `public=True`
         redacts the person-related header metadata for the mailed variant. The full
         attendance lists and the names of the protocol keepers must never go
@@ -283,8 +283,8 @@ class DocumentOps(ProtocolServiceBase):
         """Return the status and the list entry of each person with an attendance.
 
         A person with a record has one, and so has a pool substitute on a seat without a
-        record (§F/meetings/delegations/003152). A delegate names the represented members
-        (§F/meetings/protocols/003153). The entries and the represented members are in
+        record (spec 003152). A delegate names the represented members
+        (spec 003153). The entries and the represented members are in
         the order of the names.
         """
         records = (

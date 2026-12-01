@@ -84,7 +84,7 @@ def test_force_status_sends_the_reason(fake_api: _FakeApi) -> None:
 
 
 def test_force_status_sends_the_decision(fake_api: _FakeApi) -> None:
-    """§ 001653: a forced approval carries the approved amount."""
+    """(spec 001653): a forced approval carries the approved amount."""
     asyncio.run(
         applications.force_application_status(
             "a1", "s1", "outside_decision", approved_amount="80.00"

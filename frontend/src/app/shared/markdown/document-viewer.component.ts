@@ -10,7 +10,7 @@ export interface ShownDocument {
 }
 
 /**
- * The overlay of an embedded PDF (spec 000863): the file viewer of the kit with the
+ * The overlay of an embedded PDF (spec github.com/STUPA-MAKERS/ui-kit:000863): the file viewer of the kit with the
  * framable preview (`?inline=true`) and a download button. `doc` null closes it.
  */
 @Component({

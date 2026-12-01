@@ -17,5 +17,4 @@ scope:
 
 # Every state change sends the implicit mails
 
-Every fired transition must mail the applicant and the people who can act in the new state. An
-explicit applicant `notify` in the flow must replace the implicit applicant mail.
+Every fired transition must mail the applicant and the people who can act in the new state. An explicit applicant `notify` in the flow must replace the implicit applicant mail.

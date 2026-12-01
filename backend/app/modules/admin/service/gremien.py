@@ -201,7 +201,7 @@ class GremiumOps(ConfigServiceBase):
     async def _term_start_month(self, given: int | None) -> int:
         """Return the term start of a new gremium: the given month, else the setting.
 
-        The value of the meeting settings is only this start value (000948).
+        The value of the meeting settings is only this start value (spec 000948).
         """
         if given is not None:
             return given

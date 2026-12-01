@@ -33,12 +33,12 @@
   min-width: 0;
   min-height: 0;
 }
-// The empty state sits in the middle of the free height of the list area (001791).
+// The empty state sits in the middle of the free height of the list area (spec github.com/STUPA-MAKERS/ui-kit:001791).
 .pd__slot > app-empty-state {
   margin-block: auto;
 }
 
-// The choice list: the rows of the select sheet with a subtitle (001790).
+// The choice list: the rows of the select sheet with a subtitle (spec github.com/STUPA-MAKERS/ui-kit:001790).
 .pd__list {
   @include pr.list;
 }

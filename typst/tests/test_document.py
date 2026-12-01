@@ -96,7 +96,7 @@ def test_backend_document() -> None:
 def test_the_header_names_the_kind_the_place_and_the_form() -> None:
     """The kind, the place and the form are the first data rows after the date and time.
 
-    §F/meetings/protocols/000908. A document without a place has no place row.
+    (spec 000908). A document without a place has no place row.
     """
     head = 'sitzungsart: "Wiederholungssitzung"\nort: "Raum 9-108"\nform: "Hybrid"\n'
     doc = build_document(BACKEND_DOC.replace("protokoll: ", head + "protokoll: "), variant=None)
@@ -173,7 +173,7 @@ def test_the_footer_graphic_is_the_skyline_an_asset_or_none() -> None:
 
 
 def test_the_page_watermark_is_the_config_text_or_none() -> None:
-    """§F/meetings/protocols/000925: the draft of a protocol has "Entwurf" on every page."""
+    """(spec 000925): the draft of a protocol has "Entwurf" on every page."""
     assert build_document("x", variant=None)["watermark"] is None
     assert build_document("x", variant=None, config={"watermark": " "})["watermark"] is None
     doc = build_document("x", variant=None, config={"watermark": " Entwurf "})
@@ -210,7 +210,7 @@ def test_fixture_converts() -> None:
 
 
 def test_an_antrag_has_no_title_page_and_no_top_numbers() -> None:
-    """§000881: `typ: antrag` drops the title page and the "TOP n" numbers."""
+    """(spec 000881): `typ: antrag` drops the title page and the "TOP n" numbers."""
     doc = build_document('---\ntitle: "A"\ntyp: antrag\n---\n\n# Teil\n', variant=None)
     assert doc["cover"] is False and doc["numbered"] is False
     protocol = build_document('---\ntitle: "P"\n---\n\n# TOP\n', variant=None)

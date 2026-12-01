@@ -14,5 +14,4 @@ scope:
 
 # Answer validation reports all errors
 
-The answer check must collect the errors of all fields and must return them together. Computed
-fields must be evaluated first, in field order.
+The answer check must collect the errors of all fields and must return them together. Computed fields must be evaluated first, in field order.

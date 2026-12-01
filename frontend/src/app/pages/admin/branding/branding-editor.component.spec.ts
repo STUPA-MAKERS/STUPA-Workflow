@@ -111,7 +111,7 @@ describe('BrandingEditorComponent', () => {
     expect(screen.queryByRole('textbox', { name: 'Voller Name (Browser-Tab)' })).toBeNull();
     expect(screen.queryByText('Vorschau', { selector: 'summary *' })).toBeNull();
     expect(container.querySelector('details')).toBeNull();
-    // §ui-kit:000672: the language picker stands in the page head.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000672): the language picker stands in the page head.
     expect(container.querySelector('app-page-header app-content-lang-switch')).not.toBeNull();
     expect(container.querySelectorAll('app-content-lang-switch')).toHaveLength(1);
   });
@@ -162,7 +162,7 @@ describe('BrandingEditorComponent', () => {
     }
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" sets the fields back and hides with "Speichern"', async () => {
     const { api, fixture } = await setupWithStub({});
     const field = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Kurzname (PWA)' });
@@ -482,7 +482,7 @@ describe('BrandingEditorComponent', () => {
     expect(c.draft().logos.wordmark.mime).toBe('image/png');
   });
 
-  it('shows the default, uploads, resets and empties the PDF branding (specs 000891, 000892, 001005)', async () => {
+  it('shows the default, uploads, resets and empties the PDF branding (spec 000891, 000892, 001005)', async () => {
     const builtin = { builtin: true, fileName: null, mime: null, size: null };
     const upload = { builtin: false, fileName: 'logo.svg', mime: 'image/svg+xml', size: 3 };
     const api = {

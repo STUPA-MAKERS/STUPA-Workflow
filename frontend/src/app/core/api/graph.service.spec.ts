@@ -38,7 +38,7 @@ describe('GraphApiService', () => {
     req.flush({ nodes: [], edges: [], nextCursor: null });
   });
 
-  /** § F/collaboration/graph/001431: the query of `GET /api/graph`. */
+  /** (spec 001431): the query of `GET /api/graph`. */
   it('sends every filter, both switches and the cursor', () => {
     api
       .page(

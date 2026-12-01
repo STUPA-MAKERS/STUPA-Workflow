@@ -1,6 +1,6 @@
 """One count of present members in the head, the vote and the protocol of a meeting.
 
-§F/meetings/meetings/000946: the count is the count of the quorum. A member with a
+(spec 000946): the count is the count of the quorum. A member with a
 voting right and the status `present` counts, and each pool substitute on a seat. A
 person counts one time only. A member without a voting right, a former member and a
 guest do not count. The close of the meeting fixes the count.
@@ -84,7 +84,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> tuple[uuid.UUID, uui
 async def test_the_head_the_vote_and_the_protocol_show_one_count(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/meetings/000946: 2 present members and 1 pool seat give 3 everywhere."""
+    """(spec 000946): 2 present members and 1 pool seat give 3 everywhere."""
     _, meeting_id = await _seed(maker)
     act(api, None)
     with TestClient(api) as client:
@@ -106,7 +106,7 @@ async def test_the_head_the_vote_and_the_protocol_show_one_count(
 async def test_the_close_fixes_the_count(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/meetings/000946: a closed meeting keeps the count of its close."""
+    """(spec 000946): a closed meeting keeps the count of its close."""
     _, meeting_id = await _seed(maker)
     async with maker() as session:
         row = await session.get(Meeting, meeting_id)

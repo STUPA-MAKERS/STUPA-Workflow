@@ -15,5 +15,4 @@ scope:
 
 # Mails go through the queue
 
-The API only puts a mail in the queue. The worker sends it. A mail failure must not fail the
-request. Without a queue, the mail is logged and dropped.
+The API only puts a mail in the queue. The worker sends it. A mail failure must not fail the request. Without a queue, the mail is logged and dropped.

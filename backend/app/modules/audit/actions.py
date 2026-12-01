@@ -139,28 +139,28 @@ class AuditAction(StrEnum):
             guest ballot writes VOTE_CAST with the actor ``guest:<meeting_guest.id>``
             and no choice.
         PAPERLESS_CONNECTION: A change of the Paperless connection or of its switches
-            (§F/integrations/paperless/002531). ``data`` holds the address, the
+            (spec 002531). ``data`` holds the address, the
             switches and whether the token changed, never the token.
         PAPERLESS_FILED: The platform filed one document in Paperless. The target is the
             element (``protocol``, ``application`` or ``budget_plan``). ``data`` holds
             the kind of the file and the number of the Paperless document.
         PAPERLESS_INSERTED: A person copied one Paperless document into a protocol text
-            (§F/integrations/paperless/002528). The target is the stored PDF
+            (spec 002528). The target is the stored PDF
             (``markdown_document``). ``data`` holds the Sitzung and the number of the
             Paperless document.
         PRETIX_CONNECTION: A change of the pretix connection or of its switches
-            (§F/integrations/pretix/003080, 003090). ``data`` holds the address, the
+            ((spec 003080), 003090). ``data`` holds the address, the
             organizer, the switches and whether the token changed, never the token.
         PRETIX_LINK: A person linked an Event to a pretix event, or changed its field
-            `Einnahmen-Kostenstelle` (§F/integrations/pretix/003090). The target is the
+            `Einnahmen-Kostenstelle` (spec 003090). The target is the
             Event. ``data`` holds the slug of the pretix event and the cost centre.
         PRETIX_UNLINK: A person removed the link of an Event to its pretix event. The
             target is the Event. ``data`` holds the slug.
         MOLLIE_CONNECTION: A change of the Mollie connection or of its fields
-            (§F/integrations/mollie/003092). ``data`` holds the cost centres and whether
+            (spec 003092). ``data`` holds the cost centres and whether
             the token changed, never the token.
         TICKET_MAILBOX: A create, a change or a delete of the Postfach of a Bereich
-            (§F/integrations/ticket-mail/002743). The target is the Bereich
+            (spec 002743). The target is the Bereich
             (``ticket_area``). ``data`` holds the operation and the names of the changed
             fields, never a password.
         ORDER_CREATE: A person created a Bestellung (F/finance/orders/002865). The target
@@ -173,7 +173,7 @@ class AuditAction(StrEnum):
         ORDER_DELETE: A person deleted a Bestellung. ``data`` holds its last values. A
             delete is not revertable.
         LINK_ADD: A link between two elements added through ``/api/links`` or with a new
-            card (§F/collaboration/links/002923). The target is the link. ``data`` holds
+            card (spec 002923). The target is the link. ``data`` holds
             both ends as ``{"kind", "id"}``, a Paperless end also with its ``number``,
             and for an OAuth token the ``grant`` (``{"id", "client"}``).
         LINK_REMOVE: A link removed through ``/api/links``, with the same ``data`` as

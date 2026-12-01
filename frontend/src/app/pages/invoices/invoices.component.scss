@@ -68,7 +68,7 @@
   white-space: nowrap;
 }
 
-// The arrow of a row in one column gives way to the ⋮ of the row (001920).
+// The arrow of a row in one column gives way to the ⋮ of the row (spec github.com/STUPA-MAKERS/ui-kit:001920).
 @include lp.hover-menu(inv);
 
 .inv__sentinel {

@@ -25,15 +25,9 @@ scope:
 
 # The page head follows the branding before any script runs
 
-The HTML of every page of the app must name the platform by the active branding before a
-script runs. This covers the title, the description, the app name of iOS, the icons and the
-Open Graph and Twitter tags of a link preview. The web server must fill these tags into the
-page from `GET /api/page-head`. If the API does not answer, the page must show the
-built-in tags. The service worker must get the built file without the filled tags.
+The HTML of every page of the app must name the platform by the active branding before a script runs. This covers the title, the description, the app name of iOS, the icons and the Open Graph and Twitter tags of a link preview. The web server must fill these tags into the page from `GET /api/page-head`. If the API does not answer, the page must show the built-in tags. The service worker must get the built file without the filled tags.
 
 Reason: A link preview in a messenger or a search engine reads the HTML and runs no script.
-A name that the app sets at runtime never reaches the preview. The service worker compares
-the hash of the file with the build, so a changed file stops every update of the app.
+A name that the app sets at runtime never reaches the preview. The service worker compares the hash of the file with the build, so a changed file stops every update of the app.
 
-Test: Unit tests render the head with and without a branding and with admin text that holds
-HTML. A frontend test checks the stub and the include in `index.html`.
+Test: Unit tests render the head with and without a branding and with admin text that holds HTML. A frontend test checks the stub and the include in `index.html`.

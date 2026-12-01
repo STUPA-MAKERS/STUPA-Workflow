@@ -15,9 +15,7 @@ scope:
 
 # The flow editor loads the layouter while it reads the flow
 
-The flow editor must start to load the layouter (the ELK worker) at the same time as the read of
-the flow, not after the read answers. The skeleton of the canvas must show until the first
-layout answers, and the canvas must then show at once with its final places.
+The flow editor must start to load the layouter (the ELK worker) at the same time as the read of the flow, not after the read answers. The skeleton of the canvas must show until the first layout answers, and the canvas must then show at once with its final places.
 
 Reason: The two loads ran one after the other, and the wait was their sum.
 

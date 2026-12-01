@@ -15,5 +15,4 @@ scope:
 
 # The default fiscal year holds today
 
-The default fiscal year must be the active open year. If more than one exists, it must be the
-active open year that holds the current date.
+The default fiscal year must be the active open year. If more than one exists, it must be the active open year that holds the current date.

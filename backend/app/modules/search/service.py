@@ -411,10 +411,10 @@ class SearchService:
         ]
 
     async def _events(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Reuses `EventListing`, behind the team rule of the events module (003026).
+        """Reuses `EventListing`, behind the team rule of the events module (spec 003026).
 
         Settled and dropped Events are hits too, because the next edition is planned from
-        them (000485, 003033). The palette marks them as archived.
+        them (spec 003033). The palette marks them as archived.
         """
         from app.modules.events.access import event_team_ids
         from app.modules.events.listing import EventFilter, EventListing

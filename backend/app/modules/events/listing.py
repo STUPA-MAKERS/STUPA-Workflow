@@ -1,6 +1,6 @@
-"""The page "Veranstaltungen": the Events of the teams of the caller (003027, 003028).
+"""The page "Veranstaltungen": the Events of the teams of the caller (spec 003027, 003028).
 
-The list holds only the Events of the teams of the caller (003026). The segments follow
+The list holds only the Events of the teams of the caller (spec 003026). The segments follow
 the phases of the statuses (F/administration/admin/003036) and never name a status, so
 each installation names its own steps.
 """
@@ -27,7 +27,7 @@ LIST = "event"
 
 @dataclass(frozen=True, slots=True)
 class EventFilter:
-    """The filter of the page "Veranstaltungen" (003028).
+    """The filter of the page "Veranstaltungen" (spec 003028).
 
     Attributes:
         segment: The segment, else every Event.

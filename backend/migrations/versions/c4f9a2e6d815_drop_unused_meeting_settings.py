@@ -3,10 +3,10 @@
 The upgrade drops from `meeting_settings`:
 
 - `protocol_draft_days`: the value was stored and drove nothing
-  (§F/administration/admin/000917).
+  (spec 000917).
 - `confirm_lead_minutes` and its check `ck_meeting_settings_confirm_lead`: a meeting
   opens from `open_lead_minutes` before its start without an extra confirmation
-  (§F/meetings/meetings/000092).
+  (spec 000092).
 
 Idempotent. The downgrade adds the columns with their start values (14 and 10) again
 and sets `confirm_lead_minutes` to at most `open_lead_minutes`, so the check holds.

@@ -10,7 +10,7 @@ retries. Idempotency comes from the job key `webhook:<id>`. A second run on an a
 delivered row sends nothing.
 
 `enqueue_pending_webhooks` is a cron every ten seconds. A domain event writes its
-deliveries in its own transaction (§F/integrations/webhooks/002417), and the cron hands
+deliveries in its own transaction (spec 002417), and the cron hands
 each new one to `deliver_webhook`. The grace time of `_GRACE_SECONDS` keeps it away from a
 row whose transaction is still open.
 """

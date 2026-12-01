@@ -1,4 +1,4 @@
-"""Integration: the secrets of the integrations rest sealed (§NF/security/integrity/002810).
+"""Integration: the secrets of the integrations rest sealed (spec 002810).
 
 The first test writes each secret through the ORM and reads the raw column. The second test
 goes back before the migration ``80d82c7f078d``, stores plain rows, upgrades and expects

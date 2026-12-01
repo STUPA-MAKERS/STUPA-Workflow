@@ -14,5 +14,4 @@ scope:
 
 # Meeting states move only forward
 
-A meeting goes from `planned` to `live` to `closed`. It must not go back from `live` to
-`planned`, and it must not go from `planned` to `closed`. A cancelled meeting is deleted.
+A meeting goes from `planned` to `live` to `closed`. It must not go back from `live` to `planned`, and it must not go from `planned` to `closed`. A cancelled meeting is deleted.

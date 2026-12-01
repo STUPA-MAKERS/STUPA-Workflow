@@ -14,5 +14,4 @@ scope:
 
 # External delegates need a Gremium switch
 
-A delegate who is neither a member nor in the substitute pool must get 403, unless the Gremium
-has `delegationAllowExternal`.
+A delegate who is neither a member nor in the substitute pool must get 403, unless the Gremium has `delegationAllowExternal`.

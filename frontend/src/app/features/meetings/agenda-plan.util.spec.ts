@@ -7,7 +7,7 @@ function items(...minutes: (number | null)[]) {
 }
 
 describe('agendaPlan', () => {
-  it('planChain: adds the starts up in agenda order, and an item without a duration adds 0 (§ 001141)', () => {
+  it('planChain: adds the starts up in agenda order, and an item without a duration adds 0 (spec 001141)', () => {
     const plan = agendaPlan(items(5, 60, null, 10), PLANNED);
     expect(plan.rows.map((r) => (r.start === null ? null : planClock(r.start)))).toEqual([
       '17:30',
@@ -21,26 +21,26 @@ describe('agendaPlan', () => {
     expect(plan.overrun).toBe(false);
   });
 
-  it('planNone: shows no plan for an agenda without any duration (§ 001141)', () => {
+  it('planNone: shows no plan for an agenda without any duration (spec 001141)', () => {
     const plan = agendaPlan(items(null, null), PLANNED);
     expect(plan.rows.every((r) => r.start === null)).toBe(true);
     expect(plan.end).toBeNull();
     expect(plan.total).toBeNull();
   });
 
-  it('planNoStart: gives only the durations and the sum without a start time (§ 001142)', () => {
+  it('planNoStart: gives only the durations and the sum without a start time (spec 001142)', () => {
     const plan = agendaPlan(items(5, null, 10), { ...PLANNED, startTime: null });
     expect(plan.rows.every((r) => r.start === null)).toBe(true);
     expect(plan.end).toBeNull();
     expect(plan.total).toBe(15);
   });
 
-  it('planOverrun: marks a planned end after the end time of the meeting (§ 001144)', () => {
+  it('planOverrun: marks a planned end after the end time of the meeting (spec 001144)', () => {
     expect(agendaPlan(items(60, 45), { ...PLANNED, endTime: '18:30:00' }).overrun).toBe(true);
     expect(agendaPlan(items(60), { ...PLANNED, endTime: '18:30:00' }).overrun).toBe(false);
   });
 
-  it('planLive: starts the next item of a live meeting at the later of now and the end of the current one (§ 001143)', () => {
+  it('planLive: starts the next item of a live meeting at the later of now and the end of the current one (spec 001143)', () => {
     const live = { ...PLANNED, date: '2026-06-12', startTime: '18:00:00', status: 'live', currentAgendaItemId: 't-2' };
     const rows = [
       { id: 't-1', estimatedMinutes: 5, startedAt: '2026-06-12T16:04:00Z' },
@@ -68,7 +68,7 @@ describe('agendaPlan', () => {
 });
 
 describe('minutes field', () => {
-  it('minutesField: takes whole minutes from 1 to 480 and an empty field (§ 001140)', () => {
+  it('minutesField: takes whole minutes from 1 to 480 and an empty field (spec 001140)', () => {
     expect(parseMinutes('15')).toBe(15);
     expect(parseMinutes(480)).toBe(480);
     expect(parseMinutes('')).toBeNull();

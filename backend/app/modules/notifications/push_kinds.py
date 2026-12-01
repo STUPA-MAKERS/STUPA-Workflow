@@ -1,10 +1,10 @@
 """The push side of the notification kinds: the defaults and the push titles.
 
 Push uses the kinds of `kinds.NOTIFICATION_KINDS`, each with its own switch
-(§F/collaboration/notifications/002501). After a person switches push on, only the
-urgent kinds are on (002502): too many pushes make people switch push off entirely.
+(spec 002501). After a person switches push on, only the
+urgent kinds are on (spec 002502): too many pushes make people switch push off entirely.
 
-The title of a push names its kind (002503); the one short line under it is the subject
+The title of a push names its kind (spec 002503); the one short line under it is the subject
 of the mail of the same event.
 """
 

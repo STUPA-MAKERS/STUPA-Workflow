@@ -186,7 +186,7 @@ async def _item_times(
 async def test_a_move_to_a_top_records_its_time_once(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§000870: the first move to a TOP sets its time, and a move back keeps it."""
+    """(spec 000870): the first move to a TOP sets its time, and a move back keeps it."""
     s = await seed(maker, status="live", items=3)
     keeper = await _keeper_sub(maker, s.meeting_id)
     api.dependency_overrides[get_current_principal] = lambda: Principal(sub=keeper)
@@ -213,7 +213,7 @@ async def test_a_move_to_a_top_records_its_time_once(
 async def test_a_planned_meeting_stamps_its_current_top_at_the_start(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§000870: a planned meeting records no time; the start stamps the current TOP."""
+    """(spec 000870): a planned meeting records no time; the start stamps the current TOP."""
     s = await seed(maker, status="planned", items=2)
     async with maker() as session:
         meeting = await session.get(Meeting, s.meeting_id)

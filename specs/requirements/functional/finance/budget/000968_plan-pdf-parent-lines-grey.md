@@ -20,15 +20,9 @@ scope:
 
 # The plan PDF prints a line with lines below it in grey
 
-In the PDF of a Haushaltsplan (000875), every cell of a line that has a line of the version
-below it in the tree must print in grey (`#666666`). A line without such a line below it must
-print in black. An amount must not stand in brackets. The group headings, the sums of a side
-and the balance are not lines of the tree and keep their style. The XLSX file keeps all amounts
-as plain numbers in black.
+In the PDF of a Haushaltsplan (spec 000875), every cell of a line that has a line of the version below it in the tree must print in grey (`#666666`). A line without such a line below it must print in black. An amount must not stand in brackets. The group headings, the sums of a side and the balance are not lines of the tree and keep their style. The XLSX file keeps all amounts as plain numbers in black.
 
-Reason: The Ansatz of a parent is the sum of the Ansätze of its children. The grey shows that
-the amount is a subtotal and that the reader must not add it to the lines below it. `#666666`
+Reason: The Ansatz of a parent is the sum of the Ansätze of its children. The grey shows that the amount is a subtotal and that the reader must not add it to the lines below it. `#666666`
 on white has a contrast of 5.7:1, so the text stays readable on screen and in print.
 
-Test: A unit test builds the export of a tree with a parent line and a child line and checks
-that the PDF request marks only the parent as not a leaf and holds no brackets.
+Test: A unit test builds the export of a tree with a parent line and a child line and checks that the PDF request marks only the parent as not a leaf and holds no brackets.

@@ -2,14 +2,14 @@
 
 ``parse_mail`` is pure: it reads bytes and opens no connection. The text of a mail
 comes from its plain text part. A mail with only an HTML part gives the text of the
-HTML without tags (§F/integrations/ticket-mail/002728): ``script`` and ``style`` blocks
+HTML without tags (spec 002728): ``script`` and ``style`` blocks
 are dropped, and no image or other resource of the mail is loaded, because the parser
 never follows an address.
 
 The identity of a mail is its ``Message-ID``. A mail without one gets the SHA-256 of
-its source (§F/integrations/ticket-mail/002724).
+its source (spec 002724).
 
-A mail is automatic (§F/integrations/ticket-mail/002732) with ``Auto-Submitted`` other
+A mail is automatic (spec 002732) with ``Auto-Submitted`` other
 than ``no``, with ``Precedence`` ``bulk``, ``list`` or ``junk``, or with an empty return
 path.
 """

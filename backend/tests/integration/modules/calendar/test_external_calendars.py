@@ -1,4 +1,4 @@
-"""Integration: the external calendars (specs 000711, 000721-000724, 000729).
+"""Integration: the external calendars (spec 000711, 000721, 000722, 000723, 000724, 000729).
 
 Covers the admin writes, the fetch of the worker with a fake fetcher, the entries that
 stay after a failed fetch, the read scope of a calendar for all and of a Gremium
@@ -108,7 +108,7 @@ def _entries(client: TestClient) -> list[dict[str, Any]]:
 async def test_admin_subscribes_changes_and_deletes(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000729: the list, the dialog rules and the delete with entries."""
+    """(spec 000729): the list, the dialog rules and the delete with entries."""
     gremium_id, _ = await add_gremium(maker, "Senat")
     team_id = await team_of(maker, gremium_id)
     api.login(ADMIN)
@@ -153,7 +153,7 @@ async def test_admin_subscribes_changes_and_deletes(
 async def test_worker_fetches_when_due(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000722: the interval, a new address and "Jetzt abrufen"."""
+    """(spec 000722): the interval, a new address and "Jetzt abrufen"."""
     api.login(ADMIN)
     with TestClient(api.app) as client:
         made = _subscribe(client, "uni")
@@ -178,7 +178,7 @@ async def test_worker_fetches_when_due(
 async def test_failed_fetch_keeps_the_old_entries(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000722: the entries stay, the page shows the time and the cause."""
+    """(spec 000722): the entries stay, the page shows the time and the cause."""
     anna, _ = await add_person(maker, "Anna")
     api.login(ADMIN)
     with TestClient(api.app) as client:
@@ -240,7 +240,7 @@ async def test_empty_feed_and_unknown_calendar(
 async def test_scope_of_a_gremium_calendar(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000721 and 000711: a non-member does not find the entry."""
+    """(spec 000721) and 000711: a non-member does not find the entry."""
     gremium_id, _ = await add_gremium(maker, "Senat")
     team_id = await team_of(maker, gremium_id)
     member, member_id = await add_person(maker, "Mia")

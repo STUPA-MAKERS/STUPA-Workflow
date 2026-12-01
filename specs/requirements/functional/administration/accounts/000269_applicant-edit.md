@@ -16,6 +16,4 @@ scope:
 
 # An applicant session can edit
 
-A magic link must open an applicant session that can edit. Each action must check the current
-state: a data edit must answer 409 in a state without `edit_allowed`. Applicant transitions and
-uploads must work in every state.
+A magic link must open an applicant session that can edit. Each action must check the current state: a data edit must answer 409 in a state without `edit_allowed`. Applicant transitions and uploads must work in every state.

@@ -272,12 +272,12 @@ def _flow_action_dispatcher(conn: HTTPConnection) -> ActionDispatcher:
 
 
 def _email_session_resolver() -> EmailSessionResolver:
-    """Give `app.deps` the e-mail session lookup of `applications` (§S/backend/python/000649)."""
+    """Give `app.deps` the e-mail session lookup of `applications` (spec 000649)."""
     return resolve_email_session
 
 
 def _budget_options() -> BudgetOptions:
-    """Give `forms` the cost-center options of `budget` (§S/backend/python/000651)."""
+    """Give `forms` the cost-center options of `budget` (spec 000651)."""
     return budget_field_options
 
 

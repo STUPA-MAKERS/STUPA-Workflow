@@ -3,7 +3,7 @@
 This module binds the primitives (sessions, oidc, rbac) to the database and the
 settings. It covers the OIDC callback (code to token to session) and the principal
 upsert. The login of an applicant (magic link, e-mail login) is in
-`app.modules.applications` (§S/backend/python/000649).
+`app.modules.applications` (spec 000649).
 
 Pure HTTP wiring lives in the router. This module holds only domain logic and I/O.
 """

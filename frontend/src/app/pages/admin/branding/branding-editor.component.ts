@@ -133,7 +133,7 @@ export class BrandingEditorComponent {
     logo: 'assets/logos/pdf-stupa.svg',
     footer: 'assets/logos/pdf-skyline.svg',
   };
-  /** The PDF branding (specs 000891, 000892). It saves at once, not with the draft. */
+  /** The PDF branding (spec 000891, 000892). It saves at once, not with the draft. */
   protected readonly pdfAssets = signal<Record<PdfSlot, PdfAsset | null>>({ logo: null, footer: null });
   /** The PDF slot that a file is dragged over. */
   protected readonly pdfDrop = signal<PdfSlot | null>(null);
@@ -226,7 +226,7 @@ export class BrandingEditorComponent {
     this.saved = JSON.stringify(branding);
   }
 
-  /** "Verwerfen": every field goes back to the stored value (§ui-kit:000635). */
+  /** "Verwerfen": every field goes back to the stored value (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discard(): void {
     this.draft.set(JSON.parse(this.saved) as Branding);
     this.markSaved(this.editRev());

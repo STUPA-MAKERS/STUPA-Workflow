@@ -1,4 +1,4 @@
-"""The unexcused absences of a term (§F/meetings/meetings/000920 and 000921).
+"""The unexcused absences of a term ((spec 000920) and 000921).
 
 An unexcused absence is an attendance record with the status ``absent`` in a closed
 ``ordinary`` meeting. A member who transferred the vote for the meeting is not absent.
@@ -6,7 +6,7 @@ A meeting without a record of the member does not count: only the meeting lead s
 ``absent``, so a person who joined the Gremium later has no absence in an older meeting.
 
 A term (Amtszeit) starts on the first day of ``termStartMonth`` of the Gremium and runs
-one year (§F/meetings/meetings/000948).
+one year (spec 000948).
 """
 
 from __future__ import annotations

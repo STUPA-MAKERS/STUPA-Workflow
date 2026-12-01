@@ -195,7 +195,7 @@ describe('flow-elk', () => {
     links: [link(0, 'pruefung', 'abgelehnt'), link(1, 'entwurf', 'pruefung'), link(2, 'pruefung', 'entwurf')],
   };
 
-  it('orders the boxes from the initial state to the terminal states, not by key (§ F/applications/flow/003134)', () => {
+  it('orders the boxes from the initial state to the terminal states, not by key (spec 003134)', () => {
     const o = flowOrder(FLOW);
     expect(o.boxes.map((b) => b.id)).toEqual(['entwurf', 'pruefung', 'abgelehnt']);
     expect(o.links.map((l) => l.index)).toEqual([1, 2, 0]);
@@ -239,7 +239,7 @@ describe('flow-elk', () => {
     expect(r.pos.get('pruefung')!.x).toBeLessThan(r.pos.get('abgelehnt')!.x);
   });
 
-  it('runs the layout in a web worker where one exists (§ NF/performance/rendering/003135)', async () => {
+  it('runs the layout in a web worker where one exists (spec 003135)', async () => {
     const posted: unknown[] = [];
     const g = globalThis as unknown as { Worker?: unknown };
     g.Worker = class {};

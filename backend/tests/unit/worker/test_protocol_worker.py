@@ -68,7 +68,7 @@ async def test_render_protocol_success_finalizes() -> None:
 async def test_a_final_protocol_asks_for_a_paperless_filing_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§F/integrations/paperless/002523: only a finalization asks for the run."""
+    """(spec 002523): only a finalization asks for the run."""
     asked: list[object | None] = []
 
     async def _request(pool: object | None) -> None:

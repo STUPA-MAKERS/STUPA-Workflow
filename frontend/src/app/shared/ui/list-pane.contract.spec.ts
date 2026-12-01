@@ -1,6 +1,6 @@
 /**
  * One set of rules for the list pane pages (the ui-kit partial `_list-pane.scss`). The rows
- * cut at the edge of their surface, without a fade (spec 000193).
+ * cut at the edge of their surface, without a fade (spec github.com/STUPA-MAKERS/ui-kit:000193).
  *
  * The lists of applications, bookings, invoices, tasks, votes, tickets, meetings and
  * gremien each had a copy of the column, the chips, the scroll area, the
@@ -35,14 +35,14 @@ describe('the list pane pages', () => {
     expect(src).toContain('@include lp.stack;');
   });
 
-  /** The rows cut at the edge of their surface, never with a fade (spec 000193). */
+  /** The rows cut at the edge of their surface, never with a fade (spec github.com/STUPA-MAKERS/ui-kit:000193). */
   it.each(PAGES)('%s fades no end of the rows', (scss, block) => {
     const src = read(scss);
     expect(src).not.toContain(`.${block}__scroll.is-fade-start`);
     expect(src).not.toContain('fade.fade-y');
   });
 
-  /** The ⋮ of a row sits in the menu slot of the list item, which hides it at rest (001920). */
+  /** The ⋮ of a row sits in the menu slot of the list item, which hides it at rest (spec github.com/STUPA-MAKERS/ui-kit:001920). */
   it('shares the row menu of the applications, the bookings and the invoices', () => {
     for (const [scss, block] of PAGES.slice(0, 3)) {
       expect(read(scss)).toContain(`@include lp.hover-menu(${block});`);
@@ -53,7 +53,7 @@ describe('the list pane pages', () => {
     }
   });
 
-  /** The app keeps no copy of the list pane, and the list pane draws no fade (spec 000193). */
+  /** The app keeps no copy of the list pane, and the list pane draws no fade (spec github.com/STUPA-MAKERS/ui-kit:000193). */
   it('keeps the list pane in the kit, without a fade', () => {
     const kitFade = join(APP, '../../vendor/ui-kit/src/styles/_scroll-fade.scss');
     const fade = readFileSync(kitFade, 'utf8');

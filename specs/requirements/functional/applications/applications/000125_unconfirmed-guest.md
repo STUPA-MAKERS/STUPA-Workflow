@@ -16,6 +16,4 @@ scope:
 
 # An unconfirmed guest Antrag rests
 
-A guest Antrag must stay invisible until the applicant confirms the e-mail. Until then the flow
-routes must answer 404, the cron must skip it and no mail must go out for it. The confirmation
-must start the flow exactly once.
+A guest Antrag must stay invisible until the applicant confirms the e-mail. Until then the flow routes must answer 404, the cron must skip it and no mail must go out for it. The confirmation must start the flow exactly once.

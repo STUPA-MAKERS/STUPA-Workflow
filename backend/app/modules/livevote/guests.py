@@ -987,7 +987,7 @@ class GuestService:
 
         The view never holds the text of a non-public item, and no text before the start,
         because the minute-taker can prepare the text of a planned meeting. A blackout
-        mark comes as the empty marker, so a marked name never reaches a guest (000687).
+        mark comes as the empty marker, so a marked name never reaches a guest (spec 000687).
         """
         items = (
             (

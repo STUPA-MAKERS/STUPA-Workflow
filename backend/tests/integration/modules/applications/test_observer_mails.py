@@ -1,6 +1,6 @@
 """The mails to the observers of an application on a real Postgres.
 
-§ F/applications/applications/000754 the observer gets one mail after the add with the
+(spec 000754) the observer gets one mail after the add with the
 login link and the end link; each status mail of the applicant goes to every observer
 with its own end link, to ``/applications/{id}`` for an active account and to
 ``/my-applications/{id}`` for every other address; an account that switched the status
@@ -89,7 +89,7 @@ async def test_the_new_observer_gets_one_mail(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000754: the mail after the add has the login link and the end link."""
+    """(spec 000754): the mail after the add has the login link and the end link."""
     app_id = await _create(maker, seed)
     (obs_id,) = await _observe(maker, app_id, "adrian.observer@example.org")
     queue = _Queue()
@@ -118,7 +118,7 @@ async def test_the_background_task_commits_and_never_raises(
     seed: GuestSeed,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§ 000754: the add mail stores its login link; a failure only logs."""
+    """(spec 000754): the add mail stores its login link; a failure only logs."""
     monkeypatch.setattr(observers_router, "get_sessionmaker", lambda: maker)
     app_id = await _create(maker, seed)
     (obs_id,) = await _observe(maker, app_id, "adrian.observer@example.org")
@@ -143,7 +143,7 @@ async def test_each_observer_gets_the_status_mail(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000754: one mail per observer, its link by account, no mail after an opt-out."""
+    """(spec 000754): one mail per observer, its link by account, no mail after an opt-out."""
     app_id = await _create(maker, seed)
     adrian, guest, quiet = await _observe(
         maker,

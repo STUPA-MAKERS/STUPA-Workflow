@@ -15,7 +15,6 @@ scope:
 
 # Downloads stream through the API
 
-The browser must not get a presigned MinIO URL. Every download must stream through an API
-route that checks the access of the caller.
+The browser must not get a presigned MinIO URL. Every download must stream through an API route that checks the access of the caller.
 
 Reason: A presigned URL works for everyone who has it, and the API cannot revoke it.

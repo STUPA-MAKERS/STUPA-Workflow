@@ -108,7 +108,7 @@ describe('AppointmentDialogComponent', () => {
     view.http.expectNone('/api/calendar/appointments');
   });
 
-  /** § 000717, 001074, 003069: one field finds the teams of the creator. */
+  /** (spec 000717), 001074, 003069: one field finds the teams of the creator. */
   it('invites the own teams of the person in the one field', async () => {
     const view = await setup();
     const dialog = screen.getByRole('dialog', { name: 'Termin anlegen' });
@@ -138,7 +138,7 @@ describe('AppointmentDialogComponent', () => {
     expect(view.cmp.known()).toEqual([]);
   });
 
-  /** § 003069: the own teams, every team with calendar.manage. */
+  /** (spec 003069): the own teams, every team with calendar.manage. */
   it('offers only the own teams', async () => {
     expect((await setup()).cmp.known().map((t) => t.id)).toEqual(['g-1', 'g-2']);
   });
@@ -147,7 +147,7 @@ describe('AppointmentDialogComponent', () => {
     expect((await setup({ manage: true })).cmp.known().map((t) => t.id)).toEqual(['g-1', 'g-2', 't-9']);
   });
 
-  /** § 000738, 001074: teams and persons in one popover, from two characters on for persons. */
+  /** (spec 000738), 001074: teams and persons in one popover, from two characters on for persons. */
   it('finds a team and a person in one popover and invites both once', async () => {
     jest.useFakeTimers();
     try {
@@ -240,14 +240,14 @@ describe('AppointmentDialogComponent', () => {
     });
   });
 
-  /** § 000718: only a person with `calendar.publish` sets the switch. */
+  /** (spec 000718): only a person with `calendar.publish` sets the switch. */
   it('shows "Für alle sichtbar" with the permission calendar.publish', async () => {
     const view = await setup({ publish: true });
     await userEvent.click(screen.getByRole('switch', { name: 'Für alle sichtbar' }));
     expect(view.cmp.form().forAll).toBe(true);
   });
 
-  /** § 000730: the switch "Öffentlich" needs `calendar.publish` too, and an edit keeps its value. */
+  /** (spec 000730): the switch "Öffentlich" needs `calendar.publish` too, and an edit keeps its value. */
   it('shows "Öffentlich" with the permission calendar.publish', async () => {
     const view = await setup({ publish: true, appointment: appointment({ public: true }) });
     const toggle = screen.getByRole('switch', { name: 'Öffentlich' });

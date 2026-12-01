@@ -1,4 +1,7 @@
-"""Group pairs by their key without a mutable accumulator (§ S/shared/functional/000085)."""
+"""Group pairs by their key without a mutable accumulator.
+
+Specs: (spec github.com/frederikbeimgraben/spezi-functional:000005).
+"""
 
 from __future__ import annotations
 

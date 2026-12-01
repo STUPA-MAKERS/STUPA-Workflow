@@ -14,9 +14,6 @@ scope:
 
 # An invoice file is served as a download
 
-An invoice file must be served as `application/pdf` with `Content-Disposition: attachment`. The
-server must ignore the MIME type from the client. The only exception is the sandboxed inline
-preview of 001083 with `?inline=true`.
+An invoice file must be served as `application/pdf` with `Content-Disposition: attachment`. The server must ignore the MIME type from the client. The only exception is the sandboxed inline preview of (spec 001083) with `?inline=true`.
 
-Reason: A PDF polyglot must not render in the origin of the app. The `sandbox` of the preview
-gives the file an opaque origin.
+Reason: A PDF polyglot must not render in the origin of the app. The `sandbox` of the preview gives the file an opaque origin.

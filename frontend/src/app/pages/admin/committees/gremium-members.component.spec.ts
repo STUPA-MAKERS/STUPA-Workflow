@@ -106,7 +106,7 @@ const names = () =>
 describe('GremiumMembersComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('names the gremium without a count (spec 000560)', async () => {
+  it('names the gremium without a count (spec github.com/STUPA-MAKERS/ui-kit:000560)', async () => {
     await setup();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Mitglieder: Studierendenparlament',
@@ -129,7 +129,7 @@ describe('GremiumMembersComponent', () => {
     expect(within(list).queryAllByRole('button')).toHaveLength(0);
   });
 
-  /** §002690, §002691: the search of Benutzer filters by name, e-mail and role. */
+  /** (spec 002690), (spec 002691): the search of Benutzer filters by name, e-mail and role. */
   it('searches the members by name, e-mail and role', async () => {
     const { fixture } = await setup();
     const pill = screen.getByRole('searchbox', { name: 'Mitglieder durchsuchen' });
@@ -146,7 +146,7 @@ describe('GremiumMembersComponent', () => {
     expect(screen.getByText('Keine Treffer.')).toBeInTheDocument();
   });
 
-  /** §002692: the pool has its own page; the members page loads none. */
+  /** (spec 002692): the pool has its own page; the members page loads none. */
   it('shows no mappings link and no pool', async () => {
     const { delegations } = await setup({ perms: ['admin.gremien', 'admin.delegations'] });
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
@@ -154,7 +154,7 @@ describe('GremiumMembersComponent', () => {
     expect(delegations.substitutes).not.toHaveBeenCalled();
   });
 
-  /** §ui-kit:000576: the toast names the error, the list shows its empty placeholder. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576): the toast names the error, the list shows its empty placeholder. */
   it('names a failed load in a toast and in the face', async () => {
     const { api, fixture } = await setup({
       api: makeApi({ listGremiumMemberships: jest.fn(() => throwError(() => ({ status: 403 }))) }),

@@ -15,7 +15,7 @@ quarantined.
 
 The routes are in `attachments` and not in `files`, because they check the read rule of
 the owner of a file: an application, a ticket, a to-do comment or a Bestellung
-(§S/backend/python/000651). The URLs and the tag ``files`` are unchanged.
+(spec 000651). The URLs and the tag ``files`` are unchanged.
 """
 
 from __future__ import annotations

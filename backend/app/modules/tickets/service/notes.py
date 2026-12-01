@@ -68,7 +68,7 @@ class NoteOps(ReadOps):
                 Bereich is off (``mailbox_off``, HTTP 409).
 
         A public message on a mail ticket is stored with its mail to ``to`` and ``cc``
-        of the payload (§F/integrations/ticket-mail/002733, 002735).
+        of the payload ((spec 002733), 002735).
 
         With files the ticket row is locked, so the retention cron (which locks it too)
         cannot anonymize the ticket between the check and the commit; the cron runs once

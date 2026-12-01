@@ -16,7 +16,6 @@ scope:
 
 # Guards and actions come from a whitelist
 
-A guard and an action must use only the operators and action types of the whitelist in
-`app/shared/guards.py`. An unknown operator or action must fail at save time, not at runtime.
+A guard and an action must use only the operators and action types of the whitelist in `app/shared/guards.py`. An unknown operator or action must fail at save time, not at runtime.
 
 Reason: The flow is admin input. Code from input is a security hole.

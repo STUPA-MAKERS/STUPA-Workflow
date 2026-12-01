@@ -9,7 +9,7 @@ for push too: the push reaches only addresses that the mail of the event resolve
 
 The service builds one job per device. The worker encrypts and sends it
 (`worker/push.py`), so a failed device retries alone and a gone one (404/410) is deleted
-alone (002506).
+alone (spec 002506).
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ from app.modules.site_config.reads import active_branding
 from app.settings import Settings
 from app.shared.errors import NotFoundError, ValidationProblem
 
-#: The hosts of the push services of the browsers (§F/collaboration/notifications/002510):
+#: The hosts of the push services of the browsers (spec 002510):
 #: Chrome and Edge on Android (Google), Safari (Apple), Firefox (Mozilla), Edge on
 #: Windows (Microsoft). A subdomain of one of them counts, because Apple and Microsoft
 #: hand out endpoints on numbered subdomains.
@@ -223,7 +223,7 @@ def notification_payload(
     """Return the payload that the Angular service worker shows (``notification`` key).
 
     A tap on the push opens its link in the open app or in a new window. At most two
-    buttons go along (002508), because Android shows no more.
+    buttons go along (spec 002508), because Android shows no more.
     """
     entries = [
         entry
@@ -259,11 +259,11 @@ class PushService:
     settings: Settings
 
     async def enabled(self) -> bool:
-        """Return whether the feature push is on (002504)."""
+        """Return whether the feature push is on (spec 002504)."""
         return await feature_on(self.session, Feature.PUSH)
 
     async def vapid_keys(self) -> VapidKeys:
-        """Return the VAPID key pair; make and store it at the first need (002505).
+        """Return the VAPID key pair; make and store it at the first need (spec 002505).
 
         Two first calls at once both insert, and ``ON CONFLICT DO NOTHING`` keeps the
         first, so every caller reads the same stored pair and no pair is ever replaced.

@@ -33,11 +33,11 @@ export const EVENTS_PAGE_SIZE = 50;
  * The page "Veranstaltungen" (spec 003027): the Events of the teams of the person, as a
  * list with the detail beside it.
  *
- * The first chip picks the segment (003028): `Kommend` (the default), `Vergangen`,
+ * The first chip picks the segment (spec 003028): `Kommend` (the default), `Vergangen`,
  * `Erledigt` and `Verworfen`. No segment shows a count. The chips `Team` and `Reihe` and
  * the search filter the list, and all of them live in the URL. A row shows the name, the
  * status, the dates and the place, and opens the Event in the pane. The action
- * "Veranstaltung anlegen" shows for a member of a team, the export (003034) for a person
+ * "Veranstaltung anlegen" shows for a member of a team, the export (spec 003034) for a person
  * with `finance.export`.
  */
 @Component({
@@ -65,7 +65,7 @@ export class EventsPageComponent {
   /** Counts the reads, so an answer of an older filter is dropped. */
   private seq = 0;
 
-  /** A member of a team creates an Event (003026). */
+  /** A member of a team creates an Event (spec 003026). */
   protected readonly canCreate = computed(() => this.teams().length > 0);
   protected readonly canExport = computed(() => this.auth.can('finance.export'));
 

@@ -1,5 +1,5 @@
 /**
- * Style contract of the pane pages (spec 001930). jsdom does no layout, so this spec reads the
+ * Style contract of the pane pages (spec github.com/STUPA-MAKERS/ui-kit:001930). jsdom does no layout, so this spec reads the
  * sources. A pane page (`pane-page`, `injectPanePage`) is one window high and the frame of the
  * shell is too. The rail sticks only inside that frame. When nothing in the page scrolls by
  * itself, a long list grows past the window, the window scrolls, and the rail scrolls away with
@@ -40,7 +40,7 @@ const panePages = sources(app).filter((ts) =>
 const scroller =
   /overflow-y: auto|overflow: auto|lp\.split-scroll|<app-list-detail\b|<app-tab-pager\b|<app-form-editor-view\b/;
 
-describe('pane page styles (001930)', () => {
+describe('pane page styles (spec github.com/STUPA-MAKERS/ui-kit:001930)', () => {
   it('finds the pane pages', () => {
     expect(panePages.map((ts) => ts.slice(app.length + 1))).toContain(
       'pages/activity/activity.component.ts',

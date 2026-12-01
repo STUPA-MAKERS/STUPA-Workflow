@@ -20,7 +20,7 @@ async function setup(opts: { open?: boolean; listMeetings?: jest.Mock; own?: Mee
   return { ...view, api, picked, closed, cmp: view.fixture.componentInstance };
 }
 
-/** § 000924 */
+/** (spec 000924) */
 describe('ProtocolApprovalDialogComponent', () => {
   it('offers the later meetings of the Gremium and picks the next one', async () => {
     const { picked, cmp, container } = await setup();

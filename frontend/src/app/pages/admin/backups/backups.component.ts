@@ -115,9 +115,9 @@ export class BackupsComponent implements OnDestroy {
    * seven values fit the width of the admin sheet without a sideways scroll.
    * Every column but the kind has a width floor; the kind takes the slack.
    */
-  /** The read of the list failed (002405). */
+  /** The read of the list failed (spec github.com/STUPA-MAKERS/ui-kit:002405). */
   protected readonly loadError = signal(false);
-  /** The backups as the list state of the record section (002258). */
+  /** The backups as the list state of the record section (spec github.com/STUPA-MAKERS/ui-kit:002258). */
   protected readonly list = computed<ListState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())

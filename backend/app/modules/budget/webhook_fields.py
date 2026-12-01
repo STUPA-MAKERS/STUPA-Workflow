@@ -1,7 +1,7 @@
 """The webhook fields of a booking and an invoice, and the emit of their events.
 
 The budget services call these functions in the transaction of the booking or the invoice
-(§F/integrations/webhooks/002410, 002417). A transfer is one `booking.created` with the
+((spec 002410), 002417). A transfer is one `booking.created` with the
 kind `transfer` and the source cost centre. The Gremium of a booking is the Gremium of its
 cost centre. An invoice has no cost centre until a booking pays it, so its `costCentre`
 is None at the create.

@@ -46,7 +46,7 @@ export type HelpMenuVariant = 'rail' | 'header' | 'sheet';
 
 /**
  * `help`: "Hilfe" with the handbook and "Problem melden".
- * `a11y`: "Barrierefreiheit" with the group "Darstellung" and the statement (spec 000647).
+ * `a11y`: "Barrierefreiheit" with the group "Darstellung" and the statement (spec github.com/STUPA-MAKERS/ui-kit:000647).
  */
 export type HelpMenuKind = 'help' | 'a11y';
 
@@ -72,7 +72,7 @@ const GAP = 8;
 let nextId = 0;
 
 /**
- * One of the two menus beside each other: "Hilfe" and "Barrierefreiheit" (spec 000647). They
+ * One of the two menus beside each other: "Hilfe" and "Barrierefreiheit" (spec github.com/STUPA-MAKERS/ui-kit:000647). They
  * share the trigger, the popover and the sheets, so they look and behave the same.
  *
  * "Hilfe" holds "Handbuch im Wiki" (the configured `help.wikiUrl`, a real link in a new tab)
@@ -82,9 +82,9 @@ let nextId = 0;
  *
  * "Barrierefreiheit" has the eye icon. It holds the group "Darstellung" and the link to the
  * accessibility statement, which no other place links to (spec 000496). "Darstellung"
- * (specs 000593, 000594) has one switch per display setting: the dark theme, less motion,
+ * (spec github.com/STUPA-MAKERS/ui-kit:000593, github.com/STUPA-MAKERS/ui-kit:000594) has one switch per display setting: the dark theme, less motion,
  * less transparency, more contrast and, last, very high contrast, which also highlights the
- * fields (spec 000598). A switch shows the state in effect, which is the system setting until
+ * fields (spec github.com/STUPA-MAKERS/ui-kit:000598). A switch shows the state in effect, which is the system setting until
  * the person sets it. The choice holds in this browser only. "Systemeinstellungen verwenden"
  * removes every choice, the theme included, and shows only while a choice exists. Very high
  * contrast turns every other setting on: their switches show on and are disabled (spec
@@ -158,7 +158,7 @@ export class HelpMenuComponent {
 
   /**
    * The rows of the group "Darstellung", each with the state in effect. While very high
-   * contrast is on, every other row is on and disabled (spec 000606).
+   * contrast is on, every other row is on and disabled (spec github.com/STUPA-MAKERS/ui-kit:000606).
    */
   readonly displayRows = computed(() => {
     const effective = this.display.effective();

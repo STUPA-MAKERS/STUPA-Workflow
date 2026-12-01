@@ -170,7 +170,7 @@ class MeetingServiceBase(MeetingReads):
         return {m.id: open_window(m, settings, tz_name) for m in meetings}
 
     async def _present_seats(self, meetings: Sequence[Meeting]) -> dict[UUID, int]:
-        """Return per meeting the pool seats that add to the present members (000946).
+        """Return per meeting the pool seats that add to the present members (spec 000946).
 
         A closed meeting with a fixed present count needs none, so it costs no read.
         """

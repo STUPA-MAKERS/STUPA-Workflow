@@ -5,8 +5,8 @@
  * An admin names the statuses of the Bestellungen and of the Events on the pages
  * "Bestellzustände" and "Veranstaltungszustände". Each status has a key, a name per language,
  * a tone, a kind (`phase`) and, for a Bestellung, the date that it sets. The statuses have no
- * sequence (003035). The code reads the phase of a status and never names a
- * key (003036). The catalog loads each list once and keeps it in a signal, so every view
+ * sequence (spec 003035). The code reads the phase of a status and never names a
+ * key (spec 003036). The catalog loads each list once and keeps it in a signal, so every view
  * shows the same names and tones.
  */
 import { HttpClient } from '@angular/common/http';
@@ -23,7 +23,7 @@ export type StatusListKind = 'order' | 'event';
 export type StatusPhase = 'open' | 'done' | 'void';
 /** The tone of a status: the `StatusKind` of the kit. */
 export type StatusTone = StatusKind;
-/** The date of a Bestellung that a status sets when it is empty (003037). */
+/** The date of a Bestellung that a status sets when it is empty (spec 003037). */
 export type StatusDate = 'orderedOn' | 'deliveredOn';
 
 export const STATUS_PHASES: readonly StatusPhase[] = ['open', 'done', 'void'];
@@ -48,7 +48,7 @@ export interface StatusList {
   readonly statuses: readonly StatusDef[];
 }
 
-/** The lists of a new installation (003039); the mock API answers them. */
+/** The lists of a new installation (spec 003039); the mock API answers them. */
 export const DEFAULT_STATUS_LISTS: Readonly<Record<StatusListKind, readonly StatusDef[]>> = {
   order: [
     { key: 'planned', name: { de: 'Geplant', en: 'Planned' }, tone: 'neutral', phase: 'open', start: true },

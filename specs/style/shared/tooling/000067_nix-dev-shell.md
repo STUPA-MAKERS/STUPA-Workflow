@@ -13,7 +13,6 @@ scope:
 
 # Commands run in the Nix dev shell
 
-Backend, frontend, MCP and typst commands must run in the dev shell of the root flake, for
-example `nix develop .#backend -c pytest`. Nobody must set `LD_LIBRARY_PATH` by hand.
+Backend, frontend, MCP and typst commands must run in the dev shell of the root flake, for example `nix develop .#backend -c pytest`. Nobody must set `LD_LIBRARY_PATH` by hand.
 
 Reason: Outside the shell, greenlet and libmagic are missing.

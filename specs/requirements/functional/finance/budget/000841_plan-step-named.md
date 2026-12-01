@@ -23,13 +23,9 @@ scope:
 
 # A request that records a step names the step
 
-The request that records a step as passed (000825) can name the step by its place, from 0
-(`step`). When the named step is not the next step of the version, the request must answer
-409 `plan_step_not_next`. The plan page and the MCP tool must name the step that the person
-saw. A request without `step` must record the next step.
+The request that records a step as passed (spec 000825) can name the step by its place, from 0 (`step`). When the named step is not the next step of the version, the request must answer 409 `plan_step_not_next`. The plan page and the MCP tool must name the step that the person saw. A request without `step` must record the next step.
 
 Reason: Two people can press "Schritt abschließen" for the same step at the same moment.
 Without the name the second request records the step after it, which nobody confirmed.
 
-Test: The tests record a step twice with the same place and read the refusal, and read the
-request of the plan page and of the MCP tool.
+Test: The tests record a step twice with the same place and read the refusal, and read the request of the plan page and of the MCP tool.

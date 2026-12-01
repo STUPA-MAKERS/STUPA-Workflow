@@ -17,8 +17,7 @@ scope:
 
 # Push has a feature switch
 
-Push must have a switch under /admin/features (`push`). While it is off, the platform must send
-no push, the account page must show no push controls, and the push routes must answer 404.
+Push must have a switch under /admin/features (`push`). While it is off, the platform must send no push, the account page must show no push controls, and the push routes must answer 404.
 
 Reason: Admins introduce push step by step and can stop it at once.
 

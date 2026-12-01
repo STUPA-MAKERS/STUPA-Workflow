@@ -5,22 +5,22 @@
 1. A mail without a sender, and a mail from the address of the Postfach itself, stays
    in the inbox.
 2. A mail whose identity the Postfach already has is imported
-   (§F/integrations/ticket-mail/002724).
+   (spec 002724).
 3. A mail of a blocked sender counts on the block and makes nothing
-   (§F/integrations/ticket-mail/002740).
+   (spec 002740).
 4. A mail whose ``In-Reply-To`` or ``References`` names a stored mail of the Postfach
-   belongs to that ticket; the newest ticket wins (§F/integrations/ticket-mail/002726).
+   belongs to that ticket; the newest ticket wins (spec 002726).
 5. An automatic mail becomes an event of its ticket, else it stays in the inbox
-   (§F/integrations/ticket-mail/002732).
+   (spec 002732).
 6. A mail with the number of a ticket of the Bereich in its subject belongs to that
    ticket when its sender is the sender or a ``Cc`` address of the ticket
-   (§F/integrations/ticket-mail/002727).
-7. Each other mail becomes a new ticket (§F/integrations/ticket-mail/002725), at most
+   (spec 002727).
+7. Each other mail becomes a new ticket (spec 002725), at most
    ``TICKETS_PER_HOUR`` an hour for one address; a mail above the limit stays in the
-   inbox (§F/integrations/ticket-mail/002741).
+   inbox (spec 002741).
 
 Each imported mail stores whether its sender is checked: it answers a mail that the
-Postfach sent to its ``From`` address (§F/integrations/ticket-mail/002816). The team
+Postfach sent to its ``From`` address (spec 002816). The team
 sees the hint ``Absender nicht geprüft`` on every other one.
 
 A mail for an anonymized ticket becomes a new ticket, because an anonymized ticket takes
@@ -28,12 +28,12 @@ no person and no file. A mail for a ticket that is closed for more than ``REOPEN
 days becomes a follow-up ticket, like a late message in the app.
 
 The sender of a ticket from a mail is the ``From`` address and never an account
-(§F/integrations/ticket-mail/002739), because nothing checks the ``From`` of a mail.
+(spec 002739), because nothing checks the ``From`` of a mail.
 
-The full source goes to the object storage (§F/integrations/ticket-mail/002729). Each
+The full source goes to the object storage (spec 002729). Each
 attachment and each inline image becomes a file of the message with the scan of each
 upload. A file above the size limit or of a type that an upload refuses is left out and
-named in ``ticket_mail.skipped`` (§F/integrations/ticket-mail/002730).
+named in ``ticket_mail.skipped`` (spec 002730).
 """
 
 from __future__ import annotations
@@ -312,7 +312,7 @@ class MailImporter:
 
         Only a recipient of a sent mail knows its ``Message-ID``, while ``From`` and a
         header ``Authentication-Results`` can be written by any sender
-        (§F/integrations/ticket-mail/002816).
+        (spec 002816).
         """
         if not mail.parents or not mail.sender:
             return False

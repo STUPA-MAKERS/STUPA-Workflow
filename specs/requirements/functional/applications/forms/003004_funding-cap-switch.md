@@ -21,13 +21,8 @@ scope:
 
 # The cap of the funding at the total cost is a setting
 
-A `funding` field must have the setting `validation.capAtCost`. The default is on. When it is on,
-the form and the server must refuse a value above the cost total (000135). When it is off, they
-must accept it. The form editor must show the switch `Höchstens die Gesamtkosten`
-(`At most the total cost`) at a `funding` field.
+A `funding` field must have the setting `validation.capAtCost`. The default is on. When it is on, the form and the server must refuse a value above the cost total (spec 000135). When it is off, they must accept it. The form editor must show the switch `Höchstens die Gesamtkosten` (`At most the total cost`) at a `funding` field.
 
-Reason: A flat-rate grant can be higher than the listed costs. A form rule (001670) can still set
-any other limit.
+Reason: A flat-rate grant can be higher than the listed costs. A form rule (spec 001670) can still set any other limit.
 
-Test: A backend unit test accepts a funding above the cost total with the setting off and refuses
-it with the setting on. A frontend unit test shows no error with the setting off.
+Test: A backend unit test accepts a funding above the cost total with the setting off and refuses it with the setting on. A frontend unit test shows no error with the setting off.

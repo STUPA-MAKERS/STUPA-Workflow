@@ -71,7 +71,7 @@ async def list_audit(
 
     The ``before`` cursor pages backwards and the newest entry comes first. Filter
     by ``action``, by ``actor``, or by the time window ``since``/``until``. ``q`` is
-    the search of the page (§002693); ``labelAction`` names the action keys whose shown
+    the search of the page (spec 002693); ``labelAction`` names the action keys whose shown
     label holds the search, because the labels live in the frontend. The
     window bounds must carry a time zone, because the ``at`` column is timestamptz
     and asyncpg rejects a naive value with a 500; Pydantic rejects it with 422.

@@ -16,11 +16,8 @@ scope:
 
 # The plan page shows the sums and the balance
 
-The plan page must show the sum of the income Ansätze, the sum of the expense Ansätze and
-their difference. It must show "Ausgeglichen" for a difference of 0 € and "Nicht ausgeglichen"
-for a different value.
+The plan page must show the sum of the income Ansätze, the sum of the expense Ansätze and their difference. It must show "Ausgeglichen" for a difference of 0 € and "Nicht ausgeglichen" for a different value.
 
 Reason: The plan must be balanced before the decision.
 
-Test: The component test reads the two sums and the difference of a balanced and of an
-unbalanced version.
+Test: The component test reads the two sums and the difference of a balanced and of an unbalanced version.

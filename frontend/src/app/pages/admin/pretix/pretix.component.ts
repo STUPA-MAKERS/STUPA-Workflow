@@ -27,7 +27,7 @@ export interface PretixDraft {
   readonly bookIncome: boolean;
 }
 
-/** The switch of each part (003082). */
+/** The switch of each part (spec 003082). */
 const SWITCHES = [
   { key: 'showSales', label: 'admin.pretix.showSales' },
   { key: 'bookIncome', label: 'admin.pretix.bookIncome' },
@@ -39,11 +39,11 @@ const SWITCHES = [
 /**
  * "Pretix" (permission `admin.pretix`, spec 003080): the address of a pretix instance, the
  * organizer, the team token and the switches `Verkaufszahlen zeigen` and `Einnahmen buchen`
- * (003082). The server never returns the token, refuses a host outside
+ * (spec 003082). The server never returns the token, refuses a host outside
  * `PRETIX_HOST_ALLOWLIST` (422 `pretix_host_not_allowed`) and needs the token again for a
  * new address. "Verbindung testen" reads the organizer. "Fehlgeschlagene Buchungen" lists
- * each order or refund the platform could not book, with its cause (003086). The switch
- * `Einnahmen buchen` also books the Mollie money (003097, 003103).
+ * each order or refund the platform could not book, with its cause (spec 003086). The switch
+ * `Einnahmen buchen` also books the Mollie money (spec 003097, 003103).
  */
 @Component({
   selector: 'app-admin-pretix',

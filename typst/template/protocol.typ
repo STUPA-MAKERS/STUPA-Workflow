@@ -164,7 +164,7 @@
     } else if t == "br" {
       linebreak()
     } else if t == "bar" {
-      // A blacked-out segment (000687, 000688): one fixed width, so the bar does not
+      // A blacked-out segment (spec 000687, github.com/STUPA-MAKERS/ui-kit:000688): one fixed width, so the bar does not
       // tell the length. The black word "geschwärzt" on the black bar is the text
       // that a screen reader and a copy of the text get. The word is placed, so it
       // gives the box no baseline: the bottom of the bar is the baseline of the box,
@@ -179,7 +179,7 @@
         place(center + horizon, text(fill: black, size: 0.55em)[geschwärzt]),
       )
     } else if t == "blockbar" {
-      // A blacked-out block (000967): one bar of the full text width and the height
+      // A blacked-out block (spec 000967): one bar of the full text width and the height
       // of the segment bar, whatever the length of the block. The black words on the
       // black bar are the text that a screen reader and a copy of the text get.
       box(
@@ -208,12 +208,12 @@
       strong[Abstimmung: ]
       text(fill: vote-color(n.yes, n.no))[Ja #n.yes #dot Nein #n.no #dot Enthaltung #n.abstain]
     } else if t == "docref" {
-      // The reference to an Anlage (000866): its number, its name and the page of
+      // The reference to an Anlage (spec 000866): its number, its name and the page of
       // its first page, as a link to that page.
       let target = label("anlage-" + str(n.n))
       link(target, text(fill: palette.hsrturl, [Anlage #n.n: #n.name (Seite #context counter(page).at(locate(target)).first())]))
     } else if t == "docmiss" {
-      // A PDF that is missing or past the budget (000868).
+      // A PDF that is missing or past the budget (spec 000868).
       emph[Anlage nicht eingebunden: #n.name]
     } else if t == "image" {
       if "asset" in n {
@@ -557,7 +557,7 @@
 // \leftmargini ... \leftmarginiv
 #let list-indents = (2.5em, 2.2em, 1.87em, 1.7em)
 
-// -- cut at a number of lines (000881) -----------------------------------------
+// -- cut at a number of lines (spec 000881) -----------------------------------------
 
 // The number of words of inline nodes. A node without text counts as one word.
 #let inline-size(nodes) = nodes.fold(0, (acc, n) => acc + if n.t == "text" {
@@ -602,7 +602,7 @@
 // Cut inline nodes at a number of lines: nodes that would take `lines` lines or
 // more show `lines - 1` lines and a line "…". The cut drops the rest of the words,
 // so the PDF holds no hidden text. `render` draws a list of inline nodes. Only a
-// cell of a nested table is cut; a field value is never cut (000881).
+// cell of a nested table is cut; a field value is never cut (spec 000881).
 #let clamp(nodes, lines, render) = layout(region => {
   let keep = measure(block(width: region.width, range(lines - 1).map(_ => [x]).join(linebreak()))).height
   let fits(body) = measure(block(width: region.width, body)).height <= keep + 0.5pt
@@ -622,12 +622,12 @@
 // A GFM table. Nested in a field row (an Antrag, `nested: true`), it has no top
 // and no bottom rule, a dashed rule between its rows, each cell is cut at three
 // lines, and it has no inset at its sides: it starts at the text of the other values and ends at the right edge of
-// the field table (000881).
+// the field table (spec 000881).
 #let table-block(n, nested: false) = {
   let aligns = n.align.map(a => if a == "center" { center } else if a == "right" { right } else { left })
   let cols = n.head.len()
   // In a nested table a right-aligned column holds amounts, so it is narrower and
-  // the text columns get its room (000881).
+  // the text columns get its room (spec 000881).
   let widths = if nested {
     n.align.map(a => if a == "right" { 0.65fr } else { 1fr })
   } else { (1fr,) * cols }
@@ -639,7 +639,7 @@
     ..if nested {
       // The last cell with text takes the empty cells after it, so a note in a row
       // (the reason for no offers) can use the room up to the right edge. Such a
-      // cell may take five lines (000881).
+      // cell may take five lines (spec 000881).
       let filled = range(cols).filter(k => cells.at(k, default: ()).len() > 0)
       let last = if filled.len() > 0 { filled.last() } else { cols - 1 }
       range(last + 1).map(k => {
@@ -662,7 +662,7 @@
   // The dashed rule above a row of a nested table. It starts at the first column
   // that has text, so a row that continues the entry above it (an offer of the
   // same position) keeps the first column free of rules, and it ends at the right
-  // edge (000881).
+  // edge (spec 000881).
   let row-rule(cells) = {
     let filled = range(cols).filter(k => cells.at(k, default: ()).len() > 0)
     let start = if filled.len() > 0 { filled.first() } else { 0 }
@@ -675,7 +675,7 @@
   // booktabs at \arraystretch 1.5: \toprule .08em, \midrule .05em,
   // \bottomrule .08em, 20.33pt from row to row.
   // A nested table breaks between its rows, so a long Kostenaufstellung goes on
-  // to the next page (000881).
+  // to the next page (spec 000881).
   pad(right: if nested { -field-inset } else { 0pt }, block(width: 100%, breakable: nested, {
     if not nested {
       rule(0.876pt)
@@ -775,7 +775,7 @@
     let next = if i + 1 < nodes.len() { nodes.at(i + 1) } else { none }
     let note-head = n.t == "timenote" and next != none and next.t == "heading" and next.level <= 3
     let kk = if runin { "runin" } else if note-head { "h" + str(next.level) } else { k }
-    // Field tables that follow each other join into one table (000881).
+    // Field tables that follow each other join into one table (spec 000881).
     let joined = n.t == "fields" and i > 0 and nodes.at(i - 1).t == "fields"
     if prev != none {
       // In a field value a rule only separates two entries, so it sits close.
@@ -837,7 +837,7 @@
       // between rows. It is a grid, as the Markdown tables: PDF/UA-1 asks a tagged
       // table for a header row, and a field table has none, so a screen reader reads
       // label, then value. A value is never cut: a long value goes on to the next
-      // page (000881).
+      // page (spec 000881).
       {
         set par(justify: false)
         let title = n.at("title", default: none)
@@ -882,7 +882,7 @@
 
 // -- Anlagen -------------------------------------------------------------------
 
-// The watermark of an Anlage page (000865): one grey, transparent line along the
+// The watermark of an Anlage page (spec 000865): one grey, transparent line along the
 // diagonal. The font size makes the line about 80 % of the diagonal long. It is
 // an artifact, so a screen reader skips it.
 #let watermark(text-of, w, h) = {
@@ -901,7 +901,7 @@
   )))
 }
 
-// One empty page per page of each Anlage (000864), in the size of that page and
+// One empty page per page of each Anlage (spec 000864), in the size of that page and
 // at the end of the PDF. The service puts the page of the PDF under it after the
 // compile (`typst_service/appendix.py`), so the watermark lies on top. The first
 // page of an Anlage carries the label that its references link to.
@@ -927,7 +927,7 @@
 
 // -- pages --------------------------------------------------------------------
 
-// The text across every page of the document (000925), for example "Entwurf" on the
+// The text across every page of the document (spec 000925), for example "Entwurf" on the
 // draft of a protocol: the watermark of an A4 page, or nothing without the key.
 #let page-watermark(doc) = {
   let text-of = doc.at("watermark", default: none)

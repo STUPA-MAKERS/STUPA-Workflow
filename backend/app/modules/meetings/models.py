@@ -103,8 +103,8 @@ class Meeting(UUIDPkMixin, CreatedAtMixin, Base):
     #: a meeting from before the column: a reader then takes the setting.
     late_excuse_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: The present count and the number of members with a voting right, fixed at the
-    #: close (000946). The protocol reads them, so a new render of an old meeting gives
-    #: the same count and the same quorum (000357). NULL for a meeting that is not
+    #: close (spec 000946). The protocol reads them, so a new render of an old meeting gives
+    #: the same count and the same quorum (spec 000357). NULL for a meeting that is not
     #: closed or that closed before the columns existed: a reader then counts now.
     present_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     eligible_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -359,7 +359,7 @@ DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES = 120
 DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE = 2
 #: The least number of days that an Umlaufverfahren runs (`circularMinDays`).
 DEFAULT_CIRCULAR_MIN_DAYS = 3
-#: The periods of the Geschäftsordnung (§F/administration/admin/000917).
+#: The periods of the Geschäftsordnung (spec 000917).
 DEFAULT_INVITE_DAYS_ORDINARY = 7
 DEFAULT_INVITE_DAYS_EXTRAORDINARY = 3
 DEFAULT_LATE_EXCUSE_DAYS = 7

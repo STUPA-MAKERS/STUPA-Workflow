@@ -140,13 +140,13 @@ export class GraphComponent {
   private readonly statuses = inject(StatusCatalog);
   private readonly statusName: StatusName = (kind, key) => this.statuses.label(kind, key);
   private readonly features = inject(FeatureService);
-  /** The links to Paperless are on for this person (§F/integrations/paperless/002768). */
+  /** The links to Paperless are on for this person (spec 002768). */
   private readonly paperlessOn = toSignal(inject(PaperlessService).linksOn(), { initialValue: false });
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly t: Translate = (key, params) => this.i18n.translate(key, params);
 
-  /** The day of the fresh filters (spec 001425): the day on which the page opened. */
+  /** The day of the fresh filters (spec github.com/STUPA-MAKERS/ui-kit:001425): the day on which the page opened. */
   private readonly today = localDay(new Date());
   readonly filters = signal<GraphFilters>(filtersOf(this.route.snapshot.queryParamMap, this.today));
   /** The text of the search field; it reaches the filters after a pause. */
@@ -159,7 +159,7 @@ export class GraphComponent {
   /** True while a later step loads. */
   readonly growing = signal(false);
   readonly error = signal(false);
-  /** The nodes up to which the page loads by itself (spec 001426). */
+  /** The nodes up to which the page loads by itself (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   readonly limit = signal(AUTO_NODES);
   readonly selected = signal<string | null>(null);
 
@@ -179,11 +179,11 @@ export class GraphComponent {
   readonly relationOptions = computed(() =>
     GRAPH_RELATIONS.map((r) => ({ value: r, label: this.i18n.translate(`graph.relations.${r}` as TranslationKey) })),
   );
-  /** The chip text (spec 000663): the name, then name and value. */
+  /** The chip text (spec github.com/STUPA-MAKERS/ui-kit:000663): the name, then name and value. */
   readonly relationsText = computed(() => {
     const name = this.i18n.translate('graph.filter.relations');
     const relations = this.filters().relations;
-    // The default of a fresh page (spec 001425) is no choice: the chip shows only its name.
+    // The default of a fresh page (spec github.com/STUPA-MAKERS/ui-kit:001425) is no choice: the chip shows only its name.
     if (relations === 'links') return name;
     return `${name}: ${this.i18n.translate(`graph.relations.${relations}` as TranslationKey)}`;
   });
@@ -229,7 +229,7 @@ export class GraphComponent {
     computation: (row, before) => row ?? before?.value ?? null,
   });
 
-  /** The label of the drawing for a screen reader (spec 001428). */
+  /** The label of the drawing for a screen reader (spec github.com/STUPA-MAKERS/ui-kit:001428). */
   readonly canvasLabel = computed(() =>
     this.i18n.translate('graph.canvas.label', {
       nodes: this.graph().nodes.length,
@@ -332,7 +332,7 @@ export class GraphComponent {
     this.load(this.filters());
   }
 
-  /** "Mehr laden": the next 300 nodes (spec 001426). */
+  /** "Mehr laden": the next 300 nodes (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   loadMore(): void {
     const cursor = this.cursor();
     if (cursor === null || this.growing() || this.loading()) return;
@@ -353,7 +353,7 @@ export class GraphComponent {
     if (!sameFilters(next, this.filters())) this.filters.set(next);
   }
 
-  /** The neighbours of a node as one line of text (spec 001428); empty without one. */
+  /** The neighbours of a node as one line of text (spec github.com/STUPA-MAKERS/ui-kit:001428); empty without one. */
   private nearText(keys: readonly string[] | undefined, rows: ReadonlyMap<string, GraphRow>): string {
     const names = (keys ?? []).flatMap((key) => {
       const row = rows.get(key);
@@ -388,7 +388,7 @@ export class GraphComponent {
     return row.date !== null && !this.facts(row).includes(row.date) ? row.date : null;
   }
 
-  /** Start the build-up again (spec 001426). */
+  /** Start the build-up again (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   private load(filters: GraphFilters): void {
     this.request?.unsubscribe();
     this.graph.set(EMPTY_GRAPH);

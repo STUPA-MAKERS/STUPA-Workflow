@@ -999,7 +999,7 @@ class TodoLinkIn(WireModel, frozen=True):
 
 
 #: The kinds of a link end of the link tools: the card kinds and a Paperless document
-#: (§F/integrations/mcp/002922).
+#: (spec 002922).
 LinkKind = Literal[
     "application",
     "meeting",

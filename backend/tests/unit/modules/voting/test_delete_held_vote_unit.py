@@ -1,4 +1,4 @@
-"""The delete of a closed vote (specs 003140, 003141, 003143 to 003145), with fakes.
+"""The delete of a closed vote (spec 003140, 003141, 003143, 003144, 003145), with fakes.
 
 A closed vote is a decision: a repeat or a next Wahlgang keeps it, its plan step opens
 again, its application goes back, and the audit entry keeps the question, the result and
@@ -196,7 +196,7 @@ async def test_the_move_back_skips_an_event_of_another_vote() -> None:
 
 
 async def test_the_move_back_reverts_the_branch_event(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Rule: §F/meetings/voting/003141. The revert names the branch event and the note."""
+    """Rule: (spec 003141). The revert names the branch event and the note."""
     calls: list[dict[str, Any]] = []
 
     class _Flow:

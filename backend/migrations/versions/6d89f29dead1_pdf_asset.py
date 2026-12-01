@@ -1,4 +1,4 @@
-"""The PDF branding: export logo and footer graphic (specs 000891, 000892).
+"""The PDF branding: export logo and footer graphic (spec 000891, 000892).
 
 pdf_asset holds one row per slot (``logo``, ``footer``). It replaces export_logo: the
 upgrade copies an uploaded export logo into the slot ``logo`` and drops export_logo.

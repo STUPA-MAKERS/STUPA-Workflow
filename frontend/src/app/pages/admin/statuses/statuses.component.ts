@@ -74,17 +74,17 @@ interface Deleting {
 
 /**
  * "Bestellzustände" (`/admin/order-statuses`) and "Veranstaltungszustände" (`/admin/event-statuses`):
- * one page per status list (spec 003035-003040). The route data `statusList` names the list,
+ * one page per status list (spec 003035, 003036, 003037, 003038, 003039, 003040). The route data `statusList` names the list,
  * and each page needs its own permission.
  *
  * Above the list the field "Startzustand" picks the start status of a new element among the
  * statuses of the kind `open`. The list is the kit step list without numbers, because the
- * statuses have no sequence (003040): per row the name and the delete, under it the selects of
+ * statuses have no sequence (spec 003040): per row the name and the delete, under it the selects of
  * the kind (`open`, `done`, `void`), the color and, for a Bestellung, the date that the status
  * sets; the add button under the list. A new status goes to the end.
  *
  * The delete of a stored row that elements have opens a select sheet: the admin picks the
- * row that takes the elements, and only the pick removes the row (003038). "Speichern" sends
+ * row that takes the elements, and only the pick removes the row (spec 003038). "Speichern" sends
  * the list; the server writes an audit entry and a config revision.
  */
 @Component({
@@ -279,7 +279,7 @@ export class AdminStatusesComponent {
     this.draft.update((list) => ({ ...list, rows: [...list.rows, newRow()] }));
   }
 
-  /** Delete a row; a stored row that elements have asks for its replacement first (003038). */
+  /** Delete a row; a stored row that elements have asks for its replacement first (spec 003038). */
   protected remove(index: number): void {
     const row = this.rows()[index];
     if (!row) return;

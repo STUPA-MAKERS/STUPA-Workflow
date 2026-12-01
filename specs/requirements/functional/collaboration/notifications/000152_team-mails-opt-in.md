@@ -15,5 +15,4 @@ scope:
 
 # Team mails about Anträge are off by default
 
-Team mails about Anträge must be off for every person by default. Each person must be able to
-switch them on under Konto → Benachrichtigungen. There must be no admin switch.
+Team mails about Anträge must be off for every person by default. Each person must be able to switch them on under Konto → Benachrichtigungen. There must be no admin switch.

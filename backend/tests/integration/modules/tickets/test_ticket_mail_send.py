@@ -1,7 +1,7 @@
 """Integration: the answers by mail of a ticket (real Postgres, scripted SMTP send).
 
 Covers the public message on a mail ticket, the worker job ``send_ticket_mails``, the
-confirmation of a new ticket and the ticket by hand for an address (specs 002712,
+confirmation of a new ticket and the ticket by hand for an address (spec 002712,
 002722, 002733 to 002738, 002814 to 002816). ``Stack.send`` stands for the SMTP client, so no test
 opens a socket.
 """
@@ -287,7 +287,7 @@ async def test_a_new_mail_ticket_gets_one_confirmation_an_hour(stack: Stack) -> 
 
 
 async def test_a_confirmation_holds_nothing_of_the_incoming_mail(stack: Stack) -> None:
-    """§ 002814: a forged sender cannot put a text of its own into a confirmation."""
+    """(spec 002814): a forged sender cannot put a text of its own into a confirmation."""
     await _set_box(stack, confirm=True)
     spam = "Kaufen Sie jetzt billig bei example.net"
     stack.inbox.put(raw_mail(message_id="<m1@example.org>", subject=spam, body=spam))
@@ -301,7 +301,7 @@ async def test_a_confirmation_holds_nothing_of_the_incoming_mail(stack: Stack) -
 async def test_a_postfach_sends_at_most_the_cap_of_confirmations_an_hour(
     stack: Stack, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§ 002815: the cap counts over all addresses; the tickets are still made."""
+    """(spec 002815): the cap counts over all addresses; the tickets are still made."""
     monkeypatch.setattr(mail_send, "CONFIRM_CAP", 2)
     await _set_box(stack, confirm=True)
     for n in range(3):
@@ -318,7 +318,7 @@ async def test_a_postfach_sends_at_most_the_cap_of_confirmations_an_hour(
 
 
 async def test_only_an_answer_to_a_sent_mail_has_a_checked_sender(stack: Stack) -> None:
-    """§ 002816: the number and the From alone do not check a sender."""
+    """(spec 002816): the number and the From alone do not check a sender."""
     await _set_box(stack, confirm=True)
     stack.inbox.put(raw_mail(message_id="<m1@example.org>"))
     await stack.run()

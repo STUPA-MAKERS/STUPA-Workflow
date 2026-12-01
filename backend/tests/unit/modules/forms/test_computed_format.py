@@ -1,4 +1,4 @@
-"""Computed fields that read the cost total and have a format (specs 002960-002962).
+"""Computed fields that read the cost total and have a format (spec 002960, 002961, 002962).
 
 The tests prove: an expression reads ``costTotal`` and ``amount`` like a form rule, a
 field that cannot be computed stays empty without an error, ``money`` rounds to cents and

@@ -438,10 +438,10 @@ def build_forest(
     fiscal year.
 
     `income_actual_rows` holds the net bookings of the income side, `+amount` for an
-    income and `-amount` for a Rückzahlung (001261). They roll up into
-    `income_actual` and never into `available` (001262). `planned` maps
+    income and `-amount` for a Rückzahlung (spec 001261). They roll up into
+    `income_actual` and never into `available` (spec 001262). `planned` maps
     `(budget_id, fiscal_year_id)` to the Ansatz of the line in the version in force
-    (001260).
+    (spec 001260).
 
     `allocations` holds `(budget_id, fiscal_year_id, allocated)` rows, top-down.
     `bound_rows` holds `(fiscal_year_id, leaf_tree_path, amount)` per bound
@@ -518,7 +518,7 @@ def build_forest(
 def with_internal(
     forest: Sequence[dict[str, Any]], own_of: Mapping[object, bool], *, above: bool = False
 ) -> list[dict[str, Any]]:
-    """Add the own switch ``internal`` and ``internal_inherited`` to each node (003011).
+    """Add the own switch ``internal`` and ``internal_inherited`` to each node (spec 003011).
 
     ``internal_inherited`` says that a node above is Intern. The pass runs on the whole
     forest before a scope cuts it, so a scoped root still knows a node above it.

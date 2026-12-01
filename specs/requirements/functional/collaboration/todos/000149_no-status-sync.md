@@ -16,5 +16,4 @@ scope:
 
 # No status sync between ticket and card
 
-A ticket and its card must not sync their status automatically. When a ticket is done, the
-platform must ask about the card.
+A ticket and its card must not sync their status automatically. When a ticket is done, the platform must ask about the card.

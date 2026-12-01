@@ -5,7 +5,7 @@ The SPA shows a PDF or a raster image in the file viewer of the kit: an image in
 accepts ``?inline=true``. Only then the answer is ``inline`` and may be framed, and only
 by ``'self'``. The default API set (``X-Frame-Options: DENY``, ``frame-ancestors 'none'``)
 would block the frame. ``sandbox`` puts the document in a unique origin without
-scripts, so a PDF polyglot cannot run in the origin of the app (000264). The built-in PDF
+scripts, so a PDF polyglot cannot run in the origin of the app (spec 000264). The built-in PDF
 viewers of Firefox and Chromium still render with this policy.
 
 ``SecurityHeadersMiddleware`` sets its defaults with ``setdefault``, so these headers win.

@@ -1,11 +1,11 @@
 """The delegates in the attendance list, in the one count and in the protocol.
 
-* §F/meetings/delegations/003150: the roster has a row for a delegate who is no member,
+* (spec 003150): the roster has a row for a delegate who is no member,
   with the represented members. The lead sets it, the delegate reports it.
-* §F/meetings/delegations/003151: a present delegate counts once in the one count.
-* §F/meetings/delegations/003152: a ballot of a delegate marks the delegate present, and
+* (spec 003151): a present delegate counts once in the one count.
+* (spec 003152): a ballot of a delegate marks the delegate present, and
   a pool seat without a record reads present.
-* §F/meetings/protocols/003153: the protocol names the delegate with the member.
+* (spec 003153): the protocol names the delegate with the member.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def _row(rows: list[dict[str, Any]], pid: uuid.UUID) -> dict[str, Any]:
 async def test_the_roster_lists_a_delegate_who_is_no_member(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/003150: Lea has a row that names Max and Mia."""
+    """(spec 003150): Lea has a row that names Max and Mia."""
     w = await _world(maker)
     act(api, None)
     with TestClient(api) as client:
@@ -97,7 +97,7 @@ async def test_the_roster_lists_a_delegate_who_is_no_member(
 async def test_the_lead_and_the_delegate_set_the_attendance(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/003150: the lead sets Lea, then Lea reports herself."""
+    """(spec 003150): the lead sets Lea, then Lea reports herself."""
     w = await _world(maker)
     url = f"/api/meetings/{w.meeting_id}/attendance"
     with TestClient(api) as client:
@@ -129,7 +129,7 @@ async def test_a_stranger_sets_no_attendance(
 async def test_a_present_delegate_counts_in_the_one_count(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/003151: Anna and Lea give 2, Lea with two delegations once."""
+    """(spec 003151): Anna and Lea give 2, Lea with two delegations once."""
     w = await _world(maker)
     async with maker() as session:
         assert await present_count(session, w.meeting_id) == Present(members=1, seats=0)
@@ -147,7 +147,7 @@ async def test_a_present_delegate_counts_in_the_one_count(
 async def test_a_pool_seat_without_a_record_reads_present(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/003152: a seat needs the live meeting, so Lea is present."""
+    """(spec 003152): a seat needs the live meeting, so Lea is present."""
     w = await _world(maker, pool=True)
     act(api, None)
     with TestClient(api) as client:
@@ -163,7 +163,7 @@ async def test_a_pool_seat_without_a_record_reads_present(
 async def test_a_ballot_of_the_delegate_marks_the_delegate_present(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/003152: Lea casts for Max and Mia and is present."""
+    """(spec 003152): Lea casts for Max and Mia and is present."""
     w = await _world(maker)
     async with maker() as session:
         vote = Vote(
@@ -196,7 +196,7 @@ async def test_a_ballot_of_the_delegate_marks_the_delegate_present(
 async def test_the_protocol_names_the_delegate(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/protocols/003153: "Lea (für Max, Mia)" stands in the line Anwesend."""
+    """(spec 003153): "Lea (für Max, Mia)" stands in the line Anwesend."""
     w = await _world(maker, pool=True)
     async with maker() as session:
         row = await session.get(Meeting, w.meeting_id)

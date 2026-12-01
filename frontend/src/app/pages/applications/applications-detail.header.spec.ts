@@ -128,7 +128,7 @@ interface Opts {
   page?: boolean;
   phone?: boolean;
   tree?: unknown[];
-  /** `hasBudget` of the type, from the effective form; default true (001033). */
+  /** `hasBudget` of the type, from the effective form; default true (spec 001033). */
   hasBudget?: boolean;
   /** The bar of the list/detail layout, one view at a time. */
   nav?: ListDetailNav;
@@ -258,7 +258,7 @@ describe('ApplicationsDetailComponent — header', () => {
   /**
    * The title opens the sheet on the line of the actions; no line stands above it. Intl puts a
    * non-breaking space before the currency sign. The meta line is a list of chips, with no dot
-   * between them (spec 001306, metaChips).
+   * between them (spec github.com/STUPA-MAKERS/ui-kit:001306) (metaChips).
    */
   it('shows the title and the chips status, type and amount, with no line above the title and no gremium (metaChips)', async () => {
     await setup();
@@ -509,7 +509,7 @@ describe('ApplicationsDetailComponent — header', () => {
       expect(cmp.typeDialogOpen()).toBe(true);
     });
 
-    /** § 001660: a draft keeps its Antragsart, so the menu leaves the entry out. */
+    /** (spec 001660): a draft keeps its Antragsart, so the menu leaves the entry out. */
     it('leaves "Antragsart ändern" out for a draft', async () => {
       const { cmp } = await setup({
         perms: [...ALL, 'application.change_type'],
@@ -548,7 +548,7 @@ describe('ApplicationsDetailComponent — header', () => {
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual(['pdf']);
     });
 
-    it('opens the PDF in the file viewer (001080)', async () => {
+    it('opens the PDF in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080)', async () => {
       const { cmp } = await setup();
       const files = TestBed.inject(FileOpenService);
       const open = jest.spyOn(files, 'open').mockImplementation(() => undefined);
@@ -578,7 +578,7 @@ describe('ApplicationsDetailComponent — header', () => {
 
   describe('tabs (one pane at a time)', () => {
     /** The comments are a header action that opens a sheet, not a tab. */
-    it('shows the sections in tabs without counts (spec 000560)', async () => {
+    it('shows the sections in tabs without counts (spec github.com/STUPA-MAKERS/ui-kit:000560)', async () => {
       const { detectChanges } = await setup({ split: false });
       const tabs = screen
         .getAllByRole('tab')

@@ -172,7 +172,7 @@ describe('ElectionResultViewComponent', () => {
     expect(toasts()).toContain('Das Los ist gezogen.');
   });
 
-  /** The meeting card states the result itself (§ui-kit:001006). */
+  /** The meeting card states the result itself (spec github.com/STUPA-MAKERS/ui-kit:001006). */
   it('leaves the result heading and the lot banner to the meeting card', async () => {
     const tie: ElectionResult = {
       counts: { c1: 2, c2: 2, c3: 0, c4: 0 },
@@ -267,7 +267,7 @@ describe('ElectionResultViewComponent', () => {
     expect(screen.getByLabelText('Nein: 1 Stimmen, 14 %')).toBeInTheDocument();
   });
 
-  it('says that nobody has the majority of the members (§000912)', async () => {
+  it('says that nobody has the majority of the members (spec 000912)', async () => {
     await setup({
       result: 'no_majority',
       election: { ...ELECTION, seats: 1, majorityRule: 'members_majority' },
@@ -315,7 +315,7 @@ describe('ElectionResultViewComponent', () => {
     expect(screen.getByLabelText('Nein: 0 Stimmen, 0 %')).toBeInTheDocument();
   });
 
-  /** § 000971: the Wahlgänge of an election by the majority of the members. */
+  /** (spec 000971): the Wahlgänge of an election by the majority of the members. */
   describe('nextRound', () => {
     const MEMBERS: ElectionConfig = { ...ELECTION, seats: 1, majorityRule: 'members_majority' };
     const MISSED: ElectionResult = {

@@ -1,4 +1,4 @@
-"""Unit tests of the PDF branding (specs 000891, 000892)."""
+"""Unit tests of the PDF branding (spec 000891, 000892)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ ICO = b"\x00\x00\x01\x00" + b"\x00" * 16
 
 
 def test_the_upload_policy() -> None:
-    """Rule: §F/administration/admin/000891. PNG, JPEG, WebP, SVG and PDF pass by their bytes."""
+    """Rule: (spec 000891). PNG, JPEG, WebP, SVG and PDF pass by their bytes."""
     assert check_pdf_asset(PNG) == "image/png"
     assert check_pdf_asset(SVG) == "image/svg+xml"
     assert check_pdf_asset(PDF) == "application/pdf"
@@ -39,7 +39,7 @@ def test_the_upload_policy() -> None:
 
 
 def test_the_render_config() -> None:
-    """Rule: §F/administration/admin/000892. The logo lists and the graphic are always set."""
+    """Rule: (spec 000892). The logo lists and the graphic are always set."""
     branding = PdfBranding(RenderGraphic("export-logo.svg", SVG), RenderGraphic("Skyline"))
     assert export_render_config(branding, footer=False) == {
         "logos": ["export-logo.svg"],

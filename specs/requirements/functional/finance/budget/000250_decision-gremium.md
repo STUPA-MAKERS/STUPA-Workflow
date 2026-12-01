@@ -14,5 +14,4 @@ scope:
 
 # The deciding Gremium is inherited
 
-The deciding Gremium of a cost centre must be its own value, else the value of the nearest
-ancestor.
+The deciding Gremium of a cost centre must be its own value, else the value of the nearest ancestor.

@@ -907,7 +907,7 @@ describe('mockApiInterceptor', () => {
        * only, and an approved row went through "Bewilligen". A row without an amount has no cost
        * positions.
        */
-      /** § 001660-001663: the demo preview and the change of the Antragsart. */
+      /** (spec 001660, 001661, 001662, 001663): the demo preview and the change of the Antragsart. */
       it('previews and changes the Antragsart of a demo row', async () => {
         type Field = { key: string };
         type Preview = {
@@ -1081,7 +1081,7 @@ describe('mockApiInterceptor', () => {
       expect(s.delegatedByName).toBeTruthy();
     });
 
-    /** §F/meetings/voting/000932: the own cast counts for the represented member too. */
+    /** (spec 000932): the own cast counts for the represented member too. */
     it('POST /votes/{id}/ballot keeps the ballots and refuses a second one', async () => {
       const cast = (body: unknown, id = 'vote-ballots') =>
         firstValueFrom(
@@ -1415,7 +1415,7 @@ describe('mockApiInterceptor', () => {
       expect(reordered[0].position).toBe(0);
     });
 
-    it('PUT …/agenda/{id}/duration sets and clears the minutes, and an add takes them (§ 001140)', async () => {
+    it('PUT …/agenda/{id}/duration sets and clears the minutes, and an add takes them (spec 001140)', async () => {
       type Row = { id: string; estimatedMinutes?: number | null };
       const added = await firstValueFrom(
         http.post<Row[]>('/api/meetings/m1/agenda', { title: 'TOP Dauer', estimatedMinutes: 25 }),

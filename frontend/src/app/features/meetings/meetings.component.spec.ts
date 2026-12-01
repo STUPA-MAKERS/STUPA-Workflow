@@ -271,7 +271,7 @@ function flushDelegationContext(http: HttpTestingController): void {
 
 describe('MeetingsComponent', () => {
   /** The list and its header do not show, so the page header titles the notice. */
-  it('opens the list filtered to the Gremium of `?committee=` (§ 001871)', async () => {
+  it('opens the list filtered to the Gremium of `?committee=` (spec 001871)', async () => {
     const { http } = await setup({
       id: null,
       committee: 'g-2',
@@ -658,7 +658,7 @@ describe('MeetingsComponent', () => {
     await screen.findByText('Sitzungssteuerung');
     ws.subject.next({ type: 'meeting_state', activeApplicationId: 'app-2', status: 'closed' });
     fixture.detectChanges();
-    // A closed meeting with a protocol shows the state of the protocol (spec 001304).
+    // A closed meeting with a protocol shows the state of the protocol (spec github.com/STUPA-MAKERS/ui-kit:001304).
     expect(screen.getByText('Protokoll-Entwurf', { selector: 'app-status-text' })).toBeInTheDocument();
   });
 
@@ -1495,7 +1495,7 @@ describe('MeetingsComponent — methods', () => {
       http.expectOne('/api/meetings/m-1/protocol').flush(PROTOCOL);
     });
 
-    /** §F/meetings/meetings/000092: in the open window the open asks nothing more. */
+    /** (spec 000092): in the open window the open asks nothing more. */
     it('opens in the open window without a question', async () => {
       const { cmp, http } = await loaded();
       const at = (min: number): string => new Date(Date.now() + min * 60_000).toISOString();
@@ -1706,7 +1706,7 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.casting()).toBeNull();
     });
 
-    /** §F/meetings/voting/003146: the delete waits for the dialog. */
+    /** (spec 003146): the delete waits for the dialog. */
     it('deletes a vote after the dialog', async () => {
       const { cmp, http } = await loaded();
       cmp.deleteVote('v-1');
@@ -2379,7 +2379,7 @@ describe('MeetingsComponent — methods', () => {
       http.expectNone('/api/meetings/m-1');
     });
 
-    it('sets the duration of a TOP, and does nothing without a meeting (§ 001140)', async () => {
+    it('sets the duration of a TOP, and does nothing without a meeting (spec 001140)', async () => {
       const { cmp, http } = await loaded();
       cmp.meeting.set({ ...MEETING_MODEL });
       cmp.setDuration(AGENDA_ITEM() as never, 15);

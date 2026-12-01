@@ -22,10 +22,8 @@ scope:
 
 # A ticket has the status Wartet auf Antwort
 
-A ticket must have exactly one of the statuses `Neu`, `In Bearbeitung`, `Wartet auf Antwort`,
-`Erledigt` and `Abgelehnt`. `Wartet auf Antwort` must not start the retention time.
+A ticket must have exactly one of the statuses `Neu`, `In Bearbeitung`, `Wartet auf Antwort`, `Erledigt` and `Abgelehnt`. `Wartet auf Antwort` must not start the retention time.
 
-Reason: A helpdesk must tell the tickets that wait for the team from the tickets that wait for
-the sender.
+Reason: A helpdesk must tell the tickets that wait for the team from the tickets that wait for the sender.
 
 Test: A unit test sets `Wartet auf Antwort` and expects an empty `closed_at`.

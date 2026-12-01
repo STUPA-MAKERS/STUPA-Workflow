@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * §002690: every list page of Verwaltung is the records screen of the kit with the search of
+ * (spec 002690): every list page of Verwaltung is the records screen of the kit with the search of
  * Benutzer: an `app-search-pill` of size `md` with the × button and the count of hits in the
  * search slot, and no table.
  */

@@ -21,11 +21,8 @@ scope:
 
 # A delegation always transfers the voting right
 
-Every delegation must transfer the voting right of the delegator to the delegate. This applies to
-a delegation of the member and to a substitution that the meeting lead enters. The API must not
-take a choice for the voting right. The dialogs must not show a switch for it.
+Every delegation must transfer the voting right of the delegator to the delegate. This applies to a delegation of the member and to a substitution that the meeting lead enters. The API must not take a choice for the voting right. The dialogs must not show a switch for it.
 
-Reason: A Vertretung without the Stimmrecht has no use in the Gremium, and a switch for it only
-causes wrong delegations.
+Reason: A Vertretung without the Stimmrecht has no use in the Gremium, and a switch for it only causes wrong delegations.
 
 Test: A unit test that creates a delegation and finds `delegateVoting` true.

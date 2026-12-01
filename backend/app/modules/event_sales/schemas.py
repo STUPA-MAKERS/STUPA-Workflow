@@ -12,7 +12,7 @@ from app.shared.schemas import FrozenCamelModel
 
 
 class ProductSalesOut(FrozenCamelModel, frozen=True):
-    """The positions of one product by the state of their orders (003084)."""
+    """The positions of one product by the state of their orders (spec 003084)."""
 
     name: str
     paid: int
@@ -38,7 +38,7 @@ class PretixSalesOut(FrozenCamelModel, frozen=True):
 
 
 class SettlementShareOut(FrozenCamelModel, frozen=True):
-    """The part of one settlement that belongs to the Event (003096)."""
+    """The part of one settlement that belongs to the Event (spec 003096)."""
 
     reference: str
     settled_at: datetime | None = Field(default=None, serialization_alias="settledAt")
@@ -46,7 +46,7 @@ class SettlementShareOut(FrozenCamelModel, frozen=True):
 
 
 class MollieMoneyOut(FrozenCamelModel, frozen=True):
-    """The money of the payments of the Event in Mollie (003096)."""
+    """The money of the payments of the Event in Mollie (spec 003096)."""
 
     paid: Decimal
     refunds: Decimal
@@ -62,9 +62,9 @@ class EventSalesOut(FrozenCamelModel, frozen=True):
 
     ``pretix`` and ``mollie`` are None while their part is off or holds no data.
     ``link`` is the linked pretix event while the connection is complete.
-    ``linkable`` tells that the reader may set the link (003083, 003091),
-    ``incomeEditable`` that the reader may set `Einnahmen-Kostenstelle` (003086),
-    ``refreshable`` that the reader has the action `Aktualisieren` (003085).
+    ``linkable`` tells that the reader may set the link (spec 003083, 003091),
+    ``incomeEditable`` that the reader may set `Einnahmen-Kostenstelle` (spec 003086),
+    ``refreshable`` that the reader has the action `Aktualisieren` (spec 003085).
     """
 
     connected: bool = False
@@ -87,14 +87,14 @@ class SyncFailureOut(FrozenCamelModel, frozen=True):
 
 
 class SyncResultOut(FrozenCamelModel, frozen=True):
-    """The result of a run: the number of new bookings and each failure (003104)."""
+    """The result of a run: the number of new bookings and each failure (spec 003104)."""
 
     booked: int
     failures: tuple[SyncFailureOut, ...]
 
 
 class SyncStateOut(FrozenCamelModel, frozen=True):
-    """Which integrations the action `Daten abrufen` reads now (003104)."""
+    """Which integrations the action `Daten abrufen` reads now (spec 003104)."""
 
     pretix: bool
     mollie: bool

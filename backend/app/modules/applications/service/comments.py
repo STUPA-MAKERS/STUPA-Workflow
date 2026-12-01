@@ -212,7 +212,7 @@ class CommentOps(ApplicationsServiceBase):
         )
 
     async def _emit_comment(self, app: Application, comment: Comment) -> None:
-        """Hand `comment.created` to the webhooks (§F/integrations/webhooks/002410).
+        """Hand `comment.created` to the webhooks (spec 002410).
 
         The flush gives the comment its id, and only a subscribed event needs it.
         """

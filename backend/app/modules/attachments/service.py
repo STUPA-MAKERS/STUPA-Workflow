@@ -3,7 +3,7 @@
 `AttachmentService` is the files service plus the operations that read the application
 of a file: the upload to an application, the list of an application, the download of an
 application file and the edit lock. These operations are here and not in `files`,
-because `files` imports no higher module (§S/backend/python/000651).
+because `files` imports no higher module (spec 000651).
 
 ``signed_url`` returns the app-relative ``/download`` route that the authorization layer
 gates. It does so only after a clean scan. The route carries no signature and does not

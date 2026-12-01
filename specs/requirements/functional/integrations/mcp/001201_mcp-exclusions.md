@@ -17,30 +17,22 @@ scope:
 
 The MCP server must not have a tool for these functions:
 
-- casting a ballot (F/integrations/mcp/000386), also for a guest of a public meeting
-- the human-only permissions of F/integrations/mcp/000462: backups, account merge and the
-  revoke of the groups of an account
-- a write of a membership or a role assignment (F/administration/accounts/000154)
+- casting a ballot (spec 000386), also for a guest of a public meeting
+- the human-only permissions of (spec 000462): backups, account merge and the revoke of the groups of an account
+- a write of a membership or a role assignment (spec 000154)
 - the objection (Einspruch) against an Umlaufverfahren, because only a person objects
-- the run of a privacy erasure: the erasure of an e-mail address, of a principal and the run
-  of an erasure request, because it cannot be undone
+- the run of a privacy erasure: the erasure of an e-mail address, of a principal and the run of an erasure request, because it cannot be undone
 - the change of the login lifetime, because the server refuses it to every agent token
 - the Paperless connection and its actions, because no OAuth scope carries the permission
   `admin.paperless`
-- the insert from Paperless, its search, the copy of a document into a protocol text and the
-  filing of a ticket file, because a token does not copy documents (F/integrations/mcp/002921)
-- the Postfach of a ticket Bereich and its connection test, because no OAuth scope carries
-  the permission `admin.ticket_mail`
-- the login, logout, OAuth and consent routes, the MCP package download and the ALTCHA
-  challenge
-- the WebSocket channels with the tile read of a live ping, the ICS feeds with their token
-  and the public pages without a login
+- the insert from Paperless, its search, the copy of a document into a protocol text and the filing of a ticket file, because a token does not copy documents (spec 002921)
+- the Postfach of a ticket Bereich and its connection test, because no OAuth scope carries the permission `admin.ticket_mail`
+- the login, logout, OAuth and consent routes, the MCP package download and the ALTCHA challenge
+- the WebSocket channels with the tile read of a live ping, the ICS feeds with their token and the public pages without a login
 - the removal of the event data of a card, because the route always refuses it
 - the branding images, the manifest, the page head, the avatars and the health check
-- the web push routes of a browser: the public key, the subscription of a device and the
-  action of a push button, because only a browser and its service worker use them
+- the web push routes of a browser: the public key, the subscription of a device and the action of a push button, because only a browser and its service worker use them
 
 Reason: Each function acts for a person, cannot be undone, or exists only for a browser.
 
-Test: The exclusion list of the parity test of F/integrations/mcp/001200 holds exactly these
-routes.
+Test: The exclusion list of the parity test of (spec 001200) holds exactly these routes.

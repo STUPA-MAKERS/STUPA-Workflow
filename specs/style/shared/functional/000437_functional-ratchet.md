@@ -20,5 +20,4 @@ scope:
 
 # A CI ratchet keeps the functional style from getting worse
 
-A script must count the violations of the functional style rules against a stored baseline. CI
-must fail when the count goes up. A change that lowers the count must also lower the baseline.
+A script must count the violations of the functional style rules against a stored baseline. CI must fail when the count goes up. A change that lowers the count must also lower the baseline.

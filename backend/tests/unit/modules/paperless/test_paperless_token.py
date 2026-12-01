@@ -1,4 +1,4 @@
-"""A token does not copy documents into or out of Paperless (§F/integrations/mcp/002921).
+"""A token does not copy documents into or out of Paperless (spec 002921).
 
 Each route refuses a token with the scope `paperless:use` before it touches a service,
 so the stubs below are never called.

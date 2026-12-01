@@ -7,7 +7,7 @@ const DOC: ShownDocument = {
   url: '/api/media/documents/0b8f3c3e-4d6a-4f43-9a1e-2f0c1d2e3f40',
 };
 
-describe('DocumentViewerComponent (spec 000863)', () => {
+describe('DocumentViewerComponent (spec github.com/STUPA-MAKERS/ui-kit:000863)', () => {
   it('shows nothing while no PDF is open', async () => {
     await render(DocumentViewerComponent);
     expect(screen.queryByTitle('Plan.pdf')).toBeNull();

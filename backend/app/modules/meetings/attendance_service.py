@@ -5,7 +5,7 @@ with an attendance record for the meeting, plus each delegate with the voting ri
 in the meeting (see `app.modules.meetings.roster`). A closed meeting thus keeps its
 attendance, also when the OIDC sync removed a membership later. A change of the
 attendance needs a membership or a delegation with the voting right in the meeting
-(§F/meetings/delegations/003150). Each pair of meeting and person has exactly one
+(spec 003150). Each pair of meeting and person has exactly one
 record. The unique constraint drives the upsert.
 
 The rules:
@@ -20,7 +20,7 @@ The rules:
   for the member (`delegations.pool_seat`).
 - A pool substitute on a seat without a record reads `present`, because a seat
   needs the live meeting. A ballot of a delegate marks the delegate present
-  (§F/meetings/delegations/003152).
+  (spec 003152).
 - Nobody can set a member `present` while another delegation of that member for
   the meeting exists (409 `delegation_active`): not the lead, and not the member
   with the own report. The delegation must be revoked first. The delegator can
@@ -32,9 +32,9 @@ The rules:
   `attendance_reset` to the audit log, never with the note.
 - A closed meeting freezes the own report (409), because the protocol carries the
   attendance. The lead still sets and resets a record until the protocol is final or
-  in its render (§F/meetings/meetings/000951), then 409 `protocol_final`. Such a
+  in its render (spec 000951), then 409 `protocol_final`. Such a
   change counts the present members of the meeting again. The other exception is
-  the late excuse (§F/meetings/meetings/000922): until
+  the late excuse (spec 000922): until
   `lateExcuseDays` days after the close, a member changes the own `absent` to
   `excused` and must give the reason. The change writes `attendance_set` with
   `late: true`, never with the note.
@@ -515,7 +515,7 @@ class AttendanceService:
         """Refuse a change of the lead when the protocol of a closed meeting is final.
 
         The lead corrects the attendance of a closed meeting while its protocol is a
-        draft (§F/meetings/meetings/000951). A protocol in its render counts as final.
+        draft (spec 000951). A protocol in its render counts as final.
 
         Raises:
             ConflictError: The protocol is final (409 ``protocol_final``).
@@ -611,7 +611,7 @@ class AttendanceService:
         also over an `absent` or `excused` record of the lead. The source stays as it
         was, so a lead record stays locked against the self report. A delegate who
         casts for the represented members counts as present too
-        (§F/meetings/delegations/003152). A caller who is neither a current member nor
+        (spec 003152). A caller who is neither a current member nor
         a delegate gets no attendance, and so does a member with a delegation for the
         meeting (present and delegated exclude each other). The method does not commit: the ballot
         commits it, and a refused ballot rolls it back. It does not lock the meeting

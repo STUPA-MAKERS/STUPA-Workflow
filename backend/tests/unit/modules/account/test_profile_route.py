@@ -1,4 +1,4 @@
-"""Unit: the route `GET /auth/me/profile` (§F/administration/accounts/001120)."""
+"""Unit: the route `GET /auth/me/profile` (spec 001120)."""
 
 from __future__ import annotations
 

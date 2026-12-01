@@ -1,4 +1,6 @@
-"""Integration: the activity page (specs 001270-001277) on a real Postgres.
+"""Integration: the activity page on a real Postgres.
+
+Specs: (spec 001270, 001271, 001272, 001273, 001274, 001275, 001276).
 
 Each test writes the rows of one history directly, with fixed times, so the order of the
 page is known. The read rules are the real ones of the modules.

@@ -68,7 +68,7 @@ async def test_enqueue_pending_without_queue_is_zero() -> None:
 
 
 async def test_enqueue_pending_enqueues_each_row() -> None:
-    """The sweep hands each pending delivery to the queue. §F/integrations/webhooks/002417."""
+    """The sweep hands each pending delivery to the queue. (spec 002417)."""
     import datetime as dt
 
     ids = [uuid.uuid4(), uuid.uuid4()]
@@ -81,7 +81,7 @@ async def test_enqueue_pending_enqueues_each_row() -> None:
 
 @pytest.mark.parametrize("status", ["ok", "dead"])
 async def test_deliver_final_row_is_gone(status: str) -> None:
-    """A second job for a final delivery sends nothing. §F/integrations/webhooks/000299."""
+    """A second job for a final delivery sends nothing. (spec 000299)."""
     hook = _hook()
     d = _delivery(hook.id)
     d.status = status
@@ -194,7 +194,7 @@ async def test_deliver_4xx_is_dead_no_retry() -> None:
 async def test_deliver_3xx_is_dead_no_retry(status: int) -> None:
     """The client follows no redirect, so a retry cannot change a 3xx.
 
-    §F/integrations/webhooks/000298
+    (spec 000298)
     """
     hook = _hook(url="https://hook.test/h")
     respx.post(_IP_URL).mock(

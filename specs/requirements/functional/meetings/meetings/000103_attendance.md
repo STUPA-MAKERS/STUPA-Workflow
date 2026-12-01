@@ -14,5 +14,4 @@ scope:
 
 # Lead-set attendance wins
 
-An attendance status that the meeting lead sets must win. The member must not be able to change
-it. An own ballot must mark the voter as present.
+An attendance status that the meeting lead sets must win. The member must not be able to change it. An own ballot must mark the voter as present.

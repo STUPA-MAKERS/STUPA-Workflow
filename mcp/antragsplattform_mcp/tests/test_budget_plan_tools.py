@@ -126,7 +126,7 @@ def test_each_plan_tool_calls_its_route(fake_api: _FakeApi) -> None:
 
 
 def test_a_step_is_named_and_a_vote_finds_its_plan(fake_api: _FakeApi) -> None:
-    """Rules: §F/finance/budget/000838, §F/finance/budget/000841."""
+    """Rules: (spec 000838), (spec 000841)."""
     asyncio.run(budget_plan.pass_plan_step("v1", step=1))
     asyncio.run(budget_plan.get_plan_of_version("v1"))
     assert fake_api.calls == [
@@ -136,7 +136,7 @@ def test_a_step_is_named_and_a_vote_finds_its_plan(fake_api: _FakeApi) -> None:
 
 
 def test_a_fiscal_year_closes_reopens_and_goes(fake_api: _FakeApi) -> None:
-    """Rule: §F/finance/budget/000836."""
+    """Rule: (spec 000836)."""
     asyncio.run(budget.close_fiscal_year("b1", "fy1"))
     asyncio.run(budget.reopen_fiscal_year("b1", "fy1"))
     asyncio.run(budget.delete_fiscal_year("b1", "fy1"))

@@ -81,7 +81,7 @@ def _foot(html: str) -> str:
 
 
 def test_the_mail_names_the_platform_by_the_app_name() -> None:
-    """§ F/collaboration/notifications/000998: head, footer and sender use the app name."""
+    """(spec 000998): head, footer and sender use the app name."""
     brand = mail_brand(_branding(appName="  STUPA  Portal "), SETTINGS)
     assert brand.name == "STUPA Portal"
     mail = branded_mail(
@@ -103,13 +103,13 @@ def test_the_mail_names_the_platform_by_the_app_name() -> None:
 
 
 def test_an_empty_app_name_gives_the_sender_name_of_the_server() -> None:
-    """§ F/collaboration/notifications/000998: the fallback is ``MAIL_FROM_NAME``."""
+    """(spec 000998): the fallback is ``MAIL_FROM_NAME``."""
     settings = load_settings(mail_from_name="Server-Name")
     assert mail_brand(Branding(), settings).name == "Server-Name"
 
 
 def test_no_footer_reason_holds_a_fixed_platform_name() -> None:
-    """§ F/collaboration/notifications/000998: a built-in text has no fixed name."""
+    """(spec 000998): a built-in text has no fixed name."""
     assert "Portal" in reason_text("application_captured", "de", "Portal")
     assert "Portal" in reason_text("application_captured", "en", "Portal")
     assert "Antragsplattform" not in reason_text("generic", "de", "Portal")
@@ -117,7 +117,7 @@ def test_no_footer_reason_holds_a_fixed_platform_name() -> None:
 
 
 async def test_the_access_link_subject_names_the_platform(mail_branding: MailBranding) -> None:
-    """§ F/collaboration/notifications/000998: ``platformName`` reaches the builtin text."""
+    """(spec 000998): ``platformName`` reaches the builtin text."""
     mail_branding.active = _branding(appName="STUPA Portal")
     queue = FakeQueue()
     service = NotificationService(
@@ -129,7 +129,7 @@ async def test_the_access_link_subject_names_the_platform(mail_branding: MailBra
 
 
 async def test_a_db_template_can_use_the_platform_name(mail_branding: MailBranding) -> None:
-    """§ F/collaboration/notifications/000998: a template renders ``{{ platformName }}``."""
+    """(spec 000998): a template renders ``{{ platformName }}``."""
     mail_branding.active = _branding(appName="STUPA Portal")
     service = NotificationService(cast(AsyncSession, FakeSession()), settings=SETTINGS)
     assert await service.render_context({"link": "x"}) == {
@@ -140,7 +140,7 @@ async def test_a_db_template_can_use_the_platform_name(mail_branding: MailBrandi
 
 
 def test_the_sender_name_is_quoted_and_encoded() -> None:
-    """§ F/collaboration/notifications/000998: a name with a comma or an umlaut is safe."""
+    """(spec 000998): a name with a comma or an umlaut is safe."""
     msg = MailMessage(to=("a@x.de",), subject="S", text="b", from_name='Büro, "StuPa"\nX')
     sender = build_email_message(msg, SETTINGS)["From"]
     assert sender.addresses[0].display_name == 'Büro, "StuPa" X'
@@ -149,7 +149,7 @@ def test_the_sender_name_is_quoted_and_encoded() -> None:
 
 @pytest.mark.real_branding
 async def test_the_brand_comes_from_the_active_site_config() -> None:
-    """§ F/collaboration/notifications/000998: the read uses the active branding row."""
+    """(spec 000998): the read uses the active branding row."""
     row = SiteConfigVersion(branding={"appName": "Aus der DB"}, active=True)
     with_row = cast(AsyncSession, FakeSession(scalars=[[row]]))
     assert (await load_mail_brand(with_row, SETTINGS)).name == "Aus der DB"
@@ -169,7 +169,7 @@ async def test_the_service_reads_the_brand_once(mail_branding: MailBranding) -> 
 
 
 def test_the_head_shows_the_wordmark_as_an_inline_png() -> None:
-    """§ F/collaboration/notifications/000999: the Wortmarke replaces the name."""
+    """(spec 000999): the Wortmarke replaces the name."""
     branding = _branding(
         appName="Portal <1>",
         logos={
@@ -205,7 +205,7 @@ def test_the_head_shows_the_wordmark_as_an_inline_png() -> None:
 
 
 def test_the_head_shows_the_imagemark_beside_the_name() -> None:
-    """§ F/collaboration/notifications/000999: without a Wortmarke, Bildmarke and name."""
+    """(spec 000999): without a Wortmarke, Bildmarke and name."""
     brand = mail_brand(
         _branding(appName="Portal", logos={"imagemark": _asset(_image(32, 32))}), SETTINGS
     )
@@ -217,7 +217,7 @@ def test_the_head_shows_the_imagemark_beside_the_name() -> None:
 
 
 def test_a_url_logo_and_a_broken_logo_count_as_no_logo() -> None:
-    """§ F/collaboration/notifications/000999: only inline image bytes give a logo."""
+    """(spec 000999): only inline image bytes give a logo."""
     url_logo = {"url": "https://cdn.example.org/l.png", "filename": "l", "mime": "image/png"}
     by_url = mail_brand(_branding(logos={"wordmark": {**url_logo, "size": 10}}), SETTINGS)
     assert by_url.logo is None
@@ -239,7 +239,7 @@ def test_a_url_logo_and_a_broken_logo_count_as_no_logo() -> None:
 
 
 def test_the_html_loads_no_remote_resource() -> None:
-    """§ F/collaboration/notifications/000999: no ``src`` and no stylesheet is remote."""
+    """(spec 000999): no ``src`` and no stylesheet is remote."""
     brand = MailBrand(name="P", logo=MailLogo(png=b"x", kind="wordmark", width=80, height=40))
     html = _layout(brand)
     assert re.findall(r'src="([^"]*)"', html) == [f"cid:{LOGO_CID}"]
@@ -247,7 +247,7 @@ def test_the_html_loads_no_remote_resource() -> None:
 
 
 def test_the_logo_is_a_related_part_of_the_html() -> None:
-    """§ F/collaboration/notifications/000999: the mail carries the logo as an inline part."""
+    """(spec 000999): the mail carries the logo as an inline part."""
     msg = MailMessage(
         to=("a@x.de",),
         subject="S",
@@ -274,7 +274,7 @@ def test_an_old_queue_payload_has_no_inline_part() -> None:
 
 
 def test_the_accent_of_the_branding_colours_button_and_links() -> None:
-    """§ F/collaboration/notifications/001000: the button fill is the accent."""
+    """(spec 001000): the button fill is the accent."""
     brand = mail_brand(_branding(accentColor="#0B6E4F"), SETTINGS)
     assert brand.accent == "#0b6e4f"
     html = _layout(
@@ -286,7 +286,7 @@ def test_the_accent_of_the_branding_colours_button_and_links() -> None:
 
 
 def test_without_an_accent_the_mail_uses_the_built_in_one() -> None:
-    """§ F/collaboration/notifications/001000: the fallback is the design-system accent."""
+    """(spec 001000): the fallback is the design-system accent."""
     assert mail_brand(Branding(), SETTINGS).accent == "#72a384"
     assert normalize_accent("red") == DEFAULT_ACCENT
     assert normalize_accent(None) == DEFAULT_ACCENT
@@ -294,7 +294,7 @@ def test_without_an_accent_the_mail_uses_the_built_in_one() -> None:
 
 @pytest.mark.parametrize("accent", ACCENTS)
 def test_every_accent_keeps_the_contrast(accent: str) -> None:
-    """§ F/collaboration/notifications/001000: 4.5:1 for the links and the button text."""
+    """(spec 001000): 4.5:1 for the links and the button text."""
     assert contrast(readable(accent, LIGHT.card), LIGHT.card) >= AA
     assert contrast(readable(accent, DARK.card), DARK.card) >= AA
     assert contrast(on_fill(accent), accent) >= AA
@@ -307,7 +307,7 @@ def test_every_accent_keeps_the_contrast(accent: str) -> None:
 
 
 def test_the_footer_shows_the_footer_text_in_the_language_of_the_mail() -> None:
-    """§ F/collaboration/notifications/001001: escaped, with line breaks and links."""
+    """(spec 001001): escaped, with line breaks and links."""
     brand = mail_brand(
         _branding(
             freetexts={
@@ -331,7 +331,7 @@ def test_the_footer_shows_the_footer_text_in_the_language_of_the_mail() -> None:
 
 
 def test_the_plain_text_ends_with_the_footer_text() -> None:
-    """§ F/collaboration/notifications/001001: the text part carries the same text."""
+    """(spec 001001): the text part carries the same text."""
     brand = MailBrand(name="P", footer_text={"de": "Automatische Nachricht."})
     link = meeting_link(SETTINGS, uuid.uuid4())
     mail = branded_mail(
@@ -349,7 +349,7 @@ def test_the_plain_text_ends_with_the_footer_text() -> None:
 
 
 def test_a_mail_without_a_footer_text_has_no_such_line() -> None:
-    """§ F/collaboration/notifications/001001: no text, no line."""
+    """(spec 001001): no text, no line."""
     brand = MailBrand(name="P")
     assert append_brand_text("Hallo\n", brand, "de", "https://x.de") == "Hallo\n"
     assert _foot(_layout(brand)).count("<p") == 2
@@ -359,7 +359,7 @@ def test_a_mail_without_a_footer_text_has_no_such_line() -> None:
 
 
 def test_the_copyright_line_is_the_last_line_of_the_footer() -> None:
-    """§ F/collaboration/notifications/001002: last line, language of the mail, HTML only."""
+    """(spec 001002): last line, language of the mail, HTML only."""
     brand = mail_brand(
         _branding(
             copyright={"de": "© StuPa <Reutlingen>", "en": "© Student Parliament"},
@@ -379,7 +379,7 @@ def test_the_copyright_line_is_the_last_line_of_the_footer() -> None:
 
 
 def test_the_footer_shows_the_legal_links_in_one_line() -> None:
-    """§ F/collaboration/notifications/001003: order, labels, full URLs, bad links left out."""
+    """(spec 001003): order, labels, full URLs, bad links left out."""
     brand = mail_brand(
         _branding(
             legalLinks=[
@@ -429,7 +429,7 @@ def test_the_plain_text_has_the_footer_text_before_the_legal_links() -> None:
 
 
 def test_both_colour_sets_keep_the_contrast() -> None:
-    """§ F/collaboration/notifications/001004: text and muted text have 4.5:1 in each set."""
+    """(spec 001004): text and muted text have 4.5:1 in each set."""
     for colours in (LIGHT, DARK):
         assert contrast(colours.text, colours.card) >= AA
         assert contrast(colours.text, colours.page) >= AA
@@ -439,7 +439,7 @@ def test_both_colour_sets_keep_the_contrast() -> None:
 
 
 def test_the_dark_set_applies_only_on_request_of_the_client() -> None:
-    """§ F/collaboration/notifications/001004: light inline, dark behind the media query."""
+    """(spec 001004): light inline, dark behind the media query."""
     brand = MailBrand(name="P", logo=MailLogo(png=b"x", kind="wordmark", width=80, height=40))
     html = _layout(brand)
     assert '<meta name="color-scheme" content="light dark">' in html

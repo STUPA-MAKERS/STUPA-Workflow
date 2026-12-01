@@ -14,5 +14,4 @@ scope:
 
 # The audit log is append-only
 
-An audit entry must not change and must not be deleted. Each entry holds the sha256 hash of
-the entry before it. A database trigger refuses an update or a delete.
+An audit entry must not change and must not be deleted. Each entry holds the sha256 hash of the entry before it. A database trigger refuses an update or a delete.

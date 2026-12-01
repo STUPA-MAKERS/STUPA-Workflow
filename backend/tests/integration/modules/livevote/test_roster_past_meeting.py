@@ -145,7 +145,7 @@ async def test_live_meeting_roster_holds_current_members_and_records(
 async def test_protocol_quorum_reads_the_member_count_of_the_close(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """§F/meetings/protocols/000357: the quorum uses the member count that the close fixed.
+    """(spec 000357): the quorum uses the member count that the close fixed.
 
     A meeting without a fixed count counts the 3 members with a voting right of now
     (Anna, Carla, Fritz), so a 50 % quorum holds with 2 present and not with 1. The

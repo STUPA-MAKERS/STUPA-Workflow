@@ -19,7 +19,7 @@ class DelegationCreate(FrozenCamelModel, frozen=True):
     """Delegation for one meeting.
 
     `delegateId` gets access to the meeting `meetingId` and always gets the vote
-    of the delegator (§F/meetings/delegations/002900). The model ignores a
+    of the delegator (spec 002900). The model ignores a
     `delegateVoting` of an older client.
 
     Without `delegatorId` the caller delegates for themselves, only while the

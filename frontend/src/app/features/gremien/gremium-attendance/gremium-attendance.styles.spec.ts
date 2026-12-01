@@ -23,7 +23,7 @@ function block(setting: string): string {
   return CSS.slice(start, end);
 }
 
-describe('rowGroupLook (§ui-kit:NF/usability/layout/000609)', () => {
+describe('rowGroupLook (spec github.com/STUPA-MAKERS/ui-kit:000609)', () => {
   it('draws no box, no bar and no cell lines', () => {
     expect(rule(CSS, '.gat__frame')).not.toMatch(/background|border-radius/);
     expect(CSS).not.toMatch(/border-top:/);
@@ -38,7 +38,7 @@ describe('rowGroupLook (§ui-kit:NF/usability/layout/000609)', () => {
     expect(rule(CSS, 'tbody tr:last-child .gat__td:last-child')).toMatch(/border-end-end-radius: var\(--radius-lg\);/);
   });
 
-  it('sets the column titles in small semibold sentence case (001964)', () => {
+  it('sets the column titles in small semibold sentence case (spec github.com/STUPA-MAKERS/ui-kit:001964)', () => {
     expect(CSS).toMatch(/\.gat__th--name,\n\.gat__month,\n\.gat__sortBtn \{[^}]*font-size: var\(--fs-small\);/);
     expect(CSS).not.toContain('uppercase');
   });
@@ -50,7 +50,7 @@ describe('rowGroupLook (§ui-kit:NF/usability/layout/000609)', () => {
   });
 });
 
-describe('veryHighContrast (§ui-kit:NF/accessibility/settings/000612)', () => {
+describe('veryHighContrast (spec github.com/STUPA-MAKERS/ui-kit:000612)', () => {
   it('paints a cell and the sort button black on yellow with the black edge', () => {
     const fields = block('fields');
     expect(fields).toMatch(/button\.gat__cell,\n {2}\.gat__sortBtn \{[^}]*background: var\(--field-bg\);[^}]*color: var\(--field-text\);[^}]*box-shadow: var\(--field-edge\);/);

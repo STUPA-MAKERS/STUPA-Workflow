@@ -14,6 +14,4 @@ scope:
 
 # Branding logos are checked by their bytes
 
-A branding logo that the browser shows must be PNG, JPEG, WebP or ICO by its bytes, at most
-2 MB. Inline SVG is refused. The export logo and the footer graphic go to the render service
-only and follow their own rules (000891, 000892). A footer or legal URL must not use `javascript:`, `data:` or `vbscript:`.
+A branding logo that the browser shows must be PNG, JPEG, WebP or ICO by its bytes, at most 2 MB. Inline SVG is refused. The export logo and the footer graphic go to the render service only and follow their own rules (spec 000891, 000892). A footer or legal URL must not use `javascript:`, `data:` or `vbscript:`.

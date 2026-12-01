@@ -55,7 +55,7 @@ export const MEETING_TITLE_MAX = 200;
 /**
  * "Sitzung bearbeiten": the title, the kind, the minute-taker, the date, the start, the
  * end, the place and the form of a meeting. The kind changes only while the meeting is
- * planned (§ 000903). A Wiederholungssitzung names its first meeting (§ 000940).
+ * planned (spec 000903). A Wiederholungssitzung names its first meeting (spec 000940).
  *
  * The dialog opens from a list row, from the detail sheet, from the calendar and from
  * the meeting page. The title can change while the meeting is planned or live. A
@@ -111,7 +111,7 @@ export class MeetingSettingsDialogComponent {
   readonly publicJoin = signal(false);
   readonly guestsMode = signal<GuestsMode>('watch');
   readonly kind = signal<MeetingKind>('ordinary');
-  /** The first meeting of a Wiederholungssitzung (§ 000940). */
+  /** The first meeting of a Wiederholungssitzung (spec 000940). */
   readonly repeatOf = signal('');
   /** The meetings of the Gremium, read for a planned meeting. */
   readonly meetings = signal<Meeting[]>([]);
@@ -142,7 +142,7 @@ export class MeetingSettingsDialogComponent {
   /**
    * The invitation period that a new date misses, else `null`. Only a planned meeting
    * with a changed date or a changed kind warns, because the kind sets the period, and
-   * the warning never blocks the save (§ 000918).
+   * the warning never blocks the save (spec 000918).
    */
   readonly lateInvite = computed(() => {
     const m = this.meeting();
@@ -161,7 +161,7 @@ export class MeetingSettingsDialogComponent {
   readonly closedMeeting = computed(() => this.meeting()?.status === 'closed');
   /**
    * A closed meeting with a final protocol locks every setting. Until then the title, the
-   * date, the times, the place and the form stay open (§ 000982).
+   * date, the times, the place and the form stay open (spec 000982).
    */
   readonly locked = computed(() => this.closedMeeting() && this.protocolFinal());
   readonly keeperLocked = computed(() => this.closedMeeting() || this.protocolFinal());

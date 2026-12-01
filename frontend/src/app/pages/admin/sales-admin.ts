@@ -19,7 +19,7 @@ export interface SalesAdminTexts {
 }
 
 /**
- * What the admin pages `Pretix` and `Mollie` share (specs 003080, 003092): the screen state,
+ * What the admin pages `Pretix` and `Mollie` share (spec 003080, 003092): the screen state,
  * the action "Verbindung testen" and the group of the bookings that failed with their cause.
  * Call it in an injection context.
  */

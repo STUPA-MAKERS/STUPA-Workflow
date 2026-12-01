@@ -53,7 +53,7 @@ export interface EventItem {
   readonly updatedAt: IsoDateTime;
 }
 
-/** A decision of an Event: the valid decision of a linked Antrag or a closed vote (000482). */
+/** A decision of an Event: the valid decision of a linked Antrag or a closed vote (spec 000482). */
 export interface EventDecision {
   readonly kind: 'decision' | 'vote';
   readonly targetId: Uuid | null;
@@ -65,7 +65,7 @@ export interface EventDecision {
   readonly conditions: readonly string[];
 }
 
-/** Another Event of the series that the person reads (000483). */
+/** Another Event of the series that the person reads (spec 000483). */
 export interface EventEdition {
   readonly id: Uuid;
   readonly number: string;
@@ -78,7 +78,7 @@ export interface EventEdition {
   readonly totals: EventTotals;
 }
 
-/** One Event with its decisions and the other Events of its series (003029). */
+/** One Event with its decisions and the other Events of its series (spec 003029). */
 export interface EventDetail extends EventItem {
   readonly decisions: readonly EventDecision[];
   readonly editions: readonly EventEdition[];
@@ -120,7 +120,7 @@ export interface EventInput {
   readonly shopUrl?: string | null;
 }
 
-/** The segments of the page "Veranstaltungen" (003028), in their order. */
+/** The segments of the page "Veranstaltungen" (spec 003028), in their order. */
 export type EventSegment = 'upcoming' | 'past' | 'done' | 'void';
 export const EVENT_SEGMENTS: readonly EventSegment[] = ['upcoming', 'past', 'done', 'void'];
 
@@ -164,7 +164,7 @@ export class EventsApiService {
     });
   }
 
-  /** The open Events that the person writes: the picker of a Buchung (003033). */
+  /** The open Events that the person writes: the picker of a Buchung (spec 003033). */
   refs(q = ''): Observable<readonly EventRef[]> {
     return this.http.get<readonly EventRef[]>(`${this.base}/events/refs`, {
       params: httpParams({ q: q || undefined }),

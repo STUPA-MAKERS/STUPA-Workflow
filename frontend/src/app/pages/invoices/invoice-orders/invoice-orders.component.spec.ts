@@ -48,7 +48,7 @@ const rowTexts = () =>
 describe('InvoiceOrdersComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/finance/orders/002877 */
+  /** (spec 002877) */
   it('lists the Bestellungen of the invoice with the sum beside the gross amount', async () => {
     const { api, cmp, fixture } = await setup();
     expect(api.ofInvoice).toHaveBeenCalledWith('i-1');
@@ -67,7 +67,7 @@ describe('InvoiceOrdersComponent', () => {
     expect(screen.getByTestId('io-sum')).toHaveTextContent(/Summe der Bestellungen\s*72,50\s€ von 150,00\s€/);
   });
 
-  /** §F/finance/orders/003013: while `Bestellungen` is off the invoice asks for none. */
+  /** (spec 003013): while `Bestellungen` is off the invoice asks for none. */
   it('reads nothing while the feature is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['orders']));
     const { api, fixture } = await setup();

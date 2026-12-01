@@ -165,7 +165,7 @@ def validate_definition(fields: Sequence[FormFieldDef]) -> None:
     ``pattern`` must compile as a regex, because a broken pattern fails at answer runtime
     with a 500. A form has at most one ``funding`` field, and only beside a ``positions``
     field, because the funding is checked against the cost total and replaces it as the
-    amount. ``participants`` belongs to one ``number`` field at most (spec 001631) and
+    amount. ``participants`` belongs to one ``number`` field at most (spec 003010) and
     ``rootPath`` to a ``budget_select`` field only (spec 001680).
 
     Raises:

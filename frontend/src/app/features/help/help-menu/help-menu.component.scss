@@ -69,7 +69,7 @@
 }
 
 // The trigger of the `header` variant is a segment of the button group of the public header
-// (001356): the group (`button-group.scss` of the kit) gives it the height, the padding, the
+// (spec github.com/STUPA-MAKERS/ui-kit:001356): the group (`button-group.scss` of the kit) gives it the height, the padding, the
 // corners and the tonal or selected surface, so this rule holds only what a native button
 // lacks.
 .hm__head {
@@ -276,7 +276,7 @@
   border-bottom: 0;
 }
 
-// Very high contrast (spec 000605): the popover has the white edge of every surface, and the
+// Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the popover has the white edge of every surface, and the
 // open trigger in the rail is black on the yellow pill.
 @include d.host-on(veryHigh) {
   .hm--popover {

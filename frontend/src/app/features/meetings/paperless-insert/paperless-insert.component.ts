@@ -34,11 +34,11 @@ export function paperlessInsertErrorKey(status?: number): TranslationKey {
 }
 
 /**
- * The Paperless search of a protocol text (§F/integrations/paperless/002534): the search
+ * The Paperless search of a protocol text (spec 002534): the search
  * window of the kit over the documents of Paperless. Before the first typed character it
  * shows the documents that Paperless added last. A pick copies the document into the
- * protocol of the Sitzung (§002528) and emits the copy; the window then closes. An outage
- * shows as a line in the window, and the editor under it keeps its text (§002529).
+ * protocol of the Sitzung (spec 002528) and emits the copy; the window then closes. An outage
+ * shows as a line in the window, and the editor under it keeps its text (spec 002529).
  */
 @Component({
   selector: 'app-paperless-insert',

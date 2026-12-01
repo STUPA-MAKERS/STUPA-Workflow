@@ -13,7 +13,6 @@ scope:
 
 # Datetimes are timezone-aware
 
-Every datetime must be timezone-aware: `timestamptz` in the database, `datetime.now(UTC)` in
-Python. Do not use `utcnow()` or a naive datetime.
+Every datetime must be timezone-aware: `timestamptz` in the database, `datetime.now(UTC)` in Python. Do not use `utcnow()` or a naive datetime.
 
 Reason: One naive value breaks every comparison it reaches.

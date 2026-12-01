@@ -1,4 +1,4 @@
-"""Groups of Antragsarten with a text per group and a manual order (specs 001180, 001183).
+"""Groups of Antragsarten with a text per group and a manual order (spec 001180, 001183).
 
 The upgrade creates ``application_type_group`` (an i18n name, an i18n Markdown text and a
 sort position) and gives ``application_type`` the columns ``group_id`` and ``position``. A

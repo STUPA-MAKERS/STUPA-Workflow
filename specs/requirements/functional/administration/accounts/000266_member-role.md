@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-16
-replaced_by: F/administration/accounts/000154
+replaced_by:
+  - "000154"
 scope:
   - backend/app/modules/auth
   - backend/app/deps.py
@@ -13,5 +14,4 @@ scope:
 
 # Every user holds the member role
 
-Every principal must hold the role `member`. A global role must come only from `group_mapping`
-and from the bootstrap.
+Every principal must hold the role `member`. A global role must come only from `group_mapping` and from the bootstrap.

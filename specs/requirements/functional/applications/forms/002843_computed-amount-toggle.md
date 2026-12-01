@@ -13,9 +13,7 @@ scope:
 
 # The form builder makes a computed field the amount
 
-The form builder must show the switch `Ist der Antragsbetrag` (`Is the application amount`) at
-a `computed` field. The switch must set `isPromoted: true` and `promoteTarget: "amount"`, and
-off it must remove both.
+The form builder must show the switch `Ist der Antragsbetrag` (`Is the application amount`) at a `computed` field. The switch must set `isPromoted: true` and `promoteTarget: "amount"`, and off it must remove both.
 
 Reason: The admin must be able to set the computed amount without editing JSON.
 

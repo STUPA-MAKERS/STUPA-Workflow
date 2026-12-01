@@ -21,12 +21,8 @@ scope:
 
 # A live viewer shows with the own avatar
 
-The `viewers` event must carry the principal id and the display name of each viewer. Each list of
-live viewers must show each person with the avatar of that principal, followed by the name. This
-applies to the "Live dabei" list of the attendance sheet and to the popover of the live chip.
+The `viewers` event must carry the principal id and the display name of each viewer. Each list of live viewers must show each person with the avatar of that principal, followed by the name. This applies to the "Live dabei" list of the attendance sheet and to the popover of the live chip.
 
-Reason: The attendance list shows the profile picture of a person, but the live list showed the
-same person with initials only, because the event carried names without ids.
+Reason: The attendance list shows the profile picture of a person, but the live list showed the same person with initials only, because the event carried names without ids.
 
-Test: A unit test checks that the event holds id and name per viewer. A component test checks that
-both lists render an avatar with the principal id.
+Test: A unit test checks that the event holds id and name per viewer. A component test checks that both lists render an avatar with the principal id.

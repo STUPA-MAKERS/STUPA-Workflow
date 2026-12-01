@@ -15,6 +15,4 @@ scope:
 
 # Only final protocols of public Gremien are public
 
-A protocol must be public only when it is final and its Gremium has `protocols_public`. A
-switch-on must publish all final protocols of the Gremium. A protocol manager must be able to
-hold one protocol back.
+A protocol must be public only when it is final and its Gremium has `protocols_public`. A switch-on must publish all final protocols of the Gremium. A protocol manager must be able to hold one protocol back.

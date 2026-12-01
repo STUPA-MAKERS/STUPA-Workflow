@@ -166,7 +166,7 @@ export interface Principal {
   readonly has_reported_tickets?: boolean;
   /** The principal works on tickets in at least one Bereich. */
   readonly works_on_tickets?: boolean;
-  /** The principal is a member of at least one team: the tab "Teams" shows (003076). */
+  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003076). */
   readonly in_any_team?: boolean;
 }
 
@@ -456,10 +456,10 @@ export interface Attendance {
   readonly canVote?: boolean;
   /**
    * The end of the late-excuse window: only on the own `absent` row of a closed meeting
-   * while the window is open (§ 000922).
+   * while the window is open (spec 000922).
    */
   readonly lateExcuseUntil?: string | null;
-  /** The members whose voting right this person holds in the meeting (§ 003150). */
+  /** The members whose voting right this person holds in the meeting (spec 003150). */
   readonly represents?: readonly AttendancePerson[];
   /** False for a person who is no member of the Gremium now: a delegate or a former member. */
   readonly isMember?: boolean;
@@ -493,9 +493,9 @@ export interface AgendaItem {
   readonly nonPublic?: boolean;
   /** The done mark ("TOP abhaken"): the time of the tick, or `null`. Set by hand only. */
   readonly doneAt?: string | null;
-  /** The time of the first move of the live meeting to the item (§ 000870), or `null`. */
+  /** The time of the first move of the live meeting to the item (spec 000870), or `null`. */
   readonly startedAt?: IsoDateTime | null;
-  /** The estimated duration in minutes (§ 001140), or `null`. */
+  /** The estimated duration in minutes (spec 001140), or `null`. */
   readonly estimatedMinutes?: number | null;
   readonly stateLabel?: I18nMap | null;
   /** The requested amount of the application, for the decision proposal. */
@@ -946,7 +946,7 @@ export interface ApplicationState {
   readonly editAllowed: boolean;
   /** State kind: normal|vote. */
   readonly kind: string;
-  /** Set only when true: the initial state, so the Antrag is a draft (001710). */
+  /** Set only when true: the initial state, so the Antrag is a draft (spec 001710). */
   readonly isInitial?: boolean;
   /** Set only when true: a terminal state. */
   readonly isTerminal?: boolean;
@@ -1058,7 +1058,7 @@ export interface ApplicationLinks {
   readonly predecessor: LinkedApplication | null;
   readonly successors: readonly LinkedApplication[];
   readonly events: readonly ApplicationLinkEvent[];
-  /** Set only when there is one: the Antrag that this one is a new version of (001721). */
+  /** Set only when there is one: the Antrag that this one is a new version of (spec 001721). */
   readonly replaces?: LinkedApplication;
   /** Set only when not empty: the new versions of this Antrag. */
   readonly replacedBy?: readonly LinkedApplication[];
@@ -1069,14 +1069,14 @@ export interface ApplicationCreated {
   readonly applicationId: Uuid;
 }
 
-/** Result of `POST /applications/{id}/new-version` (001720). */
+/** Result of `POST /applications/{id}/new-version` (spec 001720). */
 export interface NewVersionCreated {
   readonly applicationId: Uuid;
   /** The session does not reach the new draft, so a login link went out by mail. */
   readonly linkSent: boolean;
 }
 
-/** The requested amount of one Antrag that a bulk approval approves (001701). */
+/** The requested amount of one Antrag that a bulk approval approves (spec 001701). */
 export interface BulkAmount {
   readonly applicationId: Uuid;
   readonly title: string | null;
@@ -1090,7 +1090,7 @@ export interface BulkTransitionOptionWire {
   readonly color?: string | null;
   readonly approves?: boolean;
   readonly amounts?: readonly BulkAmount[];
-  /** The selected Anträge that reach the target (001704); the fire skips the others. */
+  /** The selected Anträge that reach the target (spec 001704); the fire skips the others. */
   readonly applicationIds?: readonly Uuid[];
 }
 
@@ -1104,7 +1104,7 @@ export interface BulkTransitionOption {
   readonly applicationIds: readonly Uuid[];
 }
 
-/** The outcome of a bulk action at one Antrag (001703). */
+/** The outcome of a bulk action at one Antrag (spec github.com/STUPA-MAKERS/ui-kit:001703). */
 export interface BulkItemResult {
   readonly applicationId: Uuid;
   readonly ok: boolean;
@@ -1196,7 +1196,7 @@ export interface Transition {
    * menu then open the decision dialog, which can approve with deviations.
    */
   readonly allowsDecision?: boolean;
-  /** Set only when true: the target is terminal, so the applicant page asks first (001712). */
+  /** Set only when true: the target is terminal, so the applicant page asks first (spec 001712). */
   readonly toTerminal?: boolean;
   /** The dialog must ask for the approved amount, without the switch. */
   readonly requiresAmount?: boolean;
@@ -1387,10 +1387,10 @@ export interface FieldValidation {
   /** `positions`. The hint texts of the field (spec 003010); a hint without a text shows
    *  nothing. */
   readonly hints?: FieldHints;
-  /** `funding`. The value must not be above the cost total (specs 000135, 003004).
+  /** `funding`. The value must not be above the cost total (spec 000135, 003004).
    *  Unset = on. */
   readonly capAtCost?: boolean;
-  /** `number`. The field holds the number of participants (spec 001631); at most one
+  /** `number`. The field holds the number of participants (spec 003010); at most one
    *  field of a form. The cost line then shows the amount per person. */
   readonly participants?: boolean;
   /** `budget_select`. The path key of the Kostenstelle whose subtree the picker offers
@@ -2028,7 +2028,7 @@ export interface MeetingOutWire {
   readonly admittedGuests?: number;
   /** The open join requests; the meeting lead only, else 0. */
   readonly pendingGuests?: number;
-  /** The present count fixed at the close (000946); `null` while the meeting is not closed. */
+  /** The present count fixed at the close (spec 000946); `null` while the meeting is not closed. */
   readonly presentCount?: number | null;
   /** The members with a voting right, fixed at the close; `null` while not closed. */
   readonly eligibleCount?: number | null;
@@ -2065,18 +2065,18 @@ export interface ProtocolOutWire {
   /** Redacted public variant. It exists only if an agenda item is non-public. */
   readonly publicPdfUrl?: string | null;
   readonly sentAt?: IsoDateTime | null;
-  /** The final protocol went out after its last finalization (§ 003019). */
+  /** The final protocol went out after its last finalization (spec 003019). */
   readonly isSent?: boolean;
   /** The protocol is held back from the public protocol page. */
   readonly publicWithheld?: boolean;
   /** The gremium publishes its final protocols on the public protocol page. */
   readonly gremiumProtocolsPublic?: boolean;
-  /** The mark "genehmigt" and the meeting that approved the protocol (§ 000924). */
+  /** The mark "genehmigt" and the meeting that approved the protocol (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   readonly approvedMeetingId?: Uuid | null;
   readonly approvedMeetingTitle?: string | null;
   readonly approvedMeetingDate?: string | null;
-  /** The last send of the draft by mail, `null` without a send (§ 000937). */
+  /** The last send of the draft by mail, `null` without a send (spec 000937). */
   readonly draftSentAt?: IsoDateTime | null;
 }
 
@@ -2096,7 +2096,7 @@ export interface MeetingCreateBody {
   readonly publicJoin?: boolean;
   readonly guestsMode?: GuestsMode;
   readonly kind?: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940). The server needs it for this kind. */
+  /** The first meeting of a `repeat` meeting (spec 000940). The server needs it for this kind. */
   readonly repeatOfId?: Uuid | null;
   readonly location?: string | null;
   readonly form?: MeetingForm;
@@ -2129,7 +2129,7 @@ export interface MeetingPatchBody {
   readonly guestsMode?: GuestsMode;
   /** Only while the meeting is planned (409 `meeting_not_planned`). */
   readonly kind?: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940). The server needs it for this kind. */
+  /** The first meeting of a `repeat` meeting (spec 000940). The server needs it for this kind. */
   readonly repeatOfId?: Uuid | null;
   readonly location?: string | null;
   readonly form?: MeetingForm;
@@ -2263,7 +2263,7 @@ export interface Meeting {
   readonly admittedGuests: number;
   /** The open join requests (meeting lead only, else 0). */
   readonly pendingGuests: number;
-  /** The present count fixed at the close (000946); `null` while the meeting is not closed. */
+  /** The present count fixed at the close (spec 000946); `null` while the meeting is not closed. */
   readonly presentCount?: number | null;
   /** The members with a voting right, fixed at the close; `null` while not closed. */
   readonly eligibleCount?: number | null;
@@ -2273,7 +2273,7 @@ export interface Meeting {
   readonly guestsVoteAllowed: boolean;
   /** The kind of the meeting. Only a planned meeting changes it. */
   readonly kind: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940), else `null`. */
+  /** The first meeting of a `repeat` meeting (spec 000940), else `null`. */
   readonly repeatOfId?: Uuid | null;
   /** The place of the meeting, or `null`. */
   readonly location: string | null;
@@ -2311,19 +2311,19 @@ export interface Protocol {
   /** Redacted public variant for non-public agenda items. Otherwise null. */
   readonly publicPdfUrl: string | null;
   readonly sentAt: IsoDateTime | null;
-  /** The final protocol went out after its last finalization (§ 003019). */
+  /** The final protocol went out after its last finalization (spec 003019). */
   readonly isSent?: boolean;
   /** Held back from the public protocol page (only matters for a public gremium). */
   readonly publicWithheld?: boolean;
   /** The gremium publishes its final protocols on the public protocol page. */
   readonly gremiumProtocolsPublic?: boolean;
-  /** The time of the mark "genehmigt", `null` without a mark (§ 000924). */
+  /** The time of the mark "genehmigt", `null` without a mark (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   /** The meeting that approved the protocol. */
   readonly approvedMeetingId?: Uuid | null;
   readonly approvedMeetingTitle?: string | null;
   readonly approvedMeetingDate?: string | null;
-  /** The last send of the draft by mail, `null` without a send (§ 000937). */
+  /** The last send of the draft by mail, `null` without a send (spec 000937). */
   readonly draftSentAt?: IsoDateTime | null;
 }
 
@@ -2560,7 +2560,7 @@ export interface GuestMe {
 export interface MeetingDefaults {
   readonly guestsVoteAllowed: boolean;
   readonly quorumPercent: number | null;
-  /** Days between the invitation and an ordinary meeting (§ 000917). */
+  /** Days between the invitation and an ordinary meeting (spec 000917). */
   readonly inviteDaysOrdinary: number;
   /** Days between the invitation and a meeting of every other kind. */
   readonly inviteDaysExtraordinary: number;

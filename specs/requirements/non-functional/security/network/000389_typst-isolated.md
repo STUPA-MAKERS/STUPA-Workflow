@@ -15,5 +15,4 @@ scope:
 
 # The render service has no network egress
 
-The typst service must run only on an internal network, with a read-only root file system, a
-tmpfs `/tmp` and no capabilities.
+The typst service must run only on an internal network, with a read-only root file system, a tmpfs `/tmp` and no capabilities.

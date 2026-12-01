@@ -5,7 +5,8 @@ kind: non-functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-28
-replaced_by: NF/usability/layout/003170
+replaced_by:
+  - "003170"
 scope:
   - frontend/src/app/pages/admin/forms
   - frontend/src/app/pages/admin/flow
@@ -13,9 +14,7 @@ scope:
 
 # The form editor and the flow editor open without the list
 
-The form editor (`/admin/forms/:id`) and the flow editor (`/admin/flow`) must open as pages of
-their own at the full width, without the list of Verwaltung beside them. Their URLs stay the
-same. On a wide screen, they fill the free height, and their columns scroll inside themselves.
+The form editor (`/admin/forms/:id`) and the flow editor (`/admin/flow`) must open as pages of their own at the full width, without the list of Verwaltung beside them. Their URLs stay the same. On a wide screen, they fill the free height, and their columns scroll inside themselves.
 
 Reason: The canvas and the columns of the editors need the full width.
 

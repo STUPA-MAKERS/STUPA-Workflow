@@ -107,7 +107,7 @@ function links(container: Element): string[] {
   );
 }
 
-describe('AdminListComponent (spec 001480, 001481, ui-kit:000193)', () => {
+describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481, github.com/STUPA-MAKERS/ui-kit:000193)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   it('is an ordinary list/detail page: the list in the list slot, the page in the detail', async () => {
@@ -222,7 +222,7 @@ describe('AdminListComponent (spec 001480, 001481, ui-kit:000193)', () => {
     expect(screen.queryByRole('heading', { name: 'Verwaltung', level: 1 })).toBeNull();
   });
 
-  it('rounds the top corners of the page body only while it is scrolled down (ui-kit:000193)', async () => {
+  it('rounds the top corners of the page body only while it is scrolled down (github.com/STUPA-MAKERS/ui-kit:000193)', async () => {
     const view = await setup(ALL);
     const body = view.container.querySelector<HTMLElement>('.adl__body')!;
     expect(body).not.toHaveAttribute('data-scrolled');

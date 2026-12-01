@@ -5,7 +5,7 @@ description: Backend calendar module. It serves the entries of the Kalender page
 
 # Calendar / ICS Feed — `backend/app/modules/calendar`
 
-**Does:** Serves a personal token-authenticated iCal (`.ics`) subscription feed. The feed lists the dated meetings of every Gremium the token owner belongs to, and the open to-do cards assigned to the owner that have a due date, as all-day events (spec 000549, `service.due_cards` → `TodoService.calendar_due_cards`). Calendar clients cannot do OIDC, so a rotatable per-principal feed token authenticates the public feed URL.
+**Does:** Serves a personal token-authenticated iCal (`.ics`) subscription feed. The feed lists the dated meetings of every Gremium the token owner belongs to, and the open to-do cards assigned to the owner that have a due date, as all-day events (spec 000549) (`service.due_cards` → `TodoService.calendar_due_cards`). Calendar clients cannot do OIDC, so a rotatable per-principal feed token authenticates the public feed URL.
 
 **Key files:**
 - `router.py` — the `/calendar` `APIRouter` with the three endpoints, the `_feed_url`/`_uid_domain` helpers and the `text/calendar` response building.
@@ -32,7 +32,7 @@ description: Backend calendar module. It serves the entries of the Kalender page
 - The service functions never commit. The router calls `db.commit()` in `/me/rotate`. The feed read path is read-only.
 - `build_calendar` is a pure function. It touches no DB and imports `icalendar` lazily, like openpyxl and minio. That keeps it easy to unit-test. The service must pass `events` already filtered and sorted.
 
-## Kalender page and Termine (specs `meetings/calendar` 000710-000738)
+## Kalender page and Termine (the specs in `meetings/calendar`)
 
 **Key files:**
 - `models.py` — `Appointment` (`calendar_appointment`: title, `starts_on`/`ends_on`, `start_time`/`end_time` NULL = all-day, place, description, `creator_id` SET NULL, `for_all`, `sequence`), `Invitation` (exactly one of `gremium_id`/`principal_id`), `Answer` (PK appointment + principal; `accept`/`tentative`/`decline`).
@@ -45,7 +45,7 @@ description: Backend calendar module. It serves the entries of the Kalender page
 **API surface:**
 - `GET /api/calendar/entries?from&to&mine` — at most 100 days. `mine` limits the cards to the assigned ones (an Event of a team of the caller is always `mine`) and the Termine to created or invited.
 - `GET /api/calendar/search?q` — two characters or more, every month, the nearest to today first.
-- `GET /api/calendar/people?q` — id and name of the active accounts, never an address (000738).
+- `GET /api/calendar/people?q` — id and name of the active accounts, never an address (spec 000738).
 - `POST /api/calendar/appointments`, `GET|PUT|DELETE /api/calendar/appointments/{id}`, `PUT …/{id}/answer`.
 
 **Conventions & gotchas:**
@@ -58,7 +58,7 @@ description: Backend calendar module. It serves the entries of the Kalender page
 
 **Related:** be-livevote, be-admin, be-auth, be-todos, be-notifications, be-privacy
 
-## External calendars (specs 000721-000724, 000729)
+## External calendars (spec 000721, 000722, 000723, 000724, 000729)
 
 - Tables `calendar_external` (`ExternalCalendar`: name, url, `gremium_id` or NULL for all, `interval_minutes` of `FETCH_INTERVALS`, `due_at`, `last_attempt_at`, `last_success_at`, `last_error`) and `calendar_external_entry` (`ExternalEntry`, deleted with its calendar).
 - `external.py` `ExternalCalendarService`: the admin writes, `due`/`refresh` of the worker and the reads (`between`, `matching`, `readable`, `entry`). An entry of a calendar for all is readable by each signed-in person; an entry of a Gremium calendar follows `MeetingRules.meeting_read_scope`.
@@ -67,7 +67,7 @@ description: Backend calendar module. It serves the entries of the Kalender page
 - `external_feed.py` `parse_feed`: only title, start, end, place and description, as plain text (`plain`), never an organiser or an attendee. Times are local Berlin values. A series is expanded 12 months back and 24 ahead (`MAX_SERIES`, `MAX_ENTRIES`).
 - Routes: `GET /api/calendar/external/{entry_id}`; `/api/admin/calendars` GET/POST, `/{id}` PUT/DELETE, `/{id}/fetch` POST, all behind `admin.calendars`. `entries.py` adds the kind `external` to the span and the search, and the personal feed holds the readable entries (`service.feed_external`, `ics.ExternalEvent`).
 
-## Public calendar (specs 000730-000734)
+## Public calendar (spec 000730, 000731, 000732, 000733, 000734)
 
 - `Appointment.public` (the switch "Öffentlich", migration `a4c8e17d5f02`): only `calendar.publish` sets or changes it, like "Für alle". A public Termin is readable by each signed-in person too (`appointments.readable`).
 - `public.py` `PublicCalendarService`: the reads without a sign-in. Two kinds and no other: a public Termin and a meeting of a Gremium with `protocols_public`. A public Termin gives title, start, end, place and description, never its creator, invitations or answers, so its entry has no Gremium and a filter by Gremium keeps only meetings. A public meeting gives title, day, times, the Gremium name, the titles of the TOPs with `non_public` false, and `protocolId` when the public protocol exists (`protocol.public.visible_clause`).

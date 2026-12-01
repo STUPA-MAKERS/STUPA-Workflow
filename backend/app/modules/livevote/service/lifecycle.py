@@ -225,7 +225,7 @@ class LifecycleOps(HandoverOps):
         is terminal, and a meeting that does not take place is deleted, not closed. A closed
         meeting keeps its protokollant, its kind and its guest settings. Its title, date,
         times, place and form stay open until the protocol is final
-        (§F/meetings/meetings/000982), because the keeper finds an error in them when the
+        (spec 000982), because the keeper finds an error in them when the
         keeper writes the protocol. The open window
         reads the stored planning before this patch changes it, so a date change in the same
         patch cannot move the window.
@@ -707,7 +707,7 @@ class LifecycleOps(HandoverOps):
         """Refuse a patch of a closed meeting that is no correction of its head data.
 
         The title, the date, the times, the place and the form of a closed meeting stay
-        open until the protocol is final (§F/meetings/meetings/000982). A protocol in
+        open until the protocol is final (spec 000982). A protocol in
         its render counts as final.
 
         Raises:
@@ -857,7 +857,7 @@ class LifecycleOps(HandoverOps):
         The session flushes at once, because a Gremium delete that follows must not cascade
         over a meeting row that the session still has to delete.
 
-        A protocol that this meeting approved loses its mark (§F/meetings/protocols/000924):
+        A protocol that this meeting approved loses its mark (spec 000924):
         without the meeting the mark names nothing. The import is local, because
         ``protocol`` depends on ``livevote``.
         """

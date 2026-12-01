@@ -14,7 +14,6 @@ scope:
 
 # The OAuth token endpoint uses the RFC 6749 error shape
 
-`/oauth/token` must answer errors in the JSON shape of RFC 6749 and must carry
-`x-error-contract: oauth`. It is the one exception to 000042.
+`/oauth/token` must answer errors in the JSON shape of RFC 6749 and must carry `x-error-contract: oauth`. It is the one exception to (spec 000042).
 
 Reason: OAuth clients parse only the RFC 6749 shape.

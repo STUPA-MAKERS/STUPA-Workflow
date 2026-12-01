@@ -115,7 +115,7 @@
 // as on a page.
 .gr__bar {
   display: flex;
-  // One line (spec 001425): the search narrows first, then the filters scroll sideways.
+  // One line (spec github.com/STUPA-MAKERS/ui-kit:001425): the search narrows first, then the filters scroll sideways.
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-3);
@@ -317,7 +317,7 @@
     max-width: none;
     min-width: 0;
   }
-  // A line of its own that runs from screen edge to screen edge (000193): the strip is
+  // A line of its own that runs from screen edge to screen edge (spec github.com/STUPA-MAKERS/ui-kit:000193): the strip is
   // as wide as the bar with its padding, because `phone-chips` moves it out by that padding
   // on both sides, and a basis of 100% would end it short of the end edge by twice as much.
   .gr__chips {
@@ -349,7 +349,7 @@
   .gr__depth {
     color: var(--color-text);
   }
-  // A control shows yellow (000614): the field has the yellow edge of a chip.
+  // A control shows yellow (spec github.com/STUPA-MAKERS/ui-kit:000614): the field has the yellow edge of a chip.
   .gr__depthInput {
     width: 2.5rem;
     height: var(--control-height-sm);

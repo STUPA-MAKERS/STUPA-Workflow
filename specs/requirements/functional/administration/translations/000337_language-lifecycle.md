@@ -16,5 +16,4 @@ scope:
 
 # A new language starts inactive
 
-A new UI language must stay inactive until an admin activates it. Only an active language must
-show in the language switch. The delete of a language must remove its overrides.
+A new UI language must stay inactive until an admin activates it. Only an active language must show in the language switch. The delete of a language must remove its overrides.

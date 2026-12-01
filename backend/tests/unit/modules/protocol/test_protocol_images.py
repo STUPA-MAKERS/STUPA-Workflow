@@ -73,7 +73,7 @@ def _pdf_branding(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_render_sends_the_footer_graphic() -> None:
-    """Rule: §F/administration/admin/000892. The protocol carries the footer graphic."""
+    """Rule: (spec 000892). The protocol carries the footer graphic."""
     session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
     _BRANDING.append(PdfBranding(footer=RenderGraphic("footer-graphic.svg", b"<svg/>")))
     await _service(session, storage, typst)._render_pdf(_protocol(), "# TOP\n")

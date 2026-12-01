@@ -20,13 +20,8 @@ scope:
 
 # Only info.write edits the Info of a Gremium
 
-Only a holder of the Gremium permission `info.write` in that Gremium must be able to change the
-text and the links of the Info tab. The forced roles `vorstand` and `manager` must have
-`info.write` by default. The role `member` must not have it by default. A global role must not
-grant it (000267). The OAuth scope `committees:write` must cap it.
+Only a holder of the Gremium permission `info.write` in that Gremium must be able to change the text and the links of the Info tab. The forced roles `vorstand` and `manager` must have `info.write` by default. The role `member` must not have it by default. A global role must not grant it (spec 000267). The OAuth scope `committees:write` must cap it.
 
-Reason: The managers of a Gremium own its standing information. A separate permission lets a
-Gremium give the right to other roles, for example a Schriftführung.
+Reason: The managers of a Gremium own its standing information. A separate permission lets a Gremium give the right to other roles, for example a Schriftführung.
 
-Test: A backend test that a `manager` saves, a `member` gets 403 and an admin without a
-membership gets 403.
+Test: A backend test that a `manager` saves, a `member` gets 403 and an admin without a membership gets 403.

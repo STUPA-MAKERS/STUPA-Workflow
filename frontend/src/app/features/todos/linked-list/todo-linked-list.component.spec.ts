@@ -54,7 +54,7 @@ describe('TodoLinkedListComponent', () => {
     expect(document.querySelectorAll('app-avatar-stack')).toHaveLength(1);
   });
 
-  /** §F/finance/orders/002869: rows of the page with and without a link, and a button of the page. */
+  /** (spec 002869): rows of the page with and without a link, and a button of the page. */
   it('shows a row of the page without a link, one with query parameters, and the button of the page', async () => {
     await setup(() => of(linksOf([])), {
       rows: [
@@ -70,7 +70,7 @@ describe('TodoLinkedListComponent', () => {
     expect(extra).toHaveAttribute('aria-label', 'Bestellung anlegen');
   });
 
-  /** §F/collaboration/links/001407: the section shows the links of every kind. */
+  /** (spec 001407): the section shows the links of every kind. */
   it('lists the links of the other kinds with their page or "kein Zugriff"', async () => {
     await setup(() =>
       of(
@@ -88,7 +88,7 @@ describe('TodoLinkedListComponent', () => {
     expect(document.querySelectorAll('[data-testid="tl-link-row"]')).toHaveLength(2);
   });
 
-  it('opens a Paperless document in a new tab and hides it without the right (002764, 002765)', async () => {
+  it('opens a Paperless document in a new tab and hides it without the right (spec 002764, 002765)', async () => {
     const href = 'https://paperless.example.org/documents/41/details';
     await setup(() =>
       of(
@@ -131,7 +131,7 @@ describe('TodoLinkedListComponent', () => {
     expect(screen.getByRole('link', { name: 'Zweite' })).toBeInTheDocument();
   });
 
-  /** §F/collaboration/events/003041: four Buchungen of an Event fold into one row. */
+  /** (spec 003041): four Buchungen of an Event fold into one row. */
   it('folds four Buchungen of an Event into one row with their number and sum', async () => {
     const booking = (i: number, amount: string | null) =>
       linkRow({ id: `l-b${i}`, kind: 'expense', targetId: `x-${i}`, title: `Buchung ${i}`, url: `/expenses?id=x-${i}`, detail: { amount } });
@@ -229,7 +229,7 @@ describe('TodoLinkedListComponent', () => {
   });
 });
 
-describe('TodoLinkedListComponent actions (specs 000547, 001404, 001408)', () => {
+describe('TodoLinkedListComponent actions (spec 000547, 001404, 001408)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   async function withActions(writes: boolean, out: LinksOut = linksOf(), more: Record<string, unknown> = {}) {

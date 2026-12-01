@@ -158,7 +158,7 @@ describe('TransitionDetailComponent', () => {
   });
 
   /** Spec 000761: the editor offers no step of a feature that is off. */
-  /** §F/finance/orders/002931: the setting "nach Bestellung anbieten" of a transition. */
+  /** (spec 002931): the setting "nach Bestellung anbieten" of a transition. */
   it('offers every status of the list of the Bestellungen and emits the choice', async () => {
     const { c } = await setup({ from: 'a', to: 'b', actions: [], offerOnOrderStatus: 'ordered' });
     expect(c.ordersOn()).toBe(true);

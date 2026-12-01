@@ -13,7 +13,7 @@ class HostComponent {
   readonly link = paperlessLink('protocol', this.id);
 }
 
-/** § F/integrations/paperless/002525: the entry `In Paperless öffnen`. */
+/** (spec 002525): the entry `In Paperless öffnen`. */
 describe('PaperlessService', () => {
   let http: HttpTestingController;
   let allowed: boolean;
@@ -52,7 +52,7 @@ describe('PaperlessService', () => {
     expect(url).toBeNull();
   });
 
-  /** § F/integrations/paperless/002762: the feature switch. */
+  /** (spec 002762): the feature switch. */
   it('asks nothing while the feature is off', () => {
     TestBed.inject(FeatureService).apply({ paperless: false });
     const api = TestBed.inject(PaperlessService);
@@ -94,7 +94,7 @@ describe('PaperlessService', () => {
     open.mockRestore();
   });
 
-  /** § F/integrations/paperless/002512, 002527: the state of the insert, read once. */
+  /** (spec 002512), 002527: the state of the insert, read once. */
   it('reads once whether the insert is on, and not at all without the right', () => {
     const api = TestBed.inject(PaperlessService);
     const seen: boolean[] = [];
@@ -117,7 +117,7 @@ describe('PaperlessService', () => {
     expect(on).toBe(false);
   });
 
-  /** § 002534, 002528: the search and the copy. */
+  /** (spec 002534), 002528: the search and the copy. */
   it('searches Paperless and copies a document into the protocol of a Sitzung', () => {
     const api = TestBed.inject(PaperlessService);
     api.search('beamer').subscribe();

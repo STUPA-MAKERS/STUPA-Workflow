@@ -1,4 +1,4 @@
-"""Flow hook of the Paperless filing (§F/integrations/paperless/002523).
+"""Flow hook of the Paperless filing (spec 002523).
 
 The flow engine calls `ActionDispatcher.dispatch(actions)` after the commit of a
 transition. This dispatcher reads no action: a committed transition can be the decision

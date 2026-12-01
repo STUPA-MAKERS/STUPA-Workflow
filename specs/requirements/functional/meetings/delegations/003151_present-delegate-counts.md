@@ -22,15 +22,8 @@ scope:
 
 # A present delegate counts as present
 
-A delegate with the attendance status `present` must count in the one count of present
-members (000946), and so in the quorum (000900). The delegate must count one time, also with
-several delegations, and also when the delegate is a present member. A delegate with the
-status `excused` or `absent` must not count. A delegation without the voting right must make
-nobody a delegate.
+A delegate with the attendance status `present` must count in the one count of present members (spec 000946), and so in the quorum (spec 000900). The delegate must count one time, also with several delegations, and also when the delegate is a present member. A delegate with the status `excused` or `absent` must not count. A delegation without the voting right must make nobody a delegate.
 
-Reason: A Vertretung takes the place of an absent member in the room. The pool seat already
-counts so (000113). One count on the page and in the protocol must also hold for the other
-delegations.
+Reason: A Vertretung takes the place of an absent member in the room. The pool seat already counts so (spec 000113). One count on the page and in the protocol must also hold for the other delegations.
 
-Test: A unit test counts a meeting with a present delegate who holds two delegations, an
-absent delegate and a present member who is a delegate, and finds each present person once.
+Test: A unit test counts a meeting with a present delegate who holds two delegations, an absent delegate and a present member who is a delegate, and finds each present person once.

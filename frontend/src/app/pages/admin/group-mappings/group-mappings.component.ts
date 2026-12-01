@@ -71,7 +71,7 @@ export interface MappingRow {
   readonly role: string | null;
 }
 
-/** One section of the page: its rows by id and the load state of its list (002258). */
+/** One section of the page: its rows by id and the load state of its list (spec github.com/STUPA-MAKERS/ui-kit:002258). */
 export interface MappingSection {
   readonly kind: MappingKind;
   readonly byId: ReadonlyMap<string, MappingRow>;
@@ -148,7 +148,7 @@ export class GroupMappingsComponent {
     membership: true,
     role: true,
   });
-  /** The sections whose last read failed (§ui-kit:000576). */
+  /** The sections whose last read failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   private readonly failed = signal<Record<MappingKind, boolean>>({
     global: false,
     membership: false,

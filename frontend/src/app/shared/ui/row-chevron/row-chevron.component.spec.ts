@@ -27,7 +27,7 @@ describe('RowChevronComponent', () => {
     expect(scss).toContain('color: var(--color-text-muted)');
   });
 
-  it('points down for a row that opens in place and turns while it is open (001962)', async () => {
+  it('points down for a row that opens in place and turns while it is open (spec github.com/STUPA-MAKERS/ui-kit:001962)', async () => {
     const { container, rerender } = await render(`<app-row-chevron [open]="open" />`, {
       imports: [RowChevronComponent],
       componentProperties: { open: false },
@@ -42,7 +42,7 @@ describe('RowChevronComponent', () => {
     expect(scss).toMatch(/:host\(\.rch--open\) \{\s*transform: rotate\(180deg\);/);
   });
 
-  /** §ui-kit:NF/accessibility/conformance/000493 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000493) */
   it('has no axe violations', async () => {
     const { container } = await render(`<app-row-chevron />`, { imports: [RowChevronComponent] });
     expect(await runAxe(container)).toHaveNoViolations();

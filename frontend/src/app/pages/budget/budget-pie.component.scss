@@ -165,7 +165,7 @@
   }
 }
 
-/* Very high contrast (spec 000605): the slices alternate white and yellow with a black
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the slices alternate white and yellow with a black
    edge, and each legend entry takes the colour of its slice. */
 @include d.host-on(veryHigh) {
   .pie__slice {

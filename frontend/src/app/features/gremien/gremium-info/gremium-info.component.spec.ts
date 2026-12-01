@@ -29,7 +29,7 @@ async function setup(info: GremiumInfo | null | undefined) {
 describe('GremiumInfoComponent', () => {
   afterEach(() => localStorage.clear());
 
-  it('shows the text, the links in their order and the last change (§ 001010)', async () => {
+  it('shows the text, the links in their order and the last change (spec 001010)', async () => {
     const { container } = await setup(FILLED);
     expect(screen.getByRole('heading', { name: 'Willkommen' })).toBeTruthy();
     const links = screen.getAllByRole('link');
@@ -45,7 +45,7 @@ describe('GremiumInfoComponent', () => {
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it('renders a script in the text as text (§ 001013)', async () => {
+  it('renders a script in the text as text (spec 001013)', async () => {
     const { container } = await setup(FILLED);
     expect(container.querySelector('script')).toBeNull();
     expect(container.textContent).toContain('<script>alert(1)</script>');
@@ -56,7 +56,7 @@ describe('GremiumInfoComponent', () => {
     expect(screen.getByText(/^Zuletzt geändert am/)).toBeTruthy();
   });
 
-  it('gives an editor the empty state when empty (§ 001015) and the small action under the Info (§ 003078)', async () => {
+  it('gives an editor the empty state when empty (spec 001015) and the small action under the Info (spec 003078)', async () => {
     const { cmp, rerender } = await setup(gremiumInfo({ canEdit: true }));
     expect(screen.getByText('Noch keine Info')).toBeTruthy();
     screen.getByRole('button', { name: /Info bearbeiten/ }).click();

@@ -15,10 +15,6 @@ scope:
 
 # A text without the extra language falls back to English
 
-A mail template, a form label, a flow label, a Gremium name, a role name and a branding text
-can hold a text in an extra language (000136). When such a value has no text in the language
-of the reader, the reader must get the English text. Without an English text, the reader must
-get the German text.
+A mail template, a form label, a flow label, a Gremium name, a role name and a branding text can hold a text in an extra language (spec 000136). When such a value has no text in the language of the reader, the reader must get the English text. Without an English text, the reader must get the German text.
 
-Reason: An admin translates the content step by step. A reader of an extra language must not
-see an empty label in the meantime.
+Reason: An admin translates the content step by step. A reader of an extra language must not see an empty label in the meantime.

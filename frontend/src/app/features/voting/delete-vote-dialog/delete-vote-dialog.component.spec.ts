@@ -18,7 +18,7 @@ async function setup(vote: DeletableVote | null) {
 }
 
 describe('DeleteVoteDialogComponent', () => {
-  /** §F/meetings/voting/003146: the dialog names the question and the result of a closed vote. */
+  /** (spec 003146): the dialog names the question and the result of a closed vote. */
   it('names the question and the result of a closed vote', async () => {
     const { confirm, container } = await setup({
       question: 'Antrag annehmen?',

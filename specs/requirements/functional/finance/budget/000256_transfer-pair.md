@@ -16,7 +16,4 @@ scope:
 
 # A transfer is a pair of bookings
 
-A transfer between two cost centres must write an expense and an income in the same fiscal
-year. The amount and the cost centre of one of the two bookings must not change alone: the
-change of a booking answers 409 `transfer_leg_fixed`, and the change of the transfer changes
-both bookings at once.
+A transfer between two cost centres must write an expense and an income in the same fiscal year. The amount and the cost centre of one of the two bookings must not change alone: the change of a booking answers 409 `transfer_leg_fixed`, and the change of the transfer changes both bookings at once.

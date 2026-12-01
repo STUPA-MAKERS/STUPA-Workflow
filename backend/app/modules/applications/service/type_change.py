@@ -1,4 +1,4 @@
-"""Change the Antragsart of a submitted application (specs 001660-001663).
+"""Change the Antragsart of a submitted application (spec 001660, 001661, 001662, 001663).
 
 A change writes a new version in the active form of the new type. It carries over each
 value whose field key exists in the new form with the same field type and a value that
@@ -278,7 +278,9 @@ class TypeChangeOps(ApplicationsServiceBase):
         principal: Principal,
         flow: FlowService,
     ) -> StagedFire | None:
-        """Write a change of the Antragsart into the open transaction (specs 001660-001663).
+        """Write a change of the Antragsart into the open transaction.
+
+        Specs: (spec 001660, 001661, 001662, 001663).
 
         The change writes a new version with the carried answers in the active form of the
         new type, and moves the type, the form version and the Gremium of the type to the

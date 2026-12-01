@@ -15,7 +15,7 @@ import { LanguageSelectComponent } from '../language-select/language-select.comp
  *
  * A signed-out visitor has no account menu, so the language stays in the bar. The dark theme
  * is the switch "Dunkles Design" in "Barrierefreiheit", because one setting has one switch on
- * a screen (spec 000593).
+ * a screen (spec github.com/STUPA-MAKERS/ui-kit:000593).
  *
  * The bar stays at the top while the page scrolls, like the bar of a detail in the signed-in
  * frame: frosted glass with a light shadow once content runs under it (`pub--under`), the

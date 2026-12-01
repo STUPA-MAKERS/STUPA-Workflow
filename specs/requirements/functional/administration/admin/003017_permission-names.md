@@ -18,10 +18,7 @@ scope:
 
 # Every global permission has a German and an English name
 
-Each key of the permission catalogue (`PERMISSION_CATALOGUE`) must have a name in German and in
-English. The names must be the UI texts `admin.perm.<key>` of the built-in catalogue, so the
-page "Übersetzungen" can change them like any other UI text. A new key must not reach
-development without its two names.
+Each key of the permission catalogue (`PERMISSION_CATALOGUE`) must have a name in German and in English. The names must be the UI texts `admin.perm.<key>` of the built-in catalogue, so the page "Übersetzungen" can change them like any other UI text. A new key must not reach development without its two names.
 
 The names are:
 
@@ -87,8 +84,6 @@ The names are:
 | `admin.ticket_mail` | Ticket-Postfächer verwalten | Manage ticket mailboxes |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 
-Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The
-names come from the UI catalogue, so the admin can adapt them without a code change.
+Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.
 
-Test: A backend unit test reads both catalogue files and fails for each key of
-`PERMISSION_CATALOGUE` without a non-empty `admin.perm.<key>` text.
+Test: A backend unit test reads both catalogue files and fails for each key of `PERMISSION_CATALOGUE` without a non-empty `admin.perm.<key>` text.

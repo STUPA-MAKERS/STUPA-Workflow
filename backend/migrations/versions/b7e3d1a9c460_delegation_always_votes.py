@@ -1,8 +1,8 @@
 """Delegations: every delegation carries the vote.
 
 The upgrade sets ``meeting_delegation.delegate_voting`` to true on every delegation of a
-planned meeting (§F/meetings/delegations/002901) and makes true the server default
-(§F/meetings/delegations/002900). A delegation of a live or closed meeting keeps its value,
+planned meeting (spec 002901) and makes true the server default
+(spec 002900). A delegation of a live or closed meeting keeps its value,
 because its counts are history.
 
 Revision ID: b7e3d1a9c460

@@ -88,7 +88,7 @@ async function setup(answers: Array<() => Observable<ActivityPage>>, push: Parti
 describe('ActivityComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** § F/collaboration/notifications/002550 and F/collaboration/activity/001302. */
+  /** (spec 002550) and F/collaboration/activity/001302. */
   it('shows the bell as the one action of the head, no "Antrag stellen", the live cards above the list', async () => {
     const { container } = await setup([() => of(page([entry()]))]);
     const bell = screen.getByRole('button', { name: 'Benachrichtigungen' });

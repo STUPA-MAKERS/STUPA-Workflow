@@ -97,7 +97,7 @@ images of a protocol for the typst render.
 - Tests: `tests/unit/modules/media/`, `tests/unit/modules/protocol/test_protocol_images.py`,
   fakes in `tests/_support/media_fakes.py` (`MediaSession`, `MediaStorage`, `add_image`).
 
-**Embedded PDFs (specs 000862-000869):**
+**Embedded PDFs (spec 000862, 000864, 000865, 000866, 000867, 000868, 000869):**
 - Reference `[<name>](/api/media/documents/<uuid>)` (`refs.document_path`,
   `document_ids_in`), table `markdown_document` (id, storage_key
   `media/documents/<id>`, name, size, pages, meeting_id; no uploader column).
@@ -112,8 +112,8 @@ images of a protocol for the typst render.
   `DOCUMENT_PREVIEW_CSP` + `X-Frame-Options: SAMEORIGIN`) and `/info` (name, pages) live
   in `protocol/documents_router.py` too: `require_document_reader` lets only a person
   pass who can read the Sitzung of the PDF (`markdown_document.meeting_id`,
-  §NF/security/files/000979). An applicant session, no read right and a PDF without a
-  Sitzung give 404. Both routes belong to the feature Sitzungen (000980).
+  (spec 000979)). An applicant session, no read right and a PDF without a
+  Sitzung give 404. Both routes belong to the feature Sitzungen (spec 000980).
   Public twins under `/api/public/protocols/{pid}/documents/{did}` answer 404 unless
   `public_document_ids` holds the id, so a PDF of a non-public TOP stays internal.
   nginx routes both download paths through the attachment-download location (frame

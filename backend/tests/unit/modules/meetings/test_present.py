@@ -1,4 +1,4 @@
-"""The one count of present members of a meeting (§F/meetings/meetings/000946)."""
+"""The one count of present members of a meeting (spec 000946)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from tests.unit.conftest import Presence
 
 @pytest.mark.real_present
 async def test_a_person_counts_one_time_and_only_with_a_voting_right() -> None:
-    """§F/meetings/meetings/000946: 2 present voters and 1 seat of another person.
+    """(spec 000946): 2 present voters and 1 seat of another person.
 
     The fake session returns, in order: the present members with the permissions of
     their role, the delegations with the voting right, and the attendance records. Rita
@@ -44,12 +44,12 @@ async def test_a_person_counts_one_time_and_only_with_a_voting_right() -> None:
 
 @pytest.mark.real_present
 async def test_a_present_delegate_counts_one_time() -> None:
-    """§F/meetings/delegations/003151: each present delegate counts once.
+    """(spec 003151): each present delegate counts once.
 
     Lea is no member and holds two delegations: she counts one time. Ole is an absent
     delegate and does not count. Ben is a present member and a delegate: he counts as a
     member only. Pia holds a pool seat, but the lead set her excused, so the record wins
-    (§F/meetings/delegations/003152).
+    (spec 003152).
     """
     mid = uuid4()
     ben, lea, ole, pia, cem, dora, eva, finn, gil = (uuid4() for _ in range(9))
@@ -86,7 +86,7 @@ async def test_a_meeting_without_a_present_person_counts_nobody(presence: Presen
 
 
 async def test_a_closed_meeting_shows_the_count_of_its_close(presence: Presence) -> None:
-    """§F/meetings/meetings/000946: the close fixes the count; before it, the count moves."""
+    """(spec 000946): the close fixes the count; before it, the count moves."""
     db: Any = fake_session()
     presence.here = Present(members=2)
     live: Any = SimpleNamespace(id=uuid4(), status="live", present_count=None)

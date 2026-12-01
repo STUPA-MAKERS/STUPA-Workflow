@@ -18,12 +18,8 @@ scope:
 
 # An election for one seat can need the majority of the members
 
-An election for one seat must be able to have the rule `members_majority`. A candidate must
-then be elected only with more votes than half of the eligible count. If no candidate reaches
-this number, the result must be `no_majority`. The app must start no further round by itself. The
-further Wahlgänge follow 000971.
+An election for one seat must be able to have the rule `members_majority`. A candidate must then be elected only with more votes than half of the eligible count. If no candidate reaches this number, the result must be `no_majority`. The app must start no further round by itself. The further Wahlgänge follow (spec 000971).
 
-Reason: The Organisationssatzung asks for the "Mehrheit der Mitglieder" for the Vorsitz and the
-other members of the AStA.
+Reason: The Organisationssatzung asks for the "Mehrheit der Mitglieder" for the Vorsitz and the other members of the AStA.
 
 Test: A unit test of the election outcome with the rule `members_majority`.

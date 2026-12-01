@@ -2,10 +2,9 @@
 id: "000089"
 title: The exceptions are named
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation: null
+updated: 2026-12-01
 scope:
   - backend/app/
   - backend/worker/
@@ -17,7 +16,7 @@ scope:
 
 # The exceptions are named
 
-The rules 000081 to 000088 must not apply to these parts:
+The rules (spec github.com/frederikbeimgraben/spezi-functional:000001) to (spec 000088) must not apply to these parts:
 
 - SQLAlchemy ORM rows and Alembic migrations
 - tests

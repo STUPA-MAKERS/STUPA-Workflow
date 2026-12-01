@@ -1,4 +1,4 @@
-"""Unit tests of the public decisions (spec 000926, no database).
+"""Unit tests of the public decisions (spec 000926) (no database).
 
 They cover the list over a fake session: the fields of a motion and of an election,
 the decisions that stay out (internal TOP; the visibility of a protocol is the
@@ -138,7 +138,7 @@ async def test_list_holds_the_public_decisions_only() -> None:
 
 
 async def test_list_holds_the_circular_votes_of_a_public_gremium() -> None:
-    """§F/meetings/voting/000949: a circular decision shows from its close, by its day.
+    """(spec 000949): a circular decision shows from its close, by its day.
 
     The vote of 20.11. stands in front of the decisions of the meeting of 03.11., the
     vote of 20.10. after them. A vote without the time of its close stays out.
@@ -167,7 +167,7 @@ async def test_list_holds_the_circular_votes_of_a_public_gremium() -> None:
 
 
 async def test_list_filters_the_circular_votes_by_day_and_question() -> None:
-    """§F/meetings/voting/000949: the semester, the year and the search apply."""
+    """(spec 000949): the semester, the year and the search apply."""
     circular = [
         _circular("Lastenanhänger beschaffen", datetime(2026, 11, 20, 12, 0, tzinfo=UTC)),
         _circular("Beamer ersetzen", datetime(2026, 6, 2, 9, 0, tzinfo=UTC)),
@@ -211,7 +211,7 @@ async def test_list_searches_the_question_and_cuts_the_page() -> None:
 
 
 def test_a_repeated_vote_shows_its_last_result_only() -> None:
-    """§F/public/public-pages/000945: one question on one TOP gives one row."""
+    """(spec 000945): one question on one TOP gives one row."""
     first = PublicDecision(question="Zuschuss", counts={"ja": 2, "nein": 3}, result="rejected")
     again = PublicDecision(question="Zuschuss", counts={"ja": 4, "nein": 1}, result="passed")
     other = PublicDecision(question="Vertagung", counts={"ja": 5}, result="passed")

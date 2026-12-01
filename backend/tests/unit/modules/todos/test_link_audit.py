@@ -1,4 +1,4 @@
-"""§F/collaboration/links/002923: the data of a link audit entry."""
+"""(spec 002923): the data of a link audit entry."""
 
 from __future__ import annotations
 

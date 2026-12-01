@@ -86,7 +86,7 @@ describe('CalendarApiService', () => {
     expect(http.expectOne('/api/calendar/external/x-1').request.method).toBe('GET');
   });
 
-  /** § 000729: the routes of the admin page. */
+  /** (spec 000729): the routes of the admin page. */
   it('lists, creates, changes, fetches and deletes an external calendar', () => {
     const admin = TestBed.inject(ExternalCalendarsApiService);
     const body: ExternalCalendarInput = {

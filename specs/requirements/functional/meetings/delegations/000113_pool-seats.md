@@ -5,6 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-16
+replaces:
+  - "000447"
 implementation:
   - backend/app/modules/delegations/pool_seat.py
   - backend/app/modules/voting/service
@@ -17,5 +19,4 @@ scope:
 
 # A pool substitute takes a free seat
 
-A pool substitute must be able to vote for a member who is not checked in, without an
-announcement and without a delegation. The pool seat must need only a live meeting. The substitute can be a non-member.
+A pool substitute must be able to vote for a member who is not checked in, without an announcement and without a delegation. The pool seat must need only a live meeting. The substitute can be a non-member.

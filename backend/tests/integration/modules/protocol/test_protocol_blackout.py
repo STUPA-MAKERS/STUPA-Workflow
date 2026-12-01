@@ -1,4 +1,6 @@
-"""Integration tests of the blackout marks in a protocol (000686, 000687, 000691, 000966, 000967).
+"""Integration tests of the blackout marks in a protocol.
+
+Specs: (spec 000686, 000687, 000691, 000966, 000967).
 
 A TOP body and the free text mark a name as `%%Name%%`. The internal document keeps
 the mark, so the render service prints the name as plain text. The public document,
@@ -112,7 +114,7 @@ async def _seed(
 
 
 async def test_public_document_and_snapshot_black_out_the_name(session: AsyncSession) -> None:
-    """§000687: the internal document keeps the mark, the public variants hold the bar."""
+    """(spec 000687): the internal document keeps the mark, the public variants hold the bar."""
     protocol = await _seed(session)
     svc = ProtocolService(session)
 
@@ -128,7 +130,10 @@ async def test_public_document_and_snapshot_black_out_the_name(session: AsyncSes
 
 
 async def test_public_document_drops_a_block_and_its_pdf(session: AsyncSession) -> None:
-    """§000966 §000967: the public document holds the empty block, no text and no PDF of it."""
+    """: the public document holds the empty block, no text and no PDF of it.
+
+    Specs: (spec 000966), (spec 000967).
+    """
     doc = "[Brief.pdf](/api/media/documents/0b9d1d3e-7a39-4b3f-9a4e-3c1f2a5b6c7d)"
     body = f"Vorher.\n%%\nStellungnahme von {_NAME}.\n\n{doc}\n%%\nDanach."
     protocol = await _seed(session, body=body)
@@ -146,7 +151,7 @@ async def test_public_document_drops_a_block_and_its_pdf(session: AsyncSession) 
 
 
 async def test_public_free_text_blacks_out_the_name(session: AsyncSession) -> None:
-    """§000687: a protocol without TOPs blacks out its free text too."""
+    """(spec 000687): a protocol without TOPs blacks out its free text too."""
     protocol = await _seed(session, agenda=False, free_text=f"Protokoll: %%{_FREE_NAME}%%.")
     snapshot = PublicSnapshot()
     public = await ProtocolService(session)._build_document(
@@ -157,7 +162,7 @@ async def test_public_free_text_blacks_out_the_name(session: AsyncSession) -> No
 
 
 async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) -> None:
-    """§000691: a mark renders both PDFs, and the send mails only the public one."""
+    """(spec 000691): a mark renders both PDFs, and the send mails only the public one."""
     protocol = await _seed(session)
     storage = _FakeStorage()
     mail_queue = _FakeMailQueue()
@@ -184,7 +189,7 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
 
 
 async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSession) -> None:
-    """§000691: without a mark and without a public gremium only the internal PDF exists."""
+    """(spec 000691): without a mark and without a public gremium only the internal PDF exists."""
     protocol = await _seed(session, body="Ein Text ohne Namen.")
     storage = _FakeStorage()
     svc = ProtocolService(
@@ -199,7 +204,7 @@ async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSess
 
 
 async def test_start_finalize_refuses_an_open_marker(session: AsyncSession) -> None:
-    """§000686: an open marker stops the finalize and names the TOP."""
+    """(spec 000686): an open marker stops the finalize and names the TOP."""
     protocol = await _seed(session, body="%%Lena Hoffmann stellt vor.", status="closed")
     with pytest.raises(ValidationProblem) as caught:
         await ProtocolService(session).start_finalize(protocol.id, actor="test")
@@ -214,7 +219,7 @@ async def test_start_finalize_refuses_an_open_marker(session: AsyncSession) -> N
 async def test_start_finalize_refuses_an_open_marker_in_the_free_text(
     session: AsyncSession,
 ) -> None:
-    """§000686: the free text is checked as well."""
+    """(spec 000686): the free text is checked as well."""
     protocol = await _seed(session, agenda=False, free_text="%%offen", status="closed")
     with pytest.raises(ValidationProblem) as caught:
         await ProtocolService(session).start_finalize(protocol.id, actor="test")

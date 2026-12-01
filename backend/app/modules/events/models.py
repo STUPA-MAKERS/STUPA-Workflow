@@ -1,7 +1,7 @@
 """The table ``event``: one Veranstaltung (F/collaboration/events/003022, 003023).
 
-An Event belongs to one team, which gives its rights (003026). Its status is a key of the
-status list ``event`` (003025), and the code reads only the phase of the status. The money,
+An Event belongs to one team, which gives its rights (spec 003026). Its status is a key of the
+status list ``event`` (spec 003025), and the code reads only the phase of the status. The money,
 the decisions and the other elements of an Event come from its links (``link``, kind
 ``event``). The series (``Reihe``) is the table ``todo_event_series`` of the to-dos.
 """
@@ -19,7 +19,7 @@ from app.modules.orders.numbers import draw_number
 
 
 def format_event_number(number: str) -> str:
-    """Render the number of an Event with its ``V-`` (003022)."""
+    """Render the number of an Event with its ``V-`` (spec 003022)."""
     return f"V-{number}"
 
 
@@ -28,9 +28,9 @@ class Event(UUIDPkMixin, TimestampMixin, Base):
 
     Attributes:
         number: The eight random characters of the number, unique on the platform.
-        team_id: The team; its members read and write the Event (003026).
-        status: The key of a status of the list ``event`` (003025).
-        shop_url: The address of the shop, http or https only (003024).
+        team_id: The team; its members read and write the Event (spec 003026).
+        status: The key of a status of the list ``event`` (spec 003025).
+        shop_url: The address of the shop, http or https only (spec 003024).
         version: Raised by each write; a change names the version it read.
         created_by: The account that created the Event, else NULL.
     """

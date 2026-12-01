@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-16
-replaced_by: F/collaboration/todos/001078
+replaced_by:
+  - "001078"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos
@@ -13,6 +14,4 @@ scope:
 
 # Board rights depend on the board kind
 
-A Gremium board must need `todo.write` to write and `todo.configure` to configure. A personal
-board must be only for its owner, without an admin bypass. A team board must be for the holders
-of its permission.
+A Gremium board must need `todo.write` to write and `todo.configure` to configure. A personal board must be only for its owner, without an admin bypass. A team board must be for the holders of its permission.

@@ -102,7 +102,7 @@ describe('BackupsComponent', () => {
     expect(cmp.sizeLabel(3_221_225_472)).toBe('3,0 GB');
   });
 
-  it('shows the face with the error text when the list fails, and loads again on retry (002405)', async () => {
+  it('shows the face with the error text when the list fails, and loads again on retry (spec github.com/STUPA-MAKERS/ui-kit:002405)', async () => {
     let fail = true;
     const api = makeApi({
       listBackups: jest.fn(() => (fail ? throwError(() => new Error('down')) : of(list()))),

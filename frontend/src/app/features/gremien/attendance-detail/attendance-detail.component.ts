@@ -89,7 +89,7 @@ export const ATTENDANCE_STATE: Record<GremiumAttendanceState, StatusView> = {
  * never in the answer, so it never shows.
  *
  * An own absence shows "Nachträglich entschuldigen" while the window of a late excuse is
- * open (`lateExcuseUntil`, § 000922). The dialog of the excuse closes the popover first,
+ * open (`lateExcuseUntil`, (spec 000922)). The dialog of the excuse closes the popover first,
  * because both are in the top layer. After the excuse `changed` tells the matrix to read
  * again.
  */
@@ -266,7 +266,7 @@ export class AttendanceDetailComponent {
     this.place();
     el.classList.add('gad--placed');
     // Chrome drops a focus() in the same task that shows the popover and removes the
-    // hidden state, so the focus waits for the next frame (spec 000513).
+    // hidden state, so the focus waits for the next frame (spec github.com/STUPA-MAKERS/ui-kit:000513).
     requestAnimationFrame(() => {
       if (this.shownEl === el) el.focus();
     });

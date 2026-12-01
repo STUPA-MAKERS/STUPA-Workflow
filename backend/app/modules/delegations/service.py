@@ -3,12 +3,12 @@
 A delegation is meeting-bound and lives in `meeting_delegation`. Each (meeting,
 member) pair has exactly one outgoing delegation. The gremium of the delegation
 is the gremium of the meeting. Every delegation carries the vote
-(§F/meetings/delegations/002900). That transfer is exclusive and never a duplicate.
+(spec 002900). That transfer is exclusive and never a duplicate.
 
 The server enforces these invariants:
 
 * Feature gate. A meeting delegation needs the gremium flag
-  `allow_vote_delegation` (§F/meetings/delegations/000110). The client cannot
+  `allow_vote_delegation` (spec 000110). The client cannot
   choose a delegation without the vote.
 * Own vote only. The delegator must be a voting member of the meeting gremium.
   The right comes only from an active gremium membership whose gremium role
@@ -169,7 +169,7 @@ class Represented:
     principal_id: UUID
     #: True for a substitution from the pool: a seat that the substitute claimed or
     #: that the lead entered. It is no transfer of the voting right
-    #: (§F/meetings/delegations/000938).
+    #: (spec 000938).
     pool: bool
 
 
@@ -188,7 +188,7 @@ def counted_in(
 
     A substitution from the pool is no transfer of the voting right, so it counts in
     every vote, for a seat that the substitute claimed and for an entry of the lead
-    (§F/meetings/delegations/000938). A delegation counts where `takes_delegations` says so.
+    (spec 000938). A delegation counts where `takes_delegations` says so.
     """
     if takes_delegations(vote, in_elections=in_elections):
         return incoming

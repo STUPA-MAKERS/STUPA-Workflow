@@ -17,5 +17,4 @@ scope:
 
 # Effects stay at the edge
 
-Database, Redis, S3, mail, audit and WebSocket calls must stay in services, routers and Angular
-services. The decision logic must be a pure function next to them.
+Database, Redis, S3, mail, audit and WebSocket calls must stay in services, routers and Angular services. The decision logic must be a pure function next to them.

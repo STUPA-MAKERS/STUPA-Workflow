@@ -334,7 +334,7 @@ async def test_same_title_writes_no_audit(
 async def test_closed_meeting_takes_a_title_until_the_protocol_is_final(
     audit: list[dict[str, Any]], voting: SimpleNamespace
 ) -> None:
-    """§F/meetings/meetings/000982: a closed meeting takes a correction of its title."""
+    """(spec 000982): a closed meeting takes a correction of its title."""
     m = _meeting("closed")
     await MeetingService(_Session([m], scalars=["draft"])).patch(  # type: ignore[arg-type]
         m.id, MeetingPatch(title="Neu"), _admin()
@@ -573,7 +573,7 @@ async def test_start_before_the_open_window_conflicts(
 async def test_start_in_the_open_window_needs_no_confirmation(
     audit: list[dict[str, Any]], voting: SimpleNamespace, minutes: int
 ) -> None:
-    """§F/meetings/meetings/000092: in the window the open needs nothing more."""
+    """(spec 000092): in the window the open needs nothing more."""
     m = _soon(minutes)
     out = await _service(m).patch(m.id, MeetingPatch(status="live"), _admin())
     assert out.status == "live"

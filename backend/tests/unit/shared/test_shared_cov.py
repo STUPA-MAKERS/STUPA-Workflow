@@ -243,7 +243,7 @@ def test_applications_workbook_full_row() -> None:
 
 
 def test_applications_workbook_approved_amount_only_when_approved() -> None:
-    """§ 001612: the approved amount shows only in an approved state; null = as requested."""
+    """(spec 001612): the approved amount shows only in an approved state; null = as requested."""
     items = [
         _list_item(state=_state({"de": "Bewilligt"}, approved=True), approvedAmount="10.00"),
         _list_item(state=_state({"de": "Bewilligt"}, approved=True)),

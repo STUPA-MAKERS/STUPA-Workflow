@@ -8,7 +8,7 @@ describe('StatusCatalog', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => TestBed.resetTestingModule());
 
-  /** § 003035: the first read loads the list once; until then a key shows as itself. */
+  /** (spec 003035): the first read loads the list once; until then a key shows as itself. */
   it('reads a list once and names, colors and phases its statuses', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '/api' }],

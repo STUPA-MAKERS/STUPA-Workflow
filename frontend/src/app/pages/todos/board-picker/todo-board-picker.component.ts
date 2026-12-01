@@ -120,7 +120,7 @@ export class TodoBoardPickerComponent {
     return BOARD_ICON[kind];
   }
 
-  /** The sub line of a board: who sees it. A picker shows no count (spec 000560). */
+  /** The sub line of a board: who sees it. A picker shows no count (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   sub(board: TodoBoardSummary): string | null {
     if (board.kind === 'personal') return this.i18n.translate('todos.board.onlyYou');
     if (board.kind === 'permission') return this.i18n.translate('todos.board.teamSub');

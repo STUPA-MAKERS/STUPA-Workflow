@@ -15,5 +15,4 @@ scope:
 
 # Attachments can be dropped
 
-Every attachment target must use the drop zone of the kit (ui-kit:002281). The upload and the
-checks of the files stay with the server.
+Every attachment target must use the drop zone of the kit (spec github.com/STUPA-MAKERS/ui-kit:002281). The upload and the checks of the files stay with the server.

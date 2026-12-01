@@ -15,5 +15,4 @@ scope:
 
 # A transition fires only from the current state
 
-A transition must change the state only if the Antrag is still in its source state. A
-concurrent change must give 409.
+A transition must change the state only if the Antrag is still in its source state. A concurrent change must give 409.

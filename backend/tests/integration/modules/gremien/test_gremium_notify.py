@@ -1,4 +1,6 @@
-"""The message of a Gremium to its members against a real Postgres (specs 001850-001854).
+"""The message of a Gremium to its members against a real Postgres.
+
+Specs: (spec 001850, 001851, 001852, 001853, 001854).
 
 The send needs ``members.notify`` from the own gremium role: no admin bypass, and the OAuth
 scope caps it. Each active member and pool substitute with an address gets one mail with
@@ -150,7 +152,10 @@ def _mine(tag: str) -> list[tuple[str, ...]]:
 async def test_manager_notifies_every_active_member(
     maker: async_sessionmaker[AsyncSession], app_for: FastAPI
 ) -> None:
-    """§ 001850, § 001852, § 001854: one mail per member and pool person, Reply-To, audit."""
+    """,,: one mail per member and pool person, Reply-To, audit.
+
+    Specs: (spec 001850), (spec 001852), (spec 001854).
+    """
     w = await _world(maker)
     resp = _client(app_for, w.manager).post(f"/api/committees/{w.gremium_id}/notify", json=_body())
     assert resp.status_code == 200, resp.text
@@ -194,7 +199,7 @@ async def test_manager_notifies_every_active_member(
 async def test_only_members_notify_sends(
     maker: async_sessionmaker[AsyncSession], app_for: FastAPI
 ) -> None:
-    """§ 001851: a member, an admin without membership and a capped token get 403."""
+    """(spec 001851): a member, an admin without membership and a capped token get 403."""
     w = await _world(maker)
     admin = Principal(sub=f"admin-{w.tag}", roles=["admin"])
     capped = Principal(
@@ -215,7 +220,7 @@ async def test_only_members_notify_sends(
 
 
 async def test_stranger_gets_404(maker: async_sessionmaker[AsyncSession], app_for: FastAPI) -> None:
-    """§ 001850: a principal who does not see the Gremium gets 404."""
+    """(spec 001850): a principal who does not see the Gremium gets 404."""
     w = await _world(maker)
     resp = _client(app_for, Principal(sub=f"stranger-{w.tag}")).post(
         f"/api/committees/{w.gremium_id}/notify", json=_body()
@@ -236,7 +241,7 @@ async def test_stranger_gets_404(maker: async_sessionmaker[AsyncSession], app_fo
 async def test_limits_give_422(
     maker: async_sessionmaker[AsyncSession], app_for: FastAPI, extra: dict[str, object]
 ) -> None:
-    """§ 001854: an empty or long subject or message gives 422 and sends nothing."""
+    """(spec 001854): an empty or long subject or message gives 422 and sends nothing."""
     w = await _world(maker)
     resp = _client(app_for, w.manager).post(
         f"/api/committees/{w.gremium_id}/notify", json=_body(**extra)

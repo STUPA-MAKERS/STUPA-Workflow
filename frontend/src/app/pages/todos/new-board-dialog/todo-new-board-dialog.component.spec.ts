@@ -30,7 +30,7 @@ async function setup() {
 describe('TodoNewBoardDialogComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 001061, 001074: a name and the members of the one picker, each with a role. */
+  /** (spec 001061), 001074: a name and the members of the one picker, each with a role. */
   it('creates a free board with a team and a person', async () => {
     const view = await setup();
     const dialog = screen.getByRole('dialog', { name: 'Neues Board' });

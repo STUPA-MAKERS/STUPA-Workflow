@@ -22,7 +22,7 @@ from app.shared.schemas import FrozenStrictCamelModel
 
 MeetingStatus = Literal["planned", "live", "closed"]
 ProtocolStatus = Literal["draft", "rendering", "final"]
-#: ``seat`` and ``no_seat`` are the states of a pool substitute (§F/meetings/meetings/001311).
+#: ``seat`` and ``no_seat`` are the states of a pool substitute (spec 001311).
 AttendanceState = Literal["present", "excused", "absent", "delegated", "seat", "no_seat"]
 DecisionKind = Literal["application", "election", "motion"]
 DecisionResultFilter = Literal["passed", "rejected"]
@@ -88,7 +88,7 @@ class GremiumMeetingOut(_GremienOut, frozen=True):
     present_count: int
     member_count: int
     protocol_status: ProtocolStatus | None
-    #: The final protocol carries the approval mark (§F/meetings/protocols/000924).
+    #: The final protocol carries the approval mark (spec 000924).
     protocol_approved: bool
 
 
@@ -120,7 +120,7 @@ class AttendanceCellOut(_GremienOut, frozen=True):
 class AttendanceRowOut(_GremienOut, frozen=True):
     """One person of the attendance matrix.
 
-    A row with ``pool`` is a pool substitute of the gremium (§F/meetings/meetings/001310):
+    A row with ``pool`` is a pool substitute of the gremium (spec 001310):
     no role, no unexcused absences, and its cells count pool seats.
     """
 
@@ -130,7 +130,7 @@ class AttendanceRowOut(_GremienOut, frozen=True):
     role_name: Mapping[str, str] | None
     is_self: bool
     #: The unexcused absences of the chosen term: closed ordinary meetings with the
-    #: status ``absent`` (§F/meetings/meetings/000920).
+    #: status ``absent`` (spec 000920).
     unexcused: int
     cells: tuple[AttendanceCellOut, ...]
     pool: bool = False
@@ -141,7 +141,7 @@ class AttendanceOut(_GremienOut, frozen=True):
 
     ``unexcused`` of a row counts the term that starts on ``termStart``, whatever the
     range of months is. ``terms`` holds the first day of each term on offer, the newest
-    first (§F/meetings/meetings/000941).
+    first (spec 000941).
     """
 
     from_month: str
@@ -166,7 +166,7 @@ class MemberMeetingOut(_GremienOut, frozen=True):
     #: The delegate of a ``delegated`` meeting, or the represented member of a ``seat``.
     delegate_name: str | None
     #: The end of the late-excuse window, only on the own ``absent`` row while the
-    #: window is open (§F/meetings/meetings/000922).
+    #: window is open (spec 000922).
     late_excuse_until: _datetime | None = None
 
 
