@@ -19,7 +19,7 @@
           @for (group of skeletonGroups(); track group.heading) {
             <p class="bp__group">
               <span>{{ group.heading }}</span>
-              <span class="skel-text bd__skAmt"></span>
+              <span class="skel-text bp__skAmt"></span>
             </p>
             @for (w of group.rows; track $index) {
               <app-tree-row-skeleton [depth]="1" [width]="w" />
