@@ -2,7 +2,7 @@
 id: "003219"
 title: A guest of a public meeting waits, is admitted, rejected or removed, or leaves
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: state
