@@ -683,16 +683,18 @@ specs/
 | [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
-| [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
+| [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | draft |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
-| [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
+| [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | draft |
 | [003095](requirements/functional/integrations/mollie/003095_assign-to-event.md) | A Mollie payment belongs to the Event of its pretix shop | approved |
 | [003096](requirements/functional/integrations/mollie/003096_money-in-detail.md) | The detail of an Event shows the Mollie money | approved |
-| [003097](requirements/functional/integrations/mollie/003097_book-fees.md) | The Mollie fees are one booking per settlement | approved |
+| [003097](requirements/functional/integrations/mollie/003097_book-fees.md) | The Mollie fees are one booking per settlement | draft |
 | [003098](requirements/functional/integrations/mollie/003098_only-money.md) | The platform keeps only the money data of Mollie | approved |
 | [003099](requirements/functional/integrations/mollie/003099_no-change-in-mollie.md) | The platform changes nothing in Mollie | approved |
-| [003103](requirements/functional/integrations/mollie/003103_book-unassigned.md) | A Mollie payment without an Event is booked without a link | approved |
-| [003104](requirements/functional/integrations/mollie/003104_manual-refresh.md) | The pages Buchungen and Veranstaltungen fetch the pretix and Mollie data on demand | approved |
+| [003103](requirements/functional/integrations/mollie/003103_book-unassigned.md) | A Mollie payment without an Event is booked without a link | draft |
+| [003104](requirements/functional/integrations/mollie/003104_manual-refresh.md) | The pages Buchungen and Veranstaltungen fetch the pretix and Mollie data on demand | draft |
+| [003241](requirements/functional/integrations/mollie/003241_only-euro.md) | The pretix and Mollie bookings take only amounts in euro | draft |
+| [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked on the Event | draft |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
 | [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
@@ -728,14 +730,16 @@ specs/
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |
-| [003083](requirements/functional/integrations/pretix/003083_event-link.md) | An Event links one pretix event | approved |
+| [003083](requirements/functional/integrations/pretix/003083_event-link.md) | An Event links one pretix event | draft |
 | [003084](requirements/functional/integrations/pretix/003084_sales-in-detail.md) | The detail of an Event shows the pretix sales | approved |
 | [003085](requirements/functional/integrations/pretix/003085_refresh-in-worker.md) | The worker reads the pretix sales | approved |
-| [003086](requirements/functional/integrations/pretix/003086_book-orders.md) | Each paid pretix order is booked automatically | approved |
+| [003086](requirements/functional/integrations/pretix/003086_book-orders.md) | Each paid pretix order is booked automatically | draft |
 | [003088](requirements/functional/integrations/pretix/003088_no-personal-data.md) | The platform keeps no personal data of pretix orders | approved |
 | [003089](requirements/functional/integrations/pretix/003089_no-change-in-pretix.md) | The platform changes nothing in pretix | approved |
 | [003090](requirements/functional/integrations/pretix/003090_audit.md) | The pretix actions write audit entries | approved |
 | [003091](requirements/functional/integrations/pretix/003091_permission-use.md) | One permission gives the link to pretix | approved |
+| [003240](requirements/functional/integrations/pretix/003240_no-test-orders.md) | The platform ignores the test orders of pretix | draft |
+| [003243](requirements/functional/integrations/pretix/003243_booking-texts.md) | An admin sets the texts of the pretix and Mollie bookings | draft |
 | [002720](requirements/functional/integrations/ticket-mail/002720_postfach-per-bereich.md) | A Bereich has at most one Postfach | approved |
 | [002721](requirements/functional/integrations/ticket-mail/002721_postfach-page.md) | An admin sets the Postfach on the admin page | approved |
 | [002722](requirements/functional/integrations/ticket-mail/002722_postfach-switch.md) | Each Postfach has a switch | approved |
@@ -1100,7 +1104,7 @@ specs/
 | [002745](requirements/non-functional/security/network/002745_ticket-mail-tls.md) | The platform talks to a mail server only through TLS | approved |
 | [002746](requirements/non-functional/security/network/002746_ticket-mail-password.md) | No read returns the password of a Postfach | approved |
 | [002817](requirements/non-functional/security/network/002817_push-token-not-logged.md) | An access log holds no token of a path | approved |
-| [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | approved |
+| [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | draft |
 | [003101](requirements/non-functional/security/network/003101_pretix-mollie-tokens.md) | The pretix and Mollie tokens never leave the server | approved |
 | [000668](requirements/non-functional/usability/controls/000668_fiscal-year-chip.md) | The fiscal year is chosen with a chip | approved |
 | [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | approved |
