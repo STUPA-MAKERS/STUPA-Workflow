@@ -2,7 +2,7 @@
 id: "001243"
 title: A part also runs for a change of a file that it reads
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 tests:

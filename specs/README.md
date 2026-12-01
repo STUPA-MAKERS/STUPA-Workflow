@@ -1213,7 +1213,7 @@ specs/
 | [001240](style/shared/testing/001240_changed-parts.md) | CI runs only the jobs of the changed parts | approved |
 | [001241](style/shared/testing/001241_green-base.md) | The base of a change is the newest green CI run before it | approved |
 | [001242](style/shared/testing/001242_full-runs.md) | Main, a manual run and a change of the CI run every job | approved |
-| [001243](style/shared/testing/001243_part-table.md) | A part also runs for a change of a file that it reads | draft |
+| [001243](style/shared/testing/001243_part-table.md) | A part also runs for a change of a file that it reads | approved |
 | [001244](style/shared/testing/001244_gate-job.md) | One gate job sums up the CI run | approved |
 | [000067](style/shared/tooling/000067_nix-dev-shell.md) | Commands run in the Nix dev shell | approved |
 | [000015](style/specs/content/000015_only-the-rule.md) | A spec contains only the rule | removed |
