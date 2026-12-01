@@ -3,6 +3,7 @@
 @use 'swatch';
 @use 'display' as d;
 @use 'field' as f;
+@use 'tree-row' as tr;
 
 :host {
   display: flex;
@@ -165,12 +166,7 @@
   flex: none;
 }
 .tn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 3.125rem;
-  padding: 4px var(--space-3) 4px calc(4px + var(--tn-depth, 0) * 20px);
-  border-radius: var(--radius-lg);
+  @include tr.row;
 }
 @media (hover: hover) {
   .tn:hover {
@@ -189,68 +185,25 @@
   }
 }
 .tn__chev {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.tn__chev:disabled {
-  cursor: default;
-}
-@media (hover: hover) {
-  button.tn__chev:hover:not(:disabled) {
-    background: var(--color-surface-3);
-  }
+  @include tr.chev-button;
 }
 .tn__main {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.tn__chev:focus-visible,
-.tn__main:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-md);
+  @include tr.main-button;
 }
 .tn__line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+  @include tr.line;
 }
 .tn__swatch {
   @include swatch.mark($radius: 3px);
 }
 .tn__name {
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 0.90625rem;
-  line-height: 1.25rem;
-  font-weight: var(--fw-medium);
+  @include tr.name;
 }
 .tn__name--root {
   font-weight: var(--fw-semibold);
 }
 .tn__amt {
-  flex: none;
-  font-size: 0.78125rem;
+  @include tr.amt;
 }
 
 .bd__sheet {
@@ -560,10 +513,6 @@
 }
 .bd__skAmt {
   width: 4.5em;
-}
-.bd__skBar {
-  height: 4px;
-  border-radius: 999px;
 }
 .bd__skTitle {
   width: 12em;

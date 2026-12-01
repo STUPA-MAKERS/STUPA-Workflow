@@ -59,8 +59,9 @@
   font-weight: var(--fw-semibold);
   color: var(--color-text-muted);
 }
-.tn {
-  min-height: 2.5rem;
+// The plan tree is denser than the tree of the overview.
+:host {
+  --tree-row-min-height: 2.5rem;
 }
 .bp__figNote {
   margin: 0;
@@ -141,9 +142,6 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-}
-.bp__skRoot {
-  width: 60%;
 }
 .bp__skNote {
   width: 8em;
