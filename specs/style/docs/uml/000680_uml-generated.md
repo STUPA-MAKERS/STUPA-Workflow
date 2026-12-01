@@ -2,7 +2,7 @@
 id: "000680"
 title: A script writes the generated parts of the UML structure specs, and CI checks that they are current
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 tests:

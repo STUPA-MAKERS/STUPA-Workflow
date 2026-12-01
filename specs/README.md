@@ -1163,7 +1163,7 @@ specs/
 | [003175](style/backend/python/003175_tests-folders.md) | The Python tests are in backend/tests and in the tests package of the MCP server | draft |
 | [003176](style/backend/python/003176_basedpyright-standard.md) | basedpyright checks in the standard mode | draft |
 | [000679](style/docs/uml/000679_uml-folder.md) | The UML views of the app are structure specs in specs/structures | approved |
-| [000680](style/docs/uml/000680_uml-generated.md) | A script writes the generated parts of the UML structure specs, and CI checks that they are current | draft |
+| [000680](style/docs/uml/000680_uml-generated.md) | A script writes the generated parts of the UML structure specs, and CI checks that they are current | approved |
 | [000681](style/docs/uml/000681_uml-components.md) | The layer specs show the backend modules, their layers and their imports | draft |
 | [000682](style/docs/uml/000682_uml-classes.md) | The model specs show every database model and its relations, one spec for each module | draft |
 | [000683](style/docs/uml/000683_uml-deployment.md) | The stack spec shows the services of the compose stack | draft |
