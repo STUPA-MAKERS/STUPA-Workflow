@@ -46,6 +46,7 @@ import {
   DialogBodyDirective,
   type Action,
   SheetBodyDirective,
+  TreeRowSkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { PlanFiguresViewComponent, PlanTableViewComponent, PlanTreeRowViewComponent } from '@stupa-makers/ui-kit/views/plan-table';
 import { AuthService } from '@core/auth/auth.service';
@@ -203,6 +204,7 @@ type YearBeforeField = 'prevAmount' | 'prevActual';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TreeRowSkeletonComponent,
     PlanFiguresViewComponent,
     PlanTableViewComponent,
     PlanTreeRowViewComponent,

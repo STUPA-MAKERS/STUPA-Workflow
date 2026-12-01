@@ -24,16 +24,7 @@
           </div>
           <div class="bd__tree">
             @for (row of skeletonRows; track $index) {
-              <div class="tn" [style.--tn-depth]="row.depth">
-                <span class="tn__chev"></span>
-                <div class="tn__main">
-                  <span class="tn__line">
-                    <span class="tn__name"><span class="skel-text" [style.width.%]="row.width"></span></span>
-                    <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-                  </span>
-                  <span class="skel-box bd__skBar"></span>
-                </div>
-              </div>
+              <app-tree-row-skeleton [depth]="row.depth" [width]="row.width" [bar]="true" />
             }
           </div>
         </section>

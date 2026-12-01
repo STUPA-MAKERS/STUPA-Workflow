@@ -15,30 +15,14 @@
           </div>
         </div>
         <div class="bd__tree">
-          <div class="tn">
-            <span class="tn__chev"></span>
-            <div class="tn__main">
-              <span class="tn__line">
-                <span class="tn__name"><span class="skel-text bp__skRoot"></span></span>
-                <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-              </span>
-            </div>
-          </div>
+          <app-tree-row-skeleton [width]="60" />
           @for (group of skeletonGroups(); track group.heading) {
             <p class="bp__group">
               <span>{{ group.heading }}</span>
-              <span class="skel-text bd__skAmt"></span>
+              <span class="skel-text bp__skAmt"></span>
             </p>
             @for (w of group.rows; track $index) {
-              <div class="tn" style="--tn-depth: 1">
-                <span class="tn__chev"></span>
-                <div class="tn__main">
-                  <span class="tn__line">
-                    <span class="tn__name"><span class="skel-text" [style.width.%]="w"></span></span>
-                    <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-                  </span>
-                </div>
-              </div>
+              <app-tree-row-skeleton [depth]="1" [width]="w" />
             }
           }
         </div>
