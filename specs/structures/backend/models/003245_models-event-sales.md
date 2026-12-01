@@ -2,7 +2,7 @@
 id: "003245"
 title: The database models of the module event_sales
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class
