@@ -2,9 +2,11 @@
 
 `sync_link` reads the orders of one linked pretix event once, stores the sales while the
 part `Verkaufszahlen zeigen` is on ((spec 003084), 003085) and books each
-new paid order and refund while the part `Einnahmen buchen` is on and the Event has its
+new payment and refund while the part `Einnahmen buchen` is on and the Event has its
 field `Einnahmen-Kostenstelle` (spec 003086). A failed read keeps the last sales and their time.
-Without a part that is on, the run calls pretix not at all (spec 003082).
+Without a part that is on, the run calls pretix not at all (spec 003082). Only the links of
+the organizer of the connection count (spec 003083), only an event in euro is booked
+(spec 003241), and the texts come from the admin templates (spec 003243).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -19,7 +21,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.event_sales.booking import NO_ACTOR, Entry, book
+from app.modules.event_sales.booking import CURRENCY, NO_ACTOR, Entry, book
 from app.modules.event_sales.outcome import Failure, Outcome, joined
 from app.modules.events.models import Event
 from app.modules.pretix.client import PretixClient, PretixError
@@ -27,23 +29,34 @@ from app.modules.pretix.connection import part_on
 from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
 from app.modules.pretix.rules import Candidate, candidates, sales_of
 from app.modules.statuses.service import in_phase
+from app.shared.booking_texts import Values, render
 
 #: The days after its end during which the worker still reads an Event (spec 003085).
 AFTER_END_DAYS = 30
 
 
-async def active_links(session: AsyncSession, today: date) -> Sequence[PretixEventLink]:
-    """Return the links of the Events in the phase `open` or that ended at most 30 days ago."""
+async def current_links(session: AsyncSession, organizer: str | None) -> Sequence[PretixEventLink]:
+    """Return the links of the organizer of the connection (spec 003083)."""
+    return (
+        await session.scalars(select(PretixEventLink).where(PretixEventLink.organizer == organizer))
+    ).all()
+
+
+async def active_links(
+    session: AsyncSession, organizer: str | None, today: date
+) -> Sequence[PretixEventLink]:
+    """Return the links of the organizer whose Event is open or ended at most 30 days ago."""
     last_day = func.coalesce(Event.ends_on, Event.starts_on)
     return (
         await session.scalars(
             select(PretixEventLink)
             .join(Event, Event.id == PretixEventLink.event_id)
             .where(
+                PretixEventLink.organizer == organizer,
                 or_(
                     in_phase(Event.status, "event", "open"),
                     last_day >= today - timedelta(days=AFTER_END_DAYS),
-                )
+                ),
             )
             .order_by(PretixEventLink.created_at)
         )
@@ -85,19 +98,44 @@ async def _record(
 
 
 def _entry(
-    link: PretixEventLink, candidate: Candidate, actor: uuid.UUID, budget: uuid.UUID
+    link: PretixEventLink,
+    candidate: Candidate,
+    actor: uuid.UUID,
+    budget: uuid.UUID,
+    row: PretixSettings,
 ) -> Entry:
-    suffix = " (Erstattung)" if candidate.source == "refund" else ""
+    template = row.text_refund if candidate.source == "refund" else row.text_income
+    values = Values(
+        reference=candidate.code,
+        code=candidate.code,
+        id=candidate.key,
+        event=link.name or link.slug,
+    )
     return Entry(
         author="Pretix",
         kind=candidate.kind,
         budget_id=budget,
         amount=candidate.amount,
         on=candidate.on,
-        text=f"{link.name or link.slug} – {candidate.code}{suffix}",
+        text=render(template, values),
         reference=candidate.code,
         event=(link.event_id, actor),
     )
+
+
+async def _result(
+    session: AsyncSession,
+    link: PretixEventLink,
+    candidate: Candidate,
+    actor: uuid.UUID | None,
+    booking: tuple[uuid.UUID, PretixSettings, bool],
+) -> uuid.UUID | str:
+    budget, row, euro = booking
+    if not euro:
+        return "currency"
+    if actor is None:
+        return NO_ACTOR
+    return await book(session, _entry(link, candidate, actor, budget, row))
 
 
 async def _book_one(
@@ -105,13 +143,9 @@ async def _book_one(
     link: PretixEventLink,
     candidate: Candidate,
     actor: uuid.UUID | None,
-    budget: uuid.UUID,
+    booking: tuple[uuid.UUID, PretixSettings, bool],
 ) -> Outcome:
-    result = (
-        await book(session, _entry(link, candidate, actor, budget))
-        if actor is not None
-        else NO_ACTOR
-    )
+    result = await _result(session, link, candidate, actor, booking)
     await _record(session, link.slug, candidate, result)
     if isinstance(result, uuid.UUID):
         return Outcome(booked=1)
@@ -119,7 +153,11 @@ async def _book_one(
 
 
 async def _book(
-    session: AsyncSession, link: PretixEventLink, wanted: Sequence[Candidate]
+    session: AsyncSession,
+    link: PretixEventLink,
+    wanted: Sequence[Candidate],
+    row: PretixSettings,
+    euro: bool,
 ) -> Outcome:
     budget = link.income_budget_id
     if budget is None:
@@ -129,7 +167,8 @@ async def _book(
     if not open_ones:
         return Outcome()
     actor = await link_actor(session, link)
-    return joined([await _book_one(session, link, item, actor, budget) for item in open_ones])
+    booking = (budget, row, euro)
+    return joined([await _book_one(session, link, item, actor, booking) for item in open_ones])
 
 
 async def sync_link(
@@ -146,6 +185,7 @@ async def sync_link(
         return Outcome()
     try:
         orders = await client.orders(link.slug)
+        currency = (await client.event(link.slug)).currency if income else None
         sales = (
             sales_of(await client.products(link.slug), await client.quotas(link.slug), orders)
             if show
@@ -159,7 +199,8 @@ async def sync_link(
             .where(PretixEventLink.id == link.id)
             .values(sales=sales, sales_ok_at=now)
         )
-    return await _book(session, link, candidates(orders)) if income else Outcome()
+    euro = currency in (None, CURRENCY)
+    return await _book(session, link, candidates(orders), row, euro) if income else Outcome()
 
 
 async def sync_links(

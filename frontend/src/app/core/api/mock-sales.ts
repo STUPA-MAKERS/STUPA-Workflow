@@ -14,6 +14,8 @@ export const MOCK_PRETIX: PretixConnection = {
   tokenSet: true,
   showSales: true,
   bookIncome: true,
+  textIncome: 'Ticket {code} – {event}',
+  textRefund: null,
   allowedHosts: ['pretix.eu'],
 };
 
@@ -24,11 +26,15 @@ export const MOCK_MOLLIE: MollieConnection = {
   feeBudgetId: null,
   unassignedBudgetId: null,
   readOkAt: '2026-11-28T06:47:00Z',
-  readError: null,
+  readErrors: [],
+  textFees: 'Mollie-Gebühren {reference}',
+  textUnassigned: null,
+  textRefund: null,
+  textChargeback: null,
 };
 
 export const MOCK_PRETIX_FAILED: readonly FailedBooking[] = [
-  { source: 'order', key: 'ABC12', error: 'fiscal_year_closed', at: '2026-11-27T21:15:00Z' },
+  { source: 'payment', key: 'ABC12-P1', error: 'fiscal_year_closed', at: '2026-11-27T21:15:00Z' },
 ];
 
 export const MOCK_PRETIX_EVENTS: readonly PretixEventOption[] = [

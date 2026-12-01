@@ -40,7 +40,11 @@ class MollieSettings(Base):
         unassigned_budget_id: The field `Kostenstelle für Zahlungen ohne Veranstaltung`
             (spec 003103).
         read_ok_at: The moment of the newest read that worked (spec 003094).
-        read_error: The cause of the newest read when it failed, else NULL.
+        read_error: The failed parts of the newest read as `part:cause`, joined by `,`,
+            else NULL (spec 003094).
+        text_fees, text_unassigned, text_refund, text_chargeback: The fields `Text der
+            Gebühren`, `Text der Zahlung ohne Veranstaltung`, `Text der Erstattung` and
+            `Text der Rückbuchung`, else NULL (spec 003243).
     """
 
     __tablename__ = "mollie_settings"
@@ -56,6 +60,10 @@ class MollieSettings(Base):
     )
     read_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     read_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_fees: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_unassigned: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_refund: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_chargeback: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (CheckConstraint("id = 1", name="singleton"),)
 
@@ -65,6 +73,7 @@ class MolliePayment(Base):
 
     Attributes:
         id: The id of Mollie (`tr_…`).
+        currency: The currency of the amount (spec 003241).
         fee: The fee of Mollie from the balance transactions, else NULL.
         organizer: The pretix organizer of the metadata (spec 003095).
         event_slug: The pretix event of the metadata (spec 003095).
@@ -74,6 +83,7 @@ class MolliePayment(Base):
 
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(Text, server_default="EUR", default="EUR")
     fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     status: Mapped[str] = mapped_column(Text)
     created: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -97,6 +107,7 @@ class MollieMove(Base):
     kind: Mapped[str] = mapped_column(Text)
     payment_id: Mapped[str] = mapped_column(Text)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(Text, server_default="EUR", default="EUR")
     status: Mapped[str] = mapped_column(Text)
     at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     settlement_id: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -117,6 +128,7 @@ class MollieSettlement(Base):
     status: Mapped[str] = mapped_column(Text)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    currency: Mapped[str] = mapped_column(Text, server_default="EUR", default="EUR")
     fees: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
 

@@ -14,7 +14,7 @@ class Failure:
 
     Attributes:
         integration: `pretix` or `mollie`.
-        source: What failed: `read`, `order`, `refund`, `payment`, `chargeback` or
+        source: What failed: `read`, `payment`, `refund`, `chargeback` or
             `settlement`.
         key: The pretix event, the code of the order or the id of Mollie.
         cause: The short cause code, never a text of an exception.

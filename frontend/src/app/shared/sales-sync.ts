@@ -19,6 +19,9 @@ const CAUSE_TEXT: Readonly<Record<string, TranslationKey>> = {
   invalid: 'sales.cause.invalid',
   fiscal_year_closed: 'sales.cause.fiscalYearClosed',
   cost_centre_not_leaf: 'sales.cause.notLeaf',
+  currency: 'sales.cause.currency',
+  pretix_event_unlinked: 'sales.cause.eventUnlinked',
+  fees_exceed_costs: 'sales.cause.feesExceedCosts',
 };
 
 /** The sentence of a cause code; an unknown code reads as an unknown failure. */

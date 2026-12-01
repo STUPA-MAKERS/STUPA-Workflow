@@ -24,7 +24,8 @@ interface Page {
   save(): void;
   discard(): void;
   patch(change: Record<string, unknown>): void;
-  groups(): { key: string; rows: { key: string; disabled?: boolean; value?: unknown }[] }[];
+  groups(): { key: string; rows: { key: string; label?: string; disabled?: boolean; value?: unknown }[] }[];
+  textErrors(): Record<string, string>;
   urlError(): string;
   tokenError(): string;
   screenState(): { state: string };
@@ -54,7 +55,7 @@ describe('PretixComponent', () => {
     const { page } = await setup();
     expect(screen.getByText('Verkaufszahlen zeigen')).toBeTruthy();
     expect(screen.getByText('Einnahmen buchen')).toBeTruthy();
-    expect(screen.getByText('ABC12')).toBeTruthy();
+    expect(screen.getByText('ABC12-P1')).toBeTruthy();
     expect(screen.getByText(/Das Haushaltsjahr ist abgeschlossen\./)).toBeTruthy();
     expect((screen.getByLabelText(/Neuer API-Token/) as HTMLInputElement).value).toBe('');
     expect(page.groups().find((g) => g.key === 'actions')?.rows[0].disabled).toBe(false);
@@ -73,7 +74,23 @@ describe('PretixComponent', () => {
       token: 'secret',
       showSales: false,
       bookIncome: true,
+      textIncome: 'Ticket {code} – {event}',
+      textRefund: null,
     });
+  });
+
+  it('saves the booking texts and refuses an unknown placeholder (spec 003243)', async () => {
+    const { page, api } = await setup();
+    expect(screen.getByLabelText('Text der Einnahme')).toBeTruthy();
+    page.patch({ textRefund: 'Erstattung {name}' });
+    expect(page.textErrors()['textRefund']).toBe('Unbekannter Platzhalter: {name}');
+    page.save();
+    expect(api.putPretix).not.toHaveBeenCalled();
+    page.patch({ textRefund: ' Erstattung {code} ', textIncome: '' });
+    page.save();
+    expect(api.putPretix).toHaveBeenCalledWith(
+      expect.objectContaining({ textIncome: null, textRefund: 'Erstattung {code}' }),
+    );
   });
 
   it('needs a web address and the token again for a new address', async () => {
@@ -169,6 +186,8 @@ describe('PretixComponent', () => {
       organizer: null,
       showSales: true,
       bookIncome: true,
+      textIncome: 'Ticket {code} – {event}',
+      textRefund: null,
     });
   });
 

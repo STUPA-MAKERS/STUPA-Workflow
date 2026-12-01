@@ -5,7 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
-implementation: null
+implementation:
+  - backend/app/modules/event_sales/mollie_sync.py
 scope:
   - backend/app/
 ---

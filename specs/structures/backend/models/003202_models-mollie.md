@@ -36,6 +36,7 @@ classDiagram
     +kind: TEXT in refund, chargeback
     +payment_id: TEXT
     +amount: NUMERIC
+    +currency: TEXT
     +status: TEXT
     +at: DATETIME NULL
     +settlement_id: TEXT NULL
@@ -43,6 +44,7 @@ classDiagram
   class MolliePayment {
     +id: TEXT PK
     +amount: NUMERIC
+    +currency: TEXT
     +fee: NUMERIC NULL
     +status: TEXT
     +created: DATETIME NULL
@@ -59,6 +61,10 @@ classDiagram
     +unassigned_budget_id: CHAR NULL
     +read_ok_at: DATETIME NULL
     +read_error: TEXT NULL
+    +text_fees: TEXT NULL
+    +text_unassigned: TEXT NULL
+    +text_refund: TEXT NULL
+    +text_chargeback: TEXT NULL
   }
   class MollieSettlement {
     +id: TEXT PK
@@ -66,6 +72,7 @@ classDiagram
     +status: TEXT
     +settled_at: DATETIME NULL
     +amount: NUMERIC
+    +currency: TEXT
     +fees: NUMERIC
   }
   class Budget

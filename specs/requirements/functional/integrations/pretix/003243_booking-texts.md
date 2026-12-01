@@ -5,7 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
-implementation: null
+implementation:
+  - backend/app/shared/booking_texts.py
+  - frontend/src/app/pages/admin/booking-texts.ts
 scope:
   - backend/app/
   - frontend/src/app/

@@ -15,6 +15,7 @@ import {
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 import { type Observable, tap } from 'rxjs';
+import { PLACEHOLDER_LIST, textBody, unknownPlaceholders } from '../booking-texts';
 import { isPaperlessUrl } from '../paperless/paperless.component';
 import { salesAdmin } from '../sales-admin';
 
@@ -25,7 +26,18 @@ export interface PretixDraft {
   readonly token: string;
   readonly showSales: boolean;
   readonly bookIncome: boolean;
+  readonly textIncome: string;
+  readonly textRefund: string;
 }
+
+/** The text fields of the bookings (spec 003243). */
+const TEXTS = [
+  { key: 'textIncome', label: 'admin.pretix.textIncome' },
+  { key: 'textRefund', label: 'admin.pretix.textRefund' },
+] as const satisfies readonly {
+  readonly key: keyof PretixDraft & keyof PretixConnection;
+  readonly label: TranslationKey;
+}[];
 
 /** The switch of each part (spec 003082). */
 const SWITCHES = [
@@ -43,7 +55,8 @@ const SWITCHES = [
  * `PRETIX_HOST_ALLOWLIST` (422 `pretix_host_not_allowed`) and needs the token again for a
  * new address. "Verbindung testen" reads the organizer. "Fehlgeschlagene Buchungen" lists
  * each order or refund the platform could not book, with its cause (spec 003086). The switch
- * `Einnahmen buchen` also books the Mollie money (spec 003097, 003103).
+ * `Einnahmen buchen` also books the Mollie money (spec 003097, 003103). The group "Texte"
+ * holds the texts of the bookings with their placeholders (spec 003243).
  */
 @Component({
   selector: 'app-admin-pretix',
@@ -81,17 +94,29 @@ export class PretixComponent {
       token: '',
       showSales: s.showSales,
       bookIncome: s.bookIncome,
+      textIncome: s.textIncome ?? '',
+      textRefund: s.textRefund ?? '',
     }),
-    initial: { baseUrl: '', organizer: '', token: '', showSales: false, bookIncome: false },
+    initial: {
+      baseUrl: '',
+      organizer: '',
+      token: '',
+      showSales: false,
+      bookIncome: false,
+      textIncome: '',
+      textRefund: '',
+    },
     body: () => {
       const d = this.draft();
-      if (this.urlError() || this.tokenError()) return null;
+      if (this.urlError() || this.tokenError() || this.textsInvalid()) return null;
       return {
         baseUrl: d.baseUrl.trim() || null,
         organizer: d.organizer.trim() || null,
         ...(d.token ? { token: d.token } : {}),
         showSales: d.showSales,
         bookIncome: d.bookIncome,
+        textIncome: textBody(d.textIncome),
+        textRefund: textBody(d.textRefund),
       };
     },
     dirty: (s) => {
@@ -100,7 +125,8 @@ export class PretixComponent {
         d.baseUrl.trim() !== (s.baseUrl ?? '') ||
         d.organizer.trim() !== (s.organizer ?? '') ||
         d.token !== '' ||
-        SWITCHES.some(({ key }) => d[key] !== s[key])
+        SWITCHES.some(({ key }) => d[key] !== s[key]) ||
+        TEXTS.some(({ key }) => textBody(d[key]) !== (s[key] ?? null))
       );
     },
   });
@@ -129,6 +155,22 @@ export class PretixComponent {
     return saved?.tokenSet && moved && !d.token ? this.i18n.translate('admin.pretix.tokenAgain') : '';
   });
 
+  protected readonly texts = TEXTS;
+  protected readonly placeholders = PLACEHOLDER_LIST;
+
+  /** The error of each text field: a name in `{…}` that is no placeholder. */
+  protected readonly textErrors = computed<Readonly<Record<string, string>>>(() => {
+    const d = this.draft();
+    return Object.fromEntries(
+      TEXTS.map(({ key }) => {
+        const unknown = unknownPlaceholders(d[key]);
+        const names = unknown.map((name) => `{${name}}`).join(', ');
+        return [key, unknown.length ? this.i18n.translate('admin.bookingTexts.unknown', { names }) : ''];
+      }),
+    );
+  });
+  protected readonly textsInvalid = computed(() => Object.values(this.textErrors()).some(Boolean));
+
   protected readonly screenState = computed<SettingsState>(() =>
     this.shared.screenState(this.form.state(), () => this.form.reload()),
   );
@@ -153,6 +195,7 @@ export class PretixComponent {
           value: d[key],
         })),
       },
+      { key: 'texts', label: this.i18n.translate('admin.bookingTexts.group'), rows: [] },
       { key: 'actions', rows: [this.shared.testRow(idle)] },
       ...this.shared.failedGroups(),
     ];
@@ -175,6 +218,10 @@ export class PretixComponent {
 
   protected patch(change: Partial<PretixDraft>): void {
     this.form.patch(change);
+  }
+
+  protected setText(key: (typeof TEXTS)[number]['key'], value: string): void {
+    this.patch({ [key]: value });
   }
 
   protected set(key: string, value: boolean): void {

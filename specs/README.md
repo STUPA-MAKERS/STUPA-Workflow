@@ -1296,6 +1296,7 @@ specs/
 | [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
 | [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | approved |
 | [003215](structures/backend/models/003215_models-webhooks.md) | The database models of the module webhooks | approved |
+| [003245](structures/backend/models/003245_models-event-sales.md) | The database models of the module event_sales | draft |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
 ## Upstream

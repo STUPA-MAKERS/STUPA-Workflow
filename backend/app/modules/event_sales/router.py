@@ -238,7 +238,13 @@ async def list_pretix_events(
         events = await client.events()
     except PretixError as exc:
         raise ServiceUnavailableError("pretix does not answer.", code="pretix_unavailable") from exc
-    taken = frozenset((await db.scalars(select(PretixEventLink.slug))).all())
+    taken = frozenset(
+        (
+            await db.scalars(
+                select(PretixEventLink.slug).where(PretixEventLink.organizer == client.organizer)
+            )
+        ).all()
+    )
     return [
         PretixEventOut(
             slug=item.slug, name=item.name, date_from=item.date_from, taken=item.slug in taken
@@ -271,15 +277,15 @@ async def set_pretix_link(
     client = await pretix_connection.ConnectionService(db, settings, factories.pretix).client()
     if client is None:
         raise NotFoundError("pretix is not connected.", code="pretix_off")
-    await links.check_free(db, event_id, data.slug)
+    await links.check_free(db, event_id, client.organizer, data.slug)
     try:
         found = await client.event(data.slug)
     except PretixError as exc:
         if exc.code == "not_found":
             raise NotFoundError("pretix has no such event.", code="pretix_event_unknown") from exc
         raise ServiceUnavailableError("pretix does not answer.", code="pretix_unavailable") from exc
-    await links.check_free(db, event_id, found.slug)
-    out = await link_out(db, await links.set_link(db, event, found, user.sub))
+    await links.check_free(db, event_id, client.organizer, found.slug)
+    out = await link_out(db, await links.set_link(db, event, client.organizer, found, user.sub))
     await db.commit()
     return out
 
@@ -347,8 +353,8 @@ async def refresh_event_sales(
     """Read the pretix sales and the Mollie payments of one Event now (spec 003085, 003104).
 
     Raises:
-        RateLimitedError: The newest read of this Event is less than a minute old (429
-            `refresh_too_soon`).
+        RateLimitedError: The newest read of this Event or the newest manual run is less
+            than a minute old (429 `refresh_too_soon`).
         ConflictError: Another run is in progress (409 `sync_running`).
     """
     refuse_agent_token(principal, "An agent token cannot call pretix or Mollie.")
@@ -375,6 +381,7 @@ async def refresh_event_sales(
         pretix=event_id,
         mollie=True,
         factories=factories,
+        manual=True,
     )
     await db.commit()
     return _result(outcome)
@@ -404,6 +411,8 @@ async def run_sync(
             `Veranstaltungen` without the write right of an Event.
         FeatureDisabledError: No integration is on and configured.
         ConflictError: Another run is in progress (409 `sync_running`).
+        RateLimitedError: The newest manual run is less than a minute old (429
+            `refresh_too_soon`).
     """
     refuse_agent_token(principal, "An agent token cannot call pretix or Mollie.")
     allowed = (
@@ -422,6 +431,7 @@ async def run_sync(
         pretix="active",
         mollie=True,
         factories=factories,
+        manual=True,
     )
     await db.commit()
     return _result(outcome)

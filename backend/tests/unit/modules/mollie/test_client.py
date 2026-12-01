@@ -97,6 +97,8 @@ async def test_the_reads_use_get_with_the_token() -> None:
     assert [p.id for p in payments] == ["tr_1", "tr_2"]
     assert payments[0].event == "party"
     assert payments[0].organizer == "stupa"
+    assert payments[0].currency == "EUR"
+    assert settlements[0].currency == "EUR"
     assert payments[1].amount == Decimal(0)
     assert payments[1].created_at is None
     assert "Jemand" not in repr(payments)
@@ -122,13 +124,21 @@ async def test_a_read_stops_at_a_known_page() -> None:
     assert [p.id for p in await fake.client(MOLLIE_TOKEN).payments(known)] == ["tr_1"]
 
 
+async def test_the_lists_of_payments_go_per_profile() -> None:
+    fake = _fake()
+    await fake.client(MOLLIE_TOKEN).payments()
+    asked = [(r.url.path, r.url.params.get("profileId")) for r in fake.requests]
+    assert asked[0] == ("/v2/profiles", None)
+    assert {profile for path, profile in asked if path == "/v2/payments"} == {"pfl_1"}
+
+
 async def test_a_next_address_on_another_host_is_blocked() -> None:
     body = {
-        "_embedded": {"payments": [{"id": "tr_1"}]},
-        "_links": {"next": {"href": "https://evil.test/v2/payments"}},
+        "_embedded": {"settlements": [{"id": "stl_1"}]},
+        "_links": {"next": {"href": "https://evil.test/v2/settlements"}},
     }
     with pytest.raises(MollieError) as err:
-        await _answering(httpx.Response(200, json=body)).payments()
+        await _answering(httpx.Response(200, json=body)).settlements()
     assert err.value.code == "blocked"
 
 
@@ -144,7 +154,7 @@ async def test_a_next_address_on_another_host_is_blocked() -> None:
 )
 async def test_each_failure_has_a_cause_code(response: httpx.Response, code: str) -> None:
     with pytest.raises(MollieError) as err:
-        await _answering(response).payments()
+        await _answering(response).settlements()
     assert err.value.code == code
 
 

@@ -59,7 +59,7 @@ _NOBODY = Principal(sub="sales-nobody", roles=["member"], email="nobody@example.
 
 _SALES_TABLES = (
     "pretix_settings, pretix_event_link, pretix_booking, mollie_settings, mollie_payment, "
-    "mollie_move, mollie_settlement, mollie_booking"
+    "mollie_move, mollie_settlement, mollie_booking, sales_sync_state"
 )
 
 
@@ -116,6 +116,15 @@ def _pretix() -> FakePretix:
                     "payments": [{"local_id": 1, "state": "confirmed", "amount": "10.00"}],
                 },
                 {
+                    "code": "TTT99",
+                    "status": "p",
+                    "testmode": True,
+                    "total": "10.00",
+                    "payment_date": "2026-11-20",
+                    "positions": [{"item": 1}],
+                    "payments": [{"local_id": 1, "state": "confirmed", "amount": "10.00"}],
+                },
+                {
                     "code": "CCC33",
                     "status": "c",
                     "total": "10.00",
@@ -154,6 +163,13 @@ def _mollie() -> FakeMollie:
                 "status": "paid",
                 "createdAt": "2026-11-21T10:00:00+00:00",
                 "paidAt": "2026-11-21T10:01:00+00:00",
+            },
+            {
+                "id": "tr_unlinked",
+                "amount": money("7.00"),
+                "status": "paid",
+                "createdAt": "2026-11-21T11:00:00+00:00",
+                "paidAt": "2026-11-21T11:01:00+00:00",
                 "metadata": {"organizer": ORGANIZER, "event": "unbekannt"},
             },
         ],
@@ -213,6 +229,13 @@ def _ok(resp: Any, status: int = 200) -> Any:
 def _code(resp: Any, status: int) -> str:
     assert resp.status_code == status, resp.text
     return resp.json()["code"]
+
+
+async def _unthrottle(maker: Maker) -> None:
+    """Forget the newest manual run, so the next one starts at once (spec 003104)."""
+    async with maker() as session:
+        await session.execute(text("UPDATE sales_sync_state SET manual_run_at = NULL"))
+        await session.commit()
 
 
 async def _cost_centres(maker: Maker) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
@@ -401,7 +424,7 @@ async def test_link_sales_refresh_and_one_booking_per_order(world: World, maker:
 
         world.login(_ADMIN)
         listed = _ok(client.get("/api/admin/pretix/failed-bookings"))["items"]
-        assert {item["key"] for item in listed} == {"AAA11", "CCC33", "CCC33-1"}
+        assert {item["key"] for item in listed} == {"AAA11-P1", "CCC33-P1", "CCC33-1"}
         world.login(person)
 
         _ok(
@@ -409,8 +432,10 @@ async def test_link_sales_refresh_and_one_booking_per_order(world: World, maker:
                 f"/api/pretix/links/{first['id']}/income-budget", json={"budgetId": str(income)}
             )
         )
+        await _unthrottle(maker)
         booked = _ok(client.post("/api/sales-sync", params={"page": "events"}))
         assert booked == {"booked": 3, "failures": []}
+        await _unthrottle(maker)
         again = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
         assert again == {"booked": 0, "failures": []}
 
@@ -468,7 +493,11 @@ async def test_mollie_books_fees_per_event_and_money_without_an_event(
         )
         world.login(person)
         result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
-        assert result == {"booked": 3, "failures": []}
+        assert result["booked"] == 3
+        assert [(f["integration"], f["cause"]) for f in result["failures"]] == [
+            ("mollie", "pretix_event_unlinked")
+        ]
+        await _unthrottle(maker)
         assert _ok(client.post("/api/sales-sync", params={"page": "bookings"}))["booked"] == 0
 
         money_out = _ok(client.get(f"/api/events/{event['id']}/sales"))["mollie"]
@@ -478,15 +507,25 @@ async def test_mollie_books_fees_per_event_and_money_without_an_event(
 
         world.pretix.status = 500
         world.mollie.status = 503
+        await _unthrottle(maker)
         broken = _ok(client.post("/api/sales-sync", params={"page": "events"}))
         assert {(f["integration"], f["cause"]) for f in broken["failures"]} >= {
             ("mollie", "status")
         }
         world.login(_ADMIN)
         state = _ok(client.get("/api/admin/mollie"))
-        assert state["readError"] == "status"
+        assert {(e["part"], e["cause"]) for e in state["readErrors"]} == {
+            ("payments", "status"),
+            ("refunds", "status"),
+            ("chargebacks", "status"),
+            ("settlements", "status"),
+            ("fees", "status"),
+        }
         assert state["readOkAt"] is not None
-        assert _ok(client.get("/api/admin/mollie/failed-bookings"))["items"] == []
+        failed = _ok(client.get("/api/admin/mollie/failed-bookings"))["items"]
+        assert [(f["key"], f["error"]) for f in failed] == [
+            ("tr_unlinked", "pretix_event_unlinked")
+        ]
 
     expenses = await _expenses(maker)
     fee = next(e for e in expenses if e.budget_id == fees and e.parent_expense_id is None)
@@ -513,6 +552,7 @@ async def test_a_second_run_during_a_run_gets_409(world: World, maker: Maker) ->
             busy = client.post("/api/sales-sync", params={"page": "bookings"})
             await holder.rollback()
         assert _code(busy, 409) == "sync_running"
+        await _unthrottle(maker)
         assert _ok(client.post("/api/sales-sync", params={"page": "bookings"}))["booked"] == 0
 
 
@@ -623,3 +663,175 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         assert _code(client.post("/api/admin/pretix/test"), 403) == "cookie_session_required"
         assert _code(client.post("/api/admin/mollie/test"), 403) == "cookie_session_required"
     assert world.pretix.requests == []
+
+
+async def _linked_event(
+    world: World, maker: Maker, client: TestClient, budget: uuid.UUID | None
+) -> tuple[Principal, dict[str, Any]]:
+    """An Event linked to the pretix event `party`, with its income cost centre."""
+    person, team = await _person(maker, "pretix.use", "budget.book")
+    world.login(_ADMIN)
+    _connect_pretix(client)
+    world.login(person)
+    event = _ok(client.post("/api/events", json={"teamId": str(team), "title": "Party"}), 201)
+    _ok(client.put(f"/api/pretix/links/{event['id']}", json={"slug": "party"}))
+    if budget is not None:
+        _ok(
+            client.put(
+                f"/api/pretix/links/{event['id']}/income-budget", json={"budgetId": str(budget)}
+            )
+        )
+    return person, event
+
+
+async def test_the_test_orders_count_nowhere(world: World, maker: Maker) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    with TestClient(world.app) as client:
+        person, event = await _linked_event(world, maker, client, income)
+        _ok(client.post("/api/sales-sync", params={"page": "events"}))
+        sales = _ok(client.get(f"/api/events/{event['id']}/sales"))
+    assert sales["pretix"]["paidSum"] == "10.00"
+    assert {e.reference_number for e in await _expenses(maker)} == {"AAA11", "CCC33"}
+
+
+async def test_the_booking_texts_come_from_the_admin_page(world: World, maker: Maker) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    with TestClient(world.app) as client:
+        person, _event = await _linked_event(world, maker, client, income)
+        world.login(_ADMIN)
+        body = {
+            "baseUrl": PRETIX_URL,
+            "organizer": ORGANIZER,
+            "token": PRETIX_TOKEN,
+            "showSales": True,
+            "bookIncome": True,
+        }
+        wrong = client.put("/api/admin/pretix", json={**body, "textIncome": "Ticket {name}"})
+        assert _code(wrong, 422) == "template_placeholder_unknown"
+        bad_mollie = client.put(
+            "/api/admin/mollie", json={"token": MOLLIE_TOKEN, "textFees": "{gebühr}"}
+        )
+        assert _code(bad_mollie, 422) == "template_placeholder_unknown"
+        _ok(client.put("/api/admin/pretix", json={**body, "textIncome": "Ticket {code} – {event}"}))
+        assert _ok(client.get("/api/admin/pretix"))["textIncome"] == "Ticket {code} – {event}"
+        world.login(person)
+        _ok(client.post("/api/sales-sync", params={"page": "events"}))
+    texts = sorted(e.description for e in await _expenses(maker))
+    assert texts == ["CCC33", "Ticket AAA11 – Semesterparty", "Ticket CCC33 – Semesterparty"]
+
+
+async def test_mollie_refuses_a_foreign_currency_and_reads_each_part_alone(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    world.mollie = FakeMollie(
+        payments=[
+            {
+                "id": "tr_chf",
+                "amount": {"value": "12.00", "currency": "CHF"},
+                "status": "paid",
+                "createdAt": "2026-11-21T10:00:00+00:00",
+                "paidAt": "2026-11-21T10:01:00+00:00",
+            }
+        ],
+        refused=frozenset({"/balances"}),
+    )
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _connect_pretix(client)
+        _ok(
+            client.put(
+                "/api/admin/mollie",
+                json={"token": MOLLIE_TOKEN, "unassignedBudgetId": str(income)},
+            )
+        )
+        _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+        state = _ok(client.get("/api/admin/mollie"))
+        failed = _ok(client.get("/api/admin/mollie/failed-bookings"))["items"]
+    assert [(e["part"], e["cause"]) for e in state["readErrors"]] == [("fees", "unauthorized")]
+    assert [(f["key"], f["error"]) for f in failed] == [("tr_chf", "currency")]
+    assert await _expenses(maker) == []
+
+
+async def test_a_chargeback_of_an_event_payment_is_booked_on_the_event(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    world.mollie.chargebacks = [
+        {
+            "id": "chb_1",
+            "paymentId": "tr_party",
+            "amount": money("10.00"),
+            "createdAt": "2026-11-25T10:00:00+00:00",
+        }
+    ]
+    world.pretix.orders = {"party": []}
+    with TestClient(world.app) as client:
+        person, event = await _linked_event(world, maker, client, income)
+        world.login(_ADMIN)
+        _ok(
+            client.put(
+                "/api/admin/mollie",
+                json={"token": MOLLIE_TOKEN, "textChargeback": "Rückbuchung {id}"},
+            )
+        )
+        world.login(person)
+        assert _ok(client.post("/api/sales-sync", params={"page": "bookings"}))["booked"] == 1
+        await _unthrottle(maker)
+        assert _ok(client.post("/api/sales-sync", params={"page": "bookings"}))["booked"] == 0
+    (charge,) = await _expenses(maker)
+    assert (charge.kind, charge.amount, charge.budget_id) == ("expense", Decimal("10.00"), income)
+    assert charge.description == "Rückbuchung chb_1"
+    assert await _event_links(maker, event["id"]) == {charge.id}
+
+
+async def test_fees_above_the_costs_are_not_booked(world: World, maker: Maker) -> None:
+    _parent, _income, fees = await _cost_centres(maker)
+    world.mollie.settlements[0]["periods"] = {
+        "2026": {"11": {"costs": [{"amountGross": money("0.20")}]}}
+    }
+    world.mollie.payments = world.mollie.payments[:1]
+    with TestClient(world.app) as client:
+        await _linked_event(world, maker, client, None)
+        world.login(_ADMIN)
+        _ok(client.put("/api/admin/mollie", json={"token": MOLLIE_TOKEN, "feeBudgetId": str(fees)}))
+        result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+    assert result["booked"] == 0
+    assert [(f["key"], f["cause"]) for f in result["failures"]] == [("stl_1", "fees_exceed_costs")]
+    assert await _expenses(maker) == []
+
+
+async def test_a_second_manual_run_within_a_minute_gets_429(world: World, maker: Maker) -> None:
+    person, _team = await _person(maker, "budget.book")
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _connect_pretix(client)
+        world.login(person)
+        _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+        again = client.post("/api/sales-sync", params={"page": "events"})
+        assert _code(again, 429) == "refresh_too_soon"
+
+
+async def test_a_link_belongs_to_its_organizer(world: World, maker: Maker) -> None:
+    with TestClient(world.app) as client:
+        person, event = await _linked_event(world, maker, client, None)
+        assert _ok(client.get(f"/api/events/{event['id']}/sales"))["link"]["slug"] == "party"
+        world.login(_ADMIN)
+        _ok(
+            client.put(
+                "/api/admin/pretix",
+                json={
+                    "baseUrl": PRETIX_URL,
+                    "organizer": "andere",
+                    "token": PRETIX_TOKEN,
+                    "showSales": True,
+                    "bookIncome": True,
+                },
+            )
+        )
+        world.login(person)
+        assert _ok(client.get(f"/api/events/{event['id']}/sales"))["link"] is None
+    async with maker() as session:
+        row = await session.scalar(select(PretixEventLink))
+    assert row is not None
+    assert row.organizer == ORGANIZER

@@ -1,9 +1,10 @@
 """The pretix connection: the read, the save, the test and the client of the worker.
 
-One row holds the address, the organizer, the token and the two switches. A save checks
-the host of the address against the deploy setting `PRETIX_HOST_ALLOWLIST`
-(spec 003100) and writes an audit entry without the token
-(spec 003080). No read returns the token (spec 003101).
+One row holds the address, the organizer, the token, the two switches and the texts of the
+bookings. A save checks the host of the address against the deploy setting
+`PRETIX_HOST_ALLOWLIST` (spec 003100), refuses a text with an unknown placeholder
+(spec 003243) and writes an audit entry without the token (spec 003080). No read returns
+the token (spec 003101).
 
 No function here commits. The router owns the transaction.
 """
@@ -24,6 +25,7 @@ from app.modules.pretix.client import PretixClient, PretixError, address_allowed
 from app.modules.pretix.models import PretixSettings
 from app.modules.pretix.schemas import ConnectionIn, ConnectionOut, ConnectionTestOut
 from app.settings import Settings
+from app.shared.booking_texts import check
 from app.shared.errors import ValidationProblem
 
 #: The parts of the integration that have a switch (spec 003082).
@@ -83,6 +85,8 @@ class ConnectionService:
             token_set=bool(row.token),
             show_sales=bool(row.show_sales),
             book_income=bool(row.book_income),
+            text_income=row.text_income,
+            text_refund=row.text_refund,
             allowed_hosts=tuple(self.settings.pretix_host_allowlist),
         )
 
@@ -95,9 +99,14 @@ class ConnectionService:
 
         Raises:
             ValidationProblem: The host of the address is not in the allowlist (422
-                `pretix_host_not_allowed`), or the address changes without a new token
-                while a token is stored (422 `token_required`).
+                `pretix_host_not_allowed`), the address changes without a new token
+                while a token is stored (422 `token_required`), or a text names an unknown
+                placeholder (422 `template_placeholder_unknown`).
         """
+        texts = {
+            "text_income": check("textIncome", data.text_income),
+            "text_refund": check("textRefund", data.text_refund),
+        }
         base_url = (normalize_url(data.base_url) if data.base_url else "") or None
         if base_url is not None and not address_allowed(
             base_url, self.settings.pretix_host_allowlist
@@ -133,6 +142,7 @@ class ConnectionService:
                 token=token,
                 show_sales=data.show_sales,
                 book_income=data.book_income,
+                **texts,
             )
         )
         await audit_record(
@@ -147,6 +157,7 @@ class ConnectionService:
                 "tokenChanged": token != old_token,
                 "showSales": data.show_sales,
                 "bookIncome": data.book_income,
+                "texts": texts,
             },
         )
         return self._out(await self.row())
