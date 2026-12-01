@@ -84,7 +84,7 @@ jobs:
       # spezi checks every spec, the index and every (spec ...) reference; the `implementation`
       # paths of some specs point into the ui-kit submodule (spec github.com/frederikbeimgraben/spezi:000114).
       - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31
-      - run: nix run github:frederikbeimgraben/spezi/e0555b13460bb7f452abb1e41c72803a230ff811 -- check
+      - run: nix run github:frederikbeimgraben/spezi/2cec518aaf8e0ba5839438d9779da485d7866089 -- check
       # The generated parts of the UML structure specs are current, and the states of each life
       # cycle are the values of its check constraint (spec 000679, 000680, 000681, 000682, 000683,
       # 000684). The script imports the backend models and reads its import graph.
