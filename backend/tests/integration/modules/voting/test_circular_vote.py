@@ -137,7 +137,7 @@ async def test_create_with_a_short_or_naive_window_422(
 
 
 async def test_a_draft_counts_the_members_at_its_open(session: AsyncSession) -> None:
-    """§F/meetings/voting/000939: the open reads the roster, not the draft."""
+    """(spec 000939): the open reads the roster, not the draft."""
     flow = await seed_vote_flow(session)
     await _members(session, flow.gremium_id, 2)
     voting = VotingService(session)
@@ -321,7 +321,7 @@ class _Maker:
 async def test_a_circular_vote_mails_at_its_open_and_reminds_once(
     session: AsyncSession, migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§F/meetings/voting/000944: each member at the open, the rest one day before the end."""
+    """(spec 000944): each member at the open, the rest one day before the end."""
     import worker.polls as polls_worker
     from app.modules.voting import poll_mails
 

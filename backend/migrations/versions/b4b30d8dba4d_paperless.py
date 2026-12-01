@@ -10,7 +10,7 @@ Idempotent. A fresh database already gets the tables from the ``create_all`` bas
 
 The revision also grants ``admin.paperless`` and ``paperless.use`` to the ``admin``
 role, so the role table shows them like every other permission. No other seeded role
-gets them (§F/integrations/paperless/002524).
+gets them (spec 002524).
 """
 
 from __future__ import annotations

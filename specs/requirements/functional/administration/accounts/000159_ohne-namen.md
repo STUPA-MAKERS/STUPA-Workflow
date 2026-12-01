@@ -15,5 +15,4 @@ scope:
 
 # An account without a name shows Ohne Namen
 
-An account without name and e-mail must show as "Ohne Namen". The `sub` must show only in the
-admin detail.
+An account without name and e-mail must show as "Ohne Namen". The `sub` must show only in the admin detail.

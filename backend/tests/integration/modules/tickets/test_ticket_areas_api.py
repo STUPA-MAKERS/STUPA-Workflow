@@ -1,7 +1,7 @@
 """Integration tests of the Bereiche of the tickets (real Postgres).
 
 They cover the admin routes, the work right of a Gremium role and the move of a ticket
-(specs 002701 to 002707, 002715, 002719).
+(spec 002701, 002702, 002703, 002704, 002705, 002706, 002707, 002715, 002719).
 """
 
 from __future__ import annotations

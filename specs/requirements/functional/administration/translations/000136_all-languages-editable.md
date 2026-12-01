@@ -17,5 +17,4 @@ scope:
 
 # Every i18n text is editable in English too
 
-Every editor of an i18n value must edit English too, and every extra UI language. This covers
-form labels, flow labels, Gremium names, role names and branding texts.
+Every editor of an i18n value must edit English too, and every extra UI language. This covers form labels, flow labels, Gremium names, role names and branding texts.

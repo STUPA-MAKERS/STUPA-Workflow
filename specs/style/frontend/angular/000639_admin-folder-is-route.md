@@ -16,13 +16,8 @@ scope:
 
 # The folder of an admin page has the name of its route
 
-The component of an admin route must be in the folder `pages/admin/<segment>`, where
-`<segment>` is the first path segment of the route below `/admin`. A route that shows the
-component of another admin page or of another feature has no folder of its own. A folder
-that holds parts for more than one page must have a name that says what the parts are.
+The component of an admin route must be in the folder `pages/admin/<segment>`, where `<segment>` is the first path segment of the route below `/admin`. A route that shows the component of another admin page or of another feature has no folder of its own. A folder that holds parts for more than one page must have a name that says what the parts are.
 
 Reason: A folder with the name of the route can be found from the URL.
 
-Test: `frontend/src/app/pages/admin/admin-list/admin-pages.spec.ts`: for each child route
-of `/admin` with a component below `pages/admin`, the import path starts with the folder of
-the route segment.
+Test: `frontend/src/app/pages/admin/admin-list/admin-pages.spec.ts`: for each child route of `/admin` with a component below `pages/admin`, the import path starts with the folder of the route segment.

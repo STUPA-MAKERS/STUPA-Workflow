@@ -1,7 +1,7 @@
 """Pure rules of the status lists.
 
-§ F/administration/admin/003035 the list, § 003036 the phases, § 003037 the dates and
-§ 003038 the replacement of a removed status.
+(spec 003035) the list, (spec 003036) the phases, (spec 003037) the dates and
+(spec 003038) the replacement of a removed status.
 """
 
 from __future__ import annotations
@@ -47,12 +47,12 @@ def test_a_wrong_list_names_its_error(items: tuple[StatusItem, ...], part: str) 
 
 
 def test_only_an_order_status_sets_a_date() -> None:
-    """§ 003037: the date belongs to the Bestellungen."""
+    """(spec 003037): the date belongs to the Bestellungen."""
     assert any("only a status of an order" in msg for msg in _msgs("event", _GOOD))
 
 
 def test_a_replacement_names_a_removed_and_a_kept_key() -> None:
-    """§ 003038: the elements of a removed status move to a status of the list."""
+    """(spec 003038): the elements of a removed status move to a status of the list."""
     keys = ("planned", "done", "gone")
     assert replacement_errors({"cancelled"}, {"cancelled": "gone"}, keys) == []
     assert replacement_errors({"cancelled"}, {"planned": "gone"}, keys) == [

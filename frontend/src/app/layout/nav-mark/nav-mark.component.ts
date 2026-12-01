@@ -9,7 +9,7 @@ const MAX_COUNT = 99;
 /**
  * The mark on a navigation icon: the number of open tasks on "Aufgaben", the number of
  * new tickets on "Tickets", a dot on "Sitzungen" while a meeting runs and a dot on
- * "Aktivität" while an event of another person waits (spec 001275, no number). Other
+ * "Aktivität" while an event of another person waits (spec 001275) (no number). Other
  * entries carry no mark.
  *
  * Use it twice per entry: `part="visual"` on the icon and `part="text"` after the label.

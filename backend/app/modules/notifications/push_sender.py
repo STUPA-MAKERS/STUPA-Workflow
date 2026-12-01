@@ -1,4 +1,4 @@
-"""Send one encrypted push to its push service (§F/collaboration/notifications/002510).
+"""Send one encrypted push to its push service (spec 002510).
 
 `PushDelivery.deliver` loads the device, encrypts the payload for it (RFC 8291), signs
 the VAPID header and posts the body. The endpoint comes from the browser, so the post

@@ -15,5 +15,4 @@ scope:
 
 # A keeper period follows the current TOP
 
-A move to a later TOP must start the planned keeper period in the same transaction. The meeting
-must always name the keeper of the running period.
+A move to a later TOP must start the planned keeper period in the same transaction. The meeting must always name the keeper of the running period.

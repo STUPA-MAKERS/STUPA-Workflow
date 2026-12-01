@@ -1,4 +1,7 @@
-"""Integration: the Termine and the entries of the Kalender (specs 000711-000720, 000727).
+"""Integration: the Termine and the entries of the Kalender.
+
+Specs: (spec 000711, 000712, 000713, 000714, 000715, 000716, 000717),
+(spec 000718, 000719, 000720, 000727).
 
 Covers the time span of a Termin, who changes it, the invitation of Gremien and
 persons, who reads it, the answers, the mails of a write, the entries of the Kalender
@@ -54,7 +57,7 @@ def _with(principal: Principal, *permissions: str) -> Principal:
 
 
 async def test_termin_span(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000715: all-day over three days, no end before the start."""
+    """(spec 000715): all-day over three days, no end before the start."""
     anna, _ = await add_person(maker, "Anna")
     api.login(anna)
     with TestClient(api.app) as client:
@@ -82,7 +85,7 @@ async def test_termin_span(api: CalendarApi, maker: async_sessionmaker[AsyncSess
 async def test_only_creator_or_manager_changes(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000716: an invited person gets 403, a manager changes."""
+    """(spec 000716): an invited person gets 403, a manager changes."""
     anna, _ = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     with TestClient(api.app) as client:
@@ -101,7 +104,7 @@ async def test_only_creator_or_manager_changes(
 async def test_invited_gremium_follows_its_members(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000717: a new member reads; a foreign Gremium is refused."""
+    """(spec 000717): a new member reads; a foreign Gremium is refused."""
     anna, anna_id = await add_person(maker, "Anna")
     cleo, cleo_id = await add_person(maker, "Cleo")
     stupa, _ = await add_gremium(maker, "StuPa")
@@ -146,7 +149,7 @@ async def test_invited_gremium_follows_its_members(
 async def test_visibility_and_for_all(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000718: a third person gets 404; the switch needs the right."""
+    """(spec 000718): a third person gets 404; the switch needs the right."""
     anna, _ = await add_person(maker, "Anna")
     dora, _ = await add_person(maker, "Dora")
     with TestClient(api.app) as client:
@@ -179,7 +182,7 @@ async def test_visibility_and_for_all(
 
 
 async def test_answers(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000719: answer, change the answer, a moved start clears it."""
+    """(spec 000719): answer, change the answer, a moved start clears it."""
     anna, _ = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     cleo, cleo_id = await add_person(maker, "Cleo")
@@ -226,7 +229,7 @@ async def test_answers(api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 
 
 async def test_mails_of_a_write(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000720: invitation, change and deletion, never to the actor."""
+    """(spec 000720): invitation, change and deletion, never to the actor."""
     anna, anna_id = await add_person(maker, "Anna")
     _, bert_id = await add_person(maker, "Bert")
     _, cleo_id = await add_person(maker, "Cleo")
@@ -276,7 +279,7 @@ class _Queue:
 async def test_mail_per_person_with_ics_and_opt_out(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession], settings: Settings
 ) -> None:
-    """§F/meetings/calendar/000720: one mail per member with the .ics file, none after opt-out."""
+    """(spec 000720): one mail per member with the .ics file, none after opt-out."""
     anna, anna_id = await add_person(maker, "Anna")
     _, bert_id = await add_person(maker, "Bert")
     _, cleo_id = await add_person(maker, "Cleo")
@@ -311,7 +314,7 @@ async def test_mail_per_person_with_ics_and_opt_out(
 async def test_entries_follow_the_module_rules(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000711 and 000712: each kind under its own read rule."""
+    """(spec 000711) and 000712: each kind under its own read rule."""
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     dora, _ = await add_person(maker, "Dora")

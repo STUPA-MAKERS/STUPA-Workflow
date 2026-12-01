@@ -224,7 +224,7 @@ class ReadOps(TodoServiceBase):
     ) -> dict[uuid.UUID, TodoLinkedCard]:
         """The readable live cards of ``card_ids`` with their board, column and Event.
 
-        A linked Event carries its dates, its place and its balance (spec 000489).
+        A linked Event carries its dates, its place and its balance (spec 001407).
         """
         if not card_ids or not token_reads(principal):
             return {}

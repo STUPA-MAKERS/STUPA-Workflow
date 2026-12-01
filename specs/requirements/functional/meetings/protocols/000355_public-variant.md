@@ -16,6 +16,4 @@ scope:
 
 # A non-public TOP gives a second PDF
 
-If a TOP is non-public, the finalize must render an internal PDF and a public PDF. The public
-PDF must replace the non-public TOP texts and votes with a placeholder and must keep the
-numbering. Only the public PDF must go to the mailing list.
+If a TOP is non-public, the finalize must render an internal PDF and a public PDF. The public PDF must replace the non-public TOP texts and votes with a placeholder and must keep the numbering. Only the public PDF must go to the mailing list.

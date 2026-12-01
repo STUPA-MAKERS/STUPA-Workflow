@@ -326,9 +326,9 @@ export class AuditLogComponent {
   protected readonly loading = signal(false);
   protected readonly loadError = signal(false);
   /**
-   * The rows of the records screen (§ui-kit:002257). The first page loads as skeleton rows; a
+   * The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). The first page loads as skeleton rows; a
    * later page loads inside the list, so the rows stay ready. A failed later page keeps the rows
-   * (`keepOnError` while entries show); a failed first page shows the face (§ui-kit:002405).
+   * (`keepOnError` while entries show); a failed first page shows the face (spec github.com/STUPA-MAKERS/ui-kit:002405).
    */
   protected readonly rows = computed<ScreenLoadState<readonly ListRow[]>>(() => {
     const entries = this.entries();
@@ -376,7 +376,7 @@ export class AuditLogComponent {
   protected readonly verifying = signal(false);
 
   protected readonly action = signal('');
-  /** The text in the search pill (§002690). The server searches it as `q` (§002693). */
+  /** The text in the search pill (spec 002690). The server searches it as `q` (spec 002693). */
   protected readonly searchText = signal('');
   /** The search of the last load. */
   private readonly query = signal('');
@@ -515,7 +515,7 @@ export class AuditLogComponent {
 
   /**
    * The action keys whose label holds every word of the search: the labels live in the
-   * frontend, so the page sends these keys with `q` (§002693).
+   * frontend, so the page sends these keys with `q` (spec 002693).
    */
   private labelActions(q: string): string[] {
     const words = searchWords(q);

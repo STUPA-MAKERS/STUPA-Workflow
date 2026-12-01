@@ -17,8 +17,7 @@ scope:
 
 # An expired device subscription is removed
 
-When the push service answers 404 or 410 for a subscription, the worker must delete that
-subscription. A send must never retry for such an answer.
+When the push service answers 404 or 410 for a subscription, the worker must delete that subscription. A send must never retry for such an answer.
 
 Reason: A browser drops a subscription when the person removes the app or the permission.
 

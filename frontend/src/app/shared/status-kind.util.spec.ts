@@ -162,7 +162,7 @@ describe('status kinds', () => {
     });
   });
 
-  /** §ui-kit:001304 (protocolStatus) */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001304) (protocolStatus) */
   describe('protocolStatus', () => {
     const p = { status: 'draft' as const, isFinal: false, isSent: false, approvedAt: null };
     it.each([

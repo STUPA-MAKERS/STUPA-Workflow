@@ -25,7 +25,7 @@ async function setup(meetingId: string | null = 'm-1') {
   return { ...view, http, cmp: view.fixture.componentInstance, closed, excused, toasts };
 }
 
-/** § 000922 */
+/** (spec 000922) */
 describe('LateExcuseDialogComponent', () => {
   it('stays closed without a meeting', async () => {
     const { http, cmp } = await setup(null);

@@ -16,9 +16,7 @@ scope:
 
 # List, detail and export show the requested and the approved amount
 
-The Antrag list, the Antrag detail and the export `export.xlsx` must show the requested amount
-(`Beantragt`, `Requested`) and the approved amount (`Genehmigt`, `Approved`). The approved amount
-must be empty for an Antrag that is not in a state with the flag `Bewilligt`.
+The Antrag list, the Antrag detail and the export `export.xlsx` must show the requested amount (`Beantragt`, `Requested`) and the approved amount (`Genehmigt`, `Approved`). The approved amount must be empty for an Antrag that is not in a state with the flag `Bewilligt`.
 
 Reason: A reviewer must see at a glance whether a decision changed the amount.
 

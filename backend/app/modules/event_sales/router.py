@@ -1,8 +1,8 @@
 """The routes of the pretix and Mollie integrations.
 
 - `/admin/pretix` (`admin.pretix`) and `/admin/mollie` (`admin.mollie`): the connection,
-  the test and the bookings that failed (§F/integrations/pretix/003080,
-  §F/integrations/mollie/003092).
+  the test and the bookings that failed ((spec 003080),
+  (spec 003092)).
 - `/pretix/events` lists the events of the organizer for the picker, and
   `/pretix/links/{event_id}` sets and removes the link of an Event (003083): `pretix.use`
   and the write right of the Event (003091). `/pretix/links/{event_id}/income-budget` sets

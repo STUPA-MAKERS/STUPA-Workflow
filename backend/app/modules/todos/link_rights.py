@@ -20,7 +20,7 @@ one of them. The change right of an end is the right that changes the element it
 
 A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
 the other end is (``may_touch``, spec 001410). A link with a Paperless end also needs
-``paperless.use`` (§F/integrations/paperless/002764).
+``paperless.use`` (spec 002764).
 """
 
 from __future__ import annotations

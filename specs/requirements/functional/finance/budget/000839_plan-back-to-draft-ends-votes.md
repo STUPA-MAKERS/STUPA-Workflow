@@ -16,11 +16,8 @@ scope:
 
 # A version back in draft ends the votes of its steps
 
-When a version moves back to `draft`, the platform must delete each draft vote of its steps
-and cancel each open vote of its steps. A closed vote must stay.
+When a version moves back to `draft`, the platform must delete each draft vote of its steps and cancel each open vote of its steps. A closed vote must stay.
 
-Reason: A draft can change, so a body must not decide on a text that is no longer the
-plan. A closed vote is a record of a decision.
+Reason: A draft can change, so a body must not decide on a text that is no longer the plan. A closed vote is a record of a decision.
 
-Test: The test moves a version with a draft vote and a version with an open vote back to draft
-and reads the votes.
+Test: The test moves a version with a draft vote and a version with an open vote back to draft and reads the votes.

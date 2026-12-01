@@ -24,7 +24,7 @@ import { answerKey, answerKind, hasEnded, spanText } from '../calendar.util';
 import { TodoLinkedListComponent } from '../../todos/linked-list/todo-linked-list.component';
 
 /**
- * The dialog of one Termin (§ 000714, 000719): when, where, from whom, the description,
+ * The dialog of one Termin ((spec 000714), 000719): when, where, from whom, the description,
  * the invited Gremien and persons and the answers as a list of names.
  *
  * An invited person answers with Zusage, Vorbehalt or Absage until the Termin ends. The

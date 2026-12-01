@@ -1,5 +1,5 @@
 /**
- * Error text contract of the app templates (spec 001963). An error text in a dialog, a sheet
+ * Error text contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001963). An error text in a dialog, a sheet
  * or a form is an `app-error-text` of the kit. This spec reads the HTML and fails on an error
  * paragraph that a template writes itself.
  */

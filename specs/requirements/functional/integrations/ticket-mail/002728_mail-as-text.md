@@ -17,12 +17,8 @@ scope:
 
 # A mail shows as text only
 
-The text of a message from a mail must come from the plain text part of the mail. For a mail
-with only an HTML part the platform must convert the HTML to text. The platform must not show
-the HTML of a mail and must not load an image or a different resource that a mail names.
+The text of a message from a mail must come from the plain text part of the mail. For a mail with only an HTML part the platform must convert the HTML to text. The platform must not show the HTML of a mail and must not load an image or a different resource that a mail names.
 
-Reason: The HTML of a mail comes from a stranger. It can carry scripts, tracking images and a
-fake of the UI.
+Reason: The HTML of a mail comes from a stranger. It can carry scripts, tracking images and a fake of the UI.
 
-Test: A unit test imports an HTML mail with a script and a remote image and expects a message
-without tags and no request.
+Test: A unit test imports an HTML mail with a script and a remote image and expects a message without tags and no request.

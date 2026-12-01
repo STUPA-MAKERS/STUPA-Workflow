@@ -9,7 +9,7 @@ Endpoints:
   ``form.configure`` permission.
 
 The route that creates a form version is in `admin.forms_router`, because that write
-records a config revision (§S/backend/python/000651).
+records a config revision (spec 000651).
 
 Every error response declares ``ProblemDetail``, so the OpenAPI contract matches the
 status, the content type and the schema.
@@ -51,7 +51,7 @@ def get_budget_options() -> BudgetOptions:
     """Return the read of the cost-center options of a form.
 
     The app overrides this dependency with the read of the module `budget`, because
-    `forms` imports no higher module (§S/backend/python/000651).
+    `forms` imports no higher module (spec 000651).
 
     Raises:
         RuntimeError: The app did not wire the read.

@@ -14,8 +14,6 @@ scope:
 
 # Search reuses the gate of each module
 
-The global search must not have a gate of its own. Each source must call the listing of its
-module with the same scope as the module route. A source without the permission must answer
-nothing, without a database query.
+The global search must not have a gate of its own. Each source must call the listing of its module with the same scope as the module route. A source without the permission must answer nothing, without a database query.
 
 Reason: A permission change in a module then reaches the search by itself.

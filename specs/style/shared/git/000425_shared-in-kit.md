@@ -5,7 +5,8 @@ kind: style
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-06
-replaced_by: S/frontend/angular/000079
+replaced_by:
+  - "000079"
 scope:
   - frontend/vendor/ui-kit
   - frontend/src/app/

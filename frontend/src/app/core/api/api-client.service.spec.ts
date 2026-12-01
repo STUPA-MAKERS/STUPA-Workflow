@@ -424,7 +424,7 @@ describe('ApiClient', () => {
     req.flush({ id: 'c', authorKind: 'principal', body: '', visibility: 'internal', at: '2026-06-05T13:00:00Z' });
   });
 
-  it('§F/finance/budget/000838, §F/finance/budget/000928: says if the reader may read the Haushaltsplan of a version', () => {
+  it('(spec 000838), (spec 000928): says if the reader may read the Haushaltsplan of a version', () => {
     const answers: boolean[] = [];
     api.planOfVersionReadable('pv1').subscribe((ok) => answers.push(ok));
     http.expectOne('/api/budget-plan-versions/pv1/readable').flush({ readable: true });
@@ -709,7 +709,7 @@ describe('ApiClient', () => {
     ]);
   });
 
-  /** §F/finance/orders/002931: the transitions that the flow offers after a status of a Bestellung. */
+  /** (spec 002931): the transitions that the flow offers after a status of a Bestellung. */
   it('asks for the transitions of a status of a Bestellung', () => {
     api.transitions('app-1', { orderStatus: 'delivered' }).subscribe();
     const req = http.expectOne((r) => r.url === '/api/applications/app-1/transitions');
@@ -944,7 +944,7 @@ describe('ApiClient', () => {
     req.flush([]);
   });
 
-  /** § 000922 */
+  /** (spec 000922) */
   it('POSTs a late excuse with its reason', () => {
     api.excuseLate('m-1', 'Krank').subscribe();
     const req = http.expectOne('/api/meetings/m-1/attendance/me/late-excuse');
@@ -953,7 +953,7 @@ describe('ApiClient', () => {
     req.flush([]);
   });
 
-  /** § 000925, § 000924 */
+  /** (spec 000925), (spec 000924) */
   it('POSTs the draft mail and PUTs or DELETEs the approval of a protocol', () => {
     let sent: unknown;
     api.sendProtocolDraft('p-1').subscribe((v) => (sent = v));
@@ -1027,7 +1027,7 @@ describe('ApiClient', () => {
     expect(http.expectOne('/api/meetings/m-1/agenda').request.body.nonPublic).toBe(false);
   });
 
-  it('sends the estimated minutes with each add, and sets or clears them (§ 001140)', () => {
+  it('sends the estimated minutes with each add, and sets or clears them (spec 001140)', () => {
     api.addAgendaItem('m-1', 'app-1', false, 15).subscribe();
     expect(http.expectOne('/api/meetings/m-1/agenda').request.body.estimatedMinutes).toBe(15);
     api.addAgendaFreetext('m-1', 'Bericht', false, undefined, 10).subscribe();

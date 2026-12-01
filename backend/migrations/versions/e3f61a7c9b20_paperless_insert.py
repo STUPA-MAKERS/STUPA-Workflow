@@ -1,7 +1,7 @@
 """Paperless: an embedded PDF keeps the number of its Paperless document.
 
 ``markdown_document.paperless_document_id`` is the number of the Paperless document of
-which the PDF is a copy (§F/integrations/paperless/002528). An uploaded PDF has none.
+which the PDF is a copy (spec 002528). An uploaded PDF has none.
 
 Revision ID: e3f61a7c9b20
 Revises: c7a94e12d5b3

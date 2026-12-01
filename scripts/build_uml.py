@@ -1,4 +1,4 @@
-"""Write and check the UML data of the app in `specs/uml/` (§S/specs/uml/000679-000684).
+"""Write and check the UML data of the app in `docs/uml/` (spec 000679, 000680, 000681, 000682, 000683, 000684).
 
 The script writes three views from the code and checks the hand-written state views:
 
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
-UML = ROOT / "specs" / "uml"
+UML = ROOT / "docs" / "uml"
 COMPOSE = ROOT / "deploy" / "docker-compose.yml"
 
 SHARED = ("app.shared", "app.db", "app.settings", "app.logging_config")
@@ -346,14 +346,14 @@ def run(write: bool) -> list[str]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         elif not path.exists() or path.read_text(encoding="utf-8") != text:
-            errors.append(f"specs/uml/{name}.json: not current; run with --write (000680)")
+            errors.append(f"docs/uml/{name}.json: not current; run with --write (000680)")
     allowed = _allowed_values()
     for path in sorted(UML.rglob("*")):
         rel = _rel(path)
         if path.is_dir():
             continue
         if path.suffix != ".json":
-            errors.append(f"{rel}: only JSON files belong in specs/uml (000679)")
+            errors.append(f"{rel}: only JSON files belong in docs/uml (000679)")
             continue
         try:
             view = json.loads(path.read_text(encoding="utf-8"))
@@ -376,7 +376,7 @@ def main() -> int:
     errors = run(write=args.write)
     for error in errors:
         print(error)
-    print(f"specs/uml: {len(errors)} errors")
+    print(f"docs/uml: {len(errors)} errors")
     return 1 if errors else 0
 
 

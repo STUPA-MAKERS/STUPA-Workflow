@@ -1181,7 +1181,7 @@ export class BudgetDashboardComponent {
     this.syncUrl();
   }
 
-  /** "Anträge ansehen": the Anträge of the cost centre and its subtree (§ 001873). */
+  /** "Anträge ansehen": the Anträge of the cost centre and its subtree (spec 001873). */
   openApplications(): void {
     void this.router.navigate(['/applications'], { queryParams: { budget: this.selectedKsId() } });
   }
@@ -1212,7 +1212,7 @@ export class BudgetDashboardComponent {
     return [{ items }, ...this.structureItems()];
   }
 
-  /** The ⋮ menu of the head on a wide screen: the same actions, the export among them (spec 001812). */
+  /** The ⋮ menu of the head on a wide screen: the same actions, the export among them (spec github.com/STUPA-MAKERS/ui-kit:001812). */
   moreSections(): RowMenuSection[] {
     return this.actionSections().filter((section) => section.items.length);
   }
@@ -1225,7 +1225,7 @@ export class BudgetDashboardComponent {
 
   /**
    * "Buchungen ansehen": the bookings of the cost centre and its subtree in the selected
-   * Haushaltsjahr (§ 001872).
+   * Haushaltsjahr (spec 001872).
    */
   openBookings(): void {
     void this.router.navigate(['/expenses'], {

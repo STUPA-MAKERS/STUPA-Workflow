@@ -17,7 +17,7 @@ import { JoinLinkComponent } from './join-link.component';
  * each), then the join link with its QR code, or, before the create, where it will be.
  *
  * A Gremium that gives guests no ballot (its switch is off, or it has a quorum) shows
- * no choice: the guests only watch, and a lock line says so (§ 000904, § 000905).
+ * no choice: the guests only watch, and a lock line says so (spec 000904, 000905).
  */
 @Component({
   selector: 'app-public-join-settings',

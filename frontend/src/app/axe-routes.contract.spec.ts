@@ -1,5 +1,5 @@
 /**
- * §ui-kit:NF/accessibility/conformance/000491: the axe sweep of the e2e suite visits every route.
+ * (spec github.com/STUPA-MAKERS/ui-kit:000491): the axe sweep of the e2e suite visits every route.
  *
  * The sweep reads its routes from `e2e/axe-routes.ts`. `axeRouteGaps` of the kit walks the
  * router config, so a new route without an axe check fails here and not first in a real

@@ -42,7 +42,7 @@ class _Allocation(Protocol):
 class _BudgetNode(Protocol):
     """One cost center of the budget tree, as the budget sheet reads it.
 
-    The shared code imports no module (§S/backend/python/000644), so it names the fields
+    The shared code imports no module (spec 000644), so it names the fields
     that it reads and not the schema of the module `budget`.
     """
 

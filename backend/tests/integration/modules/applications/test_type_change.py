@@ -1,9 +1,9 @@
-"""Change of the Antragsart on a real Postgres (specs 001660-001663).
+"""Change of the Antragsart on a real Postgres (spec 001660, 001661, 001662, 001663).
 
-§ F/applications/applications/001660 the change writes a new version in the new form and
-carries the values with the same key and type. § 001661 a missing required value needs a
-transition into an editable state, and its note names the missing fields. § 001662 the old
-version keeps every value. § 001663 the version history and the audit show both types.
+(spec 001660) the change writes a new version in the new form and
+carries the values with the same key and type. (spec 001661) a missing required value needs a
+transition into an editable state, and its note names the missing fields. (spec 001662) the old
+version keeps every value. (spec 001663) the version history and the audit show both types.
 """
 
 from __future__ import annotations
@@ -173,7 +173,7 @@ async def test_change_with_missing_fields_sends_back(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001660, 001661, 001662, 001663: carry, send back with a note, keep, record."""
+    """(spec 001660), 001661, 001662, 001663: carry, send back with a note, keep, record."""
     old_type, new_type = await _old_and_new(maker, seed)
     back = await _back_transition(maker, seed)
     app_id = await _submitted(
@@ -264,7 +264,7 @@ async def test_change_without_missing_fields_keeps_state(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001660: nothing missing, no transition, the state stays."""
+    """(spec 001660): nothing missing, no transition, the state stays."""
     old_type, _ = await _old_and_new(maker, seed)
     target = await _type(maker, seed, [_field("zweck", required=True)])
     app_id = await _submitted(maker, seed, old_type, {"title": "T", "zweck": "Z"})
@@ -297,7 +297,10 @@ async def test_change_refusals(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001660 and § 001661: permission, same type, initial state, no editable transition."""
+    """and: permission, same type, initial state, no editable transition.
+
+    Specs: (spec 001660), (spec 001661).
+    """
     old_type, new_type = await _old_and_new(maker, seed)
     app_id = await _submitted(maker, seed, old_type, {"title": "T"})
     url = f"/api/applications/{app_id}/type-change"

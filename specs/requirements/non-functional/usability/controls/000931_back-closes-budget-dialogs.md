@@ -19,7 +19,6 @@ scope:
 
 # The dialogs of the Haushalt close on Back
 
-The dialogs "Haushalt bearbeiten" and "Kostenstelle anlegen" must be kit dialogs, so that Back
-closes them (ui-kit:002290).
+The dialogs "Haushalt bearbeiten" and "Kostenstelle anlegen" must be kit dialogs, so that Back closes them (spec github.com/STUPA-MAKERS/ui-kit:002290).
 
 Reason: A person who edits the Haushalt on a phone must not lose the page by a step back.

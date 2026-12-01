@@ -13,5 +13,4 @@ scope:
 
 # Only two ports are bound on the host
 
-Only `web` (`127.0.0.1:8080`) and `postgres` (`127.0.0.1:5433`) must bind host ports, both on
-loopback. No other service must publish a port.
+Only `web` (`127.0.0.1:8080`) and `postgres` (`127.0.0.1:5433`) must bind host ports, both on loopback. No other service must publish a port.

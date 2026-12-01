@@ -56,7 +56,7 @@
   cursor: default;
 }
 
-/* Very high contrast (spec 000605): the segments alternate white and yellow with a black
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the segments alternate white and yellow with a black
    edge; the name of a segment shows on hover and in the list for a screen reader. */
 @include d.host-on(veryHigh) {
   .sb__seg {

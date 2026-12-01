@@ -1,6 +1,6 @@
-"""§ 002922: the link tools name a Paperless end by its document number.
+"""(spec 002922): the link tools name a Paperless end by its document number.
 
-§ 002920: the default scope of the package asks for the opt-in scope `paperless:use`.
+(spec 002920): the default scope of the package asks for the opt-in scope `paperless:use`.
 """
 
 from __future__ import annotations

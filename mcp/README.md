@@ -139,7 +139,7 @@ Audit: `list_audit`, `verify_audit_chain` (live), `get_latest_audit_verification
 The list above is not complete. The server has about 400 tools in the modules of
 `antragsplattform_mcp/tools/`, also for flow and form editing, protocols, delegations,
 budget structure, downloads to a local file and the admin pages. Every API route that a
-page of the app uses has a tool, except the closed exclusion list of spec 001201;
+page of the app uses has a tool, except the closed exclusion list of spec (spec 001201);
 `tests/test_route_parity.py` checks it. `.claude/skills/mcp/SKILL.md` maps each tool group to
 its backend route.
 

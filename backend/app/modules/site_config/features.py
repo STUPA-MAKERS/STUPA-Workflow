@@ -1,10 +1,10 @@
-"""The feature switches of the platform (§F/administration/admin/000756).
+"""The feature switches of the platform (spec 000756).
 
 An admin switches each feature on and off. The switches are a part of the branding of
 the site configuration, so a save writes a new version and an audit entry. This module
 holds the names, the stored switches, the rule that turns them into the features that
 are on, and the read that every module uses. A switch closes a feature on the server
-(§F/administration/admin/000757): :func:`feature_gate` answers 404 ``feature_disabled``.
+(spec 000757): :func:`feature_gate` answers 404 ``feature_disabled``.
 """
 
 from __future__ import annotations
@@ -42,12 +42,12 @@ class Feature(StrEnum):
     MOLLIE = "mollie"
 
 
-#: The features a feature needs (§F/administration/admin/000760). A feature is off while
+#: The features a feature needs (spec 000760). A feature is off while
 #: one of them is off. An invoice books on a Kostenstelle, so `Rechnungen` needs `Budget`.
 #: A Bestellung belongs to an Antrag of a type with money and its bookings name a
-#: Kostenstelle, so `Bestellungen` needs `Budget` too (§F/finance/orders/003013).
-#: pretix and Mollie exist only for the Events (§F/integrations/pretix/003081,
-#: §F/integrations/mollie/003093), so both need `Veranstaltungen`.
+#: Kostenstelle, so `Bestellungen` needs `Budget` too (spec 003013).
+#: pretix and Mollie exist only for the Events ((spec 003081),
+#: (spec 003093)), so both need `Veranstaltungen`.
 REQUIRES: Mapping[Feature, frozenset[Feature]] = {
     Feature.INVOICES: frozenset({Feature.BUDGET}),
     Feature.ORDERS: frozenset({Feature.BUDGET}),

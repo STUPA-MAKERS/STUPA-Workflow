@@ -15,5 +15,4 @@ scope:
 
 # Protocol text is data, never code
 
-The render service must turn the Markdown into JSON data before Typst sees it. No part of the
-text must run as code.
+The render service must turn the Markdown into JSON data before Typst sees it. No part of the text must run as code.

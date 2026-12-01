@@ -1,4 +1,4 @@
-"""The attendance export of a Gremium (§F/meetings/meetings/000923).
+"""The attendance export of a Gremium (spec 000923).
 
 The Sitzungsgeld of a Semester is paid from this list. It counts the closed
 ``ordinary`` meetings of a date range:

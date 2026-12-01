@@ -12,7 +12,7 @@ import type { SelectOption } from '@stupa-makers/ui-kit';
 /** The longest place of a meeting that the server accepts. */
 export const MEETING_LOCATION_MAX = 200;
 
-/** The kinds of a meeting for a select (§ 000903). */
+/** The kinds of a meeting for a select (spec 000903). */
 export function meetingKindOptions(i18n: I18nService) {
   return MEETING_KINDS.map((value): SelectOption => ({ value, label: i18n.translate(`meetings.kind.${value}`) }));
 }
@@ -29,13 +29,13 @@ export function locationError(i18n: I18nService, location: string): string {
     : '';
 }
 
-/** The forms of a meeting for a select (§ 000907). */
+/** The forms of a meeting for a select (spec 000907). */
 export function meetingFormOptions(i18n: I18nService) {
   return MEETING_FORMS.map((value): SelectOption => ({ value, label: i18n.translate(`meetings.form.${value}`) }));
 }
 
 /**
- * The invitation period in days that the date of a meeting misses, else `null` (§ 000918).
+ * The invitation period in days that the date of a meeting misses, else `null` (spec 000918).
  *
  * An ordinary meeting has the period `inviteDaysOrdinary`, every other kind (a `repeat`
  * meeting too) `inviteDaysExtraordinary`. A date that is nearer than the period is late.
@@ -53,7 +53,7 @@ export function lateInviteDays(
 }
 
 /**
- * The meetings that a repeat meeting can name as its first meeting (§ 000940).
+ * The meetings that a repeat meeting can name as its first meeting (spec 000940).
  *
  * These are the other meetings of the same Gremium that are not after `day`. A meeting
  * without a date stays in the list, because the server decides nothing from a missing date.
@@ -73,7 +73,7 @@ export function firstMeetingOptions(
     }));
 }
 
-/** The link from a Wiederholungssitzung to its first meeting, else `null` (§ 000940). */
+/** The link from a Wiederholungssitzung to its first meeting, else `null` (spec 000940). */
 export function firstMeetingLink(
   meeting: Pick<Meeting, 'repeatOfId'>,
   i18n: I18nService,

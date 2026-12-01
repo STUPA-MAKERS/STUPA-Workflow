@@ -25,7 +25,7 @@ def _hook(subs: list[dict[str, object]]) -> Webhook:
 
 @pytest.mark.parametrize("name", list(EVENTS))
 async def test_event_delivery_matches_schema(name: str, active_webhooks: ActiveWebhooks) -> None:
-    """Each catalog event with all fields matches the schema. §P/integrations/webhooks/000963."""
+    """Each catalog event with all fields matches the schema. (spec 000963)."""
     spec = EVENTS[name]
     active_webhooks.hooks = [_hook([{"event": name, "fields": sorted(spec.field_keys)}])]
     session = FakeSession()
@@ -48,7 +48,7 @@ async def test_event_delivery_matches_schema(name: str, active_webhooks: ActiveW
 
 
 def test_test_delivery_matches_schema() -> None:
-    """The test delivery matches the schema. §F/integrations/webhooks/002416."""
+    """The test delivery matches the schema. (spec 002416)."""
     hook = _hook(
         [
             {"event": "application.created", "fields": ["title", "amount"]},

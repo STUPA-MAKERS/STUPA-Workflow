@@ -582,7 +582,7 @@
   border-radius: 999px;
 }
 
-/* Very high contrast (spec 000605): each surface has a white edge of 2 px, and a colour
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): each surface has a white edge of 2 px, and a colour
    swatch of a cost centre is white. */
 @include d.host-on(veryHigh) {
   .bd__sheet,

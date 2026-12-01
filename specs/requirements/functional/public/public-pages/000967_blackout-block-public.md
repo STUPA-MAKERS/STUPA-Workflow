@@ -23,15 +23,8 @@ scope:
 
 # The public variants show a blackout block as one bar
 
-The public PDF, the public protocol page and the guest view of a public meeting must show one
-blackout bar (ui-kit:002285) in place of each blackout block (000965), with the text alternative
-"Abschnitt geschwärzt". The PDF must draw the same bar. The server must remove the content of
-the block before it stores the public snapshot, before it sends the public Markdown to typst
-and before it sends the guest view, as for a segment (000687). A vote snippet in a block is
-removed with the block, so the public variant shows the vote as its own box below the TOP
-text, as for a vote that is not in the text.
+The public PDF, the public protocol page and the guest view of a public meeting must show one blackout bar (spec github.com/STUPA-MAKERS/ui-kit:002285) in place of each blackout block (spec 000965), with the text alternative "Abschnitt geschwärzt". The PDF must draw the same bar. The server must remove the content of the block before it stores the public snapshot, before it sends the public Markdown to typst and before it sends the guest view, as for a segment (spec 000687). A vote snippet in a block is removed with the block, so the public variant shows the vote as its own box below the TOP text, as for a vote that is not in the text.
 
 Reason: The result of a vote is public, a blackout must not hide it.
 
-Test: A backend test checks that the public snapshot, the public typst input and the guest
-view hold no text of the block.
+Test: A backend test checks that the public snapshot, the public typst input and the guest view hold no text of the block.

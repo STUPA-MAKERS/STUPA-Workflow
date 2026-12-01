@@ -3,7 +3,7 @@
 The public list holds the offerable types only. A type is offerable when it has
 an active form version. `form.configure` also reveals the inactive types and the
 admin fields. The list is in the order of step 1: by group, then by the position in
-the group, the types without a group last (specs 001181-001183).
+the group, the types without a group last (spec 001181, 001182, 001183).
 """
 
 from __future__ import annotations

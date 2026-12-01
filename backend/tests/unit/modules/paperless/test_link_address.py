@@ -1,6 +1,6 @@
 """Unit tests of the address that a browser link to Paperless names.
 
-§F/integrations/paperless/002844 a link names the address for links, or the address when
+(spec 002844) a link names the address for links, or the address when
 the field is empty. The address for links is an absolute `http` or `https` address.
 """
 

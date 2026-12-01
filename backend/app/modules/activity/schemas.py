@@ -1,4 +1,4 @@
-"""Schemas of the activity page (specs 001270-001277).
+"""Schemas of the activity page (spec 001270, 001271, 001272, 001273, 001274, 001275, 001276).
 
 An entry is flat and presentational, like a search hit: the page shows one row per entry
 and does not need to know the shape of an Antrag, a card, a ticket or a meeting. The
@@ -62,7 +62,7 @@ class ActivityActor(FrozenCamelModel, frozen=True):
 
 
 class ActivityEntry(FrozenCamelModel, frozen=True):
-    """One row of the page (spec 001277)."""
+    """One row of the page (spec github.com/STUPA-MAKERS/ui-kit:001277)."""
 
     #: Unique over all sources, and the second part of the cursor.
     id: str

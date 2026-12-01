@@ -113,7 +113,7 @@ export interface NavItem {
  * (app.routes.ts), so an entry never leads to /forbidden.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
-  /** The start page: the events of the own items (specs 001270, 001300); every session has it. */
+  /** The start page: the events of the own items (spec 001270, 001300); every session has it. */
   { key: 'activity', path: '/activity', labelKey: 'nav.activity', icon: 'history', permissions: [], feature: 'activity', place: 'main' },
   /** Without `application.read` these pages show only the applications and tasks of the user. */
   { key: 'applications', path: '/applications', labelKey: 'nav.applications', railLabelKey: 'nav.rail.applications', icon: 'file', permissions: [], place: 'main' },
@@ -177,7 +177,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   /** The Events of the teams of the person (spec 003027); the API answers each person. */
   { key: 'events', path: '/events', labelKey: 'nav.events', railLabelKey: 'nav.rail.events', icon: 'mappin', permissions: [], feature: 'events', place: 'main' },
   { key: 'tickets', path: '/tickets', labelKey: 'nav.tickets', icon: 'ticket', permissions: ['ticket.manage'], reportedTickets: true, feature: 'tickets', place: 'main' },
-  /** The graph of the elements and their relations (specs 001420, 001421). */
+  /** The graph of the elements and their relations (spec 001420, 001421). */
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
   /**
    * The public pages, for a signed-in person (spec 001303): the public start page `/` holds

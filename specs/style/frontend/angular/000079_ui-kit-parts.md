@@ -5,6 +5,8 @@ kind: style
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-06
+replaces:
+  - "000425"
 implementation:
   - frontend/vendor/ui-kit
 scope:

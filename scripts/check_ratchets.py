@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Hold four counts under a baseline, so they can only go down.
 
-- `app-styles` (§ui-kit:S/framework/architecture/002213): the own styles of the frontend per file
-  in `frontend/src`. The app must end with no stylesheet of its own (§ui-kit:S/framework/architecture/002205),
+- `app-styles` (spec github.com/STUPA-MAKERS/ui-kit:002213): the own styles of the frontend per file
+  in `frontend/src`. The app must end with no stylesheet of its own (spec github.com/STUPA-MAKERS/ui-kit:002205),
   because every style lives in the kit. A stylesheet counts each line that is not blank, a comment
   or a `@use`/`@forward` line; a template or a component counts each `class=`, `[class`,
   `[ngClass]`, `style=`, `[style`, `styles:` and `styleUrl`. Tests do not count.
 
-- `service-commits` (§ S/backend/python/000640): the `commit()` calls per file in `backend/app`
+- `service-commits` (spec 000640): the `commit()` calls per file in `backend/app`
   outside the router files. A router file is `router.py` or `*_router.py`. A service function
   must not commit (000474), because a caller can then put several service calls into one
   transaction. The baseline shows the calls that still have to move to the routers.
-- `session-fakes` (§ S/shared/testing/000642): the classes per file in `backend/tests/unit`
+- `session-fakes` (spec 000642): the classes per file in `backend/tests/unit`
   whose name contains `Session`. Such a class stands in for a database session. A new test of a
   query runs on a real Postgres (000641), because a fake session returns the rows that the test
   wrote down, and a wrong `WHERE` then passes.
-- `import-exceptions` (§ S/backend/python/000651): the entries of `ignore_imports` per import
+- `import-exceptions` (spec 000651): the entries of `ignore_imports` per import
   contract in `backend/pyproject.toml`. An entry is an import that breaks the layers of the
   modules (000643) or goes from the shared code into a module (000644). `lint-imports` fails
   for an entry that matches no import, so an entry goes away together with its import.

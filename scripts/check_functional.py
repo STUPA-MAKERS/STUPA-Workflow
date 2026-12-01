@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count the functional style violations per file and hold them under a baseline.
 
-The rules are the specs in `specs/style/shared/functional/` (§ S/shared/functional/000437).
+The rules are the specs in `specs/style/shared/functional/` (spec 000437).
 The Python part reads the AST of `backend/app`, `backend/worker`, `mcp/` and `typst/` and counts
 per file:
 

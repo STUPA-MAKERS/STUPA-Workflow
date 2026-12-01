@@ -10,7 +10,7 @@ than one vote on the same question gives only the last one (spec 000945).
 
 A circular vote stands in no protocol. The list reads each closed circular vote of a
 Gremium with `protocols_public` from its row, from the close of the vote on
-(§F/meetings/voting/000949). Its result and its sums are read only for a vote of the
+(spec 000949). Its result and its sums are read only for a vote of the
 returned page. A vote that an objection cancelled is not closed, so it
 stays out.
 """
@@ -96,7 +96,7 @@ def last_results(decisions: Sequence[PublicDecision]) -> list[PublicDecision]:
     """Keep of the votes of one TOP with the same question only the last one.
 
     A repeated vote and the rounds of an election have the same question
-    (§F/public/public-pages/000945). The decisions stand in the order of their close, so
+    (spec 000945). The decisions stand in the order of their close, so
     the last one of a question is its result. A vote without a question always stays.
     """
     last = {

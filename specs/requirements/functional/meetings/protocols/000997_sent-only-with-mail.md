@@ -24,17 +24,10 @@ scope:
 
 # A protocol counts as sent only when its mail went out
 
-The finalization of a protocol must store its moment as `finalized_at`. The send of the final
-protocol (003019) must set `sent_at` only when its mail went to the mail queue. Without a
-recipient, or without a mail queue, the send must be refused and `sent_at` must stay as it is. The public protocols page must show
-`finalized_at` as the date of the finalization.
+The finalization of a protocol must store its moment as `finalized_at`. The send of the final protocol (spec 003019) must set `sent_at` only when its mail went to the mail queue. Without a recipient, or without a mail queue, the send must be refused and `sent_at` must stay as it is. The public protocols page must show `finalized_at` as the date of the finalization.
 
-The meeting head must show a final protocol as "Protokoll final" only when `sent_at` is at or
-after `finalized_at`. Otherwise, the head must say that the protocol was not sent
-(ui-kit:001304).
+The meeting head must show a final protocol as "Protokoll final" only when `sent_at` is at or after `finalized_at`. Otherwise, the head must say that the protocol was not sent (spec github.com/STUPA-MAKERS/ui-kit:001304).
 
-A protocol that was final before this rule keeps its `sent_at` and gets the same value as
-`finalized_at`.
+A protocol that was final before this rule keeps its `sent_at` and gets the same value as `finalized_at`.
 
-Reason: A Gremium without members with an e-mail address and without extra addresses gets no
-mail. The page said "versandt", so the keeper did not send the protocol by hand.
+Reason: A Gremium without members with an e-mail address and without extra addresses gets no mail. The page said "versandt", so the keeper did not send the protocol by hand.

@@ -20,14 +20,10 @@ scope:
 
 # The next Wahlgang and the repeat of an election lock each other
 
-A Wahlgang of an election (000971) must have only one vote that continues it: its next
-Wahlgang or its repeat.
+A Wahlgang of an election (spec 000971) must have only one vote that continues it: its next Wahlgang or its repeat.
 
-1. A Wahlgang with a repeat that is not cancelled must take no next Wahlgang. The server must
-   answer 409 `repeat_exists`.
-2. A Wahlgang with a next Wahlgang that is not cancelled must take no repeat. The server must
-   answer 409 `next_round_exists`.
+1. A Wahlgang with a repeat that is not cancelled must take no next Wahlgang. The server must answer 409 `repeat_exists`.
+2. A Wahlgang with a next Wahlgang that is not cancelled must take no repeat. The server must answer 409 `next_round_exists`.
 3. The page must offer only the step that the server takes.
 
-Reason: With both, one election has two lines of Wahlgänge with two results, and the
-protocol cannot say which person is elected.
+Reason: With both, one election has two lines of Wahlgänge with two results, and the protocol cannot say which person is elected.

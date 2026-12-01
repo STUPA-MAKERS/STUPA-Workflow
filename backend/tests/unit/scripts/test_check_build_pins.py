@@ -35,7 +35,7 @@ def _tree(root: Path, dockerfile: str, compose: str, workflow: str) -> Path:
 
 
 def test_the_repository_holds_the_rules() -> None:
-    """§NF/compatibility/deploy/000978 and 000981: the tree of the repository is clean."""
+    """(spec 000978) and 000981: the tree of the repository is clean."""
     assert pins.check(_ROOT) == []
     assert pins.main() == 0
 
@@ -54,7 +54,7 @@ def test_a_pinned_tree_passes(tmp_path: Path) -> None:
 
 
 def test_a_tag_without_a_digest_fails(tmp_path: Path) -> None:
-    """§NF/compatibility/deploy/000981: a `FROM`, an `image:` and a `uses:` need a pin."""
+    """(spec 000981): a `FROM`, an `image:` and a `uses:` need a pin."""
     root = _tree(
         tmp_path,
         "FROM python:3.13-slim\n",
@@ -71,7 +71,7 @@ def test_a_tag_without_a_digest_fails(tmp_path: Path) -> None:
 
 
 def test_a_fetched_key_and_a_download_without_a_retry_fail(tmp_path: Path) -> None:
-    """§NF/compatibility/deploy/000978: no key from another server, no single try."""
+    """(spec 000978): no key from another server, no single try."""
     root = _tree(
         tmp_path,
         f"FROM python:3.13-slim{_DIGEST}\n"

@@ -352,7 +352,7 @@ async def test_list_filters_by_kind(scope: dict[str, Any]) -> None:
 
 
 async def test_list_keeps_only_the_cancelled_votes_of_an_objection(scope: dict[str, Any]) -> None:
-    """§F/meetings/voting/000936: a cancelled vote shows only with the reason objection."""
+    """(spec 000936): a cancelled vote shows only with the reason objection."""
     db = fake_session(result())
     await listing.list_votes(
         db, Principal(sub="x"), cancelled_reason="objection", limit=5, offset=0

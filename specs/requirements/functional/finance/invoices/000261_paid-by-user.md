@@ -5,12 +5,12 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-19
-replaced_by: F/finance/invoices/001290
+replaced_by:
+  - "001290"
 scope:
   - backend/app/modules/budget
 ---
 
 # Only a user sets an invoice to paid
 
-A booking must not change the status of its invoice. The invoice must stay open until a user
-sets "Als bezahlt markieren".
+A booking must not change the status of its invoice. The invoice must stay open until a user sets "Als bezahlt markieren".

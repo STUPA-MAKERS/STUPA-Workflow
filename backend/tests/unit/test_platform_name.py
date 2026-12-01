@@ -1,6 +1,6 @@
 """No text that a person sees names the platform with a fixed old product name.
 
-Rule: §F/administration/admin/001230. The app names the platform by the branding. Where the
+Rule: (spec 001230). The app names the platform by the branding. Where the
 branding cannot reach, the built-in name is "STUPA Workflow".
 """
 
@@ -28,7 +28,7 @@ _SUFFIXES = {".ts", ".html", ".json", ".webmanifest", ".py", ".j2", ".typ", ".md
 
 #: The old product name. The lower-case package and client names (``antragsplattform-mcp``,
 #: ``antragsplattform_mcp``, ``ANTRAGSPLATTFORM_URL``) stay, because existing installations
-#: use them (§F/integrations/mcp/001232).
+#: use them (spec 001232).
 _OLD_NAME = re.compile(r"Antragsplattform|[Aa]pplication [Pp]latform")
 
 

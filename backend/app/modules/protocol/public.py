@@ -224,7 +224,7 @@ class PublicGremiumRef(FrozenCamelModel, frozen=True):
 class PublicGremiumOut(PublicGremiumRef, frozen=True):
     """A gremium with the number of its public protocols and the day of the newest one.
 
-    The overview of `/protocols` and `/decisions` shows the day (§F/public/public-pages/002400).
+    The overview of `/protocols` and `/decisions` shows the day (spec 002400).
     """
 
     protocol_count: int = Field(alias="protocolCount")
@@ -271,7 +271,8 @@ class PublicProtocolDetail(FrozenCamelModel, frozen=True):
     finalized_at: Any = Field(default=None, alias="finalizedAt")
     gremium: PublicGremiumRef
     #: The content language of the protocol text: the default language of the gremium.
-    #: The page puts it on the text as `lang` when it is not the UI language (spec 000523).
+    #: The page puts it on the text as `lang` when it is not the UI language
+    #: (spec github.com/STUPA-MAKERS/ui-kit:000523).
     lang: str = "de"
     tops: list[PublicTopOut]
     markdown: str | None = None
@@ -483,7 +484,7 @@ class PublicProtocolService:
         """Read the closed circular votes of the public gremien, newest close first.
 
         A circular vote stands in no protocol, so its row is the source
-        (§F/meetings/voting/000949). A row holds no result and no sums: the caller
+        (spec 000949). A row holds no result and no sums: the caller
         cuts the page first and reads `circular_view` only for the votes of the page.
         Only the gremium filter applies here: the caller filters by the day of the
         close and by the question.

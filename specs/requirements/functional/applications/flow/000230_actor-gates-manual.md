@@ -15,6 +15,4 @@ scope:
 
 # Actor gates apply only to manual transitions
 
-`roleIs`, `isInCommittee`, `actorIsApplicant` and `isInVoteGremium` check the person who fires
-a transition. An automatic transition must not use them. An automatic run sees no actor, so
-such a gate cannot pass.
+`roleIs`, `isInCommittee`, `actorIsApplicant` and `isInVoteGremium` check the person who fires a transition. An automatic transition must not use them. An automatic run sees no actor, so such a gate cannot pass.

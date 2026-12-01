@@ -13,6 +13,4 @@ scope:
 
 # ui-kit changes go to ui-kit development first
 
-A ui-kit pull request must target the `development` branch of `STUPA-MAKERS/ui-kit` and must
-merge with a merge commit. Then the app submodule `frontend/vendor/ui-kit` must point at that
-merge commit. Nobody must install packages in the submodule.
+A ui-kit pull request must target the `development` branch of `STUPA-MAKERS/ui-kit` and must merge with a merge commit. Then the app submodule `frontend/vendor/ui-kit` must point at that merge commit. Nobody must install packages in the submodule.

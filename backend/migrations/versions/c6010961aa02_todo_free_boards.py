@@ -5,7 +5,7 @@ The upgrade:
 1. widens ``ck_todo_board_kind`` and ``ck_todo_board_owner`` for the kind ``free``, a
    board without an owner column (spec 001060).
 2. creates ``todo_board_entry``: the member entries of a board, each one gremium or one
-   person with the role ``read``, ``edit`` or ``manage`` (specs 001062, 001077).
+   person with the role ``read``, ``edit`` or ``manage`` (spec 001062, 001077).
 3. grants ``todo.create_board`` to the role ``admin`` (spec 001061). The admin bypass
    grants it anyway; the row makes the role page show it.
 

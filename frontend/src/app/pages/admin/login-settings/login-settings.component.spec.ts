@@ -88,7 +88,7 @@ describe('LoginSettingsComponent', () => {
     expect(api.putLoginSettings).not.toHaveBeenCalled();
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" sets the fields back and hides with "Speichern"', async () => {
     const { c, fixture } = await setup();
     const before = pwaField().value;
@@ -130,7 +130,7 @@ describe('LoginSettingsComponent', () => {
     expect(api.putLoginSettings).not.toHaveBeenCalled();
   });
 
-  /** §002610: no settings screen shows a change date. */
+  /** (spec 002610): no settings screen shows a change date. */
   it('shows no change date even with a stored one', async () => {
     await setup({ api: makeApi({ ...STORED, updatedAt: '2026-09-01T10:00:00Z', updatedBy: 'admin-sub' }) });
     expect(screen.queryByText(/Zuletzt geändert/)).not.toBeInTheDocument();

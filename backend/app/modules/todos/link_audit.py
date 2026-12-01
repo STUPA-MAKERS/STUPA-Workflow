@@ -1,4 +1,4 @@
-"""The audit entries of an added or a removed link (§F/collaboration/links/002923).
+"""The audit entries of an added or a removed link (spec 002923).
 
 Each entry names both ends by kind and id, a Paperless end also by the number of its
 document, and the grant of an OAuth token (``Principal.grant``), so an admin finds the

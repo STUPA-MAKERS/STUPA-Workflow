@@ -1,8 +1,8 @@
 """The automatic bookings of pretix and Mollie, each in its own savepoint.
 
 A booking names `Pretix` or `Mollie` as its author: the actor of the booking and of its
-audit entry (§F/integrations/pretix/003086, §F/integrations/mollie/003097, 003103). A
-booking of an Event links the Event (§F/collaboration/events/003033), and the link names
+audit entry ((spec 003086), (spec 003097), 003103). A
+booking of an Event links the Event (spec 003033), and the link names
 the person who linked the pretix event, else the creator of the Event, because a link
 needs an account. A booking that the platform cannot make, for example in a closed fiscal
 year, rolls back its savepoint and gives the problem code as its cause; the caller keeps

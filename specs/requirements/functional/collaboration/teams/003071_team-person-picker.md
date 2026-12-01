@@ -13,10 +13,7 @@ scope:
 
 # The picker offers teams and persons
 
-The picker for board entries and Termin invitations must offer teams and persons in one search
-field. A sub-team hit must show the name of its parent team as subtitle. A hit of an inherent
-team must show the image of the Gremium in the avatar slot. This replaces the Gremium hits of
-001074.
+The picker for board entries and Termin invitations must offer teams and persons in one search field. A sub-team hit must show the name of its parent team as subtitle. A hit of an inherent team must show the image of the Gremium in the avatar slot. This replaces the Gremium hits of 001074.
 
 Reason: One picker for both kinds, as today, now with teams.
 

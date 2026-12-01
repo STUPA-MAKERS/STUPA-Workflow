@@ -717,7 +717,7 @@ describe('TodoCardDetailComponent', () => {
     expect(api.addLink).toHaveBeenCalledWith('k-1', 'ticket', 't-1');
     fireEvent.click(screen.getByRole('button', { name: 'Verknüpfung mit Lerncafé entfernen' }));
     expect(api.removeLink).toHaveBeenCalledTimes(2);
-    // §ui-kit:000669: the action of the section is an icon button with its text as name.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000669): the action of the section is an icon button with its text as name.
     const linkButton = screen.getByRole('button', { name: 'Verknüpfen' });
     expect(linkButton.textContent?.trim()).toBe('');
     fireEvent.click(linkButton);
@@ -1413,7 +1413,7 @@ describe('TodoCardDetailComponent', () => {
   });
 });
 
-describe('TodoCardDetailComponent board work (specs 000553-000555)', () => {
+describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => jest.useRealTimers());
 
@@ -1503,7 +1503,7 @@ describe('TodoCardDetailComponent board work (specs 000553-000555)', () => {
     expect(cmp.agendaMeetings().map((m) => m.id)).toEqual(['m-1', 'm-n']);
   });
 
-  /** § 001069: a free board offers the meetings of every Gremium with access, by Gremium. */
+  /** (spec 001069): a free board offers the meetings of every Gremium with access, by Gremium. */
   it('offers the meetings of every Gremium of a free board and skips a Gremium that fails', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-16T10:00:00') });
     const free = { ...BOARDS[1], id: 'b-1', kind: 'free', gremiumId: null, agendaGremiumIds: ['g-2', 'g-1', 'g-9'] };

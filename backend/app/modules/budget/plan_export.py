@@ -1,4 +1,4 @@
-"""The export of one version of a Haushaltsplan, without a database (§F/finance/budget/000875).
+"""The export of one version of a Haushaltsplan, without a database (spec 000875).
 
 `build_export` turns the lines of a version into the rows that the XLSX file and the PDF
 print: the Titel and their cost centers in tree order, grouped by side, with the sums

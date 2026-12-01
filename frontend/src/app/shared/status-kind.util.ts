@@ -72,8 +72,8 @@ export function meetingStatus(status: MeetingStatus): StatusView {
 
 /**
  * The state of the protocol of a closed meeting, for the status of the meeting head
- * (spec 001304). A draft waits for the finalization, and a final protocol that did
- * not go out since its last finalization waits for the send (§ 003019), so both take `warn`.
+ * (spec github.com/STUPA-MAKERS/ui-kit:001304). A draft waits for the finalization, and a final protocol that did
+ * not go out since its last finalization waits for the send (spec 003019), so both take `warn`.
  */
 export function protocolStatus(
   protocol: Pick<Protocol, 'status' | 'isFinal' | 'isSent' | 'approvedAt'>,

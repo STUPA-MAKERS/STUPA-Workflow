@@ -13,5 +13,4 @@ scope:
 
 # Sync main into development first
 
-Before a merge into `development`, `main` must be synced into `development` with a merge
-commit.
+Before a merge into `development`, `main` must be synced into `development` with a merge commit.

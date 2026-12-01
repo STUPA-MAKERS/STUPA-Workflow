@@ -15,5 +15,4 @@ scope:
 
 # The logout ends the SSO session
 
-The logout must end the local session and must return the logout URL of the IdP, if the IdP has
-one.
+The logout must end the local session and must return the logout URL of the IdP, if the IdP has one.

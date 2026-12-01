@@ -23,10 +23,7 @@ The dialog `Status erzwingen` (`Force status`) must ask for a reason from this l
 - `Korrektur eines Fehlers` (`Correction of an error`),
 - `Sonstiges` (`Other`).
 
-The reason is required. For `Sonstiges` a text of at least 10 characters after trimming is
-required. For the other reasons the text is optional. The server must refuse a request without
-a reason, and a request with `Sonstiges` and a shorter text, with 422. The audit entry and the
-status event must store the reason key and the text.
+The reason is required. For `Sonstiges` a text of at least 10 characters after trimming is required. For the other reasons the text is optional. The server must refuse a request without a reason, and a request with `Sonstiges` and a shorter text, with 422. The audit entry and the status event must store the reason key and the text.
 
 Reason: Prod data holds 82 forced changes, and 33 of them have the note `.`. Nobody can see which ways the flow does not have.
 

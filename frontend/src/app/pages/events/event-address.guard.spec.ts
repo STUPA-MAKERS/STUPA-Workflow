@@ -17,7 +17,7 @@ describe('eventAddress', () => {
     expect(run({ id: ['a', 'b'], new: 'order' })).toBe(true);
   });
 
-  /** §F/collaboration/events/003027: `/events?id=<id>` opens the detail of the Event. */
+  /** (spec 003027): `/events?id=<id>` opens the detail of the Event. */
   it('leads the address with an id to the detail and keeps the filter', () => {
     expect(run({ id: 'e-1', segment: 'done' })).toBe('/events/e-1?segment=done');
   });

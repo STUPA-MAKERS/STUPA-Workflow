@@ -53,7 +53,7 @@ describe('orders.util', () => {
     expect(priceDifference(order({ plannedAmount: null, actualAmount: '5.00' }))).toBeNull();
   });
 
-  /** §F/finance/orders/002861 */
+  /** (spec 002861) */
   it('fills the sum of the preferred offers, and the first address with exactly one position', () => {
     const positions = orderPositions(DATA);
     expect(firstAddress('kein Link')).toBeNull();
@@ -184,7 +184,7 @@ describe('orders.util', () => {
     expect(bare.map((f) => f.label)).toEqual(['orders.field.number', 'orders.field.kind', 'orders.field.status']);
   });
 
-  /** §F/finance/orders/002880 */
+  /** (spec 002880) */
   it('names the marks of the invoice and of the bookings', () => {
     const tp = (key: string, params?: Record<string, string>) => `${key}${params ? `:${params['amount']}` : ''}`;
     expect(orderMarks(order(), 'de-DE', 'EUR', tp)).toEqual([]);
@@ -194,7 +194,7 @@ describe('orders.util', () => {
     expect(marks[1]).toMatch(/^orders\.mark\.booked:60,00\s€$/);
   });
 
-  /** §F/finance/orders/002879 */
+  /** (spec 002879) */
   it('gives the rest amount and the payee of a booking for a Bestellung', () => {
     expect(bookingRest(order({ plannedAmount: '100.00', actualAmount: '112.50', bookedAmount: '40.00' }))).toBe(72.5);
     expect(bookingRest(order({ plannedAmount: '100.00', bookedAmount: undefined }))).toBe(100);

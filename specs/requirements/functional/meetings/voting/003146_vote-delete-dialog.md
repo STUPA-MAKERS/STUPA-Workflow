@@ -17,8 +17,6 @@ scope:
 
 # The delete of a vote asks with its question and result
 
-Before the delete of a vote, the UI must show a dialog that names the question of the vote
-and, for a closed vote, its result. The dialog must say that the delete cannot be undone.
+Before the delete of a vote, the UI must show a dialog that names the question of the vote and, for a closed vote, its result. The dialog must say that the delete cannot be undone.
 
-Reason: The delete removes a decision of the Gremium for good, so the person must see which
-decision goes.
+Reason: The delete removes a decision of the Gremium for good, so the person must see which decision goes.

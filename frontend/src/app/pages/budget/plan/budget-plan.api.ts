@@ -166,7 +166,7 @@ export class BudgetPlanApi {
     return this.http.get<BudgetPlan>(`${this.versionUrl(versionId)}/plan`, { context: skipLoading() });
   }
 
-  /** The route of a version as a file, for the file viewer (spec 001080). */
+  /** The route of a version as a file, for the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). */
   exportUrl(versionId: Uuid, format: PlanExportFormat): string {
     return `${this.versionUrl(versionId)}/export.${format}`;
   }

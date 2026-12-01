@@ -709,7 +709,7 @@ async def change_application_type(
     flow: FlowServiceDep,
     principal: TypeChanger,
 ) -> ApplicationOut:
-    """Change the Antragsart of a submitted application (specs 001660-001663).
+    """Change the Antragsart of a submitted application (spec 001660, 001661, 001662, 001663).
 
     The change writes a new version in the form of the new type and keeps the old
     version. With a missing required value it fires ``transitionId`` back to the
@@ -1128,7 +1128,7 @@ async def add_bulk_comment(
     Each comment is a normal public comment of the caller in its own transaction, and
     each sends the normal comment mail to its applicant. An Antrag that the caller cannot
     read, or another error at one Antrag, does not stop the others: its entry carries the
-    code and the text of the error (spec 001703).
+    code and the text of the error (spec github.com/STUPA-MAKERS/ui-kit:001703).
     """
     pool = getattr(request.app.state, "arq_pool", None)
     results = [

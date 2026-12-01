@@ -63,7 +63,7 @@ export interface PublicList<T> {
 }
 
 /**
- * The list logic that the Gremium pages of "Protokolle" and "Beschlüsse" share (specs 002400,
+ * The list logic that the Gremium pages of "Protokolle" and "Beschlüsse" share (spec 002400,
  * 002401): the search, the Semester chip, the pages and the groups by semester. Call it in an
  * injection context. It reads the Gremien first, finds the Gremium of the slug `:committee`
  * of the route and then reads its first page. A slug that names no public Gremium reads no

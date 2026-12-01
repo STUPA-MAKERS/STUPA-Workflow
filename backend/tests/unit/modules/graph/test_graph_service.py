@@ -90,7 +90,7 @@ def test_every_kind_has_a_date_read_and_every_relation_two_known_kinds() -> None
 
 
 def test_a_bestellung_has_three_built_in_relations() -> None:
-    """§ F/finance/orders/002889: the Antrag, the invoice and the bookings, without a link."""
+    """(spec 002889): the Antrag, the invoice and the bookings, without a link."""
     of_order = {
         (a_kind, b_kind): str(stmt)
         for a_kind, b_kind, stmt in builtin_reads()

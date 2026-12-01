@@ -133,7 +133,7 @@ async def test_reminder_skips_the_members_who_answered(mails: type[_Mails]) -> N
 async def test_a_circular_vote_sends_its_own_mails(
     mails: type[_Mails], reminder: bool, key: str, answered: list[list[str]]
 ) -> None:
-    """§F/meetings/voting/000944: the open mail to each voter, the reminder to the rest."""
+    """(spec 000944): the open mail to each voter, the reminder to the rest."""
     vote = _poll(kind="circular", question="Satzung ändern?")
     session = ScriptedSession(execute=[_members()], scalars=answered, scalar=["StuPa"])
     sent = await polls.send_poll_mail(

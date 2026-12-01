@@ -10,7 +10,7 @@
 # - pip-audit moved to its own workflow (deps-audit.yml): weekly plus main pushes.
 # - All backend jobs cache pip (setup-python). This saves about 45 s per job.
 # - e2e, restore-smoke and real-stack-smoke stay opt-in (label, dispatch or variable).
-# - axe runs the axe sweep of e2e on every frontend change; it is a gate (spec ui-kit:000491).
+# - axe runs the axe sweep of e2e on every frontend change; it is a gate (spec github.com/STUPA-MAKERS/ui-kit:000491).
 name: ci
 
 on:
@@ -40,7 +40,7 @@ env:
   PIP_PREFER_BINARY: "1"
 
 jobs:
-  # The parts of the repository that this change needs (specs 001240-001244). The job
+  # The parts of the repository that this change needs (spec 001240, 001241, 001242, 001243, 001244). The job
   # compares HEAD with the newest green CI run whose commit is an ancestor of HEAD and
   # sets one flag per part. A job of a part that did not change is skipped, and a
   # skipped job counts as green. Without a green base every part runs.
@@ -81,19 +81,16 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: backend/pyproject.toml
-      # Checks the format of every spec, the index and every § reference in the code. The kit
-      # specs come from the submodule: one number space, `§ui-kit:` references (ui-kit:002211, 002212).
-      - run: python3 scripts/check_specs.py
-        env:
-          PARTNER_SPECS: frontend/vendor/ui-kit/specs
-      # The UML views in specs/uml are current and well formed (specs 000679-000684). The
+      # spezi checks every spec, the index and every (spec ...) reference; the `implementation`
+      # paths of some specs point into the ui-kit submodule (spec github.com/frederikbeimgraben/spezi:000114).
+      - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31
+      - run: nix run github:frederikbeimgraben/spezi/e0555b13460bb7f452abb1e41c72803a230ff811 -- check
+      # The UML views in docs/uml are current and well formed (spec 000679, 000680, 000681, 000682, 000683, 000684). The
       # script imports the backend models and reads its import graph.
       - run: pip install -e 'backend[dev]'
       - run: python3 scripts/build_uml.py --check
-      # The schema files and the examples of the protocol specs (specs 000958, 000959).
-      - run: python3 scripts/check_protocols.py
 
-  # Functional style ratchet (specs/style/shared/functional/000437): the count of violations
+  # Functional style ratchet (spec 000437): the count of violations
   # per Python file must not rise above scripts/functional-baseline/. fe-unit checks the
   # frontend part with the ESLint report.
   functional:
@@ -107,9 +104,9 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: python3 scripts/check_functional.py
       # Service commits, fake sessions, import exceptions and the own styles of the frontend
-      # can only go down (specs 000640, 000642, 000651, ui-kit 002213).
+      # can only go down (spec 000640, 000642, 000651, ui-kit 002213).
       - run: python3 scripts/check_ratchets.py
-      # Images and actions are pinned, and a build download repeats (specs 000978, 000981).
+      # Images and actions are pinned, and a build download repeats (spec 000978, 000981).
       - run: python3 scripts/check_build_pins.py
 
   be-lint:
@@ -129,7 +126,7 @@ jobs:
       - run: pip install -e '.[dev]'
       - name: Ruff lint
         run: ruff check .
-      # The layers of the modules and the shared code (specs 000643, 000644). An entry of
+      # The layers of the modules and the shared code (spec 000643, 000644). An entry of
       # `ignore_imports` that matches no import fails too (000651).
       - name: Import contracts
         run: lint-imports
@@ -355,7 +352,7 @@ jobs:
       - name: ESLint
         run: npm run lint --if-present
       - name: Functional style ratchet
-        # specs/style/shared/functional/000437: the functional warnings per file must not
+        # (spec 000437): the functional warnings per file must not
         # rise above scripts/functional-baseline/frontend-*.json.
         run: |
           npx eslint . -f json -o eslint-report.json
@@ -430,10 +427,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # axe on every route in both themes (spec ui-kit:000491), against the real stack. Unlike the
+  # axe on every route in both themes (spec github.com/STUPA-MAKERS/ui-kit:000491), against the real stack. Unlike the
   # full e2e run it is not opt-in: an accessibility regression fails the PR. It runs only
   # e2e/06-axe.spec.ts and the opaque-head check e2e/07-opaque-heads.spec.ts (spec
-  # ui-kit:002420), so it stays a few minutes.
+  # github.com/STUPA-MAKERS/ui-kit:002420), so it stays a few minutes.
   axe:
     runs-on: ubuntu-latest
     env:

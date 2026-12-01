@@ -18,7 +18,4 @@ scope:
 
 # The vote Gremium is a snapshot
 
-Every state change must store the Gremium of the target vote state on the Antrag. Every reader
-of "the Gremium of the vote" must read this snapshot, not the flow configuration. If a budget
-vote state has no deciding Gremium, the transition must be hidden and a fire must give 409
-`no_vote_gremium`.
+Every state change must store the Gremium of the target vote state on the Antrag. Every reader of "the Gremium of the vote" must read this snapshot, not the flow configuration. If a budget vote state has no deciding Gremium, the transition must be hidden and a fire must give 409 `no_vote_gremium`.

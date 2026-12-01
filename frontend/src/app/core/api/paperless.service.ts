@@ -1,8 +1,8 @@
 /**
- * API of the entry `In Paperless öffnen` (`/api/paperless`, §F/integrations/paperless/002525):
+ * API of the entry `In Paperless öffnen` (`/api/paperless`, (spec 002525)):
  * the address of the document that the platform filed for an element.
  *
- * It also serves the insert from Paperless (§F/integrations/paperless/002527-002529): whether
+ * It also serves the insert from Paperless (spec 002527, 002528, 002529): whether
  * the part is on, the search and the copy of a picked document into a protocol text.
  *
  * Only a person with `paperless.use` asks. The answer has no address while the element has
@@ -21,7 +21,7 @@ import { skipLoading } from '@stupa-makers/ui-kit';
 /** The kinds of element whose page links to its filed document. */
 export type PaperlessElementKind = 'protocol' | 'application' | 'plan';
 
-/** One hit of the Paperless search (§F/integrations/paperless/002534). */
+/** One hit of the Paperless search (spec 002534). */
 export interface PaperlessHit {
   readonly documentId: number;
   readonly title: string;
@@ -61,7 +61,7 @@ export class PaperlessService {
 
   /**
    * The right to see the entry while the feature `paperless` is on
-   * (§F/integrations/paperless/002762). The server checks both again.
+   * (spec 002762). The server checks both again.
    */
   canUse(): boolean {
     return this.features.isOn('paperless') && this.auth.can('paperless.use');
@@ -84,7 +84,7 @@ export class PaperlessService {
   }
 
   /**
-   * Whether the part `Aus Paperless einfügen` is on (§F/integrations/paperless/002512).
+   * Whether the part `Aus Paperless einfügen` is on (spec 002512).
    * `false` without the right and after an error. The answer is read once.
    */
   insertOn(): Observable<boolean> {
@@ -92,7 +92,7 @@ export class PaperlessService {
   }
 
   /**
-   * Whether the part `Paperless-Dokumente verknüpfen` is on (§F/integrations/paperless/002767).
+   * Whether the part `Paperless-Dokumente verknüpfen` is on (spec 002767).
    * `false` without the right and after an error. The answer is read once.
    */
   linksOn(): Observable<boolean> {
@@ -123,7 +123,7 @@ export class PaperlessService {
 
   /**
    * POST /meetings/{id}/documents/paperless — copy the PDF version of a document into the
-   * protocol of the Sitzung (§F/integrations/paperless/002528).
+   * protocol of the Sitzung (spec 002528).
    */
   insert(meetingId: Uuid, documentId: number): Observable<PaperlessCopy> {
     return this.http.post<PaperlessCopy>(`${this.base}/meetings/${meetingId}/documents/paperless`, {

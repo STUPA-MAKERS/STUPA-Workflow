@@ -1,4 +1,4 @@
-"""state_outcome_flags: approved and denied are flags on a flow state (specs 000571/000572).
+"""state_outcome_flags: approved and denied are flags on a flow state (spec 000571, 000572).
 
 The upgrade adds ``state.is_approved`` and ``state.is_denied`` with the checks
 ``ck_state_state_one_outcome`` (never both) and ``ck_state_state_outcome_normal`` (never on a

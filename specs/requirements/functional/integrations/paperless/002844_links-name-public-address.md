@@ -28,18 +28,8 @@ scope:
 # A link to Paperless names the address for links
 
 The Paperless connection must have the optional field `Adresse für Links` beside the address.
-Each link that a browser opens must name the address for links, or the address when the field
-is empty: the entry `In Paperless öffnen`, a linked document, a filed ticket file and a filed
-document in an erasure or an export. The server must call the API of Paperless only on the
-address. The save must accept for the address for links only an absolute `http` or `https`
-address and must answer 422 `paperless_link_address_invalid` for a different value. The
-allowlist (002514) and the token rule (002813) must not apply to the address for links.
+Each link that a browser opens must name the address for links, or the address when the field is empty: the entry `In Paperless öffnen`, a linked document, a filed ticket file and a filed document in an erasure or an export. The server must call the API of Paperless only on the address. The save must accept for the address for links only an absolute `http` or `https` address and must answer 422 `paperless_link_address_invalid` for a different value. The allowlist (spec 002514) and the token rule (spec 002813) must not apply to the address for links.
 
-Reason: The server often reaches Paperless on an internal address with a token, and a person
-opens Paperless on its public name after a login, so one address cannot serve both. The server
-never calls the address for links, so it cannot send the token to it.
+Reason: The server often reaches Paperless on an internal address with a token, and a person opens Paperless on its public name after a login, so one address cannot serve both. The server never calls the address for links, so it cannot send the token to it.
 
-Test: A unit test builds a link with and without the address for links and expects the address
-for links and the address. An integration test reads the entry `In Paperless öffnen` with an
-address for links, expects the address for links in the link and the API calls on the address,
-and changes the address for links without the token.
+Test: A unit test builds a link with and without the address for links and expects the address for links and the address. An integration test reads the entry `In Paperless öffnen` with an address for links, expects the address for links in the link and the API calls on the address, and changes the address for links without the token.

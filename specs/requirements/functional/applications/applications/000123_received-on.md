@@ -15,5 +15,4 @@ scope:
 
 # The received date is at most 365 days back
 
-`received_on` of a captured Antrag must be at most 365 days in the past, else the request must
-answer 422 `received_on_too_old`.
+`received_on` of a captured Antrag must be at most 365 days in the past, else the request must answer 422 `received_on_too_old`.

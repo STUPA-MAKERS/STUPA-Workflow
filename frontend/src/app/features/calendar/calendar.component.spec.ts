@@ -174,7 +174,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.container.querySelectorAll('.cal__more')).toHaveLength(1);
   });
 
-  /** §ui-kit:000726: an entry over several days is one bar across its days. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000726): an entry over several days is one bar across its days. */
   it('draws a three-day Termin as one bar across its days', async () => {
     const view = await setup();
     load(view);
@@ -207,7 +207,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.http.match(() => true).length).toBe(0);
   });
 
-  /** § 000714: a card entry opens the card, a meeting entry opens the meeting. */
+  /** (spec 000714): a card entry opens the card, a meeting entry opens the meeting. */
   it('opens the card of a card entry, the page of a meeting and the page of an Event', async () => {
     const view = await setup();
     load(view);
@@ -240,7 +240,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.router.url).toBe('/calendar');
   });
 
-  /** § 000714: an external entry opens read-only, with the name of its calendar. */
+  /** (spec 000714): an external entry opens read-only, with the name of its calendar. */
   it('opens an external entry in a read-only dialog', async () => {
     const view = await setup();
     const extern = calendarEntry('x-1', { kind: 'external', title: 'Senatssitzung', source: 'Senatstermine' });
@@ -350,7 +350,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.http.match(() => true).length).toBe(0);
   });
 
-  /** § 000713: a picked Gremium hides the entries without a Gremium. */
+  /** (spec 000713): a picked Gremium hides the entries without a Gremium. */
   it('hides a private Termin when a Gremium is picked', async () => {
     const view = await setup();
     load(view);
@@ -412,7 +412,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(screen.getByRole('button', { name: /Art/ })).toBeInTheDocument();
   });
 
-  /** §ui-kit:000728: the week view, kept per browser. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000728): the week view, kept per browser. */
   it('switches to the week view, keeps it and reads the week', async () => {
     const view = await setup();
     load(view);
@@ -443,7 +443,7 @@ describe('CalendarComponent (desktop)', () => {
     reload(view);
   });
 
-  /** § 000737: an Event is a block at its time and counts to the kind Termin. */
+  /** (spec 003033): an Event is a block at its time and counts to the kind Termin. */
   it('shows a timed Event as a block in the week view, also with the filter Termin', async () => {
     const view = await setup({ view: 'week' });
     load(view);
@@ -593,7 +593,7 @@ describe('CalendarComponent (search)', () => {
     return req;
   }
 
-  /** § 000727: the search asks the server, and a hit shows its month and picks its day. */
+  /** (spec 000727): the search asks the server, and a hit shows its month and picks its day. */
   it('lists the hits of every month and jumps to the month and the day of a hit', async () => {
     const view = await setup();
     load(view);
@@ -679,7 +679,7 @@ describe('CalendarComponent (search)', () => {
 });
 
 describe('CalendarComponent (phone)', () => {
-  /** §ui-kit:000726: the days with entries from today on, an entry over days at each of its days. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000726): the days with entries from today on, an entry over days at each of its days. */
   it('lists the days with entries from today on, a three-day Termin at each of its days', async () => {
     const view = await setup({ media: [MEDIA.phone], view: 'week' });
     expect(view.container.querySelector('app-skeleton')).not.toBeNull();
@@ -770,7 +770,7 @@ describe('CalendarComponent (phone)', () => {
   });
 });
 
-/** § 000730-000734: the public calendar reads the public routes only and shows no person. */
+/** (spec 000730, 000731, 000732, 000733, 000734): the public calendar reads the public routes only and shows no person. */
 describe('CalendarComponent (public)', () => {
   const PUBLIC_MEETING = { ...MEETING, gremiumIds: [], mine: false };
   const PUBLIC_TERMIN = calendarEntry('a-7', { title: 'Vollversammlung', startTime: '14:00:00', endTime: '16:00:00', place: 'Aula' });

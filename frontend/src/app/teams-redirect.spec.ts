@@ -1,5 +1,5 @@
 /**
- * § F/collaboration/teams/003072: the tab Gremien is the tab Teams. `/committees` leads to
+ * (spec 003072): the tab Gremien is the tab Teams. `/committees` leads to
  * `/teams`, and an old link to a Gremium leads to the list with `?gremium=`, which opens the
  * inherent team.
  */

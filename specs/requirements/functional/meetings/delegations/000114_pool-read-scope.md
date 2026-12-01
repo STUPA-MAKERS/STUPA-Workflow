@@ -16,5 +16,4 @@ scope:
 
 # Pool substitutes read like members
 
-A pool substitute must read the Anträge, Kostenstellen and calendar of the Gremium like a
-member. A pool substitute must get no Gremium permissions.
+A pool substitute must read the Anträge, Kostenstellen and calendar of the Gremium like a member. A pool substitute must get no Gremium permissions.

@@ -235,7 +235,7 @@ export class ApplicationsListComponent {
   readonly canExport = computed(() => this.auth.can('application.export'));
   /** The multiple selection with its bulk actions (001700). */
   readonly canBulk = computed(() => this.auth.can('application.manage'));
-  /** The ⋮ of a row shows only when it holds an action (spec 001981). */
+  /** The ⋮ of a row shows only when it holds an action (spec github.com/STUPA-MAKERS/ui-kit:001981). */
   readonly showRowMenu = computed(() => rowMenuShown(this.auth));
   /** The rows show check boxes. */
   readonly selecting = signal(false);
@@ -519,7 +519,7 @@ export class ApplicationsListComponent {
     return [{ label: this.i18n.translate('applications.list.sort.title'), items: sorts }];
   });
 
-  /** The ⋮ menu of a wider screen: the export (spec 001812). */
+  /** The ⋮ menu of a wider screen: the export (spec github.com/STUPA-MAKERS/ui-kit:001812). */
   readonly moreSections = computed<RowMenuSection[]>(() =>
     this.exportShown()
       ? [
@@ -802,7 +802,7 @@ export class ApplicationsListComponent {
     });
   }
 
-  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec 001811). */
+  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   toggleSelecting(): void {
     if (this.selecting()) this.stopSelecting();
     else this.selecting.set(true);

@@ -212,7 +212,7 @@ class FieldValidation(FrozenStrictCamelModel, frozen=True):
             The opt-out is a checkbox with a mandatory reason, and the position then
             needs only one offer. Unset means allowed.
         participants: For ``number``, the field holds the number of participants. The
-            cost line of the form divides the requested amount by it (spec 001631). A form
+            cost line of the form divides the requested amount by it (spec 003010). A form
             has at most one such field.
         cap_at_cost: For ``funding``, the value must not be above the cost total (specs
             000135, 003004). Unset means on.
@@ -835,7 +835,7 @@ class ElectionConfig(FrozenStrictCamelModel, frozen=True):
 
     ``majorityRule = members_majority`` (one seat only) asks for more votes than half
     of the eligible count. Without them the result is ``no_majority``, and no lot and
-    no further round follows by itself (§F/meetings/voting/000912).
+    no further round follows by itself (spec 000912).
     """
 
     seats: int = Field(ge=1, le=ELECTION_MAX_CANDIDATES)
@@ -1078,7 +1078,7 @@ def export_json_schemas(
 
     Args:
         extra: Config models that a module owns. The shared code imports no module
-            (§S/backend/python/000644), so the caller passes them.
+            (spec 000644), so the caller passes them.
     """
     return {
         name: model.model_json_schema(by_alias=True)

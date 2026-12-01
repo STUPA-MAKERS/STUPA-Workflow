@@ -15,7 +15,6 @@ scope:
 # The API sends strict security headers and no CORS
 
 Every API answer must carry `Content-Security-Policy: default-src 'none'`, `X-Frame-Options:
-DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. The app must not
-register CORS.
+DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. The app must not register CORS.
 
 Reason: The API serves only JSON, and cross-origin access stays off.

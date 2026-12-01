@@ -87,7 +87,7 @@ interface TypeBlock {
  * title in DE and EN and the budget flag. The key comes from the DE title automatically.
  * The name and the edit icon open the subpage of the form (`/admin/forms/:id`).
  *
- * The types stand by group (specs 001180, 001183): each group is a section with its name,
+ * The types stand by group (spec 001180, 001183): each group is a section with its name,
  * its text, the arrows that move it and a menu to edit or delete it; the types without a
  * group follow under "Weitere Anträge". Without a group the page is one table, as before.
  * The arrows of a row move the type inside its group, and its menu changes the group. The

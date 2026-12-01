@@ -17,13 +17,8 @@ scope:
 
 # The base of a change is the newest green CI run before it
 
-The base must be the commit of a green CI run that is an ancestor of the tested commit. A pull
-request must take the green runs of its own branch and the green pushes to its target branch. A
-push must take the green pushes to its branch. Of these commits, the base must be the one with
-the fewest changed files. When no such run exists or the GitHub API cannot be read, every part
-must run.
+The base must be the commit of a green CI run that is an ancestor of the tested commit. A pull request must take the green runs of its own branch and the green pushes to its target branch. A push must take the green pushes to its branch. Of these commits, the base must be the one with the fewest changed files. When no such run exists or the GitHub API cannot be read, every part must run.
 
-Reason: A part can be skipped only when an earlier run proved it green. A cancelled or red run
-proves nothing, so the base goes back to the last green run.
+Reason: A part can be skipped only when an earlier run proved it green. A cancelled or red run proves nothing, so the base goes back to the last green run.
 
 Test: `backend/tests/unit/scripts/test_ci_scope.py`.

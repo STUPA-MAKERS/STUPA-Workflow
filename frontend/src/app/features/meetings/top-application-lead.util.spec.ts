@@ -15,7 +15,7 @@ const PLAN_TOP: AgendaItem = {
 };
 const APP_TOP: AgendaItem = { id: 't-2', applicationId: 'a-1', title: 'Zuschuss', position: 1 };
 
-/** §F/finance/budget/000838: the item of a plan links to the version, for a reader of the plan. */
+/** (spec 000838): the item of a plan links to the version, for a reader of the plan. */
 describe('topPlanLead', () => {
   const i18n = () => TestBed.inject(I18nService);
 

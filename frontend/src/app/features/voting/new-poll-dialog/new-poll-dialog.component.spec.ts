@@ -139,7 +139,7 @@ describe('NewPollDialogComponent', () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  describe('Umlaufverfahren (§000914)', () => {
+  describe('Umlaufverfahren (spec 000914)', () => {
     it('takes the Gremium, the question and the end only', async () => {
       const { cmp, fixture } = await setup();
       cmp.setKind('other');

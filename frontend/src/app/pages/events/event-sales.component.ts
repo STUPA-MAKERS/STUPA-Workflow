@@ -36,7 +36,7 @@ export interface SalesGroup {
 }
 
 /**
- * The sections "Verkauf" and "Zahlungen" of an Event (specs 003084, 003096): the sales of the
+ * The sections "Verkauf" and "Zahlungen" of an Event (spec 003084, 003096): the sales of the
  * linked pretix event and the money of its Mollie payments, with the time of the last read.
  *
  * Each person who reads the Event sees the sums. The action "Aktualisieren" sits in the head

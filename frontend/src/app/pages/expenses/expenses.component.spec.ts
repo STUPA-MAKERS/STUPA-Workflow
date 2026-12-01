@@ -1531,7 +1531,7 @@ describe('ExpensesComponent (invoice detail)', () => {
     }
   });
 
-  /** §ui-kit:F/administration/files/001080: the receipt opens in the file viewer; a null fileName falls back to 'Beleg.pdf'. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001080): the receipt opens in the file viewer; a null fileName falls back to 'Beleg.pdf'. */
   it('openInvoiceFile opens the receipt in the file viewer (fileName fallback)', () => {
     const { cmp } = build();
     const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
@@ -1996,7 +1996,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
     expect(cmp.q()).toBe('foo');
   });
 
-  it('adopts the fiscal year with a cost centre and sends it (§ 001874)', () => {
+  it('adopts the fiscal year with a cost centre and sends it (spec 001874)', () => {
     const { cmp } = buildWithQuery([
       ['budget', 'b-1'],
       ['fiscalYear', 'fy-1'],
@@ -2909,7 +2909,7 @@ describe('ExpensesComponent (list/detail)', () => {
     cmp.onHeaderMenu({ id: 'other', label: '' });
   });
 
-  /** §F/integrations/mollie/003104: "Daten abrufen" while an integration is on. */
+  /** (spec 003104): "Daten abrufen" while an integration is on. */
   it('offers "Daten abrufen" while an integration is on and refreshes after the run', () => {
     SYNC.available.set(true);
     try {
@@ -3021,7 +3021,7 @@ describe('ExpensesComponent (list/detail)', () => {
     nav.mockRestore();
   });
 
-  /** § 001874: the chip offers the years of the top cost centre of the filter. */
+  /** (spec 001874): the chip offers the years of the top cost centre of the filter. */
   it('filters by the fiscal year of the cost centre and drops it with another top cost centre', () => {
     const tree: BudgetTreeNode[] = [...ROOT_TREE, { ...ROOT_TREE[0], id: 'top-2', key: 'QS', children: [] }];
     const { cmp, http } = build({ tree, perms: ['budget.view'] });
@@ -3170,7 +3170,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(cmp.createOpen()).toBe(false);
   });
 
-  /** §F/finance/orders/002879 */
+  /** (spec 002879) */
   it.each([
     [
       { kind: 'order', supplier: 'Technikhaus', buyerLabel: 'Lea Hoffmann', invoiceId: 'inv-1' },
@@ -3228,7 +3228,7 @@ describe('ExpensesComponent (list/detail)', () => {
     http.match(() => true).forEach((req) => req.flush(req.request.url.endsWith('/budgets') ? [] : { items: [], total: 0, limit: 50, offset: 0 }));
   });
 
-  /** §F/finance/orders/002879: the Bestellung goes with its Antrag. */
+  /** (spec 002879): the Bestellung goes with its Antrag. */
   it('drops the Bestellung of a new booking with its Antrag and names a failed read', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);
@@ -3256,7 +3256,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(d.newOrder()).toBeNull();
   });
 
-  /** §F/finance/orders/003014: a Bestellung without an Antrag fills the form and keeps the cost centre free. */
+  /** (spec 003014): a Bestellung without an Antrag fills the form and keeps the cost centre free. */
   it('fills a new booking from a Bestellung without an Antrag', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);
@@ -3269,7 +3269,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(d.newAmount()).toBe('30.00');
   });
 
-  /** §F/finance/orders/002878: the change of a booking sets and removes its Bestellung. */
+  /** (spec 002878): the change of a booking sets and removes its Bestellung. */
   it('offers the Bestellungen that a booking can name and saves the change', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);

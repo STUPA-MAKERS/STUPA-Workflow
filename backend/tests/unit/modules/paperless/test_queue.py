@@ -1,4 +1,4 @@
-"""The start of a filing run at an event (§F/integrations/paperless/002523).
+"""The start of a filing run at an event (spec 002523).
 
 The call puts one `process_paperless_filings` job into the queue. It does nothing without
 a pool, and an error of the queue never reaches the action that asked.

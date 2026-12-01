@@ -31,7 +31,7 @@ import {
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 
-/** The shortest reason of a change (spec 001620, as the server). */
+/** The shortest reason of a change (spec 001620) (as the server). */
 export const MIN_REASON = 10;
 /** The longest reason of a change (as the server). */
 export const MAX_REASON = 2000;

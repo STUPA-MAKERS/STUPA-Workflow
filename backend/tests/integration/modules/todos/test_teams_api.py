@@ -1,6 +1,6 @@
 """Integration: the team routes under ``/api/teams`` (real Postgres).
 
-Covers the inherent team of a Gremium (specs 003060/003061), the sub-teams (003062),
+Covers the inherent team of a Gremium (spec 003060, 003061), the sub-teams (003062),
 the members of a free team (003063), the create right (003065), the manager of an
 inherent team (003066) and the list and the detail (003074).
 """

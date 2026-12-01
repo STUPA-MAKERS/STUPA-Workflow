@@ -1,5 +1,5 @@
 /**
- * Button group contract of the app templates (spec 001354). jsdom renders no layout, so this
+ * Button group contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001354). jsdom renders no layout, so this
  * spec reads the HTML. Every button of the app (`app-button`, `a[appButton]`,
  * `button[appButton]`, `app-row-menu`, `app-copy-button`) stands in a button group: in `app-button-group`, in an
  * element with the class `btn-grp`, or in a slot that the kit draws as a group (the actions of

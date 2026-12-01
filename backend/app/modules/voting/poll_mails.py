@@ -2,7 +2,7 @@
 
 Only a poll of a Gremium (no meeting) sends mail. A meeting poll runs in the room.
 An Umlaufverfahren (``kind = 'circular'``) sends ``circular_open`` and
-``circular_reminder`` by the same rules (§F/meetings/voting/000944). These two are in
+``circular_reminder`` by the same rules (spec 000944). These two are in
 no notification kind, so a member cannot switch them off: a ballot that is not cast
 counts as a no.
 

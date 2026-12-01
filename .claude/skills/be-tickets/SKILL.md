@@ -57,7 +57,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
   (`HelpSettings`, `TicketSettings`, `PublicBranding`), `site_config/reads.py` (`active_branding`) and `admin/site_config_service.py`
   (`help_tickets`, `put_help_tickets`).
 
-**Bereiche and the work right (specs 002700 to 002707, 002715, 002717):**
+**Bereiche and the work right (spec 002700, 002701, 002702, 002703, 002704, 002705, 002706, 002707, 002715, 002717):**
 - The built-in Bereich `Plattform` (`PLATFORM_AREA_ID`, seeded by the migration
   `e41b7d90a6c2`) takes every report of the help menu. It has no Gremium, its Kategorien
   are the four kinds, and nobody renames or deletes it (409 `ticket_area_platform_fixed`).
@@ -77,7 +77,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
   (`admin.site`): 409 `ticket_area_name_taken`, 409 `ticket_area_has_tickets`, 422
   `ticket_categories_invalid`. `categories` in a PATCH is the whole ordered list.
 
-**Postfach of a Bereich (specs 002720, 002721, 002743 to 002746):**
+**Postfach of a Bereich (spec 002720, 002721, 002743, 002744, 002745, 002746):**
 - Table `ticket_mailbox` (model `TicketMailbox`): one row per Bereich (`area_id` unique),
   address, IMAP and SMTP host, port, user and password, `done_folder` (default `Erledigt`),
   `enabled` (default off), and the fetch state `uid_validity`, `last_uid`, `failures`,
@@ -94,16 +94,16 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
   of the IMAP host, port or user resets `uid_validity` and `last_uid`, because the UIDs of
   another inbox mean other mails. Each change clears `failures` and `last_error`.
 - `MailboxOut.error` shows only after 8 failed runs (`SHOWN_FAILURES`).
-- TLS (002745): port 993 or 465 uses TLS from the start, each other port needs STARTTLS
+- TLS (spec 002745): port 993 or 465 uses TLS from the start, each other port needs STARTTLS
   before the login; without it the client ends with `tls_missing` and sends no password.
   The certificate check is `ssl.create_default_context()`. A failed check answers a cause
   code (`tls_missing`, `tls_failed`, `timeout`, `login_failed`, `connect_failed`), never
   the text of the server.
-- The switch (002722): the fetch opens no connection while it is off. The test of the
+- The switch (spec 002722): the fetch opens no connection while it is off. The test of the
   admin page runs also while it is off. A public message on a mail ticket answers 409
   `mailbox_off` while it is off, and the send job sends nothing.
 
-**Answers by mail (specs 002712, 002733 to 002738):**
+**Answers by mail (spec 002712, 002733, 002734, 002735, 002736, 002737, 002738):**
 - A mail ticket is a ticket without an account whose source is `mail` or `team`
   (`mail_send.is_mail_ticket`). A report of the help menu without a session stays one-way.
 - `mail_send.py` — `queue_answer(session, ticket, note_id, to=, cc=)` stores the mail of a
@@ -124,7 +124,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
 - `POST /tickets/{id}/mails/{mailId}/resend` starts a `failed` mail again (409
   `mail_not_failed`). `TicketDetail.mailAnswer` (`to`, `cc`, `enabled`) feeds the form;
   `TicketMailOut` has `to`, `state` and `error`.
-- The confirmation (002738): `queue_confirmation` in the import of a new ticket while
+- The confirmation (spec 002738): `queue_confirmation` in the import of a new ticket while
   `ticket_mailbox.confirm` is on, at most one per address and hour. It is a sent mail
   without a note and with `automatic`, and it carries `Auto-Submitted: auto-replied`.
 - `POST /tickets/manual` with `email` needs a Postfach of the Bereich (422
@@ -132,7 +132,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
 - Tests: `tests/integration/modules/tickets/test_ticket_mail_send.py`; the shared stack is
   in `mail_support.py` and the fixture `stack` in `conftest.py`.
 
-**Mails of a Postfach (specs 002722 to 002732, 002739 to 002741):**
+**Mails of a Postfach (spec 002722, 002723, 002724, 002725, 002726, 002727, 002728, 002729, 002730, 002731, 002732, 002739, 002740, 002741):**
 - `worker/ticket_mail.py` — the cron `fetch_ticket_mails` (every minute, second 15). For
   each Postfach that is on it checks the host against the allowlist again, opens the inbox
   (`mail_inbox.open_inbox`), reads at most `BATCH` mails above `last_uid` and takes each
@@ -145,7 +145,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
   `ctx['ticket_mail_sessionmaker']`.
 - `mail_inbox.py` — `Inbox` (`uids_after`, `size`, `fetch` with `BODY.PEEK[]`, `move`,
   `close`), `folder_name` (modified UTF-7). A server without `MOVE` gives
-  `move_unsupported`; the platform never copies and deletes (002731). A mail above
+  `move_unsupported`; the platform never copies and deletes (spec 002731). A mail above
   `MAX_SOURCE_BYTES` stays in the inbox.
 - `mail_parse.py` — `parse_mail(bytes) -> ParsedMail` (pure): identity (`Message-ID`, else
   `sha256:<hex>` of the source), parents, sender, `cc`, text (plain part, else the HTML
@@ -164,7 +164,7 @@ works on its tickets: status, assignee, Kategorie, move to another Bereich, note
   `source_key`, `source_size`, `source_scan`, `skipped`, `automatic`. `ticket.reporter_name`
   holds the display name of `From`. Migration `f3a17c5e9b24`.
 - A ticket from a mail has `source = mail`, `reporter_email` = the `From` address and never
-  an account (002739). A message from a mail is a public `ticket_note` without an author;
+  an account (spec 002739). A message from a mail is a public `ticket_note` without an author;
   the detail shows the name of `From` and sets `fromReporter`.
 - The source goes to the object storage (`ticket-mail/<ticket>/<mail>.eml`) and is scanned
   in the import. `GET /tickets/{id}/mails/{mailId}/source` streams only a source with the
@@ -285,12 +285,12 @@ erasure does it for the tickets of the request's e-mail
 (`privacy.service.anonymize_reported_tickets`). The Art. 15 export has a sheet "Tickets" (with text and context) and lists the ticket attachments in "Anhänge", and "Ticket-Sperren" lists the sender blocks. The account merge moves
 reporter, assignee, note author and event actor (area `tickets`).
 
-**Ticket mails and privacy (specs 002747, 002748):** `privacy.py` reads for `privacy`:
+**Ticket mails and privacy (spec 002747, 002748):** `privacy.py` reads for `privacy`:
 `mail_counts_of(session, email)` counts the stored mails per Postfach address that name the
 address as sender, receiver or Cc; `mail_ticket_ids_of` gives the tickets from a mail of the
 address (sender or Cc); `public_messages_of` gives their public messages for the export.
 
-**Webhooks (specs 002749 to 002751):** `webhook_fields.py` emits `ticket.created`,
+**Webhooks (spec 002749, 002750, 002751):** `webhook_fields.py` emits `ticket.created`,
 `ticket.message` (a public message of the sender, from the page or from a mail) and
 `ticket.status` (old and new status; no event when both are equal). Each event has the fields
 `number`, `title`, `area` (id and name of the Bereich) and `url`, and passes the Gremium of
@@ -305,7 +305,7 @@ job runs again), no commit. Route `POST /api/tickets/{id}/files/{attachmentId}/p
 `TicketDetail.paperless.files` (`state` `none|pending|filed|failed`, `url`) is null without
 `paperless.use`. The page lists the files in the details pane. See be-paperless.
 
-**Status, source and tickets by hand (specs 002708 to 002713, 002718):**
+**Status, source and tickets by hand (spec 002708, 002709, 002710, 002711, 002712, 002713, 002718):**
 - Statuses `new|in_progress|waiting|done|rejected`. `waiting` ("Wartet auf Antwort") is open:
   `closed_at` stays empty, so the retention clock does not run (`OPEN` = not in
   `CLOSED_STATUSES`).

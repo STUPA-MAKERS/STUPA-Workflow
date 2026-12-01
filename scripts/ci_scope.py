@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the CI jobs that a change needs (§ S/shared/testing/001240-001244).
+"""Find the CI jobs that a change needs (spec 001240, 001241, 001242, 001243, 001244).
 
 The `detect` job of `.github/workflows/ci.yml` runs this script. The script looks for the base
 of the change: the newest green CI run whose commit is an ancestor of `HEAD` (001241). It
@@ -57,7 +57,7 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "*Dockerfile*",
         # tests/_support/protocols.py reads the protocol specs, test_build_uml the UML views.
         "specs/protocols/*",
-        "specs/uml/*",
+        "docs/uml/*",
         # The translations module reads the UI text catalog of the frontend.
         "frontend/src/app/core/i18n/catalog/*",
         # test_cd_builtin reads the HSRT design of the typst submodule.

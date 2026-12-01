@@ -1,4 +1,4 @@
-"""The first meeting of a Wiederholungssitzung (§F/meetings/meetings/000940).
+"""The first meeting of a Wiederholungssitzung (spec 000940).
 
 A meeting of the kind `repeat` takes the lower quorum of its Gremium (spec 000902). It
 must name the meeting that had no quorum, so that not each meeting can take this

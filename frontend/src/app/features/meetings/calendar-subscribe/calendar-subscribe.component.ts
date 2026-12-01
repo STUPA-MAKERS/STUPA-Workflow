@@ -183,7 +183,7 @@ export class CalendarSubscribeComponent {
     this.place();
     el.classList.add('cs--placed');
     // Chrome drops a focus() in the same task that shows the popover and removes the
-    // hidden state, so the focus waits for the next frame (spec 000513).
+    // hidden state, so the focus waits for the next frame (spec github.com/STUPA-MAKERS/ui-kit:000513).
     requestAnimationFrame(() => {
       if (this.shownEl === el) el.focus();
     });

@@ -13,8 +13,7 @@ scope:
 
 # A principal column is known to the account merge
 
-A new column that holds a principal id or `sub` must have an entry in `SUB_COLUMNS` of
-`app/modules/admin/principal_merge.py`.
+A new column that holds a principal id or `sub` must have an entry in `SUB_COLUMNS` of `app/modules/admin/principal_merge.py`.
 
 Reason: The account merge rewrites only the columns it knows.
 

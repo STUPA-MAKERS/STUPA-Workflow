@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-19
-replaced_by: F/collaboration/links/001401
+replaced_by:
+  - "001401"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos
@@ -13,14 +14,8 @@ scope:
 
 # A link between two cards shows on both cards
 
-A link from one card to another card must show in `Verknüpft` (`Linked`) of both cards. Each
-card must list the cards that it links and the cards that link it, and each other card once,
-also when a link goes in each direction. A person who may write a card must be able to remove
-the link from either card. The removal must remove every link between the two cards. A card
-that the person cannot read must not show.
+A link from one card to another card must show in `Verknüpft` (`Linked`) of both cards. Each card must list the cards that it links and the cards that link it, and each other card once, also when a link goes in each direction. A person who may write a card must be able to remove the link from either card. The removal must remove every link between the two cards. A card that the person cannot read must not show.
 
-Reason: A link connects two pieces of work. When it shows only on the card that made it, the
-other card looks as if it had no link.
+Reason: A link connects two pieces of work. When it shows only on the card that made it, the other card looks as if it had no link.
 
-Test: A backend unit test links card A to card B and reads both cards. A frontend unit test
-removes the link from card B.
+Test: A backend unit test links card A to card B and reads both cards. A frontend unit test removes the link from card B.

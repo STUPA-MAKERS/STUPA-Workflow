@@ -18,9 +18,7 @@ scope:
 
 # Step 1 shows the Antragsarten by group with the group text
 
-The step "Antragsart wählen" of the apply wizard must give the groups of the offered
-Antragsarten to the choice step of the kit (ui-kit:002282). The text and the name of a group must
-be in the UI language, with German as the fallback.
+The step "Antragsart wählen" of the apply wizard must give the groups of the offered Antragsarten to the choice step of the kit (spec github.com/STUPA-MAKERS/ui-kit:002282). The text and the name of a group must be in the UI language, with German as the fallback.
 
 Reason: The applicant reads the group text in the own language.
 

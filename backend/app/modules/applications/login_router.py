@@ -2,7 +2,7 @@
 
 The routes keep the prefix `/auth`. They are in `applications` and not in `auth`,
 because the applicant login reads applications and starts flow transitions
-(§S/backend/python/000649). Each request route answers 202 with a constant body and
+(spec 000649). Each request route answers 202 with a constant body and
 does the DB work in the background, so nobody can enumerate addresses by content or by
 timing. The session travels only in the HttpOnly cookie.
 """

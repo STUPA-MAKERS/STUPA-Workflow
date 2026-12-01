@@ -21,13 +21,8 @@ scope:
 
 # A scroll event runs no change detection
 
-A component must listen to `scroll` with a native, passive listener (`addEventListener`). A
-template must not bind `(scroll)`, and a host must not bind `scroll` or `window:scroll`. The
-listener must change the view only through a signal.
+A component must listen to `scroll` with a native, passive listener (`addEventListener`). A template must not bind `(scroll)`, and a host must not bind `scroll` or `window:scroll`. The listener must change the view only through a signal.
 
-Reason: Without zone.js (002002) a template or host listener still marks its view and schedules
-a check of the app on each event. A phone sends a scroll event in each frame, so each frame of a
-scroll and of a page change checked the whole app.
+Reason: Without zone.js (spec 002002) a template or host listener still marks its view and schedules a check of the app on each event. A phone sends a scroll event in each frame, so each frame of a scroll and of a page change checked the whole app.
 
-Test: A contract test reads every template and component of the app and of the kit and fails on
-a `(scroll)` or `window:scroll` binding.
+Test: A contract test reads every template and component of the app and of the kit and fails on a `(scroll)` or `window:scroll` binding.

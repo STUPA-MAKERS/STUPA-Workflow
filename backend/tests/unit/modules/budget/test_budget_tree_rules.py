@@ -16,7 +16,7 @@ from app.modules.budget import tree_rules as r
 def test_is_valid_key() -> None:
     """A key is alphanumeric without the separator and at most ``_KEY_MAX`` long.
 
-    Rule: §F/finance/budget/000246.
+    Rule: (spec 000246).
     """
     assert r.is_valid_key("VS")
     assert r.is_valid_key("800")
@@ -268,7 +268,7 @@ def test_transfer_pair_changed() -> None:
 
 
 def test_a_year_is_choosable_when_it_is_open_not_past_and_decided() -> None:
-    """Rule: §F/finance/budget/000879."""
+    """Rule: (spec 000879)."""
     today = date(2026, 11, 14)
     end = date(2026, 12, 31)
     assert r.is_choosable_year(end, today, closed=False, plan_in_force=None)
@@ -279,7 +279,7 @@ def test_a_year_is_choosable_when_it_is_open_not_past_and_decided() -> None:
 
 
 def test_a_past_year_takes_a_late_booking_with_a_date_in_the_year() -> None:
-    """Rule: §F/finance/budget/000990."""
+    """Rule: (spec 000990)."""
     today = date(2027, 1, 20)
     start, end = date(2026, 1, 1), date(2026, 12, 31)
     assert r.is_choosable_year(end, today, closed=False, plan_in_force=None, late=True)
@@ -295,7 +295,7 @@ def test_a_past_year_takes_a_late_booking_with_a_date_in_the_year() -> None:
 def test_build_forest_income_actual_and_planned() -> None:
     """The net Ist of the income side rolls up beside `available`, the Ansatz stays put.
 
-    Rule: §F/finance/budget/001260, §F/finance/budget/001262.
+    Rule: (spec 001260), (spec 001262).
     """
     fy = uuid.uuid4()
     nodes = [_node("top", None, None, "VS", "VS"), _node("inc", "top", None, "1", "VS-1")]

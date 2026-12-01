@@ -139,7 +139,7 @@ class ApplicationDoc:
         files: The names of the attached files.
         decision: The valid decision, or `None`.
         signatures: The signature rows (label, signer) that end the PDF, in order
-            (specs 000888, 003005). Empty means no signature section.
+            (spec 000888, 003005). Empty means no signature section.
     """
 
     title: str

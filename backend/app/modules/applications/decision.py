@@ -111,7 +111,7 @@ def check_approved_amount(
 
     None ("as requested") always passes. Otherwise the amount must be at least 0, have
     at most two decimals and an application amount must exist. A 0 € approval is valid
-    and binds nothing in the budget (§F/finance/budget/000253). `allow_above` admits an
+    and binds nothing in the budget (spec 000253). `allow_above` admits an
     amount above the requested one: only a later change of the approved amount takes
     it, because extra costs after the approval are its main case.
 

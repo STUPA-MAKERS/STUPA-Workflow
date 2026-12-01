@@ -3,7 +3,7 @@
 ``PATCH /api/meetings/{id}`` takes ``title`` with the rule of the create: the server
 strips the outer blanks and needs at least one character. A change writes
 ``meeting_update`` with the old and the new title. A closed meeting takes a correction of
-its head data until its protocol is final (§F/meetings/meetings/000982).
+its head data until its protocol is final (spec 000982).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ async def test_title_changes_while_not_closed(
 async def test_closed_meeting_takes_corrections_until_the_protocol_is_final(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/meetings/000982: head data and item title stay open, the list is closed."""
+    """(spec 000982): head data and item title stay open, the list is closed."""
     s = await seed(maker, status="closed", items=2, protocol="draft")
     agenda = f"/api/meetings/{s.meeting_id}/agenda"
     with TestClient(api) as client:
@@ -69,7 +69,7 @@ async def test_closed_meeting_takes_corrections_until_the_protocol_is_final(
 async def test_final_protocol_closes_the_corrections(
     maker: async_sessionmaker[AsyncSession], api: FastAPI, protocol: str
 ) -> None:
-    """§F/meetings/meetings/000982: after the finalization each change answers 409."""
+    """(spec 000982): after the finalization each change answers 409."""
     s = await seed(maker, status="closed", protocol=protocol)
     with TestClient(api) as client:
         refused = [

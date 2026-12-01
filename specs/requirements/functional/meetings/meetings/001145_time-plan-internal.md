@@ -18,11 +18,8 @@ scope:
 
 # The time plan stays internal
 
-The duration and the time plan must show only on the meeting page of a person who may read the
-Sitzung. The public calendar, the public Sitzung page, the guest view, the beamer, the ICS feed
-and the protocol PDF must not show them.
+The duration and the time plan must show only on the meeting page of a person who may read the Sitzung. The public calendar, the public Sitzung page, the guest view, the beamer, the ICS feed and the protocol PDF must not show them.
 
-Reason: The plan is an estimate for the people who run the Sitzung. A public time would read as
-a promise. The protocol shows the real times (000871).
+Reason: The plan is an estimate for the people who run the Sitzung. A public time would read as a promise. The protocol shows the real times (spec 000871).
 
 Test: Unit test of the public calendar and the protocol snapshot: neither carries a duration.

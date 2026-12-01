@@ -1136,7 +1136,7 @@ export class ApplicationsDetailComponent {
     return [{ items: quick }, { items: more }, { items: danger }].filter((sec) => sec.items.length);
   });
 
-  /** The tabs of the narrow layout, by their labels alone (spec 000560). */
+  /** The tabs of the narrow layout, by their labels alone (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   readonly tabs = computed<TabItem[]>(() => [
     { id: 'app', label: this.i18n.translate('applications.detail.tab.app') },
     { id: 'history', label: this.i18n.translate('applications.detail.tab.history') },
@@ -1240,7 +1240,7 @@ export class ApplicationsDetailComponent {
 
   /**
    * "Als PDF öffnen": the server renders the Antrag as the reader sees it. The PDF opens in
-   * the file viewer (spec 001080); its download keeps the name of the server
+   * the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080); its download keeps the name of the server
    * (`Antrag_<Titel>_<Datum>.pdf`). The PDF streams through the API.
    */
   openPdf(id: string, title: string): void {
@@ -1680,7 +1680,7 @@ export class ApplicationsDetailComponent {
   }
 
   /**
-   * Focus the first field with an error after the form drew it (spec 000519); without a
+   * Focus the first field with an error after the form drew it (spec github.com/STUPA-MAKERS/ui-kit:000519); without a
    * field in error, scroll to the first error text.
    */
   private revealError(): void {

@@ -16,5 +16,4 @@ scope:
 
 # A status change is recorded
 
-Every fired transition must write a status event and a `status_change` audit entry in the same
-transaction as the state change.
+Every fired transition must write a status event and a `status_change` audit entry in the same transaction as the state change.

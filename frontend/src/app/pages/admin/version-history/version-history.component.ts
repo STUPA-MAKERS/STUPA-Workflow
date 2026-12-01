@@ -67,7 +67,7 @@ export class VersionHistoryComponent {
 
   protected readonly revisions = signal<ConfigRevision[]>([]);
   protected readonly loading = signal(false);
-  /** The read of the versions failed (§ui-kit:000576). */
+  /** The read of the versions failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
   /** The versions as the list state of the record section (002258). */
   protected readonly rows = computed<ListState<readonly ListRow[]>>(() => {

@@ -1232,7 +1232,7 @@ export class BudgetPlanComponent {
   }
 
   /**
-   * Open the shown version as PDF in the file viewer (spec 001080). Its download keeps
+   * Open the shown version as PDF in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). Its download keeps
    * the name of the server.
    */
   private openPdf(): void {

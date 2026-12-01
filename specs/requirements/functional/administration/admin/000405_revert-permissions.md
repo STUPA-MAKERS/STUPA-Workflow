@@ -15,6 +15,4 @@ scope:
 
 # A revert needs the right of the original change
 
-A revert must need `audit.revert` and the permission of the original change: `form.configure`,
-`flow.configure` or `admin.site` for config, `application.transition` for a status change,
-`budget.structure` or `budget.book` for budget.
+A revert must need `audit.revert` and the permission of the original change: `form.configure`, `flow.configure` or `admin.site` for config, `application.transition` for a status change, `budget.structure` or `budget.book` for budget.

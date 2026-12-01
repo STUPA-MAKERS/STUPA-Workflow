@@ -33,7 +33,7 @@ const FIELD_ERROR: Readonly<Record<string, readonly [string, TranslationKey]>> =
 
 /**
  * "Veranstaltung anlegen" and "Veranstaltung bearbeiten" in the pane of the page
- * "Veranstaltungen" (specs 003023, 003027).
+ * "Veranstaltungen" (spec 003023, 003027).
  *
  * The fields are the team of the person, the name, the status of the list `event`, the
  * description, the start and the end with their times, the place, the participants, the

@@ -299,7 +299,7 @@ describe('StatusTimelineComponent', () => {
     expect(plain.body).toBeNull();
   });
 
-  /** §F/finance/orders/002866: the applicant reads the events of the Bestellungen. */
+  /** (spec 002866): the applicant reads the events of the Bestellungen. */
   it('shows the events of the Bestellungen in the history', async () => {
     const { comp } = await setup(fakeApi({ timeline: () => of([]), versions: () => of([]) }));
     await screen.findByRole('heading', { level: 1 });

@@ -89,7 +89,7 @@ async def _on_startup(ctx: dict[str, Any]) -> None:
     transition that the worker fires runs the same actions as one from the API.
 
     The watchdog starts last: it ends a worker whose event loop hangs
-    (§NF/compatibility/deploy/000975).
+    (spec 000975).
     """
     await mail_on_startup(ctx)
     await scan_on_startup(ctx)
@@ -165,8 +165,8 @@ class WorkerSettings:
     after retention, so the archive holds the anonymized state rather than PII that
     retention is about to drop. The audit-chain check at 04:30 does not depend on the
     backup and runs also when backups are off or failed. The pretix sales run every 15
-    minutes and the Mollie data every hour (§F/integrations/pretix/003085,
-    §F/integrations/mollie/003094), off the full minute of the other jobs.
+    minutes and the Mollie data every hour ((spec 003085),
+    (spec 003094)), off the full minute of the other jobs.
     """
 
     functions = [

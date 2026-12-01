@@ -17,6 +17,4 @@ scope:
 
 # Backups keep a fixed count and cap uploads
 
-The nightly backup must run at 04:00, after the retention cron. It must keep
-`backup_retention_count` (14) archives, besides pinned and `pre_restore` archives. An upload
-above 2 GiB must answer 413.
+The nightly backup must run at 04:00, after the retention cron. It must keep `backup_retention_count` (14) archives, besides pinned and `pre_restore` archives. An upload above 2 GiB must answer 413.

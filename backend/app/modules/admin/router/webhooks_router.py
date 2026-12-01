@@ -90,7 +90,7 @@ async def webhook_catalog() -> list[WebhookCatalogEvent]:
     """Return the event catalog with the fields of each event and their example values.
 
     The dialog builds the event and field choice and the payload preview from it
-    (§F/integrations/webhooks/002411, 002415).
+    ((spec 002411), 002415).
     """
     return catalog_out()
 
@@ -104,7 +104,7 @@ async def webhook_catalog() -> list[WebhookCatalogEvent]:
 async def send_webhook_test(
     webhook_id: UUID, session: DbSession, service: ServiceDep, _principal: WebhookAdmin
 ) -> WebhookTestOut:
-    """Queue a test delivery with example values (§F/integrations/webhooks/002416)."""
+    """Queue a test delivery with example values (spec 002416)."""
     result = await service.send_test_delivery(webhook_id)
     await session.commit()
     return result

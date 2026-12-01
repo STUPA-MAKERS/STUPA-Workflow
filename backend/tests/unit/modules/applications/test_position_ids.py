@@ -1,4 +1,4 @@
-"""The fixed ids of the positions of a Kostenaufstellung (§ F/finance/orders/002932)."""
+"""The fixed ids of the positions of a Kostenaufstellung (spec 002932)."""
 
 from __future__ import annotations
 

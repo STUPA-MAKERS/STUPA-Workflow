@@ -9,7 +9,7 @@ import { TodoLinkedRefresh } from './linked-list/todo-linked-refresh';
 import { eventDays } from './todos.util';
 
 /**
- * The `Veranstaltung` picker of a Buchung (specs 000480, 003033): it lists the open Events
+ * The `Veranstaltung` picker of a Buchung (spec 003033): it lists the open Events
  * of the teams of the person and keeps the one Event that links the booking. The picker
  * writes no field of the booking: `apply` removes the link of the old Event and adds the
  * link of the new one, after the booking is saved, because a new booking has no id before.

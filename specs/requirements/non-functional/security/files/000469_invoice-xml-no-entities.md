@@ -13,7 +13,6 @@ scope:
 
 # The ZUGFeRD XML parser resolves no entities
 
-The invoice import must parse the embedded XML without a DTD, without entities and without
-network access.
+The invoice import must parse the embedded XML without a DTD, without entities and without network access.
 
 Reason: A DTD allows XXE, SSRF and a billion-laughs attack.

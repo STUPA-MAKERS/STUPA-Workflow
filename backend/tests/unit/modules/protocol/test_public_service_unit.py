@@ -490,7 +490,7 @@ async def test_to_out_reads_the_gremium_flag() -> None:
 async def test_assemble_puts_the_time_of_a_reached_top_above_its_heading(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§000871: a TOP with a time gets an empty time note in front of its heading.
+    """(spec 000871): a TOP with a time gets an empty time note in front of its heading.
 
     The note uses the local time zone, also for a non-public TOP of the public text.
     """

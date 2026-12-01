@@ -327,7 +327,7 @@ describe('groupsFromFields / groupsToFields (section round-trip)', () => {
     expect(groupsToFields(groupsFromFields(fields))).toEqual(fields);
   });
 });
-describe('participantsProblem and the type settings (specs 001631, 001680)', () => {
+describe('participantsProblem and the type settings (spec 003010, 001680)', () => {
   const field = (key: string, type: FormFieldDef['type'], validation = {}): FormFieldDef => ({
     key,
     type,

@@ -15,5 +15,4 @@ scope:
 
 # The audit log shows names
 
-The audit log must show names for actors, targets and IDs in `data`. The server must resolve
-the names.
+The audit log must show names for actors, targets and IDs in `data`. The server must resolve the names.

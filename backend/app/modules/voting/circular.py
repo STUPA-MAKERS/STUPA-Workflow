@@ -1,7 +1,7 @@
 """Umlaufverfahren: a decision of a Gremium outside a meeting.
 
 A circular vote is a ``vote`` row with ``kind = 'circular'``, without a meeting and
-without an application (§F/meetings/voting/000914). ``vote.config`` holds a
+without an application (spec 000914). ``vote.config`` holds a
 ``VoteConfig``: Ja / Nein / Enthaltung, the rule ``members_majority``, no quorum and
 no guest ballot. It shares the life cycle of a motion, the ballot tables and the
 reveal rule. The differences live here:
@@ -11,7 +11,7 @@ reveal rule. The differences live here:
   manual close before it answers 409 ``circular_window_open``.
 * The objection: each eligible member can object while the vote is open. The first
   objection cancels the vote with the reason ``objection``
-  (§F/meetings/voting/000915).
+  (spec 000915).
 * No delegation ballot: a delegation belongs to a meeting, and a circular vote has
   none.
 """

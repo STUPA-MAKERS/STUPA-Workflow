@@ -13,8 +13,7 @@ scope:
 
 # The webhook dialog shows a payload preview
 
-The webhook dialog must show, for each subscribed event, an example body with the chosen fields
-and example values. The preview must change when a field is turned on or off.
+The webhook dialog must show, for each subscribed event, an example body with the chosen fields and example values. The preview must change when a field is turned on or off.
 
 Reason: The admin sees what the receiver gets before the webhook is saved.
 

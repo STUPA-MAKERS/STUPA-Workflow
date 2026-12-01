@@ -134,7 +134,7 @@ def test_build_workbook_renders_comment_and_attachment_sheets() -> None:
 
 
 def test_build_workbook_names_the_paperless_documents() -> None:
-    """§F/administration/privacy/002533: the number and the date of each filed document."""
+    """(spec 002533): the number and the date of each filed document."""
     from io import BytesIO
 
     from openpyxl import load_workbook

@@ -135,7 +135,7 @@ describe('CostCentreSelectComponent', () => {
     window.matchMedia = realMatchMedia;
   });
 
-  it('§F/finance/budget/000822 §F/finance/budget/000834: offers no inactive Kostenstelle and, in a planned year, only those of the plan or in use', async () => {
+  it('(spec 000822) (spec 000834): offers no inactive Kostenstelle and, in a planned year, only those of the plan or in use', async () => {
     const used = { ...FIG('fy-v', '0'), expended: '5' };
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
@@ -168,7 +168,7 @@ describe('CostCentreSelectComponent', () => {
     expect(names().join('|')).not.toContain('Stillgelegt');
   });
 
-  it('§F/finance/budget/001030: offers no income Kostenstelle of the year for an Antrag', async () => {
+  it('(spec 001030): offers no income Kostenstelle of the year for an Antrag', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         children: [
@@ -194,7 +194,7 @@ describe('CostCentreSelectComponent', () => {
     expect(names()).toContain('Zuschüsse');
   });
 
-  it('§F/finance/budget/001031 §F/finance/budget/001032: shows a node with Kostenstellen below it as not choosable', async () => {
+  it('(spec 001031) (spec 001032): shows a node with Kostenstellen below it as not choosable', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         children: [
@@ -221,7 +221,7 @@ describe('CostCentreSelectComponent', () => {
     expect(host.picks).toEqual(['t9']);
   });
 
-  it('§F/finance/budget/001031: a Kostenstelle that only another year plans leaves its Titel choosable', async () => {
+  it('(spec 001031): a Kostenstelle that only another year plans leaves its Titel choosable', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         plannedIn: ['fy-v'],

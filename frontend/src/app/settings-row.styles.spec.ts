@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * §ui-kit:000631: a settings row is a child of the shared settings row group. The stylesheet of
+ * (spec github.com/STUPA-MAKERS/ui-kit:000631): a settings row is a child of the shared settings row group. The stylesheet of
  * the page sets no height, surface or corners for the row. A page on `app-settings-screen` without
- * an own row group (Konto Benachrichtigungen) gets the group from the kit (§ui-kit:002244). Every
+ * an own row group (Konto Benachrichtigungen) gets the group from the kit (spec github.com/STUPA-MAKERS/ui-kit:002244). Every
  * switch of Verwaltung, also in a dialog, is such a row; a switch in the end slot (`trail`) of a
  * record row is the exception, because that row already is a row of a group.
  */
@@ -34,7 +34,7 @@ describe('SettingsRows', () => {
 });
 
 /**
- * §ui-kit:000631: a settings row with a choice (Erledigte Tickets anonymisieren) takes the kit
+ * (spec github.com/STUPA-MAKERS/ui-kit:000631): a settings row with a choice (Erledigte Tickets anonymisieren) takes the kit
  * anatomy `.rowgroup__setting`, which keeps the switch at the end edge on a narrow row. The page
  * does not lay the row out by itself.
  */
@@ -53,7 +53,7 @@ describe('SettingsRow with a choice', () => {
 });
 
 const ADMIN = 'pages/admin';
-/** The flow inspectors move into the kit views (§ui-kit:002277), which carry the row group. */
+/** The flow inspectors move into the kit views (spec github.com/STUPA-MAKERS/ui-kit:002277), which carry the row group. */
 const SKIP = /^flow\//;
 const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
 const VOID = new Set(['input', 'img', 'br', 'hr', 'meta', 'link', 'source', 'col', 'wbr']);

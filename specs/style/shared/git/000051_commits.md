@@ -13,5 +13,4 @@ scope:
 
 # Commits are unsigned and have no trailers
 
-Make commits with `git -c commit.gpgsign=false commit`. A commit message must not have a
-`Co-Authored-By` trailer or any other attribution trailer.
+Make commits with `git -c commit.gpgsign=false commit`. A commit message must not have a `Co-Authored-By` trailer or any other attribution trailer.

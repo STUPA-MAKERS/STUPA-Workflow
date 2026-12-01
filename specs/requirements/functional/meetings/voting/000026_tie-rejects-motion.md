@@ -17,6 +17,4 @@ scope:
 
 # A tie rejects a motion
 
-A tie in a motion must give the result `rejected`. A motion has no result
-"Stimmengleichheit", also not in the Antrag PDF (000881). Only an election can end in a tie,
-which the lot decides (000027).
+A tie in a motion must give the result `rejected`. A motion has no result "Stimmengleichheit", also not in the Antrag PDF (spec 000881). Only an election can end in a tie, which the lot decides (spec 000027).

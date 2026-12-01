@@ -18,5 +18,4 @@ scope:
 # The audit revert reverses effects, never entries
 
 "Zurücknehmen" must reverse the effect of a config change, a status change or a budget change.
-It must never delete or change an audit entry. 000383 (config), 000242 (status) and 000255
-(budget) give the conditions of each kind.
+It must never delete or change an audit entry. (spec 000383) (config), (spec 000242) (status) and (spec 000255) (budget) give the conditions of each kind.

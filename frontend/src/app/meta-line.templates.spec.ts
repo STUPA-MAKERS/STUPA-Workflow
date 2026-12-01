@@ -1,5 +1,5 @@
 /**
- * Meta line contract of the app templates (spec 001961). A line of parts with a middle dot
+ * Meta line contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001961). A line of parts with a middle dot
  * between two of them is an `app-meta-line` of the kit, which draws the dots. This spec reads
  * the HTML and fails on a dot that a template writes itself.
  */

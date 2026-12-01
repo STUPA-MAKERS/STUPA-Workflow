@@ -1,10 +1,10 @@
 """Build the file of one filing with the data of its document.
 
 A protocol gives its stored PDF, an attachment its stored file. The PDF of an Antrag and
-of a Haushaltsplan renders anew, as the export does (§F/integrations/paperless/003110,
-§F/integrations/paperless/002518). Each file carries the title, the date of its event,
+of a Haushaltsplan renders anew, as the export does ((spec 003110),
+(spec 002518)). Each file carries the title, the date of its event,
 the document type, the name of its Gremium and the address of its element in the
-platform (§F/integrations/paperless/002519).
+platform (spec 002519).
 """
 
 from __future__ import annotations
@@ -226,7 +226,7 @@ class FileBuilder:
     async def _ticket_file(self, filing: PaperlessFiling) -> Prepared:
         """One file of a ticket, only with a clean virus scan.
 
-        The title names the number of the ticket (§F/integrations/ticket-mail/002742).
+        The title names the number of the ticket (spec 002742).
         The file belongs to the ticket or to a message of it.
         """
         attachment = await self.session.get(Attachment, filing.source_id)

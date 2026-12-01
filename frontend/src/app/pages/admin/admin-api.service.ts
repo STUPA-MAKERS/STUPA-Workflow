@@ -1152,7 +1152,7 @@ export class AdminApiService {
     return this.http.get<WebhookCatalogEvent[]>(`${this.base}/admin/webhooks/catalog`);
   }
 
-  /** Queue a test delivery with example values (§F/integrations/webhooks/002416). */
+  /** Queue a test delivery with example values (spec 002416). */
   sendWebhookTest(id: Uuid): Observable<{ deliveryId: Uuid }> {
     if (this.mock) return of({ deliveryId: `test-${id}` });
     return this.http.post<{ deliveryId: Uuid }>(`${this.base}/admin/webhooks/${id}/test`, {});
@@ -1249,7 +1249,7 @@ export class AdminApiService {
       actor?: string;
       since?: string;
       until?: string;
-      /** The search of the page (§002693): each word in the action, actor, target or data. */
+      /** The search of the page (spec 002693): each word in the action, actor, target or data. */
       q?: string;
       /** The action keys whose shown label holds the search; they match as well. */
       labelActions?: readonly string[];
@@ -1498,7 +1498,7 @@ export class AdminApiService {
     return this.http.put<MeetingSettings>(`${this.base}/admin/meeting-settings`, body);
   }
 
-  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P admin.deadlines, § 000917). */
+  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P admin.deadlines, (spec 000917)). */
   getMeetingPeriods(): Observable<MeetingPeriods> {
     if (this.mock) return of(structuredCopy(this.store.meetingPeriods));
     return this.http.get<MeetingPeriods>(`${this.base}/admin/meeting-periods`, { context: skipLoading() });
@@ -1911,7 +1911,7 @@ export class AdminApiService {
     this.mockPdfAssets.update((all) => ({ ...all, [slot]: asset }));
   }
 
-  /** GET /admin/pdf-assets/{slot} — the graphic of the slot, or `null` (specs 000891, 000892). */
+  /** GET /admin/pdf-assets/{slot} — the graphic of the slot, or `null` (spec 000891, 000892). */
   getPdfAsset(slot: PdfSlot): Observable<PdfAsset | null> {
     if (this.mock) return of(this.mockPdfAssets()[slot]);
     return this.http.get<PdfAsset | null>(`${this.base}/admin/pdf-assets/${slot}`);

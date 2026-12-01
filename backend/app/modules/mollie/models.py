@@ -22,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base, CreatedAtMixin, UUIDPkMixin
 from app.shared.sealed import Sealed
 
-#: The sources of a booking (§F/integrations/mollie/003097, 003103).
+#: The sources of a booking ((spec 003097), 003103).
 BOOKING_SOURCES = ("payment", "refund", "chargeback", "settlement")
 
 #: The kinds of a move of money back to a payer.
@@ -34,7 +34,7 @@ class MollieSettings(Base):
 
     Attributes:
         token: The read-only access token. No read of the API returns it
-            (§NF/security/network/003101).
+            (spec 003101).
         organization: The name of the organization at the newest test.
         fee_budget_id: The field `Gebühren-Kostenstelle` (003097).
         unassigned_budget_id: The field `Kostenstelle für Zahlungen ohne Veranstaltung`
@@ -124,7 +124,7 @@ class MollieBooking(UUIDPkMixin, CreatedAtMixin, Base):
     """One payment, refund, chargeback or settlement that the platform booked.
 
     The unique key keeps one row per source, so a second run never books twice
-    (§F/integrations/mollie/003097, 003103).
+    ((spec 003097), 003103).
 
     Attributes:
         source: One of `BOOKING_SOURCES`.

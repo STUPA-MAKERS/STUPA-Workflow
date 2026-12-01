@@ -67,11 +67,12 @@ class MarkdownDocument(CreatedAtMixin, Base):
 
     Like an image, the row has no uploader column. ``name`` is the cleaned file
     name of the upload, the name of the download and the default label of the
-    reference. ``pages`` feeds the file badge (spec 000863). ``meeting_id`` is the
+    reference. ``pages`` feeds the file badge (spec github.com/STUPA-MAKERS/ui-kit:000863).
+    ``meeting_id`` is the
     Sitzung of the upload: only a person who can read that Sitzung reads the PDF
-    (§NF/security/files/000979). A row without a Sitzung is readable only through the
+    (spec 000979). A row without a Sitzung is readable only through the
     public route of a public protocol. ``paperless_document_id`` is the number of the
-    Paperless document of which the PDF is a copy (§F/integrations/paperless/002528),
+    Paperless document of which the PDF is a copy (spec 002528),
     and None for an upload.
     """
 

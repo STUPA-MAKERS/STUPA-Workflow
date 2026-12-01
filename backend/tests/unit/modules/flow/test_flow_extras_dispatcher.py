@@ -243,7 +243,7 @@ async def test_assign_budget_skips_an_income_cost_centre(
 ) -> None:
     """Leave the Antrag as it is when the cost center is income in the current year.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
@@ -265,7 +265,7 @@ async def test_assign_budget_skips_an_antrag_without_money(
 ) -> None:
     """Leave the Antrag without a cost center when its type asks for no money.
 
-    Rule: §F/finance/budget/001033.
+    Rule: (spec 001033).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
@@ -288,7 +288,7 @@ async def test_assign_budget_skips_a_cost_centre_with_children(
 ) -> None:
     """Leave the Antrag as it is when the cost center has cost centers below it.
 
-    Rule: §F/finance/budget/001031.
+    Rule: (spec 001031).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()

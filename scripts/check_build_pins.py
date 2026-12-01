@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check the pins and the downloads of the image builds and the CI workflows.
 
-- § NF/compatibility/deploy/000981: each `FROM` of a Dockerfile and each `image:` of a
+- (spec 000981): each `FROM` of a Dockerfile and each `image:` of a
   compose file or a workflow names a sha256 digest, and each `uses:` of a workflow names a
   full commit hash. A tag can move to other content, a digest and a hash cannot.
-- § NF/compatibility/deploy/000978: no Dockerfile fetches a signing key, and each `curl`
+- (spec 000978): no Dockerfile fetches a signing key, and each `curl`
   of a Dockerfile or a workflow that fetches from another server has `--retry`. One failed
   request must not fail a build.
 

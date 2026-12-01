@@ -68,7 +68,7 @@ ManagerDep = Annotated[Access, Depends(require_observer_manager)]
 async def limit_observer_add(
     access: ManagerDep, limiter: RateLimiterDep, settings: SettingsDep
 ) -> None:
-    """Count one add against the limit of the Antrag (§NF/security/access/000977).
+    """Count one add against the limit of the Antrag (spec 000977).
 
     The dependency takes the access of the manager first, so a caller without the right
     gets 403 and uses up nothing.

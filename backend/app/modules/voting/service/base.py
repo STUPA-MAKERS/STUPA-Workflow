@@ -71,7 +71,7 @@ def secret_only(secret: bool | None, *, field: str) -> bool:
     """Return the secrecy of a new vote: always True.
 
     A decision, an election and a poll are always secret: the platform has no open vote
-    (§F/meetings/voting/000024). ``None`` (the client sent no value) gives True. An
+    (spec 000024). ``None`` (the client sent no value) gives True. An
     explicit ``false`` gives 422, so a client that asks for an open vote learns that it
     does not get one.
 
@@ -587,7 +587,7 @@ class VotingServiceBase:
         return tally_mod.tally_poll(choices, config)
 
     async def voters(self, vote_id: UUID) -> int:
-        """Return the number of persons who cast in the vote (§F/meetings/voting/000933).
+        """Return the number of persons who cast in the vote (spec 000933).
 
         One cast counts once, for however many voting rights it writes a ballot.
         """

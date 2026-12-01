@@ -74,7 +74,7 @@ class CdVariantLogoOut(FrozenCamelModel, frozen=True):
 
 
 class PdfAssetOut(FrozenCamelModel, frozen=True):
-    """A graphic of the PDF branding (specs 000891, 000892).
+    """A graphic of the PDF branding (spec 000891, 000892).
 
     ``builtin`` marks the built-in default (the STUPA logo, the Skyline); an upload has
     its name, sniffed type and size.
@@ -135,7 +135,7 @@ class CdVariantLogoReorder(FrozenCamelModel, frozen=True):
     logo_ids: list[UUID] = Field(alias="logoIds")
 
 
-#: The most signature rows of one Antragsart or lines of one Gremium (specs 003005, 003007).
+#: The most signature rows of one Antragsart or lines of one Gremium (spec 003005, 003007).
 MAX_SIGNATURE_ROWS = 10
 
 #: One signature line of the protocol PDF (spec 003007), for example "Schriftführung".
@@ -859,8 +859,8 @@ class GroupMappingUpdate(_OidcGroupField, frozen=True):
 class WebhookSubscription(FrozenCamelModel, frozen=True):
     """One subscribed event of a webhook and the fields of its ``data`` object.
 
-    The event comes from the catalog (§F/integrations/webhooks/002411). A field that the
-    event does not have gives 422 (§F/integrations/webhooks/002412).
+    The event comes from the catalog (spec 002411). A field that the
+    event does not have gives 422 (spec 002412).
     """
 
     event: WebhookEventName
@@ -959,7 +959,7 @@ class WebhookCatalogField(FrozenCamelModel, frozen=True):
 
 
 class WebhookCatalogEvent(FrozenCamelModel, frozen=True):
-    """One event of the webhook catalog (§F/integrations/webhooks/002411)."""
+    """One event of the webhook catalog (spec 002411)."""
 
     name: str
     group: str
@@ -968,7 +968,7 @@ class WebhookCatalogEvent(FrozenCamelModel, frozen=True):
 
 
 class WebhookTestOut(FrozenCamelModel, frozen=True):
-    """The test delivery that was queued (§F/integrations/webhooks/002416)."""
+    """The test delivery that was queued (spec 002416)."""
 
     delivery_id: UUID = Field(alias="deliveryId")
 
@@ -1134,14 +1134,14 @@ class GremiumDefaults(FrozenStrictCamelModel, frozen=True):
 
 
 class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
-    """The periods of the Geschäftsordnung (§F/administration/admin/000917).
+    """The periods of the Geschäftsordnung (spec 000917).
 
     ``GET`` and ``PUT /admin/meeting-periods`` read and replace them. The days count
     calendar days. ``termStartMonth`` is the month (1 to 12) on whose first day a term
     starts; it is only the start value of a new Gremium, because each Gremium has its
-    own (§F/meetings/meetings/000948). The two invitation periods, ``lateExcuseDays``
+    own (spec 000948). The two invitation periods, ``lateExcuseDays``
     and ``circularMinDays`` are 1 day or more, because a period of 0 days is no period
-    (§F/administration/admin/000942).
+    (spec 000942).
     """
 
     invite_days_ordinary: int = Field(alias="inviteDaysOrdinary", ge=1, le=MAX_PERIOD_DAYS)

@@ -15,13 +15,8 @@ scope:
 
 # The protocol names a delegate with the represented members
 
-The attendance lines of the protocol ("Anwesend", "Entschuldigt", "Abwesend") must hold each
-delegate with the status of the delegate (003150, 003152). The entry must name the represented
-members: "Lea Kurz (für Max Muster)". The public version must count the delegates and must not
-name them.
+The attendance lines of the protocol ("Anwesend", "Entschuldigt", "Abwesend") must hold each delegate with the status of the delegate (spec 003150, 003152). The entry must name the represented members: "Lea Kurz (für Max Muster)". The public version must count the delegates and must not name them.
 
-Reason: The protocol is the record of the Sitzung. It must show who was in the room and for
-whom, and its list must agree with the count.
+Reason: The protocol is the record of the Sitzung. It must show who was in the room and for whom, and its list must agree with the count.
 
-Test: An integration test builds the protocol document of a meeting with a present delegate
-and finds the entry with the represented member in the line "Anwesend".
+Test: An integration test builds the protocol document of a meeting with a present delegate and finds the entry with the represented member in the line "Anwesend".

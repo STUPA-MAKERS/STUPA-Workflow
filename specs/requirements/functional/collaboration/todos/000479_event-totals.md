@@ -17,11 +17,8 @@ scope:
 
 # An Event shows the totals of its links
 
-An Event must show these totals of its linked Anträge and Buchungen: requested amount,
-approved amount, expenses, income and balance. The totals must count all linked elements,
-because each reader of the Event can read them.
+An Event must show these totals of its linked Anträge and Buchungen: requested amount, approved amount, expenses, income and balance. The totals must count all linked elements, because each reader of the Event can read them.
 
-Reason: The Gremium sees the money of an Event in one place, across Kostenstellen and fiscal
-years.
+Reason: The Gremium sees the money of an Event in one place, across Kostenstellen and fiscal years.
 
 Test: A backend unit test computes the totals for a board reader without `budget.read`.

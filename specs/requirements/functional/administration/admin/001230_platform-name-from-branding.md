@@ -27,15 +27,9 @@ scope:
 # Every visible name of the platform comes from the branding
 
 A text that a person sees must name the platform by the app name of the active branding.
-This covers the pages, the mails, the PDFs, the page head and the PWA manifest. Where the
-branding is empty or cannot reach the text, the text must use the built-in name
-"STUPA Workflow". This covers the page before the branding loads, the built-in head and
-manifest files, the default sender name of a mail and the title of the API documentation.
+This covers the pages, the mails, the PDFs, the page head and the PWA manifest. Where the branding is empty or cannot reach the text, the text must use the built-in name "STUPA Workflow". This covers the page before the branding loads, the built-in head and manifest files, the default sender name of a mail and the title of the API documentation.
 No visible text may use the name "Antragsplattform".
 
-Reason: An installation runs under its own name. A fixed product name in one place shows a
-name that the admin cannot change and that the platform no longer uses.
+Reason: An installation runs under its own name. A fixed product name in one place shows a name that the admin cannot change and that the platform no longer uses.
 
-Test: A unit test searches the sources of the frontend, the backend, the MCP server and the
-PDF service for the old name. Unit tests check the built-in name of the page head and of a
-mail without a branding.
+Test: A unit test searches the sources of the frontend, the backend, the MCP server and the PDF service for the old name. Unit tests check the built-in name of the page head and of a mail without a branding.

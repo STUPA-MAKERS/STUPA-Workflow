@@ -13,6 +13,4 @@ scope:
 
 # Release notes list migrations and steps
 
-The notes of a release must list every migration, the steps before and after the deploy, and
-every irreversible migration. An irreversible migration must have a fresh backup before the
-deploy.
+The notes of a release must list every migration, the steps before and after the deploy, and every irreversible migration. An irreversible migration must have a fresh backup before the deploy.

@@ -15,8 +15,4 @@ scope:
 
 # Anyone can report a help ticket
 
-A signed-in person must always be able to send a help ticket from the help menu. A signed-out
-person must be able to send one only while `tickets.publicEnabled` is on, with an e-mail
-address and a solved ALTCHA. A ticket of the kind `barrier` must
-be possible for a signed-out person also while the switch is off (000497). The answer must
-hold only the ticket number.
+A signed-in person must always be able to send a help ticket from the help menu. A signed-out person must be able to send one only while `tickets.publicEnabled` is on, with an e-mail address and a solved ALTCHA. A ticket of the kind `barrier` must be possible for a signed-out person also while the switch is off (spec 000497). The answer must hold only the ticket number.

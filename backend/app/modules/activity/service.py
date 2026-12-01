@@ -1,4 +1,6 @@
-"""The activity page: the events of the items of a person (specs 001270-001277).
+"""The activity page: the events of the items of a person.
+
+Specs: (spec 001270, 001271, 001272, 001273, 001274, 001275, 001276).
 
 The page adds no event table (spec 001270). Each source reads a history that its module
 already keeps:
@@ -95,7 +97,8 @@ PAGE_SIZE: Final = 50
 #: cannot read any more stops here and hands out the cursor, so one request stays bounded.
 MAX_ROUNDS: Final = 8
 
-#: The longest detail text. A comment shows its first line only (spec 001277).
+#: The longest detail text. A comment shows its first line only
+#: (spec github.com/STUPA-MAKERS/ui-kit:001277).
 DETAIL_LENGTH: Final = 140
 
 #: The kinds of item in the order of the filter chips (spec 001274).
@@ -648,7 +651,10 @@ class ActivityService:
     async def _application_versions(
         self, me: Me, cursor: Cursor | None, limit: int, own: bool
     ) -> list[Raw]:
-        """The data edits of the Anträge of the reader, without a value (spec 001277)."""
+        """The data edits of the Anträge of the reader, without a value.
+
+        Specs: (spec github.com/STUPA-MAKERS/ui-kit:001277).
+        """
         key = _key("version:", SubmissionVersion.id)
         stmt = _where(
             select(

@@ -129,7 +129,7 @@ page of its own; the Antrag detail has no section and no dialog for it.
   `rules.price_from_invoice` fills an empty real price with the gross amount when no other
   Bestellung names the invoice. The delete of an invoice clears the reference (FK
   `SET NULL`). `GET /api/invoices/{id}/orders` lists the Bestellungen of an invoice; every row
-  has its values, because a reader of the invoices reads every Bestellung (002863).
+  has its values, because a reader of the invoices reads every Bestellung (spec 002863).
 - A booking names a Bestellung with `budget_expense.order_id` (`orderId` of
   `POST /api/expenses`). `budget` is a layer below `orders`, so
   `budget/tree/expenses.py` reads the table `purchase_order` through the metadata and
@@ -161,7 +161,7 @@ page of its own; the Antrag detail has no section and no dialog for it.
 **Related:** `be-applications`, `be-files`, `be-budget`, `be-audit`, `be-privacy`, `mcp`,
 `frontend`.
 
-**Feature switch** (§F/finance/orders/003013): `Feature.ORDERS` (`orders`, needs `budget`) in
+**Feature switch** (spec 003013): `Feature.ORDERS` (`orders`, needs `budget`) in
 `site_config/features.py`; `feature_routes.py` closes `/orders`, the Bestellungen of an Antrag and
 of an invoice with 404 `feature_disabled`; the link kind and the search source follow it
 (`LINK_FEATURE`, `SOURCE_FEATURE`). Frontend: `featureMatch('orders')`, the nav entry, the
@@ -173,14 +173,14 @@ Antrag detail and `invoice-orders` read nothing while it is off.
 Antrag (`order.manage`), for a purchase from the time before the platform. It has no positions
 (422 `positions_need_application`), no approved amount, no sum, no comments and no timeline
 entry, because all of these come from the Antrag. `orders/access.py` holds the read rules by
-permission (002863): `reads_all` (`budget.view`/`.structure`/`.book`, the read permissions of
+permission (spec 002863): `reads_all` (`budget.view`/`.structure`/`.book`, the read permissions of
 the bookings and the invoices) reads every Bestellung, with and without an Antrag, in the
 detail, the list, the files, the links and the search; `reads_free` (these or `order.manage`,
 the permissions of the page) reads a Bestellung without an Antrag. Every other read goes
-through the Antrag. `GET /api/orders/export.xlsx` needs `finance.export` (002886). `OrderListing._free_filters`
+through the Antrag. `GET /api/orders/export.xlsx` needs `finance.export` (spec 002886). `OrderListing._free_filters`
 finds it by the Kostenstelle and the Haushaltsjahr of its bookings; the Gremium filter leaves it
 out. `GET /api/orders?withoutApplication=true` lists only these. The Antrag of a Bestellung
 never changes after the create. A booking sets and removes its Bestellung at the create and at
-the change (`ExpenseUpdate.order_id`, spec 002878): both name the same Antrag, or both name none.
+the change (`ExpenseUpdate.order_id`, spec (spec 002878)): both name the same Antrag, or both name none.
 Frontend: the first field of the form offers "Ohne Antrag" (`NO_APPLICATION`), and the edit form
 of a booking has the field "Bestellung" (`ExpenseDialogsState.loadEditOrders`).

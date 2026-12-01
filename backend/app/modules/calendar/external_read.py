@@ -1,4 +1,4 @@
-"""Read the bytes of an external feed in a process of its own (§F/meetings/calendar/000974).
+"""Read the bytes of an external feed in a process of its own (spec 000974).
 
 The feed is the input of another system, and `parse_feed` is plain Python that no
 `await` interrupts. A read that never ends in the worker process stops each other job of

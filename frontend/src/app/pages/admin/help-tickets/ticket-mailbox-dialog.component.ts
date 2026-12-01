@@ -134,7 +134,7 @@ function loginChanged(draft: MailboxDraft, stored: MailboxDraft, side: Side): bo
 /**
  * The fields that a person must still fill or correct, by field. A stored Postfach keeps
  * a password that the draft leaves empty, unless the host, the port or the user of that
- * account changes: the password must then come again (§F/integrations/ticket-mail/002812).
+ * account changes: the password must then come again (spec 002812).
  * `stored` is the draft of the stored Postfach, or null for a new one.
  */
 export function draftErrors(

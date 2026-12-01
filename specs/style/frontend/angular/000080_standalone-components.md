@@ -13,5 +13,4 @@ scope:
 
 # Components are standalone with own files
 
-A component must be standalone, must use signals, and must have its template and styles in
-separate `.html` and `.scss` files.
+A component must be standalone, must use signals, and must have its template and styles in separate `.html` and `.scss` files.

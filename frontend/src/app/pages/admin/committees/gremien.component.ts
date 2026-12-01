@@ -87,7 +87,7 @@ interface Setting {
  * of `?open=<gremium id>`, which the page then scrolls into view (002601). The
  * memberships come from the OIDC groups, so this page has no member editing. The dialog
  * `app-gremium-dialog` creates and edits a gremium. The header button "Vorgaben" opens
- * the values that the form of a new gremium starts with (§ 000906).
+ * the values that the form of a new gremium starts with (spec 000906).
  *
  * The disclosure is a native button, because it needs aria-expanded on the button itself.
  */
@@ -133,9 +133,9 @@ export class AdminGremienComponent {
   readonly gremien = signal<Gremium[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal(false);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())

@@ -18,10 +18,7 @@ scope:
 
 # An open blackout marker stops the finalize
 
-If a protocol text has a blackout marker without its closing `%%`, or a blackout block (000965)
-without its closing line, the finalize must refuse with
-problem+json code `blackout_unclosed` and must name the TOP. The editor must show the open
-marker as an error.
+If a protocol text has a blackout marker without its closing `%%`, or a blackout block (spec 000965) without its closing line, the finalize must refuse with problem+json code `blackout_unclosed` and must name the TOP. The editor must show the open marker as an error.
 
 Reason: An open marker blacks out nothing, so the name goes to the public variant.
 

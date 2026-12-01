@@ -16,13 +16,8 @@ scope:
 
 # The form editor shows its parts as tabs
 
-In the detail pane, the form editor must show one column with the tabs "Fragen", "Formular",
-"Regeln" and "Versionen" under the title. "Fragen" must show every group one below the other.
-The head of a group must show its heading ("Abschnitt 2 · Kosten") and one button group with +
-(add a question) and ⋮ (the menu of the group). The group title and the cards of its questions
-follow, and "+ Gruppe" ends the tab. "Formular" must show the title, the description and the
-switches of the form, "Regeln" the rules, "Versionen" the version history. The editor must have
-no outline column.
+In the detail pane, the form editor must show one column with the tabs "Fragen", "Formular", "Regeln" and "Versionen" under the title. "Fragen" must show every group one below the other.
+The head of a group must show its heading ("Abschnitt 2 · Kosten") and one button group with + (add a question) and ⋮ (the menu of the group). The group title and the cards of its questions follow, and "+ Gruppe" ends the tab. "Formular" must show the title, the description and the switches of the form, "Regeln" the rules, "Versionen" the version history. The editor must have no outline column.
 
 Reason: The outline only repeated the cards, and the pane is too narrow for a second column.
 

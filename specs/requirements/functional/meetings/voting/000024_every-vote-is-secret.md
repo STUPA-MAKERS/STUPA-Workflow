@@ -16,8 +16,7 @@ scope:
 
 # Every vote is secret
 
-Every motion, election and poll must be secret. The API must refuse `secret: false` with 422
-`open_vote_unavailable`. The UI must not show a switch for open votes.
+Every motion, election and poll must be secret. The API must refuse `secret: false` with 422 `open_vote_unavailable`. The UI must not show a switch for open votes.
 
 Reason: An open ballot shows how each member voted.
 

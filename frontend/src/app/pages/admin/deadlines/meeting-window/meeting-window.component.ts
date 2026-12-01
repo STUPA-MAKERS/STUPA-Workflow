@@ -34,7 +34,7 @@ function draftOf(s: MeetingSettings): Draft {
  * One setting of `GET/PUT /admin/meeting-settings` (permission `admin.deadlines`), in
  * minutes before the planned start: `openLeadMinutes` (default 60). Before it the meeting
  * does not open; the server refuses with 409 `meeting_too_early`
- * (§F/meetings/meetings/000092).
+ * (spec 000092).
  *
  * The section shows nothing without `admin.deadlines` and nothing after a 403, like the
  * guest settings below it. It shares the section layout (the stylesheet) of the guest

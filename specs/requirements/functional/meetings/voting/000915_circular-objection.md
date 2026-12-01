@@ -15,9 +15,7 @@ scope:
 
 # An objection ends an Umlaufverfahren
 
-Each eligible member must be able to object to an open circular vote (000914). The first
-objection must cancel the vote with the reason `objection`. The audit log must record who
-objected.
+Each eligible member must be able to object to an open circular vote (spec 000914). The first objection must cancel the vote with the reason `objection`. The audit log must record who objected.
 
 Reason: The Umlaufverfahren is valid only when no member objects to the procedure.
 

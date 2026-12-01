@@ -1,4 +1,4 @@
-"""Start of the filing run at an event (§F/integrations/paperless/002523).
+"""Start of the filing run at an event (spec 002523).
 
 The finalization of a protocol, a committed transition of an Antrag and a plan version
 that comes into force call `request_filing`. It puts one `process_paperless_filings` job

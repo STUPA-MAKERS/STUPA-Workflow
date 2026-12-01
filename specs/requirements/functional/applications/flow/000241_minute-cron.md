@@ -17,6 +17,4 @@ scope:
 
 # The minute cron advances and cleans up
 
-Every minute the worker must close overdue votes, fire automatic transitions, delete
-unconfirmed guest Anträge after `confirm_ttl_hours` and send to-do and poll reminders. Each
-step must be idempotent and must lock each row with `FOR UPDATE SKIP LOCKED`.
+Every minute the worker must close overdue votes, fire automatic transitions, delete unconfirmed guest Anträge after `confirm_ttl_hours` and send to-do and poll reminders. Each step must be idempotent and must lock each row with `FOR UPDATE SKIP LOCKED`.

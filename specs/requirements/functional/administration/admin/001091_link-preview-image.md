@@ -22,10 +22,8 @@ scope:
 # The link preview shows the Bildmarke
 
 The image of a link preview must be the uploaded Bildmarke on a white square of 512 pixels.
-Without a Bildmarke it must be the uploaded Wortmarke on that square. Without both it must
-be the built-in app icon. The image URL must change with every save of the branding.
+Without a Bildmarke it must be the uploaded Wortmarke on that square. Without both it must be the built-in app icon. The image URL must change with every save of the branding.
 
-Reason: A messenger shows a small square or round image. A square mark stays readable
-there, and a new URL makes a messenger fetch the new image.
+Reason: A messenger shows a small square or round image. A square mark stays readable there, and a new URL makes a messenger fetch the new image.
 
 Test: Unit tests check the image URL for each case and the pixels of the square.

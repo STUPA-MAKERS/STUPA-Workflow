@@ -1,8 +1,8 @@
 """The webhook fields of a ticket and the emits of the ticket events.
 
 The ticket services call these functions in the transaction of their change
-(§F/integrations/webhooks/002410, 002417). Each event carries the Gremium of the Bereich
-of the ticket for the Gremium filter of a webhook (§F/integrations/webhooks/002749); a
+((spec 002410), 002417). Each event carries the Gremium of the Bereich
+of the ticket for the Gremium filter of a webhook (spec 002749); a
 Bereich without a Gremium passes that filter. An emit asks first for a subscriber, so an
 event that nobody reads costs no read of the Bereich.
 
@@ -83,7 +83,7 @@ async def emit_ticket_created(
 
 
 async def emit_ticket_message(session: AsyncSession, ticket: Ticket, *, body: str) -> int:
-    """Emit `ticket.message` for a message of the sender (§F/integrations/webhooks/002750).
+    """Emit `ticket.message` for a message of the sender (spec 002750).
 
     The caller does not call it for a message of the team and not for the first message
     of a new ticket, because that one is in `ticket.created`.
@@ -97,7 +97,7 @@ async def emit_ticket_message(session: AsyncSession, ticket: Ticket, *, body: st
 async def emit_ticket_status(session: AsyncSession, ticket: Ticket, *, old: str, new: str) -> int:
     """Emit `ticket.status` for a status change, also for one without a person.
 
-    A change to the same status is no event (§F/integrations/webhooks/002751).
+    A change to the same status is no event (spec 002751).
 
     Returns:
         The number of new deliveries.

@@ -16,5 +16,4 @@ scope:
 
 # An admin cannot deactivate the own account
 
-An admin must not be able to deactivate the own account. Break-glass access must come only from
-`BOOTSTRAP_ADMIN_SUBJECTS`, `BOOTSTRAP_ADMIN_EMAILS` or `admin-cli`.
+An admin must not be able to deactivate the own account. Break-glass access must come only from `BOOTSTRAP_ADMIN_SUBJECTS`, `BOOTSTRAP_ADMIN_EMAILS` or `admin-cli`.

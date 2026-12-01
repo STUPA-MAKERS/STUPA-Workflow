@@ -74,7 +74,7 @@ interface Deleting {
 
 /**
  * "Bestellzustände" (`/admin/order-statuses`) and "Veranstaltungszustände" (`/admin/event-statuses`):
- * one page per status list (spec 003035-003040). The route data `statusList` names the list,
+ * one page per status list (spec 003035, 003036, 003037, 003038, 003039, 003040). The route data `statusList` names the list,
  * and each page needs its own permission.
  *
  * Above the list the field "Startzustand" picks the start status of a new element among the

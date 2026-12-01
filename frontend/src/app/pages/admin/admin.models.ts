@@ -252,7 +252,7 @@ export interface Gremium {
   readonly repeatQuorumPercent?: number | null;
   /** Guests of a public meeting can get a ballot. Only without a quorum. */
   readonly guestsMayVote?: boolean;
-  /** The month (1 to 12) on whose first day a term of the gremium starts (§ 000948). */
+  /** The month (1 to 12) on whose first day a term of the gremium starts (spec 000948). */
   readonly termStartMonth?: number;
   /** Number of members. Only the admin list (`GET /admin/committees`) gives it. */
   readonly memberCount?: number;
@@ -852,7 +852,7 @@ export const EVENT_NAMES: readonly EventName[] = [
 
 export type RecipientKind = 'group' | 'role' | 'applicant';
 
-/** One subscribed event of a webhook and the fields of its `data` object (§F/integrations/webhooks/002412). */
+/** One subscribed event of a webhook and the fields of its `data` object (spec 002412). */
 export interface WebhookSubscription {
   readonly event: string;
   readonly fields: readonly string[];
@@ -863,9 +863,9 @@ export interface WebhookConfig {
   readonly name: string;
   readonly url: string;
   readonly active: boolean;
-  /** The subscribed events (§F/integrations/webhooks/002410). */
+  /** The subscribed events (spec 002410). */
   readonly subscriptions: readonly WebhookSubscription[];
-  /** Filters; an empty list lets every value pass (§F/integrations/webhooks/002414). */
+  /** Filters; an empty list lets every value pass (spec 002414). */
   readonly gremiumIds: readonly Uuid[];
   readonly typeIds: readonly Uuid[];
   /** Target status keys of `application.transition`. */
@@ -885,12 +885,12 @@ export type WebhookEventGroup =
 /** One field of a catalog event (`GET /admin/webhooks/catalog`). */
 export interface WebhookCatalogField {
   readonly key: string;
-  /** Personal data: marked and off by default (§F/integrations/webhooks/002413). */
+  /** Personal data: marked and off by default (spec 002413). */
   readonly personal: boolean;
   readonly example: unknown;
 }
 
-/** One event of the webhook catalog (§F/integrations/webhooks/002411). */
+/** One event of the webhook catalog (spec 002411). */
 export interface WebhookCatalogEvent {
   readonly name: string;
   readonly group: WebhookEventGroup;
@@ -1004,7 +1004,7 @@ export interface OAuthGrantQuery {
   readonly limit?: number;
   readonly offset?: number;
   readonly principalId?: Uuid | null;
-  /** The search over name, e-mail, client and scope (§002691). */
+  /** The search over name, e-mail, client and scope (spec 002691). */
   readonly q?: string | null;
 }
 
@@ -1251,7 +1251,7 @@ export interface GremiumDefaults {
 
 /**
  * The periods of the Geschäftsordnung (P admin.deadlines): `GET/PUT /admin/meeting-periods`
- * (§ 000917). The `…Days` values are days.
+ * (spec 000917). The `…Days` values are days.
  */
 export interface MeetingPeriods {
   /** Days between the invitation and an ordinary meeting. */
@@ -1313,7 +1313,7 @@ export interface ErasureRequest {
 }
 
 /**
- * The mails of an erased address in one Postfach (§F/administration/privacy/002747). They
+ * The mails of an erased address in one Postfach (spec 002747). They
  * stay on the mail server. `mailbox` is null for a Postfach that is removed.
  */
 export interface TicketMailCount {
@@ -1321,7 +1321,7 @@ export interface TicketMailCount {
   readonly count: number;
 }
 
-/** A document that the platform filed in Paperless (§F/administration/privacy/002532). */
+/** A document that the platform filed in Paperless (spec 002532). */
 export interface PaperlessDocument {
   readonly documentId: number;
   readonly title: string;
@@ -1464,7 +1464,7 @@ export interface HelpTicketsSettings {
  */
 export interface PaperlessConnection {
   readonly baseUrl: string | null;
-  /** The address for links; `null`: the links use `baseUrl` (§F/integrations/paperless/002844). */
+  /** The address for links; `null`: the links use `baseUrl` (spec 002844). */
   readonly publicUrl: string | null;
   readonly tokenSet: boolean;
   readonly fileProtocols: boolean;
@@ -1540,7 +1540,7 @@ export const LOGO_ACCEPT_MIME: readonly string[] = [
 ] as const;
 export const LOGO_MAX_SIZE_MB = 2;
 
-/** A slot of the PDF branding: the export logo or the footer graphic (specs 000891, 000892). */
+/** A slot of the PDF branding: the export logo or the footer graphic (spec 000891, 000892). */
 export type PdfSlot = 'logo' | 'footer';
 
 /**

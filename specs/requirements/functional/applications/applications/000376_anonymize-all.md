@@ -14,6 +14,4 @@ scope:
 
 # An anonymization removes every copy of personal data
 
-An anonymization must clear the applicant and the personal data fields in the data, in every
-version and in every stored diff. It must use the personal data keys of all form versions of
-the type. It must delete the magic links and the attachments.
+An anonymization must clear the applicant and the personal data fields in the data, in every version and in every stored diff. It must use the personal data keys of all form versions of the type. It must delete the magic links and the attachments.

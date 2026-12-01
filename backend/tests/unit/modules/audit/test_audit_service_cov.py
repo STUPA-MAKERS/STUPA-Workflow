@@ -116,7 +116,7 @@ def _sql(stmt: Select[Any]) -> str:
 
 
 async def test_query_cursor_search_matches_each_word() -> None:
-    """§002693: each word of `q` filters the action, actor, target, data and actor name."""
+    """(spec 002693): each word of `q` filters the action, actor, target, data and actor name."""
     db = fake_session(result("e1"))
     items, _ = await AuditService(db).query_cursor(q="  status  anna ", limit=5)
     assert items == ["e1"]
@@ -127,7 +127,7 @@ async def test_query_cursor_search_matches_each_word() -> None:
 
 
 async def test_query_cursor_search_adds_the_label_actions() -> None:
-    """§002693: the action keys whose label holds the search match as well."""
+    """(spec 002693): the action keys whose label holds the search match as well."""
     db = fake_session(result())
     await AuditService(db).query_cursor(q="Anmeldung", label_actions=("login",), limit=5)
     sql = _sql(db.statements[0])

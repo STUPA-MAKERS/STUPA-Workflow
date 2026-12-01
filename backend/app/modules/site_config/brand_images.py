@@ -1,7 +1,7 @@
 """The images that the platform derives from the branding logos.
 
 The link preview, the app icons and the favicon of the page head come from the logos of
-``/admin/branding`` (§ F/administration/admin/001091, 001092). The preview shows the
+``/admin/branding`` ((spec 001091), 001092). The preview shows the
 Bildmarke, else the Wortmarke; an app icon shows the Bildmarke only. A logo is an inline data
 URL; a logo behind an http(s) URL counts as no logo, because the server never fetches a
 branding URL.

@@ -491,7 +491,7 @@ def test_meeting_defaults_route(setup: Any) -> None:
 async def test_guest_ballot_needs_the_switch_and_no_quorum() -> None:
     """Give guests a ballot only with the switch of the Gremium and without a quorum.
 
-    §F/meetings/meetings/000904, §F/meetings/meetings/000905.
+    (spec 000904), (spec 000905).
     """
     from app.shared.errors import ValidationProblem
 
@@ -524,7 +524,7 @@ async def test_guest_ballot_needs_the_switch_and_no_quorum() -> None:
 async def test_a_stale_vote_mode_becomes_watch_at_the_switch_on() -> None:
     """Switch public participation on with a stored ``vote`` the Gremium no longer allows.
 
-    §F/meetings/meetings/000905.
+    (spec 000905).
     """
     lead = Principal(sub="lead")
     session = FakeSession()

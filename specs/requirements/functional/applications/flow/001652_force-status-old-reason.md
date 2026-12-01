@@ -15,8 +15,7 @@ scope:
 
 # A forced change without a reason counts as Ohne Grund
 
-A forced status change that was made before 001650 has no reason key. The page of 001651 must
-count it as `Ohne Grund` (`No reason`).
+A forced status change that was made before (spec 001650) has no reason key. The page of (spec 001651) must count it as `Ohne Grund` (`No reason`).
 
 Reason: The report must also count the old forced changes, because they show the most frequent paths today.
 

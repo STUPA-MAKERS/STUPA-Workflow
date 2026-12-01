@@ -15,5 +15,4 @@ scope:
 
 # Mail texts are in German and English
 
-Every built-in mail must exist in German and in English. An admin override must replace the
-built-in text. A subject must not have a line break.
+Every built-in mail must exist in German and in English. An admin override must replace the built-in text. A subject must not have a line break.

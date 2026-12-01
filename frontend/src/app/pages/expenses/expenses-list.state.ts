@@ -50,7 +50,7 @@ export class ExpensesListState {
   readonly createdFrom = signal('');
   readonly createdTo = signal('');
   readonly budgetId = signal('');
-  /** The Haushaltsjahr filter (§ 001874). It belongs to the top cost centre of `budgetId`. */
+  /** The Haushaltsjahr filter (spec 001874). It belongs to the top cost centre of `budgetId`. */
   readonly fiscalYearId = signal('');
   readonly sortField = signal<ExpenseSortField>('paymentDate');
   readonly sortOrder = signal<'asc' | 'desc'>('desc');

@@ -3,12 +3,12 @@
 A job has two steps. The first builds the file and hands it to Paperless, which answers
 with a consume task. The second reads that task until Paperless has made the document,
 stores the document number and sets the custom field `Plattform` to the address of the
-element (§F/integrations/paperless/002519). A failed step counts as one try; the record
-ends the job after the last one (§F/integrations/paperless/002523).
+element (spec 002519). A failed step counts as one try; the record
+ends the job after the last one (spec 002523).
 
 `tag_replaced` gives the tag `Ersetzt` to each document that a newer document replaced
-(§F/integrations/paperless/002521). The platform changes only documents of its own
-record and deletes none (§F/integrations/paperless/002522).
+(spec 002521). The platform changes only documents of its own
+record and deletes none (spec 002522).
 
 No function here commits. The worker owns the transaction of each job.
 """

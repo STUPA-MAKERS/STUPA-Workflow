@@ -1,7 +1,7 @@
 """The read of the Mollie money data and its bookings.
 
 `read_mollie` reads the new payments, refunds, chargebacks, settlements and the fee of
-each payment (§F/integrations/mollie/003094). Mollie lists the newest first, so a read
+each payment (spec 003094). Mollie lists the newest first, so a read
 stops at the first page whose rows the platform already holds in a final state. A failed
 read keeps the stored data and the time of the last read that worked.
 

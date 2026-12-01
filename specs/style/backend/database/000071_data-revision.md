@@ -13,5 +13,4 @@ scope:
 
 # A data change has its own revision
 
-A pure data migration or a constraint change must get its own revision. The `0001` baseline
-must stay as it is.
+A pure data migration or a constraint change must get its own revision. The `0001` baseline must stay as it is.

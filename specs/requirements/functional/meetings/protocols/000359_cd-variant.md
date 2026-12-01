@@ -15,5 +15,4 @@ scope:
 
 # The CD variant selects the layout
 
-The CD variant of the Gremium must select the protocol layout through its `base_variant`, and
-it must supply the logos.
+The CD variant of the Gremium must select the protocol layout through its `base_variant`, and it must supply the logos.

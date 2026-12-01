@@ -130,7 +130,7 @@ export class AdminListComponent {
   /**
    * Marks the page body with `data-scrolled` while it is scrolled down. Only then has the round
    * frame round top corners, so a control at the top right of the page head is not cut at rest
-   * (ui-kit:000193). A native passive listener, so a scroll runs no change detection (002160).
+   * (github.com/STUPA-MAKERS/ui-kit:000193). A native passive listener, so a scroll runs no change detection (002160).
    */
   private readonly markScrolled = (e: Event): void => {
     const body = e.currentTarget as HTMLElement;

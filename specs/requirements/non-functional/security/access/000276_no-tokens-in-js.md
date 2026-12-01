@@ -17,7 +17,6 @@ scope:
 
 # Tokens never reach JavaScript
 
-A session token must live only in an HttpOnly, Secure, SameSite=Lax cookie. A response body
-must never hold a session token. A magic-link token must be in the URL fragment.
+A session token must live only in an HttpOnly, Secure, SameSite=Lax cookie. A response body must never hold a session token. A magic-link token must be in the URL fragment.
 
 Reason: The fragment stays out of the Referer, the logs and the history.

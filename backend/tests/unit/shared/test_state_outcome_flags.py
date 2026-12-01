@@ -1,4 +1,7 @@
-"""§ 000571: a flow state carries the flags approved and denied, never both, never on a vote."""
+""": a flow state carries the flags approved and denied, never both, never on a vote.
+
+Specs: (spec 000571).
+"""
 
 from __future__ import annotations
 

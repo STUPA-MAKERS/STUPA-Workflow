@@ -1,7 +1,7 @@
 """The link of an Event to a pretix event and its field `Einnahmen-Kostenstelle`.
 
 A link sets the shop of an Event without one to the public address of the pretix event
-(§F/integrations/pretix/003083). Each change writes an audit entry with the Event and the
+(spec 003083). Each change writes an audit entry with the Event and the
 person (003090). The caller checks the rights; no function here commits.
 """
 

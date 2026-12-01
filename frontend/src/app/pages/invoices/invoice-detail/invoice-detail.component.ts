@@ -29,7 +29,7 @@ import { RowChevronComponent } from '../../../shared/ui/row-chevron/row-chevron.
  * and the bookings with the booked share.
  *
  * The receipt shows as a file to open: a click opens it in the file viewer of the app
- * (spec 001080), and the page shows no PDF inline.
+ * (spec github.com/STUPA-MAKERS/ui-kit:001080), and the page shows no PDF inline.
  */
 @Component({
   selector: 'app-invoice-detail',
@@ -128,7 +128,7 @@ export class InvoiceDetailComponent {
       label: this.i18n.translate('invoices.openFile'),
       icon: 'file',
     };
-    // "Buchung anlegen" also stands in the head menu (spec 001292, exception of 000671).
+    // "Buchung anlegen" also stands in the head menu (spec 001292), an exception of (spec github.com/STUPA-MAKERS/ui-kit:000671).
     const book: RowMenuItem = {
       id: 'book',
       label: this.i18n.translate('invoices.createBooking'),

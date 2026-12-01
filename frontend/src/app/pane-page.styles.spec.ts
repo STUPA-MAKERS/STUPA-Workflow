@@ -1,5 +1,5 @@
 /**
- * Style contract of the pane pages (spec 001930). jsdom does no layout, so this spec reads the
+ * Style contract of the pane pages (spec github.com/STUPA-MAKERS/ui-kit:001930). jsdom does no layout, so this spec reads the
  * sources. A pane page (`pane-page`, `injectPanePage`) is one window high and the frame of the
  * shell is too. The rail sticks only inside that frame. When nothing in the page scrolls by
  * itself, a long list grows past the window, the window scrolls, and the rail scrolls away with

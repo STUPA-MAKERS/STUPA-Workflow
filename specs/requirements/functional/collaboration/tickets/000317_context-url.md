@@ -14,5 +14,4 @@ scope:
 
 # A ticket context keeps only platform pages
 
-The context URL of a ticket must keep only a page of the platform. Any other URL must be
-dropped.
+The context URL of a ticket must keep only a page of the platform. Any other URL must be dropped.

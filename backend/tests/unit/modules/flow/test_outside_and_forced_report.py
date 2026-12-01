@@ -55,7 +55,7 @@ def _row(reason: str, from_key: str | None, to_key: str, *, days: int = 0) -> _R
 
 
 def test_amount_required_only_when_entering_an_approval() -> None:
-    """§ 001610: required on the way in, not between two approvals, not without amount."""
+    """(spec 001610): required on the way in, not between two approvals, not without amount."""
     one = Decimal("1.00")
     assert amount_required(entering=True, was_approved=False, requested=one) is True
     assert amount_required(entering=True, was_approved=True, requested=one) is False
@@ -70,7 +70,7 @@ def test_amount_required_only_when_entering_an_approval() -> None:
 
 
 async def test_no_state_is_no_approved_state() -> None:
-    """§ 001610: an application without a state never counts as approved; no query runs."""
+    """(spec 001610): an application without a state never counts as approved; no query runs."""
     assert await FlowService(None)._is_approved_state(None) is False  # type: ignore[arg-type]
 
 
@@ -289,7 +289,7 @@ def _as(app: FastAPI, *perms: str) -> None:
 def test_outside_route_needs_its_permission_and_commits(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§ 001603: 403 without `application.record_decision`."""
+    """(spec 001603): 403 without `application.record_decision`."""
     calls: list[str] = []
 
     class _Tx:
@@ -324,7 +324,7 @@ def test_outside_route_needs_its_permission_and_commits(
 def test_forced_report_routes_need_audit_read(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§ 001651: the report needs `audit.read`; a reversed period gives 422."""
+    """(spec 001651): the report needs `audit.read`; a reversed period gives 422."""
 
     async def _report(_db: object, start: date, end: date) -> Any:
         return summarize([], start, end)

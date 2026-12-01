@@ -152,12 +152,12 @@ export class AdminCdVariantsComponent {
   readonly variants = signal<CdVariant[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal(false);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /** The hits of the search for the pill. */
   protected readonly hits = computed(() => hitCount(this.rows(), this.search));
 
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.loadError())
@@ -355,7 +355,7 @@ export class AdminCdVariantsComponent {
   }
 
   /**
-   * A PDF or raster logo opens in the file viewer (spec 001080) through the sandboxed
+   * A PDF or raster logo opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080) through the sandboxed
    * preview of its route (001083). An SVG downloads: the route answers it as `attachment`.
    */
   private download(logo: CdVariantLogo): void {

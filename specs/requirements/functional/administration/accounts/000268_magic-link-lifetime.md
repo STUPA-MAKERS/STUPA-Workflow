@@ -16,8 +16,6 @@ scope:
 
 # A magic link is valid until an event ends it
 
-A magic link (000630) has no expiry unless `link_ttl_days` is set. The redeem of a newer magic
-link, the archive and the anonymization end it. A new request must not end other links.
+A magic link (spec 000630) has no expiry unless `link_ttl_days` is set. The redeem of a newer magic link, the archive and the anonymization end it. A new request must not end other links.
 
-Reason: Anybody who knows the address can request a link. Else a request could lock out the
-applicant.
+Reason: Anybody who knows the address can request a link. Else a request could lock out the applicant.

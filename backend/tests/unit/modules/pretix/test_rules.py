@@ -1,7 +1,7 @@
 """Unit tests of the pure rules of the pretix integration.
 
-§F/integrations/pretix/003084 the sales hold the counts per product, the sums and the free
-places. §F/integrations/pretix/003086 one income per paid order, one expense per refund.
+(spec 003084) the sales hold the counts per product, the sums and the free
+places. (spec 003086) one income per paid order, one expense per refund.
 """
 
 from __future__ import annotations

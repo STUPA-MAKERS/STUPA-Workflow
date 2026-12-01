@@ -1,4 +1,4 @@
-"""§ NF/compatibility/links/000592: an old German API path answers like its English path."""
+"""(spec 000592): an old German API path answers like its English path."""
 
 from __future__ import annotations
 

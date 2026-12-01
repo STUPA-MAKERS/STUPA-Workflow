@@ -15,6 +15,4 @@ scope:
 
 # Every entity has create, read, update and delete
 
-Every domain entity must support create, read, update and delete for the admin or the holder of
-the permission. A conditional delete must answer 409 and must never cascade silently. The
-immutable record types are the only exception.
+Every domain entity must support create, read, update and delete for the admin or the holder of the permission. A conditional delete must answer 409 and must never cascade silently. The immutable record types are the only exception.

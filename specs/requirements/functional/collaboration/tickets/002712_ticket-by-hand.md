@@ -22,12 +22,8 @@ scope:
 
 # The team creates a ticket by hand
 
-A person with the work right in a Bereich must be able to create a ticket there for an account
-or for an e-mail address. For an address the Bereich must have a Postfach, and the first public
-message must go out as a mail (002733).
+A person with the work right in a Bereich must be able to create a ticket there for an account or for an e-mail address. For an address the Bereich must have a Postfach, and the first public message must go out as a mail (spec 002733).
 
-Reason: A case often starts with a call or a talk, and the team must be able to write to a
-person first.
+Reason: A case often starts with a call or a talk, and the team must be able to write to a person first.
 
-Test: A unit test creates a ticket for an address in a Bereich without a Postfach and expects
-422.
+Test: A unit test creates a ticket for an address in a Bereich without a Postfach and expects 422.

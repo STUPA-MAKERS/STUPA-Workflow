@@ -1,7 +1,7 @@
 """Links API router (``/links``, spec 001409).
 
 A link connects any two elements of the kinds of ``LINK_KINDS`` and has no direction
-(specs 001400, 001401). Every route needs a principal session (401).
+(spec 001400, 001401). Every route needs a principal session (401).
 
 - ``GET /links?kind=&id=`` lists the links of an element that the caller reads (404
   otherwise), with ``canLink`` for the change right on the element.
@@ -12,7 +12,7 @@ A link connects any two elements of the kinds of ``LINK_KINDS`` and has no direc
 - ``DELETE /links/{id}`` removes a link from both ends under the same rule.
 - ``GET /links/targets`` searches the elements that the caller reads (at most 5 per
   kind), without the excluded element and its links (spec 001408). The kind ``paperless``
-  asks Paperless (§F/integrations/paperless/002766): 503 ``paperless_unavailable`` for
+  asks Paperless (spec 002766): 503 ``paperless_unavailable`` for
   an outage. The search over all kinds then answers the other kinds with the header
   ``X-Paperless-Unavailable: 1``.
 - ``GET /links/{id}/view`` is the read sheet of the other end of a card that the caller
@@ -108,8 +108,8 @@ async def link_targets(
     """Search the elements that the caller may read (at most 5 per kind).
 
     Below two characters the kind ``todo`` lists the newest cards, the kind ``paperless``
-    the newest documents and any other kind nothing (specs 000548, 001408,
-    §F/integrations/paperless/002766).
+    the newest documents and any other kind nothing (spec 000548, 001408,
+    (spec 002766)).
     """
     if not token_reads(principal):
         return []

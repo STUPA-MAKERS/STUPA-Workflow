@@ -10,20 +10,20 @@ commits, so the service never does (000474).
 ``GET /api/media/documents/{id}`` streams one embedded PDF, as a download or with
 ``?inline=true`` as the framable preview of the file viewer, and ``GET
 /api/media/documents/{id}/info`` answers its name and page count. Both answer only a
-person who can read the Sitzung of the PDF (§NF/security/files/000979). An applicant
+person who can read the Sitzung of the PDF (spec 000979). An applicant
 session, a person without that right and a PDF without a Sitzung get 404, the same
 answer as for an unknown id, so the answer does not tell that the PDF exists. The id
 alone is no protection: a text, a mail or a browser history can show it.
 
 ``POST /api/meetings/{meeting_id}/documents/paperless`` copies the PDF version of one
-Paperless document into the platform (§F/integrations/paperless/002528). The person
+Paperless document into the platform (spec 002528). The person
 needs the write right of the protocol and the permission `paperless.use`. The copy
 passes each check of an upload, keeps the number of the Paperless document and gets an
-audit entry (§F/integrations/paperless/002531). The answer is 404 while the part
+audit entry (spec 002531). The answer is 404 while the part
 `Aus Paperless einfügen` is off and 503 `paperless_unavailable` when Paperless fails.
 
 The routes are in `protocol` and not in `media`, because they read the meeting, and
-`media` imports no higher module (§S/backend/python/000651).
+`media` imports no higher module (spec 000651).
 
 The upload answers 401 without a principal, 403 without write access, 404 for an
 unknown meeting, 413 for a file that is too large or has too many pages, 415 for no
@@ -117,7 +117,7 @@ async def insert_paperless_document(
     The name of the copy is the title of the document. The copy has the limits of an
     upload: at most 20 MiB and 100 pages, unencrypted. An OAuth token gets 403
     ``cookie_session_required``, also with the scope ``paperless:use``
-    (§F/integrations/mcp/002921).
+    (spec 002921).
     """
     if not principal.has("paperless.use"):
         raise ForbiddenError("Missing permission paperless.use.")
@@ -161,7 +161,7 @@ async def require_document_reader(
     principal: Annotated[Principal | None, Depends(get_current_principal)],
     applicant: Annotated[Applicant | None, Depends(get_current_applicant)],
 ) -> UUID:
-    """Let only a reader of the Sitzung of the PDF pass (§NF/security/files/000979).
+    """Let only a reader of the Sitzung of the PDF pass (spec 000979).
 
     Raises:
         UnauthorizedError: The request has no session (401).

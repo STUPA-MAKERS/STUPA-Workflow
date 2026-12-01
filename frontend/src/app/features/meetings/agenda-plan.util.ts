@@ -3,7 +3,7 @@ import type { AgendaItem, IsoDateTime } from '@core/api/models';
 /** The time zone of the meetings: the start time of a meeting is a wall time there. */
 const PLAN_TZ = 'Europe/Berlin';
 
-/** One row of the time plan (§ 001141, § 001143). */
+/** One row of the time plan (spec 001141, 001143). */
 export interface AgendaPlanRow {
   /** The start as minutes after midnight, or `null` without a start time of the meeting. */
   readonly start: number | null;
@@ -20,7 +20,7 @@ export interface AgendaPlan {
   readonly end: number | null;
   /** The sum of all durations, or `null` when no item has one. */
   readonly total: number | null;
-  /** The planned end is after the end time of the meeting (§ 001144). */
+  /** The planned end is after the end time of the meeting (spec 001144). */
   readonly overrun: boolean;
 }
 
@@ -33,7 +33,7 @@ export interface AgendaPlanMeeting {
   readonly currentAgendaItemId?: string | null;
 }
 
-/** The bounds of an estimated duration in minutes (§ 001140). */
+/** The bounds of an estimated duration in minutes (spec 001140). */
 export const MINUTES_MIN = 1;
 export const MINUTES_MAX = 480;
 
@@ -80,7 +80,7 @@ export function planClock(minutes: number): string {
 }
 
 /**
- * The time plan of an agenda (§ 001141 – § 001144).
+ * The time plan of an agenda ((spec 001141) – (spec 001144)).
  *
  * An agenda without any duration has no plan. The first item starts at the start time of the meeting, and each further item at the
  * start of the item before it plus that duration; an item without a duration adds 0. A

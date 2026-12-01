@@ -70,7 +70,7 @@ import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 /**
  * The status chip: every vote, the open votes, the ended votes, the drafts. A cancelled
  * vote does not show in the list; it stays reachable from its application or meeting. The
- * one exception is the circular vote that an objection ended (§F/meetings/voting/000936):
+ * one exception is the circular vote that an objection ended (spec 000936):
  * it has no application and no meeting, so the list shows it among the ended votes.
  */
 export type VoteStatusFilter = '' | 'open' | 'ended' | 'draft';
@@ -178,7 +178,7 @@ const LIVE_MAX_PAGES = 4;
  *   no vote is open in the detail (also on a phone, from the list), or when the detail
  *   shows an ended vote of the same meeting. A vote that the channel replays on a
  *   connect was open before, so it does not open by itself. On the load the page opens
- *   no vote by itself (§ui-kit:000664): the detail pane says "Keine Abstimmung geöffnet".
+ *   no vote by itself (spec github.com/STUPA-MAKERS/ui-kit:000664): the detail pane says "Keine Abstimmung geöffnet".
  * - One pane at a time (narrow, phone): the list, then the vote with a way back.
  * - Side by side it is a pane page (`styles.scss`): the panes fill the free height and
  *   scroll by themselves.
@@ -355,7 +355,7 @@ export class VotingComponent implements OnDestroy {
     );
   });
 
-  /** The search placeholder with the number of votes (§ui-kit:000661). */
+  /** The search placeholder with the number of votes (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -692,7 +692,7 @@ export class VotingComponent implements OnDestroy {
   }
 
   /**
-   * Read out that a vote opened (spec 000518), with its TOP from the list row. The detail
+   * Read out that a vote opened (spec github.com/STUPA-MAKERS/ui-kit:000518), with its TOP from the list row. The detail
    * reads out a change of the vote that it shows, so a vote in the detail is left to it.
    */
   private announceFresh(vote: Vote): void {

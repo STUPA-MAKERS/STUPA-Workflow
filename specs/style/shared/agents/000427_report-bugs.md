@@ -13,5 +13,4 @@ scope:
 
 # Report a possible bug
 
-An agent must report everything that can be a bug, and the owner decides. The agent must check
-it first. It must not drop a borderline finding as intended.
+An agent must report everything that can be a bug, and the owner decides. The agent must check it first. It must not drop a borderline finding as intended.

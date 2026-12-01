@@ -41,7 +41,7 @@ describe('LoadStateComponent', () => {
     expect(screen.queryByText('Inhalt')).toBeNull();
   });
 
-  /** §ui-kit:000576: a failed read shows a toast with a retry, and no note in the page. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576): a failed read shows a toast with a retry, and no note in the page. */
   it('names a failed read in an error toast with a retry, not in a note', async () => {
     const retry = jest.fn();
     const { container } = await render(
@@ -74,7 +74,7 @@ describe('LoadStateComponent', () => {
     expect(container.querySelector('app-load-state')?.textContent?.trim()).toBe('');
   });
 
-  /** §ui-kit:000576: a list keeps its rows under the error toast. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576): a list keeps its rows under the error toast. */
   it('keeps the content in the error state when the page asks for it', async () => {
     await render(
       `<app-load-state state="error" errorText="Laden fehlgeschlagen." [keepContent]="true">
@@ -87,7 +87,7 @@ describe('LoadStateComponent', () => {
     expect(document.querySelector('app-empty-state')).toBeNull();
   });
 
-  /** §ui-kit:002405: without rows to keep, the face says the error, not the empty list. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:002405): without rows to keep, the face says the error, not the empty list. */
   it('shows the face with the error text instead of the content without rows', async () => {
     await render(
       `<app-load-state state="error" errorText="Laden fehlgeschlagen." [keepContent]="true" [hasContent]="false">

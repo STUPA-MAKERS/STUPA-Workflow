@@ -1264,7 +1264,7 @@ export class FlowEditorComponent {
   }
 
   /**
-   * Read the flow; also the retry of the load error (§ui-kit:000576) and "Verwerfen" (§ui-kit:000635),
+   * Read the flow; also the retry of the load error (spec github.com/STUPA-MAKERS/ui-kit:000576) and "Verwerfen" (spec github.com/STUPA-MAKERS/ui-kit:000635),
    * which reads the stored flow again.
    */
   protected loadFlow(): void {

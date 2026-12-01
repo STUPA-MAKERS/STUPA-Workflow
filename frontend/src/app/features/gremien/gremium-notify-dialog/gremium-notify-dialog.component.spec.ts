@@ -27,7 +27,7 @@ async function setup(api = gremienApiMock()) {
   return { ...view, api, toast, cmp, closed };
 }
 
-describe('gremium notify checks (§ 001854)', () => {
+describe('gremium notify checks (spec 001854)', () => {
   it('needs a subject of at most 200 characters', () => {
     expect(subjectError('  ')).toBe('gremien.notify.subjectRequired');
     expect(subjectError('x'.repeat(201))).toBe('gremien.notify.subjectTooLong');
@@ -54,7 +54,7 @@ describe('GremiumNotifyDialogComponent', () => {
     expect(api.notify).not.toHaveBeenCalled();
   });
 
-  it('sends the trimmed message, tells the count and closes (§ 001850)', async () => {
+  it('sends the trimmed message, tells the count and closes (spec 001850)', async () => {
     const { cmp, api, toast, closed } = await setup();
     cmp.subject.set(' Klausur ');
     cmp.message.set(' Bitte anmelden. ');

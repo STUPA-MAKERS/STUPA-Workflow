@@ -19,12 +19,8 @@ scope:
 
 # A PDF made on request has a rate limit
 
-Each route that renders a PDF during the request must count against `rl_pdf_render_per_hour`
-(60) for each session. These routes are the PDF of an Antrag, the export of a Haushaltsplan and
-the preview of a protocol draft. Over the limit the route must answer 429 with `Retry-After`.
+Each route that renders a PDF during the request must count against `rl_pdf_render_per_hour` (60) for each session. These routes are the PDF of an Antrag, the export of a Haushaltsplan and the preview of a protocol draft. Over the limit the route must answer 429 with `Retry-After`.
 
-Reason: The render service has two places. A session that calls such a route in a loop holds
-both places, and the render of a protocol at its finalization waits or fails.
+Reason: The render service has two places. A session that calls such a route in a loop holds both places, and the render of a protocol at its finalization waits or fails.
 
-Test: A backend unit test calls the limit one time more than allowed and finds the refusal. A
-second test finds the limit on each of the three routes.
+Test: A backend unit test calls the limit one time more than allowed and finds the refusal. A second test finds the limit on each of the three routes.

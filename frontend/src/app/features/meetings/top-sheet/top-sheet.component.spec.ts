@@ -131,7 +131,7 @@ describe('TopSheetComponent', () => {
     expect(container.querySelector('app-todo-linked-list li')).toBe(row);
   });
 
-  /** §F/finance/budget/000838: the item of a plan names its kind and links to the version. */
+  /** (spec 000838): the item of a plan names its kind and links to the version. */
   it('shows the Haushaltsplan of a plan item as a row for a reader of the plan', async () => {
     await setup(
       { top: { ...AGENDA[0], applicationId: null, planVersionId: 'pv-1', title: 'Haushaltsplan VS-Mittel 2026: Beschluss' }, topIndex: 2 },
@@ -433,7 +433,7 @@ describe('TopSheetComponent', () => {
     expect(screen.queryByRole('toolbar', { name: 'Format' })).toBeNull();
   });
 
-  /** §ui-kit:001304: the protocol of a closed meeting sits in the meeting head, not on the sheet. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001304): the protocol of a closed meeting sits in the meeting head, not on the sheet. */
   it('shows no protocol state and no protocol action on the sheet of a closed meeting', async () => {
     const { container } = await setup({ meeting: meeting({ status: 'closed' }) });
     expect(container.querySelector('.ts__foot')).toBeNull();
@@ -660,7 +660,7 @@ describe('TopSheetComponent', () => {
 
   /**
    * § ui-kit 002771: the inserts of the text as slash commands.
-   * § F/integrations/paperless/002527: the command `Paperless` opens the Paperless search.
+   * (spec 002527): the command `Paperless` opens the Paperless search.
    */
   describe('slash commands', () => {
     const copy = { name: 'Angebot.pdf', url: `/api/media/documents/${ID}` };

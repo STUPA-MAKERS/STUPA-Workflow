@@ -1,12 +1,12 @@
 """Links to Paperless documents on a real Postgres, against a fake Paperless instance.
 
-§ F/integrations/paperless/002763 a Paperless document is a link end, stored once, and
-two documents do not link. § 002764 the link needs `paperless.use`. § 002765 the link
-keeps the title of the moment of the link. § 002766 the link search asks Paperless and
-keeps the other kinds in an outage. § 002767 the switch of the links. § 002768 the
+(spec 002763) a Paperless document is a link end, stored once, and
+two documents do not link. (spec 002764) the link needs `paperless.use`. (spec 002765) the link
+keeps the title of the moment of the link. (spec 002766) the link search asks Paperless and
+keeps the other kinds in an outage. (spec 002767) the switch of the links. (spec 002768) the
 graph shows the document only with the permission.
-§ F/integrations/mcp/002920 a token reaches the links only with the scope `paperless:use`.
-§ F/collaboration/links/002923 each added or removed link has an audit entry with the grant.
+(spec 002920) a token reaches the links only with the scope `paperless:use`.
+(spec 002923) each added or removed link has an audit entry with the grant.
 """
 
 from __future__ import annotations
@@ -106,7 +106,7 @@ def _link(client: TestClient, card: str, document: int) -> Any:
 
 
 def test_the_row_id_names_the_document_number() -> None:
-    """§ 002763: the id of the row comes from the number and gives it back."""
+    """(spec 002763): the id of the row comes from the number and gives it back."""
     assert document_number(document_ref(41)) == 41
     assert document_ref(41) != document_ref(42)
     assert document_number(uuid.uuid4()) is None
@@ -116,7 +116,7 @@ def test_the_row_id_names_the_document_number() -> None:
 async def test_a_card_links_a_document_and_the_document_is_stored_once(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002763, 002765: the link, the stored values and the refusals."""
+    """(spec 002763), 002765: the link, the stored values and the refusals."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -170,7 +170,7 @@ async def test_a_card_links_a_document_and_the_document_is_stored_once(
 async def test_a_link_needs_the_permission(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002764: without `paperless.use` no link, no hit and no title."""
+    """(spec 002764): without `paperless.use` no link, no hit and no title."""
     await _switch(maker, settings, on=True)
     board, user, other = await _people(maker)
     api.login(user)
@@ -205,7 +205,7 @@ async def test_a_link_needs_the_permission(
 async def test_an_outage_keeps_the_stored_title_and_the_other_hits(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002765, 002766: no read calls Paperless, and the search tells the outage."""
+    """(spec 002765), 002766: no read calls Paperless, and the search tells the outage."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -235,7 +235,7 @@ async def test_an_outage_keeps_the_stored_title_and_the_other_hits(
 async def test_the_switch_hides_the_links_and_keeps_them(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002767: off shows no Paperless link and offers no kind; on shows it again."""
+    """(spec 002767): off shows no Paperless link and offers no kind; on shows it again."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -259,7 +259,7 @@ async def test_the_switch_hides_the_links_and_keeps_them(
 async def test_the_graph_shows_the_document_only_with_the_permission(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002768: the node and its line show with `paperless.use`, else neither."""
+    """(spec 002768): the node and its line show with `paperless.use`, else neither."""
     await _switch(maker, settings, on=True)
     board, user, other = await _people(maker)
     api.login(user)
@@ -293,7 +293,7 @@ def _token(principal: Principal, *scopes: str) -> Principal:
 async def test_a_token_links_only_with_the_paperless_scope(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002920: without the scope 403 as before, with it the link, the search and the read."""
+    """(spec 002920): without the scope 403 as before, with it the link, the search and the read."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -321,7 +321,7 @@ async def test_a_token_links_only_with_the_paperless_scope(
 async def test_the_audit_names_the_grant(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """§ 002923: `link_add` and `link_remove` name both ends, the number and the grant."""
+    """(spec 002923): `link_add` and `link_remove` name both ends, the number and the grant."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)

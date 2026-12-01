@@ -211,7 +211,7 @@ async def _allocated(session: AsyncSession, fy_id: uuid.UUID) -> dict[uuid.UUID,
 async def test_a_line_below_a_titel_has_the_side_of_the_titel(session: AsyncSession) -> None:
     """The side of the line of a Titel reaches each line below it in the same version.
 
-    Rule: §F/finance/budget/000853.
+    Rule: (spec 000853).
     """
     t = await _tree(session)
     plan = await _draft(t, sides=False)
@@ -242,7 +242,7 @@ async def test_a_line_below_a_titel_has_the_side_of_the_titel(session: AsyncSess
 async def test_a_node_is_created_without_a_side(session: AsyncSession) -> None:
     """The tree holds no side, so the create of a node asks for none.
 
-    Rules: §F/finance/budget/000853, §F/finance/budget/000829.
+    Rules: (spec 000853), (spec 000829).
     """
     t = await _tree(session)
     made = await t.svc.create_node(BudgetNodeCreate(key="9", name="Neu", parentId=t.top.id))
@@ -256,7 +256,7 @@ async def test_a_node_is_created_without_a_side(session: AsyncSession) -> None:
 async def test_side_is_refused_off_the_first_level(session: AsyncSession) -> None:
     """Only the line of a Titel takes a side.
 
-    Rule: §F/finance/budget/000853.
+    Rule: (spec 000853).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -272,7 +272,7 @@ async def test_side_is_refused_off_the_first_level(session: AsyncSession) -> Non
 async def test_a_side_changes_in_a_draft_with_its_amounts(session: AsyncSession) -> None:
     """A Titel with an Ansatz changes its side in a draft, and only there.
 
-    Rules: §F/finance/budget/000853, §F/finance/budget/000793.
+    Rules: (spec 000853), (spec 000793).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -300,7 +300,7 @@ async def test_a_titel_without_a_side_keeps_the_version_in_the_draft(
 ) -> None:
     """A version leaves the draft only when each Titel has a side.
 
-    Rule: §F/finance/budget/000853.
+    Rule: (spec 000853).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss")
@@ -322,7 +322,7 @@ async def test_a_titel_without_a_side_keeps_the_version_in_the_draft(
 
 
 async def test_plan_switch_needs_a_top_level_node(session: AsyncSession) -> None:
-    """§F/finance/budget/000814: only a top-level node has the plan switch."""
+    """(spec 000814): only a top-level node has the plan switch."""
     t = await _tree(session, enabled=False)
     with pytest.raises(ValidationProblem) as exc:
         await t.svc.set_plan_switch(t.exp.id, True)
@@ -333,7 +333,7 @@ async def test_plan_switch_needs_a_top_level_node(session: AsyncSession) -> None
 async def test_plan_switch_gives_open_years_a_draft(session: AsyncSession) -> None:
     """Each open year gets a draft from its allocations, and no allocation changes.
 
-    Rules: §F/finance/budget/000854, §F/finance/budget/000803, §F/finance/budget/000814.
+    Rules: (spec 000854), (spec 000803), (spec 000814).
     """
     t = await _tree(session, enabled=False)
     closed = await t.svc.create_fiscal_year(t.top.id, FiscalYearCreate(year=2025))
@@ -381,7 +381,7 @@ async def test_plan_switch_gives_open_years_a_draft(session: AsyncSession) -> No
 async def test_the_plan_switch_goes_off_only_without_a_decision(session: AsyncSession) -> None:
     """Off deletes a draft of the switch, and a plan with more refuses.
 
-    Rule: §F/finance/budget/000814.
+    Rule: (spec 000814).
     """
     t = await _tree(session)
     first = await session.scalar(select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id))
@@ -412,7 +412,7 @@ async def test_the_plan_switch_goes_off_only_without_a_decision(session: AsyncSe
 async def test_a_plan_write_needs_the_switch(session: AsyncSession) -> None:
     """With the switch off, no route writes a plan.
 
-    Rules: §F/finance/budget/000814, §F/finance/budget/000823.
+    Rules: (spec 000814), (spec 000823).
     """
     t = await _tree(session)
     plan = await _draft(t)
@@ -441,7 +441,7 @@ async def test_plan_routes_check_the_node_and_the_year(session: AsyncSession) ->
 
 
 async def test_create_plan(session: AsyncSession) -> None:
-    """§F/finance/budget/000791: a year has one plan, and version 0 is the Stammplan."""
+    """(spec 000791): a year has one plan, and version 0 is the Stammplan."""
     t = await _tree(session, enabled=False)
     with pytest.raises(ConflictError) as exc:
         await t.svc.create_plan(t.top.id, t.fy.id, PlanCreate())
@@ -461,7 +461,7 @@ async def test_create_plan_copies_the_plan_in_force_of_another_year(
 ) -> None:
     """A new plan takes the lines of the version in force of another year of the budget.
 
-    Rule: §F/finance/budget/000837.
+    Rule: (spec 000837).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -497,7 +497,7 @@ async def test_create_plan_copies_the_plan_in_force_of_another_year(
 
 
 async def test_a_parent_holds_the_sum_of_its_children(session: AsyncSession) -> None:
-    """§F/finance/budget/000794: the Ansatz of a parent rises and falls with its children."""
+    """(spec 000794): the Ansatz of a parent rises and falls with its children."""
     t = await _tree(session)
     vid = _version(await _draft(t, sides=False)).id
     plan = await t.svc.set_line(vid, t.exp.id, PlanLineSet(amount=D(90), blocked=D(70)))
@@ -521,7 +521,7 @@ async def test_a_parent_holds_the_sum_of_its_children(session: AsyncSession) -> 
 async def test_delete_line_lowers_the_parent(session: AsyncSession) -> None:
     """A removed line of a child lowers the parent to the sum that is left.
 
-    Rule: §F/finance/budget/000794.
+    Rule: (spec 000794).
     """
     t = await _tree(session)
     vid = _version(await _draft(t, sides=False)).id
@@ -536,7 +536,7 @@ async def test_delete_line_lowers_the_parent(session: AsyncSession) -> None:
 async def test_delete_node_lowers_the_parent_of_a_draft(session: AsyncSession) -> None:
     """A deleted Kostenstelle leaves the sum of the children that stay.
 
-    Rules: §F/finance/budget/000794, §F/finance/budget/000820.
+    Rules: (spec 000794), (spec 000820).
     """
     t = await _tree(session)
     vid = _version(await _draft(t, sides=False)).id
@@ -551,7 +551,7 @@ async def test_delete_node_lowers_the_parent_of_a_draft(session: AsyncSession) -
 async def test_delete_node_keeps_the_draft_of_a_closed_year(session: AsyncSession) -> None:
     """A closed fiscal year does not change through the delete of a node.
 
-    Rule: §F/finance/budget/000801.
+    Rule: (spec 000801).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -566,7 +566,7 @@ async def test_delete_node_keeps_the_draft_of_a_closed_year(session: AsyncSessio
 async def test_a_sum_above_the_largest_amount_is_refused(session: AsyncSession) -> None:
     """A parent sum that the database cannot hold answers 422, not a server error.
 
-    Rule: §F/finance/budget/000794.
+    Rule: (spec 000794).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -579,7 +579,7 @@ async def test_a_sum_above_the_largest_amount_is_refused(session: AsyncSession) 
 async def test_a_side_sum_above_the_largest_amount_is_refused(session: AsyncSession) -> None:
     """A sum of a side that the allocation cannot hold answers 422 at the line and at the state.
 
-    Rule: §F/finance/budget/000794.
+    Rule: (spec 000794).
     """
     t = await _tree(session)
     more = await t.svc.create_node(
@@ -622,7 +622,7 @@ async def test_a_side_sum_above_the_largest_amount_is_refused(session: AsyncSess
 async def test_a_set_line_heals_every_parent_of_the_version(session: AsyncSession) -> None:
     """Each write gives every parent of the version the sum of its children.
 
-    Rule: §F/finance/budget/000794.
+    Rule: (spec 000794).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -640,7 +640,7 @@ async def test_a_set_line_heals_every_parent_of_the_version(session: AsyncSessio
 
 
 async def test_set_line_checks_the_node_and_the_marks(session: AsyncSession) -> None:
-    """§F/finance/budget/000816: an expense line holds the Vermerke, an income line holds none."""
+    """(spec 000816): an expense line holds the Vermerke, an income line holds none."""
     t = await _tree(session)
     other = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -684,7 +684,7 @@ async def _default_on(t: Tree, on: bool = True) -> None:
 async def test_a_new_expense_line_starts_deckungsfaehig_when_the_budget_says_so(
     session: AsyncSession,
 ) -> None:
-    """§F/finance/budget/000874: a new line below an expense Titel starts with the Vermerk."""
+    """(spec 000874): a new line below an expense Titel starts with the Vermerk."""
     t = await _tree(session)
     vid = _version(await _draft(t)).id
     plain = await t.svc.set_line(vid, t.exp_a.id, PlanLineSet(amount=D(5)))
@@ -709,7 +709,7 @@ async def test_a_new_expense_line_starts_deckungsfaehig_when_the_budget_says_so(
 async def test_the_lines_of_a_titel_start_deckungsfaehig_when_it_becomes_expense(
     session: AsyncSession,
 ) -> None:
-    """§F/finance/budget/000874: the Titel and each line below it get the Vermerk."""
+    """(spec 000874): the Titel and each line below it get the Vermerk."""
     t = await _tree(session)
     await _default_on(t)
     vid = _version(await _draft(t, sides=False)).id
@@ -727,7 +727,7 @@ async def test_the_lines_of_a_titel_start_deckungsfaehig_when_it_becomes_expense
 
 
 async def test_the_default_changes_no_line_that_exists(session: AsyncSession) -> None:
-    """§F/finance/budget/000874: the setting and a copy leave the lines as they are."""
+    """(spec 000874): the setting and a copy leave the lines as they are."""
     t = await _tree(session)
     plan = await _balanced_draft(t)
     vid = _version(plan).id
@@ -750,7 +750,7 @@ async def test_a_version_exports_with_the_year_before_and_the_version_before(
 ) -> None:
     """The export holds the lines, the year before and, for a Nachtrag, the version before.
 
-    Rule: §F/finance/budget/000875.
+    Rule: (spec 000875).
     """
     today = date(2026, 11, 13)
     t = await _tree(session)
@@ -825,7 +825,7 @@ def _predecessors(version: PlanVersionOut) -> dict[uuid.UUID, uuid.UUID | None]:
 async def test_a_line_compares_with_its_predecessor(session: AsyncSession) -> None:
     """A draft line names a line of the plan in force of the year before as its Vorgänger.
 
-    Rule: §F/finance/budget/001040.
+    Rule: (spec 001040).
     """
     today = date(2026, 11, 16)
     t = await _tree(session)
@@ -895,7 +895,7 @@ def _year_before_by_hand(
 async def test_a_line_sets_the_year_before_by_hand(session: AsyncSession) -> None:
     """A draft line sets the Ansatz and the Ist of the year before by hand.
 
-    Rule: §F/finance/budget/001042.
+    Rule: (spec 001042).
     """
     today = date(2026, 11, 16)
     t = await _tree(session)
@@ -949,7 +949,7 @@ async def test_a_line_with_bookings_is_not_removed(session: AsyncSession) -> Non
     """A Nachtrag keeps the line of a Kostenstelle with a booking in the year of the plan.
 
     The Ansatz of that line can still go to 0, and a Kostenstelle without a booking
-    loses its line. Rule: §F/finance/budget/000929.
+    loses its line. Rule: (spec 000929).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -970,7 +970,7 @@ async def test_a_line_with_bookings_is_not_removed(session: AsyncSession) -> Non
 async def test_delete_line(session: AsyncSession) -> None:
     """A draft loses a line, but not while a child has one, and a PUT adds it again.
 
-    Rule: §F/finance/budget/000819.
+    Rule: (spec 000819).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -991,7 +991,7 @@ async def test_delete_line(session: AsyncSession) -> None:
 async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
     """A budget has an ordered list of steps, each with a name and a Gremium.
 
-    Rule: §F/finance/budget/000823.
+    Rule: (spec 000823).
     """
     t = await _tree(session)
     assert (await t.svc.get_plan_steps(t.top.id)).steps == ()
@@ -1031,8 +1031,8 @@ async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
 async def test_a_version_passes_the_steps_of_its_budget(session: AsyncSession) -> None:
     """Steps in order, balance first, own record.
 
-    Rules: §F/finance/budget/000792, §F/finance/budget/000795, §F/finance/budget/000824,
-    §F/finance/budget/000825, §F/finance/budget/000821.
+    Rules: (spec 000792), (spec 000795), (spec 000824),
+    (spec 000825), (spec 000821).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss", "Genehmigung")
@@ -1096,7 +1096,7 @@ async def test_a_version_passes_the_steps_of_its_budget(session: AsyncSession) -
 async def test_a_budget_without_steps_goes_from_draft_into_force(session: AsyncSession) -> None:
     """Without steps the draft comes into force, balanced and with its names.
 
-    Rules: §F/finance/budget/000792, §F/finance/budget/000795, §F/finance/budget/000821.
+    Rules: (spec 000792), (spec 000795), (spec 000821).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -1120,7 +1120,7 @@ async def test_a_budget_without_steps_goes_from_draft_into_force(session: AsyncS
 async def test_create_a_cost_centre_in_a_draft(session: AsyncSession) -> None:
     """The cost center and its line come in one request, only in a draft.
 
-    Rules: §F/finance/budget/000830, §F/finance/budget/000793.
+    Rules: (spec 000830), (spec 000793).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss")
@@ -1161,7 +1161,7 @@ async def test_create_a_cost_centre_in_a_draft(session: AsyncSession) -> None:
 async def test_only_a_draft_can_be_edited(session: AsyncSession) -> None:
     """A write to a version that is no draft answers 409 plan_version_locked.
 
-    Rule: §F/finance/budget/000793.
+    Rule: (spec 000793).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss")
@@ -1177,7 +1177,7 @@ async def test_only_a_draft_can_be_edited(session: AsyncSession) -> None:
 
 
 async def test_in_force_writes_the_allocations(session: AsyncSession) -> None:
-    """§F/finance/budget/000797: the plan in force sets the allocation of each cost center."""
+    """(spec 000797): the plan in force sets the allocation of each cost center."""
     t = await _tree(session)
     await _in_force(t)
     assert await _allocated(session, t.fy.id) == {
@@ -1189,7 +1189,7 @@ async def test_in_force_writes_the_allocations(session: AsyncSession) -> None:
 async def test_nachtrag(session: AsyncSession) -> None:
     """A Nachtrag copies the version in force and then replaces it.
 
-    Rules: §F/finance/budget/000799, §F/finance/budget/000796.
+    Rules: (spec 000799), (spec 000796).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -1226,7 +1226,7 @@ async def _in_force_from(t: Tree, version_id: uuid.UUID) -> PlanOut:
 async def test_nachtrag_needs_a_plan_in_force(session: AsyncSession) -> None:
     """A Nachtrag without a version in force answers 409 plan_not_in_force.
 
-    Rule: §F/finance/budget/000799.
+    Rule: (spec 000799).
     """
     t = await _tree(session)
     plan_row = await session.scalar(select(BudgetPlan).where(BudgetPlan.fiscal_year_id == t.fy.id))
@@ -1248,7 +1248,7 @@ async def test_nachtrag_needs_a_plan_in_force(session: AsyncSession) -> None:
 
 
 async def test_a_closed_year_refuses_plan_writes(session: AsyncSession) -> None:
-    """§F/finance/budget/000801: each plan write in a closed year answers 409 fiscal_year_closed."""
+    """(spec 000801): each plan write in a closed year answers 409 fiscal_year_closed."""
     t = await _tree(session)
     vid = _version(await _balanced_draft(t)).id
     nxt = await t.svc.create_fiscal_year(t.top.id, FiscalYearCreate(year=2027))
@@ -1273,7 +1273,7 @@ async def test_a_year_with_a_plan_in_force_refuses_a_direct_allocation(
 ) -> None:
     """A year takes an allocation by hand until a version of its plan is in force.
 
-    Rules: §F/finance/budget/000798, §F/finance/budget/000854.
+    Rules: (spec 000798), (spec 000854).
     """
     t = await _tree(session)
     by_hand = await t.svc.set_allocation(t.top.id, t.fy.id, AllocationSet(allocated=D(5)))
@@ -1291,7 +1291,7 @@ async def test_a_year_with_a_plan_in_force_refuses_a_direct_allocation(
 async def test_revert_of_a_first_allocation_respects_the_plan(session: AsyncSession) -> None:
     """The revert of an allocation in a year with a plan in force answers 409 allocation_from_plan.
 
-    Rule: §F/finance/budget/000798.
+    Rule: (spec 000798).
     """
     t = await _tree(session, enabled=False)
     await t.svc.set_allocation(t.top.id, t.fy.id, AllocationSet(allocated=D(5)))
@@ -1323,7 +1323,7 @@ async def test_revert_of_a_first_allocation_respects_the_plan(session: AsyncSess
 async def test_delete_of_a_cost_centre_in_a_decided_plan(session: AsyncSession) -> None:
     """A line of a decided version blocks the delete, and a draft line goes with it.
 
-    Rule: §F/finance/budget/000820.
+    Rule: (spec 000820).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -1344,7 +1344,7 @@ async def test_delete_of_a_cost_centre_in_a_decided_plan(session: AsyncSession) 
 async def test_each_plan_change_is_audited(session: AsyncSession) -> None:
     """A new version, a state change and a line change write an audit entry.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     t = await _tree(session)
     plan = await _in_force(t)
@@ -1439,7 +1439,7 @@ async def _decide(
 async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSession) -> None:
     """The protocol gets the plan as the vote saw it, also after a change or a delete.
 
-    Rule: §F/finance/budget/000876.
+    Rule: (spec 000876).
     """
     today = date(2026, 11, 13)
     t = await _tree(session)
@@ -1477,7 +1477,7 @@ async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSessi
 async def test_a_reader_gets_the_drafts_for_a_reading(session: AsyncSession) -> None:
     """An agenda offers the drafts that its Gremium decides and that the person can read.
 
-    Rule: §F/finance/budget/000876.
+    Rule: (spec 000876).
     """
     t = await _tree(session)
     other = await _tree(session)
@@ -1520,7 +1520,7 @@ async def test_a_reader_gets_the_drafts_for_a_reading(session: AsyncSession) -> 
 async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSession) -> None:
     """The request creates no vote, and the plan then waits for a meeting of the Gremium.
 
-    Rules: §F/finance/budget/000838, §F/finance/budget/000802.
+    Rules: (spec 000838), (spec 000802).
     """
     t = await _tree(session)
     gremium, other = await _gremium(session), await _gremium(session)
@@ -1574,7 +1574,7 @@ async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSess
 async def test_an_accepted_vote_of_the_gremium_passes_its_step(session: AsyncSession) -> None:
     """The vote of a meeting of the Gremium decides the step, and the accepted vote passes it.
 
-    Rules: §F/finance/budget/000838, §F/finance/budget/000802.
+    Rules: (spec 000838), (spec 000802).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1622,7 +1622,7 @@ async def test_an_accepted_vote_of_the_gremium_passes_its_step(session: AsyncSes
 async def test_a_refused_vote_sends_the_version_back_to_the_draft(session: AsyncSession) -> None:
     """A refused vote opens each passed step again, and the version is a draft again.
 
-    Rules: §F/finance/budget/000838.
+    Rules: (spec 000838).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1673,7 +1673,7 @@ async def _delete_vote(session: AsyncSession, vote_id: uuid.UUID) -> None:
 async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: AsyncSession) -> None:
     """The step waits for its Gremium again; a later passed step keeps the vote.
 
-    Rule: §F/meetings/voting/003145.
+    Rule: (spec 003145).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1723,7 +1723,7 @@ async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: Asyn
 async def test_the_delete_of_a_refused_vote_keeps_the_draft(session: AsyncSession) -> None:
     """A refused vote sent the version back to the draft, and its delete changes nothing.
 
-    Rule: §F/meetings/voting/003145.
+    Rule: (spec 003145).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1746,7 +1746,7 @@ async def test_the_delete_of_a_refused_vote_keeps_the_draft(session: AsyncSessio
 async def test_the_delete_of_a_vote_of_a_plan_in_force_is_refused(session: AsyncSession) -> None:
     """A version in force wrote its allocations, so its vote stays.
 
-    Rule: §F/meetings/voting/003145.
+    Rule: (spec 003145).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1764,7 +1764,7 @@ async def test_the_delete_of_a_vote_of_a_plan_in_force_is_refused(session: Async
 async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession) -> None:
     """The open of a plan vote needs a meeting and a step that waits for its Gremium.
 
-    Rule: §F/finance/budget/000838.
+    Rule: (spec 000838).
     """
     t = await _tree(session)
     gremium, other = await _gremium(session), await _gremium(session)
@@ -1818,7 +1818,7 @@ async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession
 async def test_back_to_draft_ends_the_votes_of_the_version(session: AsyncSession) -> None:
     """A draft vote is deleted and an open vote is cancelled.
 
-    Rules: §F/finance/budget/000838, §F/finance/budget/000839.
+    Rules: (spec 000838), (spec 000839).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1846,7 +1846,7 @@ async def test_back_to_draft_ends_the_votes_of_the_version(session: AsyncSession
 
 
 async def test_a_step_with_a_vote_is_not_recorded_by_hand(session: AsyncSession) -> None:
-    """§F/finance/budget/000825: only the result of the vote passes a step that has one."""
+    """(spec 000825): only the result of the vote passes a step that has one."""
     t = await _tree(session)
     gremium = await _gremium(session)
     await _steps(t, "Beschluss", gremium_id=gremium)
@@ -1866,7 +1866,7 @@ async def test_a_step_with_a_vote_is_not_recorded_by_hand(session: AsyncSession)
 async def test_a_step_of_a_deleted_gremium_takes_no_request(session: AsyncSession) -> None:
     """A step whose Gremium is gone answers 422 plan_step_no_gremium to a request.
 
-    Rule: §F/finance/budget/000838.
+    Rule: (spec 000838).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -1883,7 +1883,7 @@ async def test_a_step_of_a_deleted_gremium_takes_no_request(session: AsyncSessio
 
 
 async def test_a_vote_decides_only_the_step_it_belongs_to(session: AsyncSession) -> None:
-    """§F/finance/budget/000838: the close of a vote never fails for the state of the plan."""
+    """(spec 000838): the close of a vote never fails for the state of the plan."""
     t = await _tree(session)
     gremium = await _gremium(session)
     await _steps(t, "Beschluss", gremium_id=gremium)
@@ -1918,7 +1918,7 @@ async def test_a_vote_decides_only_the_step_it_belongs_to(session: AsyncSession)
 
 
 async def test_the_first_child_line_takes_the_ansatz_of_its_parent(session: AsyncSession) -> None:
-    """§F/finance/budget/000794: a parent that gets its first child line loses no Ansatz."""
+    """(spec 000794): a parent that gets its first child line loses no Ansatz."""
     t = await _tree(session)
     vid = _version(await _draft(t)).id
     await t.svc.set_line(vid, t.exp.id, PlanLineSet(amount=D(90), blocked=D(70), note="Topf"))
@@ -1943,7 +1943,7 @@ async def test_the_first_child_line_takes_the_ansatz_of_its_parent(session: Asyn
 async def test_a_line_request_changes_only_the_fields_it_names(session: AsyncSession) -> None:
     """Two requests that each change one field keep the change of the other.
 
-    Rule: §F/finance/budget/000812.
+    Rule: (spec 000812).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -1961,7 +1961,7 @@ async def test_a_line_request_changes_only_the_fields_it_names(session: AsyncSes
 async def test_a_draft_version_is_deleted(session: AsyncSession) -> None:
     """A draft goes, and the plan with it when it has no other version.
 
-    Rules: §F/finance/budget/000835, §F/finance/budget/000793.
+    Rules: (spec 000835), (spec 000793).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -1994,7 +1994,7 @@ async def test_a_draft_version_is_deleted(session: AsyncSession) -> None:
 async def test_a_fiscal_year_with_a_decided_plan_is_not_deleted(session: AsyncSession) -> None:
     """A decided plan keeps its year, and a draft goes with the year.
 
-    Rules: §F/finance/budget/000836, §F/finance/budget/000801.
+    Rules: (spec 000836), (spec 000801).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -2021,7 +2021,7 @@ async def test_a_fiscal_year_with_a_decided_plan_is_not_deleted(session: AsyncSe
 async def test_a_version_without_a_line_does_not_come_into_force(session: AsyncSession) -> None:
     """A version without a line answers 422 plan_empty, into force and at its first step.
 
-    Rule: §F/finance/budget/000792.
+    Rule: (spec 000792).
     """
     t = await _tree(session)
     vid = _version(await _draft(t, sides=False)).id
@@ -2037,7 +2037,7 @@ async def test_a_version_without_a_line_does_not_come_into_force(session: AsyncS
 async def test_a_version_in_force_does_not_come_into_force_again(session: AsyncSession) -> None:
     """A second move into force answers 409 plan_state_invalid.
 
-    Rule: §F/finance/budget/000792.
+    Rule: (spec 000792).
     """
     t = await _tree(session)
     plan = await _in_force(t)
@@ -2050,7 +2050,7 @@ async def test_a_version_in_force_does_not_come_into_force_again(session: AsyncS
 async def test_the_side_of_a_closed_year_does_not_change(session: AsyncSession) -> None:
     """The plan of a closed fiscal year keeps the side of each line.
 
-    Rules: §F/finance/budget/000801, §F/finance/budget/000853.
+    Rules: (spec 000801), (spec 000853).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2061,7 +2061,7 @@ async def test_the_side_of_a_closed_year_does_not_change(session: AsyncSession) 
 
 
 async def test_a_copy_gives_each_parent_the_sum_of_its_children(session: AsyncSession) -> None:
-    """§F/finance/budget/000794: a Nachtrag heals a parent that differs from its children."""
+    """(spec 000794): a Nachtrag heals a parent that differs from its children."""
     t = await _tree(session)
     plan = await _in_force(t)
     line = await session.scalar(
@@ -2081,7 +2081,7 @@ async def test_two_creates_of_one_key_answer_a_conflict(
 ) -> None:
     """A create that loses the race for a key answers 409, not a server error.
 
-    Rule: §F/finance/budget/000830.
+    Rule: (spec 000830).
     """
     t = await _tree(session)
 
@@ -2101,7 +2101,7 @@ async def test_two_creates_of_one_key_answer_a_conflict(
 async def test_an_inactive_cost_centre_hides_the_ones_below_it(session: AsyncSession) -> None:
     """No picker and no search shows a cost center below an inactive one.
 
-    Rule: §F/finance/budget/000834.
+    Rule: (spec 000834).
     """
     t = await _tree(session)
     await t.svc.update_node(t.exp.id, BudgetNodeUpdate(active=False))
@@ -2118,7 +2118,7 @@ async def test_an_inactive_cost_centre_hides_the_ones_below_it(session: AsyncSes
 async def test_the_tree_names_the_years_that_plan_a_cost_centre(session: AsyncSession) -> None:
     """The tree says in which fiscal years the plan counts each cost center.
 
-    Rule: §F/finance/budget/000818.
+    Rule: (spec 000818).
     """
     t = await _tree(session)
     plan = await _balanced_draft(t)
@@ -2139,7 +2139,7 @@ async def test_the_tree_names_the_years_that_plan_a_cost_centre(session: AsyncSe
 async def test_the_year_of_a_decided_plan_is_fixed(session: AsyncSession) -> None:
     """A fiscal year keeps its number while its plan has a version that left the draft.
 
-    Rule: §F/finance/budget/000836.
+    Rule: (spec 000836).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -2161,7 +2161,7 @@ async def test_a_closed_year_refuses_the_revert_of_a_first_allocation(
 ) -> None:
     """The revert of the first allocation of a closed year changes nothing.
 
-    Rule: §F/finance/budget/000252.
+    Rule: (spec 000252).
     """
     t = await _tree(session, enabled=False)
     await t.svc.set_allocation(t.top.id, t.fy.id, AllocationSet(allocated=D(10)))
@@ -2183,7 +2183,7 @@ async def test_a_closed_year_refuses_the_revert_of_a_first_allocation(
 async def test_a_request_passes_only_the_step_it_names(session: AsyncSession) -> None:
     """Two requests for one step pass one step.
 
-    Rule: §F/finance/budget/000841.
+    Rule: (spec 000841).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss", "Genehmigung")
@@ -2203,7 +2203,7 @@ async def test_an_income_side_takes_the_vermerke_off_the_draft_line(
 ) -> None:
     """A Titel that becomes income keeps no Vermerk on its lines of the draft.
 
-    Rules: §F/finance/budget/000816, §F/finance/budget/000853.
+    Rules: (spec 000816), (spec 000853).
     """
     t = await _tree(session)
     plan = await _draft(t)
@@ -2249,7 +2249,7 @@ async def test_an_income_side_takes_the_vermerke_off_the_draft_line(
 async def test_a_decided_version_keeps_the_side_of_its_titel(session: AsyncSession) -> None:
     """A version that left the draft keeps its sides, and a Nachtrag starts with them.
 
-    Rules: §F/finance/budget/000853, §F/finance/budget/000793.
+    Rules: (spec 000853), (spec 000793).
     """
     t = await _tree(session)
     vid = _version(await _in_force(t)).id
@@ -2271,7 +2271,7 @@ async def test_a_decided_version_keeps_the_side_of_its_titel(session: AsyncSessi
 async def test_the_delete_of_a_budget_names_its_plans(session: AsyncSession) -> None:
     """The audit entry of a deleted budget names each plan that goes with it.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     svc = BudgetTreeService(session, actor="tester")
     top = await svc.create_node(BudgetNodeCreate(key=f"D{uuid.uuid4().hex[:8]}", name="Leer"))
@@ -2296,7 +2296,7 @@ async def test_the_delete_of_a_budget_names_its_plans(session: AsyncSession) -> 
 async def test_plan_entries_keep_the_names_of_what_they_change(session: AsyncSession) -> None:
     """A plan entry names the budget, the year and the Kostenstelle, so it reads after a delete.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2368,8 +2368,8 @@ async def test_a_write_beside_a_plan_waits_for_the_lock_of_its_budget(
     Two such writes at the same moment then run one after the other, and none ends in
     a deadlock or in a state that the rules forbid. A write that its rule refuses
     answers with the code of that rule after the wait.
-    Rules: §F/finance/budget/000842, §F/finance/budget/000793, §F/finance/budget/000801,
-    §F/finance/budget/000820.
+    Rules: (spec 000842), (spec 000793), (spec 000801),
+    (spec 000820).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2459,7 +2459,7 @@ async def test_a_write_beside_a_plan_waits_for_the_lock_of_its_budget(
 async def test_deletes_name_the_plan_data_that_goes_with_them(session: AsyncSession) -> None:
     """The audit entry of a delete names the lines, versions and plans it removes.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2519,7 +2519,7 @@ async def test_a_key_taken_at_the_same_moment_is_a_conflict(
 ) -> None:
     """A key that another request took after the read answers 409, not a 500.
 
-    Rules: §F/finance/budget/000246, §F/finance/budget/000853, §F/finance/budget/000842.
+    Rules: (spec 000246), (spec 000853), (spec 000842).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2550,7 +2550,7 @@ async def test_a_plan_that_went_while_a_write_waited_is_not_found(
 ) -> None:
     """A write that waited for the lock while its plan was deleted answers 404.
 
-    Rules: §F/finance/budget/000842, §F/finance/budget/000793.
+    Rules: (spec 000842), (spec 000793).
     """
     t = await _tree(session)
     plan = await _draft(t)
@@ -2571,7 +2571,7 @@ async def test_a_version_that_went_while_a_write_waited_is_not_found(
 ) -> None:
     """A write that waited while its draft was deleted answers 404, and so does a vote.
 
-    Rule: §F/finance/budget/000842.
+    Rule: (spec 000842).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -2594,7 +2594,7 @@ async def test_an_allocation_that_waited_for_the_plan_is_refused(
 
     The plan comes into force while the allocation waits, so the allocation reads the
     plan again and is refused: the version in force keeps the allocation it wrote.
-    Rules: §F/finance/budget/000842, §F/finance/budget/000798.
+    Rules: (spec 000842), (spec 000798).
     """
     t = await _tree(session)
     vid = _version(await _balanced_draft(t)).id
@@ -2623,7 +2623,7 @@ async def test_the_close_of_a_step_vote_locks_the_plan_before_the_audit_entry(
 
     A plan write holds the lock of its budget and then writes its entry, so the close
     takes the same order and the two never wait for each other.
-    Rule: §F/finance/budget/000842.
+    Rule: (spec 000842).
     """
     import app.modules.voting.service.close as voting
 
@@ -2652,7 +2652,7 @@ async def test_the_close_of_a_step_vote_locks_the_plan_before_the_audit_entry(
 async def test_the_audit_log_names_a_plan_and_a_budget(session: AsyncSession) -> None:
     """The audit log shows a plan as its budget and year, and a budget by its name.
 
-    Rule: §F/finance/budget/000802.
+    Rule: (spec 000802).
     """
     from app.modules.audit_log.service import AuditLogService
 
@@ -2675,7 +2675,7 @@ async def test_a_kostenstelle_that_went_while_a_write_waited_is_not_found(
 ) -> None:
     """A write that waited for the lock while its Kostenstelle was deleted answers 404.
 
-    Rule: §F/finance/budget/000842.
+    Rule: (spec 000842).
     """
     t = await _tree(session, enabled=False)
     lock = t.svc._lock_tree
@@ -2700,7 +2700,7 @@ async def test_a_key_that_another_request_holds_is_a_conflict(session: AsyncSess
 
     Two top-level budgets share no lock of a tree. The second request waits for the
     unique index before its audit entry and then answers 409, not a 500.
-    Rules: §F/finance/budget/000246, §F/finance/budget/000842.
+    Rules: (spec 000246), (spec 000842).
     """
     from sqlalchemy import update
 
@@ -2736,7 +2736,7 @@ async def test_a_key_that_another_request_holds_is_a_conflict(session: AsyncSess
 async def test_the_gremium_of_the_view_must_exist(session: AsyncSession) -> None:
     """An unknown Gremium of the view answers 422, a Gremium is saved.
 
-    Rule: §F/finance/budget/000259.
+    Rule: (spec 000259).
     """
     t = await _tree(session, enabled=False)
     gremium = await _gremium(session)
@@ -2752,7 +2752,7 @@ async def test_the_gremium_of_the_view_must_exist(session: AsyncSession) -> None
 async def test_a_year_changes_only_through_its_own_budget(session: AsyncSession) -> None:
     """A fiscal year reached through another budget answers 404 and stays as it is.
 
-    Rule: §F/finance/budget/000845.
+    Rule: (spec 000845).
     """
     own, other = await _tree(session, enabled=False), await _tree(session, enabled=False)
     with pytest.raises(NotFoundError):
@@ -2778,7 +2778,7 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
     """The delete of a Gremium takes the lock of each tree that names the Gremium first.
 
     It waits for a write in that tree and then clears the field, and it ends in no error.
-    Rule: §F/finance/budget/000927.
+    Rule: (spec 000927).
     """
     from app.modules.admin.service import ConfigService
 
@@ -2810,7 +2810,7 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
 async def test_the_fiscal_year_writes_its_audit_entries(session: AsyncSession) -> None:
     """The create and each change of a fiscal year write an audit entry.
 
-    Rule: §F/finance/budget/000930.
+    Rule: (spec 000930).
     """
     t = await _tree(session, enabled=False)
     year = await t.svc.create_fiscal_year(t.top.id, FiscalYearCreate(year=2031))
@@ -2840,7 +2840,7 @@ async def test_the_fiscal_year_writes_its_audit_entries(session: AsyncSession) -
 async def test_a_gremium_with_a_budget_is_not_deleted(session: AsyncSession) -> None:
     """The delete of a Gremium with a budget answers 409, and the budget and its plan stay.
 
-    Rule: §F/finance/budget/000844.
+    Rule: (spec 000844).
     """
     from app.modules.admin.service import ConfigService
 
@@ -2875,7 +2875,7 @@ async def test_a_gremium_that_went_while_a_write_waited_is_not_valid(
 
     The write waits for the delete and then reads that the Gremium is gone. Without the
     wait the write passes its check and breaks the foreign key at its flush.
-    Rule: §F/finance/budget/000842.
+    Rule: (spec 000842).
     """
     t = await _tree(session, enabled=False)
     gremium = await _gremium(session)
@@ -2905,7 +2905,7 @@ async def test_a_budget_for_a_gremium_that_goes_beside_the_create_is_not_found(
 ) -> None:
     """The create of a budget beside the delete of its Gremium answers 404.
 
-    Rule: §F/finance/budget/000842.
+    Rule: (spec 000842).
     """
     gremium = await _gremium(session)
     maker = async_sessionmaker(session.bind, expire_on_commit=False)
@@ -2935,7 +2935,7 @@ async def test_only_a_taken_key_is_a_key_conflict(
 
     A Gremium that goes away between its check and the write breaks a foreign key. The
     key is free then, so the answer must not name the key.
-    Rule: §F/finance/budget/000246.
+    Rule: (spec 000246).
     """
     from sqlalchemy.exc import IntegrityError
 
@@ -2967,7 +2967,7 @@ async def test_a_top_level_key_waits_for_the_lock_of_the_top_level_keys(
 
     Two budgets with Kostenstellen that take one key at the same moment would else
     each write a part of the path keys and wait for the other.
-    Rules: §F/finance/budget/000246, §F/finance/budget/000842.
+    Rules: (spec 000246), (spec 000842).
     """
     from sqlalchemy import func
 
@@ -2998,7 +2998,7 @@ async def test_the_read_of_a_version_beside_its_delete_is_no_error(
 ) -> None:
     """A delete that takes the version away during the read of its plan gives no error.
 
-    Rule: §F/finance/budget/000838.
+    Rule: (spec 000838).
     """
     t = await _tree(session)
     vid = _version(await _draft(t)).id
@@ -3027,7 +3027,7 @@ async def test_a_state_by_hand_moves_forwards_and_backwards(session: AsyncSessio
 
     The steps before the chosen state are passed by hand, the steps after it are open,
     and a version that leaves the state in force keeps the allocations.
-    Rules: §F/finance/budget/000855, §F/finance/budget/000802.
+    Rules: (spec 000855), (spec 000802).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss", "Genehmigung")
@@ -3100,7 +3100,7 @@ async def test_a_state_by_hand_moves_forwards_and_backwards(session: AsyncSessio
 async def test_a_state_by_hand_checks_the_step_and_the_draft(session: AsyncSession) -> None:
     """A wrong step answers 422, and a draft leaves the draft only with its checks.
 
-    Rules: §F/finance/budget/000855, §F/finance/budget/000853, §F/finance/budget/000801.
+    Rules: (spec 000855), (spec 000853), (spec 000801).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss")
@@ -3131,7 +3131,7 @@ async def test_a_state_by_hand_checks_the_step_and_the_draft(session: AsyncSessi
 async def test_only_the_newest_version_takes_a_state_by_hand(session: AsyncSession) -> None:
     """An older version keeps its state, and the newest one replaces the version in force.
 
-    Rules: §F/finance/budget/000855, §F/finance/budget/000792.
+    Rules: (spec 000855), (spec 000792).
     """
     t = await _tree(session)
     stamm = _version(await _in_force(t))
@@ -3148,7 +3148,7 @@ async def test_only_the_newest_version_takes_a_state_by_hand(session: AsyncSessi
 async def test_a_state_by_hand_ends_the_open_vote_of_the_version(session: AsyncSession) -> None:
     """The vote of a step does not stay open when the state changes by hand.
 
-    Rules: §F/finance/budget/000855, §F/finance/budget/000838.
+    Rules: (spec 000855), (spec 000838).
     """
     t = await _tree(session)
     gremium = await _gremium(session)
@@ -3168,7 +3168,7 @@ async def test_a_state_by_hand_ends_the_open_vote_of_the_version(session: AsyncS
 async def test_a_new_fiscal_year_gets_a_draft(session: AsyncSession) -> None:
     """A later year gets a draft, as a copy of the latest plan in force before it.
 
-    Rules: §F/finance/budget/000854, §F/finance/budget/000837.
+    Rules: (spec 000854), (spec 000837).
     """
     off = await _tree(session, enabled=False)
     plain = await off.svc.create_fiscal_year(off.top.id, FiscalYearCreate(year=2027))
@@ -3206,7 +3206,7 @@ async def test_a_new_fiscal_year_gets_a_draft(session: AsyncSession) -> None:
 async def test_a_draft_gives_a_cost_centre_its_new_name_and_key(session: AsyncSession) -> None:
     """A Kostenstelle of a Haushalt with a plan gets a new name or key only in a draft.
 
-    Rule: §F/finance/budget/000877.
+    Rule: (spec 000877).
     """
     t = await _tree(session)
     vid = _version(await _balanced_draft(t)).id
@@ -3296,7 +3296,7 @@ async def test_a_version_in_progress_keeps_the_new_name_on_its_way_back(
 ) -> None:
     """A version that leaves the draft shows the new values, and holds them back in the draft.
 
-    Rules: §F/finance/budget/000877, §F/finance/budget/000821.
+    Rules: (spec 000877), (spec 000821).
     """
     t = await _tree(session)
     await _steps(t, "Beschluss", "Genehmigung")
@@ -3326,7 +3326,7 @@ async def test_a_draft_key_that_gives_a_taken_path_key_is_refused(session: Async
 
     The Titel `1` with the key `81` would be `…-81`, as the Kostenstelle `1` below the
     Titel `8` is. A key that gives a free path key is taken.
-    Rule: §F/finance/budget/000878.
+    Rule: (spec 000878).
     """
     t = await _tree(session)
     vid = _version(await _balanced_draft(t)).id
@@ -3344,7 +3344,7 @@ async def test_a_haushalt_with_a_plan_takes_a_booking_only_on_a_plan_in_force(
     """A year of a Haushalt with a plan is choosable only when its plan is in force.
 
     The year of the tree is the current one for a test that runs in its year, so the
-    test makes its own years from the date of today. Rule: §F/finance/budget/000879.
+    test makes its own years from the date of today. Rule: (spec 000879).
     """
     svc = BudgetTreeService(session, actor="tester")
     top = await svc.create_node(BudgetNodeCreate(key=f"P{uuid.uuid4().hex[:8]}", name="Plan"))
@@ -3419,7 +3419,7 @@ async def test_an_antrag_is_not_assigned_to_an_income_cost_centre(
 ) -> None:
     """An Antrag takes a Kostenstelle on the expense side only, in the chosen year.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3439,7 +3439,7 @@ async def test_an_antrag_is_not_assigned_to_an_income_cost_centre(
 async def test_an_antrag_without_money_takes_no_cost_centre(session: AsyncSession) -> None:
     """An Antrag of a type without money takes no Kostenstelle; an old one can go away.
 
-    Rule: §F/finance/budget/001033.
+    Rule: (spec 001033).
     """
     t = await _tree(session)
     old = await _antrag(session, t.exp_a.id, t.fy.id, has_budget=False)
@@ -3458,7 +3458,7 @@ async def test_an_antrag_does_not_move_into_a_year_where_its_cost_centre_is_inco
 ) -> None:
     """An Antrag that already sits on an income Kostenstelle keeps it, but cannot move.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3475,7 +3475,7 @@ async def test_an_antrag_does_not_move_into_a_year_where_its_cost_centre_is_inco
 async def test_the_form_options_leave_out_income_cost_centres(session: AsyncSession) -> None:
     """The form field offers no Kostenstelle that is income in the current year.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     t = await _tree(session)
     before = {option.value for option in await budget_field_options(session)}
@@ -3489,7 +3489,7 @@ async def test_the_form_options_leave_out_income_cost_centres(session: AsyncSess
 async def test_the_tree_names_the_years_where_a_node_is_income(session: AsyncSession) -> None:
     """The tree names the years whose plan in force puts a node on the income side.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3507,7 +3507,7 @@ async def test_the_tree_gives_an_income_titel_its_ansatz_and_ist(session: AsyncS
     The Ist stays out of the Verfügbar of the Haushalt; income on an expense node still
     counts there.
 
-    Rule: §F/finance/budget/001260, §F/finance/budget/001261, §F/finance/budget/001262.
+    Rule: (spec 001260), (spec 001261), (spec 001262).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3543,7 +3543,7 @@ async def test_an_antrag_is_not_assigned_to_a_cost_centre_with_children(
 ) -> None:
     """An Antrag takes a leaf only, never a Titel or a Haushalt with nodes below it.
 
-    Rule: §F/finance/budget/001031.
+    Rule: (spec 001031).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3566,7 +3566,7 @@ async def test_a_booking_is_not_made_on_a_cost_centre_with_children(
 ) -> None:
     """A booking and its move take a leaf only; an income booking on an income leaf works.
 
-    Rule: §F/finance/budget/001032.
+    Rule: (spec 001032).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3600,7 +3600,7 @@ async def test_a_cost_centre_of_another_year_does_not_make_a_titel_a_node(
 ) -> None:
     """A Kostenstelle that only another year plans leaves the Titel a leaf in this year.
 
-    Rule: §F/finance/budget/001032.
+    Rule: (spec 001032).
     """
     t = await _tree(session)
     await _in_force(t)
@@ -3633,7 +3633,7 @@ async def test_a_transfer_is_not_made_on_a_cost_centre_with_children(
 ) -> None:
     """Each leg of a transfer must be a leaf.
 
-    Rule: §F/finance/budget/001032.
+    Rule: (spec 001032).
     """
     t = await _tree(session)
     await _in_force(t)

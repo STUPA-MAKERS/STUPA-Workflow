@@ -1,4 +1,7 @@
-"""Unit tests for the periods of the Geschäftsordnung (specs 000917 to 000923)."""
+"""Unit tests for the periods of the Geschäftsordnung.
+
+Specs: (spec 000917, 000918, 000920, 000921, 000922, 000923).
+"""
 
 from __future__ import annotations
 
@@ -92,7 +95,7 @@ def test_term_runs_one_year_from_the_start_month(today: date, month: int, start:
 async def test_absences_count_in_the_term_of_the_gremium(
     month: int, first: date, end: date
 ) -> None:
-    """§F/meetings/meetings/000948: two Gremien, two start months, two terms.
+    """(spec 000948): two Gremien, two start months, two terms.
 
     The meeting is on 2026-05-10. The Gremium with the start month April counts from
     April 2026, the Gremium with October from October 2025. The start month of the
@@ -178,7 +181,7 @@ def test_the_late_excuse_window_ends_with_its_last_day() -> None:
 
 
 def test_a_meeting_keeps_its_late_excuse_period() -> None:
-    """§F/administration/admin/000942: the kept value wins over the setting."""
+    """(spec 000942): the kept value wins over the setting."""
     assert kept_late_excuse_days(14, 2) == 14
     assert kept_late_excuse_days(None, 2) == 2
     assert kept_late_excuse_days(None, None) == 7
@@ -202,7 +205,7 @@ async def test_excuse_late_reads_the_period_of_the_meeting_not_the_setting() -> 
     "key", ["inviteDaysOrdinary", "inviteDaysExtraordinary", "lateExcuseDays", "circularMinDays"]
 )
 def test_a_period_of_0_days_is_refused(key: str) -> None:
-    """§F/administration/admin/000942: each of these periods is 1 day or more."""
+    """(spec 000942): each of these periods is 1 day or more."""
     values = {
         "inviteDaysOrdinary": 7,
         "inviteDaysExtraordinary": 3,

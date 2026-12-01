@@ -1,7 +1,7 @@
 """The read of the pretix sales and the bookings of the paid orders.
 
 `sync_link` reads the orders of one linked pretix event once, stores the sales while the
-part `Verkaufszahlen zeigen` is on (§F/integrations/pretix/003084, 003085) and books each
+part `Verkaufszahlen zeigen` is on ((spec 003084), 003085) and books each
 new paid order and refund while the part `Einnahmen buchen` is on and the Event has its
 field `Einnahmen-Kostenstelle` (003086). A failed read keeps the last sales and their time.
 Without a part that is on, the run calls pretix not at all (003082).

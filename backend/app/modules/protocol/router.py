@@ -366,7 +366,7 @@ async def get_protocol_draft_pdf(
     and changes nothing on the protocol. The read scope is the meeting view, like
     the PDF of a final protocol. A protocol that is not a draft answers 409
     ``protocol_not_draft``, and a protocol of a live meeting 409 ``meeting_live``
-    (§F/meetings/protocols/000950).
+    (spec 000950).
     """
     await service.authorize_read(protocol_id, principal)
     data, name = await DraftMailer(service).preview(protocol_id, public=variant == "public")
@@ -388,7 +388,7 @@ async def get_protocol_draft_pdf(
 async def reopen_protocol(
     protocol_id: UUID, service: ServiceDep, principal: PrincipalDep
 ) -> ProtocolOut:
-    """Set a final protocol back to draft (§F/meetings/protocols/000983).
+    """Set a final protocol back to draft (spec 000983).
 
     The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
     answers 409 ``protocol_not_final``, a protocol with an approval mark 409

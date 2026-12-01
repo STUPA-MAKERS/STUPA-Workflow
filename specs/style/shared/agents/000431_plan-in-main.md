@@ -13,5 +13,4 @@ scope:
 
 # Plan in the main session
 
-Planning, mockups and specs must run in the main session without subagents. Small fixes must go
-into one worktree and one pull request.
+Planning, mockups and specs must run in the main session without subagents. Small fixes must go into one worktree and one pull request.

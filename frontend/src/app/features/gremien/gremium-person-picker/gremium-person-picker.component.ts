@@ -58,7 +58,7 @@ const GAP = 4;
 const MAX_HEIGHT = 320;
 
 /**
- * One search field that picks teams and persons (spec 001074, 003071).
+ * One search field that picks teams and persons (spec github.com/STUPA-MAKERS/ui-kit:001074, 003071).
  *
  * The field finds the teams of `teams` by name in place, and the persons through
  * `persons` from two characters on. The hits open in a popover in the top layer, at the

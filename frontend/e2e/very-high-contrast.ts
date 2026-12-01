@@ -1,5 +1,5 @@
 /**
- * The measures of very high contrast (§ NF/accessibility/settings/000614 and 000621), run in
+ * The measures of very high contrast ((spec github.com/STUPA-MAKERS/ui-kit:000614) and 000621), run in
  * the page. jsdom computes no colours, so only a real browser can take them.
  *
  * - `noYellow`: a control that a person can press and that shows no yellow, neither as its

@@ -18,7 +18,7 @@ describe('EventsApiService', () => {
 
   afterEach(() => http.verify());
 
-  /** §F/collaboration/events/003027 and 003028: the list with its segment and filter. */
+  /** (spec 003027) and 003028: the list with its segment and filter. */
   it('reads the list, one Event, the teams, the picker and the series', () => {
     svc.page({ segment: 'past', team: 't-1', q: undefined }).subscribe();
     const page = http.expectOne((r) => r.url === '/api/events');
@@ -59,7 +59,7 @@ describe('EventsApiService', () => {
     expect(http.expectOne('/api/events/e-1').request.method).toBe('DELETE');
   });
 
-  /** §F/collaboration/events/003034: the export takes the filter and no paging. */
+  /** (spec 003034): the export takes the filter and no paging. */
   it('exports the list as a file without the paging', () => {
     svc.exportXlsx({ segment: 'done', limit: 50, offset: 100 }).subscribe();
     const req = http.expectOne((r) => r.url === '/api/events/export.xlsx');

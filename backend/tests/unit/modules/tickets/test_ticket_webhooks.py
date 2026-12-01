@@ -58,7 +58,7 @@ def _data(session: FakeSession) -> list[dict[str, Any]]:
 
 
 async def test_created_names_the_area_and_the_source(active_webhooks: ActiveWebhooks) -> None:
-    """`ticket.created` holds the Bereich and the source. §F/integrations/webhooks/002749."""
+    """`ticket.created` holds the Bereich and the source. (spec 002749)."""
     active_webhooks.hooks = [_hook("ticket.created", gremiums=[GREMIUM_A])]
     session, ticket = _stack(GREMIUM_A)
     count = await emit_ticket_created(session, ticket, reporter_email="a@b.test")  # type: ignore[arg-type]
@@ -73,7 +73,7 @@ async def test_created_names_the_area_and_the_source(active_webhooks: ActiveWebh
 async def test_created_follows_the_gremium_filter(active_webhooks: ActiveWebhooks) -> None:
     """A ticket of Gremium A gives a webhook of Gremium B no delivery.
 
-    §F/integrations/webhooks/002749
+    (spec 002749)
     """
     active_webhooks.hooks = [_hook("ticket.created", gremiums=[GREMIUM_B])]
     session, ticket = _stack(GREMIUM_A)
@@ -84,7 +84,7 @@ async def test_created_follows_the_gremium_filter(active_webhooks: ActiveWebhook
 async def test_an_area_without_gremium_passes_the_filter(
     active_webhooks: ActiveWebhooks,
 ) -> None:
-    """A Bereich without a Gremium passes the Gremium filter. §F/integrations/webhooks/002749."""
+    """A Bereich without a Gremium passes the Gremium filter. (spec 002749)."""
     active_webhooks.hooks = [_hook("ticket.created", gremiums=[GREMIUM_B])]
     session, ticket = _stack(None)
     assert await emit_ticket_created(session, ticket, reporter_email=None) == 1  # type: ignore[arg-type]
@@ -93,7 +93,7 @@ async def test_an_area_without_gremium_passes_the_filter(
 async def test_message_holds_the_text(active_webhooks: ActiveWebhooks) -> None:
     """`ticket.message` holds number, title, Bereich, link and text.
 
-    §F/integrations/webhooks/002750
+    (spec 002750)
     """
     active_webhooks.hooks = [_hook("ticket.message")]
     session, ticket = _stack(GREMIUM_A)
@@ -105,7 +105,7 @@ async def test_message_holds_the_text(active_webhooks: ActiveWebhooks) -> None:
 
 
 async def test_status_holds_both_statuses(active_webhooks: ActiveWebhooks) -> None:
-    """`ticket.status` holds the old and the new status. §F/integrations/webhooks/002751."""
+    """`ticket.status` holds the old and the new status. (spec 002751)."""
     active_webhooks.hooks = [_hook("ticket.status")]
     session, ticket = _stack(GREMIUM_A)
     assert await emit_ticket_status(session, ticket, old="new", new="done") == 1  # type: ignore[arg-type]

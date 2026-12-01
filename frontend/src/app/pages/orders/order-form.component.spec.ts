@@ -98,7 +98,7 @@ const LEAVE = { queryParams: { application: null }, queryParamsHandling: 'merge'
 describe('OrderFormComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** §F/finance/orders/002937: the empty form asks for the Antrag first. */
+  /** (spec 002937): the empty form asks for the Antrag first. */
   it('offers the Anträge that can take a Bestellung in the empty form', async () => {
     const { cmp, api, client, field, fields } = await setup();
     expect(api.pending).toHaveBeenCalledWith({ limit: 200 }, true);
@@ -136,7 +136,7 @@ describe('OrderFormComponent', () => {
     expect(screen.getByRole('heading', { name: 'Bestellung anlegen' })).toBeInTheDocument();
   });
 
-  /** §F/finance/orders/003014: "Ohne Antrag" is a choice of the person and has no positions. */
+  /** (spec 003014): "Ohne Antrag" is a choice of the person and has no positions. */
   it('saves a Bestellung without an Antrag after the choice "Ohne Antrag"', async () => {
     const { cmp, api, client, field, navigate } = await setup();
     expect(cmp.value()['applicationId'] ?? '').toBe('');
@@ -161,7 +161,7 @@ describe('OrderFormComponent', () => {
     expect(view.field('applicationId').options).toHaveLength(3);
   });
 
-  /** §F/finance/orders/002937: `?application=<id>` fixes the Antrag, and the save creates for it. */
+  /** (spec 002937): `?application=<id>` fixes the Antrag, and the save creates for it. */
   it('saves a new Bestellung for the Antrag of the address and opens it', async () => {
     const { cmp, api, field, fields, navigate, touched } = await setup({ application: 'a-1' });
     expect(api.pending).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('OrderFormComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/orders', 'o-new'], LEAVE);
   });
 
-  /** §F/finance/orders/002861: the picked positions fill the planned price and the link. */
+  /** (spec 002861): the picked positions fill the planned price and the link. */
   it('fills the price and the link from the picked positions and keeps what the person typed', async () => {
     const { cmp } = await setup({ application: 'a-1' });
     cmp.onValue({ ...cmp.value(), positionIds: ['p-1'] });
@@ -196,7 +196,7 @@ describe('OrderFormComponent', () => {
     expect(cmp.value()).toMatchObject({ plannedAmount: 100 });
   });
 
-  /** §F/finance/orders/002868: the sum and its warning stand in the detail, not in the form. */
+  /** (spec 002868): the sum and its warning stand in the detail, not in the form. */
   it('shows no sum of the Antrag in the form', async () => {
     const { field } = await setup({ application: 'a-1', list: { ...LIST, total: '212.50', overBy: '12.50' } });
     expect(field('sum')).toBeUndefined();

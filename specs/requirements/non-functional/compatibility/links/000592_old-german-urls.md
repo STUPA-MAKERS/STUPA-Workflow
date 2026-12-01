@@ -22,11 +22,7 @@ scope:
 
 # An old German URL redirects to its English URL
 
-An old German URL must keep working. The frontend must redirect an old route to its new
-route and keep the ID, the query and the fragment. The API must answer an old path like its
-new path. The frontend must read an old query key or value like its new one. The old link of
-one Antrag must open the Antrag in the list of the own Anträge with its fragment, because the
-e-mail login replaces the view of one Antrag by link (`F/applications/applications/000588`).
+An old German URL must keep working. The frontend must redirect an old route to its new route and keep the ID, the query and the fragment. The API must answer an old path like its new path. The frontend must read an old query key or value like its new one. The old link of one Antrag must open the Antrag in the list of the own Anträge with its fragment, because the e-mail login replaces the view of one Antrag by link (`F/applications/applications/000588`).
 
 | Old | New |
 |---|---|
@@ -51,9 +47,7 @@ e-mail login replaces the view of one Antrag by link (`F/applications/applicatio
 | `/api/ws/meetings/<id>/beamer` | `/api/ws/meetings/<id>/projector` |
 | `/status?app=<id>&t=<token>` | `/my-applications/<id>#t=<token>` |
 
-Reason: Mails, bookmarks, printed QR codes and installed MCP servers hold the old URLs. A
-broken magic link locks a guest applicant out of the Antrag.
+Reason: Mails, bookmarks, printed QR codes and installed MCP servers hold the old URLs. A broken magic link locks a guest applicant out of the Antrag.
 
-Test: `frontend/src/app/core/routing/legacy-url.serializer.spec.ts`: every old URL reads as
-its new URL with the same ID, query and fragment. `backend/tests/unit/test_legacy_paths.py`:
+Test: `frontend/src/app/core/routing/legacy-url.serializer.spec.ts`: every old URL reads as its new URL with the same ID, query and fragment. `backend/tests/unit/test_legacy_paths.py`:
 every old API path answers like its new path.

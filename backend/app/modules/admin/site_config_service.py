@@ -118,7 +118,7 @@ def manifest_icons(branding: Branding, version: int) -> dict[str, Any]:
 
     With a Bildmarke the icons come from the branding image route, each with ``?v=`` of
     the version, so an installed app fetches a new icon after a save
-    (§ F/administration/admin/001092). Without one they are the built-in icons of the
+    (spec 001092). Without one they are the built-in icons of the
     frontend build (``frontend/public/icons``). The paths are relative to
     ``/manifest.webmanifest``, that is to the root.
     """

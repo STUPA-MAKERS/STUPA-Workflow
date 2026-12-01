@@ -1,7 +1,7 @@
 """pretix and mollie: the connections, the links of the Events, the money data, the bookings.
 
 ``pretix_settings`` and ``mollie_settings`` are the single rows of the two connections
-(§F/integrations/pretix/003080, §F/integrations/mollie/003092). ``pretix_event_link`` links
+(spec 003080, 003092). ``pretix_event_link`` links
 an Event to one pretix event and keeps its sales (003083, 003084). ``mollie_payment``,
 ``mollie_move`` and ``mollie_settlement`` hold the money data of Mollie without a value of
 the payer (003098). ``pretix_booking`` and ``mollie_booking`` keep one row per booked
@@ -12,7 +12,7 @@ Idempotent. A fresh database already gets the tables from the ``create_all`` bas
 ``CREATE TABLE IF NOT EXISTS``.
 
 The revision also grants ``admin.pretix``, ``admin.mollie`` and ``pretix.use`` to the
-``admin`` role. No other seeded role gets them (§F/integrations/pretix/003091).
+``admin`` role. No other seeded role gets them (spec 003091).
 
 Revision ID: 75d610e3b5f3
 Revises: ffe68b6e919b

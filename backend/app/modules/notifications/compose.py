@@ -1,7 +1,7 @@
 """Build one branded mail: the plain text, the HTML frame, the sender and the logo.
 
 Every sender of the platform builds its `MailMessage` here, so no mail misses a part of
-the branding (§ F/collaboration/notifications/000998 to 001004). The plain-text part
+the branding ((spec 000998) to 001004). The plain-text part
 gets the link line and the footer text. The HTML part gets the frame of `layout`. The
 sender name is the platform name of the branding. The logo of the frame goes with the
 mail as an inline part.

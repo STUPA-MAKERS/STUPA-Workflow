@@ -15,11 +15,8 @@ scope:
 
 # The e-mail login confirms the open guest Anträge of the address
 
-The first redeem of a login link must confirm the e-mail of every guest Antrag of the address
-that waits for the confirmation. Each confirmed Antrag must then start its flow.
+The first redeem of a login link must confirm the e-mail of every guest Antrag of the address that waits for the confirmation. Each confirmed Antrag must then start its flow.
 
-Reason: The login link proves that the person reads the mailbox, and that is what the
-confirmation checks.
+Reason: The login link proves that the person reads the mailbox, and that is what the confirmation checks.
 
-Test: `backend/tests/integration/modules/auth/test_email_login.py`: a redeem confirms two waiting Anträge and starts
-their flows once.
+Test: `backend/tests/integration/modules/auth/test_email_login.py`: a redeem confirms two waiting Anträge and starts their flows once.

@@ -73,7 +73,7 @@ describe('MarkdownViewComponent', () => {
     expect(fireEvent.click(link)).toBe(false);
   });
 
-  /** §ui-kit:NF/accessibility/conformance/000493 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000493) */
   it('has no axe violations for text, lists, links, tables and an image', async () => {
     const { container } = await render(MarkdownViewComponent, {
       inputs: {

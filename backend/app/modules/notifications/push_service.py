@@ -45,7 +45,7 @@ from app.modules.site_config.reads import active_branding
 from app.settings import Settings
 from app.shared.errors import NotFoundError, ValidationProblem
 
-#: The hosts of the push services of the browsers (§F/collaboration/notifications/002510):
+#: The hosts of the push services of the browsers (spec 002510):
 #: Chrome and Edge on Android (Google), Safari (Apple), Firefox (Mozilla), Edge on
 #: Windows (Microsoft). A subdomain of one of them counts, because Apple and Microsoft
 #: hand out endpoints on numbered subdomains.

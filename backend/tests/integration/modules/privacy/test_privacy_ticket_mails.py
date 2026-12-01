@@ -1,8 +1,8 @@
 """The mails of a ticket in the erasure and in the data export (real Postgres).
 
-§ F/administration/privacy/002747 an erasure anonymizes the mail tickets of the address
+(spec 002747) an erasure anonymizes the mail tickets of the address
 and names, for each Postfach, the count of the mails that stay on the mail server.
-§ F/administration/privacy/002748 the data export holds the mail tickets of the address
+(spec 002748) the data export holds the mail tickets of the address
 with the public messages and without the internal ones.
 """
 
@@ -135,7 +135,7 @@ async def test_the_erasure_of_an_address_counts_the_mails_of_each_postfach(
 ) -> None:
     """Two imported mails and one sent mail give the Postfach with the count 3.
 
-    §F/administration/privacy/002747
+    (spec 002747)
     """
     ticket = await _mail_ticket(session)
     _as_dpo(app)
@@ -176,7 +176,7 @@ async def test_the_export_holds_the_mail_ticket_without_the_internal_message(
 ) -> None:
     """The ticket of a sender or ``Cc`` address is in the export with its public messages.
 
-    §F/administration/privacy/002748
+    (spec 002748)
     """
     if role == "sender":
         await _mail_ticket(session)

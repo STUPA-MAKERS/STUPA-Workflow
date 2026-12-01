@@ -15,5 +15,4 @@ scope:
 
 # Antrag types can keep their own retention
 
-An Antrag type can set `retention_months`. A type without a value must use
-`privacy_settings.default_retention_months`.
+An Antrag type can set `retention_months`. A type without a value must use `privacy_settings.default_retention_months`.

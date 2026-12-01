@@ -1,4 +1,7 @@
-"""``LinkService``: links between any two elements (specs 001400-001409)."""
+"""``LinkService``: links between any two elements.
+
+Specs: (spec 001400, 001401, 001402, 001403, 001404, 001405, 001406, 001407, 001408, 001409).
+"""
 
 from __future__ import annotations
 
@@ -96,7 +99,7 @@ async def test_the_list_needs_read_access() -> None:
 
 
 async def test_the_list_puts_the_event_first_then_kinds_then_newest() -> None:
-    """§F/collaboration/links/001407: Event first, kind order, newest first in a kind."""
+    """(spec 001407): Event first, kind order, newest first in a kind."""
     session = ScriptedSession()
     own = ("application", APP)
     service, todos = _service(session, readable=[own], change=[own])
@@ -141,7 +144,7 @@ async def test_the_list_puts_the_event_first_then_kinds_then_newest() -> None:
 
 
 async def test_only_a_card_grants_and_a_row_is_removable_by_the_other_end() -> None:
-    """§F/collaboration/links/001405 and 001404: card links resolve with the grant."""
+    """(spec 001405) and 001404: card links resolve with the grant."""
     session = ScriptedSession()
     me = ("todo", uuid.uuid4())
     service, todos = _service(session, readable=[me], change=[("invoice", INVOICE)])
@@ -184,7 +187,7 @@ async def test_add_checks_the_ends_and_the_rights() -> None:
 
 
 async def test_add_links_two_elements_and_notes_the_card_ends() -> None:
-    """§F/collaboration/links/001400: a card links a ticket; both ends are stored once."""
+    """(spec 001400): a card links a ticket; both ends are stored once."""
     session = ScriptedSession()
     service, todos = _service(session)
     c = todos.add_card()
@@ -212,7 +215,7 @@ async def test_add_between_two_cards_notes_both_ends() -> None:
 
 
 async def test_add_keeps_one_event_per_element(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§F/collaboration/events/003033: an Antrag links one Event at most."""
+    """(spec 003033): an Antrag links one Event at most."""
     session = ScriptedSession()
     service, todos = _service(session)
     event, app = ("event", uuid.uuid4()), ("application", APP)
@@ -250,7 +253,7 @@ async def test_add_refuses_a_kind_whose_feature_is_off(monkeypatch: pytest.Monke
 
 
 async def test_remove_takes_the_link_from_both_ends() -> None:
-    """§F/collaboration/links/001401: the removal from either end deletes the one row."""
+    """(spec 001401): the removal from either end deletes the one row."""
     session = ScriptedSession()
     service, todos = _service(session)
     c = todos.add_card()
@@ -288,7 +291,7 @@ async def test_view_needs_a_readable_card_end() -> None:
 
 
 async def test_targets_leave_out_the_element_and_its_links() -> None:
-    """§F/collaboration/links/001408."""
+    """(spec 001408)."""
     session = ScriptedSession()
     service, todos = _service(session)
     me = ("invoice", INVOICE)
@@ -309,7 +312,7 @@ async def test_targets_leave_out_the_element_and_its_links() -> None:
 
 
 async def test_a_cost_centre_link_needs_a_budget_write_right() -> None:
-    """§F/collaboration/links/001410: the change right on the other end is not enough."""
+    """(spec 001410): the change right on the other end is not enough."""
     session = ScriptedSession()
     app, budget = ("application", APP), ("budget", COST_CENTRE)
     service, _ = _service(session, readable=[app, budget], change=[app])
@@ -328,7 +331,7 @@ async def test_a_cost_centre_link_needs_a_budget_write_right() -> None:
 
 
 async def test_without_a_budget_write_right_a_cost_centre_is_no_hit_and_stays() -> None:
-    """§F/collaboration/links/001410: no search hit, no remove button, no link from it."""
+    """(spec 001410): no search hit, no remove button, no link from it."""
     session = ScriptedSession()
     service, todos = _service(session, readable=[("invoice", INVOICE), ("budget", COST_CENTRE)])
     hits = [
@@ -353,7 +356,7 @@ async def test_without_a_budget_write_right_a_cost_centre_is_no_hit_and_stays() 
 
 
 def test_the_stored_order_is_stable() -> None:
-    """§F/collaboration/links/001402: one pair, one order, whatever the call order."""
+    """(spec 001402): one pair, one order, whatever the call order."""
     one, other = ("todo", uuid.UUID(int=5)), ("application", uuid.UUID(int=9))
     first = Link.between(one, other, ME)
     second = Link.between(other, one, ME, datetime(2026, 1, 1, tzinfo=UTC))

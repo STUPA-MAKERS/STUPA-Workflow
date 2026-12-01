@@ -84,7 +84,7 @@ async function setupGroups(extra: Api = {}, perms?: string[]) {
 describe('FormsListComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  describe('groups of Antragsarten (specs 001180, 001183)', () => {
+  describe('groups of Antragsarten (spec 001180, 001183)', () => {
     it('shows each group with its text and the types without a group last', async () => {
       await setupGroups();
       const first = screen.getByRole('group', { name: 'Projektanträge' });

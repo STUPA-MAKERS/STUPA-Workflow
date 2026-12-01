@@ -1803,7 +1803,7 @@ def _ordered(one: tuple[str, uuid.UUID], other: tuple[str, uuid.UUID]) -> tuple[
 
 
 def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
-    """Migration c4d1e2f3a5b6 (specs 001402, 001403).
+    """Migration c4d1e2f3a5b6 (spec 001402, 001403).
 
     The upgrade moves each row of ``todo_link`` into ``link`` with the ends in the stored
     order, makes one link of two rows that link the same two cards (the older row
@@ -2385,7 +2385,7 @@ def test_path_keys_take_the_form_with_one_hyphen(alembic_cfg: Config, engine: En
     """Migration 9c1f5d3a7e42: the path key has one hyphen, the tree path keeps the tree.
 
     The line of a decided plan takes the new form too. The way back gives the path key
-    with a hyphen per level again. Rule: §F/finance/budget/000878.
+    with a hyphen per level again. Rule: (spec 000878).
     """
     command.downgrade(alembic_cfg, "4b8e2f6c1a93")
     with engine.begin() as conn:
@@ -2431,7 +2431,7 @@ def test_two_cost_centres_with_one_path_key_stop_the_upgrade(
 ) -> None:
     """Migration 9c1f5d3a7e42 names the cost centers that would share a path key.
 
-    It changes no row before it stops. Rule: §F/finance/budget/000878.
+    It changes no row before it stops. Rule: (spec 000878).
     """
     command.downgrade(alembic_cfg, "4b8e2f6c1a93")
     with engine.begin() as conn:
@@ -2456,7 +2456,7 @@ def test_the_seeded_magic_link_subject_names_the_platform_by_the_branding(
     """Migration 81852f245ccb: the seed subject becomes the builtin branded subject.
 
     A subject that an admin changed stays as it is. The way back restores the seed text.
-    Rule: §F/administration/admin/001231.
+    Rule: (spec 001231).
     """
     seed = {
         "de": "Ihr Zugangslink zur Antragsplattform",
@@ -2546,7 +2546,7 @@ def test_finance_export_permission_rename(alembic_cfg: Config, engine: Engine) -
     """Migration c3ee58a9d4df renames `budget.export` to `finance.export` in every role.
 
     A role with the old key gets the new one, a role with both keeps one row, and a role
-    without the key gets nothing (§ 003016). The downgrade gives the old key back.
+    without the key gets nothing (spec 003016). The downgrade gives the old key back.
     """
     command.downgrade(alembic_cfg, "7b3d9e5a2c18")
 
@@ -2600,7 +2600,7 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
     """Migration e5a1c7d93b20 deletes the open Paperless jobs of Anträge.
 
     Each job of kind `application` or `attachment` that is not filed goes, so the worker
-    opens one job per end state anew (§ 003110, § 003111). A filed job and a job of
+    opens one job per end state anew (spec 003110, 003111). A filed job and a job of
     another kind stay.
     """
     command.downgrade(alembic_cfg, "c3ee58a9d4df")

@@ -1,6 +1,6 @@
 """Integration (real Postgres): the Kalender leaves out the parts of a feature that is off.
 
-§F/administration/admin/000758: the Kalender omits the meetings while `Sitzungen` is off
+(spec 000758): the Kalender omits the meetings while `Sitzungen` is off
 and the cards and the Events while `Boards` is off.
 """
 

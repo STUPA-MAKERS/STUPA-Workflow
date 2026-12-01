@@ -1,7 +1,7 @@
 """Paperless: the address for links.
 
 The upgrade adds ``paperless_settings.public_url``, the optional field `Adresse für Links`
-(§F/integrations/paperless/002844). Each browser link to Paperless names it, or the address
+(spec 002844). Each browser link to Paperless names it, or the address
 when it is NULL. The server never calls it.
 
 The step is idempotent. A fresh database already gets the column from the ``create_all``

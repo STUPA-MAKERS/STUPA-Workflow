@@ -32,20 +32,10 @@ scope:
 
 # Every PDF carries the footer graphic of the branding
 
-The branding page (`/admin/branding`) must offer the footer graphic: the graphic at the foot
-of each page of a PDF. Every PDF with a footer graphic must take it from the branding: the
-meeting protocol (also its public version), the Antrag PDF (000881), and the Antrag as an
-Anlage of a protocol (000884). The template must not build a graphic in.
+The branding page (`/admin/branding`) must offer the footer graphic: the graphic at the foot of each page of a PDF. Every PDF with a footer graphic must take it from the branding: the meeting protocol (also its public version), the Antrag PDF (spec 000881), and the Antrag as an Anlage of a protocol (spec 000884). The template must not build a graphic in.
 
-The footer graphic is the Skyline by default: the migration sets it. The admin can replace it
-with an upload, set the default again, or remove it. Without a footer graphic, the pages have
-none. The upload follows the rules of the export logo (000891): PNG, JPEG, WebP, SVG or PDF by
-its bytes, at most 2 MB, the virus scan, saved at once, no preview, and a download only as an
-attachment.
+The footer graphic is the Skyline by default: the migration sets it. The admin can replace it with an upload, set the default again, or remove it. Without a footer graphic, the pages have none. The upload follows the rules of the export logo (spec 000891): PNG, JPEG, WebP, SVG or PDF by its bytes, at most 2 MB, the virus scan, saved at once, no preview, and a download only as an attachment.
 
-Reason: The Skyline shows one campus. A graphic that the template builds in cannot be changed
-when the design of the student body changes.
+Reason: The Skyline shows one campus. A graphic that the template builds in cannot be changed when the design of the student body changes.
 
-Test: Tests set the default, upload and remove the footer graphic and render the protocol with
-an upload and without a graphic. A test of the render service maps the key to the Skyline, an
-asset or no graphic. A test of the branding page removes the footer graphic.
+Test: Tests set the default, upload and remove the footer graphic and render the protocol with an upload and without a graphic. A test of the render service maps the key to the Skyline, an asset or no graphic. A test of the branding page removes the footer graphic.

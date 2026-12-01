@@ -1,7 +1,7 @@
 """The cost centers as the options of a form field.
 
 `forms` asks for these options through `FormsService(session, budget_field_options)`,
-because `forms` imports no higher module (§S/backend/python/000651).
+because `forms` imports no higher module (spec 000651).
 """
 
 from __future__ import annotations

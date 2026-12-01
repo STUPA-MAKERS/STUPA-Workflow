@@ -15,4 +15,4 @@ scope:
 
 An agent must not use `gh pr merge --auto`.
 
-Reason: `--auto` merges when the checks are green, without the go of the owner (000054).
+Reason: `--auto` merges when the checks are green, without the go of the owner (spec 000054).

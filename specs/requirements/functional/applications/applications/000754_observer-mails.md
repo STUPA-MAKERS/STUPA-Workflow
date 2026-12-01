@@ -16,13 +16,8 @@ scope:
 
 # An observer gets the status mails
 
-An added observer must get one mail "Du beobachtest einen Antrag" with the e-mail login link of
-the observer address. An observer must get each status mail that the applicant gets. The status
-mail of an observer must have a link that ends the observation without a login.
+An added observer must get one mail "Du beobachtest einen Antrag" with the e-mail login link of the observer address. An observer must get each status mail that the applicant gets. The status mail of an observer must have a link that ends the observation without a login.
 
-Reason: The observer must learn about a new status without opening the platform, and must be
-able to stop the mails alone.
+Reason: The observer must learn about a new status without opening the platform, and must be able to stop the mails alone.
 
-Test: `backend/tests/integration/modules/applications/test_observer_mails.py`: an add sends one
-mail, a transition sends the status mail to the applicant and the observer, and the end link
-removes the observer.
+Test: `backend/tests/integration/modules/applications/test_observer_mails.py`: an add sends one mail, a transition sends the status mail to the applicant and the observer, and the end link removes the observer.

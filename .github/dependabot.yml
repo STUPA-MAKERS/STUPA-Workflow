@@ -61,7 +61,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
 
-  # The images are pinned by digest (spec NF/compatibility/deploy/000981). Dependabot
+  # The images are pinned by digest (spec 000981). Dependabot
   # moves a digest when its tag gets new content. A new major or minor version of an
   # image is a decision of a person (postgres must match pg_dump, python and node must
   # match the code), so these entries ignore both.

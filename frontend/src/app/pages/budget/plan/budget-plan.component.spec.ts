@@ -211,7 +211,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('list and detail', () => {
-    it('§F/finance/budget/000805: lists the Kostenstellen of the plan in two groups with their sums', async () => {
+    it('(spec 000805): lists the Kostenstellen of the plan in two groups with their sums', async () => {
       const view = await setup();
       expect(texts(view, '.bp__group')).toEqual(['Einnahmen100,00 €', 'Ausgaben100,00 €']);
       expect(texts(view, '.bd__tree .tn__name')).toEqual(['VS-Mittel', 'Beiträge', 'Personal', 'Löhne', 'Zuschüsse']);
@@ -222,7 +222,7 @@ describe('BudgetPlanComponent', () => {
       expect(await axe(view.container)).toHaveNoViolations();
     });
 
-    it('§F/finance/budget/000140: opens the fiscal year that holds today', async () => {
+    it('(spec 000140): opens the fiscal year that holds today', async () => {
       const view = await setup({ years: [FY25, FY26, fy('fy-27', 2027)], plans: { 'fy-26': plan() } });
       expect(screen.getByRole('button', { name: /Haushaltsjahr/ })).toHaveTextContent('HHJ 2026/27');
       expect(view.api.plan).toHaveBeenCalledWith('vsm', 'fy-26');
@@ -247,7 +247,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getAllByText('inaktiv')).toHaveLength(2);
     });
 
-    it('§F/finance/budget/000806 §F/finance/budget/000807: shows the steps under each other, the sums and the balance', async () => {
+    it('(spec 000806) (spec 000807): shows the steps under each other, the sums and the balance', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ steps: STEPS })]) } });
       const stepper = view.container.querySelector('.bp__stepper') as HTMLElement;
       for (const label of ['Entwurf', 'Beschluss', 'Genehmigung', 'In Kraft']) expect(within(stepper).getByText(label)).toBeInTheDocument();
@@ -255,7 +255,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.container.querySelector('app-note')).toBeNull();
     });
 
-    it('§F/finance/budget/000806: shows the date of a passed step and of the decision', async () => {
+    it('(spec 000806): shows the date of a passed step and of the decision', async () => {
       const done = version({ state: 'in_force', inForceAt: '2026-03-01T00:00:00Z', steps: passed(2) });
       const view = await setup({ plans: { 'fy-26': plan([done]) } });
       const stepper = text(view.container.querySelector('.bp__stepper'));
@@ -264,7 +264,7 @@ describe('BudgetPlanComponent', () => {
       expect(stepper).toContain('01.03.2026');
     });
 
-    it('§F/finance/budget/000811: warns for an unbalanced draft and names the cause on the disabled action', async () => {
+    it('(spec 000811): warns for an unbalanced draft and names the cause on the disabled action', async () => {
       const more = version({ lines: [line('fees', '100'), line('grants', '130.50')] });
       await setup({ plans: { 'fy-26': plan([more]) } });
       expect(screen.getByText('Nicht ausgeglichen')).toBeInTheDocument();
@@ -276,13 +276,13 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Die Einnahmen liegen 70,00 € über den Ausgaben.');
     });
 
-    it('§F/finance/budget/000811: an empty draft cannot come into force', async () => {
+    it('(spec 000811): an empty draft cannot come into force', async () => {
       await setup({ plans: { 'fy-26': plan([version({ lines: [] })]) } });
       expect(primary()).toBeDisabled();
       expect(primary()).toHaveAttribute('title', 'Der Plan hat keine Zeile.');
     });
 
-    it('§F/finance/budget/000811: an empty draft passes no step and takes no request', async () => {
+    it('(spec 000811): an empty draft passes no step and takes no request', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ steps: STEPS, lines: [] })]) } });
       expect(primary()).toHaveAccessibleName('Beschluss anfragen');
       expect(primary()).toBeDisabled();
@@ -290,7 +290,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.requestStep).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000808: shows the columns of the year before and the change', async () => {
+    it('(spec 000808): shows the columns of the year before and the change', async () => {
       const before = plan([version({ id: 'p', state: 'in_force', lines: [line('fees', '80'), line('grants', '30')] })], 'fy-25');
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before } });
       const income = view.container.querySelectorAll('app-data-table')[0] as HTMLElement;
@@ -306,7 +306,7 @@ describe('BudgetPlanComponent', () => {
       expect(text(cells)).toContain('+20,00 €');
     });
 
-    it('§F/finance/budget/000889: a year before without a plan in force shows neither its Ansatz nor its Ist', async () => {
+    it('(spec 000889): a year before without a plan in force shows neither its Ansatz nor its Ist', async () => {
       const before = plan([version({ id: 'p', lines: [line('fees', '80')] })], 'fy-25');
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before } });
       const income = view.container.querySelectorAll('app-data-table')[0] as HTMLElement;
@@ -316,7 +316,7 @@ describe('BudgetPlanComponent', () => {
       expect(figures).not.toContain('2025/26');
     });
 
-    it('§F/finance/budget/000808: a wide window below 1340 px has no column "Änderung" beside the year before', async () => {
+    it('(spec 000808): a wide window below 1340 px has no column "Änderung" beside the year before', async () => {
       const before = plan([version({ id: 'p', state: 'in_force', lines: [line('fees', '80'), line('grants', '30')] })], 'fy-25');
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before }, tight: true });
       const income = view.container.querySelectorAll('app-data-table')[0] as HTMLElement;
@@ -331,7 +331,7 @@ describe('BudgetPlanComponent', () => {
       expect(within(alone).getAllByRole('columnheader').map(text)).toEqual(['Titel', 'Ansatz 2026/27']);
     });
 
-    it('§F/finance/budget/001021: has no columns of the year before and no Änderung in the first year', async () => {
+    it('(spec 001021): has no columns of the year before and no Änderung in the first year', async () => {
       const view = await setup({ years: [FY26] });
       const income = view.container.querySelectorAll('app-data-table')[0] as HTMLElement;
       expect(within(income).getAllByRole('columnheader').map(text)).toEqual(['Titel', 'Ansatz 2026/27']);
@@ -339,7 +339,7 @@ describe('BudgetPlanComponent', () => {
       expect(text(detail.container.querySelector('.bp__lineFigs') as HTMLElement)).not.toContain('Änderung');
     });
 
-    it('§F/finance/budget/000809: shows a Nachtrag beside the version before it', async () => {
+    it('(spec 000809): shows a Nachtrag beside the version before it', async () => {
       const stamm = version({ state: 'in_force', inForceAt: '2026-03-01T00:00:00Z', steps: passed(2) });
       const nachtrag = version({ id: 'v1', number: 1, lines: [line('fees', '100'), line('grants', '45'), line('other', '15')] });
       const view = await setup({ plans: { 'fy-26': plan([stamm, nachtrag]) } });
@@ -363,7 +363,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getAllByText('Ansatz 2026/27').length).toBeGreaterThan(0);
     });
 
-    it('§F/finance/budget/000809: the detail of a line of a Nachtrag shows the Ansatz of the version before', async () => {
+    it('(spec 000809): the detail of a line of a Nachtrag shows the Ansatz of the version before', async () => {
       const stamm = version({ state: 'in_force' });
       const nachtrag = version({ id: 'v1', number: 1, lines: [line('fees', '100'), line('grants', '45')] });
       const view = await setup({ plans: { 'fy-26': plan([stamm, nachtrag]) }, query: { costCentre: 'grants' } });
@@ -373,7 +373,7 @@ describe('BudgetPlanComponent', () => {
       expect(figures).toContain('Änderung+15,00 €');
     });
 
-    it('§F/finance/budget/000815: shows one line with its child Kostenstellen', async () => {
+    it('(spec 000815): shows one line with its child Kostenstellen', async () => {
       const view = await setup({ query: { costCentre: 'staff' } });
       expect(screen.getByRole('heading', { level: 2, name: 'Personal' })).toBeInTheDocument();
       expect(screen.getByText('Untergeordnete Kostenstellen')).toBeInTheDocument();
@@ -388,7 +388,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'VS-Mittel' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000808: the detail of a line shows the year before', async () => {
+    it('(spec 000808): the detail of a line shows the year before', async () => {
       const before = plan([version({ id: 'p', state: 'in_force', lines: [line('fees', '80'), line('grants', '30')] })], 'fy-25');
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before }, query: { costCentre: 'fees' } });
       const figures = text(view.container.querySelector('.bd__figs'));
@@ -437,7 +437,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.container.querySelector('app-load-error')).not.toBeNull();
     });
 
-    it('§ui-kit:NF/performance/loading/000893: the first load shows the pane and the plan sheet as a skeleton', async () => {
+    it('(spec github.com/STUPA-MAKERS/ui-kit:000893): the first load shows the pane and the plan sheet as a skeleton', async () => {
       setViewport(true);
       const view = await render(BudgetPlanComponent, {
         providers: [
@@ -460,7 +460,7 @@ describe('BudgetPlanComponent', () => {
       expect(page.querySelector('app-skeleton')).toBeNull();
     });
 
-    it('§ui-kit:NF/performance/loading/000893: a plan read keeps the tree and shows the plan skeleton in the sheet', async () => {
+    it('(spec github.com/STUPA-MAKERS/ui-kit:000893): a plan read keeps the tree and shows the plan skeleton in the sheet', async () => {
       const view = await setup();
       const pending = new Subject<BudgetPlan>();
       view.api.plan.mockReturnValueOnce(pending);
@@ -527,7 +527,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.plan).toHaveBeenLastCalledWith('vsm', 'fy-25');
     });
 
-    it('§F/finance/budget/000809: opens the version that the URL names', async () => {
+    it('(spec 000809): opens the version that the URL names', async () => {
       const stamm = version({ state: 'in_force' });
       const nachtrag = version({ id: 'v1', number: 1 });
       await setup({ plans: { 'fy-26': plan([stamm, nachtrag]) }, query: { version: '0' } });
@@ -536,7 +536,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('button', { name: /^Version/ })).toHaveTextContent('Version: 1. Nachtrag');
     });
 
-    it('§F/finance/budget/000838: opens the plan of the version that a vote names', async () => {
+    it('(spec 000838): opens the plan of the version that a vote names', async () => {
       const old = plan([version({ id: 'old', state: 'replaced' }), version({ id: 'now', number: 1, state: 'in_force' })], 'fy-25');
       const view = await setup({ plans: { 'fy-25': old, 'fy-26': plan() }, query: { planVersion: 'old' } });
       expect(view.api.planOfVersion).toHaveBeenCalledWith('old');
@@ -549,7 +549,7 @@ describe('BudgetPlanComponent', () => {
       expect(failed.api.plan).toHaveBeenCalledWith('vsm', 'fy-26');
     });
 
-    it('§F/finance/budget/000816: a quiet read of the plan keeps the line open', async () => {
+    it('(spec 000816): a quiet read of the plan keeps the line open', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const settings = () =>
         view.fixture.debugElement.query(By.directive(CostCentreSettingsComponent))?.componentInstance as CostCentreSettingsComponent;
@@ -590,7 +590,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByText('Kein Haushaltsplan')).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000812: an answer for another year does not come onto the page', async () => {
+    it('(spec 000812): an answer for another year does not come onto the page', async () => {
       const view = await setup({ plans: { 'fy-25': plan([version({ state: 'in_force' })], 'fy-25'), 'fy-26': plan() } });
       const read = new Subject<BudgetPlan>();
       view.api.plan.mockReturnValueOnce(read);
@@ -625,7 +625,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('button', { name: /^Version/ })).toHaveTextContent('Version: Haushaltsplan');
     });
 
-    it('§F/finance/budget/000812: a late answer keeps the version that the person chose, and a new read keeps it in the URL', async () => {
+    it('(spec 000812): a late answer keeps the version that the person chose, and a new read keeps it in the URL', async () => {
       const both = plan([version({ state: 'in_force' }), version({ id: 'v1', number: 1 })]);
       const view = await setup({ plans: { 'fy-26': both } });
       const saved = new Subject<BudgetPlan>();
@@ -642,7 +642,7 @@ describe('BudgetPlanComponent', () => {
       );
     });
 
-    it('§F/finance/budget/000812 §F/finance/budget/000848: the answer of a new Kostenstelle and the years of a budget that the person left stay off the page', async () => {
+    it('(spec 000812) (spec 000848): the answer of a new Kostenstelle and the years of a budget that the person left stay off the page', async () => {
       const second = node({ id: 'two', name: 'Zweiter', planEnabled: true });
       const view = await setup({
         tree: [TOP, second],
@@ -691,7 +691,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.plan).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000796: creates the plan of a year, empty with the floating button', async () => {
+    it('(spec 000796): creates the plan of a year, empty with the floating button', async () => {
       const view = await setup({ plans: {} });
       expect(screen.getByText('Kein Haushaltsplan')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Aus Vorjahr übernehmen' })).toBeNull();
@@ -701,7 +701,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByText('Ausgeglichen')).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000837: creates the plan as a copy of the year before', async () => {
+    it('(spec 000837): creates the plan as a copy of the year before', async () => {
       const before = plan([version({ state: 'in_force' })], 'fy-25');
       const view = await setup({ plans: { 'fy-25': before } });
       await userEvent.click(screen.getByRole('button', { name: 'Aus Vorjahr übernehmen' }));
@@ -719,7 +719,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.queryByRole('button', { name: 'Aus Vorjahr übernehmen' })).toBeNull();
     });
 
-    it('§F/finance/budget/000801: a plan of a closed year is read only', async () => {
+    it('(spec 000801): a plan of a closed year is read only', async () => {
       const view = await setup({ years: [fy('fy-26', 2026, { closedAt: '2027-03-02T00:00:00Z' })] });
       expect(screen.queryByTestId('bp-primary')).toBeNull();
       expect(input(view, 'amount-grants')).toBeNull();
@@ -728,7 +728,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('views', () => {
-    it('§F/finance/budget/000804: goes to Bewirtschaftung with the year and the Kostenstelle', async () => {
+    it('(spec 000804): goes to Bewirtschaftung with the year and the Kostenstelle', async () => {
       const view = await setup({ query: { costCentre: 'staff' } });
       view.navigate.mockClear();
       await userEvent.click(screen.getByRole('radio', { name: 'Planung' }));
@@ -737,7 +737,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.navigate).toHaveBeenCalledWith(['/budget'], { queryParams: { budget: 'vsm', fy: 'fy-26', costCentre: 'staff' } });
     });
 
-    it('§F/finance/budget/000810: a press on a table row shows the line beside the list', async () => {
+    it('(spec 000810): a press on a table row shows the line beside the list', async () => {
       const view = await setup();
       await userEvent.click(tableRow('Zuschüsse'));
       expect(screen.getByRole('heading', { level: 2, name: 'Zuschüsse' })).toBeInTheDocument();
@@ -748,7 +748,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Zuschüsse' })).toBeNull();
     });
 
-    it('§F/finance/budget/000810: a phone edits a line in the bottom sheet, with the actions of its Kostenstelle', async () => {
+    it('(spec 000810): a phone edits a line in the bottom sheet, with the actions of its Kostenstelle', async () => {
       const view = await setup({ wide: false, phone: true });
       expect(view.container.querySelector('.bp__field')).toBeNull();
       expect(screen.getByRole('button', { name: /^Haushalt:/ })).toHaveTextContent('Haushalt: VS-Mittel');
@@ -764,7 +764,7 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Zuschüsse' })).toBeNull());
     });
 
-    it('§F/finance/budget/000810: closing the bottom sheet deselects the Kostenstelle', async () => {
+    it('(spec 000810): closing the bottom sheet deselects the Kostenstelle', async () => {
       const view = await setup({ wide: false, phone: true, query: { costCentre: 'grants' } });
       const sheet = await screen.findByRole('dialog', { name: 'Zuschüsse' });
       await userEvent.click(within(sheet).getAllByRole('button', { name: /schließen/i })[0]);
@@ -788,7 +788,7 @@ describe('BudgetPlanComponent', () => {
       expect(texts(view, '.bp__phoneTree .tn__name')).toEqual(['Zuschüsse']);
     });
 
-    it('§F/finance/budget/001130: a row with children opens and closes in the list and in the table', async () => {
+    it('(spec 001130): a row with children opens and closes in the list and in the table', async () => {
       const view = await setup();
       const chev = chevron(view, 'Personal');
       expect(chev).toHaveAttribute('aria-expanded', 'true');
@@ -802,7 +802,7 @@ describe('BudgetPlanComponent', () => {
       expect(await axe(view.container)).toHaveNoViolations();
     });
 
-    it('§F/finance/budget/001130: a selected row opens the rows above it', async () => {
+    it('(spec 001130): a selected row opens the rows above it', async () => {
       const view = await setup();
       await userEvent.click(chevron(view, 'Personal'));
       expect(texts(view, '.bd__tree .tn__name')).not.toContain('Löhne');
@@ -810,14 +810,14 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(texts(view, '.bd__tree .tn__name')).toContain('Löhne'));
     });
 
-    it('§F/finance/budget/001130: a phone shows the plan as tree rows', async () => {
+    it('(spec 001130): a phone shows the plan as tree rows', async () => {
       const view = await setup({ wide: false, phone: true });
       expect(view.container.querySelector('.bp__table')).toBeNull();
       expect(texts(view, '.bp__phoneTree .tn__name')).toEqual(['Beiträge', 'Personal', 'Löhne', 'Zuschüsse']);
       expect(await axe(view.container.querySelector('.bp__phoneTree') as HTMLElement)).toHaveNoViolations();
     });
 
-    it('§F/finance/budget/000794: a Kostenstelle with children has no Ansatz field', async () => {
+    it('(spec 000794): a Kostenstelle with children has no Ansatz field', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       expect(input(view, 'line-amount-grants')).not.toBeNull();
       expect(input(view, 'amount-staff')).toBeNull();
@@ -828,7 +828,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('fields', () => {
-    it('§F/finance/budget/000812: saves only the amount when the person leaves the field', async () => {
+    it('(spec 000812): saves only the amount when the person leaves the field', async () => {
       const view = await setup();
       const field = input(view, 'amount-grants');
       await userEvent.click(field);
@@ -843,7 +843,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.queryByRole('heading', { level: 2, name: 'Zuschüsse' })).toBeNull();
     });
 
-    it('§F/finance/budget/000812: an amount field shows the last amount while the answer of the save before holds another', async () => {
+    it('(spec 000812): an amount field shows the last amount while the answer of the save before holds another', async () => {
       const view = await setup();
       const first = new Subject<BudgetPlan>();
       const second = new Subject<BudgetPlan>();
@@ -864,7 +864,7 @@ describe('BudgetPlanComponent', () => {
       expect(field.value).toBe('90,00');
     });
 
-    it('§F/finance/budget/000812: a refused amount gives the field the amount of the save that still runs', async () => {
+    it('(spec 000812): a refused amount gives the field the amount of the save that still runs', async () => {
       const view = await setup();
       const first = new Subject<BudgetPlan>();
       const second = new Subject<BudgetPlan>();
@@ -878,7 +878,7 @@ describe('BudgetPlanComponent', () => {
       first.complete();
     });
 
-    it('§F/finance/budget/000812: a refused amount leaves the amount of the later save in the field', async () => {
+    it('(spec 000812): a refused amount leaves the amount of the later save in the field', async () => {
       const view = await setup();
       const first = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(first).mockReturnValueOnce(new Subject<BudgetPlan>());
@@ -892,14 +892,14 @@ describe('BudgetPlanComponent', () => {
       expect(input(view, 'amount-grants').value).toBe('75,00');
     });
 
-    it('§F/finance/budget/000812: a typed Sperrvermerk is saved when the person selects another line', async () => {
+    it('(spec 000812): a typed Sperrvermerk is saved when the person selects another line', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       await userEvent.type(input(view, 'line-blocked-grants'), '5');
       view.fixture.componentInstance.selectId('wages');
       expect(view.api.setLine).toHaveBeenLastCalledWith('v0', 'grants', { blocked: '5' });
     });
 
-    it('§F/finance/budget/000809: the change of a line shows its sign, and no change shows a dash', async () => {
+    it('(spec 000809): the change of a line shows its sign, and no change shows a dash', async () => {
       const view = await setup();
       const page = view.fixture.componentInstance;
       const row = page.rows()[0];
@@ -909,7 +909,7 @@ describe('BudgetPlanComponent', () => {
       expect(page.changeText({ ...row, amount: 10, prev: null })).toBe('–');
     });
 
-    it('§F/finance/budget/000812: a save that answers after the person left writes no URL of the plan page', async () => {
+    it('(spec 000812): a save that answers after the person left writes no URL of the plan page', async () => {
       const view = await setup();
       const answers: Subject<BudgetPlan>[] = [new Subject(), new Subject(), new Subject()];
       answers.forEach((answer) => view.api.setLine.mockReturnValueOnce(answer));
@@ -934,14 +934,14 @@ describe('BudgetPlanComponent', () => {
       expect(view.navigate).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000812: Enter saves the amount and keeps the plan open', async () => {
+    it('(spec 000812): Enter saves the amount and keeps the plan open', async () => {
       const view = await setup();
       await typeAmount(input(view, 'amount-grants'), '12', '{Enter}');
       expect(view.api.setLine).toHaveBeenCalledWith('v0', 'grants', { amount: '12' });
       expect(screen.getByRole('heading', { level: 2, name: 'VS-Mittel' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000812: an empty field saves nothing and shows the saved amount again', async () => {
+    it('(spec 000812): an empty field saves nothing and shows the saved amount again', async () => {
       const view = await setup();
       const field = input(view, 'amount-grants');
       await typeAmount(field, '');
@@ -949,7 +949,7 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(input(view, 'amount-grants').value).toBe('30,00'));
     });
 
-    it('§F/finance/budget/000812: refuses a negative amount and an amount that is too large', async () => {
+    it('(spec 000812): refuses a negative amount and an amount that is too large', async () => {
       const view = await setup();
       await typeAmount(input(view, 'amount-grants'), '-5');
       expect(view.error).toHaveBeenLastCalledWith('Der Betrag darf nicht negativ sein.');
@@ -958,7 +958,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000812: a second field saves while the first save runs', async () => {
+    it('(spec 000812): a second field saves while the first save runs', async () => {
       const view = await setup();
       const pending = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(pending);
@@ -968,7 +968,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).toHaveBeenLastCalledWith('v0', 'fees', { amount: '31' });
     });
 
-    it('§F/finance/budget/000816: saves the note and each mark of a line on its own', async () => {
+    it('(spec 000816): saves the note and each mark of a line on its own', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const noted = plan([version({ lines: [line('fees', '100'), line('staff', '70'), line('wages', '60'), line('grants', '30', { note: 'Text' })] })]);
       view.api.setLine.mockReturnValueOnce(of(noted));
@@ -988,7 +988,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).toHaveBeenCalledTimes(4);
     });
 
-    it('§F/finance/budget/000816: an emptied note saves as no note', async () => {
+    it('(spec 000816): an emptied note saves as no note', async () => {
       const draft = version({ lines: [line('fees', '30'), line('grants', '30', { note: 'Alt' })] });
       const view = await setup({ plans: { 'fy-26': plan([draft]) }, query: { costCentre: 'grants' } });
       await userEvent.clear(input(view, 'line-note-grants'));
@@ -996,7 +996,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).toHaveBeenLastCalledWith('v0', 'grants', { note: null });
     });
 
-    it('§F/finance/budget/000816: shows the marks of a line in the table', async () => {
+    it('(spec 000816): shows the marks of a line in the table', async () => {
       const draft = version({
         lines: [line('fees', '30'), line('grants', '30', { transferable: true, coverable: true, blocked: '5' })],
       });
@@ -1004,7 +1004,7 @@ describe('BudgetPlanComponent', () => {
       expect(text(view.container.querySelectorAll('app-data-table')[1])).toContain('ÜbertragbarDeckungsfähigGesperrt: 5,00 €');
     });
 
-    it('§F/finance/budget/000793: a version in progress and a reader have no field to write', async () => {
+    it('(spec 000793): a version in progress and a reader have no field to write', async () => {
       const decided = await setup({ plans: { 'fy-26': plan([version({ state: 'in_progress' })]) }, query: { costCentre: 'grants' } });
       await waitFor(() => expect(input(decided, 'line-amount-grants')).toBeDisabled());
       expect(input(decided, 'line-note-grants')).toBeDisabled();
@@ -1029,7 +1029,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.error).toHaveBeenLastCalledWith('Die Änderung konnte nicht gespeichert werden.');
     });
 
-    it('§F/finance/budget/000812: a refused field keeps the line open and shows the saved text again', async () => {
+    it('(spec 000812): a refused field keeps the line open and shows the saved text again', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const sheet = () => view.container.querySelector('.bp__lineFigs');
       const open = sheet();
@@ -1049,7 +1049,7 @@ describe('BudgetPlanComponent', () => {
       expect(sheet()).toBe(open);
     });
 
-    it('§F/finance/budget/000812: a refused Vermerk shows the saved state again, a saved one stays', async () => {
+    it('(spec 000812): a refused Vermerk shows the saved state again, a saved one stays', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const refused = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(refused);
@@ -1068,7 +1068,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.fixture.componentInstance.mark({ id: 'grants', transferable: false } as never, 'transferable')).toBe(false);
     });
 
-    it('§F/finance/budget/000812: a typed Erläuterung stays with its line and survives the answer of its own save', async () => {
+    it('(spec 000812): a typed Erläuterung stays with its line and survives the answer of its own save', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const page = view.fixture.componentInstance;
       const note = (id: string) => view.container.querySelector<HTMLTextAreaElement>(`[name="line-note-${id}"]`) as HTMLTextAreaElement;
@@ -1093,7 +1093,7 @@ describe('BudgetPlanComponent', () => {
       expect(page.noteValue({ id: 'wages', note: 'x' } as never)).toBe('x');
     });
 
-    it('§F/finance/budget/000812: a press and a text of one year do not show in the line of another year', async () => {
+    it('(spec 000812): a press and a text of one year do not show in the line of another year', async () => {
       const marked = [line('fees', '100'), line('staff', '70'), line('wages', '60'), line('grants', '30')];
       const view = await setup({
         plans: { 'fy-25': plan([version({ id: 'v25', lines: marked })], 'fy-25'), 'fy-26': plan() },
@@ -1120,7 +1120,7 @@ describe('BudgetPlanComponent', () => {
       expect(note().value).toBe('');
     });
 
-    it('§F/finance/budget/000812: a field that is set back while its save runs is saved again', async () => {
+    it('(spec 000812): a field that is set back while its save runs is saved again', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const first = new Subject<BudgetPlan>();
       const second = new Subject<BudgetPlan>();
@@ -1141,7 +1141,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).toHaveBeenCalledTimes(3);
     });
 
-    it('§F/finance/budget/000810: the amount fields of a table are wide from a typed Ansatz of 10 million euro on, also while its save runs', async () => {
+    it('(spec 000810): the amount fields of a table are wide from a typed Ansatz of 10 million euro on, also while its save runs', async () => {
       const view = await setup();
       const field = () => view.container.querySelector('app-currency-input.bp__field') as HTMLElement;
       expect(field()).not.toHaveClass('bp__field--wide');
@@ -1152,7 +1152,7 @@ describe('BudgetPlanComponent', () => {
       expect(field()).toHaveClass('bp__field--wide');
     });
 
-    it('§ui-kit:F/finance/budget/001020: the sum of a parent beside the fields has the width of a field, with cents and the € apart', async () => {
+    it('(spec github.com/STUPA-MAKERS/ui-kit:001020): the sum of a parent beside the fields has the width of a field, with cents and the € apart', async () => {
       const large = plan([version({ lines: [line('fees', '10000000'), line('staff', '70'), line('wages', '60'), line('grants', '30')] })]);
       const view = await setup({ plans: { 'fy-26': large } });
       const sum = view.container.querySelector('.bp__sum') as HTMLElement;
@@ -1161,13 +1161,13 @@ describe('BudgetPlanComponent', () => {
       expect(text(sum.querySelector('.bp__sumSign') as HTMLElement)).toBe('€');
     });
 
-    it('§F/finance/budget/000810: the amount fields of a table are wide for a plan that holds an Ansatz from 10 million euro', async () => {
+    it('(spec 000810): the amount fields of a table are wide for a plan that holds an Ansatz from 10 million euro', async () => {
       const large = plan([version({ lines: [line('fees', '10000000'), line('staff', '70'), line('wages', '60'), line('grants', '30')] })]);
       const view = await setup({ plans: { 'fy-26': large } });
       expect(view.container.querySelector('app-currency-input.bp__field')).toHaveClass('bp__field--wide');
     });
 
-    it('§F/finance/budget/000812: a Vermerk keeps the last press until its last save ended', async () => {
+    it('(spec 000812): a Vermerk keeps the last press until its last save ended', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const on = plan([version({ lines: [line('fees', '100'), line('staff', '70'), line('wages', '60'), line('grants', '30', { transferable: true })] })]);
       const first = new Subject<BudgetPlan>();
@@ -1189,7 +1189,7 @@ describe('BudgetPlanComponent', () => {
       expect(mark).toHaveAttribute('aria-checked', 'false');
     });
 
-    it('§F/finance/budget/000812: a field set back is saved again after a save of another field of its line ended', async () => {
+    it('(spec 000812): a field set back is saved again after a save of another field of its line ended', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const held = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(held);
@@ -1200,7 +1200,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine.mock.calls.map((call) => call[2])).toEqual([{ transferable: true }, { coverable: true }, { transferable: false }]);
     });
 
-    it('§F/finance/budget/000812: an Erläuterung keeps the last text until its last save ended', async () => {
+    it('(spec 000812): an Erläuterung keeps the last text until its last save ended', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const note = () => view.container.querySelector<HTMLTextAreaElement>('[name="line-note-grants"]') as HTMLTextAreaElement;
       const first = new Subject<BudgetPlan>();
@@ -1221,7 +1221,7 @@ describe('BudgetPlanComponent', () => {
       expect(note().value).toBe('a');
     });
 
-    it('§F/finance/budget/000812: the read after mixed answers waits for a page that loads another budget', async () => {
+    it('(spec 000812): the read after mixed answers waits for a page that loads another budget', async () => {
       const view = await setup({ tree: [TOP, node({ id: 'two', name: 'Zweiter', planEnabled: true })], query: { costCentre: 'fees' } });
       const first = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(first).mockReturnValueOnce(of(plan([version({ lines: [line('fees', '9')] })])));
@@ -1235,7 +1235,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.plan.mock.calls.length).toBe(reads);
     });
 
-    it('§F/finance/budget/000812: after answers in another order than their requests the page reads the plan once more', async () => {
+    it('(spec 000812): after answers in another order than their requests the page reads the plan once more', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const first = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(first).mockReturnValueOnce(of(plan([version({ lines: [line('fees', '9')] })])));
@@ -1250,7 +1250,7 @@ describe('BudgetPlanComponent', () => {
       expect(text(view.container.querySelector('.bp__lineFigs'))).toContain('80,00 €');
     });
 
-    it('§F/finance/budget/000848: another budget takes the selected Kostenstelle of the budget before off the page', async () => {
+    it('(spec 000848): another budget takes the selected Kostenstelle of the budget before off the page', async () => {
       const view = await setup({ tree: [TOP, node({ id: 'two', name: 'Zweiter', planEnabled: true })], query: { costCentre: 'grants' } });
       const page = view.fixture.componentInstance;
       expect(page.selId()).toBe('grants');
@@ -1260,7 +1260,7 @@ describe('BudgetPlanComponent', () => {
       expect(page.selId()).toBe('');
     });
 
-    it('§F/finance/budget/000812: an answer that is older than the plan on the page does not replace it', async () => {
+    it('(spec 000812): an answer that is older than the plan on the page does not replace it', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const read = new Subject<BudgetPlan>();
       view.api.plan.mockReturnValueOnce(read);
@@ -1289,7 +1289,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('steps', () => {
-    it('§F/finance/budget/000792 §F/finance/budget/000825 §F/finance/budget/000840 §F/finance/budget/000841: passes a step without a Gremium by hand after the confirmation', async () => {
+    it('(spec 000792) (spec 000825) (spec 000840) (spec 000841): passes a step without a Gremium by hand after the confirmation', async () => {
       const steps = STEPS.map((step) => ({ ...step, gremiumId: null }));
       const view = await setup({ plans: { 'fy-26': plan([version({ steps })]) } });
       expect(primary()).toHaveAccessibleName('Schritt abschließen: Beschluss');
@@ -1303,7 +1303,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.success).toHaveBeenCalledWith('Schritt abgeschlossen.');
     });
 
-    it('§F/finance/budget/000811: an unbalanced draft cannot pass its first step, a version in progress can pass its next', async () => {
+    it('(spec 000811): an unbalanced draft cannot pass its first step, a version in progress can pass its next', async () => {
       const draft = version({ steps: STEPS, lines: [line('fees', '100'), line('grants', '130')] });
       await setup({ plans: { 'fy-26': plan([draft]) } });
       expect(primary()).toBeDisabled();
@@ -1312,7 +1312,7 @@ describe('BudgetPlanComponent', () => {
       expect(primary()).toBeEnabled();
     });
 
-    it('§F/finance/budget/000792 §F/finance/budget/000840: sets the version in force after its last step and reads the allocations again', async () => {
+    it('(spec 000792) (spec 000840): sets the version in force after its last step and reads the allocations again', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ state: 'in_progress', steps: passed(2) })]) } });
       expect(primary()).toHaveAccessibleName('In Kraft setzen');
       await userEvent.click(primary());
@@ -1322,7 +1322,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.treeApi.tree).toHaveBeenCalledTimes(2);
     });
 
-    it('§F/finance/budget/000792 §F/finance/budget/000840: moves a version in progress back to the draft after the confirmation', async () => {
+    it('(spec 000792) (spec 000840): moves a version in progress back to the draft after the confirmation', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ state: 'in_progress', steps: passed(1) })]) } });
       expect(await openMenu()).toEqual(['Zurück in den Entwurf', ...FILES]);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Zurück in den Entwurf' }));
@@ -1332,7 +1332,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.success).toHaveBeenCalledWith('Die Version ist wieder ein Entwurf.');
     });
 
-    it('§F/finance/budget/000875 §ui-kit:F/administration/files/001080: a reader opens the PDF in the viewer and loads the XLSX', async () => {
+    it('(spec 000875) (spec github.com/STUPA-MAKERS/ui-kit:001080): a reader opens the PDF in the viewer and loads the XLSX', async () => {
       const view = await setup({ perms: ['budget.view'] });
       const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
       await choose('Als PDF öffnen');
@@ -1342,7 +1342,7 @@ describe('BudgetPlanComponent', () => {
       expect((downloadBlob as jest.Mock).mock.calls.map((call) => call[1])).toEqual(['Haushaltsplan_VS.xlsx']);
     });
 
-    it('§F/integrations/paperless/002525: the menu opens the filed plan in Paperless', async () => {
+    it('(spec 002525): the menu opens the filed plan in Paperless', async () => {
       const link = jest
         .spyOn(PaperlessService.prototype, 'documentUrl')
         .mockReturnValue(of('https://paperless.example.org/documents/9/details'));
@@ -1355,12 +1355,12 @@ describe('BudgetPlanComponent', () => {
       open.mockRestore();
     });
 
-    it('§F/integrations/paperless/002525: a plan without a filed document has no Paperless entry', async () => {
+    it('(spec 002525): a plan without a filed document has no Paperless entry', async () => {
       await setup({ perms: ['budget.view'] });
       expect(await openMenu()).not.toContain('In Paperless öffnen');
     });
 
-    it('§F/finance/budget/000875: a failed export shows a toast and frees the menu', async () => {
+    it('(spec 000875): a failed export shows a toast and frees the menu', async () => {
       const view = await setup({ exportFail: true });
       await choose('Als XLSX exportieren');
       expect(view.error).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.');
@@ -1368,7 +1368,7 @@ describe('BudgetPlanComponent', () => {
       expect(await openMenu()).toContain('Als PDF öffnen');
     });
 
-    it('§F/finance/budget/000835 §F/finance/budget/000840: deletes the draft after the confirmation and reads the year again', async () => {
+    it('(spec 000835) (spec 000840): deletes the draft after the confirmation and reads the year again', async () => {
       const view = await setup();
       const reads = view.api.plan.mock.calls.length;
       await choose('Entwurf löschen');
@@ -1378,7 +1378,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.plan.mock.calls.length).toBeGreaterThan(reads);
     });
 
-    it('§F/finance/budget/000835: names the cause when the draft cannot be deleted', async () => {
+    it('(spec 000835): names the cause when the draft cannot be deleted', async () => {
       const view = await setup();
       view.api.deleteVersion.mockReturnValueOnce(throwError(() => problem(409, 'plan_version_locked')));
       await choose('Entwurf löschen');
@@ -1386,7 +1386,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.error).toHaveBeenCalledWith('Nur ein Entwurf kann geändert werden.');
     });
 
-    it('§F/finance/budget/000838: asks the Gremium of the next step for its decision', async () => {
+    it('(spec 000838): asks the Gremium of the next step for its decision', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ steps: STEPS })]) } });
       expect(primary()).toHaveAccessibleName('Beschluss anfragen');
       expect(await openMenu()).toEqual(['Zeile hinzufügen', ...FILES, 'Entwurf löschen']);
@@ -1396,7 +1396,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.success).toHaveBeenCalledWith('Beschluss angefragt.');
     });
 
-    it('§F/finance/budget/000838: an unbalanced draft names the cause on the request', async () => {
+    it('(spec 000838): an unbalanced draft names the cause on the request', async () => {
       const draft = version({ steps: STEPS, lines: [line('fees', '100'), line('grants', '130')] });
       const view = await setup({ plans: { 'fy-26': plan([draft]) } });
       expect(primary()).toBeDisabled();
@@ -1404,21 +1404,21 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.requestStep).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000838: a request that the server refuses names its cause', async () => {
+    it('(spec 000838): a request that the server refuses names its cause', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ steps: STEPS })]) } });
       view.api.requestStep.mockReturnValueOnce(throwError(() => problem(409, 'plan_step_waits')));
       await userEvent.click(primary());
       expect(view.error).toHaveBeenCalledWith('Der Beschluss ist schon angefragt.');
     });
 
-    it('§F/finance/budget/000838: a step that waits shows that it waits for a meeting of its Gremium', async () => {
+    it('(spec 000838): a step that waits shows that it waits for a meeting of its Gremium', async () => {
       const view = await setup({ plans: { 'fy-26': waiting() } });
       expect(text(view.container.querySelector('.bp__stepper'))).toContain('Wartet auf eine Sitzung: StuPa');
       expect(screen.queryByTestId('bp-primary')).toBeNull();
       expect(await openMenu()).toEqual(['Zurück in den Entwurf', ...FILES]);
     });
 
-    it('§F/finance/budget/000838: a step that waits names each meeting with the plan on its agenda and links to it', async () => {
+    it('(spec 000838): a step that waits names each meeting with the plan on its agenda and links to it', async () => {
       const view = await setup({ plans: { 'fy-26': waiting([MEETING, { ...MEETING, id: 'm2', title: 'Sondersitzung', date: null }]) } });
       expect(text(view.container.querySelector('.bp__stepper'))).toContain(
         'Auf der Tagesordnung: 12. Sitzung, 20.01.2026 · Sondersitzung',
@@ -1431,21 +1431,21 @@ describe('BudgetPlanComponent', () => {
       expect(view.navigate).toHaveBeenCalledWith(['/meetings', 'm1']);
     });
 
-    it('§F/finance/budget/000838: the open vote of a step is the next action and opens the vote', async () => {
+    it('(spec 000838): the open vote of a step is the next action and opens the vote', async () => {
       const open = await setup({ plans: { 'fy-26': withVote('open') } });
       expect(text(open.container.querySelector('.bp__stepper'))).toContain('Abstimmung läuft');
       await userEvent.click(primary());
       expect(open.navigate).toHaveBeenCalledWith(['/voting', 'vote-1']);
     });
 
-    it('§F/finance/budget/000838: a reader finds the vote of the step in the head, not alone in the menu', async () => {
+    it('(spec 000838): a reader finds the vote of the step in the head, not alone in the menu', async () => {
       const view = await setup({ plans: { 'fy-26': withVote('open') }, perms: ['budget.view'] });
       expect(primary()).toHaveAccessibleName('Zur Abstimmung');
       await userEvent.click(primary());
       expect(view.navigate).toHaveBeenCalledWith(['/voting', 'vote-1']);
     });
 
-    it('§F/finance/budget/000838: a reader gets no action that moves the version', async () => {
+    it('(spec 000838): a reader gets no action that moves the version', async () => {
       await setup({ plans: { 'fy-26': withVote('open') }, perms: ['budget.view'] });
       expect(await openMenu()).toEqual(FILES);
       await setup({ plans: { 'fy-26': waiting() }, perms: ['budget.view'] });
@@ -1454,13 +1454,13 @@ describe('BudgetPlanComponent', () => {
       expect(await openMenu()).toEqual(['Zur Abstimmung', ...FILES]);
     });
 
-    it('§F/finance/budget/000838: a cancelled vote leaves the step waiting for a meeting', async () => {
+    it('(spec 000838): a cancelled vote leaves the step waiting for a meeting', async () => {
       const view = await setup({ plans: { 'fy-26': withVote('cancelled') } });
       expect(text(view.container.querySelector('.bp__stepper'))).toContain('Wartet auf eine Sitzung: StuPa');
       expect(await openMenu()).toEqual(['Zur Abstimmung', 'Zurück in den Entwurf', ...FILES]);
     });
 
-    it('§F/finance/budget/000838: offers no request for a step without a Gremium or with Abstimmungen off', async () => {
+    it('(spec 000838): offers no request for a step without a Gremium or with Abstimmungen off', async () => {
       await setup({ plans: { 'fy-26': plan([version({ state: 'in_progress', steps: passed(1) })]) } });
       expect(primary()).toHaveAccessibleName('Schritt abschließen: Genehmigung');
       expect(await openMenu()).toEqual(['Zurück in den Entwurf', ...FILES]);
@@ -1470,7 +1470,7 @@ describe('BudgetPlanComponent', () => {
       expect(await openMenu()).toEqual(['Zeile hinzufügen', ...FILES, 'Entwurf löschen']);
     });
 
-    it('§F/finance/budget/000799: creates a Nachtrag from the version in force', async () => {
+    it('(spec 000799): creates a Nachtrag from the version in force', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ state: 'in_force' })]) } });
       await userEvent.click(primary());
       expect(view.api.createNachtrag).toHaveBeenCalledWith('vsm', 'fy-26');
@@ -1491,7 +1491,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('Kostenstellen', () => {
-    it('§F/finance/budget/000819: takes a Kostenstelle into the draft with the picker', async () => {
+    it('(spec 000819): takes a Kostenstelle into the draft with the picker', async () => {
       const view = await setup();
       await choose('Zeile hinzufügen');
       const dialog = await screen.findByRole('dialog', { name: 'Zeile hinzufügen' });
@@ -1509,7 +1509,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.success).toHaveBeenCalledWith('Zeile hinzugefügt.');
     });
 
-    it('§F/finance/budget/000819: the add dialog closes without a write', async () => {
+    it('(spec 000819): the add dialog closes without a write', async () => {
       const view = await setup();
       await choose('Zeile hinzufügen');
       const dialog = await screen.findByRole('dialog', { name: 'Zeile hinzufügen' });
@@ -1519,7 +1519,7 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Zeile hinzufügen' })).toBeNull());
     });
 
-    it('§F/finance/budget/000819 §F/finance/budget/000840: removes a line after the confirmation and shows its parent', async () => {
+    it('(spec 000819) (spec 000840): removes a line after the confirmation and shows its parent', async () => {
       const view = await setup({ query: { costCentre: 'wages' } });
       expect(await openMenu()).toEqual(['Zeile entfernen', 'Kostenstelle löschen']);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Zeile entfernen' }));
@@ -1530,7 +1530,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Personal' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000852: a node below the Haushalt is a Titel, a node below it a Kostenstelle', async () => {
+    it('(spec 000852): a node below the Haushalt is a Titel, a node below it a Kostenstelle', async () => {
       const view = await setup();
       expect(screen.getByRole('button', { name: 'Titel anlegen' })).toBeInTheDocument();
       view.fixture.componentInstance.selectId('grants');
@@ -1543,7 +1543,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.queryByRole('heading', { name: 'Titel' })).toBeNull();
     });
 
-    it('§F/finance/budget/000829: the floating button opens the dialog of a new Kostenstelle below the shown one', async () => {
+    it('(spec 000829): the floating button opens the dialog of a new Kostenstelle below the shown one', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       const create = view.fixture.debugElement.query(By.directive(CostCentreCreateComponent)).componentInstance as CostCentreCreateComponent;
       expect(create.open()).toBe(false);
@@ -1569,7 +1569,7 @@ describe('BudgetPlanComponent', () => {
       expect(create.open()).toBe(false);
     });
 
-    it('§F/finance/budget/000831: reads the tree again after a setting of a Kostenstelle changed', async () => {
+    it('(spec 000831): reads the tree again after a setting of a Kostenstelle changed', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const settings = view.fixture.debugElement.query(By.directive(CostCentreSettingsComponent)).componentInstance as CostCentreSettingsComponent;
       expect(settings.node().name).toBe('Beiträge');
@@ -1584,7 +1584,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.plan.mock.calls.length).toBeGreaterThan(reads);
     });
 
-    it('§F/finance/budget/000851: drops the answer of a tree read that went out before the read on the page', async () => {
+    it('(spec 000851): drops the answer of a tree read that went out before the read on the page', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const older = new Subject<BudgetTreeNode[]>();
       const newer = new Subject<BudgetTreeNode[]>();
@@ -1596,14 +1596,14 @@ describe('BudgetPlanComponent', () => {
       expect((view.fixture.componentInstance as unknown as { tree(): BudgetTreeNode[] }).tree()[0].name).toBe('Neu');
     });
 
-    it('§F/finance/budget/000850: reads the tree after a save of a section that went off a page before', async () => {
+    it('(spec 000850): reads the tree after a save of a section that went off a page before', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const reads = view.treeApi.tree.mock.calls.length;
       view.treeApi.changed.next();
       expect(view.treeApi.tree.mock.calls.length).toBe(reads + 1);
     });
 
-    it('§F/finance/budget/000850: a failed tree read before the page took its budget from the URL leaves the URL', async () => {
+    it('(spec 000850): a failed tree read before the page took its budget from the URL leaves the URL', async () => {
       const view = await setup({ query: { budget: 'top', fy: 'fy-25', costCentre: 'fees' } });
       const page = view.fixture.componentInstance as unknown as { topId: { set(id: string): void } };
       page.topId.set('');
@@ -1617,7 +1617,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.navigate).toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000851: the first tree read does not replace the tree of a later read', async () => {
+    it('(spec 000851): the first tree read does not replace the tree of a later read', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const older = new Subject<BudgetTreeNode[]>();
       const newer = new Subject<BudgetTreeNode[]>();
@@ -1636,7 +1636,7 @@ describe('BudgetPlanComponent', () => {
       expect(settings.gremiumOptions()).toEqual([]);
     });
 
-    it('§F/finance/budget/000832 §F/finance/budget/000840: deletes a Kostenstelle after the confirmation and shows its parent', async () => {
+    it('(spec 000832) (spec 000840): deletes a Kostenstelle after the confirmation and shows its parent', async () => {
       const view = await setup({ query: { costCentre: 'wages' } });
       await choose('Kostenstelle löschen');
       expect(await screen.findByText(/„Löhne“ \(STAFF-WAGES\) wird gelöscht/)).toBeInTheDocument();
@@ -1649,7 +1649,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Personal' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000832: a version that is not a draft still deletes a Kostenstelle, and shows the plan after', async () => {
+    it('(spec 000832): a version that is not a draft still deletes a Kostenstelle, and shows the plan after', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ state: 'in_force' })]) }, query: { costCentre: 'grants' } });
       expect(await openMenu()).toEqual(['Kostenstelle löschen']);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Kostenstelle löschen' }));
@@ -1658,7 +1658,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'VS-Mittel' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000832: names the cause of a refused delete', async () => {
+    it('(spec 000832): names the cause of a refused delete', async () => {
       const view = await setup({ query: { costCentre: 'grants' } });
       view.treeApi.deleteNode.mockReturnValueOnce(throwError(() => problem(409, 'budget_has_bookings')));
       await choose('Kostenstelle löschen');
@@ -1680,7 +1680,7 @@ describe('BudgetPlanComponent', () => {
   describe('key and name', () => {
     const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 
-    it('§F/finance/budget/000877: a draft shows and takes the new key and name of a Kostenstelle', async () => {
+    it('(spec 000877): a draft shows and takes the new key and name of a Kostenstelle', async () => {
       const renamed = line('fees', '100', { key: '9', name: 'Semesterbeiträge', pathKey: 'VS-9' });
       const view = await setup({ plans: { 'fy-26': plan([version({ lines: [renamed, line('grants', '100')] })]) }, query: { costCentre: 'fees' } });
       await waitFor(() => expect(field('Name')).toHaveValue('Semesterbeiträge'));
@@ -1692,7 +1692,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.renameLine).toHaveBeenCalledWith('v0', 'fees', { name: 'Beiträge neu' });
     });
 
-    it('§F/finance/budget/000877: a version that is no draft locks the key and the name', async () => {
+    it('(spec 000877): a version that is no draft locks the key and the name', async () => {
       await setup({ plans: { 'fy-26': plan([version({ state: 'in_force' })]) }, query: { costCentre: 'fees' } });
       await waitFor(() => expect(field('Name')).toBeDisabled());
       expect(field('Schlüssel')).toBeDisabled();
@@ -1703,7 +1703,7 @@ describe('BudgetPlanComponent', () => {
     const select = () => screen.getByRole('combobox', { name: /Vorgänger/ });
     const before = plan([version({ id: 'p', state: 'in_force', lines: [line('fees', '80'), line('staff', '40'), line('grants', '30')] })], 'fy-25');
 
-    it('§F/finance/budget/001040: a draft line chooses a line of the year before on its side as Vorgänger', async () => {
+    it('(spec 001040): a draft line chooses a line of the year before on its side as Vorgänger', async () => {
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before }, query: { costCentre: 'grants' } });
       await userEvent.click(await waitFor(() => select()));
       const options = (await screen.findAllByRole('option')).map((o) => text(o));
@@ -1712,7 +1712,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setPredecessor).toHaveBeenCalledWith('v0', 'grants', 'staff');
     });
 
-    it('§F/finance/budget/001040: the Vorgänger gives the figures of the year before and clears with "Kein Vorgänger"', async () => {
+    it('(spec 001040): the Vorgänger gives the figures of the year before and clears with "Kein Vorgänger"', async () => {
       const chosen = plan([version({ lines: [line('fees', '100'), line('grants', '30', { predecessorId: 'staff' })] })]);
       const view = await setup({ plans: { 'fy-26': chosen, 'fy-25': before }, query: { costCentre: 'grants' } });
       await waitFor(() => expect(select()).toHaveTextContent('STAFF · Personal'));
@@ -1722,13 +1722,13 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setPredecessor).toHaveBeenCalledWith('v0', 'grants', null);
     });
 
-    it('§F/finance/budget/001040: no field without a plan in force in the year before', async () => {
+    it('(spec 001040): no field without a plan in force in the year before', async () => {
       await setup({ query: { costCentre: 'grants' } });
       await waitFor(() => expect(screen.getByRole('combobox', { name: /Seite/ })).toBeInTheDocument());
       expect(screen.queryByRole('combobox', { name: /Vorgänger/ })).toBeNull();
     });
 
-    it('§F/finance/budget/001042: a draft line sets the Ansatz and the Ist of the year before by hand', async () => {
+    it('(spec 001042): a draft line sets the Ansatz and the Ist of the year before by hand', async () => {
       const view = await setup({ plans: { 'fy-26': plan(), 'fy-25': before }, query: { costCentre: 'grants' } });
       const field = await waitFor(() => input(view, 'line-prevAmount-grants'));
       expect(field.placeholder).toBe('30,00');
@@ -1744,7 +1744,7 @@ describe('BudgetPlanComponent', () => {
       expect(page.yearBeforePlaceholder({ ...row, actualComputed: null }, 'prevActual')).toBe('');
     });
 
-    it('§F/finance/budget/001042: a value set by hand shows the columns of the year before without a plan in force', async () => {
+    it('(spec 001042): a value set by hand shows the columns of the year before without a plan in force', async () => {
       const open = plan([version({ id: 'p', lines: [line('fees', '80')] })], 'fy-25');
       const byHand = plan([version({ lines: [line('fees', '100'), line('grants', '30', { prevActual: '3.00' })] })]);
       const view = await setup({ plans: { 'fy-26': byHand, 'fy-25': open } });
@@ -1753,7 +1753,7 @@ describe('BudgetPlanComponent', () => {
       expect(text(expense)).toContain('3,00 €');
     });
 
-    it('§F/finance/budget/001040: a choice takes the name and key of the line, else of its node, and an unchanged choice saves nothing', async () => {
+    it('(spec 001040): a choice takes the name and key of the line, else of its node, and an unchanged choice saves nothing', async () => {
       const renamed = plan(
         [version({ id: 'p', state: 'in_force', lines: [line('staff', '40', { name: 'Alt', pathKey: 'VS-Z' }), line('gone', '5', { side: 'expense' })] })],
         'fy-25',
@@ -1772,7 +1772,7 @@ describe('BudgetPlanComponent', () => {
   describe('sides', () => {
     const select = () => screen.getByRole('combobox', { name: /Seite/ });
 
-    it('§F/finance/budget/000853: the line of a Titel sets its side in a draft, and a Kostenstelle below it has no side field', async () => {
+    it('(spec 000853): the line of a Titel sets its side in a draft, and a Kostenstelle below it has no side field', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       await waitFor(() => expect(select()).toHaveTextContent('Einnahme'));
       expect(view.container.querySelector('app-cost-centre-settings [name^="cc-side"]')).toBeNull();
@@ -1798,13 +1798,13 @@ describe('BudgetPlanComponent', () => {
       expect(below.container.querySelector('[name^="line-side"]')).toBeNull();
     });
 
-    it('§F/finance/budget/000853: a version that left the draft shows the side and takes no change', async () => {
+    it('(spec 000853): a version that left the draft shows the side and takes no change', async () => {
       await setup({ plans: { 'fy-26': plan([version({ state: 'in_force' })]) }, query: { costCentre: 'fees' } });
       await waitFor(() => expect(select()).toHaveTextContent('Einnahme'));
       expect(select()).toBeDisabled();
     });
 
-    it('§F/finance/budget/000853: lists a Titel without a side in its own group and keeps the version in the draft', async () => {
+    it('(spec 000853): lists a Titel without a side in its own group and keeps the version in the draft', async () => {
       const lines = [line('noside', '5'), line('fees', '30'), line('grants', '30')];
       const view = await setup({ plans: { 'fy-26': plan([version({ lines })]) } });
       expect(texts(view, '.bp__group')).toEqual(['Ohne Seite', 'Einnahmen30,00 €', 'Ausgaben30,00 €']);
@@ -1821,7 +1821,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.api.setLine).toHaveBeenCalledWith('v0', 'noside', { side: 'income' });
     });
 
-    it('§F/finance/budget/000853: names the cause of a refused side', async () => {
+    it('(spec 000853): names the cause of a refused side', async () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const refused = new Subject<BudgetPlan>();
       view.api.setLine.mockReturnValueOnce(refused);
@@ -1850,7 +1850,7 @@ describe('BudgetPlanComponent', () => {
       return names;
     };
 
-    it('§F/finance/budget/000855 §F/finance/budget/000840: sets a step by hand with a reason and reads the allocations again', async () => {
+    it('(spec 000855) (spec 000840): sets a step by hand with a reason and reads the allocations again', async () => {
       const view = await setup({ perms: PERMS, plans: { 'fy-26': stepped() } });
       await choose('Zustand setzen');
       const open = await dialog();
@@ -1867,7 +1867,7 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Zustand setzen' })).toBeNull());
     });
 
-    it('§F/finance/budget/000855: offers each state but the own one and names what a version in force does', async () => {
+    it('(spec 000855): offers each state but the own one and names what a version in force does', async () => {
       const view = await setup({ perms: PERMS, plans: { 'fy-26': stepped() } });
       await choose('Zustand setzen');
       const open = await dialog();
@@ -1900,7 +1900,7 @@ describe('BudgetPlanComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Zustand setzen' })).toBeNull());
     });
 
-    it('§F/finance/budget/000855: only the own permission, an open year and the newest version offer the action', async () => {
+    it('(spec 000855): only the own permission, an open year and the newest version offer the action', async () => {
       await setup({ plans: { 'fy-26': stepped() } });
       expect(await openMenu()).not.toContain('Zustand setzen');
       await setup({ perms: PERMS, years: [FY25, fy('fy-26', 2026, { closedAt: '2026-05-01T00:00:00Z' })], plans: { 'fy-26': stepped() } });
@@ -1917,7 +1917,7 @@ describe('BudgetPlanComponent', () => {
       expect(none.api.setStateByHand).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000855: a step that was passed by hand says so under its date', async () => {
+    it('(spec 000855): a step that was passed by hand says so under its date', async () => {
       const steps = [{ ...STEPS[0], passedAt: '2026-01-14T00:00:00Z', byHand: true }, STEPS[1]];
       const view = await setup({ plans: { 'fy-26': stepped({ state: 'in_progress', steps }) } });
       expect(text(view.container.querySelector('.bp__stepper'))).toContain('14.01.2026 · von Hand');

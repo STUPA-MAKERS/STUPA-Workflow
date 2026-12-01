@@ -1,4 +1,6 @@
-"""Unit tests of the Bereiche of the tickets (specs 002700 to 002707, 002715).
+"""Unit tests of the Bereiche of the tickets.
+
+Specs: (spec 002700, 002701, 002702, 002703, 002704, 002705, 002706, 002707, 002715).
 
 They cover the scope of a person, the service of the Bereiche and the Bereich rules of
 ``TicketService``.

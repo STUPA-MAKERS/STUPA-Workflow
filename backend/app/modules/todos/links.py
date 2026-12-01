@@ -26,7 +26,7 @@ of its own module:
 * ticket — the work right in the Bereich of the ticket (``ticket.manage``, or
   ``ticket.work`` in its Gremium);
 * todo — the board read rule (``BoardAccess``);
-* paperless (a Paperless document) — ``paperless.use`` (§F/integrations/paperless/002764).
+* paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
   to Paperless (002765). The url is the address of the document in Paperless.
 
@@ -113,7 +113,7 @@ from app.shared.search import dialect_of, escape_like, trigram_rank
 
 #: The most hits of one kind in the link picker.
 PER_KIND = 5
-#: The newest cards that ``recent_cards`` offers before a search term (spec 000548).
+#: The newest cards that ``recent_cards`` offers before a search term (spec 001408).
 RECENT_CARDS = 20
 #: The shortest search term.
 MIN_TERM = 2
@@ -124,7 +124,7 @@ LinkRef = tuple[str, uuid.UUID]
 #: The kinds that a card opens to its readers (spec 000487): every kind but the ticket,
 #: which holds the report of a person outside the team, the gremium, and the cost centre,
 #: which every reader of the card sees anyway, and the Paperless document, which needs
-#: its permission (§F/integrations/paperless/002764).
+#: its permission (spec 002764).
 GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
     "ticket",
     "gremium",
@@ -305,7 +305,7 @@ async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     """Return the link kinds whose feature is on, in the order of the link picker.
 
     The kind of the Paperless documents also needs its own switch
-    (§F/integrations/paperless/002767).
+    (spec 002767).
     """
     on = await active_features(session)
     kinds = tuple(k for k in LINK_KINDS if k not in LINK_FEATURE or LINK_FEATURE[k] in on)
@@ -421,7 +421,7 @@ class LinkResolver:
         """Run the handler of each kind; ``opened`` ids pass the gate of their kind.
 
         A target of a feature that is off is not accessible
-        (§F/administration/admin/000758).
+        (spec 000758).
         """
         handlers = {
             "application": self._applications,
@@ -942,8 +942,8 @@ class LinkResolver:
         A term below ``MIN_TERM`` characters finds the newest cards for the kind ``todo``
         (``recent_cards``), the newest documents for the kind ``paperless`` and nothing
         for any other kind. A kind of a feature that is off finds nothing
-        (§F/administration/admin/000758). The kind ``paperless`` asks Paperless, with at
-        most 20 hits (§F/integrations/paperless/002766).
+        (spec 000758). The kind ``paperless`` asks Paperless, with at
+        most 20 hits (spec 002766).
 
         Raises:
             ServiceUnavailableError: ``paperless_unavailable`` for the kind ``paperless``

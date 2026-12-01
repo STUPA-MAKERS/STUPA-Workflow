@@ -21,12 +21,8 @@ scope:
 
 # The quorum of a meeting vote counts the present members
 
-A meeting vote with a quorum must compare the present persons of the roster with the eligible
-count. A person is present with the attendance status `present` or with a pool seat (000113). A
-present delegate counts as one person (003151). A ballot of a delegation must not count. A vote without a meeting must count the ballots.
+A meeting vote with a quorum must compare the present persons of the roster with the eligible count. A person is present with the attendance status `present` or with a pool seat (spec 000113). A present delegate counts as one person (spec 003151). A ballot of a delegation must not count. A vote without a meeting must count the ballots.
 
-Reason: The Organisationssatzung defines the Beschlussfähigkeit by the members who are present,
-and it excludes transferred votes.
+Reason: The Organisationssatzung defines the Beschlussfähigkeit by the members who are present, and it excludes transferred votes.
 
-Test: An integration test that closes a meeting vote with few ballots and enough present
-members.
+Test: An integration test that closes a meeting vote with few ballots and enough present members.

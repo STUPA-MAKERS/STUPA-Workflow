@@ -1,5 +1,5 @@
 /**
- * No uppercase text in the app (spec 001964). A caption, a column head or a group label is in
+ * No uppercase text in the app (spec github.com/STUPA-MAKERS/ui-kit:001964). A caption, a column head or a group label is in
  * sentence case, and a heading uses the title of `app-section` or the `.cap` class of the kit.
  * This spec reads every stylesheet of the app and fails on `text-transform: uppercase`.
  */

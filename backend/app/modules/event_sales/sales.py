@@ -1,7 +1,7 @@
 """The section `Verkauf` of an Event: the pretix sales and the Mollie money.
 
-Each person who reads the Event reads the sums (§F/integrations/pretix/003084,
-§F/integrations/mollie/003096); the section holds only sums and numbers (003088, 003098).
+Each person who reads the Event reads the sums ((spec 003084),
+(spec 003096)); the section holds only sums and numbers (003088, 003098).
 A part shows only while its feature and its connection are on: the pretix sales need the
 part `Verkaufszahlen zeigen` (003082), the Mollie money a payment of the Event (003095).
 """
@@ -33,7 +33,7 @@ from app.modules.pretix.connection import connected, part_on
 from app.modules.pretix.models import PretixEventLink, PretixSettings
 from app.modules.pretix.schemas import LinkOut
 
-#: The permission of the link to a pretix event (§F/integrations/pretix/003091).
+#: The permission of the link to a pretix event (spec 003091).
 PRETIX_USE = "pretix.use"
 #: The permission of the field `Einnahmen-Kostenstelle` (003086).
 BUDGET_BOOK = "budget.book"

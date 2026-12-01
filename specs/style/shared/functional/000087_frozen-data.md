@@ -17,7 +17,4 @@ scope:
 
 # Data types are frozen by default
 
-A data type must be immutable unless a write needs it. Python: `@dataclass(frozen=True,
-slots=True)`, every Pydantic model with `frozen=True`, fields as `tuple`, `frozenset` or
-`Mapping`. Only SQLAlchemy ORM rows stay mutable. TypeScript: `readonly` fields, `readonly
-T[]`, `ReadonlySet`, `ReadonlyMap`, `as const`.
+A data type must be immutable unless a write needs it. Python: `@dataclass(frozen=True, slots=True)`, every Pydantic model with `frozen=True`, fields as `tuple`, `frozenset` or `Mapping`. Only SQLAlchemy ORM rows stay mutable. TypeScript: `readonly` fields, `readonly T[]`, `ReadonlySet`, `ReadonlyMap`, `as const`.

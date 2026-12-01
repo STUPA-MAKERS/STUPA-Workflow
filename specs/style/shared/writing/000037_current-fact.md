@@ -26,5 +26,4 @@ scope:
 # Texts state the current fact
 
 Docstrings, docs and skills must state the current fact and its cause in the present tense.
-They must not contain history or a story. A date must show only where a current fact depends on
-it. Every "because" must stay.
+They must not contain history or a story. A date must show only where a current fact depends on it. Every "because" must stay.

@@ -1,8 +1,8 @@
 """Unit tests of the Mollie client against a fake organization.
 
-§F/integrations/mollie/003099 the client has only GET calls. §F/integrations/mollie/003098
-it reads only the money values. §NF/security/network/003100 it calls only api.mollie.com
-and follows no redirect. §NF/security/network/003101 an error carries a cause code.
+(spec 003099) the client has only GET calls. (spec 003098)
+it reads only the money values. (spec 003100) it calls only api.mollie.com
+and follows no redirect. (spec 003101) an error carries a cause code.
 """
 
 from __future__ import annotations

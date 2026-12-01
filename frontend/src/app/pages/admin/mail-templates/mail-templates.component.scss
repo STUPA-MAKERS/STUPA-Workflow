@@ -49,7 +49,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-// The editor cuts at a round frame, like the list of a dialog (spec 000193).
+// The editor cuts at a round frame, like the list of a dialog (spec github.com/STUPA-MAKERS/ui-kit:000193).
 :host-context(.adl--split) .mt__editor {
   border-radius: var(--radius-field);
 }

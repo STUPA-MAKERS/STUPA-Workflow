@@ -140,7 +140,7 @@ async def test_top_down_allocation_constraint(session: AsyncSession) -> None:
 async def test_rename_key_recomputes_descendant_paths(session: AsyncSession) -> None:
     """A rename of mid from 800 to 810 moves the paths of mid and of leaf.
 
-    The key of a sibling gives 409. Rule: §F/finance/budget/000246.
+    The key of a sibling gives 409. Rule: (spec 000246).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -164,7 +164,7 @@ async def test_a_path_key_that_another_cost_centre_has_is_refused(session: Async
     """Two Kostenstellen never share a path key, and a subtree is found by the tree.
 
     `80` with the child `133` and `801` with the child `33` would both be `…-80133`.
-    Rule: §F/finance/budget/000878.
+    Rule: (spec 000878).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -508,7 +508,7 @@ async def test_a_new_booking_takes_only_a_year_that_is_not_past(session: AsyncSe
 
     The pairs name the current year, a booking into a past year without a date is
     refused, and a booking without a year takes the current one.
-    Rule: §F/finance/budget/000879.
+    Rule: (spec 000879).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -544,7 +544,7 @@ async def test_a_past_open_year_takes_a_booking_with_a_date_in_the_year(
     """A booking and a transfer go into a past year that is not closed, with a date in it.
 
     The pairs for a booking list the past year, the pairs for an assignment do not.
-    Rule: §F/finance/budget/000990.
+    Rule: (spec 000990).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -602,7 +602,7 @@ async def test_the_close_names_open_antraege_and_they_move_to_an_open_year(
 
     An Antrag in an end state does not count. After the close, the Antrag moves to an
     open year and takes a cost center in an open year, and its assignment cannot be
-    cleared. Rule: §F/finance/budget/000991.
+    cleared. Rule: (spec 000991).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -660,7 +660,7 @@ async def test_the_close_names_open_antraege_and_they_move_to_an_open_year(
 async def test_a_year_with_allocations_of_zero_is_deleted(session: AsyncSession) -> None:
     """An allocation blocks the delete of its year until it is set to 0.
 
-    Rule: §F/finance/budget/000141.
+    Rule: (spec 000141).
     """
     svc = BudgetTreeService(session)
     g = await _gremium(session)
@@ -678,7 +678,7 @@ async def test_a_year_with_allocations_of_zero_is_deleted(session: AsyncSession)
 async def test_a_new_stichtag_moves_only_the_years_that_are_not_closed(
     session: AsyncSession,
 ) -> None:
-    """Rule: §F/finance/budget/000992."""
+    """Rule: (spec 000992)."""
     svc = BudgetTreeService(session)
     g = await _gremium(session)
     top = await svc.create_node(BudgetNodeCreate(key=f"ST{_suffix()}", name="Top", gremiumId=g.id))

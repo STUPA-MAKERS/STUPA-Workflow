@@ -55,7 +55,7 @@ import { personLabel } from '@shared/person-label.util';
  * "Sitzung anlegen" in two steps.
  *
  * Step 1 asks for the Gremium, the kind, the date, the start, an optional end, the
- * place and the form. A Wiederholungssitzung also asks for its first meeting (§ 000940).
+ * place and the form. A Wiederholungssitzung also asks for its first meeting (spec 000940).
  * Step 2 asks
  * for the title (prefilled from step 1) and the minute-taker. Only members with
  * `protocol.write` in the Gremium can keep the minutes, so the list offers only
@@ -116,9 +116,9 @@ export class CreateMeetingDialogComponent {
   /** Public participation over a QR code, with the guest mode. */
   readonly publicJoin = signal(false);
   readonly guestsMode = signal<GuestsMode>('watch');
-  /** A new meeting is an ordinary one in presence (§ 000903, § 000907). */
+  /** A new meeting is an ordinary one in presence (spec 000903, 000907). */
   readonly kind = signal<MeetingKind>('ordinary');
-  /** The first meeting of a Wiederholungssitzung (§ 000940). */
+  /** The first meeting of a Wiederholungssitzung (spec 000940). */
   readonly repeatOf = signal('');
   /** The meetings of the chosen Gremium. */
   readonly meetings = signal<Meeting[]>([]);
@@ -138,7 +138,7 @@ export class CreateMeetingDialogComponent {
   readonly locationError = computed(() => locationError(this.i18n, this.location()));
   /** What the chosen Gremium allows: a guest ballot only with its switch and no quorum. */
   readonly defaults = signal<MeetingDefaults | null>(null);
-  /** The invitation period that the date misses, else `null`. It never blocks the save (§ 000918). */
+  /** The invitation period that the date misses, else `null`. It never blocks the save (spec 000918). */
   readonly lateInvite = computed(() => lateInviteDays(this.date(), this.kind(), this.defaults()));
   readonly members = signal<MeetingMember[]>([]);
   readonly gremiumOptions = signal<SelectOption[]>([]);

@@ -1,6 +1,6 @@
 """Unit: a job of a feature that is off does nothing.
 
-§F/administration/admin/000757: the worker does not run the jobs of a feature that is
+(spec 000757): the worker does not run the jobs of a feature that is
 off and does not send its mails.
 """
 

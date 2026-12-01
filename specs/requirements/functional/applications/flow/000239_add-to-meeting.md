@@ -17,7 +17,4 @@ scope:
 
 # A transition into a vote state can add the Antrag to a meeting
 
-A transition with `addToNextSession` into a vote state can name a planned meeting of the action
-Gremium. Then the TOP must be added in the same transaction. Without a meeting, the worker must
-add the Antrag to the earliest planned meeting from today on. A live or closed meeting must
-never get the TOP.
+A transition with `addToNextSession` into a vote state can name a planned meeting of the action Gremium. Then the TOP must be added in the same transaction. Without a meeting, the worker must add the Antrag to the earliest planned meeting from today on. A live or closed meeting must never get the TOP.

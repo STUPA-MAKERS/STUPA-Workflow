@@ -20,7 +20,7 @@ class ErasureRequestOut(FrozenCamelModel, frozen=True):
 
     ``paperlessDocuments`` lists the documents that the platform filed in Paperless for
     the data of the request. They stay there after the erasure
-    (§F/administration/privacy/002532).
+    (spec 002532).
     """
 
     id: UUID
@@ -54,7 +54,7 @@ class TicketMailCountOut(FrozenCamelModel, frozen=True):
 class PrincipalErasureOut(FrozenCamelModel, frozen=True):
     """What stays in Paperless and on the mail servers after the erasure of an account.
 
-    §F/administration/privacy/002532, 002747
+    (spec 002532), 002747
     """
 
     paperless_documents: tuple[FiledDocumentOut, ...] = Field(

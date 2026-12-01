@@ -125,7 +125,7 @@
   }
 }
 
-// Very high contrast (spec 000605): the live card has the white edge of every surface.
+// Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the live card has the white edge of every surface.
 @include d.host-on(veryHigh) {
   .lc {
     border: var(--vh-edge) !important;

@@ -1,8 +1,10 @@
 """Pure rules, numbers and schemas of the Bestellungen.
 
-§ F/finance/orders/002851 the fields, § 002853 the statuses and their dates, § 002855 the
-number, § 002856 the link, § 002852 the buyer of an Auslage, § 002860 the position ids and
-§ 002868 the sum. § 002874 the real price from the invoice. § 002884 the segments of the
+(spec 002851) the fields, (spec 002853) the statuses and their dates, (spec 002855) the
+number, (spec 002856) the link, (spec 002852) the buyer of an Auslage, (spec 002860) the position
+ids and
+(spec 002868) the sum. (spec 002874) the real price from the invoice. (spec 002884) the segments of
+the
 page.
 """
 
@@ -63,7 +65,7 @@ def test_an_auslage_needs_its_buyer() -> None:
 
 
 def test_status_sets_only_an_empty_date() -> None:
-    """§ F/administration/admin/003037: a status sets the date that it names, when empty."""
+    """(spec 003037): a status sets the date that it names, when empty."""
     assert status_dates("orderedOn", None, None, _TODAY) == (_TODAY, None)
     assert status_dates("orderedOn", _TYPED, None, _TODAY) == (_TYPED, None)
     assert status_dates("deliveredOn", None, None, _TODAY) == (None, _TODAY)
@@ -89,7 +91,7 @@ def test_position_ids_come_from_every_list_with_offers() -> None:
 
 
 def test_sum_leaves_out_a_bestellung_in_the_phase_void() -> None:
-    """§ F/administration/admin/003036: the phase ``void`` does not count to the sum."""
+    """(spec 003036): the phase ``void`` does not count to the sum."""
     rows = [
         ("open", Decimal("112.50"), Decimal("100.00")),
         ("open", None, Decimal("20.00")),
@@ -137,14 +139,14 @@ def test_schema_refuses(body: dict[str, object]) -> None:
 
 
 def test_status_body_takes_any_key_of_the_list() -> None:
-    """§ F/administration/admin/003035: the service checks the key against the list."""
+    """(spec 003035): the service checks the key against the list."""
     assert OrderStatusIn.model_validate({"status": "returned", "version": 1}).status == "returned"
     with pytest.raises(ValidationError):
         OrderStatusIn.model_validate({"status": "x" * 41, "version": 1})
 
 
 def test_the_invoice_fills_only_an_empty_price_of_its_only_bestellung() -> None:
-    """§ 002874: the gross amount for the first Bestellung, no price for a second one."""
+    """(spec 002874): the gross amount for the first Bestellung, no price for a second one."""
     gross = Decimal("72.50")
     assert price_from_invoice(None, gross, 0) == gross
     assert price_from_invoice(None, gross, 1) is None
@@ -168,6 +170,6 @@ def test_the_invoice_fills_only_an_empty_price_of_its_only_bestellung() -> None:
 def test_the_segment_of_a_bestellung(
     phase: str, cost: str | None, booked: str, segment: str
 ) -> None:
-    """§ 002884: a Bestellung in the phase done waits until its price is booked in full."""
+    """(spec 002884): a Bestellung in the phase done waits until its price is booked in full."""
     price_of = Decimal(cost) if cost is not None else None
     assert segment_of(phase, price_of, Decimal(booked)) == segment

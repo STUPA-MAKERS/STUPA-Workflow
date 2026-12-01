@@ -1,4 +1,4 @@
-"""Unit tests of the Markdown of the Antrag PDF (specs 000881, 000882, 000886).
+"""Unit tests of the Markdown of the Antrag PDF (spec 000881, 000882, 000886).
 
 The Antrag is field rows (`> [!feld] Label` and the value below it) that the render
 service draws as tables of two columns.
@@ -142,7 +142,10 @@ def test_document_has_the_parts_in_order() -> None:
 
 
 def test_signature_rows() -> None:
-    """§000888, §003005: the configured rows to sign by hand, in order, after the decision."""
+    """,: the configured rows to sign by hand, in order, after the decision.
+
+    Specs: (spec 000888), (spec 003005).
+    """
     assert "[!unterschrift]" not in build_application_document(_doc())
     rows = (("Geprüft", "Kasse"), ("Frei", "Vorsitz"))
     md = build_application_document(_doc(signatures=rows))
@@ -219,7 +222,7 @@ def test_decision_as_requested_without_conditions() -> None:
 
 
 def test_a_vote_decision_names_its_result_and_a_rejected_one_has_no_amount() -> None:
-    """§000881: the result of the vote prints; a vote that did not pass approves nothing."""
+    """(spec 000881): the result of the vote prints; a vote that did not pass approves nothing."""
     when = datetime(2026, 11, 12, 19, 0)
     passed = DecisionView(None, (), when, "StuPa", result="Angenommen")
     md = build_application_document(_doc(decision=passed))
@@ -232,7 +235,7 @@ def test_a_vote_decision_names_its_result_and_a_rejected_one_has_no_amount() -> 
 
 
 def test_an_offer_that_is_a_web_address_is_a_short_link() -> None:
-    """§000881: the link text drops scheme, www and the closing slash and is cut at 40."""
+    """(spec 000881): the link text drops scheme, www and the closing slash and is cut at 40."""
     assert offer_name("https://www.epidemicsound.com/business/") == (
         "[epidemicsound\\.com/business](https://www.epidemicsound.com/business/)"
     )
@@ -369,7 +372,7 @@ class _RecordingTypst:
 
 
 async def test_the_pdf_carries_the_export_logo(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Rule: §F/administration/admin/000891. The export logo is the only logo of the Antrag.
+    """Rule: (spec 000891). The export logo is the only logo of the Antrag.
 
     It goes in the footer, and without one the render gets empty logo lists, so the render
     service adds no logo of its own.

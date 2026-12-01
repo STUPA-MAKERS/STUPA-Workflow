@@ -13,8 +13,7 @@ scope:
 ---
 # The platform changes nothing in Mollie
 
-The client must only read from Mollie. It must not create, change, refund or cancel a payment,
-and must not change a setting of the account.
+The client must only read from Mollie. It must not create, change, refund or cancel a payment, and must not change a setting of the account.
 
 Reason: A wrong call can move money. A read-only client cannot, also with a stolen token.
 

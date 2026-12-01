@@ -22,7 +22,7 @@ export interface ShownFile {
 }
 
 /**
- * Opens a file of a download button (spec 001080). A PDF or a raster image opens in the
+ * Opens a file of a download button (spec github.com/STUPA-MAKERS/ui-kit:001080). A PDF or a raster image opens in the
  * file viewer of the kit, which `FileOpenHostComponent` in the root shows above
  * everything (001079). Every other type downloads as before. On a coarse pointer a PDF
  * opens its inline preview in a new tab, because a phone browser shows no PDF in a frame

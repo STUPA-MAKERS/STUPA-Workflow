@@ -1,4 +1,4 @@
-"""A decision that a Gremium made outside the platform (specs 001600-001603).
+"""A decision that a Gremium made outside the platform (spec 001600, 001601, 001602, 001603).
 
 A Gremium can decide an application in a meeting without a vote on the platform. A
 person with `application.record_decision` then records the decision on the application

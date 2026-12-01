@@ -359,7 +359,7 @@ DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES = 120
 DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE = 2
 #: The least number of days that an Umlaufverfahren runs (`circularMinDays`).
 DEFAULT_CIRCULAR_MIN_DAYS = 3
-#: The periods of the Geschäftsordnung (§F/administration/admin/000917).
+#: The periods of the Geschäftsordnung (spec 000917).
 DEFAULT_INVITE_DAYS_ORDINARY = 7
 DEFAULT_INVITE_DAYS_EXTRAORDINARY = 3
 DEFAULT_LATE_EXCUSE_DAYS = 7

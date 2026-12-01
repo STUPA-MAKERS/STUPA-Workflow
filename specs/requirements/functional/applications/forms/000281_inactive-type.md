@@ -15,5 +15,4 @@ scope:
 
 # A type without an active form is closed
 
-An Antrag type without an active form version must accept no new Antrag and must not be in the
-public list.
+An Antrag type without an active form version must accept no new Antrag and must not be in the public list.

@@ -1,4 +1,4 @@
-"""Append the plans on the agenda of a meeting to its protocol (§F/finance/budget/000876).
+"""Append the plans on the agenda of a meeting to its protocol (spec 000876).
 
 The finalize of a protocol calls `attach_plans` before it builds the Markdown. Each
 agenda item of a Haushaltsplan gets the PDF of the plan as a stored document, and

@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-11
-replaced_by: F/meetings/calendar/000710
+replaced_by:
+  - "000710"
 scope:
   - frontend/src/app/features/meetings
 ---

@@ -15,9 +15,7 @@ scope:
 
 # A new version links to the old Antrag
 
-The new version (001720) must be linked to the old Antrag with the link kind `Neue Fassung von`
-(`New version of`). Both Anträge must show the link in `Verknüpft` (`Linked`). The head of the old
-Antrag must show `Ersetzt durch` (`Replaced by`) with a link to the new version.
+The new version (spec 001720) must be linked to the old Antrag with the link kind `Neue Fassung von` (`New version of`). Both Anträge must show the link in `Verknüpft` (`Linked`). The head of the old Antrag must show `Ersetzt durch` (`Replaced by`) with a link to the new version.
 
 Reason: The reviewer must see the history of an Antrag across its versions.
 

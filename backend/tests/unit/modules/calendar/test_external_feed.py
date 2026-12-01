@@ -1,4 +1,4 @@
-"""Unit tests of the reader of an external ICS feed (specs 000722, 000723)."""
+"""Unit tests of the reader of an external ICS feed (spec 000722, 000723)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def _feed(*events: str) -> bytes:
 
 
 def test_plain_text_without_addresses() -> None:
-    """§F/meetings/calendar/000723: plain text, no organiser, no attendee."""
+    """(spec 000723): plain text, no organiser, no attendee."""
     entries = parse_feed(
         _feed(
             """
@@ -49,7 +49,7 @@ DESCRIPTION:<p>Probe</p>\\n\\n\\n\\n  im   Keller
 
 
 def test_weekly_entry_shows_on_each_date() -> None:
-    """§F/meetings/calendar/000723: a weekly entry, without its excluded and moved dates."""
+    """(spec 000723): a weekly entry, without its excluded and moved dates."""
     entries = parse_feed(
         _feed(
             """
@@ -126,7 +126,7 @@ def test_fast_or_broken_rule_gives_the_first_date(rule: str) -> None:
 
 @pytest.mark.parametrize("part", ["BYHOUR=0,1", "BYMINUTE=0,30", "BYSECOND=0,1"])
 def test_rule_with_times_of_the_day_gives_the_first_date(part: str) -> None:
-    """§F/meetings/calendar/000973: such a rule from 1900 must not walk each date."""
+    """(spec 000973): such a rule from 1900 must not walk each date."""
     entries = parse_feed(
         _feed(f"UID:a\nDTSTART:19000101T100000Z\nRRULE:FREQ=DAILY;{part}\nSUMMARY:Dicht"),
         TODAY,

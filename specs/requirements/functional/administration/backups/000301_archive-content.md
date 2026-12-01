@@ -15,5 +15,4 @@ scope:
 
 # A backup holds the database and the attachments, encrypted
 
-A backup must be an age-encrypted tar with a `pg_dump` of the database and a copy of the
-attachment bucket. Without `backup_age_recipient`, every backup route must answer 503.
+A backup must be an age-encrypted tar with a `pg_dump` of the database and a copy of the attachment bucket. Without `backup_age_recipient`, every backup route must answer 503.

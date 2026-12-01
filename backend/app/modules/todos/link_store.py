@@ -1,4 +1,4 @@
-"""Read and write the rows of ``link`` from the side of one end (specs 001400-001402).
+"""Read and write the rows of ``link`` from the side of one end (spec 001400, 001401, 001402).
 
 A link has no direction, so each read asks for the links of an element by its kind and
 id and gets the other end of each link. ``Edge`` is a link as one end sees it.

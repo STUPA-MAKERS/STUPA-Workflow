@@ -1,8 +1,9 @@
-"""Bulk actions of the Antrag list on a real Postgres (specs 001700-001703).
+"""Bulk actions of the Antrag list on a real Postgres (spec 001700, 001701, 001702).
 
-§ 001701 the options are the targets that every selected Antrag reaches, and the fire
-checks each Antrag again. § 001702 a bulk message adds one public comment and one mail
-per Antrag. §ui-kit:001703 each Antrag runs on its own, and the result names each outcome.
+(spec 001701) the options are the targets that every selected Antrag reaches, and the fire
+checks each Antrag again. (spec 001702) a bulk message adds one public comment and one mail
+per Antrag. (spec github.com/STUPA-MAKERS/ui-kit:001703) each Antrag runs on its own, and the result
+names each outcome.
 """
 
 from __future__ import annotations
@@ -101,7 +102,10 @@ async def test_a_bulk_transition_runs_per_antrag(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001701, §ui-kit:001703, § 001704: an Antrag that moved before is skipped on its own."""
+    """,,: an Antrag that moved before is skipped on its own.
+
+    Specs: (spec 001701), (spec github.com/STUPA-MAKERS/ui-kit:001703), (spec 001704).
+    """
     ids = [await _create(maker, seed, n) for n in range(3)]
     client = _client(migrated, settings, monkeypatch, _MANAGER)
     body = {"applicationIds": [str(i) for i in ids]}
@@ -146,7 +150,7 @@ async def test_a_bulk_message_adds_one_public_comment_and_mail_each(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001702: three Anträge, three public comments, three mails."""
+    """(spec 001702): three Anträge, three public comments, three mails."""
     ids = [await _create(maker, seed, n) for n in range(3)]
     mails: list[uuid.UUID] = []
     client = _client(migrated, settings, monkeypatch, _MANAGER, mails)
@@ -177,7 +181,7 @@ async def test_bulk_actions_need_application_manage(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 001700: without ``application.manage`` the routes answer 403."""
+    """(spec 001700): without ``application.manage`` the routes answer 403."""
     app_id = await _create(maker, seed, 0)
     client = _client(migrated, settings, monkeypatch, _MEMBER)
     body = {"applicationIds": [str(app_id)]}

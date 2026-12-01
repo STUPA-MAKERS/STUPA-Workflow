@@ -1,7 +1,7 @@
 """The status lists on a real Postgres: the read, the admin save and its revert.
 
-§ F/administration/admin/003035 the list and its gate, § 003036 the phases, § 003038 the
-delete of a status in use, § 003039 the lists that the migration creates.
+(spec 003035) the list and its gate, (spec 003036) the phases, (spec 003038) the
+delete of a status in use, (spec 003039) the lists that the migration creates.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ async def test_the_migration_creates_both_lists(
     settings: Settings,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§ 003039: the four statuses of the Bestellungen and the three of the Events."""
+    """(spec 003039): the four statuses of the Bestellungen and the three of the Events."""
     member = _client(migrated, settings, monkeypatch, _MEMBER)
     orders = member.get("/api/statuses/order")
     assert orders.status_code == 200, orders.text
@@ -102,7 +102,7 @@ async def test_admin_saves_a_list_and_refuses_a_wrong_one(
     monkeypatch: pytest.MonkeyPatch,
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
 ) -> None:
-    """§ 003035: a save replaces the list in its order and writes a revertable revision."""
+    """(spec 003035): a save replaces the list in its order and writes a revertable revision."""
     admin = _client(migrated, settings, monkeypatch, _ADMIN)
     saved = _plain(admin.get("/api/admin/statuses/event").json())
     try:
@@ -152,7 +152,7 @@ async def test_a_removed_status_in_use_needs_a_replacement(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 003038: 409 without a replacement; with one the Bestellungen move to it."""
+    """(spec 003038): 409 without a replacement; with one the Bestellungen move to it."""
     admin = _client(migrated, settings, monkeypatch, _ADMIN)
     buyer = _client(migrated, settings, monkeypatch, _BUYER)
     saved = _plain(admin.get("/api/admin/statuses/order").json())
@@ -192,7 +192,7 @@ async def test_a_status_that_the_flow_names_stays(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 003038: 409 ``status_in_flow`` while a transition offers itself on the status."""
+    """(spec 003038): 409 ``status_in_flow`` while a transition offers itself on the status."""
     admin = _client(migrated, settings, monkeypatch, _ADMIN)
     saved = _plain(admin.get("/api/admin/statuses/order").json())
     async with maker() as session:

@@ -504,7 +504,7 @@ async def test_observers_get_the_status_mail_with_the_applicant(
     recipients: object,
     mailed: bool,
 ) -> None:
-    """§ F/applications/applications/000754: a notify to the applicant mails the observers."""
+    """(spec 000754): a notify to the applicant mails the observers."""
 
     class FakeService:
         def __init__(self, *a: object, **k: object) -> None:

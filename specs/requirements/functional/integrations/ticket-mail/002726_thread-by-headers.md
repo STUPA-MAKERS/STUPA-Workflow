@@ -17,12 +17,8 @@ scope:
 
 # An answer joins its ticket through the mail headers
 
-A mail must become a message of a ticket when its `In-Reply-To` or its `References` names a
-`Message-ID` that the platform stored for a mail of that ticket in the same Postfach. With more
-than one hit the newest ticket must win.
+A mail must become a message of a ticket when its `In-Reply-To` or its `References` names a `Message-ID` that the platform stored for a mail of that ticket in the same Postfach. With more than one hit the newest ticket must win.
 
-Reason: The headers are the standard thread of a mail and stay when a person changes the
-subject.
+Reason: The headers are the standard thread of a mail and stay when a person changes the subject.
 
-Test: A unit test fetches an answer with a known `In-Reply-To` and a different subject and
-expects the message on the ticket.
+Test: A unit test fetches an answer with a known `In-Reply-To` and a different subject and expects the message on the ticket.

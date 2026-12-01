@@ -82,7 +82,7 @@ describe('AttendanceDetailComponent', () => {
     expect(await runAxe(view.container)).toHaveNoViolations();
   });
 
-  /** § 001311 */
+  /** (spec 001311) */
   it('poolSeats: shows the pool seats of a pool substitute with the represented member', async () => {
     const seats = memberAttendance({
       principalId: 'p-7',
@@ -103,7 +103,7 @@ describe('AttendanceDetailComponent', () => {
     expect(await runAxe(view.container)).toHaveNoViolations();
   });
 
-  /** § 000922 */
+  /** (spec 000922) */
   it('excuses an own absence later and tells the matrix to read again', async () => {
     const late = memberAttendance({
       meetings: [
@@ -140,7 +140,7 @@ describe('AttendanceDetailComponent', () => {
   });
 
   /** A close before the next frame leaves the focus where the close put it. */
-  it('takes the focus on the frame after the open (spec 000513)', async () => {
+  it('takes the focus on the frame after the open (spec github.com/STUPA-MAKERS/ui-kit:000513)', async () => {
     const view = await setup();
     restore = view.restore;
     await view.openWith(ONE);

@@ -379,7 +379,7 @@ async def next_round(
     """Create the next Wahlgang of an election without the majority of the members.
 
     Only a closed ``members_majority`` election with the result ``no_majority`` takes
-    the call, after its first or its second Wahlgang (§F/meetings/voting/000971). The
+    the call, after its first or its second Wahlgang (spec 000971). The
     answer is the draft of the next Wahlgang on the same agenda item. The third
     Wahlgang has the two candidates with the most votes; the server draws the lot for
     a tied place. Another vote gives 409 ``no_next_round``, a second call 409

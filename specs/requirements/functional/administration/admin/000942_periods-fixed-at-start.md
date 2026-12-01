@@ -21,18 +21,10 @@ scope:
 
 # A changed period does not reach a started case
 
-A meeting must keep the value of `lateExcuseDays` (000917) of the time it was made. A later
-change of this setting must apply only to a meeting that is made after the change. The values
-`inviteDaysOrdinary`, `inviteDaysExtraordinary`, `lateExcuseDays` and `circularMinDays` must
-each be 1 day or more.
+A meeting must keep the value of `lateExcuseDays` (spec 000917) of the time it was made. A later change of this setting must apply only to a meeting that is made after the change. The values `inviteDaysOrdinary`, `inviteDaysExtraordinary`, `lateExcuseDays` and `circularMinDays` must each be 1 day or more.
 
-A meeting does not keep the two invitation periods, because they give only a warning in the
-meeting form. A circular vote does not keep `circularMinDays`, because the platform checks this
-value only at the open of the vote.
+A meeting does not keep the two invitation periods, because they give only a warning in the meeting form. A circular vote does not keep `circularMinDays`, because the platform checks this value only at the open of the vote.
 
-Reason: A period that changes after the start makes a running case valid or not valid after
-the fact. Only the window of the late excuse is read again after the start. A period of 0 days
-is no period.
+Reason: A period that changes after the start makes a running case valid or not valid after the fact. Only the window of the late excuse is read again after the start. A period of 0 days is no period.
 
-Test: A backend unit test changes `lateExcuseDays` after a meeting was made and reads the
-window of this meeting, and a test of the settings route sends 0 and gets a 422.
+Test: A backend unit test changes `lateExcuseDays` after a meeting was made and reads the window of this meeting, and a test of the settings route sends 0 and gets a 422.

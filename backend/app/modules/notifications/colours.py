@@ -1,7 +1,7 @@
 """Colours of the mail frame: the light and the dark set, and the accent of the branding.
 
 A mail has no stylesheet of the app, so the frame carries its own colours. The accent
-comes from the branding (§ F/collaboration/notifications/001000). An admin sets it
+comes from the branding (spec 001000). An admin sets it
 freely, so this module derives the link colour and the text on the button from it: each
 keeps a contrast of 4.5:1 to its background (WCAG 1.4.3).
 
@@ -28,7 +28,7 @@ _STEPS = tuple(step / 20 for step in range(21))
 
 @dataclass(frozen=True, slots=True)
 class FrameColours:
-    """One colour set of the mail frame (§ F/collaboration/notifications/001004)."""
+    """One colour set of the mail frame (spec 001004)."""
 
     page: str
     card: str

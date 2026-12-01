@@ -188,7 +188,7 @@ export const routes: Routes = [
           ),
       },
       {
-        /** The old start page; the start page is the activity now (specs 001300, 000758). */
+        /** The old start page; the start page is the activity now (spec 001300, 000758). */
         path: 'dashboard',
         pathMatch: 'full',
         redirectTo: () => inject(FeatureService).home(),

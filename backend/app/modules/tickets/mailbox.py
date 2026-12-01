@@ -1,10 +1,10 @@
 """The Postfach of a Bereich: the read, the save, the delete and the connection test.
 
-A Bereich has at most one Postfach (§F/integrations/ticket-mail/002720). A save checks
+A Bereich has at most one Postfach (spec 002720). A save checks
 both hosts against the deploy setting ``TICKET_MAIL_HOST_ALLOWLIST``
-(§NF/security/network/002744) and writes an audit entry that names the changed fields
-and never a password (§F/integrations/ticket-mail/002743). No read returns a password
-(§NF/security/network/002746).
+(spec 002744) and writes an audit entry that names the changed fields
+and never a password (spec 002743). No read returns a password
+(spec 002746).
 
 No method here commits. The router owns the transaction.
 """
@@ -73,7 +73,7 @@ Check = Callable[[MailAccount], str | None]
 def _require_passwords(changed: Collection[str], sent: Collection[str]) -> None:
     """Refuse a change of host, port or user of an account that leaves out its password.
 
-    A stored password must not follow a new host (§F/integrations/ticket-mail/002812).
+    A stored password must not follow a new host (spec 002812).
 
     Raises:
         ValidationProblem: An account changes without its password (HTTP 422,
@@ -201,7 +201,7 @@ class TicketMailboxService:
 
         A change of the IMAP host, port or user starts the fetch from the first mail of
         the new inbox; the identity of a mail keeps a second import away
-        (§F/integrations/ticket-mail/002724).
+        (spec 002724).
 
         Raises:
             NotFoundError: The Bereich has no Postfach (HTTP 404).

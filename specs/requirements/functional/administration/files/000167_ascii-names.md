@@ -14,5 +14,4 @@ scope:
 
 # Storage names replace non-ASCII characters
 
-The storage name in the object key must replace umlauts and other non-ASCII characters with
-`_`. The display name must keep them.
+The storage name in the object key must replace umlauts and other non-ASCII characters with `_`. The display name must keep them.

@@ -33,7 +33,7 @@ describe('service worker navigation URLs', () => {
     expect(config().navigationUrls).toContain('/**');
   });
 
-  /** §002340: a page load asks the network first, so a reload shows a new version at once. */
+  /** (spec 002340): a page load asks the network first, so a reload shows a new version at once. */
   it('loads a page from the network first', () => {
     expect(config().navigationRequestStrategy).toBe('freshness');
   });

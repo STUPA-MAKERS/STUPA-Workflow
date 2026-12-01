@@ -224,7 +224,7 @@ async def test_every_card_write_of_a_read_all_holder_is_403(
 async def test_a_read_all_holder_links_nothing_on_a_shared_board(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/collaboration/links/001404: reading both ends is not enough, one needs a change right.
+    """(spec 001404): reading both ends is not enough, one needs a change right.
 
     The ticket of the existing link stays unreadable, so its removal names the missing end.
     """

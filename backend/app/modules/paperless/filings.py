@@ -1,10 +1,10 @@
 """The record of the filings: the open jobs, the failed list and the filed documents.
 
 A row of `paperless_filing` is the job of one file. `open_filings` adds a row per file
-and skips a file that already has one (§F/integrations/paperless/002520). The worker
+and skips a file that already has one (spec 002520). The worker
 reads the due rows and writes each result back. A job tries at most `MAX_TRIES` times
-(§F/integrations/paperless/002523); after the last failure the row is `failed` and
-shows on the admin page until `Erneut versuchen` (§F/integrations/paperless/002526).
+(spec 002523); after the last failure the row is `failed` and
+shows on the admin page until `Erneut versuchen` (spec 002526).
 
 No function here commits. The router and the worker own the transaction.
 """
@@ -34,7 +34,7 @@ from app.modules.paperless.schemas import (
 )
 from app.shared.errors import NotFoundError
 
-#: The most tries of one job (§F/integrations/paperless/002523).
+#: The most tries of one job (spec 002523).
 MAX_TRIES = 8
 
 #: The most rows that one run of the worker takes.
@@ -60,7 +60,7 @@ AUDIT_TARGET: dict[str, str] = {
 }
 
 #: The kinds whose newer document replaces the document before it
-#: (§F/integrations/paperless/002521). An attachment is a file of its own and is filed
+#: (spec 002521). An attachment is a file of its own and is filed
 #: once.
 REPLACING_KINDS = frozenset({"protocol", "protocol_public", "application", "plan"})
 
@@ -218,7 +218,7 @@ async def mark_failure(
     ``final`` ends the job at once, for a failure that a new try cannot repair. A job
     that Paperless accepted keeps its consume task and its document number, and a new
     try reads the task or sets the link again, never uploads again
-    (§F/integrations/paperless/003111): a failed read does not show that Paperless has
+    (spec 003111): a failed read does not show that Paperless has
     no document. Only a job that ends without a document number drops its task, so
     `Erneut versuchen` uploads anew.
     """
@@ -246,7 +246,7 @@ async def replaced_documents(session: AsyncSession) -> tuple[tuple[UUID, int], .
     """The filed documents that a newer document replaced and that lack the tag `Ersetzt`.
 
     A document is replaced when the same element has a filed document of the same kind
-    from a later event (§F/integrations/paperless/002521). Each entry is the id of the
+    from a later event (spec 002521). Each entry is the id of the
     filing and the number of its document.
     """
     newer = aliased(PaperlessFiling)
@@ -324,7 +324,7 @@ async def retry_filing(session: AsyncSession, filing_id: UUID, now: datetime) ->
 
 
 async def _link_address(session: AsyncSession) -> str | None:
-    """The address that a browser link names (§F/integrations/paperless/002844)."""
+    """The address that a browser link names (spec 002844)."""
     row = (
         await session.execute(
             select(PaperlessSettings.base_url, PaperlessSettings.public_url).where(
@@ -364,8 +364,8 @@ async def filed_for_applications(
 ) -> dict[UUID, tuple[FiledDocumentOut, ...]]:
     """The filed documents of each Antrag: its PDFs and its attachments.
 
-    An erasure and the data export name them (§F/administration/privacy/002532,
-    §F/administration/privacy/002533).
+    An erasure and the data export name them ((spec 002532),
+    (spec 002533)).
     """
     if not application_ids:
         return {}

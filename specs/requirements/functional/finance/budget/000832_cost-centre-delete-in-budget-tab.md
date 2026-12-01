@@ -17,12 +17,8 @@ scope:
 
 # A Kostenstelle is deleted in the Haushalt tab
 
-The Haushalt tab must offer the action "Kostenstelle löschen" for the selected Kostenstelle
-to a person with `budget.structure`, after a confirmation. The page must show the refusal
-of a Kostenstelle that is in use (000254) or in a plan (000820) as a message.
+The Haushalt tab must offer the action "Kostenstelle löschen" for the selected Kostenstelle to a person with `budget.structure`, after a confirmation. The page must show the refusal of a Kostenstelle that is in use (spec 000254) or in a plan (spec 000820) as a message.
 
-Reason: Verwaltung does not list a Kostenstelle below a budget (000828), so the Haushalt tab
-is the only place for the action.
+Reason: Verwaltung does not list a Kostenstelle below a budget (spec 000828), so the Haushalt tab is the only place for the action.
 
-Test: The page tests delete a Kostenstelle after the confirmation and read the message of a
-refused delete.
+Test: The page tests delete a Kostenstelle after the confirmation and read the message of a refused delete.

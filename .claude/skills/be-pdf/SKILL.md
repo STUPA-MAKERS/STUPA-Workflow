@@ -10,7 +10,7 @@ callers are `be-protocol`, which renders a meeting protocol to PDF and stores it
 itself, `be-budget`, which renders a version of a Haushaltsplan with the variant `plan` and
 answers the bytes (spec 000875), and `app/modules/documents`, which renders an Antrag
 synchronously (`GET /api/applications/{id}/pdf`, specs 000880-000883, signature section
-000888) and as the Anlage of a protocol (000884-000886). The Antrag PDF is never stored.
+(spec 000888)) and as the Anlage of a protocol (000884-000886). The Antrag PDF is never stored.
 
 > The old async application render (`render_job` table, arq `render_pdf` task, `exportPdf`
 > flow action) stays removed. Do not reintroduce it: the Antrag PDF renders on request.

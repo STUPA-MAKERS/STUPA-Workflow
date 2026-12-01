@@ -136,7 +136,7 @@ describe('VoteOpenDialogComponent · election', () => {
     expect(cmp.canSubmit()).toBe(true);
   });
 
-  it('asks for the majority of the members only for one seat and sends the rule (§000912)', async () => {
+  it('asks for the majority of the members only for one seat and sends the rule (spec 000912)', async () => {
     const { http, cmp, fixture } = await setup();
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'Wahl' }));

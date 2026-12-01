@@ -17,7 +17,4 @@ scope:
 
 # A reporter account follows its tickets
 
-A reporter with an account must be able to read its own tickets under "Tickets" and to write
-messages there. It must see the report, the public notes and the status changes. It must not
-see the assignee, the context, internal notes or to-dos. A report without an account must stay
-one-way.
+A reporter with an account must be able to read its own tickets under "Tickets" and to write messages there. It must see the report, the public notes and the status changes. It must not see the assignee, the context, internal notes or to-dos. A report without an account must stay one-way.

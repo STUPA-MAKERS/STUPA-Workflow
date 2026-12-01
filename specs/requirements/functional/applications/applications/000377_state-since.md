@@ -14,5 +14,4 @@ scope:
 
 # The time in a state is shown
 
-Each Antrag must show since when it is in its current state. Without a status event, this is
-the create time.
+Each Antrag must show since when it is in its current state. Without a status event, this is the create time.

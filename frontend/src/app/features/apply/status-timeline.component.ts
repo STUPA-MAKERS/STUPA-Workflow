@@ -568,7 +568,7 @@ export class StatusTimelineComponent {
    * Make the machine note of a vote readable; a tie is a rejection. `vote:repeat` marks
    * the move back into the vote state when a meeting votes on the application again,
    * `vote:repeat-cancelled` the return to the first decision after a cancelled repeat, and
-   * `vote:deleted` the move back after the delete of the vote (§F/meetings/voting/003141).
+   * `vote:deleted` the move back after the delete of the vote (spec 003141).
    */
   noteText(note: string): string {
     const marks: Readonly<Record<string, TranslationKey>> = {

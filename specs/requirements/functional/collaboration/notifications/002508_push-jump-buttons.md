@@ -15,9 +15,7 @@ scope:
 
 # A push can carry jump buttons
 
-A push may carry at most two buttons. A jump button must open one place of the platform, for
-example "Zur Abstimmung" on a started poll. A device that shows no buttons (iOS, Firefox) must
-open the element of the push on a tap, so every button action must also be reachable in the app.
+A push may carry at most two buttons. A jump button must open one place of the platform, for example "Zur Abstimmung" on a started poll. A device that shows no buttons (iOS, Firefox) must open the element of the push on a tap, so every button action must also be reachable in the app.
 
 Reason: Android and desktop Chrome show at most two buttons; iOS and Firefox show none.
 

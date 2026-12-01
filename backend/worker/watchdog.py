@@ -1,6 +1,6 @@
 """The watchdog of the worker: a worker that hangs ends its process.
 
-§NF/compatibility/deploy/000975. A task on the event loop stores the time of each
+(spec 000975). A task on the event loop stores the time of each
 beat. A thread beside the loop reads that time. When the loop made no beat for
 `STALL_LIMIT_SECONDS`, the thread ends the process, and the compose file starts the
 worker again. A health check alone does not do this, because compose does not restart a

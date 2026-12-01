@@ -152,7 +152,7 @@ class FormsService:
 
     ``budget_options`` reads the options of a ``budget_select`` field. The module
     `budget` owns this read (`budget.form_options`), and a caller passes it in, because
-    `forms` imports no higher module (§S/backend/python/000651).
+    `forms` imports no higher module (spec 000651).
     """
 
     session: AsyncSession

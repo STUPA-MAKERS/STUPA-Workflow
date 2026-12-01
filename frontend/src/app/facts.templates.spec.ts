@@ -1,5 +1,5 @@
 /**
- * Fact list contract of the app templates (spec 001965). A list of label and value pairs is a
+ * Fact list contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001965). A list of label and value pairs is a
  * `<dl appFacts>` of the kit. This spec reads the HTML and fails on a `<dl>` that styles
  * itself, except the tallies and figures that 001965 leaves out.
  */

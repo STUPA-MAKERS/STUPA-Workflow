@@ -456,10 +456,10 @@ export interface Attendance {
   readonly canVote?: boolean;
   /**
    * The end of the late-excuse window: only on the own `absent` row of a closed meeting
-   * while the window is open (§ 000922).
+   * while the window is open (spec 000922).
    */
   readonly lateExcuseUntil?: string | null;
-  /** The members whose voting right this person holds in the meeting (§ 003150). */
+  /** The members whose voting right this person holds in the meeting (spec 003150). */
   readonly represents?: readonly AttendancePerson[];
   /** False for a person who is no member of the Gremium now: a delegate or a former member. */
   readonly isMember?: boolean;
@@ -493,9 +493,9 @@ export interface AgendaItem {
   readonly nonPublic?: boolean;
   /** The done mark ("TOP abhaken"): the time of the tick, or `null`. Set by hand only. */
   readonly doneAt?: string | null;
-  /** The time of the first move of the live meeting to the item (§ 000870), or `null`. */
+  /** The time of the first move of the live meeting to the item (spec 000870), or `null`. */
   readonly startedAt?: IsoDateTime | null;
-  /** The estimated duration in minutes (§ 001140), or `null`. */
+  /** The estimated duration in minutes (spec 001140), or `null`. */
   readonly estimatedMinutes?: number | null;
   readonly stateLabel?: I18nMap | null;
   /** The requested amount of the application, for the decision proposal. */
@@ -1387,10 +1387,10 @@ export interface FieldValidation {
   /** `positions`. The hint texts of the field (spec 003010); a hint without a text shows
    *  nothing. */
   readonly hints?: FieldHints;
-  /** `funding`. The value must not be above the cost total (specs 000135, 003004).
+  /** `funding`. The value must not be above the cost total (spec 000135, 003004).
    *  Unset = on. */
   readonly capAtCost?: boolean;
-  /** `number`. The field holds the number of participants (spec 001631); at most one
+  /** `number`. The field holds the number of participants (spec 003010); at most one
    *  field of a form. The cost line then shows the amount per person. */
   readonly participants?: boolean;
   /** `budget_select`. The path key of the Kostenstelle whose subtree the picker offers
@@ -2065,18 +2065,18 @@ export interface ProtocolOutWire {
   /** Redacted public variant. It exists only if an agenda item is non-public. */
   readonly publicPdfUrl?: string | null;
   readonly sentAt?: IsoDateTime | null;
-  /** The final protocol went out after its last finalization (§ 003019). */
+  /** The final protocol went out after its last finalization (spec 003019). */
   readonly isSent?: boolean;
   /** The protocol is held back from the public protocol page. */
   readonly publicWithheld?: boolean;
   /** The gremium publishes its final protocols on the public protocol page. */
   readonly gremiumProtocolsPublic?: boolean;
-  /** The mark "genehmigt" and the meeting that approved the protocol (§ 000924). */
+  /** The mark "genehmigt" and the meeting that approved the protocol (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   readonly approvedMeetingId?: Uuid | null;
   readonly approvedMeetingTitle?: string | null;
   readonly approvedMeetingDate?: string | null;
-  /** The last send of the draft by mail, `null` without a send (§ 000937). */
+  /** The last send of the draft by mail, `null` without a send (spec 000937). */
   readonly draftSentAt?: IsoDateTime | null;
 }
 
@@ -2311,19 +2311,19 @@ export interface Protocol {
   /** Redacted public variant for non-public agenda items. Otherwise null. */
   readonly publicPdfUrl: string | null;
   readonly sentAt: IsoDateTime | null;
-  /** The final protocol went out after its last finalization (§ 003019). */
+  /** The final protocol went out after its last finalization (spec 003019). */
   readonly isSent?: boolean;
   /** Held back from the public protocol page (only matters for a public gremium). */
   readonly publicWithheld?: boolean;
   /** The gremium publishes its final protocols on the public protocol page. */
   readonly gremiumProtocolsPublic?: boolean;
-  /** The time of the mark "genehmigt", `null` without a mark (§ 000924). */
+  /** The time of the mark "genehmigt", `null` without a mark (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   /** The meeting that approved the protocol. */
   readonly approvedMeetingId?: Uuid | null;
   readonly approvedMeetingTitle?: string | null;
   readonly approvedMeetingDate?: string | null;
-  /** The last send of the draft by mail, `null` without a send (§ 000937). */
+  /** The last send of the draft by mail, `null` without a send (spec 000937). */
   readonly draftSentAt?: IsoDateTime | null;
 }
 
@@ -2560,7 +2560,7 @@ export interface GuestMe {
 export interface MeetingDefaults {
   readonly guestsVoteAllowed: boolean;
   readonly quorumPercent: number | null;
-  /** Days between the invitation and an ordinary meeting (§ 000917). */
+  /** Days between the invitation and an ordinary meeting (spec 000917). */
   readonly inviteDaysOrdinary: number;
   /** Days between the invitation and a meeting of every other kind. */
   readonly inviteDaysExtraordinary: number;

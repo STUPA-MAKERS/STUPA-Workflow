@@ -686,7 +686,7 @@ export class TicketsApiService {
 
   /**
    * "In Paperless ablegen": open the job that files one clean file of a ticket
-   * (§F/integrations/ticket-mail/002742). The answer is the file with its new state.
+   * (spec 002742). The answer is the file with its new state.
    */
   fileInPaperless(ticketId: Uuid, attachmentId: Uuid): Observable<TicketPaperlessFile> {
     return this.http.post<TicketPaperlessFile>(

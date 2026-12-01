@@ -14,6 +14,4 @@ scope:
 
 # Agenda changes only while planned or live
 
-A person must add, remove and move an agenda item only while the meeting is `planned` or
-`live`, else 409 `meeting_closed`. The title, the text and the mark "nicht öffentlich" of an
-agenda item follow 000982. A TOP with an open or closed vote must not be deletable.
+A person must add, remove and move an agenda item only while the meeting is `planned` or `live`, else 409 `meeting_closed`. The title, the text and the mark "nicht öffentlich" of an agenda item follow (spec 000982). A TOP with an open or closed vote must not be deletable.

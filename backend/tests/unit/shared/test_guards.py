@@ -251,7 +251,7 @@ def test_validate_action_required_fields() -> None:
 
 
 def test_validate_action_rejects_webhook() -> None:
-    """The flow has no webhook action. §F/integrations/webhooks/002410."""
+    """The flow has no webhook action. (spec 002410)."""
     with pytest.raises(GuardError, match="unknown action type"):
         validate_action({"type": "webhook", "webhookId": "w-1"})
 

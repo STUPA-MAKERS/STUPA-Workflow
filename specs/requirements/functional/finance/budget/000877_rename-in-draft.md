@@ -24,25 +24,12 @@ scope:
 
 # A Kostenstelle of a Haushalt with a plan gets a new key or name in a draft
 
-In a Haushalt with the plan switch on, the key and the name of a Kostenstelle must change
-only in a draft version: the draft of the plan or of a Nachtrag. A direct change must be
-refused with the code `plan_draft_only`. The name and the Kürzel of the Haushalt itself
-stay changeable, because the Haushalt is no line of the plan. In a Haushalt without a
-plan the direct change stays (000246).
+In a Haushalt with the plan switch on, the key and the name of a Kostenstelle must change only in a draft version: the draft of the plan or of a Nachtrag. A direct change must be refused with the code `plan_draft_only`. The name and the Kürzel of the Haushalt itself stay changeable, because the Haushalt is no line of the plan. In a Haushalt without a plan the direct change stays (spec 000246).
 
-The draft must show the new key and the new name, and the path key of each Kostenstelle
-below a Kostenstelle with a new key. Every other place must show the values before,
-until the version comes into force. When the version comes into force, the key and the
-name must apply to the Kostenstelle and then show in every place. A draft that is
-deleted changes nothing. A version that leaves the draft keeps the new values in its
-lines (000821), and a version that goes back to the draft still holds them.
+The draft must show the new key and the new name, and the path key of each Kostenstelle below a Kostenstelle with a new key. Every other place must show the values before, until the version comes into force. When the version comes into force, the key and the name must apply to the Kostenstelle and then show in every place. A draft that is deleted changes nothing. A version that leaves the draft keeps the new values in its lines (spec 000821), and a version that goes back to the draft still holds them.
 
 A new key must be refused when a sibling has it or takes it in the same draft.
 
-Reason: The key and the name of a Kostenstelle are part of the Haushaltsplan that the
-Gremium decides. A change beside the plan would change a decided plan without a
-decision.
+Reason: The key and the name of a Kostenstelle are part of the Haushaltsplan that the Gremium decides. A change beside the plan would change a decided plan without a decision.
 
-Test: Integration test: a direct rename is refused; a draft sets a name and a key; the
-plan read and the export show them and the path keys below; the Kostenstelle keeps its
-values until the version is in force and has the new ones after.
+Test: Integration test: a direct rename is refused; a draft sets a name and a key; the plan read and the export show them and the path keys below; the Kostenstelle keeps its values until the version is in force and has the new ones after.

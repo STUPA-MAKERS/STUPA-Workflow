@@ -14,5 +14,4 @@ scope:
 
 # The protocol is built from the TOP texts
 
-When the meeting has TOPs, the protocol must be the TOP texts with their vote results, in the
-agenda order. Each TOP must be a top-level heading without "TOP n". The renderer numbers them.
+When the meeting has TOPs, the protocol must be the TOP texts with their vote results, in the agenda order. Each TOP must be a top-level heading without "TOP n". The renderer numbers them.

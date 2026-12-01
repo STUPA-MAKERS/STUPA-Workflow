@@ -213,7 +213,7 @@ export function skippedLine(mail: TicketMail | undefined, locale: string, t: Tra
 
 /**
  * The hint under an imported mail whose sender is not checked: it answers no mail that
- * the Postfach sent to its address (§F/integrations/ticket-mail/002816); empty otherwise.
+ * the Postfach sent to its address (spec 002816); empty otherwise.
  */
 export function uncheckedLine(mail: TicketMail | undefined, t: Translate): string {
   return mail?.direction === 'in' && !mail.senderChecked ? t('tickets.mail.unchecked') : '';

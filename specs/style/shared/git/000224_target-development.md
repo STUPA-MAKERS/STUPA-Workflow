@@ -13,5 +13,4 @@ scope:
 
 # An app pull request targets development
 
-A branch of the app must start from `origin/development`, and its pull request must target
-`development`. Only a merge from `development` must bring a change to `main`.
+A branch of the app must start from `origin/development`, and its pull request must target `development`. Only a merge from `development` must bring a change to `main`.

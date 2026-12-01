@@ -176,7 +176,7 @@ def test_list_passes_cursor_filters_to_service() -> None:
 
 
 def test_list_passes_the_search() -> None:
-    """§002693: `q` and every `labelAction` reach the query."""
+    """(spec 002693): `q` and every `labelAction` reach the query."""
     service = _FakeService()
     client = _client(service, _principal("audit.read"))
     resp = client.get(

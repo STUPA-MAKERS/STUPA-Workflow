@@ -32,7 +32,7 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
 
 
 class ConnectionOut(FrozenCamelModel, frozen=True):
-    """The connection without its token (§NF/security/network/003101).
+    """The connection without its token (spec 003101).
 
     ``tokenSet`` tells only whether a token is stored. ``allowedHosts`` are the hosts of
     the deploy setting, so the page can say which address the server accepts.

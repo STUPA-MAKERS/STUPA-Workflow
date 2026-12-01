@@ -327,7 +327,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByRole('button', { name: 'Schließen' })).toHaveTextContent('⎋');
   });
 
-  it('floats like the global search on the phone too, with a × as the close button (spec 001977)', async () => {
+  it('floats like the global search on the phone too, with a × as the close button (spec github.com/STUPA-MAKERS/ui-kit:001977)', async () => {
     asPhone(MEDIA.phone);
     const { open, fixture, container } = await setup();
     await open();
@@ -355,7 +355,7 @@ describe('TodoLinkPickerComponent', () => {
   it.each([
     [true, true],
     [false, false],
-  ])('§F/collaboration/links/001410: a budget write right %s shows cost centres: %s', async (budgetWrite, shown) => {
+  ])('(spec 001410): a budget write right %s shows cost centres: %s', async (budgetWrite, shown) => {
     const { open } = await setup({ budgetWrite });
     await open();
     const chips = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());

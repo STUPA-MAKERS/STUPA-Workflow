@@ -343,7 +343,8 @@ async def fire_bulk_transition(
 
     The route checks the read right, the transition and its guard of each Antrag again.
     An error at one Antrag does not stop the others: its entry carries the code and the
-    text of the error (spec 001703). An approved target approves each Antrag with its
+    text of the error (spec github.com/STUPA-MAKERS/ui-kit:001703). An approved target approves each
+    Antrag with its
     requested amount.
     """
     results = await bulk_fire(

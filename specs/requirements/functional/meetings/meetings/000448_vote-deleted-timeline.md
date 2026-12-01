@@ -17,7 +17,6 @@ scope:
 
 # The timeline shows a deleted vote
 
-When the delete of a vote or of its meeting removes a vote, the timeline of the decided Antrag
-must show "Abstimmung gelöscht" at the decision of the vote.
+When the delete of a vote or of its meeting removes a vote, the timeline of the decided Antrag must show "Abstimmung gelöscht" at the decision of the vote.
 
-Reason: The vote can now go alone (003140), so the text must not name the meeting.
+Reason: The vote can now go alone (spec 003140), so the text must not name the meeting.

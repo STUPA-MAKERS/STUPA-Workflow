@@ -82,7 +82,7 @@ describe('BudgetItemListComponent', () => {
     expect(inc.textContent).not.toContain('Werkstatt');
   });
 
-  it('§F/finance/budget/001261: names an expense on an income cost centre of its year a Rückzahlung', async () => {
+  it('(spec 001261): names an expense on an income cost centre of its year a Rückzahlung', async () => {
     const names = new Map([['b-800', { name: 'Werkstatt', incomeIn: ['fy-1'] }]]);
     const { rows } = await setup(
       [

@@ -37,7 +37,7 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
-  it('keeps the PDF branding in mock mode: default, upload, reset, remove (specs 000891, 000892)', async () => {
+  it('keeps the PDF branding in mock mode: default, upload, reset, remove (spec 000891, 000892)', async () => {
     const s = svc();
     const builtin = { builtin: true, fileName: null, mime: null, size: null };
     expect(await firstValueFrom(s.getPdfAsset('logo'))).toEqual(builtin);
@@ -127,7 +127,7 @@ describe('AdminApiService — mock mode', () => {
       });
     });
   });
-  /** § F/integrations/paperless/002511: the page works in the mock mode. */
+  /** (spec 002511): the page works in the mock mode. */
   it('keeps the Paperless connection and the failed filings in mock mode', async () => {
     const s = svc();
     const before = await firstValueFrom(s.getPaperless());
@@ -462,7 +462,7 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(saved).toEqual({ confirmTtlHours: 24, linkTtlDays: 30 });
   });
 
-  /** § F/integrations/paperless/002511, 002526, 002530 */
+  /** (spec 002511), 002526, 002530 */
   it('wires the Paperless routes', () => {
     s.getPaperless().subscribe();
     const read = http.expectOne({ method: 'GET', url: '/api/admin/paperless' });
@@ -502,7 +502,7 @@ describe('AdminApiService — real mode (contract)', () => {
     req.flush({ openLeadMinutes: 30 });
   });
 
-  /** § 000917 */
+  /** (spec 000917) */
   it('GETs and PUTs the meeting periods', () => {
     const periods = {
       inviteDaysOrdinary: 7,

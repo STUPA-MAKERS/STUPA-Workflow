@@ -76,11 +76,11 @@ export interface GremiumRow {
  * - Left: the title with the calendar subscription and "Team anlegen" (`team.create`), the
  *   search and, with `gremium.view_all`, the chip "Anzeigen: Meine Teams | Alle Teams". Then
  *   the groups "Meine Teams" and "Weitere Teams", each sub-team right under its parent,
- *   without a step in (spec 003075 of the kit). The row of an inherent team shows the logo of
+ *   without a step in (spec github.com/STUPA-MAKERS/ui-kit:003075). The row of an inherent team shows the logo of
  *   its Gremium, the number of members and "Läuft" while a meeting runs. The row of another
  *   team shows its number of members too. No row shows a role.
  * - Right: the child route `/teams/:id` with the open team (`GremiumDetailComponent`).
- *   The page opens no gremium by itself (§ui-kit:000664).
+ *   The page opens no gremium by itself (spec github.com/STUPA-MAKERS/ui-kit:000664).
  * - One pane at a time (narrow, phone): the list, then the gremium with a way back.
  *
  * The search filters the loaded list in the browser: the list is short and complete.

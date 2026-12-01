@@ -32,7 +32,7 @@ one Kategorie of its Bereich (``ticket_category``).
 of a mail in its Postfach, the addresses of the thread and the storage key of its
 source. A ticket from a mail has the ``From`` address as ``reporter_email`` and the
 display name as ``reporter_name``; it never has an account
-(§F/integrations/ticket-mail/002739).
+(spec 002739).
 
 ``ticket_sender_block`` holds the blocked senders: an account (``principal_id``) or a
 normalized e-mail address (``email``, stripped and lowercase). A report of a blocked
@@ -138,9 +138,9 @@ class TicketArea(UUIDPkMixin, TimestampMixin, Base):
 class TicketMailbox(UUIDPkMixin, TimestampMixin, Base):
     """The Postfach of a Bereich: one address with an IMAP and an SMTP account.
 
-    A Bereich has at most one Postfach (§F/integrations/ticket-mail/002720), and the
+    A Bereich has at most one Postfach (spec 002720), and the
     Postfach goes with its Bereich. No read of the API returns a password
-    (§NF/security/network/002746).
+    (spec 002746).
 
     Attributes:
         area_id: The Bereich, unique.
@@ -154,9 +154,9 @@ class TicketMailbox(UUIDPkMixin, TimestampMixin, Base):
             exception.
         fetched_at: The moment of the last fetch without a failure.
         signature: The text that ends each sent mail. ``{name}`` stands for the writer
-            (§F/integrations/ticket-mail/002736).
+            (spec 002736).
         confirm: The switch "Eingang bestätigen": a new ticket from a mail gets a
-            confirmation (§F/integrations/ticket-mail/002738).
+            confirmation (spec 002738).
     """
 
     __tablename__ = "ticket_mailbox"
@@ -320,7 +320,7 @@ class TicketMail(UUIDPkMixin, Base):
     """One mail of a ticket: an imported mail or a sent mail.
 
     ``mailbox_id`` and ``message_id`` together are the identity of a mail
-    (§F/integrations/ticket-mail/002724), so a second fetch of the same mail meets the
+    (spec 002724), so a second fetch of the same mail meets the
     unique index. The row stays when its Postfach goes, because the ticket keeps its
     mails. The anonymization of the ticket clears the addresses and the subject and
     removes the source; the identity stays, so the mail is never imported again.
@@ -341,11 +341,11 @@ class TicketMail(UUIDPkMixin, Base):
             confirmation of a new ticket.
         to_addresses: The addresses of ``To`` of a sent mail.
         state: The state of a sent mail: ``sending``, ``sent`` or ``failed``; NULL for
-            an imported mail (§F/integrations/ticket-mail/002737).
+            an imported mail (spec 002737).
         attempts: The failed sends in sequence.
         send_error: The short cause code of the newest failed send.
         sender_checked: An imported mail answers a mail that the Postfach sent to its
-            ``From`` address (§F/integrations/ticket-mail/002816).
+            ``From`` address (spec 002816).
         next_try_at: The moment from which the worker tries the send again.
     """
 

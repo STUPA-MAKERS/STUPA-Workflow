@@ -1,10 +1,10 @@
 """Unit tests of the Paperless client against a fake instance.
 
-§F/integrations/paperless/002513 each call carries the token of the connection.
-§F/integrations/paperless/002522 the client has no call with the method DELETE.
-§F/integrations/paperless/002527-002529 the search and the download of the insert.
-§NF/security/network/002514 the client calls only a host of the allowlist and follows no
-redirect. §NF/security/network/002515 an error carries a cause code and no text.
+(spec 002513) each call carries the token of the connection.
+(spec 002522) the client has no call with the method DELETE.
+(spec 002527, 002528, 002529) the search and the download of the insert.
+(spec 002514) the client calls only a host of the allowlist and follows no
+redirect. (spec 002515) an error carries a cause code and no text.
 """
 
 from __future__ import annotations
@@ -229,7 +229,7 @@ def _document(fake: FakePaperless, document_id: int, title: str, type_id: int | 
 
 
 async def test_search_answers_the_hits_with_the_type_name_and_the_date() -> None:
-    """§002534: a hit has the title, the document type and the date."""
+    """(spec 002534): a hit has the title, the document type and the date."""
     fake = FakePaperless()
     fake.names["document_types"]["Angebot"] = 7
     _document(fake, 100, "Angebot Beamer", 7)
@@ -283,7 +283,7 @@ async def test_search_reads_a_date_only_from_a_date_text() -> None:
 
 
 async def test_search_times_out_with_a_cause_code() -> None:
-    """§002529: a Paperless that does not answer in time is a failure of the search."""
+    """(spec 002529): a Paperless that does not answer in time is a failure of the search."""
     client = _raising(httpx.ReadTimeout("slow"))
     with pytest.raises(PaperlessError) as error:
         await client.search("x")
@@ -291,7 +291,7 @@ async def test_search_times_out_with_a_cause_code() -> None:
 
 
 async def test_download_answers_the_pdf_and_refuses_a_file_over_the_limit() -> None:
-    """§002528: the copy is the PDF version of the document."""
+    """(spec 002528): the copy is the PDF version of the document."""
     fake = FakePaperless()
     _document(fake, 100, "Angebot", None)
     fake.files[100] = b"%PDF-1.7 angebot"
@@ -307,7 +307,7 @@ async def test_download_answers_the_pdf_and_refuses_a_file_over_the_limit() -> N
 
 
 async def test_download_accepts_any_type_because_paperless_refuses_a_pdf_accept() -> None:
-    """§002528: Paperless answers 406 to ``Accept: application/pdf`` on the download route."""
+    """(spec 002528): Paperless answers 406 to ``Accept: application/pdf`` on the download route."""
     fake = FakePaperless()
     _document(fake, 3178, "Rechnung", None)
     fake.files[3178] = b"%PDF-1.7 rechnung"

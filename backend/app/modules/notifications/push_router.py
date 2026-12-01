@@ -1,4 +1,6 @@
-"""Web push API of the own account (§F/collaboration/notifications/002500-002507).
+"""Web push API of the own account.
+
+Specs: (spec 002500, 002501, 002502, 002503, 002504, 002505, 002506, 002507).
 
 * ``GET /api/push/key`` — the public VAPID key that the browser subscribes with.
 * ``GET /api/push/devices`` — the own devices with push.

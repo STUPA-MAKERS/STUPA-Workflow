@@ -75,7 +75,7 @@ class AttendanceOut(FrozenCamelModel, frozen=True):
     late_excuse_until: _datetime | None = Field(default=None, alias="lateExcuseUntil")
     #: The members whose voting right this person holds in the meeting (a delegate), in
     #: the order of their names. Empty for a person who represents nobody
-    #: (§F/meetings/delegations/003150).
+    #: (spec 003150).
     represents: list[RepresentedOut] = Field(default_factory=list)
     #: False when the person is no member of the Gremium now: a delegate from outside or
     #: from the pool, or a former member with a record.

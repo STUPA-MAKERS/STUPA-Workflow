@@ -15,8 +15,7 @@ scope:
 
 # A members rule without an eligible count rejects
 
-A vote with the rule `members_majority` or `members_two_thirds` must use the eligible count of
-the vote (000381). A missing eligible count or a count of 0 must give the result `rejected`.
+A vote with the rule `members_majority` or `members_two_thirds` must use the eligible count of the vote (spec 000381). A missing eligible count or a count of 0 must give the result `rejected`.
 
 Reason: A missing count must not let a small number of ballots pass a motion.
 

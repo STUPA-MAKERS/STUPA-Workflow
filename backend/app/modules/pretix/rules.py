@@ -1,7 +1,7 @@
 """Pure rules of the pretix integration: the sales of an event and its bookings.
 
-The sales (§F/integrations/pretix/003084) hold only sums and numbers
-(§F/integrations/pretix/003088). The bookings (003086) come from the orders: one income
+The sales (spec 003084) hold only sums and numbers
+(spec 003088). The bookings (003086) come from the orders: one income
 per paid order, one expense per finished refund.
 """
 

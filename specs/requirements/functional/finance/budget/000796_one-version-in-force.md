@@ -16,8 +16,7 @@ scope:
 
 # One version of a plan is in force
 
-A Haushaltsplan must have at most one version in the state `in_force`. When a version
-comes into force, the platform must set the earlier version in force to `replaced`.
+A Haushaltsplan must have at most one version in the state `in_force`. When a version comes into force, the platform must set the earlier version in force to `replaced`.
 
 Reason: Only one plan applies at one time.
 

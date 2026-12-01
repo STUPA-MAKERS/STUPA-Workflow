@@ -1,4 +1,6 @@
-r"""Blackout marks in protocol Markdown (specs 000685-000691, 000965-000967).
+r"""Blackout marks in protocol Markdown.
+
+Specs: (spec 000685, 000686, 000687, 000691, 000965, 000966, 000967).
 
 A keeper marks a segment, mainly a name, as `%%Name%%`. A whole block of lines is
 marked with two fence lines that hold only `%%`:

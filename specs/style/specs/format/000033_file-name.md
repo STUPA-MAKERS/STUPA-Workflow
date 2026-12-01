@@ -2,11 +2,9 @@
 id: "000033"
 title: The file name is number and name
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - scripts/check_specs.py
+updated: 2026-12-01
 scope:
   - specs/
 ---

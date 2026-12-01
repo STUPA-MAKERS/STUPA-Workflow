@@ -14,5 +14,4 @@ scope:
 
 # A meeting with an open vote does not close
 
-The close of a meeting with an open vote must answer 409. The close cancels the draft votes
-of the meeting.
+The close of a meeting with an open vote must answer 409. The close cancels the draft votes of the meeting.

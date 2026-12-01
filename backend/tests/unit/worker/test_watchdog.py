@@ -1,6 +1,6 @@
 """Unit: the watchdog of the worker.
 
-§NF/compatibility/deploy/000975: a worker whose event loop does not run for the limit
+(spec 000975): a worker whose event loop does not run for the limit
 ends its process.
 """
 

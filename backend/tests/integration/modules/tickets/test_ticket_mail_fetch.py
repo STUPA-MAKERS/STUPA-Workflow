@@ -1,7 +1,9 @@
 """Integration: the fetch of the mails of a Postfach (real Postgres, scripted inbox).
 
 Covers the worker job ``fetch_ticket_mails`` with the import of a mail as a ticket, a
-message or an event (specs 002722 to 002732 and 002739 to 002741). The inbox is a
+message or an event
+(spec 002722, 002723, 002724, 002725, 002726, 002727, 002728),
+(spec 002729, 002730, 002731, 002732, 002739, 002740, 002741). The inbox is a
 scripted object, so no test opens a socket; the database, the importer and the routes
 are the real ones.
 """

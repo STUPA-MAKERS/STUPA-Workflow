@@ -75,13 +75,13 @@ def test_check_counts_the_pages_of_a_pdf() -> None:
     [b"just text", b"\x89PNG\r\n\x1a\n" + b"0" * 64, b"%PDF-1.7\nkaputt", make_pdf(password="x")],
 )
 def test_check_refuses_no_pdf_a_broken_and_an_encrypted_pdf(data: bytes) -> None:
-    """§000869: only a readable, unencrypted PDF by its content."""
+    """(spec 000869): only a readable, unencrypted PDF by its content."""
     with pytest.raises(DocumentRejected):
         check_pdf(data)
 
 
 def test_check_refuses_more_than_the_page_limit() -> None:
-    """§000869: at most 100 pages."""
+    """(spec 000869): at most 100 pages."""
     with pytest.raises(DocumentTooLarge):
         check_pdf(make_pdf(4), max_pages=3)
 
@@ -90,7 +90,7 @@ def test_check_refuses_more_than_the_page_limit() -> None:
 
 
 def test_document_ids_come_in_the_order_of_the_first_reference() -> None:
-    """§000862: `[name](/api/media/documents/<uuid>)`."""
+    """(spec 000862): `[name](/api/media/documents/<uuid>)`."""
     a, b = uuid.uuid4(), uuid.uuid4()
     text = f"[B]({document_path(b)}) [A]({document_path(a)}) [B2]({document_path(b)})"
     assert document_ids_in(text, None, f"[x]({document_path(a)}/x)") == [b, a]
@@ -109,7 +109,7 @@ async def test_upload_stores_the_pdf_with_its_name_and_pages() -> None:
 
 
 async def test_upload_refusals_map_to_415_and_413() -> None:
-    """§000869: a non-PDF and an encrypted PDF give 415, a too large PDF gives 413."""
+    """(spec 000869): a non-PDF and an encrypted PDF give 415, a too large PDF gives 413."""
     with pytest.raises(UnsupportedMediaTypeError):
         await _service(storage=MediaStorage()).upload_document(b"no pdf", "x.pdf")
     with pytest.raises(UnsupportedMediaTypeError):
@@ -128,7 +128,7 @@ class _InfectedScanner:
 
 
 async def test_upload_scans_before_pypdf_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§000869: the ClamAV scan runs before the server reads the PDF."""
+    """(spec 000869): the ClamAV scan runs before the server reads the PDF."""
 
     def _infected(_settings: Settings) -> _InfectedScanner:
         return _InfectedScanner()
@@ -156,7 +156,7 @@ def _refs(*ids: uuid.UUID) -> str:
 
 
 async def test_render_documents_keep_the_order_and_the_budget() -> None:
-    """§000868: the 21st PDF and a PDF past the page sum are left out."""
+    """(spec 000868): the 21st PDF and a PDF past the page sum are left out."""
     session, storage = MediaSession(), MediaStorage()
     ids = [add_document(session, storage, b"%PDF" + bytes([k])) for k in range(21)]
     assets = await _service(session, storage).render_documents(_refs(*reversed(ids)))
@@ -170,7 +170,7 @@ async def test_render_documents_keep_the_order_and_the_budget() -> None:
 
 
 async def test_render_documents_never_fail_for_a_missing_pdf() -> None:
-    """§000868: a missing PDF is no asset, and the render goes on."""
+    """(spec 000868): a missing PDF is no asset, and the render goes on."""
     session, storage = MediaSession(), MediaStorage()
     gone = add_document(session, storage, b"%PDFgone")
     storage.objects.clear()
@@ -186,7 +186,7 @@ async def test_render_documents_never_fail_for_a_missing_pdf() -> None:
 async def test_public_document_ids_leave_out_a_non_public_top(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§000867: a PDF of a non-public TOP is not in the public version."""
+    """(spec 000867): a PDF of a non-public TOP is not in the public version."""
     a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     snapshot = PublicSnapshot(
         tops=[
@@ -299,7 +299,7 @@ def _upload(client: TestClient, data: bytes, meeting: uuid.UUID = MEETING_ID) ->
 def test_upload_route_201_for_a_writer(
     app: FastAPI, client: TestClient, session: MediaSession
 ) -> None:
-    """§000862: a person who can write the protocol uploads a PDF; the route commits."""
+    """(spec 000862): a person who can write the protocol uploads a PDF; the route commits."""
     _as_principal(app)
     r = _upload(client, make_pdf(2))
     assert r.status_code == 201
@@ -312,7 +312,7 @@ def test_upload_route_201_for_a_writer(
 def test_upload_route_refuses_who_cannot_write(
     app: FastAPI, client: TestClient, protocols: _Protocols
 ) -> None:
-    """§000862: only a person who can write the text uploads."""
+    """(spec 000862): only a person who can write the text uploads."""
     assert _upload(client, make_pdf()).status_code == 401
     _as_principal(app)
     protocols.allowed = False
@@ -321,7 +321,7 @@ def test_upload_route_refuses_who_cannot_write(
 
 
 def test_upload_route_415_and_413(app: FastAPI, client: TestClient) -> None:
-    """§000869: a non-PDF and an encrypted PDF give 415, over the limits 413."""
+    """(spec 000869): a non-PDF and an encrypted PDF give 415, over the limits 413."""
     _as_principal(app)
     assert _upload(client, b"no pdf at all").status_code == 415
     assert _upload(client, make_pdf(password="x")).status_code == 415
@@ -334,7 +334,7 @@ def test_upload_route_415_and_413(app: FastAPI, client: TestClient) -> None:
 def test_download_is_an_attachment_and_inline_is_framable(
     app: FastAPI, client: TestClient, session: MediaSession, storage: MediaStorage
 ) -> None:
-    """§000869: the download streams through the API with the attachment PDF headers."""
+    """(spec 000869): the download streams through the API with the attachment PDF headers."""
     doc = add_document(
         session, storage, b"%PDF-data", name="Haushaltsplan.pdf", pages=4, meeting_id=MEETING_ID
     )
@@ -361,7 +361,7 @@ def test_only_a_reader_of_the_sitzung_reads_a_pdf(
     storage: MediaStorage,
     protocols: _Protocols,
 ) -> None:
-    """§NF/security/files/000979: no read right of the Sitzung gives 404, like no PDF."""
+    """(spec 000979): no read right of the Sitzung gives 404, like no PDF."""
     doc = add_document(session, storage, b"%PDF-data", meeting_id=MEETING_ID)
     loose = add_document(session, storage, b"%PDF-loose")
     other = add_document(session, storage, b"%PDF-other", meeting_id=uuid.uuid4())
@@ -378,7 +378,7 @@ def test_only_a_reader_of_the_sitzung_reads_a_pdf(
 def test_an_applicant_does_not_read_a_pdf(
     app: FastAPI, client: TestClient, session: MediaSession, storage: MediaStorage
 ) -> None:
-    """§NF/security/files/000979: an applicant session gets 404."""
+    """(spec 000979): an applicant session gets 404."""
     doc = add_document(session, storage, b"%PDF-data", meeting_id=MEETING_ID)
     app.dependency_overrides[get_current_applicant] = lambda: Applicant(
         application_id=str(uuid.uuid4())
@@ -390,7 +390,7 @@ def test_an_applicant_does_not_read_a_pdf(
 def test_the_upload_stores_the_sitzung(
     app: FastAPI, client: TestClient, session: MediaSession
 ) -> None:
-    """§NF/security/files/000979: the row of an upload names its Sitzung."""
+    """(spec 000979): the row of an upload names its Sitzung."""
     _as_principal(app)
     body = _upload(client, make_pdf(1)).json()
     assert client.get(f"/api/media/documents/{body['id']}/info").status_code == 200
@@ -399,7 +399,7 @@ def test_the_upload_stores_the_sitzung(
 def test_public_download_only_for_a_pdf_of_the_public_text(
     client: TestClient, session: MediaSession, storage: MediaStorage, public: _PublicProtocols
 ) -> None:
-    """§000867: the public download of a PDF of a non-public TOP answers 404."""
+    """(spec 000867): the public download of a PDF of a non-public TOP answers 404."""
     shown = add_document(session, storage, b"%PDF-shown", pages=2)
     hidden = add_document(session, storage, b"%PDF-hidden")
     public.ids = {shown}

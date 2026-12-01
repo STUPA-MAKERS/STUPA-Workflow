@@ -29,7 +29,7 @@ import type {
  */
 export interface PaperlessDraft {
   readonly baseUrl: string;
-  /** Empty: the links use the address (§F/integrations/paperless/002844). */
+  /** Empty: the links use the address (spec 002844). */
   readonly publicUrl: string;
   /** Empty: the stored token stays. */
   readonly token: string;
@@ -85,7 +85,7 @@ const KIND_TEXT: Readonly<Record<PaperlessFilingKind, TranslationKey>> = {
 /** The prefix of the action key of "Erneut versuchen"; the id of the filing follows. */
 const RETRY = 'retry:';
 
-/** An absolute http(s) URL, as the address for links needs (§F/integrations/paperless/002844). */
+/** An absolute http(s) URL, as the address for links needs (spec 002844). */
 export function isWebUrl(text: string): boolean {
   try {
     const url = new URL(text.trim());
@@ -109,23 +109,23 @@ export function isPaperlessUrl(text: string): boolean {
 
 /**
  * "Paperless" (permission `admin.paperless`): the connection to one Paperless-ngx instance
- * and the switch of each part that files documents (§F/integrations/paperless/002511, 002512).
+ * and the switch of each part that files documents ((spec 002511), 002512).
  *
  * `GET/PUT /admin/paperless` reads and saves the address, the token and the switches. The
  * server never returns the token: an empty token field keeps the stored one. The server
  * refuses an address whose host is not in the deploy setting `PAPERLESS_HOST_ALLOWLIST`
  * (422 `paperless_host_not_allowed`); the address field then shows the error. A new
- * address needs the token again while a token is stored (§F/integrations/paperless/002813).
+ * address needs the token again while a token is stored (spec 002813).
  * The address for links is what each browser link to Paperless names; the server never calls
- * it, so it needs neither an allowed host nor the token (§F/integrations/paperless/002844).
+ * it, so it needs neither an allowed host nor the token (spec 002844).
  *
  * "Verbindung testen" calls Paperless with the stored connection and shows the result as a
  * toast. "Bestehende Dokumente ablegen" starts a job for each final document without one,
- * after a question (§F/integrations/paperless/002530). "Fehlgeschlagene Ablagen" lists each
+ * after a question (spec 002530). "Fehlgeschlagene Ablagen" lists each
  * filing whose job failed for the last time; a press on its row asks and then starts the job
- * again (§F/integrations/paperless/002526). The group shows only while a filing is failed.
+ * again (spec 002526). The group shows only while a filing is failed.
  *
- * The page has no style of its own (§ui-kit:S/framework/architecture/002213): the settings
+ * The page has no style of its own (spec github.com/STUPA-MAKERS/ui-kit:002213): the settings
  * screen of the kit draws every row.
  */
 @Component({
@@ -231,7 +231,7 @@ export class PaperlessComponent {
 
   /**
    * The address for links is only for the browser, so it needs only the form of a web
-   * address: no allowlist, no token (§F/integrations/paperless/002844).
+   * address: no allowlist, no token (spec 002844).
    */
   protected readonly publicUrlError = computed(() => {
     const url = this.draft().publicUrl.trim();
@@ -240,7 +240,7 @@ export class PaperlessComponent {
 
   /**
    * A new address with a stored token needs the token again, because the stored token
-   * must not follow a new address (§F/integrations/paperless/002813).
+   * must not follow a new address (spec 002813).
    */
   protected readonly tokenError = computed(() => {
     const saved = this.form.saved();
@@ -395,7 +395,7 @@ export class PaperlessComponent {
       .join(' · ');
   }
 
-  /** The switch rows of one group (§F/integrations/paperless/002512). */
+  /** The switch rows of one group (spec 002512). */
   private switchRows(group: 'filing' | 'insert' | 'link', d: PaperlessDraft) {
     return SWITCHES.filter((s) => s.group === group).map(({ key, label }) => ({
       key,

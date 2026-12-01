@@ -10,7 +10,7 @@ months back and 24 months ahead. The rule runs on the local values, so a weekly 
 18:00 stays at 18:00 across a change of the clock. A rule with a frequency below a day
 gives only the first date, because such a rule can hold millions of dates. A rule with
 ``BYHOUR``, ``BYMINUTE`` or ``BYSECOND`` gives only the first date too, because it makes up
-to 86 400 dates for each day (§F/meetings/calendar/000973). A rule that
+to 86 400 dates for each day (spec 000973). A rule that
 the reader cannot understand gives the first date too. A changed
 date of a series (``RECURRENCE-ID``) replaces the date of the rule.
 """

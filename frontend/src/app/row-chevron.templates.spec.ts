@@ -1,5 +1,5 @@
 /**
- * Row arrow contract of the app templates (spec 001962). The arrow of a row that opens a page,
+ * Row arrow contract of the app templates (spec github.com/STUPA-MAKERS/ui-kit:001962). The arrow of a row that opens a page,
  * and the arrow of a row that opens in place, is `app-row-chevron`. This spec reads the HTML
  * and fails on an arrow that a template draws itself with `app-icon`: a right arrow at the end
  * of a row, or a down arrow that a class turns while the row is open.

@@ -69,7 +69,8 @@ class VoteDeleteOps(VotingServiceBase):
     async def _delete_one(self, vote: Vote, *, actor: str) -> None:
         """Delete one locked vote with its audit entry, without a commit.
 
-        A closed vote is a decision (specs 003141 to 003145): a repeat or a next
+        A closed vote is a decision (spec 003141, 003142, 003143, 003144, 003145): a repeat or a
+        next
         Wahlgang that is not cancelled keeps it (``vote_has_successor``), its plan step
         opens again, its application goes back into the vote state, and the audit
         entry keeps the question, the result and the counts.

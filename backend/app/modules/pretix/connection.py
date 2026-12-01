@@ -2,8 +2,8 @@
 
 One row holds the address, the organizer, the token and the two switches. A save checks
 the host of the address against the deploy setting `PRETIX_HOST_ALLOWLIST`
-(§NF/security/network/003100) and writes an audit entry without the token
-(§F/integrations/pretix/003080). No read returns the token (§NF/security/network/003101).
+(spec 003100) and writes an audit entry without the token
+(spec 003080). No read returns the token (spec 003101).
 
 No function here commits. The router owns the transaction.
 """
@@ -26,7 +26,7 @@ from app.modules.pretix.schemas import ConnectionIn, ConnectionOut, ConnectionTe
 from app.settings import Settings
 from app.shared.errors import ValidationProblem
 
-#: The parts of the integration that have a switch (§F/integrations/pretix/003082).
+#: The parts of the integration that have a switch (spec 003082).
 Part = Literal["sales", "income"]
 
 #: The problem code of an address change that keeps the stored token.

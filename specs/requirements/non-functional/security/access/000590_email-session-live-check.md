@@ -16,10 +16,8 @@ scope:
 
 # An e-mail session reads its Anträge at each request
 
-An e-mail session must find its Anträge at each request from the applicant e-mail of the
-Antrag. An anonymized Antrag must then drop out, and a new Antrag of the address must join.
+An e-mail session must find its Anträge at each request from the applicant e-mail of the Antrag. An anonymized Antrag must then drop out, and a new Antrag of the address must join.
 
 Reason: A list fixed at the login would keep an Antrag open after its anonymization.
 
-Test: `backend/tests/integration/modules/auth/test_email_login.py`: after an anonymization the session gets 403 for
-that Antrag.
+Test: `backend/tests/integration/modules/auth/test_email_login.py`: after an anonymization the session gets 403 for that Antrag.

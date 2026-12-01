@@ -1,4 +1,4 @@
-"""Finalize and send are two actions (§F/meetings/protocols/003019).
+"""Finalize and send are two actions (spec 003019).
 
 * ``finalize`` renders and stores the PDF and makes the protocol final, without a mail.
 * ``send`` mails the stored PDF to the members and the extra addresses, sets ``sent_at``

@@ -1,5 +1,5 @@
 /**
- * Focus ring contract of the app and the ui-kit styles (spec 000508). jsdom applies no
+ * Focus ring contract of the app and the ui-kit styles (spec github.com/STUPA-MAKERS/ui-kit:000508). jsdom applies no
  * styles, so this spec reads the SCSS.
  *
  * A rule may remove the outline only in one of these cases:

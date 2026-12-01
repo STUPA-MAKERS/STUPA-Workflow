@@ -45,7 +45,7 @@ const ROW_MENU_PERMISSIONS = [
 
 /**
  * True when the reader may do anything from the row menu. Without one of these rights the list
- * draws no ⋮ at all, because a press on the row already opens it (spec 001981).
+ * draws no ⋮ at all, because a press on the row already opens it (spec github.com/STUPA-MAKERS/ui-kit:001981).
  */
 export function rowMenuShown(auth: AuthService): boolean {
   return ROW_MENU_PERMISSIONS.some((p) => auth.can(p));
@@ -64,7 +64,7 @@ export type RowAction =
  * "Übergänge" load only when the menu opens (`GET /applications/{id}/transitions`), so a
  * list of fifty rows makes no fifty requests. Then: Archivieren or Aus Archiv holen, Status
  * setzen, and Löschen in red. Each item shows only with its permission; the server checks
- * again. The menu has no "Öffnen", because a press on the row opens it (spec 001981).
+ * again. The menu has no "Öffnen", because a press on the row opens it (spec github.com/STUPA-MAKERS/ui-kit:001981).
  */
 @Component({
   selector: 'app-row-transitions-menu',

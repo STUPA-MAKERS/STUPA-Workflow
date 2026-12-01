@@ -1,7 +1,7 @@
 """Who is a member and who is a manager of a team, read at the time of the request.
 
 * inherent team — the active members of its Gremium (``gremium_membership``) and the
-  persons of the substitute pool of its Gremium are members (specs 003061). A member
+  persons of the substitute pool of its Gremium are members (spec 003061). A member
   whose Gremium role holds ``team.manage`` is a manager (spec 003066).
 * free team — the ``team_member`` rows, with the role ``member`` or ``manager`` (spec
   003063).

@@ -235,7 +235,7 @@ describe('AttendanceSheetComponent', () => {
     expect(within(sheet()).queryByText(/Live dabei/)).toBeNull();
   });
 
-  /** § 000951 (protocolLocked): the lead corrects a closed meeting, a member does not. */
+  /** (spec 000951) (protocolLocked): the lead corrects a closed meeting, a member does not. */
   it('lets the lead correct a closed meeting until the protocol is final', async () => {
     const { fixture } = await setup({ meeting: meeting({ status: 'closed' }) });
     expect(within(sheet()).getAllByRole('radiogroup').length).toBeGreaterThan(0);

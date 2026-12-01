@@ -16,5 +16,4 @@ scope:
 
 # Closed tickets are anonymized after the retention time
 
-A cron must anonymize a ticket whose `closed_at` is older than `tickets.retentionMonths`. The
-reporter, the context and the attachments must go. Title, body, notes and events stay.
+A cron must anonymize a ticket whose `closed_at` is older than `tickets.retentionMonths`. The reporter, the context and the attachments must go. Title, body, notes and events stay.

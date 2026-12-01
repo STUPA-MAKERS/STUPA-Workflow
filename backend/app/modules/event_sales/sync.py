@@ -1,7 +1,7 @@
 """One run of the pretix and Mollie reads and bookings, under one lock.
 
-The worker crons, the action `Daten abrufen` (§F/integrations/mollie/003104) and the action
-`Aktualisieren` of an Event (§F/integrations/pretix/003085) all run here. A run holds a
+The worker crons, the action `Daten abrufen` (spec 003104) and the action
+`Aktualisieren` of an Event (spec 003085) all run here. A run holds a
 transaction-level advisory lock of Postgres, so a second run during a run gets 409
 `sync_running` and the lock ends with the transaction, also after a crash. A run reads only
 the integrations whose feature is on, together with the feature `events`, and whose

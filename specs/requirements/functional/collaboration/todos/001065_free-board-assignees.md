@@ -15,9 +15,7 @@ scope:
 
 # Assignees of a free board are its members who edit
 
-The members of a free board, for assignees and mentions (000320), must be the persons with the
-role `Bearbeiten` or `Verwalten` through an entry of a person or of a Gremium. A person with only
-`Lesen` must not be assigned or mentioned. The mails of 000325 must follow the same members.
+The members of a free board, for assignees and mentions (spec 000320), must be the persons with the role `Bearbeiten` or `Verwalten` through an entry of a person or of a Gremium. A person with only `Lesen` must not be assigned or mentioned. The mails of (spec 000325) must follow the same members.
 
 Reason: A card must not be given to a person who cannot work on it.
 

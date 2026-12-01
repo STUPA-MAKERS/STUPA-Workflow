@@ -19,12 +19,8 @@ scope:
 
 # A calendar feed is named by the short name
 
-The personal feed must be named "<Kurzname> — Sitzungen" and the public feed
-"<Kurzname> — Öffentlicher Kalender", with the short name of the active branding. The file
-names must start with the short name in lower case ASCII. An empty short name must give
-"STUPA".
+The personal feed must be named "<Kurzname> — Sitzungen" and the public feed "<Kurzname> — Öffentlicher Kalender", with the short name of the active branding. The file names must start with the short name in lower case ASCII. An empty short name must give "STUPA".
 
-Reason: A calendar app shows the feed name in a narrow list. A fixed name is wrong for
-every other branding.
+Reason: A calendar app shows the feed name in a narrow list. A fixed name is wrong for every other branding.
 
 Test: A unit test reads the name and the file name of the personal feed.

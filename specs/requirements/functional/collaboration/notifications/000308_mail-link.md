@@ -15,8 +15,6 @@ scope:
 
 # Every mail links its element
 
-Every mail must carry a link to the element that it is about. A mail must not create a new
-magic link or a new login link (000630). The mails that 000583 names are the exception: they
-send a login link. Only the mail about an executed erasure has no link.
+Every mail must carry a link to the element that it is about. A mail must not create a new magic link or a new login link (spec 000630). The mails that (spec 000583) names are the exception: they send a login link. Only the mail about an executed erasure has no link.
 
 Reason: A token in every status mail multiplies the access tokens of an Antrag.

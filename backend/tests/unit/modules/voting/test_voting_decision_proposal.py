@@ -294,7 +294,7 @@ async def test_close_into_an_approved_state_always_stores_an_amount(
     proposal: dict[str, Any] | None,
     expected: Decimal,
 ) -> None:
-    """§ 001611: the proposal amount, else the requested amount, never empty."""
+    """(spec 001611): the proposal amount, else the requested amount, never empty."""
     _branch(_patch_flow, monkeypatch)
     _with_app(monkeypatch)
     _approval_target(monkeypatch, Decimal("1000.00"))

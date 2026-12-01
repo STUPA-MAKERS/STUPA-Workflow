@@ -19,14 +19,9 @@ scope:
 
 # A Gremium with a budget is not deleted
 
-The delete of a Gremium that a budget belongs to must answer 409 `gremium_has_budget` and
-must change nothing. The page must tell the person to delete the budget first.
+The delete of a Gremium that a budget belongs to must answer 409 `gremium_has_budget` and must change nothing. The page must tell the person to delete the budget first.
 
-Reason: The database deletes the budgets of a Gremium with it, and with them the
-Kostenstellen, the bookings and the Haushaltsplan. That way goes around the rules of the
-budget delete (000254, 000820) and writes no audit entry for the money (000255, 000802).
+Reason: The database deletes the budgets of a Gremium with it, and with them the Kostenstellen, the bookings and the Haushaltsplan. That way goes around the rules of the budget delete (spec 000254, 000820) and writes no audit entry for the money (spec 000255, 000802).
 The delete of the budget itself applies those rules.
 
-Test: The integration test deletes a Gremium with a budget and reads the 409 and that the
-budget and its plan stay, and deletes the Gremium after its budget. The page test reads the
-text of the refusal.
+Test: The integration test deletes a Gremium with a budget and reads the 409 and that the budget and its plan stay, and deletes the Gremium after its budget. The page test reads the text of the refusal.

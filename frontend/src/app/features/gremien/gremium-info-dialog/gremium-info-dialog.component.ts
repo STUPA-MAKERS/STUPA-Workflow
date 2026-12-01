@@ -80,7 +80,7 @@ export function draftLinks(drafts: readonly InfoLinkDraft[]): readonly GremiumIn
 }
 
 /**
- * The editor of the Info tab (specs 001011-001014): the Markdown text with "Schreiben"
+ * The editor of the Info tab (spec 001011, 001012, 001013, 001014): the Markdown text with "Schreiben"
  * and "Vorschau", and the labelled links in their order with up, down and remove.
  *
  * Text and links save together with the version that the tab read. A stale version gives

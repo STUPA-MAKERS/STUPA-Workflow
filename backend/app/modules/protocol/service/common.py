@@ -59,7 +59,7 @@ class HeaderMeta:
     """The person-related header data of one protocol variant.
 
     `present_count` holds the one present count of the meeting
-    (§F/meetings/meetings/000946) and feeds the quorum, also in the public variant
+    (spec 000946) and feeds the quorum, also in the public variant
     that leaves the names out.
     """
 

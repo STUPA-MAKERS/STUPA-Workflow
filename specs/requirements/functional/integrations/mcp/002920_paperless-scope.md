@@ -29,26 +29,12 @@ scope:
 
 # The scope paperless:use carries only paperless.use
 
-The OAuth scope `paperless:use` must carry exactly the permission `paperless.use`. The default
-scope of the server and of the MCP must hold it, so the MCP asks for it without a setting. The
-consent page must show it with its own text in German and English, and only to a person who
-holds `paperless.use`. The consent page must show it unticked, also for a holder, so the person
-gives it on purpose by ticking it. A token with the scope must reach these routes, under the rules of
-002764 and F/collaboration/links/001404:
+The OAuth scope `paperless:use` must carry exactly the permission `paperless.use`. The default scope of the server and of the MCP must hold it, so the MCP asks for it without a setting. The consent page must show it with its own text in German and English, and only to a person who holds `paperless.use`. The consent page must show it unticked, also for a holder, so the person gives it on purpose by ticking it. A token with the scope must reach these routes, under the rules of (spec 002764) and (spec 001404):
 
-- `POST /api/links`, `GET /api/links` and `DELETE /api/links/{id}` with a Paperless end
-- `GET /api/links/targets?kind=paperless`
-- `GET /api/paperless/documents/{kind}/{id}`
+- `POST /api/links`, `GET /api/links` and `DELETE /api/links/{id}` with a Paperless end - `GET /api/links/targets?kind=paperless` - `GET /api/paperless/documents/{kind}/{id}`
 
-A token without the scope must get 403 there as before (`link_forbidden` or `forbidden`). No
-scope must carry `admin.paperless`.
+A token without the scope must get 403 there as before (`link_forbidden` or `forbidden`). No scope must carry `admin.paperless`.
 
-Reason: An agent links many Paperless documents with invoices, Buchungen and Anträge, and a
-person must not do each link in the browser. The archive can hold confidential documents, so the
-owner of the token gives this right on purpose. The consent page offers only the scopes that the
-client asks for, so a scope outside the default of the MCP never reaches the consent page, and no
-person can give it.
+Reason: An agent links many Paperless documents with invoices, Buchungen and Anträge, and a person must not do each link in the browser. The archive can hold confidential documents, so the owner of the token gives this right on purpose. The consent page offers only the scopes that the client asks for, so a scope outside the default of the MCP never reaches the consent page, and no person can give it.
 
-Test: A backend unit test resolves the scope and the opt-in mark of the consent request, a
-frontend test shows the held scope unticked, an MCP test finds the scope in the default, and an
-integration test adds a Paperless link with a token with and without the scope.
+Test: A backend unit test resolves the scope and the opt-in mark of the consent request, a frontend test shows the held scope unticked, an MCP test finds the scope in the default, and an integration test adds a Paperless link with a token with and without the scope.

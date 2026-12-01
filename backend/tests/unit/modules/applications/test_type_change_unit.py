@@ -1,4 +1,4 @@
-"""The pure helpers of the change of the Antragsart (specs 001660, 001661)."""
+"""The pure helpers of the change of the Antragsart (spec 001660, 001661)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _f(key: str, ftype: str = "text", **extra: Any) -> FormFieldDef:
 
 
 def test_carry_takes_same_key_same_type_and_valid_value() -> None:
-    """§ 001660: key and type must match, and the value must pass the new field."""
+    """(spec 001660): key and type must match, and the value must pass the new field."""
     old = [
         _f("a"),
         _f("b", "number"),
@@ -38,7 +38,7 @@ def test_carry_takes_same_key_same_type_and_valid_value() -> None:
 
 
 def test_missing_lists_required_and_nested_errors() -> None:
-    """§ 001661: required fields without a value and fields with a path error."""
+    """(spec 001661): required fields without a value and fields with a path error."""
     fields = [
         _f("a", required=True),
         _f("b", required=False),
@@ -49,14 +49,14 @@ def test_missing_lists_required_and_nested_errors() -> None:
 
 
 def test_dropped_lists_old_values_that_do_not_move() -> None:
-    """§ 001662: an old value outside the carried set is named, an empty one is not."""
+    """(spec 001662): an old value outside the carried set is named, an empty one is not."""
     old = [_f("a"), _f("b"), _f("c"), _f("d"), _f("s", "section")]
     data = {"a": "x", "b": "", "c": [], "d": 0, "s": "y"}
     assert [f.key for f in dropped_fields(old, data, {"a": "x"})] == ["d"]
 
 
 def test_missing_note_language_and_extra_text() -> None:
-    """§ 001661: the note names the fields in the language of the application."""
+    """(spec 001661): the note names the fields in the language of the application."""
     fields = [_f("a"), _f("b", label={"fr": "Bé"}), _f("c", label={})]
     de = missing_note(fields, None, None)
     assert de == "Nach dem Wechsel der Antragsart fehlen diese Pflichtangaben: DE a, Bé, c."

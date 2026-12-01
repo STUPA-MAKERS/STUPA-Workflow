@@ -3,10 +3,10 @@
 * ``GET/PUT /admin/meeting-settings`` reads the seeded default (60 minutes), replaces
   it, refuses a body with a second value (422) and writes a ``config_change`` entry.
 * ``GET/PUT /admin/gremium-defaults`` reads the defaults of a new Gremium and replaces
-  them. A Gremium that exists keeps its values (§F/administration/admin/000906).
+  them. A Gremium that exists keeps its values (spec 000906).
 * ``PATCH /meetings/{id}`` with ``status: live`` gives 409 ``meeting_too_early``
   before the window. In the window the open needs nothing more
-  (§F/meetings/meetings/000092). The planned meeting carries ``opensAt``.
+  (spec 000092). The planned meeting carries ``opensAt``.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ async def test_gremium_defaults_leave_an_old_gremium(
 ) -> None:
     """Change a default and read an old Gremium.
 
-    §F/administration/admin/000906: the defaults start with 40, 25, off, off, 120 and 2. A
+    (spec 000906): the defaults start with 40, 25, off, off, 120 and 2. A
     change of a default changes no Gremium that exists.
     """
     with TestClient(api) as client:
@@ -132,7 +132,7 @@ async def test_open_before_the_window_conflicts(
 async def test_open_in_the_window_needs_no_confirmation(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/meetings/000092: in the window the open needs nothing more."""
+    """(spec 000092): in the window the open needs nothing more."""
     url = await _starts_in(maker, 30)
     with TestClient(api) as client:
         started = client.patch(url, json={"status": "live"})

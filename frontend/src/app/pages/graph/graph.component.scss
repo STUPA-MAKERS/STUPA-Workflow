@@ -115,7 +115,7 @@
 // as on a page.
 .gr__bar {
   display: flex;
-  // One line (spec 001425): the search narrows first, then the filters scroll sideways.
+  // One line (spec github.com/STUPA-MAKERS/ui-kit:001425): the search narrows first, then the filters scroll sideways.
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-3);

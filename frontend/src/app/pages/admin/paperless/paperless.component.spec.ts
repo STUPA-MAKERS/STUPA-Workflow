@@ -126,7 +126,7 @@ describe('isWebUrl', () => {
 describe('PaperlessComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** § F/integrations/paperless/002511, § NF/security/network/002515: the token never shows. */
+  /** (spec 002511), (spec 002515): the token never shows. */
   it('shows the stored connection without the token, with nothing to save', async () => {
     const { api } = await setup();
     expect(api.getPaperless).toHaveBeenCalledTimes(1);
@@ -149,7 +149,7 @@ describe('PaperlessComponent', () => {
     expect(screen.getByRole('button', { name: 'Bestehende Dokumente ablegen' })).toBeDisabled();
   });
 
-  /** § 002512: one switch per part. An empty token field keeps the stored token. */
+  /** (spec 002512): one switch per part. An empty token field keeps the stored token. */
   it('saves the switches and the address, and sends a token only when one is typed', async () => {
     const { api, toast, fixture } = await setup();
     await userEvent.click(sw('Anträge ablegen'));
@@ -199,7 +199,7 @@ describe('PaperlessComponent', () => {
     expect(api.putPaperless).not.toHaveBeenCalled();
   });
 
-  /** § NF/security/network/002514: the server refuses a host outside the allowlist. */
+  /** (spec 002514): the server refuses a host outside the allowlist. */
   it('names the allowed hosts when the server refuses the host', async () => {
     const api = makeApi();
     api.putPaperless.mockReturnValueOnce(
@@ -223,7 +223,7 @@ describe('PaperlessComponent', () => {
     expect(screen.queryByText(/nicht freigegeben/)).toBeNull();
   });
 
-  /** § F/integrations/paperless/002813: a new address needs the token again. */
+  /** (spec 002813): a new address needs the token again. */
   it('asks for the token again when the address changes', async () => {
     const { api, page } = await setup();
     await userEvent.clear(urlField());
@@ -242,7 +242,7 @@ describe('PaperlessComponent', () => {
     );
   });
 
-  /** § F/integrations/paperless/002844: the address for links needs no token and no allowed host. */
+  /** (spec 002844): the address for links needs no token and no allowed host. */
   it('saves the address for links without the token', async () => {
     const { api } = await setup();
     expect(publicField().value).toBe('');
@@ -328,7 +328,7 @@ describe('PaperlessComponent', () => {
     expect(screen.getByRole('button', { name: 'Verbindung testen' })).toBeDisabled();
   });
 
-  /** § 002530: the action asks first. */
+  /** (spec 002530): the action asks first. */
   it('starts the backfill after the question', async () => {
     const api = makeApi();
     const { toast, page, fixture } = await setup({ api });
@@ -355,7 +355,7 @@ describe('PaperlessComponent', () => {
     expect(api.backfillPaperless).toHaveBeenCalledTimes(4);
   });
 
-  /** § 002526: the failed filings; a press on a row asks and starts the job again. */
+  /** (spec 002526): the failed filings; a press on a row asks and starts the job again. */
   it('lists the failed filings with their kind, the time and the cause', async () => {
     await setup();
     expect(screen.getByRole('heading', { name: 'Fehlgeschlagene Ablagen' })).toBeInTheDocument();

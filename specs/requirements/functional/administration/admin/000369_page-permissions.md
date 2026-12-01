@@ -15,5 +15,4 @@ scope:
 
 # Each admin page has its own permission
 
-Each admin page must need its own `admin.*` permission. A read that several pages share must
-accept any of their permissions.
+Each admin page must need its own `admin.*` permission. A read that several pages share must accept any of their permissions.

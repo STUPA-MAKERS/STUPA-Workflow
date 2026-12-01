@@ -103,7 +103,7 @@ describe('MeetingSettingsDialogComponent', () => {
     expect(req.request.body.endTime).toBeNull();
   });
 
-  /** § 000918 */
+  /** (spec 000918) */
   describe('late invitation', () => {
     const inDays = (n: number): string => {
       const d = new Date();
@@ -160,7 +160,7 @@ describe('MeetingSettingsDialogComponent', () => {
     });
   });
 
-  /** § 000982 */
+  /** (spec 000982) */
   it('locks every field of a closed meeting with a final protocol and saves nothing', async () => {
     const { http, fixture, cmp } = await setup({ ...MEETING, status: 'closed' } as Meeting, true);
     flushRoster(http, fixture);
@@ -171,7 +171,7 @@ describe('MeetingSettingsDialogComponent', () => {
     http.verify();
   });
 
-  /** § 000982 (closedMeeting) */
+  /** (spec 000982) (closedMeeting) */
   it('keeps the title of a closed meeting open until the protocol is final', async () => {
     const { http, fixture, cmp, toasts } = await setup({ ...MEETING, status: 'closed' } as Meeting);
     flushRoster(http, fixture);
@@ -295,7 +295,7 @@ describe('MeetingSettingsDialogComponent', () => {
   describe('kind, place and form', () => {
     const FULL = { ...MEETING, kind: 'ordinary', location: 'Raum 9-108', form: 'presence' } as unknown as Meeting;
 
-    /** §F/meetings/meetings/000903, §F/meetings/meetings/000907 */
+    /** (spec 000903), (spec 000907) */
     it('sends only what changed', async () => {
       const { http, fixture, cmp } = await setup(FULL);
       flushRoster(http, fixture);
@@ -317,7 +317,7 @@ describe('MeetingSettingsDialogComponent', () => {
       expect(req.request.body).not.toHaveProperty('repeatOfId');
     });
 
-    /** §F/meetings/meetings/000940 */
+    /** (spec 000940) */
     it('asks a planned repeat meeting for its first meeting and sends a new one', async () => {
       const planned = { ...FULL, gremiumId: 'g-1', date: '2026-11-10' } as unknown as Meeting;
       const { http, fixture, cmp, toasts } = await setup(planned);
@@ -346,7 +346,7 @@ describe('MeetingSettingsDialogComponent', () => {
       expect(toasts()).toContain('Die erste Sitzung muss eine frühere Sitzung des Gremiums sein.');
     });
 
-    /** §F/meetings/meetings/000940 */
+    /** (spec 000940) */
     it('keeps the first meeting of a started repeat meeting', async () => {
       const live = { ...FULL, status: 'live', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
       const { http, fixture, cmp } = await setup(live);
@@ -356,7 +356,7 @@ describe('MeetingSettingsDialogComponent', () => {
       expect(http.expectOne('/api/meetings/m-1').request.body).not.toHaveProperty('repeatOfId');
     });
 
-    /** §F/meetings/meetings/000940 */
+    /** (spec 000940) */
     it('sends the same first meeting not again, and waits for the list', async () => {
       const planned = { ...FULL, gremiumId: 'g-1', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
       const { http, fixture, cmp } = await setup(planned);
@@ -379,7 +379,7 @@ describe('MeetingSettingsDialogComponent', () => {
       expect(cmp.repeatOfMissing()).toBe(true);
     });
 
-    /** §F/meetings/meetings/000903 */
+    /** (spec 000903) */
     it('locks the kind of a started meeting and refuses a place that is too long', async () => {
       const { http, fixture, cmp } = await setup({ ...FULL, status: 'live' } as unknown as Meeting);
       flushRoster(http, fixture);
@@ -421,7 +421,7 @@ describe('MeetingSettingsDialogComponent', () => {
       expect(req.request.body).toEqual(expect.objectContaining({ publicJoin: true, guestsMode: 'watch' }));
     });
 
-    /** §F/meetings/meetings/000904 */
+    /** (spec 000904) */
     it('shows no choice and keeps "nur zuschauen" where guests get no ballot', async () => {
       const { http, fixture, cmp } = await setup({ ...MEETING, canManage: true, publicJoin: false, guestsMode: 'vote', guestsVoteAllowed: false } as unknown as Meeting);
       flushRoster(http, fixture);

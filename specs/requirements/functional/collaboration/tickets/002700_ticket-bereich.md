@@ -18,10 +18,8 @@ scope:
 
 # Each ticket belongs to one Bereich
 
-Each ticket must belong to exactly one Bereich. A Bereich must have a name that is unique on the
-platform.
+Each ticket must belong to exactly one Bereich. A Bereich must have a name that is unique on the platform.
 
-Reason: A general ticket system holds the work of more than one team. The Bereich is the unit
-that separates the tickets, the rights and the settings of the teams.
+Reason: A general ticket system holds the work of more than one team. The Bereich is the unit that separates the tickets, the rights and the settings of the teams.
 
 Test: A unit test creates a ticket without a Bereich and expects a refusal.

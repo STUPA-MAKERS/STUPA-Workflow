@@ -1,7 +1,7 @@
 """The webhook fields of a protocol and the emit of `protocol.finalized`.
 
 The render step calls `emit_protocol_finalized` in the transaction that sets the protocol
-to final (§F/integrations/webhooks/002410, 002417). `publicUrl` is the public page of the
+to final ((spec 002410), 002417). `publicUrl` is the public page of the
 protocol, or None while the protocol is held back from it.
 """
 

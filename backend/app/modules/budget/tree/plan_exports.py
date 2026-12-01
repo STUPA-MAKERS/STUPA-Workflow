@@ -1,4 +1,4 @@
-"""Read one version of a Haushaltsplan for a file (§F/finance/budget/000875)."""
+"""Read one version of a Haushaltsplan for a file (spec 000875)."""
 
 from __future__ import annotations
 

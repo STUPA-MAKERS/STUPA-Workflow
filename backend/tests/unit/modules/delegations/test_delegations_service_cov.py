@@ -294,7 +294,7 @@ async def test_create_undated_meeting_skips_deadline() -> None:
 
 
 async def test_create_always_carries_the_vote() -> None:
-    """Store every new delegation with the vote (§F/meetings/delegations/002900)."""
+    """Store every new delegation with the vote (spec 002900)."""
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(dated=False),

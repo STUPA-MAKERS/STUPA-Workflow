@@ -23,10 +23,7 @@ scope:
 
 # The app icons follow the Bildmarke
 
-The icons of the PWA manifest and the iOS home screen icon must show the uploaded Bildmarke
-on an opaque white square. A maskable icon must keep the mark inside the inner 60 % of the
-square. Without a Bildmarke they must be the built-in icons. The tab icon must be the
-uploaded favicon, else the built-in one.
+The icons of the PWA manifest and the iOS home screen icon must show the uploaded Bildmarke on an opaque white square. A maskable icon must keep the mark inside the inner 60 % of the square. Without a Bildmarke they must be the built-in icons. The tab icon must be the uploaded favicon, else the built-in one.
 
 Reason: The icon of an installed app is the most visible mark of the platform on a phone.
 Android cuts a maskable icon to a circle, and iOS fills a transparent area with black.

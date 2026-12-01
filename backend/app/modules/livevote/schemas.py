@@ -343,7 +343,8 @@ class MeetingGremiumOut(FrozenCamelModel, frozen=True):
     principal can read at least one meeting there. A pool substitute or a
     delegation recipient without a membership can therefore filter their Gremium. A
     member of a Gremium without meetings does not get the entry. ``logo_url`` is the
-    square logo of the Gremium for the shared picker (spec 001074), else null.
+    square logo of the Gremium for the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074),
+    else null.
     """
 
     id: UUID
@@ -466,7 +467,7 @@ class MeetingVoteBody(FrozenCamelModel, frozen=True):
     #: The body has no quorum. The quorum in percent comes from the settings of the
     #: Gremium, and the server derives the denominator from the current roster through
     #: ``vote_eligible_count``, so nobody can set either against the Satzung
-    #: (§F/meetings/voting/000935).
+    #: (spec 000935).
     #: The admitted guests vote too. ``None`` picks the default: on in a meeting
     #: where guests vote, on a public agenda item; else off. Such a vote has no quorum.
     guests_vote: bool | None = Field(default=None, alias="guestsVote")
@@ -481,7 +482,7 @@ class MeetingVoteBody(FrozenCamelModel, frozen=True):
     @model_validator(mode="before")
     @classmethod
     def _no_quorum(cls, data: object) -> object:
-        """Refuse a quorum in percent on one vote (§F/meetings/voting/000935)."""
+        """Refuse a quorum in percent on one vote (spec 000935)."""
         if isinstance(data, dict) and ({"quorumPercent", "quorum_percent"} & data.keys()):
             raise ValueError("a vote takes its quorum from the Gremium")
         return data
@@ -706,7 +707,7 @@ class MeetingDefaultsOut(FrozenCamelModel, frozen=True):
     #: Admitted guests may vote: the switch of the Gremium is on and it has no quorum.
     guests_vote_allowed: bool = Field(alias="guestsVoteAllowed")
     quorum_percent: int | None = Field(default=None, alias="quorumPercent")
-    #: The invitation periods in days (§F/administration/admin/000917): the first for
+    #: The invitation periods in days (spec 000917): the first for
     #: an ``ordinary`` meeting, the second for every other kind.
     invite_days_ordinary: int = Field(alias="inviteDaysOrdinary")
     invite_days_extraordinary: int = Field(alias="inviteDaysExtraordinary")
