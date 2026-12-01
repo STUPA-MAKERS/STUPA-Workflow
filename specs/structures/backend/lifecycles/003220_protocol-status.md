@@ -2,7 +2,7 @@
 id: "003220"
 title: A protocol moves from draft through rendering to final
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: state
