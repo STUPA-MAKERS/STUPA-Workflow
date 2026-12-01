@@ -2,7 +2,7 @@
 id: "000679"
 title: The UML views of the app are structure specs in specs/structures
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 tests:
