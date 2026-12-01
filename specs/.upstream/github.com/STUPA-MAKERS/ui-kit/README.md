@@ -50,7 +50,7 @@ specs/
 | [000432](agents/work/conduct/000432_no-main-checkout.md) | Do not touch the main checkout | approved |
 | [000433](agents/work/conduct/000433_no-imitation.md) | No page imitates an organization | approved |
 | [002210](conventions/specs/sharing/002210_what-lives-in-the-kit.md) | A spec about the look and the behaviour of the UI lives in the kit | approved |
-| [002211](conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | draft |
+| [002211](conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | approved |
 | [002212](conventions/specs/sharing/002212_cross-repo-reference.md) | A reference to a spec of another repository names the repository | removed |
 | [000165](requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [001080](requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |

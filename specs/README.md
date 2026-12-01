@@ -1310,7 +1310,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:000432](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000432_no-main-checkout.md) | Do not touch the main checkout | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000433](.upstream/github.com/STUPA-MAKERS/ui-kit/agents/work/conduct/000433_no-imitation.md) | No page imitates an organization | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002210](.upstream/github.com/STUPA-MAKERS/ui-kit/conventions/specs/sharing/002210_what-lives-in-the-kit.md) | A spec about the look and the behaviour of the UI lives in the kit | approved |
-| [github.com/STUPA-MAKERS/ui-kit:002211](.upstream/github.com/STUPA-MAKERS/ui-kit/conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | draft |
+| [github.com/STUPA-MAKERS/ui-kit:002211](.upstream/github.com/STUPA-MAKERS/ui-kit/conventions/specs/sharing/002211_shared-numbers.md) | The kit and its apps share one number space | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000165](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001080](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002281](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
