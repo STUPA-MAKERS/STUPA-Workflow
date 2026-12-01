@@ -41,6 +41,7 @@ import {
   StatusTextComponent,
   DialogBodyDirective,
   SheetBodyDirective,
+  TreeRowSkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { AuthService } from '@core/auth/auth.service';
 import { exportDownload } from '@shared/download.util';
@@ -182,6 +183,7 @@ export const APPS_SHOWN = 5;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TreeRowSkeletonComponent,
     SheetBodyDirective,
     DialogBodyDirective,
     TodoLinkedListComponent,
