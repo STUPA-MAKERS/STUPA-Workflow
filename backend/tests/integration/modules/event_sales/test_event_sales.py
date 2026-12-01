@@ -687,7 +687,7 @@ async def _linked_event(
 async def test_the_test_orders_count_nowhere(world: World, maker: Maker) -> None:
     _parent, income, _fees = await _cost_centres(maker)
     with TestClient(world.app) as client:
-        person, event = await _linked_event(world, maker, client, income)
+        _person, event = await _linked_event(world, maker, client, income)
         _ok(client.post("/api/sales-sync", params={"page": "events"}))
         sales = _ok(client.get(f"/api/events/{event['id']}/sales"))
     assert sales["pretix"]["paidSum"] == "10.00"
