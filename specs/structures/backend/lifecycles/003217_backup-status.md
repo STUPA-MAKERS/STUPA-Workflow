@@ -2,7 +2,7 @@
 id: "003217"
 title: A backup moves from pending to done or failed
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: state
