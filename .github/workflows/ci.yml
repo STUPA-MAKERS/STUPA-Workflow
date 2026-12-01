@@ -85,8 +85,9 @@ jobs:
       # paths of some specs point into the ui-kit submodule (spec github.com/frederikbeimgraben/spezi:000114).
       - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31
       - run: nix run github:frederikbeimgraben/spezi/e0555b13460bb7f452abb1e41c72803a230ff811 -- check
-      # The UML views in docs/uml are current and well formed (spec 000679, 000680, 000681, 000682, 000683, 000684). The
-      # script imports the backend models and reads its import graph.
+      # The generated parts of the UML structure specs are current, and the states of each life
+      # cycle are the values of its check constraint (spec 000679, 000680, 000681, 000682, 000683,
+      # 000684). The script imports the backend models and reads its import graph.
       - run: pip install -e 'backend[dev]'
       - run: python3 scripts/build_uml.py --check
 
@@ -127,7 +128,7 @@ jobs:
       - name: Ruff lint
         run: ruff check .
       # The layers of the modules and the shared code (spec 000643, 000644). An entry of
-      # `ignore_imports` that matches no import fails too (000651).
+      # `ignore_imports` that matches no import fails too (spec 000651).
       - name: Import contracts
         run: lint-imports
       # `ruff format --check` runs locally through pre-commit (.pre-commit-config.yaml).

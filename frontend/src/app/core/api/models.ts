@@ -166,7 +166,7 @@ export interface Principal {
   readonly has_reported_tickets?: boolean;
   /** The principal works on tickets in at least one Bereich. */
   readonly works_on_tickets?: boolean;
-  /** The principal is a member of at least one team: the tab "Teams" shows (003076). */
+  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003076). */
   readonly in_any_team?: boolean;
 }
 
@@ -946,7 +946,7 @@ export interface ApplicationState {
   readonly editAllowed: boolean;
   /** State kind: normal|vote. */
   readonly kind: string;
-  /** Set only when true: the initial state, so the Antrag is a draft (001710). */
+  /** Set only when true: the initial state, so the Antrag is a draft (spec 001710). */
   readonly isInitial?: boolean;
   /** Set only when true: a terminal state. */
   readonly isTerminal?: boolean;
@@ -1058,7 +1058,7 @@ export interface ApplicationLinks {
   readonly predecessor: LinkedApplication | null;
   readonly successors: readonly LinkedApplication[];
   readonly events: readonly ApplicationLinkEvent[];
-  /** Set only when there is one: the Antrag that this one is a new version of (001721). */
+  /** Set only when there is one: the Antrag that this one is a new version of (spec 001721). */
   readonly replaces?: LinkedApplication;
   /** Set only when not empty: the new versions of this Antrag. */
   readonly replacedBy?: readonly LinkedApplication[];
@@ -1069,14 +1069,14 @@ export interface ApplicationCreated {
   readonly applicationId: Uuid;
 }
 
-/** Result of `POST /applications/{id}/new-version` (001720). */
+/** Result of `POST /applications/{id}/new-version` (spec 001720). */
 export interface NewVersionCreated {
   readonly applicationId: Uuid;
   /** The session does not reach the new draft, so a login link went out by mail. */
   readonly linkSent: boolean;
 }
 
-/** The requested amount of one Antrag that a bulk approval approves (001701). */
+/** The requested amount of one Antrag that a bulk approval approves (spec 001701). */
 export interface BulkAmount {
   readonly applicationId: Uuid;
   readonly title: string | null;
@@ -1090,7 +1090,7 @@ export interface BulkTransitionOptionWire {
   readonly color?: string | null;
   readonly approves?: boolean;
   readonly amounts?: readonly BulkAmount[];
-  /** The selected Anträge that reach the target (001704); the fire skips the others. */
+  /** The selected Anträge that reach the target (spec 001704); the fire skips the others. */
   readonly applicationIds?: readonly Uuid[];
 }
 
@@ -1104,7 +1104,7 @@ export interface BulkTransitionOption {
   readonly applicationIds: readonly Uuid[];
 }
 
-/** The outcome of a bulk action at one Antrag (001703). */
+/** The outcome of a bulk action at one Antrag (spec github.com/STUPA-MAKERS/ui-kit:001703). */
 export interface BulkItemResult {
   readonly applicationId: Uuid;
   readonly ok: boolean;
@@ -1196,7 +1196,7 @@ export interface Transition {
    * menu then open the decision dialog, which can approve with deviations.
    */
   readonly allowsDecision?: boolean;
-  /** Set only when true: the target is terminal, so the applicant page asks first (001712). */
+  /** Set only when true: the target is terminal, so the applicant page asks first (spec 001712). */
   readonly toTerminal?: boolean;
   /** The dialog must ask for the approved amount, without the switch. */
   readonly requiresAmount?: boolean;
@@ -2028,7 +2028,7 @@ export interface MeetingOutWire {
   readonly admittedGuests?: number;
   /** The open join requests; the meeting lead only, else 0. */
   readonly pendingGuests?: number;
-  /** The present count fixed at the close (000946); `null` while the meeting is not closed. */
+  /** The present count fixed at the close (spec 000946); `null` while the meeting is not closed. */
   readonly presentCount?: number | null;
   /** The members with a voting right, fixed at the close; `null` while not closed. */
   readonly eligibleCount?: number | null;
@@ -2096,7 +2096,7 @@ export interface MeetingCreateBody {
   readonly publicJoin?: boolean;
   readonly guestsMode?: GuestsMode;
   readonly kind?: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940). The server needs it for this kind. */
+  /** The first meeting of a `repeat` meeting (spec 000940). The server needs it for this kind. */
   readonly repeatOfId?: Uuid | null;
   readonly location?: string | null;
   readonly form?: MeetingForm;
@@ -2129,7 +2129,7 @@ export interface MeetingPatchBody {
   readonly guestsMode?: GuestsMode;
   /** Only while the meeting is planned (409 `meeting_not_planned`). */
   readonly kind?: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940). The server needs it for this kind. */
+  /** The first meeting of a `repeat` meeting (spec 000940). The server needs it for this kind. */
   readonly repeatOfId?: Uuid | null;
   readonly location?: string | null;
   readonly form?: MeetingForm;
@@ -2263,7 +2263,7 @@ export interface Meeting {
   readonly admittedGuests: number;
   /** The open join requests (meeting lead only, else 0). */
   readonly pendingGuests: number;
-  /** The present count fixed at the close (000946); `null` while the meeting is not closed. */
+  /** The present count fixed at the close (spec 000946); `null` while the meeting is not closed. */
   readonly presentCount?: number | null;
   /** The members with a voting right, fixed at the close; `null` while not closed. */
   readonly eligibleCount?: number | null;
@@ -2273,7 +2273,7 @@ export interface Meeting {
   readonly guestsVoteAllowed: boolean;
   /** The kind of the meeting. Only a planned meeting changes it. */
   readonly kind: MeetingKind;
-  /** The first meeting of a `repeat` meeting (000940), else `null`. */
+  /** The first meeting of a `repeat` meeting (spec 000940), else `null`. */
   readonly repeatOfId?: Uuid | null;
   /** The place of the meeting, or `null`. */
   readonly location: string | null;

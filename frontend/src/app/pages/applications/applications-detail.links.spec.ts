@@ -175,7 +175,7 @@ describe('ApplicationsDetailComponent — Folgeanträge', () => {
     expect(links[1].link).toBeNull();
   });
 
-  it('shows the old and the new version in "Verknüpft" and "Ersetzt durch" in the head (001721)', async () => {
+  it('shows the old and the new version in "Verknüpft" and "Ersetzt durch" in the head (spec 001721)', async () => {
     await loaded({
       ...EMPTY,
       replaces: { id: 'old-1', title: 'Fest (alt)', createdAt: '2026-05-01T10:00:00Z' },

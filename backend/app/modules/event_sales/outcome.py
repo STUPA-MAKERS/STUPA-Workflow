@@ -1,4 +1,4 @@
-"""The result of a run: the new bookings and each failure with its cause (003104)."""
+"""The result of a run: the new bookings and each failure with its cause (spec 003104)."""
 
 from __future__ import annotations
 

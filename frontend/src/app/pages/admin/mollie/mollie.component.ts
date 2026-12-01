@@ -29,10 +29,10 @@ export interface MollieDraft {
 
 /**
  * "Mollie" (permission `admin.mollie`, spec 003092): the read-only access token of one
- * Mollie organization, the Kostenstelle of the fees (003097) and the Kostenstelle of the
- * payments without an Event (003103). The server never returns the token. "Verbindung
+ * Mollie organization, the Kostenstelle of the fees (spec 003097) and the Kostenstelle of the
+ * payments without an Event (spec 003103). The server never returns the token. "Verbindung
  * testen" shows the name of the organization. The group "Status" shows the time of the last
- * read that worked and the cause of the last read that failed (003094). "Fehlgeschlagene
+ * read that worked and the cause of the last read that failed (spec 003094). "Fehlgeschlagene
  * Buchungen" lists each booking the platform could not make, with its cause.
  */
 @Component({

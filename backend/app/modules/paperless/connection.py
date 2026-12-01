@@ -43,7 +43,7 @@ Part = Literal["protocols", "applications", "plans"]
 TEST_TIMEOUT_SECONDS = 5.0
 #: The problem code of an address change that keeps the stored token.
 TOKEN_REQUIRED = "token_required"
-#: The problem code of an address for links that is not `http` or `https` (002844).
+#: The problem code of an address for links that is not `http` or `https` (spec 002844).
 LINK_ADDRESS_INVALID = "paperless_link_address_invalid"
 
 ClientFactory = Callable[[str, str, tuple[str, ...]], PaperlessClient]

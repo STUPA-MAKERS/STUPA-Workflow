@@ -15,7 +15,7 @@ export function pretixValue(choice: PretixChoice): Readonly<Record<string, strin
   return { pretixSlug: choice.slug, incomeBudgetId: choice.incomeBudgetId };
 }
 
-/** The picker "Pretix-Veranstaltung": none, then each event that no other Event links (003083). */
+/** The picker "Pretix-Veranstaltung": none, then each event that no other Event links (spec 003083). */
 export function pretixOptions(
   events: readonly PretixEventOption[],
   own: string,
@@ -32,7 +32,7 @@ export function pretixOptions(
 
 /**
  * The calls that bring the link of the Event from `before` to `after`: link or unlink, then
- * the field "Einnahmen-Kostenstelle" when the person may book (003086). Nothing to do is one
+ * the field "Einnahmen-Kostenstelle" when the person may book (spec 003086). Nothing to do is one
  * `null`.
  */
 export function pretixSteps(

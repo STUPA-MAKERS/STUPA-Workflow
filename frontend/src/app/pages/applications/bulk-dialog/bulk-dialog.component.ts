@@ -29,7 +29,7 @@ import {
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 
-/** The two bulk actions of the Antrag list (001700): "Status setzen" and the message. */
+/** The two bulk actions of the Antrag list (spec 001700): "Status setzen" and the message. */
 export type BulkMode = 'transition' | 'message';
 
 /** One selected Antrag, as the list shows it. */
@@ -38,7 +38,7 @@ export interface BulkTarget {
   readonly title: string;
 }
 
-/** One line of the result (001703): the Antrag and "Erledigt" or the error text. */
+/** One line of the result (spec github.com/STUPA-MAKERS/ui-kit:001703): the Antrag and "Erledigt" or the error text. */
 interface ResultLine {
   readonly id: Uuid;
   readonly title: string;
@@ -46,15 +46,15 @@ interface ResultLine {
   readonly text: string;
 }
 
-/** Most Anträge one bulk action takes (001700). */
+/** Most Anträge one bulk action takes (spec 001700). */
 export const BULK_MAX = 100;
 
 /**
  * A bulk action on the selected Anträge of the list.
  *
- * `transition` is "Status setzen" (001701, 001704): it loads every target status that at
+ * `transition` is "Status setzen" (spec 001701, 001704): it loads every target status that at
  * least one selected Antrag reaches, and names the Anträge that the chosen status skips. It lists the requested amounts of an
- * approving target before the confirm. `message` (001702) sends
+ * approving target before the confirm. `message` (spec 001702) sends
  * one public comment to each Antrag. Both end in the result list of 001703: the server runs
  * each Antrag on its own, so one error does not stop the others. `done` fires after the
  * action ran, so the list can load again.
@@ -108,7 +108,7 @@ export class BulkDialogComponent {
     this.i18n.translate('applications.bulk.count', { count: String(this.snapshot().length) }),
   );
   readonly chosen = computed(() => this.options().find((o) => o.toStateId === this.pick()) ?? null);
-  /** The requested amounts that an approving target approves, by Antrag (001701). */
+  /** The requested amounts that an approving target approves, by Antrag (spec 001701). */
   readonly amounts = computed(() =>
     (this.chosen()?.amounts ?? []).map((a) => ({
       id: a.applicationId,

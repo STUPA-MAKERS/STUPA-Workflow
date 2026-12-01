@@ -28,7 +28,7 @@ of its own module:
 * todo — the board read rule (``BoardAccess``);
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
-  to Paperless (002765). The url is the address of the document in Paperless.
+  to Paperless (spec 002765). The url is the address of the document in Paperless.
 
 A card also gives read access to its links (spec 000487): a target that the viewer
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
@@ -36,7 +36,7 @@ that the viewer reads links it. A granted target has no url, the card opens it i
 read-only sheet (``link_view``). The grant stops after one step: it comes only from
 cards that the viewer reads by the board rule, never from a granted card. A ticket, a
 gremium, an Event and a Paperless document give no grant: an Event is for the members
-of its team only (003026). A granted Termin gives its title, its
+of its team only (spec 003026). A granted Termin gives its title, its
 start, its end and its place only, never its description, its invitations or its
 answers. The link picker and
 the link check of ``POST .../links`` use the rule of the kind only, so a person links
@@ -260,7 +260,7 @@ def _order_target(order: PurchaseOrder) -> Resolved:
 
 
 def _event_target(event: Event) -> Resolved:
-    """An Event; it opens in the pane of the page "Veranstaltungen" (003027)."""
+    """An Event; it opens in the pane of the page "Veranstaltungen" (spec 003027)."""
     return Resolved(
         accessible=True,
         title=event.title,
@@ -287,7 +287,7 @@ def card_url(card_id: uuid.UUID) -> str:
 
 
 def _document_target(doc: StoredDocument) -> Resolved:
-    """A Paperless document with its stored values (002765)."""
+    """A Paperless document with its stored values (spec 002765)."""
     return Resolved(
         accessible=True,
         title=doc.title,
@@ -324,7 +324,7 @@ class LinkResolver:
         self._meeting_scope: tuple[set[uuid.UUID] | None, set[uuid.UUID]] | None = None
         self._gremium_scope: tuple[set[uuid.UUID] | None] | None = None
         self._event_teams: dict[str, frozenset[uuid.UUID]] = {}
-        #: Paperless did not answer the newest search over all kinds (002766).
+        #: Paperless did not answer the newest search over all kinds (spec 002766).
         self.paperless_down: bool = False
 
     async def _meetings_scope(
@@ -465,7 +465,7 @@ class LinkResolver:
         return resolved[(kind, target_id)].accessible
 
     async def prepare(self, refs: Iterable[LinkRef], principal: Principal) -> None:
-        """Store the Paperless documents of new links, with their values of now (002765).
+        """Store the Paperless documents of new links, with their values of now (spec 002765).
 
         A ref of another kind, a document that Paperless does not have and a person
         without ``paperless.use`` change nothing: the read rule then refuses the link.
@@ -500,7 +500,7 @@ class LinkResolver:
     async def _paperless_targets(
         self, term: str, principal: Principal, limit: int, *, strict: bool
     ) -> list[TodoLinkTarget]:
-        """The hits of Paperless as link targets (002766).
+        """The hits of Paperless as link targets (spec 002766).
 
         With ``strict`` an outage is an error. Without it the answer is empty and
         ``paperless_down`` tells the outage, so the other kinds keep their hits.
@@ -824,7 +824,7 @@ class LinkResolver:
         return {order.id: _order_target(order) for order in readable}
 
     async def teams_of(self, principal: Principal) -> frozenset[uuid.UUID]:
-        """The teams whose Events the principal reads, cached per request (003026)."""
+        """The teams whose Events the principal reads, cached per request (spec 003026)."""
         if principal.sub not in self._event_teams:
             self._event_teams[principal.sub] = await event_team_ids(self.session, principal)
         return self._event_teams[principal.sub]

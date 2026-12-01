@@ -118,7 +118,7 @@ export class GremiumInfoDialogComponent {
 
   readonly open = input(false);
   readonly gremiumId = input.required<string>();
-  /** A free team (003077): the save goes to the team, not to a Gremium. */
+  /** A free team (spec 003077): the save goes to the team, not to a Gremium. */
   readonly teamId = input<string | null>(null);
   readonly gremiumName = input('');
   readonly info = input.required<GremiumInfo>();

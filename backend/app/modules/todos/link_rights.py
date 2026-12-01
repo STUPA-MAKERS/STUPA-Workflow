@@ -77,7 +77,7 @@ class LinkRights:
 
     @staticmethod
     def may_touch(kind: str, principal: Principal) -> bool:
-        """Tell if the principal may add or remove a link with an end of ``kind`` (001410).
+        """Tell if the principal may add or remove a link with an end of ``kind`` (spec 001410).
 
         A cost centre end needs a budget write right, whatever the other end is.
         """

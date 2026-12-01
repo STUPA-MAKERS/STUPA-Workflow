@@ -204,7 +204,7 @@ describe('GremiumDetailComponent', () => {
     expect(screen.getByRole('button', { name: 'Zur laufenden Sitzung' })).toBeTruthy();
   });
 
-  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.gremien (002600)', async () => {
+  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.gremien (spec 002600)', async () => {
     const s = await start('/teams/g-1', { plan: true, admin: true });
     restore = s.restore;
     const d = s.detail();

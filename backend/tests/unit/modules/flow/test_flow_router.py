@@ -205,7 +205,7 @@ def test_list_transitions_keeps_the_offered_ones(
 ) -> None:
     """(spec 002931): ``orderStatus`` keeps the transitions with the setting.
 
-    Any key of the configured list passes (003035); a key that no list can hold is 422.
+    Any key of the configured list passes (spec 003035); a key that no list can hold is 422.
     """
     _as_principal(app, "application.transition")
     url = f"/api/applications/{uuid4()}/transitions"

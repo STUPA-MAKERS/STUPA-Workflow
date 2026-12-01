@@ -143,7 +143,7 @@ const primary = () => within(screen.getByTestId('bp-primary')).getByRole('button
 const treeRow = (view: View, name: string) =>
   within(view.container.querySelector('.bd__tree') as HTMLElement).getByRole('button', { name: new RegExp(`^${name}(?! (auf|zu)klappen$)`) });
 const tableRow = (name: string) => screen.getAllByText(name).find((el) => el.classList.contains('bp__name')) as HTMLElement;
-/** A row of the tree that a phone shows instead of the tables (001130). */
+/** A row of the tree that a phone shows instead of the tables (spec 001130). */
 const phoneRow = (name: string) =>
   screen.getAllByText(name).find((el) => el.classList.contains('tn__name') && el.closest('.bp__phoneTree')) as HTMLElement;
 /** The chevron of a row of the list beside the plan. */

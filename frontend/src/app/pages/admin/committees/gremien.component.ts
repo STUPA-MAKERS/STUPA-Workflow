@@ -84,7 +84,7 @@ interface Setting {
  * One row per gremium: name, slug, "n Mitglieder · n Rollen", the link to the members,
  * edit, delete and the toggle. An open row shows the settings (gaps N38) and the role
  * matrix of the gremium (`app-gremium-role-matrix`); the first row starts open, or the row
- * of `?open=<gremium id>`, which the page then scrolls into view (002601). The
+ * of `?open=<gremium id>`, which the page then scrolls into view (spec 002601). The
  * memberships come from the OIDC groups, so this page has no member editing. The dialog
  * `app-gremium-dialog` creates and edits a gremium. The header button "Vorgaben" opens
  * the values that the form of a new gremium starts with (spec 000906).
@@ -422,7 +422,7 @@ export class AdminGremienComponent {
     });
   }
 
-  /** `first`: the first load opens the row of `?open=<id>`, else the first row (002601). */
+  /** `first`: the first load opens the row of `?open=<id>`, else the first row (spec 002601). */
   protected reload(first: boolean): void {
     if (first) this.loading.set(true);
     this.loadError.set(false);

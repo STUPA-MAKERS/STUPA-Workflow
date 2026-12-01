@@ -3401,7 +3401,7 @@ describe('FlowEditorDragAlternative', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   /** A transition needs no drag: the state inspector adds one, and the inspector opens on it. */
-  it('adds a transition from the state inspector without a drag (000515)', async () => {
+  it('adds a transition from the state inspector without a drag (spec github.com/STUPA-MAKERS/ui-kit:000515)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;

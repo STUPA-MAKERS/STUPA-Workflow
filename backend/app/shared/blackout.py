@@ -16,7 +16,7 @@ block, which they draw as one bar of the full text width. The server replaces
 the content before the public snapshot, the public typst input and the guest
 view, so the text never leaves the server in a public answer. An image or a PDF
 in a block leaves with the block: the public lists of images and Anlagen read
-the public Markdown, so they never see it (000966).
+the public Markdown, so they never see it (spec 000966).
 
 A `\%%` is a literal `%%` and starts no marker. An open marker (a `%%` without
 its closing pair, or a fence line without its closing fence line) blacks out

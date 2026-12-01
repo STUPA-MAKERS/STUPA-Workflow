@@ -48,7 +48,7 @@ export interface StateDef {
   /** An Antrag in this state counts as denied (spec 000571). Never on a vote state. */
   readonly isDenied?: boolean;
   /**
-   * "Ziel für ersetzte Anträge" (001722): the old Antrag moves here when its new version is
+   * "Ziel für ersetzte Anträge" (spec 001722): the old Antrag moves here when its new version is
    * submitted. At most one state; it is terminal and denied.
    */
   readonly isReplacedTarget?: boolean;

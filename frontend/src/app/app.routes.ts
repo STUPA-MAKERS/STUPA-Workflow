@@ -508,7 +508,7 @@ export const routes: Routes = [
           import('./pages/activity/activity.component').then((m) => m.ActivityComponent),
       },
       {
-        /** The graph of the elements and their relations (spec 001420), behind `graph.view` (001421). */
+        /** The graph of the elements and their relations (spec 001420), behind `graph.view` (spec 001421). */
         path: 'graph',
         canMatch: [featureMatch('graph')],
         data: { title: 'nav.graph', permission: 'graph.view', wide: true },

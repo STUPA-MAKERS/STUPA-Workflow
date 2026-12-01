@@ -176,7 +176,7 @@ async def _has_reported_tickets(db: DbSession, sub: str) -> bool:
 
 
 async def _in_any_team(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal is a member of at least one team (003076)."""
+    """Tell if the principal is a member of at least one team (spec 003076)."""
     from app.modules.teams.members import member_team_ids
 
     return bool(await member_team_ids(db, principal))

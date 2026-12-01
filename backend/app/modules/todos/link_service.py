@@ -93,7 +93,7 @@ class LinkService:
 
     @property
     def paperless_down(self) -> bool:
-        """Tell if Paperless did not answer the newest search over all kinds (002766)."""
+        """Tell if Paperless did not answer the newest search over all kinds (spec 002766)."""
         return self.todos.links.paperless_down
 
     async def _reads(self, end: LinkEnd, principal: Principal) -> bool:
@@ -274,7 +274,7 @@ class LinkService:
             self.todos.note_link(card, board, link.other(end), actor, added=False)
 
     async def view(self, link_id: uuid.UUID, principal: Principal) -> TodoLinkView:
-        """The read sheet of the other end of a card that the principal reads (000487).
+        """The read sheet of the other end of a card that the principal reads (spec 000487).
 
         Raises:
             NotFoundError: The link has no card end that the principal reads, or the other

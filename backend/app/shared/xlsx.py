@@ -68,7 +68,7 @@ class _State(Protocol):
 
 
 class _ApplicationRow(Protocol):
-    """One application of the list, as the application sheet reads it (000644)."""
+    """One application of the list, as the application sheet reads it (spec 000644)."""
 
     @property
     def title(self) -> str | None: ...
@@ -340,7 +340,7 @@ def build_applications_workbook(
 
 
 def _approved(item: _ApplicationRow) -> Decimal | None:
-    """Return the approved amount, only for an application in an approved state (001612).
+    """Return the approved amount, only for an application in an approved state (spec 001612).
 
     An approved application without its own amount was approved as requested.
     """

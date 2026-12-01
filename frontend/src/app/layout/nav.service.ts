@@ -89,7 +89,7 @@ export interface NavItem {
   readonly gremiumPermissions?: readonly string[];
   /** Also visible to a member of any gremium. */
   readonly inAnyCommittee?: boolean;
-  /** Shows for a member of at least one team, inherent or free (003076). */
+  /** Shows for a member of at least one team, inherent or free (spec 003076). */
   readonly inAnyTeam?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
@@ -143,7 +143,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'network',
     /**
      * A member of any team sees the own teams; `team.create` may add one; `gremium.view_all`
-     * (and the admin) sees every one (003076).
+     * (and the admin) sees every one (spec 003076).
      */
     permissions: ['gremium.view_all', 'team.create'],
     inAnyTeam: true,

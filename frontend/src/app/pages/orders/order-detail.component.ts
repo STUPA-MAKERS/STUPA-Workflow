@@ -79,7 +79,7 @@ const HEAD_FACTS: readonly TranslationKey[] = [
  * The head holds the Bezeichnung, the number, the marks of the invoice and of the bookings,
  * and the status chip only for a person without `order.manage`, because the field "Status"
  * shows it to the others. Below it, for a person with `order.manage`, the field "Status" is a
- * dropdown of the status list `order` that saves a pick at once (002870), and the other
+ * dropdown of the status list `order` that saves a pick at once (spec 002870), and the other
  * actions are in the ⋮ menu. The body shows the fields with the
  * planned price, the real price and their signed difference, the positions of the Antrag
  * that the Bestellung covers, the sum of the Bestellungen of the Antrag against its
@@ -87,9 +87,9 @@ const HEAD_FACTS: readonly TranslationKey[] = [
  * "Verknüpft" with the Antrag, the invoice and the bookings as built-in rows, and the
  * comments of the Antrag.
  *
- * A change of a booked Bestellung to a status of the phase `void` asks first (002881).
+ * A change of a booked Bestellung to a status of the phase `void` asks first (spec 002881).
  * After a status change the detail offers each transition of the Antrag that the flow
- * marks for this status and that the person can fire (002931). The person fires it or
+ * marks for this status and that the person can fire (spec 002931). The person fires it or
  * closes the offer; nothing fires by itself.
  */
 @Component({
@@ -195,7 +195,7 @@ export class OrderDetailComponent {
     };
   });
 
-  /** The statuses of the list `order`, in the order of the list (002870). */
+  /** The statuses of the list `order`, in the order of the list (spec 002870). */
   protected readonly statusOptions = computed<readonly SelectFieldOption[]>(() =>
     this.statuses().map((status) => ({ value: status.key, label: this.catalog.name(status) })),
   );

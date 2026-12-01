@@ -160,7 +160,7 @@ async def get_protocol(
 async def get_known_names(
     meeting_id: UUID, session: DbSession, service: ServiceDep, principal: PrincipalDep
 ) -> list[KnownNameOut]:
-    """List the known names of the meeting for the blackout in the editor (000970).
+    """List the known names of the meeting for the blackout in the editor (spec 000970).
 
     Only a person who can write a protocol text of the meeting reads the list. The
     answer holds only pairs of first and last name.

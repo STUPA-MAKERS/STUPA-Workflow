@@ -172,10 +172,10 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
  * Create and edit run in a dialog. The client validation asks for a valid http or https
  * URL. The dialog lists the events of the catalog by group ((spec 002410),
  * 002411). A checked event shows its fields as checkboxes; a personal field carries the mark
- * "personenbezogen" and a new subscription starts with it off (002412, 002413). The filters
+ * "personenbezogen" and a new subscription starts with it off (spec 002412, 002413). The filters
  * Gremien, Antragsarten and (with a subscribed status change) Ziel-Status narrow the events
- * (002414). The preview shows the body of each subscribed event with example values (002415).
- * The ⋮ menu sends a test delivery (002416) and deletes through a confirm dialog. Every
+ * (spec 002414). The preview shows the body of each subscribed event with example values (spec 002415).
+ * The ⋮ menu sends a test delivery (spec 002416) and deletes through a confirm dialog. Every
  * change needs P(`webhook.manage`), which the backend enforces.
  */
 @Component({

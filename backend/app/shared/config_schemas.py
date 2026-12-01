@@ -380,7 +380,7 @@ class StateDef(FrozenStrictCamelModel, frozen=True):
 
     @model_validator(mode="after")
     def _one_outcome(self) -> StateDef:
-        """A state is approved or denied, not both; a vote state is neither (000571).
+        """A state is approved or denied, not both; a vote state is neither (spec 000571).
 
         A vote state leads to its result through its pass and fail exits.
         """

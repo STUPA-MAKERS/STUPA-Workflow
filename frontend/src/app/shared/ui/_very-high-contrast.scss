@@ -11,7 +11,7 @@
   .rd__wiki {
     @include vh.edge;
   }
-  // A segment for blackout has a solid edge instead of the dashed one (000689).
+  // A segment for blackout has a solid edge instead of the dashed one (spec github.com/STUPA-MAKERS/ui-kit:000689).
   .mdv .md-blackout,
   .mdv .md-blackout-block,
   .mde__host .ProseMirror .mde-blackout,
@@ -19,11 +19,11 @@
     outline: 2px solid currentColor;
     background: none;
   }
-  // A surface has the white edge (000605), because no shade sets it apart from the black
+  // A surface has the white edge (spec github.com/STUPA-MAKERS/ui-kit:000605), because no shade sets it apart from the black
   // page: the chain check of the Audit-Log, on a wide screen the pane "Heute" of the start page,
   // the sheet of the apply wizard, the pane of the graph, the report box of the accessibility
   // statement, the canvas, the inspector and the JSON of the flow editor, the columns of the
-  // to-do row view, the cards of Backups and Datenschutz, the week of the calendar, each position and the sum row of a cost breakdown. The day column of the calendar is a plain row group without a surface (001770),
+  // to-do row view, the cards of Backups and Datenschutz, the week of the calendar, each position and the sum row of a cost breakdown. The day column of the calendar is a plain row group without a surface (spec github.com/STUPA-MAKERS/ui-kit:001770),
   // and each day of the month is a segment with its own edge, so the month has no frame.
   // The edge is a border, so content that scrolls inside the box does not paint over it.
   .dash--wide .dash__today, .al__verify, .bk__card, .pv__card, .wz__sheet, .gr__pane, .as__report, .fe__sheet, .fe__panel, .fe__json pre, .br__col, .br__list, .pos__card, .pos__total, .pv__total {
@@ -67,7 +67,7 @@
     pointer-events: none;
   }
 
-  // The board picker is a menu (000617): black with the white edge of a surface, yellow
+  // The board picker is a menu (spec github.com/STUPA-MAKERS/ui-kit:000617): black with the white edge of a surface, yellow
   // rows and white headings. The open board is a yellow fill, and the row under the pointer
   // or with the focus has a yellow edge.
   .bp__pop {
@@ -111,12 +111,12 @@
     border-color: var(--vh-hi) !important;
   }
 
-  // A menu (000617): the rows of the help menu and of the account menu.
+  // A menu (spec github.com/STUPA-MAKERS/ui-kit:000617): the rows of the help menu and of the account menu.
   .hm__item {
     @include vh.text;
   }
 
-  // A choice card (000618): a vote option, a vote option for a person that the voter
+  // A choice card (spec github.com/STUPA-MAKERS/ui-kit:000618): a vote option, a vote option for a person that the voter
   // stands in for, and a card of the Antrag type.
   .choice,
   .pchoice,
@@ -154,7 +154,7 @@
   }
 
   // A permission of a Gremium role is a check box with a text: the chip follows the box
-  // (000615, 000620).
+  // (spec github.com/STUPA-MAKERS/ui-kit:000615, github.com/STUPA-MAKERS/ui-kit:000620).
   .rm__chip--on {
     @include vh.fill;
   }
@@ -162,12 +162,12 @@
     @include vh.edge;
   }
 
-  // A row that opens something (000619): a day of the calendar has a yellow number.
+  // A row that opens something (spec github.com/STUPA-MAKERS/ui-kit:000619): a day of the calendar has a yellow number.
   .cal__num:not(.cal__num--today) {
     color: var(--vh-hi) !important;
   }
 
-  // The chosen node of the budget tree has black text on its fill (000621).
+  // The chosen node of the budget tree has black text on its fill (spec github.com/STUPA-MAKERS/ui-kit:000621).
   .tn--on {
     @include vh.ink(var(--vh-bg), var(--vh-bg));
   }
@@ -175,7 +175,7 @@
     color: var(--vh-bg) !important;
   }
 
-  // A box with a text to copy (000739): the address of a calendar subscription, and the
+  // A box with a text to copy (spec github.com/STUPA-MAKERS/ui-kit:000739): the address of a calendar subscription, and the
   // command and the configuration of the MCP setup. On the black page the box has no shade,
   // so it is a yellow fill with black text.
   .cs__url,

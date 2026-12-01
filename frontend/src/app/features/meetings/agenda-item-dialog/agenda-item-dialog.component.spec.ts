@@ -518,7 +518,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(screen.getByRole('searchbox', { name: 'To-Do suchen' })).toBeInTheDocument();
     });
 
-    it('shows the cards as select-sheet tiles with a check after the chosen one (001790)', async () => {
+    it('shows the cards as select-sheet tiles with a check after the chosen one (spec github.com/STUPA-MAKERS/ui-kit:001790)', async () => {
       const { http, fixture } = await todoSetup();
       flushBoard(http, fixture);
       const group = screen.getByRole('radiogroup', { name: 'Offene To-Dos' });

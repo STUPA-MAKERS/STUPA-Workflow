@@ -5,14 +5,14 @@ The links of an Event (kind ``event``) bring the money and the decisions
 
 * Totals: the requested amount of the linked Anträge, the approved amount of those in an
   approved state (spec 000572), and the expenses and the income of the linked Buchungen.
-  A sub-booking whose parent is linked too counts once, through the parent (000479).
+  A sub-booking whose parent is linked too counts once, through the parent (spec 000479).
 * Decisions: the valid decision of each linked Antrag and each closed vote of a linked
   TOP or vote, the newest first. A vote that made the decision of a linked Antrag shows
-  once, as that decision (000482).
+  once, as that decision (spec 000482).
 * One Event per element: an Antrag, a Buchung or an invoice is linked to at most one
   Event (000481, 409 ``event_link_taken``).
 * Series: the other Events of the series that the viewer reads, the newest first, and
-  the number of the others (000483).
+  the number of the others (spec 000483).
 """
 
 from __future__ import annotations

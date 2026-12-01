@@ -206,7 +206,7 @@ describe('VoteCardViewComponent', () => {
       closedAt: '2026-10-15T17:02:00Z',
     });
 
-    /** A closed vote can go while the protocol is a draft (003140). */
+    /** A closed vote can go while the protocol is a draft (spec 003140). */
     it('shows the result once, the counts, the insert into the text and the delete', async () => {
       const { on } = await setup({ vote: closed, canInsert: true });
       expect(screen.queryByText('Abstimmung geschlossen')).toBeNull();
@@ -219,7 +219,7 @@ describe('VoteCardViewComponent', () => {
       expect(on.remove).toHaveBeenCalledWith('v-1');
     });
 
-    /** A repeat or a next Wahlgang goes first (003144), a final protocol keeps it (003142). */
+    /** A repeat or a next Wahlgang goes first (spec 003144), a final protocol keeps it (spec 003142). */
     it('keeps a closed vote that a successor continues or a final protocol holds', async () => {
       const { fixture } = await setup({ vote: closed, meetingStatus: 'closed', continued: true });
       expect(await menuItem('Abstimmung löschen')).toBeNull();

@@ -36,7 +36,7 @@
   font-size: var(--fs-sm);
   overflow-wrap: break-word;
 }
-// The key under the name of a permission (003018); it may break anywhere in a narrow column.
+// The key under the name of a permission (spec 003018); it may break anywhere in a narrow column.
 .ar__grid ::ng-deep .cbx__hint {
   font-family: var(--font-mono);
   overflow-wrap: anywhere;

@@ -5,7 +5,7 @@ The worker crons, the action `Daten abrufen` (spec 003104) and the action
 transaction-level advisory lock of Postgres, so a second run during a run gets 409
 `sync_running` and the lock ends with the transaction, also after a crash. A run reads only
 the integrations whose feature is on, together with the feature `events`, and whose
-connection is complete (003081, 003093).
+connection is complete (spec 003081, 003093).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -47,7 +47,7 @@ class Factories:
 
 @dataclass(frozen=True, slots=True)
 class Available:
-    """Which integrations a run reads: feature on and connection complete (003104)."""
+    """Which integrations a run reads: feature on and connection complete (spec 003104)."""
 
     pretix: bool
     mollie: bool

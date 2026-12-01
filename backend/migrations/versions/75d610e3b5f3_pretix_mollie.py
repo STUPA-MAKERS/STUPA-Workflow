@@ -2,10 +2,10 @@
 
 ``pretix_settings`` and ``mollie_settings`` are the single rows of the two connections
 (spec 003080, 003092). ``pretix_event_link`` links
-an Event to one pretix event and keeps its sales (003083, 003084). ``mollie_payment``,
+an Event to one pretix event and keeps its sales (spec 003083, 003084). ``mollie_payment``,
 ``mollie_move`` and ``mollie_settlement`` hold the money data of Mollie without a value of
-the payer (003098). ``pretix_booking`` and ``mollie_booking`` keep one row per booked
-source, so a run never books twice (003086, 003097, 003103).
+the payer (spec 003098). ``pretix_booking`` and ``mollie_booking`` keep one row per booked
+source, so a run never books twice (spec 003086, 003097, 003103).
 
 Idempotent. A fresh database already gets the tables from the ``create_all`` baseline
 (0001), because the models sit in ``app.models``. A migrated database gets them through

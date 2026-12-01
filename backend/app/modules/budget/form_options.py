@@ -28,8 +28,8 @@ async def budget_field_options(session: AsyncSession) -> list[FieldOption]:
     the cost centers as a tree with the colors of the budget page. A cost center that
     is not active has no option, and no cost center below it has one. A cost center
     that is income in the current year of its budget has no option either, because an
-    Antrag takes only a cost center on the expense side (001030). An Intern cost center
-    has no option, and no cost center below it has one (003012).
+    Antrag takes only a cost center on the expense side (spec 001030). An Intern cost center
+    has no option, and no cost center below it has one (spec 003012).
     """
     rows = (
         await session.execute(
@@ -64,7 +64,7 @@ async def budget_field_options(session: AsyncSession) -> list[FieldOption]:
 async def _income_now(session: AsyncSession) -> tuple[str, ...]:
     """Return the tree paths of the income Titel in the current year of each budget.
 
-    The current year is the year that the flow action takes (000879). A budget without
+    The current year is the year that the flow action takes (spec 000879). A budget without
     a current year, or without a plan in force for it, has no income Titel.
     """
     service = BudgetTreeServiceBase(session)
@@ -88,7 +88,7 @@ def below_active_only() -> ColumnElement[bool]:
 
 
 def not_internal() -> ColumnElement[bool]:
-    """Return the filter for a cost center that is not Intern (003011).
+    """Return the filter for a cost center that is not Intern (spec 003011).
 
     A cost center is Intern when its own switch or the switch of a node above it is on.
     """
@@ -99,7 +99,7 @@ def not_internal() -> ColumnElement[bool]:
 
 
 async def internal_ids(session: AsyncSession, ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
-    """Return the cost centers among `ids` that are Intern (003011)."""
+    """Return the cost centers among `ids` that are Intern (spec 003011)."""
     wanted = set(ids)
     if not wanted:
         return set()

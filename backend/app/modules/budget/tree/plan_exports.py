@@ -53,7 +53,7 @@ def _decided(plan: PlanOut | None) -> bool:
 
 
 def _by_hand(version: PlanVersionOut) -> bool:
-    """Say if a line of the version sets a figure of the year before by hand (001042)."""
+    """Say if a line of the version sets a figure of the year before by hand (spec 001042)."""
     return any(
         line.prev_amount is not None or line.prev_actual is not None for line in version.lines
     )

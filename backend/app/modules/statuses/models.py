@@ -2,11 +2,11 @@
 
 A list is named by its element kind (``order``, ``event``). A row holds the key, which
 never changes after the create, the name per UI language, the tone of the display, the
-position in the list, the phase and the flag of the start status (003035). ``sets_date``
-names the date of a Bestellung that a change to the status fills (003037).
+position in the list, the phase and the flag of the start status (spec 003035). ``sets_date``
+names the date of a Bestellung that a change to the status fills (spec 003037).
 
 The stored elements hold the key of their status, not the id of the row, because a save
-of a list replaces its rows and the key stays the same (003040).
+of a list replaces its rows and the key stays the same (spec 003040).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ STATUS_LISTS: tuple[str, ...] = ("order", "event")
 STATUS_PHASES: tuple[str, ...] = ("open", "done", "void")
 #: The tones of the display of a status: the kinds of the kit status text.
 STATUS_TONES: tuple[str, ...] = ("neutral", "accent", "warn", "error", "muted")
-#: The dates of a Bestellung that a status can fill (003037).
+#: The dates of a Bestellung that a status can fill (spec 003037).
 STATUS_DATES: tuple[str, ...] = ("orderedOn", "deliveredOn")
 
 

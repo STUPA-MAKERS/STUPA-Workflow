@@ -660,7 +660,7 @@ describe('VotingComponent', () => {
     beforeEach(() => (restore = matchMediaQueries(MEDIA.wide)));
     afterEach(() => restore());
 
-    it('is a pane page and opens no vote by itself on the load (000664)', async () => {
+    it('is a pane page and opens no vote by itself on the load (spec github.com/STUPA-MAKERS/ui-kit:000664)', async () => {
       const { cmp, router, settle, harness, pageService } = await start('/voting', {
         pages: [page([item('v1'), item('v2')])],
       });

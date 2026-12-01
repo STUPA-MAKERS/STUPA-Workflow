@@ -83,12 +83,12 @@ export interface PlanLine {
   readonly blocked: string;
   /**
    * The Kostenstelle of the line of the year before that the line compares with instead
-   * of its own (001040). `null` or missing compares with its own Kostenstelle.
+   * of its own (spec 001040). `null` or missing compares with its own Kostenstelle.
    */
   readonly predecessorId?: Uuid | null;
-  /** The Ansatz of the year before set by hand (001042); `null` keeps the computed figure. */
+  /** The Ansatz of the year before set by hand (spec 001042); `null` keeps the computed figure. */
   readonly prevAmount?: string | null;
-  /** The Ist of the year before set by hand (001042); `null` keeps the computed figure. */
+  /** The Ist of the year before set by hand (spec 001042); `null` keeps the computed figure. */
   readonly prevActual?: string | null;
 }
 
@@ -114,7 +114,7 @@ export interface BudgetPlan {
   readonly versions: readonly PlanVersion[];
 }
 
-/** The figures of the year before that a draft line sets by hand (001042). Both are sent; `null` clears one. */
+/** The figures of the year before that a draft line sets by hand (spec 001042). Both are sent; `null` clears one. */
 export interface PlanYearBeforeSet {
   readonly prevAmount: string | null;
   readonly prevActual: string | null;
@@ -202,12 +202,12 @@ export class BudgetPlanApi {
     return this.http.put<BudgetPlan>(`${this.lineUrl(versionId, budgetId)}/name`, body, { context: skipLoading() });
   }
 
-  /** Name the Vorgänger of a draft line in the year before, or clear it with `null` (001040). */
+  /** Name the Vorgänger of a draft line in the year before, or clear it with `null` (spec 001040). */
   setPredecessor(versionId: Uuid, budgetId: Uuid, predecessorId: Uuid | null): Observable<BudgetPlan> {
     return this.http.put<BudgetPlan>(`${this.lineUrl(versionId, budgetId)}/predecessor`, { predecessorId }, { context: skipLoading() });
   }
 
-  /** Set the Ansatz and the Ist of the year before of a draft line by hand; `null` clears a value (001042). */
+  /** Set the Ansatz and the Ist of the year before of a draft line by hand; `null` clears a value (spec 001042). */
   setYearBefore(versionId: Uuid, budgetId: Uuid, body: PlanYearBeforeSet): Observable<BudgetPlan> {
     return this.http.put<BudgetPlan>(`${this.lineUrl(versionId, budgetId)}/year-before`, body, { context: skipLoading() });
   }

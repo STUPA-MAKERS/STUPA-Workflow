@@ -777,7 +777,7 @@ async def test_send_without_mail_queue_is_unavailable() -> None:
 async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
     _no_audit: list[dict[str, Any]],
 ) -> None:
-    """A non-public item or a blackout mark sends the public variant (000691)."""
+    """A non-public item or a blackout mark sends the public variant (spec 000691)."""
     from app.modules.protocol.service import protocol_public_storage_key
 
     storage = FakeStorage()
@@ -800,7 +800,7 @@ async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
 
 
 def test_a_send_before_the_last_finalization_does_not_count() -> None:
-    """A protocol finalized again after "Zurück in Entwurf" counts as not sent (003019)."""
+    """A protocol finalized again after "Zurück in Entwurf" counts as not sent (spec 003019)."""
     from app.modules.protocol.service.common import is_sent
 
     assert is_sent(_protocol(status="final", finalized_at=NOW, sent_at=NOW))

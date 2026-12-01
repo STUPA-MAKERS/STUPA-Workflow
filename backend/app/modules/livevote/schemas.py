@@ -303,9 +303,9 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     join_code: str | None = Field(default=None, alias="joinCode")
     admitted_guests: int = Field(default=0, alias="admittedGuests")
     pending_guests: int = Field(default=0, alias="pendingGuests")
-    #: The first meeting of a Wiederholungssitzung (000940), else ``None``.
+    #: The first meeting of a Wiederholungssitzung (spec 000940), else ``None``.
     repeat_of_id: UUID | None = Field(default=None, alias="repeatOfId")
-    #: The one present count of the meeting (000946). ``presentCount`` and
+    #: The one present count of the meeting (spec 000946). ``presentCount`` and
     #: ``eligibleCount`` hold the values fixed at the close, ``None`` while the meeting
     #: is not closed. A client then counts the present rows with ``canVote`` and adds
     #: ``presentSeats``, the pool substitutes on a seat who are no present member.

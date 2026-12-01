@@ -4,13 +4,13 @@
   the test and the bookings that failed ((spec 003080),
   (spec 003092)).
 - `/pretix/events` lists the events of the organizer for the picker, and
-  `/pretix/links/{event_id}` sets and removes the link of an Event (003083): `pretix.use`
-  and the write right of the Event (003091). `/pretix/links/{event_id}/income-budget` sets
-  the field `Einnahmen-Kostenstelle`: `budget.book` and the write right (003086).
+  `/pretix/links/{event_id}` sets and removes the link of an Event (spec 003083): `pretix.use`
+  and the write right of the Event (spec 003091). `/pretix/links/{event_id}/income-budget` sets
+  the field `Einnahmen-Kostenstelle`: `budget.book` and the write right (spec 003086).
 - `/events/{event_id}/sales` reads the section `Verkauf` with the read right of the Event,
-  `/events/{event_id}/sales/refresh` is the action `Aktualisieren` (003085).
+  `/events/{event_id}/sales/refresh` is the action `Aktualisieren` (spec 003085).
 - `/sales-sync` tells which integrations the action `Daten abrufen` reads and runs it
-  (003104).
+  (spec 003104).
 
 The feature switches `pretix` and `mollie` close their routes (`feature_routes.py`); the
 routes under `/events` follow the switch `events`.
@@ -95,7 +95,7 @@ PretixUser = Annotated[Principal, Depends(require_principal(PRETIX_USE))]
 Booker = Annotated[Principal, Depends(require_principal(BUDGET_BOOK))]
 Member = Annotated[Principal, Depends(require_principal())]
 
-#: The shortest time between two reads of the action `Aktualisieren` of one Event (003085).
+#: The shortest time between two reads of the action `Aktualisieren` of one Event (spec 003085).
 REFRESH_EVERY = timedelta(minutes=1)
 
 
@@ -224,7 +224,7 @@ async def list_mollie_failed(_admin: MollieAdmin, db: DbSession) -> FailedBookin
 async def list_pretix_events(
     user: PretixUser, db: DbSession, settings: SettingsDep, factories: FactoriesDep
 ) -> list[PretixEventOut]:
-    """List the events of the organizer for the picker `Pretix-Veranstaltung` (003083).
+    """List the events of the organizer for the picker `Pretix-Veranstaltung` (spec 003083).
 
     Raises:
         NotFoundError: The connection is incomplete.
@@ -257,7 +257,7 @@ async def set_pretix_link(
     events: EventsDep,
     factories: FactoriesDep,
 ) -> LinkOut:
-    """Link an Event to a pretix event (003083).
+    """Link an Event to a pretix event (spec 003083).
 
     Without a shop the Event gets the public address of the pretix event.
 
@@ -290,7 +290,7 @@ async def set_pretix_link(
 async def remove_pretix_link(
     event_id: uuid.UUID, user: PretixUser, db: DbSession, events: EventsDep
 ) -> Response:
-    """Remove the link of an Event to its pretix event (003083)."""
+    """Remove the link of an Event to its pretix event (spec 003083)."""
     refuse_agent_token(user, "Only a person links a pretix event.")
     await events.get(event_id, user)
     await links.remove_link(db, event_id, user.sub)
@@ -302,7 +302,7 @@ async def remove_pretix_link(
 async def set_income_budget(
     event_id: uuid.UUID, data: IncomeBudgetIn, user: Booker, db: DbSession, events: EventsDep
 ) -> LinkOut:
-    """Set the field `Einnahmen-Kostenstelle` of a linked Event (003086)."""
+    """Set the field `Einnahmen-Kostenstelle` of a linked Event (spec 003086)."""
     refuse_agent_token(user, "Only a person links a pretix event.")
     await events.get(event_id, user)
     out = await link_out(db, await links.set_income_budget(db, event_id, data.budget_id, user.sub))
@@ -328,7 +328,7 @@ async def read_event_sales(
     settings: SettingsDep,
     events: EventsDep,
 ) -> EventSalesOut:
-    """Read the section `Verkauf` of an Event (003084, 003096)."""
+    """Read the section `Verkauf` of an Event (spec 003084, 003096)."""
     await events.get(event_id, principal)
     out = await event_sales(db, event_id, principal, await _context(db, settings))
     await db.commit()
@@ -344,7 +344,7 @@ async def refresh_event_sales(
     events: EventsDep,
     factories: FactoriesDep,
 ) -> SyncResultOut:
-    """Read the pretix sales and the Mollie payments of one Event now (003085, 003104).
+    """Read the pretix sales and the Mollie payments of one Event now (spec 003085, 003104).
 
     Raises:
         RateLimitedError: The newest read of this Event is less than a minute old (429
@@ -382,7 +382,7 @@ async def refresh_event_sales(
 
 @router.get("/sales-sync", responses=_ERRORS)
 async def read_sync_state(_principal: Member, db: DbSession, settings: SettingsDep) -> SyncStateOut:
-    """Tell which integrations the action `Daten abrufen` reads (003104)."""
+    """Tell which integrations the action `Daten abrufen` reads (spec 003104)."""
     on = await available(db, settings)
     await db.commit()
     return SyncStateOut(pretix=on.pretix, mollie=on.mollie)
@@ -397,7 +397,7 @@ async def run_sync(
     factories: FactoriesDep,
     page: Annotated[Literal["bookings", "events"], Query()],
 ) -> SyncResultOut:
-    """Run the action `Daten abrufen` of the page `Buchungen` or `Veranstaltungen` (003104).
+    """Run the action `Daten abrufen` of the page `Buchungen` or `Veranstaltungen` (spec 003104).
 
     Raises:
         ForbiddenError: The page `Buchungen` without `budget.book`, or the page

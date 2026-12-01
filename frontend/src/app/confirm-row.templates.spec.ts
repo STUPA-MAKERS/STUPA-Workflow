@@ -110,7 +110,7 @@ describe('ConfirmRowTemplates', () => {
     ).toEqual([]);
   });
 
-  it('gives every confirm row buttons of one size (001960)', () => {
+  it('gives every confirm row buttons of one size (spec github.com/STUPA-MAKERS/ui-kit:001960)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       confirmRowFindings(readFileSync(path, 'utf8')).map(
         (line) => `${relative(SRC, path)}:${line}`,

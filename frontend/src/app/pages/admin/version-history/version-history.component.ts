@@ -69,7 +69,7 @@ export class VersionHistoryComponent {
   protected readonly loading = signal(false);
   /** The read of the versions failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
-  /** The versions as the list state of the record section (002258). */
+  /** The versions as the list state of the record section (spec github.com/STUPA-MAKERS/ui-kit:002258). */
   protected readonly rows = computed<ListState<readonly ListRow[]>>(() => {
     const t = (k: 'admin.config.history.loadFailed' | 'admin.config.history.empty'): string => this.i18n.translate(k);
     if (this.loading()) return { state: 'loading' };

@@ -115,10 +115,10 @@ async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str
 
 
 async def readable_events(db: AsyncSession, row: PrincipalRow) -> list[CardEvent]:
-    """The Events with a start of the teams of the person (000486, 003033).
+    """The Events with a start of the teams of the person (spec 003033).
 
     The feed has no session, so the person's rights come from the `principal` row,
-    as at a login. No Event shows while `Veranstaltungen` is off (003032).
+    as at a login. No Event shows while `Veranstaltungen` is off (spec 003032).
     """
     from app.modules.auth.rbac import resolve_principal
     from app.modules.events.calendar import events_between

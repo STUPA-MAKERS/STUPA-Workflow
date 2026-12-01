@@ -38,7 +38,7 @@ describe('rowGroupLook (spec github.com/STUPA-MAKERS/ui-kit:000609)', () => {
     expect(rule(CSS, 'tbody tr:last-child .gat__td:last-child')).toMatch(/border-end-end-radius: var\(--radius-lg\);/);
   });
 
-  it('sets the column titles in small semibold sentence case (001964)', () => {
+  it('sets the column titles in small semibold sentence case (spec github.com/STUPA-MAKERS/ui-kit:001964)', () => {
     expect(CSS).toMatch(/\.gat__th--name,\n\.gat__month,\n\.gat__sortBtn \{[^}]*font-size: var\(--fs-small\);/);
     expect(CSS).not.toContain('uppercase');
   });

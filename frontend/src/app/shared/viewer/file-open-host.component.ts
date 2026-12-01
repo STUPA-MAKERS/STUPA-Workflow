@@ -6,7 +6,7 @@ import { FileOpenService } from './file-open.service';
 /**
  * The one file viewer of the download buttons (spec github.com/STUPA-MAKERS/ui-kit:001080), in the root of the app. The
  * kit puts it into the top layer, so it covers the rail, the heads and every sheet
- * (001079). The bar has the download button of the shown file.
+ * (spec github.com/STUPA-MAKERS/ui-kit:001079). The bar has the download button of the shown file.
  */
 @Component({
   selector: 'app-file-open-host',

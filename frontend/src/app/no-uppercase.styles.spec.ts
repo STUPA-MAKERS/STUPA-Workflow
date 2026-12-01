@@ -30,7 +30,7 @@ describe('NoUppercaseStyles', () => {
     expect(uppercaseRules('.a { text-transform: none; }')).toEqual([]);
   });
 
-  it('has no uppercase text in any stylesheet of the app (001964)', () => {
+  it('has no uppercase text in any stylesheet of the app (spec github.com/STUPA-MAKERS/ui-kit:001964)', () => {
     const offenders = scssFiles(SRC).flatMap((path) =>
       uppercaseRules(readFileSync(path, 'utf8')).map((line) => `${relative(SRC, path)}:${line}`),
     );

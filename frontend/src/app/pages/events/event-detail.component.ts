@@ -55,13 +55,13 @@ export interface EventFact {
  * The detail of one Event in the pane of the page "Veranstaltungen" (spec 003029).
  *
  * In this order: the head with the name and the number, without the status chip, because
- * the field "Status" shows it (003042); "Bearbeiten",
- * "Folgeveranstaltung anlegen" (003030) and "Löschen" in the ⋮ menu; the field "Status" as
- * a dropdown of the list `event` that saves a pick at once (003042); the fields (003023)
- * with "Beginn" and "Ende" side by side (003132) and the shop as a link that opens a new
- * tab (003024); the totals (000479); the decisions (000482); the other Events of the series and how many of them the person does
- * not read (000483); the list "Verknüpft". Only a member of the team reads an Event, so
- * every person who sees the detail may change it (003026).
+ * the field "Status" shows it (spec 003042); "Bearbeiten",
+ * "Folgeveranstaltung anlegen" (spec 003030) and "Löschen" in the ⋮ menu; the field "Status" as
+ * a dropdown of the list `event` that saves a pick at once (spec 003042); the fields (spec 003023)
+ * with "Beginn" and "Ende" side by side (spec 003132) and the shop as a link that opens a new
+ * tab (spec 003024); the totals (spec 000479); the decisions (spec 000482); the other Events of the series and how many of them the person does
+ * not read (spec 000483); the list "Verknüpft". Only a member of the team reads an Event, so
+ * every person who sees the detail may change it (spec 003026).
  */
 @Component({
   selector: 'app-event-detail',
@@ -121,7 +121,7 @@ export class EventDetailComponent {
     };
   });
 
-  /** The statuses of the list `event`, in the order of the list (003042). */
+  /** The statuses of the list `event`, in the order of the list (spec 003042). */
   protected readonly statusOptions = computed<readonly SelectFieldOption[]>(() =>
     this.statuses().map((s) => ({ value: s.key, label: this.catalog.name(s) })),
   );
@@ -170,7 +170,7 @@ export class EventDetailComponent {
   });
 
   /**
-   * "Beginn" with "Ende" beside it (003132). The end takes the day of the start when it has
+   * "Beginn" with "Ende" beside it (spec 003132). The end takes the day of the start when it has
    * only a time; without a day and a time of the end, "Beginn" stands alone.
    */
   private dates(e: EventDetail, locale: string): EventFact | null {
@@ -181,7 +181,7 @@ export class EventDetailComponent {
     return { ...start, beside: { label: this.t('events.field.endsOn'), value: eventMoment(endDay, e.endTime, locale) } };
   }
 
-  /** Requested, approved, expenses, income and the signed balance (000479). */
+  /** Requested, approved, expenses, income and the signed balance (spec 000479). */
   protected readonly totals = computed(() => {
     const totals = this.event()?.totals;
     if (!totals) return [];

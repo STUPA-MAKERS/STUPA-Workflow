@@ -137,7 +137,7 @@ const url =
   (r: { url: string }) =>
     r.url === `/api/applications/${id}${suffix}`;
 
-/** Flush the effective-form request used for data-field labels; the type asks for money (001033). */
+/** Flush the effective-form request used for data-field labels; the type asks for money (spec 001033). */
 function flushForm(http: HttpTestingController, id = 'app-1') {
   http
     .expectOne((r) => r.url === `/api/applications/${id}/form`)
@@ -617,7 +617,7 @@ describe('ApplicationsDetailComponent', () => {
     req.flush([]);
     detectChanges();
     expect(cmp.transitionsLoading()).toBe(false);
-    // Only "Neue Fassung" (001720) stays: the state allows edits and is not the start.
+    // Only "Neue Fassung" (spec 001720) stays: the state allows edits and is not the start.
     expect(container.querySelectorAll('.ad__head .ad__transitionGroup app-button')).toHaveLength(1);
     expect(container.querySelector('[data-testid="new-version"]')).not.toBeNull();
     flushAttachments(http);

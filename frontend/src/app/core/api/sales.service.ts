@@ -99,7 +99,7 @@ export interface QuotaFree {
   readonly available: number | null;
 }
 
-/** The sales of the linked pretix event (003084). Amounts are decimal strings. */
+/** The sales of the linked pretix event (spec 003084). Amounts are decimal strings. */
 export interface PretixSales {
   readonly products: readonly ProductSales[];
   readonly paidSum: string;
@@ -114,7 +114,7 @@ export interface SettlementShare {
   readonly amount: string;
 }
 
-/** The Mollie money of the payments of an Event (003096). */
+/** The Mollie money of the payments of an Event (spec 003096). */
 export interface MollieMoney {
   readonly paid: string;
   readonly refunds: string;
@@ -144,7 +144,7 @@ export interface SyncFailure {
   readonly cause: string;
 }
 
-/** The result of a run: the new bookings and each failure (003104). */
+/** The result of a run: the new bookings and each failure (spec 003104). */
 export interface SyncResult {
   readonly booked: number;
   readonly failures: readonly SyncFailure[];

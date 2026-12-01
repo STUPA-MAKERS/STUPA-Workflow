@@ -1255,7 +1255,7 @@ describe('InvoicesComponent', () => {
     expect(c.saving()).toBe(false);
   });
 
-  it('openFile opens the receipt in the file viewer (001080)', async () => {
+  it('openFile opens the receipt in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080)', async () => {
     const { c } = await setup();
     const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
     c.openFile(inv({ id: 'f1', fileName: 'rechnung.pdf' }));

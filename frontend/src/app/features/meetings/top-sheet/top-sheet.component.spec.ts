@@ -34,7 +34,7 @@ interface Inputs {
   renamingTopId: string | null;
 }
 
-/** The known names of the meeting (000970). */
+/** The known names of the meeting (spec 000970). */
 const KNOWN_NAMES: Provider = {
   provide: KnownNamesService,
   useValue: { names: () => [{ first: 'Lena', last: 'Hoffmann' }] },
@@ -187,7 +187,7 @@ describe('TopSheetComponent', () => {
     expect(pick).toHaveBeenCalled();
   });
 
-  it('inserts a time note with the current time from the bar (000873)', async () => {
+  it('inserts a time note with the current time from the bar (spec github.com/STUPA-MAKERS/ui-kit:000873)', async () => {
     const view = await setup();
     const note = jest.spyOn(editorOf(view), 'insertTimeNote').mockReturnValue(true);
     await userEvent.click(screen.getByRole('button', { name: 'Anmerkung mit Uhrzeit einfügen' }));
@@ -217,7 +217,7 @@ describe('TopSheetComponent', () => {
     expect(error).toHaveBeenCalled();
   });
 
-  it('uploads a PDF to the protocol of the meeting and opens a badge in the overlay (000862, 000863)', async () => {
+  it('uploads a PDF to the protocol of the meeting and opens a badge in the overlay (spec 000862, github.com/STUPA-MAKERS/ui-kit:000863)', async () => {
     const doc = { id: ID, url: `/api/media/documents/${ID}`, name: 'Angebot.pdf', size: 9, pages: 3 };
     const uploadDocument = jest
       .fn()
@@ -263,7 +263,7 @@ describe('TopSheetComponent', () => {
     expect(view.bodyChange).toHaveBeenLastCalledWith({ itemId: 't-1', body: area.value });
   });
 
-  it('maps each upload status to its message key (000869)', () => {
+  it('maps each upload status to its message key (spec 000869)', () => {
     expect([403, 413, 415, 429, 503, 500, undefined].map((s) => documentUploadErrorKey(s))).toEqual([
       'markdown.document.error.forbidden',
       'markdown.document.error.tooLarge',
@@ -345,7 +345,7 @@ describe('TopSheetComponent', () => {
       expect(editorOf(view)).toBeTruthy();
     });
 
-    it('blacks out a known name typed in the Markdown source (000969)', async () => {
+    it('blacks out a known name typed in the Markdown source (spec github.com/STUPA-MAKERS/ui-kit:000969)', async () => {
       const view = await setup({ top: { ...AGENDA[0], body: '' } });
       await userEvent.click(screen.getByRole('radio', { name: 'Markdown' }));
       const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Markdown' });

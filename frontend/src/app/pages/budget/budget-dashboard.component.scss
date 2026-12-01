@@ -23,7 +23,7 @@
   font-weight: var(--fw-semibold);
   letter-spacing: -0.01em;
 }
-// Beyond a phone the page shows no title, the same as the other tabs (001500): the
+// Beyond a phone the page shows no title, the same as the other tabs (spec github.com/STUPA-MAKERS/ui-kit:001500): the
 // navigation already names it. The heading stays for a screen reader. Its buttons stand at the
 // end of the line of the chips (`.bd__chipActions`). A title row that holds
 // only the title takes no room, and its heading stays in the page.
@@ -153,7 +153,7 @@
   scroll-padding-block: var(--bd-fade);
 }
 // Beside the sheet the tree runs to the bottom edge of the screen and cuts there, without a
-// surface of its own. In a sheet it cuts at its own rounded frame (000193).
+// surface of its own. In a sheet it cuts at its own rounded frame (spec github.com/STUPA-MAKERS/ui-kit:000193).
 .bd--wide .bd__tree {
   margin-bottom: calc(-1 * var(--space-4));
   padding-bottom: var(--space-4);
@@ -369,7 +369,7 @@
 .bd__cols--single {
   grid-template-columns: minmax(0, 1fr);
 }
-/* "Auslastung" and "Einnahmen" share the second column (001264). */
+/* "Auslastung" and "Einnahmen" share the second column (spec 001264). */
 .bd__usageStack {
   display: flex;
   flex-direction: column;

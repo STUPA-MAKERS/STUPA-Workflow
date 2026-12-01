@@ -257,7 +257,7 @@ export class AdminRolesComponent {
 
   /**
    * The name of a permission in the UI language (`admin.perm.<key>`, F/administration/admin/003017).
-   * A key without a name gives null, so the checkbox shows the key itself (003018).
+   * A key without a name gives null, so the checkbox shows the key itself (spec 003018).
    */
   protected permName(perm: string): string | null {
     const key = `admin.perm.${perm}` as TranslationKey;

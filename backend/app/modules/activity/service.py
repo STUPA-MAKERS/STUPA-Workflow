@@ -373,7 +373,7 @@ class ActivityService:
         """Store the time up to which the reader has seen the page (spec 001275).
 
         The mark never moves back and never past now, so a late or a forged request
-        cannot hide events that have not happened yet. The caller commits (000474).
+        cannot hide events that have not happened yet. The caller commits (spec 000474).
         """
         me = await self._me(principal)
         if me.id is None:
@@ -1114,7 +1114,7 @@ def _uuid(value: object) -> uuid.UUID | None:
 
 
 def _shows(row: Raw, gate: Gate) -> bool:
-    """Tell whether the detail page of the item shows this row to the reader (001272)."""
+    """Tell whether the detail page of the item shows this row to the reader (spec 001272)."""
     if row.visibility == "internal" and not gate.internal:
         return False
     return not (gate.reporter and not row.reporter_reads)

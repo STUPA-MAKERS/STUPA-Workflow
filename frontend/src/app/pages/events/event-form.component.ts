@@ -42,9 +42,9 @@ const FIELD_ERROR: Readonly<Record<string, readonly [string, TranslationKey]>> =
  * (`Folgeveranstaltung anlegen`, 003030): the name, the description, the place, the shop,
  * the team and the series, and no dates and no status.
  *
- * While the pretix events can be read, which needs `pretix.use` and a connection (003083), the
+ * While the pretix events can be read, which needs `pretix.use` and a connection (spec 003083), the
  * form has the picker "Pretix-Veranstaltung"; with a picked event and `budget.book` it has the
- * field "Einnahmen-Kostenstelle" (003086). The save of the Event sets them after it.
+ * field "Einnahmen-Kostenstelle" (spec 003086). The save of the Event sets them after it.
  */
 @Component({
   selector: 'app-event-form',

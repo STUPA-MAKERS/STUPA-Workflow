@@ -2,7 +2,7 @@
 
 The upgrade creates the table ``status_def`` (F/administration/admin/003035) and fills
 the list of the Bestellungen with the four statuses of today and the list of the Events
-with its three start statuses (003039). It drops the check of ``purchase_order.status``,
+with its three start statuses (spec 003039). It drops the check of ``purchase_order.status``,
 because the admin now names the statuses, and the column has no default any more,
 because the start status is the one that the list names. A stored Bestellung keeps its
 status, because each old status is a key of the new list. Each list gets its first

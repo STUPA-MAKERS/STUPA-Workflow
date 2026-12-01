@@ -84,7 +84,7 @@ describe('MarkdownViewComponent', () => {
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it('shows an embedded PDF without a count when its info fails (000863)', async () => {
+  it('shows an embedded PDF without a count when its info fails (spec github.com/STUPA-MAKERS/ui-kit:000863)', async () => {
     const id = '0b8f3c3e-4d6a-4f43-9a1e-2f0c1d2e3f40';
     const documentInfo = jest.fn(() => throwError(() => new Error('404')));
     await render(MarkdownViewComponent, {
@@ -95,7 +95,7 @@ describe('MarkdownViewComponent', () => {
     expect(badge).not.toHaveTextContent('Seite');
   });
 
-  it('shows an embedded PDF as a badge with its page count and opens the overlay (000863)', async () => {
+  it('shows an embedded PDF as a badge with its page count and opens the overlay (spec github.com/STUPA-MAKERS/ui-kit:000863)', async () => {
     const id = '0b8f3c3e-4d6a-4f43-9a1e-2f0c1d2e3f40';
     const documentInfo = jest.fn(() => of({ id, url: '', name: 'Plan.pdf', size: 1, pages: 4 }));
     await render(MarkdownViewComponent, {

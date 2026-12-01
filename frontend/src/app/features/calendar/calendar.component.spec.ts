@@ -186,7 +186,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(screen.getByRole('button', { name: 'Mittwoch, 18. November 2026, 1 Eintrag' })).toBeInTheDocument();
   });
 
-  it('shows the entries of the picked day as the rows of one row group without a day label (001770)', async () => {
+  it('shows the entries of the picked day as the rows of one row group without a day label (spec github.com/STUPA-MAKERS/ui-kit:001770)', async () => {
     const view = await setup();
     load(view);
     expect(panel()).toHaveAccessibleName('Mi, 11.11.2026 · Heute');
@@ -456,7 +456,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.cmp.kindOptions().map((o) => o.value)).not.toContain('event');
   });
 
-  it('puts Heute, Kalender-Abo and Termin anlegen in one group at the end of the tools row (001771)', async () => {
+  it('puts Heute, Kalender-Abo and Termin anlegen in one group at the end of the tools row (spec github.com/STUPA-MAKERS/ui-kit:001771)', async () => {
     const view = await setup();
     load(view);
     const group = screen.getByRole('toolbar').querySelector('.cal__nav app-button-group.cal__actions') as HTMLElement;

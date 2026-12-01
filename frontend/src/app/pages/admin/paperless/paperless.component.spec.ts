@@ -445,7 +445,7 @@ describe('PaperlessComponent', () => {
     expect(document.querySelectorAll('.sts__skelSwitch')).toHaveLength(5);
   });
 
-  it('saves the switch of the links to Paperless (002767)', async () => {
+  it('saves the switch of the links to Paperless (spec 002767)', async () => {
     const api = makeApi();
     await setup({ api });
     await userEvent.click(sw('Paperless-Dokumente verknüpfen'));

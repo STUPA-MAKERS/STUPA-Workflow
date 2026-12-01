@@ -49,7 +49,7 @@ describe('RowChevronTemplates', () => {
     expect(handArrows(`<app-icon class="t__chev" [name]="o ? 'down' : 'right'" />`)).toEqual([]);
   });
 
-  it('draws every row arrow with app-row-chevron (001962)', () => {
+  it('draws every row arrow with app-row-chevron (spec github.com/STUPA-MAKERS/ui-kit:001962)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       handArrows(readFileSync(path, 'utf8')).map((line) => `${relative(SRC, path)}:${line}`),
     );

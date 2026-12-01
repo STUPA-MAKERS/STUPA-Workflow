@@ -316,7 +316,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/links"): "LinkService.add (LinkRights.can_change, spec 001404)",
     ("DELETE", "/api/links/{link_id}"): "LinkService.remove (LinkRights.can_change, spec 001404)",
     ("GET", "/api/links/targets"): "todos.access.token_reads + LinkResolver.search",
-    ("GET", "/api/links/{link_id}/view"): "BoardAccess.can_read + LinkResolver grant (000487)",
+    ("GET", "/api/links/{link_id}/view"): "BoardAccess.can_read + LinkResolver grant (spec 000487)",
     ("GET", "/api/todos/mine"): _TODO_SCOPE,
     ("GET", "/api/todos/mine/boards"): _TODO_SCOPE,
     ("GET", "/api/events"): _EVENT_TEAM,

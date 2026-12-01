@@ -435,7 +435,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         """Return the eligible count of an opening vote.
 
         The caller of a meeting vote gives the count. A vote without a meeting counts
-        its roster now (000939) and keeps the stored count only with a free group key.
+        its roster now (spec 000939) and keeps the stored count only with a free group key.
         """
         if given is not None or vote.meeting_id is not None:
             return vote.eligible_count if given is None else given

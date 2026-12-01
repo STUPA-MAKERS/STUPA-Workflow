@@ -1,28 +1,27 @@
 ---
 id: "000681"
-title: The component view shows the backend modules, their layers and their imports
+title: The layer specs show the backend modules, their layers and their imports
 kind: style
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-01
 tests:
-  - "backend/tests/unit/scripts/test_build_uml.py:test_component_view_has_the_layer_of_each_module"
+  - "backend/tests/unit/scripts/test_build_uml.py:test_layer_specs_have_each_module_and_at_most_25_elements"
 implementation:
   - scripts/build_uml.py
-  - docs/uml/components.json
+  - specs/structures/backend/layers
 scope:
   - specs/
   - scripts/
   - backend/pyproject.toml
 ---
 
-# The component view shows the backend modules, their layers and their imports
+# The layer specs show the backend modules, their layers and their imports
 
-`components.json` must hold one element for each package in `backend/app/modules` and one element `shared` for the shared code (spec 000644). Each module element must have its `layer`, the number from 1 (top) to 6 (bottom) of the import contract in `backend/pyproject.toml` (spec 000643).
-The element `shared` must have the layer 7.
+The folder `specs/structures/backend/layers/` must hold one overview spec and one spec for each layer of the import contract in `backend/pyproject.toml` (spec 000643). The overview must show each layer as one node, from 1 (top) to 7, and one edge for each pair of layers where a module of the first layer imports a module of the second one. Layer 7 is the shared code (spec 000644).
 
-The file must hold one edge for each pair of modules where the first module imports the second one, also through an import inside a function. The edge must have `count`, the number of import lines. The script must read the imports with the same import graph that `lint-imports` uses.
+The spec of a layer must show each module of the layer as one node and each lower layer that it imports as one node. It must hold one edge for each import from a module of the layer to a module of the layer or to a lower layer, also through an import inside a function. Each edge must have the number of import lines. The script must read the imports with the same import graph that `lint-imports` uses.
 
-Reason: The layers of (spec 000643) are a list of names. The view shows which modules use which other modules, and how strongly.
+Reason: The layers of (spec 000643) are a list of names. The specs show which modules use which other modules, and how strongly, in diagrams of at most 25 elements (spec github.com/frederikbeimgraben/spezi:000037).
 
-Test: A unit test builds the view and finds the layer of each module of the import contract.
+Test: A unit test finds each module of the import contract in the spec of its layer.

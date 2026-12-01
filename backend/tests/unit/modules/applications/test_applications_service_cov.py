@@ -580,7 +580,7 @@ async def test_create_no_initial_state_404(
 async def test_create_of_a_type_with_a_required_file_needs_a_file(
     _patch_forms: type[_FakeForms],
 ) -> None:
-    """Answer 422 attachment_required when the type needs a file and none came (001732)."""
+    """Answer 422 attachment_required when the type needs a file and none came (spec 001732)."""
     app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=True)
     fv_id = uuid4()
     _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)

@@ -69,7 +69,7 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
  *   the entries by title and description, in the browser) and the groups of `ADMIN_GROUPS`. An entry shows only with one of its permissions and while its
  *   feature is on, so the list never leads to the 403 page. The guard and the server stay
  *   authoritative.
- * - Each entry is an `app-list-item` with the icon, the title and the description (001481).
+ * - Each entry is an `app-list-item` with the icon, the title and the description (spec github.com/STUPA-MAKERS/ui-kit:001481).
  * - The detail is the child route. On the home path (`/admin`, `/account`) that is the
  *   empty pane ("Keine Seite geöffnet"); one pane at a time the home path shows the list.
  * - The way back of the bar and of a swipe (both from `app-list-detail`) leads to the
@@ -130,7 +130,7 @@ export class AdminListComponent {
   /**
    * Marks the page body with `data-scrolled` while it is scrolled down. Only then has the round
    * frame round top corners, so a control at the top right of the page head is not cut at rest
-   * (github.com/STUPA-MAKERS/ui-kit:000193). A native passive listener, so a scroll runs no change detection (002160).
+   * (github.com/STUPA-MAKERS/ui-kit:000193). A native passive listener, so a scroll runs no change detection (spec 002160).
    */
   private readonly markScrolled = (e: Event): void => {
     const body = e.currentTarget as HTMLElement;

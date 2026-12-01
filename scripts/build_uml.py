@@ -1,63 +1,86 @@
-"""Write and check the UML data of the app in `docs/uml/` (spec 000679, 000680, 000681, 000682, 000683, 000684).
+"""Write and check the UML structure specs (spec 000679, 000680, 000681, 000682, 000683, 000684).
 
-The script writes three views from the code and checks the hand-written state views:
+The script writes the diagram, the element table and `implementation` of the generated structure
+specs from the code. A person writes the rest of each spec. It checks the hand-written state specs.
 
-- `components.json`: the backend modules, their layers and their imports (000681)
-- `classes.json`: the database models and their foreign keys (000682)
-- `deployment.json`: the services of the compose stack (000683)
-- `states/<table>-<column>.json`: written by hand, checked against the database (000684)
+- `specs/structures/backend/layers/`: the layers of the modules, one spec for each layer
+  (spec 000681)
+- `specs/structures/backend/models/`: the database models of one module per spec (spec 000682)
+- `specs/structures/deploy/stack/`: the services of the compose stack (spec 000683)
+- `specs/structures/backend/lifecycles/<table>-<column>`: written by hand, checked against the
+  database (spec 000684)
 
 It imports the backend, so it runs with the backend dependencies installed:
 
-    python3 scripts/build_uml.py --write  write the generated views, then check every view
-    python3 scripts/build_uml.py --check  fail when a view is not current or breaks the format
+    python3 scripts/build_uml.py --write  write the generated parts, then check every spec
+    python3 scripts/build_uml.py --check  fail when a generated part is not current
 """
 
 from __future__ import annotations
 
 import argparse
-import json
+import ast
+import datetime
 import re
 import sys
 import tomllib
 from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from sqlalchemy import Column, Table
+    from sqlalchemy.orm import Mapper
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
-UML = ROOT / "docs" / "uml"
+SPECS = ROOT / "specs"
+STRUCTURES = SPECS / "structures"
+LAYERS = STRUCTURES / "backend" / "layers"
+MODELS = STRUCTURES / "backend" / "models"
+STACK = STRUCTURES / "deploy" / "stack"
+LIFECYCLES = STRUCTURES / "backend" / "lifecycles"
 COMPOSE = ROOT / "deploy" / "docker-compose.yml"
+CONTRACT = "backend/pyproject.toml"
+OWNER = "frederikbeimgraben"
+TEST = (
+    "Test: `scripts/build_uml.py --check` in the CI job `specs` writes the diagram and the "
+    "table again and compares them."
+)
 
 SHARED = ("app.shared", "app.db", "app.settings", "app.logging_config")
 SHARED_LAYER = 7
 IN_LIST = re.compile(r"^\s*\(?\s*(\w+)\s+IN\s*\((.*)\)\s*\)?\s*$", re.IGNORECASE | re.DOTALL)
-GENERATED = ("components", "classes", "deployment")
-
-View = dict[str, Any]
+NUMBER = re.compile(r"^(\d{6})_")
 
 
-def _dump(view: View) -> str:
-    """Return the bytes of one view: sorted keys, two spaces of indent, a newline at the end."""
-    return json.dumps(view, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+@dataclass(frozen=True)
+class Row:
+    """One row of `## Elements`: the name in the diagram, the path and one sentence."""
+
+    name: str
+    path: str
+    meaning: str
 
 
-def _sorted(view: View) -> View:
-    """Sort the elements by ID and the edges by their end points."""
-    view["elements"] = sorted(view["elements"], key=lambda e: e["id"])
-    if "edges" in view:
-        view["edges"] = sorted(
-            view["edges"], key=lambda e: (e["from"], e["to"], json.dumps(e, sort_keys=True))
-        )
-    return view
+@dataclass(frozen=True)
+class Structure:
+    """The generated parts of one structure spec, and the text of a new spec."""
 
+    folder: Path
+    slug: str
+    title: str
+    diagram: str
+    mermaid: list[str]
+    rows: list[Row]
+    rule: str
+    reason: str
+    scope: list[str] = field(default_factory=list)
 
-def _rel(path: Path) -> str:
-    """Return a path relative to the repository root, with `/`."""
-    return path.resolve().relative_to(ROOT).as_posix()
+    def implementation(self) -> list[str]:
+        """Return the element paths, without `-` and without doubles, sorted."""
+        return sorted({r.path for r in self.rows if r.path != "-"})
 
 
 def _backend_on_path() -> None:
@@ -66,8 +89,24 @@ def _backend_on_path() -> None:
         sys.path.insert(0, str(BACKEND))
 
 
+def _rel(path: Path) -> str:
+    """Return a path relative to the repository root, with `/`."""
+    return path.resolve().relative_to(ROOT).as_posix()
+
+
+def _sentence(text: str | None, fallback: str) -> str:
+    """Return the first sentence of a docstring on one line, or the fallback."""
+    if not text:
+        return fallback
+    flat = " ".join(text.split())
+    end = re.search(r"(?<=[.!?])\s", flat)
+    first = flat[: end.start()] if end else flat
+    first = first.replace("|", "\\|")
+    return first if first.endswith((".", "!", "?")) else first + "."
+
+
 def layers() -> dict[str, int]:
-    """Return the layer of each module from the import contract (000643)."""
+    """Return the layer of each module from the import contract (spec 000643)."""
     data = tomllib.loads((BACKEND / "pyproject.toml").read_text(encoding="utf-8"))
     contracts = data["tool"]["importlinter"]["contracts"]
     contract = next(c for c in contracts if c["id"] == "module-layers")
@@ -79,7 +118,7 @@ def layers() -> dict[str, int]:
 
 
 def _owner(module: str) -> str | None:
-    """Return the element ID of a Python module: the module package, `shared` or nothing."""
+    """Return the component of a Python module: the module package, `shared` or nothing."""
     parts = module.split(".")
     if parts[:2] == ["app", "modules"] and len(parts) > 2:
         return parts[2]
@@ -88,8 +127,16 @@ def _owner(module: str) -> str | None:
     return None
 
 
-def components() -> View:
-    """Build the component view from the import graph of `lint-imports` (000681)."""
+def _module_doc(path: Path) -> str | None:
+    """Return the docstring of a package, read from its `__init__.py` without an import."""
+    init = path / "__init__.py"
+    if not init.exists():
+        return None
+    return ast.get_docstring(ast.parse(init.read_text(encoding="utf-8")))
+
+
+def imports() -> tuple[dict[str, int], dict[str, str], Counter[tuple[str, str]]]:
+    """Return the layer and path of each component and the import lines between them."""
     import grimp
 
     _backend_on_path()
@@ -100,13 +147,8 @@ def components() -> View:
         for p in (BACKEND / "app" / "modules").iterdir()
         if p.is_dir() and (p / "__init__.py").exists()
     )
-    elements = [
-        {"id": m, "name": m, "path": f"backend/app/modules/{m}", "layer": layer_of.get(m, 0)}
-        for m in modules
-    ]
-    elements.append(
-        {"id": "shared", "name": "shared", "path": "backend/app/shared", "layer": SHARED_LAYER}
-    )
+    layer = {m: layer_of.get(m, 0) for m in modules} | {"shared": SHARED_LAYER}
+    path = {m: f"backend/app/modules/{m}" for m in modules} | {"shared": "backend/app/shared"}
     counts: Counter[tuple[str, str]] = Counter()
     for importer in graph.modules:
         source = _owner(importer)
@@ -118,15 +160,84 @@ def components() -> View:
                 continue
             details = graph.get_import_details(importer=importer, imported=imported)
             counts[(source, target)] += max(len(details), 1)
-    edges = [{"from": a, "to": b, "count": n} for (a, b), n in counts.items()]
-    return _sorted(
-        {
-            "view": "components",
-            "title": "Backend modules",
-            "elements": elements,
-            "edges": edges,
-        }
-    )
+    return layer, path, counts
+
+
+def _layer_row(number: int, members: list[str]) -> Row:
+    """Return the row of one layer node."""
+    meaning = f"Layer {number} of the import contract: {', '.join(members)}."
+    return Row(f"layer{number}", CONTRACT, meaning)
+
+
+def component_structures() -> list[Structure]:
+    """Build the overview of the layers and one spec for each layer (spec 000681)."""
+    layer, path, counts = imports()
+    numbers = sorted(set(layer.values()))
+    members = {n: sorted(m for m, k in layer.items() if k == n) for n in numbers}
+    between: Counter[tuple[int, int]] = Counter()
+    for (a, b), n in counts.items():
+        if layer[a] != layer[b]:
+            between[(layer[a], layer[b])] += n
+    overview = ["flowchart TD"]
+    overview += [f'  layer{n}["layer {n}"]' for n in numbers]
+    overview += [f"  layer{a} -->|{n} imports| layer{b}" for (a, b), n in sorted(between.items())]
+    result = [
+        Structure(
+            folder=LAYERS,
+            slug="layers",
+            title="The backend modules are in seven layers",
+            diagram="component",
+            mermaid=overview,
+            rows=[_layer_row(n, members[n]) for n in numbers],
+            rule=(
+                "The imports between the layers of the backend modules must agree with this "
+                "diagram. A module must import only modules of its own layer or of a lower layer "
+                "(spec 000643)."
+            ),
+            reason="Reason: The overview shows how strongly each layer uses the layers below it.",
+            scope=[CONTRACT, "backend/app/modules"],
+        )
+    ]
+    for number in numbers:
+        own = members[number]
+        lines = ["flowchart TD"]
+        lines += [f'  {m}["{m}"]' for m in own]
+        outside: Counter[tuple[str, str]] = Counter()
+        for (a, b), n in counts.items():
+            if layer[a] != number:
+                continue
+            target = b if layer[b] == number else f"layer{layer[b]}"
+            outside[(a, target)] += n
+        others = sorted(
+            {t for (_, t) in outside if t.startswith("layer")}, key=lambda t: int(t[5:])
+        )
+        lines += [f'  {t}["layer {t[5:]}"]' for t in others]
+        lines += [f"  {a} -->|{n} imports| {b}" for (a, b), n in sorted(outside.items())]
+        rows = [
+            Row(m, path[m], _sentence(_module_doc(ROOT / path[m]), f"The module {m}.")) for m in own
+        ]
+        rows += [_layer_row(int(t[5:]), members[int(t[5:])]) for t in others]
+        result.append(
+            Structure(
+                folder=LAYERS,
+                slug=f"layer-{number}",
+                title=f"The modules of layer {number} and their imports",
+                diagram="component",
+                mermaid=lines,
+                rows=rows,
+                rule=(
+                    f"The imports of the modules of layer {number} must agree with this diagram. "
+                    "A lower layer is one node, and an edge to it counts the import lines into "
+                    "all its modules."
+                ),
+                reason=(
+                    "Reason: The diagram shows which modules of the layer use which other "
+                    "modules, and how strongly."
+                ),
+                scope=[path[m] for m in own],
+            )
+        )
+    return result
 
 
 def check_values(table: Table) -> dict[str, list[str]]:
@@ -144,11 +255,12 @@ def check_values(table: Table) -> dict[str, list[str]]:
 
 
 def _type(column: Column[Any]) -> str:
-    """Return the SQL type of a column as text."""
+    """Return the SQL type of a column without its length, for example `VARCHAR`."""
     try:
-        return str(column.type)
+        text = str(column.type)
     except Exception:  # a type without a generic compile keeps its class name
-        return type(column.type).__name__
+        text = type(column.type).__name__
+    return re.sub(r"\(.*\)", "", text).strip()
 
 
 def _unique(column: Column[Any]) -> bool:
@@ -164,60 +276,98 @@ def _unique(column: Column[Any]) -> bool:
     )
 
 
-def classes() -> View:
-    """Build the class view from the SQLAlchemy metadata (000682)."""
+def _member(column: Column[Any], values: list[str] | None) -> str:
+    """Return one attribute line of a class: name, type, key, null and allowed values."""
+    text = f"+{column.name}: {_type(column)}"
+    if column.primary_key:
+        text += " PK"
+    if column.nullable:
+        text += " NULL"
+    if values:
+        text += " in " + ", ".join(values)
+    return text
+
+
+def model_structures() -> list[Structure]:
+    """Build one class spec for the database models of each module (spec 000682)."""
     _backend_on_path()
     import app.models  # noqa: F401  — fills Base.metadata
     from app.db import Base
 
-    mappers = list(Base.registry.mappers)
-    by_table = {m.local_table.name: m.class_.__name__ for m in mappers}
-    elements: list[dict[str, Any]] = []
-    edges: list[dict[str, Any]] = []
-    for mapper in mappers:
-        cls, table = mapper.class_, mapper.local_table
-        module_file = Path(sys.modules[cls.__module__].__file__ or "")
-        allowed = check_values(table)
-        attributes = []
-        for column in table.columns:
-            attribute: dict[str, Any] = {
-                "name": column.name,
-                "type": _type(column),
-                "nullable": bool(column.nullable),
-                "primaryKey": bool(column.primary_key),
-            }
-            if column.name in allowed:
-                attribute["values"] = allowed[column.name]
-            attributes.append(attribute)
-            edges.extend(
-                {
-                    "from": cls.__name__,
-                    "to": by_table[fk.column.table.name],
-                    "column": column.name,
-                    "onDelete": (fk.ondelete or "NO ACTION").upper(),
-                    "multiplicity": "1" if _unique(column) else "*",
-                }
-                for fk in column.foreign_keys
-                if fk.column.table.name in by_table
+    mappers = sorted(Base.registry.mappers, key=lambda m: m.class_.__name__)
+    by_table = {m.local_table.name: m for m in mappers}
+
+    def module(mapper: Mapper[Any]) -> str:
+        return str(mapper.class_.__module__.split(".")[2])
+
+    def file(mapper: Mapper[Any]) -> str:
+        return _rel(Path(sys.modules[mapper.class_.__module__].__file__ or ""))
+
+    result: list[Structure] = []
+    for name in sorted({module(m) for m in mappers}):
+        own = [m for m in mappers if module(m) == name]
+        lines = ["classDiagram"]
+        relations: list[str] = []
+        outside: dict[str, Any] = {}
+        for mapper in own:
+            cls, table = mapper.class_.__name__, mapper.local_table
+            allowed = check_values(table)
+            lines.append(f"  class {cls} {{")
+            lines += [f"    {_member(c, allowed.get(c.name))}" for c in table.columns]
+            lines.append("  }")
+            for column in table.columns:
+                for fk in column.foreign_keys:
+                    target = by_table.get(fk.column.table.name)
+                    if target is None:
+                        continue
+                    many = "1" if _unique(column) else "*"
+                    on_delete = (fk.ondelete or "NO ACTION").upper()
+                    other = target.class_.__name__
+                    relations.append(
+                        f'  {cls} "{many}" --> "1" {other} : {column.name}, {on_delete}'
+                    )
+                    if module(target) != name:
+                        outside[target.class_.__name__] = target
+        lines += [f"  class {c}" for c in sorted(outside)]
+        lines += sorted(relations)
+        rows = [
+            Row(
+                m.class_.__name__,
+                file(m),
+                _sentence(m.class_.__doc__, f"One row of the table {m.local_table.name}."),
             )
-        elements.append(
-            {
-                "id": cls.__name__,
-                "name": cls.__name__,
-                "path": _rel(module_file),
-                "module": cls.__module__.split(".")[2],
-                "table": table.name,
-                "attributes": attributes,
-            }
+            for m in own
+        ]
+        rows += [
+            Row(
+                c,
+                file(m),
+                f"The model of the table {m.local_table.name} of the module {module(m)}.",
+            )
+            for c, m in sorted(outside.items())
+        ]
+        result.append(
+            Structure(
+                folder=MODELS,
+                slug=f"models-{name.replace('_', '-')}",
+                title=f"The database models of the module {name}",
+                diagram="class",
+                mermaid=lines,
+                rows=rows,
+                rule=(
+                    f"The SQLAlchemy models of the module `{name}` must agree with this diagram: "
+                    "their columns, the values of their check constraints and their foreign keys. "
+                    "A model of a different module that a foreign key points to has no attributes "
+                    "here."
+                ),
+                reason=(
+                    "Reason: The diagram shows the tables of the module and how they hang "
+                    "together with the tables of other modules."
+                ),
+                scope=[f"backend/app/modules/{name}"],
+            )
         )
-    return _sorted(
-        {
-            "view": "classes",
-            "title": "Database models",
-            "elements": elements,
-            "edges": edges,
-        }
-    )
+    return result
 
 
 def _names(value: object) -> list[str]:
@@ -227,102 +377,128 @@ def _names(value: object) -> list[str]:
     return []
 
 
-def deployment() -> View:
-    """Build the deployment view from the compose file (000683)."""
+def stack_structure() -> Structure:
+    """Build the spec of the services of the compose stack (spec 000683)."""
     import yaml
 
     data = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
-    elements: list[dict[str, Any]] = []
-    edges: list[dict[str, Any]] = []
-    for name, service in data["services"].items():
-        element: dict[str, Any] = {
-            "id": name,
-            "name": name,
-            "path": _rel(COMPOSE),
-            "networks": _names(service.get("networks")) or ["default"],
-        }
+    lines = ["flowchart TD"]
+    edges: list[str] = []
+    rows: list[Row] = []
+    for name, service in sorted(data["services"].items()):
+        node = name.replace("-", "_")
+        lines.append(f'  {node}["{name}"]')
+        names = _names(service.get("networks")) or ["default"]
+        networks = ("the network " if len(names) == 1 else "the networks ") + ", ".join(names)
         build = service.get("build")
         if build is not None:
             context = build if isinstance(build, str) else build.get("context", ".")
-            element["build"] = _rel(COMPOSE.parent / context)
-        elif "image" in service:
-            element["image"] = service["image"]
-        elements.append(element)
-        edges.extend({"from": name, "to": other} for other in _names(service.get("depends_on")))
-    return _sorted(
-        {
-            "view": "deployment",
-            "title": "Compose stack",
-            "elements": elements,
-            "edges": edges,
-        }
+            path = _rel(COMPOSE.parent / context)
+            meaning = f"The service built from `{path}`, on {networks}."
+        else:
+            path = _rel(COMPOSE)
+            image = str(service.get("image", "-")).split("@")[0]
+            meaning = f"The service of the image `{image}`, on {networks}."
+        rows.append(Row(name, path, meaning))
+        edges += [
+            f"  {node} -->|waits for| {other.replace('-', '_')}"
+            for other in _names(service.get("depends_on"))
+        ]
+    return Structure(
+        folder=STACK,
+        slug="compose-stack",
+        title="The services of the compose stack and their start order",
+        diagram="component",
+        mermaid=lines + edges,
+        rows=rows,
+        rule=(
+            "The services of `deploy/docker-compose.yml`, their images or build folders, their "
+            "networks and their `depends_on` must agree with this diagram. The diagram must not "
+            "show an environment value, a secret or a port of the host."
+        ),
+        reason=(
+            "Reason: The diagram shows what starts before what and which service can reach "
+            "which other service."
+        ),
+        scope=["deploy/docker-compose.yml"],
     )
 
 
-BUILDERS = {"components": components, "classes": classes, "deployment": deployment}
+def structures() -> list[Structure]:
+    """Return every generated structure."""
+    return [*component_structures(), *model_structures(), stack_structure()]
 
 
-def check_format(rel: str, view: object) -> list[str]:
-    """Return the format errors of one view file (000679)."""
+def _body(structure: Structure) -> str:
+    """Return the generated sections `## Diagram` and `## Elements`."""
+    table = ["| Element | Path | Meaning |", "| --- | --- | --- |"]
+    table += [f"| `{r.name}` | {r.path} | {r.meaning} |" for r in structure.rows]
+    return (
+        "## Diagram\n\n```mermaid\n"
+        + "\n".join(structure.mermaid)
+        + "\n```\n\n## Elements\n\n"
+        + "\n".join(table)
+        + "\n\n"
+    )
+
+
+def _implementation(structure: Structure) -> str:
+    """Return the `implementation` key of the front matter."""
+    return "implementation:\n" + "".join(f"  - {p}\n" for p in structure.implementation())
+
+
+GENERATED = re.compile(r"## Diagram\n.*?(?=^Reason:)", re.DOTALL | re.MULTILINE)
+IMPLEMENTATION = re.compile(r"^implementation:\n(?:  - .*\n)*", re.MULTILINE)
+
+
+def render(structure: Structure, old: str | None, number: str) -> str:
+    """Return the spec text: the old text with new generated parts, or a new spec."""
+    if old is not None:
+        text = IMPLEMENTATION.sub(lambda _: _implementation(structure), old, count=1)
+        return GENERATED.sub(lambda _: _body(structure), text, count=1)
+    scope = "".join(f"  - {p}\n" for p in structure.scope)
+    return (
+        f'---\nid: "{number}"\ntitle: {structure.title}\nkind: structure\nstatus: draft\n'
+        f"owner: {OWNER}\nupdated: {datetime.date.today().isoformat()}\n"
+        f"diagram: {structure.diagram}\n{_implementation(structure)}scope:\n{scope}---\n\n"
+        f"# {structure.title}\n\n{structure.rule}\n\n{_body(structure)}"
+        f"{structure.reason}\n\n{TEST}\n"
+    )
+
+
+def _existing(folder: Path) -> dict[str, Path]:
+    """Return the spec files of a folder by their name without the number."""
+    if not folder.exists():
+        return {}
+    return {p.stem[7:]: p for p in folder.glob("*.md") if NUMBER.match(p.name)}
+
+
+def _next_number() -> int:
+    """Return the next free number of the project and the ui-kit (they share the numbers)."""
+    numbers = [int(m.group(1)) for p in SPECS.rglob("*") if (m := NUMBER.match(p.name))]
+    return max(numbers) + 1
+
+
+def check_state(rel: str, text: str, allowed: dict[str, dict[str, list[str]]]) -> list[str]:
+    """Return the errors of one state spec `<table>-<column>`, `_` written as `-` (spec 000684)."""
+    stem = Path(rel).stem[7:]
+    head, _, column = stem.rpartition("-")
+    table = head.replace("-", "_")
     errors: list[str] = []
-    if not isinstance(view, dict):
-        return [f"{rel}: the file must hold one JSON object (000679)"]
-    errors.extend(
-        f"{rel}: key {key!r} is missing (000679)"
-        for key in ("view", "title", "elements")
-        if key not in view
-    )
-    ids: list[str] = []
-    for element in view.get("elements", []):
-        missing = [k for k in ("id", "name", "path") if k not in element]
-        if missing:
-            errors.append(
-                f"{rel}: element {element.get('id')!r} has no {', '.join(missing)} (000679)"
-            )
-            continue
-        ids.append(element["id"])
-        if not (ROOT / element["path"]).exists():
-            errors.append(
-                f"{rel}: path {element['path']!r} of {element['id']!r} does not exist (000679)"
-            )
-    errors.extend(
-        f"{rel}: element ID {i!r} is not unique (000679)" for i, n in Counter(ids).items() if n > 1
-    )
-    known = set(ids)
-    errors.extend(
-        f"{rel}: edge {end} {edge.get(end)!r} is no element (000679)"
-        for edge in view.get("edges", [])
-        for end in ("from", "to")
-        if edge.get(end) not in known
-    )
-    return errors
-
-
-def check_state(
-    rel: str, view: dict[str, Any], allowed: dict[str, dict[str, list[str]]]
-) -> list[str]:
-    """Return the errors of one hand-written state view (000684)."""
-    errors: list[str] = []
-    table, column = view.get("table"), view.get("column")
-    if not table or not column:
-        return [f"{rel}: a state view needs `table` and `column` (000684)"]
-    if Path(rel).stem != f"{table}-{column}":
-        errors.append(f"{rel}: the file name must be {table}-{column}.json (000684)")
-    states = [e["id"] for e in view.get("elements", []) if "id" in e]
-    initial = [e["id"] for e in view.get("elements", []) if e.get("initial")]
-    if len(initial) != 1:
-        errors.append(f"{rel}: exactly one state must have `initial: true` (000684)")
-    errors.extend(
-        f"{rel}: transition {e.get('from')}->{e.get('to')} needs {key!r} (000684)"
-        for e in view.get("edges", [])
-        for key in ("trigger", "path")
-        if key not in e
-    )
+    diagram = re.search(r"```mermaid\n(.*?)```", text, re.DOTALL)
+    if not diagram or not diagram.group(1).startswith("stateDiagram-v2"):
+        return [f"{rel}: a state spec needs one stateDiagram-v2 block (spec 000684)"]
+    if len(re.findall(r"^\s*\[\*\] -->", diagram.group(1), re.MULTILINE)) != 1:
+        errors.append(f"{rel}: exactly one state must follow [*] (spec 000684)")
+    section = text.split("## Elements", 1)[-1]
+    states = re.findall(r"^\| `([^`]+)` \|", section, re.MULTILINE)
     values = allowed.get(table, {}).get(column)
-    if values is not None and sorted(values) != sorted(states):
+    if values is None:
+        errors.append(f"{rel}: {table}.{column} has no check constraint with values (spec 000684)")
+    elif sorted(values) != sorted(states):
         errors.append(
             f"{rel}: the states {sorted(states)} are not the values {sorted(values)} of the "
-            f"check constraint {table}.{column} (000684)"
+            f"check constraint {table}.{column} (spec 000684)"
         )
     return errors
 
@@ -337,32 +513,43 @@ def _allowed_values() -> dict[str, dict[str, list[str]]]:
 
 
 def run(write: bool) -> list[str]:
-    """Write (optionally) and check every view; return the errors."""
+    """Write (optionally) the generated parts and check every structure spec; return the errors."""
     errors: list[str] = []
-    for name in GENERATED:
-        path = UML / f"{name}.json"
-        text = _dump(BUILDERS[name]())
+    wanted = structures()
+    folders = {s.folder for s in wanted}
+    existing = {f: _existing(f) for f in folders}
+    number = _next_number()
+    for structure in wanted:
+        path = existing[structure.folder].get(structure.slug)
+        if len(structure.rows) > 25:
+            count = len(structure.rows)
+            errors.append(f"{structure.slug}: {count} elements, over 25 (spec 000679)")
+        if path is None:
+            if write:
+                structure.folder.mkdir(parents=True, exist_ok=True)
+                path = structure.folder / f"{number:06d}_{structure.slug}.md"
+                path.write_text(render(structure, None, f"{number:06d}"), encoding="utf-8")
+                number += 1
+            else:
+                folder = _rel(structure.folder)
+                errors.append(f"{folder}: no spec {structure.slug}; run with --write (spec 000680)")
+            continue
+        old = path.read_text(encoding="utf-8")
+        new = render(structure, old, path.name[:6])
+        if new == old:
+            continue
         if write:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
-        elif not path.exists() or path.read_text(encoding="utf-8") != text:
-            errors.append(f"docs/uml/{name}.json: not current; run with --write (000680)")
+            path.write_text(new, encoding="utf-8")
+        else:
+            errors.append(f"{_rel(path)}: not current; run with --write (spec 000680)")
+    for folder, files in existing.items():
+        slugs = {s.slug for s in wanted if s.folder == folder}
+        for slug, path in sorted(files.items()):
+            if slug not in slugs and "status: removed" not in path.read_text(encoding="utf-8"):
+                errors.append(f"{_rel(path)}: no {slug} in the code; set it removed (spec 000680)")
     allowed = _allowed_values()
-    for path in sorted(UML.rglob("*")):
-        rel = _rel(path)
-        if path.is_dir():
-            continue
-        if path.suffix != ".json":
-            errors.append(f"{rel}: only JSON files belong in docs/uml (000679)")
-            continue
-        try:
-            view = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            errors.append(f"{rel}: no valid JSON: {exc} (000679)")
-            continue
-        errors.extend(check_format(rel, view))
-        if path.parent.name == "states" and isinstance(view, dict):
-            errors.extend(check_state(rel, view, allowed))
+    for path in sorted(_existing(LIFECYCLES).values()):
+        errors.extend(check_state(_rel(path), path.read_text(encoding="utf-8"), allowed))
     return errors
 
 
@@ -370,13 +557,13 @@ def main() -> int:
     """Run the script from the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--write", action="store_true", help="write the generated views")
-    mode.add_argument("--check", action="store_true", help="check every view")
+    mode.add_argument("--write", action="store_true", help="write the generated parts")
+    mode.add_argument("--check", action="store_true", help="check every structure spec")
     args = parser.parse_args()
     errors = run(write=args.write)
     for error in errors:
         print(error)
-    print(f"docs/uml: {len(errors)} errors")
+    print(f"specs/structures: {len(errors)} errors")
     return 1 if errors else 0
 
 

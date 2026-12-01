@@ -441,8 +441,8 @@ const BLOCK_FENCE_RE = /^[ \t]*%%[ \t]*$/;
 
 /**
  * The state after a line inside a blackout block: the closing fence line renders the block.
- * The empty block is the bar of a block (000967), any other block its own blocks in one box
- * with the mark (000689).
+ * The empty block is the bar of a block (spec 000967), any other block its own blocks in one box
+ * with the mark (spec github.com/STUPA-MAKERS/ui-kit:000689).
  */
 function blackoutStep(s: BlockState, ctx: BlockContext, inner: readonly string[], line: string): BlockState {
   if (!BLOCK_FENCE_RE.test(line)) return { ...s, blackout: [...inner, line] };
@@ -525,7 +525,7 @@ function renderBlocks(lines: readonly string[], ctx: BlockContext): string {
   };
   const end = lines.reduce(step, start);
   const closed = end.fence ? { ...emit(end, fenceHtml(end.fence)), fence: null } : end;
-  // An open block marks nothing (000686): its fence line and its lines render as text.
+  // An open block marks nothing (spec 000686): its fence line and its lines render as text.
   const unblocked = closed.blackout
     ? { ...emit(closed, `<p>%%</p>${renderBlocks(closed.blackout, ctx)}`), blackout: null }
     : closed;
@@ -540,7 +540,7 @@ const BLACKOUT_BLOCK_RE = /^[ \t]*%%[ \t]*\r?\n[\s\S]*?^[ \t]*%%[ \t]*\r?$/gm;
 
 /**
  * True if the text has a `%%` without its closing pair, or a fence line without its closing
- * fence line (000686). It blacks out nothing, so the server refuses the finalize. The rule
+ * fence line (spec 000686). It blacks out nothing, so the server refuses the finalize. The rule
  * matches `app/shared/blackout.py`.
  */
 export function hasOpenBlackout(text: string): boolean {

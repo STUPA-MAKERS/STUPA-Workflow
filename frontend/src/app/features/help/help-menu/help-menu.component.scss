@@ -69,7 +69,7 @@
 }
 
 // The trigger of the `header` variant is a segment of the button group of the public header
-// (001356): the group (`button-group.scss` of the kit) gives it the height, the padding, the
+// (spec github.com/STUPA-MAKERS/ui-kit:001356): the group (`button-group.scss` of the kit) gives it the height, the padding, the
 // corners and the tonal or selected surface, so this rule holds only what a native button
 // lacks.
 .hm__head {

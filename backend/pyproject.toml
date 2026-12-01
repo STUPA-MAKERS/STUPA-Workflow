@@ -103,7 +103,7 @@ packages = ["app", "worker"]
 
 # The import contracts ((spec 000643), 000644). `lint-imports` checks them in the CI
 # job `be-lint`. An entry of `ignore_imports` is an import that breaks a contract today
-# (000646). `scripts/check_ratchets.py` holds the count of the entries under a baseline, and
+# (spec 000651). `scripts/check_ratchets.py` holds the count of the entries under a baseline, and
 # `lint-imports` fails for an entry that matches no import. So the lists can only shrink.
 [tool.importlinter]
 root_package = "app"

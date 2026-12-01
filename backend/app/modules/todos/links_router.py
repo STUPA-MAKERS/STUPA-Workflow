@@ -44,7 +44,7 @@ from app.shared.errors import ConflictError, ProblemDetail
 router = APIRouter(prefix="/links", tags=["links"])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
-#: Tells that the search over all kinds got no answer of Paperless (002766).
+#: Tells that the search over all kinds got no answer of Paperless (spec 002766).
 PAPERLESS_DOWN_HEADER = "X-Paperless-Unavailable"
 
 

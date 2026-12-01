@@ -1,4 +1,6 @@
-"""Integration tests of the blackout marks in a protocol (000686, 000687, 000691, 000966, 000967).
+"""Integration tests of the blackout marks in a protocol.
+
+Specs: (spec 000686, 000687, 000691, 000966, 000967).
 
 A TOP body and the free text mark a name as `%%Name%%`. The internal document keeps
 the mark, so the render service prints the name as plain text. The public document,

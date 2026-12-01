@@ -130,7 +130,7 @@ describe('ButtonGroupTemplates', () => {
     ).toEqual([]);
   });
 
-  it('puts every button of the app in a button group (001354)', () => {
+  it('puts every button of the app in a button group (spec github.com/STUPA-MAKERS/ui-kit:001354)', () => {
     const offenders = htmlFiles(join(SRC, 'app'))
       .filter((path) => !SEGMENT_HOSTS.includes(relative(SRC, path)))
       .flatMap((path) =>

@@ -64,7 +64,7 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
             one Event.
         name: The name of the pretix event at the moment of the link.
         date_from: The first day of the pretix event.
-        income_budget_id: The field `Einnahmen-Kostenstelle` (003086), else NULL. The
+        income_budget_id: The field `Einnahmen-Kostenstelle` (spec 003086), else NULL. The
             first run after it is set books every paid order, also the older ones.
         sales: The sums and numbers of 003084 from the newest read that worked, else NULL.
         sales_ok_at: The moment of the newest read that worked.

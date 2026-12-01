@@ -191,7 +191,7 @@ describe('rangeDays', () => {
   });
 });
 
-describe('teamTree (003072)', () => {
+describe('teamTree (spec 003072)', () => {
   const t = (id: string, parentId: string | null = null) => ({ id, parentId });
 
   it('puts each sub-team under its parent, one level deeper', () => {

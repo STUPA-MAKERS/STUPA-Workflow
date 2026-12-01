@@ -56,7 +56,7 @@ class Entry:
         text: The description.
         reference: The code of the order or the id of Mollie.
         event: The Event and the account of the link, else None.
-        parts: The sub-bookings, each with its own Event (003097).
+        parts: The sub-bookings, each with its own Event (spec 003097).
     """
 
     author: Author

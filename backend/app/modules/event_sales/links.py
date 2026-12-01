@@ -2,7 +2,7 @@
 
 A link sets the shop of an Event without one to the public address of the pretix event
 (spec 003083). Each change writes an audit entry with the Event and the
-person (003090). The caller checks the rights; no function here commits.
+person (spec 003090). The caller checks the rights; no function here commits.
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ async def remove_link(session: AsyncSession, event_id: uuid.UUID, sub: str) -> N
 async def set_income_budget(
     session: AsyncSession, event_id: uuid.UUID, budget_id: uuid.UUID | None, sub: str
 ) -> PretixEventLink:
-    """Set the field `Einnahmen-Kostenstelle` of a linked Event (003086).
+    """Set the field `Einnahmen-Kostenstelle` of a linked Event (spec 003086).
 
     Raises:
         NotFoundError: The Event has no link.

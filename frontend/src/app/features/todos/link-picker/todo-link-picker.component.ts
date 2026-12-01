@@ -55,7 +55,7 @@ interface PickerGroup {
   readonly key: string;
   readonly label: TranslationKey;
   readonly hits: readonly TodoLinkTarget[];
-  /** A note under the hits: Paperless does not answer (002766). */
+  /** A note under the hits: Paperless does not answer (spec 002766). */
   readonly note?: TranslationKey;
 }
 
@@ -204,7 +204,7 @@ export class TodoLinkPickerComponent {
     },
   });
 
-  /** Without a term the kind `paperless` lists the newest documents (002766). */
+  /** Without a term the kind `paperless` lists the newest documents (spec 002766). */
   private newest(): void {
     if (this.kind() !== 'paperless') return;
     this.api

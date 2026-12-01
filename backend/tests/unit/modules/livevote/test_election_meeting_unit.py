@@ -439,7 +439,7 @@ def test_beamer_gets_the_lot() -> None:
 
 
 def test_open_election_with_the_majority_of_the_members(setup: Any) -> None:
-    """One seat can need the majority of the members; guests never vote then (000912)."""
+    """One seat can need the majority of the members; guests never vote then (spec 000912)."""
     client, meetings, agenda, voting = setup
     meetings._meeting_out = _meeting(True, "vote")
     agenda.item_row = SimpleNamespace(id=uuid4(), application_id=None, non_public=False)

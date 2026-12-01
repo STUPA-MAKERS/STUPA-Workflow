@@ -62,10 +62,10 @@ def check_dockerfile(path: Path) -> list[str]:
         if found:
             image, stage = found.group(1), found.group(2)
             if image not in stages and image != "scratch" and "@sha256:" not in image:
-                errors.append(f"{path}:{number}: FROM {image} names no digest (000981)")
+                errors.append(f"{path}:{number}: FROM {image} names no digest (spec 000981)")
             stages.update({stage} if stage else set())
         if _KEY_URL.search(line):
-            errors.append(f"{path}:{number}: the build fetches a signing key (000978)")
+            errors.append(f"{path}:{number}: the build fetches a signing key (spec 000978)")
         errors.extend(_curl_errors(path, number, line))
     return errors
 
@@ -74,7 +74,7 @@ def _curl_errors(path: Path, number: int, line: str) -> list[str]:
     """Return the error of a `curl` that fetches from another server without a retry."""
     commands = [part for part in re.split(r"&&|;|\|\|", line) if re.search(r"\bcurl\b", part)]
     return [
-        f"{path}:{number}: curl without --retry (000978)"
+        f"{path}:{number}: curl without --retry (spec 000978)"
         for part in commands
         if "--retry" not in part and (_REMOTE.search(part) or "$" in part.split("curl", 1)[1])
         and not re.search(r"https?://(?:127\.0\.0\.1|localhost)", part)
@@ -88,10 +88,12 @@ def check_yaml(path: Path, *, workflow: bool) -> list[str]:
         line = _code(raw)
         image = _IMAGE.match(line)
         if image and "@sha256:" not in image.group(1):
-            errors.append(f"{path}:{number}: image {image.group(1)} names no digest (000981)")
+            errors.append(f"{path}:{number}: image {image.group(1)} names no digest (spec 000981)")
         uses = _USES.match(line) if workflow else None
         if uses and not uses.group(1).startswith("./") and not _HASH.search(uses.group(1)):
-            errors.append(f"{path}:{number}: uses {uses.group(1)} names no commit hash (000981)")
+            errors.append(
+                f"{path}:{number}: uses {uses.group(1)} names no commit hash (spec 000981)"
+            )
         errors.extend(_curl_errors(path, number, line) if workflow else [])
     return errors
 

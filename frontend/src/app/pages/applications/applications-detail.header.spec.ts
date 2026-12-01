@@ -128,7 +128,7 @@ interface Opts {
   page?: boolean;
   phone?: boolean;
   tree?: unknown[];
-  /** `hasBudget` of the type, from the effective form; default true (001033). */
+  /** `hasBudget` of the type, from the effective form; default true (spec 001033). */
   hasBudget?: boolean;
   /** The bar of the list/detail layout, one view at a time. */
   nav?: ListDetailNav;
@@ -548,7 +548,7 @@ describe('ApplicationsDetailComponent — header', () => {
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual(['pdf']);
     });
 
-    it('opens the PDF in the file viewer (001080)', async () => {
+    it('opens the PDF in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080)', async () => {
       const { cmp } = await setup();
       const files = TestBed.inject(FileOpenService);
       const open = jest.spyOn(files, 'open').mockImplementation(() => undefined);

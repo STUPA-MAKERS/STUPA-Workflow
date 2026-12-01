@@ -2,11 +2,11 @@
 """Find the CI jobs that a change needs (spec 001240, 001241, 001242, 001243, 001244).
 
 The `detect` job of `.github/workflows/ci.yml` runs this script. The script looks for the base
-of the change: the newest green CI run whose commit is an ancestor of `HEAD` (001241). It
+of the change: the newest green CI run whose commit is an ancestor of `HEAD` (spec 001241). It
 compares the files of the base with `HEAD` and turns the changed paths into one flag per part
-of the repository (001243). A part runs when a changed path matches one of its patterns.
+of the repository (spec 001243). A part runs when a changed path matches one of its patterns.
 
-Every part runs (001242) when:
+Every part runs (spec 001242) when:
 
 - the run is a push to `main`, a pull request into `main` or a manual run,
 - no green base exists, or the GitHub API cannot be read,
@@ -35,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-#: A change to one of these paths runs every part (001242). `*` also matches `/`.
+#: A change to one of these paths runs every part (spec 001242). `*` also matches `/`.
 GLOBAL: tuple[str, ...] = (
     ".github/*",
     "scripts/ci_scope.py",
@@ -44,7 +44,7 @@ GLOBAL: tuple[str, ...] = (
     ".gitmodules",
 )
 
-#: The parts of the repository and the paths that each part reads (001243). A part covers its
+#: The parts of the repository and the paths that each part reads (spec 001243). A part covers its
 #: own folder and every file outside it that its tests or checks read.
 PARTS: Mapping[str, tuple[str, ...]] = {
     # be-lint, be-typecheck, be-unit, be-integration, be-contract, be-migrations, coverage-gate.
@@ -55,9 +55,9 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "scripts/*",
         "deploy/*",
         "*Dockerfile*",
-        # tests/_support/protocols.py reads the protocol specs, test_build_uml the UML views.
+        # tests/_support/protocols.py reads the protocol specs, test_build_uml the structure specs.
         "specs/protocols/*",
-        "docs/uml/*",
+        "specs/structures/*",
         # The translations module reads the UI text catalog of the frontend.
         "frontend/src/app/core/i18n/catalog/*",
         # test_cd_builtin reads the HSRT design of the typst submodule.
@@ -76,7 +76,7 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "deploy/*",
         "scripts/e2e.sh",
     ),
-    # The route parity test of the MCP server reads the backend routers (001200).
+    # The route parity test of the MCP server reads the backend routers (spec 001200).
     "mcp": (
         "mcp/*",
         "backend/app/*",
@@ -97,7 +97,7 @@ PARTS: Mapping[str, tuple[str, ...]] = {
     ),
 }
 
-#: The branch whose pushes and pull requests run every part (001242).
+#: The branch whose pushes and pull requests run every part (spec 001242).
 FULL_BRANCH = "main"
 
 #: The count of green runs per query that the script tries as a base.
@@ -180,7 +180,7 @@ def green_shas(env: Mapping[str, str], *, event: str, branch: str) -> list[str]:
 
 
 def candidates(env: Mapping[str, str]) -> list[str]:
-    """Return the commits of the green runs that can be the base (001241)."""
+    """Return the commits of the green runs that can be the base (spec 001241)."""
     event = env.get("GITHUB_EVENT_NAME", "")
     if event == "pull_request":
         target = env.get("GITHUB_BASE_REF", "")

@@ -108,7 +108,7 @@ describe('GremienComponent', () => {
     localStorage.clear();
   });
 
-  it('opens no gremium by itself when the panes sit side by side (000664)', async () => {
+  it('opens no gremium by itself when the panes sit side by side (spec github.com/STUPA-MAKERS/ui-kit:000664)', async () => {
     const s = await start('/teams', { media: [MEDIA.wide] });
     restore = s.restore;
     expect(s.cmp.split()).toBe(true);

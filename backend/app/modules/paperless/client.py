@@ -464,7 +464,7 @@ def link_address(base_url: str | None, public_url: str | None) -> str | None:
 def link_address_valid(url: str) -> bool:
     """Tell whether an address for links is an absolute ``http`` or ``https`` address.
 
-    The server never calls it, so the allowlist does not apply (002844).
+    The server never calls it, so the allowlist does not apply (spec 002844).
     """
     parts = urlsplit(url)
     return parts.scheme.lower() in ("http", "https") and bool(parts.hostname)

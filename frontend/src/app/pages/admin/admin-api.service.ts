@@ -1728,7 +1728,7 @@ export class AdminApiService {
     );
   }
 
-  /** Erase an account. The answer names the Paperless documents that stay (002532). */
+  /** Erase an account. The answer names the Paperless documents that stay (spec 002532). */
   erasePrincipal(id: Uuid): Observable<PrincipalErasure> {
     if (this.mock) return of({ paperlessDocuments: [] });
     return this.http.post<PrincipalErasure>(`${this.base}/admin/privacy/principals/${id}/erase`, {});

@@ -320,9 +320,9 @@ def sides_of(
 def is_below_path(path: str, titel_paths: Iterable[str]) -> bool:
     """Tell if a tree path is one of `titel_paths` or lies below one of them.
 
-    The side of a Kostenstelle is the side of its Titel (000853), so a Kostenstelle is
+    The side of a Kostenstelle is the side of its Titel (spec 000853), so a Kostenstelle is
     income in a version when its path lies at or below the path of an income Titel
-    (001030). A path segment is alphanumeric, so the separator ends a prefix exactly.
+    (spec 001030). A path segment is alphanumeric, so the separator ends a prefix exactly.
     """
     return any(path == titel or path.startswith(titel + _SEP) for titel in titel_paths)
 
@@ -363,7 +363,7 @@ def with_plan_fields(
     `planned_in` holds, for a top-level node, the fiscal years with a version in
     force, and for a node below it the fiscal years whose version in force has a line
     for the node. `income_in` holds the fiscal years whose version in force puts the
-    node on the income side (001030).
+    node on the income side (spec 001030).
     """
     return [
         {
@@ -441,7 +441,7 @@ def key_taken(
 
 
 def compared_with(lines: Sequence[tuple[UUID, UUID | None]]) -> dict[UUID, UUID | None]:
-    """Return the cost center of the year before that each line compares with (001040).
+    """Return the cost center of the year before that each line compares with (spec 001040).
 
     `lines` holds `(budget_id, predecessor_id)` of the lines of a version. A line with a
     Vorgänger compares with it. A line without one compares with its own cost center,

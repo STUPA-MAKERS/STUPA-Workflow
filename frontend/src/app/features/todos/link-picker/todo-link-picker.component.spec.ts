@@ -204,14 +204,14 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByText('Die Suche ist fehlgeschlagen.')).toBeInTheDocument();
   });
 
-  it('does not offer the kind Paperless while the links to Paperless are off (002767)', async () => {
+  it('does not offer the kind Paperless while the links to Paperless are off (spec 002767)', async () => {
     const { open } = await setup();
     await open();
     expect(screen.getByRole('button', { name: 'To-Dos' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Paperless' })).toBeNull();
   });
 
-  it('lists the newest documents of the kind Paperless and links a hit (002766)', async () => {
+  it('lists the newest documents of the kind Paperless and links a hit (spec 002766)', async () => {
     const doc: TodoLinkTarget = {
       kind: 'paperless',
       targetId: 'p-41',
@@ -229,7 +229,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(linkSearch).toHaveBeenLastCalledWith('Beamer', 'paperless', { kind: 'todo', id: 'k-1' });
   });
 
-  it('keeps the hits of the other kinds and names the outage of Paperless (002766)', async () => {
+  it('keeps the hits of the other kinds and names the outage of Paperless (spec 002766)', async () => {
     const { open, type, linkSearch } = await setup({ paperless: true });
     linkSearch.mockReturnValue(of(found(HITS, true)));
     await open();

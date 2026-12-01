@@ -356,7 +356,7 @@ export class AdminCdVariantsComponent {
 
   /**
    * A PDF or raster logo opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080) through the sandboxed
-   * preview of its route (001083). An SVG downloads: the route answers it as `attachment`.
+   * preview of its route (spec 001083). An SVG downloads: the route answers it as `attachment`.
    */
   private download(logo: CdVariantLogo): void {
     this.files.open(this.openable(logo));

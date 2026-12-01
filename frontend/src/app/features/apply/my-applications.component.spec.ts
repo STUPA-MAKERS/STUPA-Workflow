@@ -7,7 +7,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { createLocationMock, provideLocationMock } from '../../../testing/location-mock';
 import { MyApplicationsComponent } from './my-applications.component';
 
-/** The dots of the meta lines: one between two parts (001961). */
+/** The dots of the meta lines: one between two parts (spec github.com/STUPA-MAKERS/ui-kit:001961). */
 const dots = (root: ParentNode = document) =>
   [...root.querySelectorAll('.ml__parts')].reduce((n, l) => n + Math.max(0, l.children.length - 1), 0);
 
@@ -108,7 +108,7 @@ describe('MyApplicationsComponent', () => {
     expect(dots()).toBe(2);
   });
 
-  it('says that a draft is not submitted yet (001710)', async () => {
+  it('says that a draft is not submitted yet (spec 001710)', async () => {
     const draft = {
       ...LIST.items[0],
       id: 'a6',

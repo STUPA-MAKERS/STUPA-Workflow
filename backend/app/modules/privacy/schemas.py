@@ -44,7 +44,7 @@ class TicketMailCountOut(FrozenCamelModel, frozen=True):
     """The mails of an erased address in one Postfach that stay on the mail server.
 
     ``mailbox`` is the address of the Postfach; null for a Postfach that is removed.
-    ``count`` is the number of mails that the platform imported or sent (002747).
+    ``count`` is the number of mails that the platform imported or sent (spec 002747).
     """
 
     mailbox: str | None = None
@@ -92,7 +92,7 @@ class EmailErasureOut(FrozenCamelModel, frozen=True):
 
     ``principalId`` names an account under the address. Its erasure is a separate
     step, because it deactivates the account. ``paperlessDocuments`` lists the documents
-    of the anonymized Anträge that stay in Paperless (002532).
+    of the anonymized Anträge that stay in Paperless (spec 002532).
     """
 
     applications: int

@@ -1033,7 +1033,7 @@ export class InvoicesComponent implements InvoiceFormHost {
 
   /**
    * The receipt opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). The API streams the PDF because
-   * MinIO is internal; the viewer frames its sandboxed preview (001083).
+   * MinIO is internal; the viewer frames its sandboxed preview (spec 001083).
    */
   openFile(i: Invoice): void {
     this.files.open({ name: i.fileName || 'Beleg.pdf', url: this.api.invoiceFileUrl(i.id), kind: 'pdf' });

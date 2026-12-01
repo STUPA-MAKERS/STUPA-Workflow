@@ -132,7 +132,7 @@ export class ChatComponent {
   readonly loading = input(false);
   /** The visibilities the composer offers. Empty: no toggle. */
   readonly visibilityOptions = input<readonly ChatVisibility[]>([]);
-  /** Null: the plain switch. Set: the options name their readers (001691). */
+  /** Null: the plain switch. Set: the options name their readers (spec 001691). */
   readonly visibilityGuard = input<ChatVisibilityGuard | null>(null);
   /** Names the thread in the browser storage (draft, last seen). */
   readonly draftKey = input.required<string>();

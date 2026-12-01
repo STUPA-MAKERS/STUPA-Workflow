@@ -33,7 +33,7 @@ describe('FactsTemplates', () => {
     expect(handLists('<dl class="bd__figs"></dl>')).toEqual([]);
   });
 
-  it('draws every fact list with appFacts (001965)', () => {
+  it('draws every fact list with appFacts (spec github.com/STUPA-MAKERS/ui-kit:001965)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       handLists(readFileSync(path, 'utf8')).map((line) => `${relative(SRC, path)}:${line}`),
     );

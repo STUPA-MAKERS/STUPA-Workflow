@@ -40,7 +40,7 @@ const panePages = sources(app).filter((ts) =>
 const scroller =
   /overflow-y: auto|overflow: auto|lp\.split-scroll|<app-list-detail\b|<app-tab-pager\b|<app-form-editor-view\b/;
 
-describe('pane page styles (001930)', () => {
+describe('pane page styles (spec github.com/STUPA-MAKERS/ui-kit:001930)', () => {
   it('finds the pane pages', () => {
     expect(panePages.map((ts) => ts.slice(app.length + 1))).toContain(
       'pages/activity/activity.component.ts',

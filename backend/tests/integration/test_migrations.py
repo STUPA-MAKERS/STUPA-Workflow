@@ -2638,7 +2638,7 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
 
 
 def test_event_cards_become_events(alembic_cfg: Config, engine: Engine) -> None:
-    """Migration 7c4e2a9d1b85 makes an Event of each card with event data (003031).
+    """Migration 7c4e2a9d1b85 makes an Event of each card with event data (spec 003031).
 
     A card in the done column of a free board without a team entry gets the status
     ``settled``, its series, its link, a new team with the name of the board and a link to

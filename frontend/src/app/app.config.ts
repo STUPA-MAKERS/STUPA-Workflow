@@ -113,7 +113,7 @@ export const appConfig: ApplicationConfig = {
       useFactory: () => (inject(USE_MOCK_API) ? inject(MockLiveVoteSource) : inject(WsService)),
     },
     provideAppUiKit(),
-    // The point of a press, the press with a key and the fade of the ripple (001314).
+    // The point of a press, the press with a key and the fade of the ripple (spec github.com/STUPA-MAKERS/ui-kit:001314).
     providePressRipple(),
     { provide: UI_KIT_AVATAR_SOURCE, useExisting: AvatarService },
     provideAppInitializer(() => {

@@ -516,9 +516,9 @@ class NotificationService:
         gets it as ``link``, and the mail shows it (see `links`). ``builtin_html`` is
         the HTML body of the builtin; without it the layout escapes the text body.
         ``attachments`` go with the mail, whichever template renders it. ``reply_to``
-        sets the Reply-To header. ``push_buttons`` go with the push (002508, 002509).
+        sets the Reply-To header. ``push_buttons`` go with the push (spec 002508, 002509).
 
-        The push filters on its own switch, not on the mail switch (002501), so a
+        The push filters on its own switch, not on the mail switch (spec 002501), so a
         recipient without the mail can still get the push, and the other way round.
 
         Returns:

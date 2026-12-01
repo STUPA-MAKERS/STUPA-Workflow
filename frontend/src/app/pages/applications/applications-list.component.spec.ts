@@ -27,7 +27,7 @@ import { ApplicationsPageService } from './applications-page.service';
 import { loadErrorToast } from '../../../testing/load-error';
 import { kindSpies } from '../../../testing/toast';
 
-/** The dots of the meta lines: one between two parts (001961). */
+/** The dots of the meta lines: one between two parts (spec github.com/STUPA-MAKERS/ui-kit:001961). */
 const dots = (root: ParentNode = document) =>
   [...root.querySelectorAll('.ml__parts')].reduce((n, l) => n + Math.max(0, l.children.length - 1), 0);
 
@@ -254,7 +254,7 @@ describe('ApplicationsListComponent', () => {
       expect(dots()).toBe(0);
     });
 
-    it('says that a draft is not submitted yet (001710)', async () => {
+    it('says that a draft is not submitted yet (spec 001710)', async () => {
       await start('/applications', { rows: [row({ state: { ...SUBMITTED, isInitial: true } })] });
       expect(screen.getByText('Noch nicht eingereicht')).toBeInTheDocument();
       expect(screen.queryByText('Eingereicht')).toBeNull();
@@ -268,7 +268,7 @@ describe('ApplicationsListComponent', () => {
       expect(dots()).toBe(2);
     });
 
-    /** The chevron is decoration, and the row menu in the menu slot stays the control (001920). */
+    /** The chevron is decoration, and the row menu in the menu slot stays the control (spec github.com/STUPA-MAKERS/ui-kit:001920). */
     it('puts a chevron at the end of the trail and the row menu in the menu slot in the full-width list', async () => {
       const { cmp } = await start();
       expect(cmp.split()).toBe(false);
@@ -388,7 +388,7 @@ describe('ApplicationsListComponent', () => {
     });
   });
 
-  describe('multiple selection (001700, 001701, 001703)', () => {
+  describe('multiple selection (spec 001700, 001701, github.com/STUPA-MAKERS/ui-kit:001703)', () => {
     const MANAGE = [...ALL, 'application.manage'];
 
     it('toggles rows, guards the bulk limit and starts from the row menu', async () => {
@@ -423,7 +423,7 @@ describe('ApplicationsListComponent', () => {
       expect(cmp.selectedCount()).toBe(0);
     });
 
-    it('starts the selection with a long press and does not open the row (000211, 001810)', async () => {
+    it('starts the selection with a long press and does not open the row (spec github.com/STUPA-MAKERS/ui-kit:000211, github.com/STUPA-MAKERS/ui-kit:001810)', async () => {
       const { cmp, router, settle } = await start('/applications', { perms: MANAGE });
       cmp.selectWith({ id: 'app-1' } as never);
       expect(cmp.selecting()).toBe(true);

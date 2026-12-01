@@ -485,7 +485,7 @@ describe('AdminGremienComponent', () => {
   });
 });
 
-/** The page behind a real route, so `?open=` reaches it through the ActivatedRoute (002601). */
+/** The page behind a real route, so `?open=` reaches it through the ActivatedRoute (spec 002601). */
 describe('AdminGremienComponent ?open=', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 

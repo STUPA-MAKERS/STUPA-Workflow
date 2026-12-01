@@ -168,7 +168,7 @@ describe('ShellComponent', () => {
       expect(container.querySelector('app-bottom-bar')).toBeNull();
       expect(container.querySelector('app-public-header')).toBeNull();
       expect(container.querySelector('app-site-footer')).toBeNull();
-      // The search palette loads after the start, so it stays out of the start bundle (002003).
+      // The search palette loads after the start, so it stays out of the start bundle (spec 002003).
       expect(container.querySelector('app-command-palette')).toBeNull();
       const [block] = await fixture.getDeferBlocks();
       await block.render(DeferBlockState.Complete);

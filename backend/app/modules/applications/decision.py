@@ -181,7 +181,7 @@ def not_allowed_problem(msg: str) -> ValidationProblem:
 
 
 def check_decision_target(target: State | None) -> None:
-    """Admit a manual decision only for a transition into an approved state (000572).
+    """Admit a manual decision only for a transition into an approved state (spec 000572).
 
     Raises:
         ValidationProblem: `decision_not_allowed` (422).

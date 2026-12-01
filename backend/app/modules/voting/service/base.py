@@ -350,7 +350,7 @@ class VotingServiceBase:
         return (await self._presence(vote)).members
 
     async def _presence(self, vote: Vote) -> Present:
-        """Return the present count of the meeting of the vote (000946)."""
+        """Return the present count of the meeting of the vote (spec 000946)."""
         if vote.meeting_id is None:
             return NOBODY
         return await present_count(self.session, vote.meeting_id)

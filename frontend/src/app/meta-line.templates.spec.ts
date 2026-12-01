@@ -34,7 +34,7 @@ describe('MetaLineTemplates', () => {
     expect(handDots('<app-meta-line><span>A</span><span>B</span></app-meta-line>')).toEqual([]);
   });
 
-  it('leaves the dots of every meta line to app-meta-line (001961)', () => {
+  it('leaves the dots of every meta line to app-meta-line (spec github.com/STUPA-MAKERS/ui-kit:001961)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       handDots(readFileSync(path, 'utf8')).map((line) => `${relative(SRC, path)}:${line}`),
     );

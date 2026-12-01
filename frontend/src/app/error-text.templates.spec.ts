@@ -33,7 +33,7 @@ describe('ErrorTextTemplates', () => {
     expect(handErrors('<app-error-text>{{ e }}</app-error-text>')).toEqual([]);
   });
 
-  it('leaves every error text to app-error-text (001963)', () => {
+  it('leaves every error text to app-error-text (spec github.com/STUPA-MAKERS/ui-kit:001963)', () => {
     const offenders = htmlFiles(join(SRC, 'app')).flatMap((path) =>
       handErrors(readFileSync(path, 'utf8')).map((line) => `${relative(SRC, path)}:${line}`),
     );

@@ -4,7 +4,7 @@
  *
  * - `noYellow`: a control that a person can press and that shows no yellow, neither as its
  *   fill, its edge or its text, nor on a part inside it. A destructive row in the light red
- *   of the mode is allowed (000617).
+ *   of the mode is allowed (spec github.com/STUPA-MAKERS/ui-kit:000617).
  * - `lowOnYellow`: a text on a yellow fill with a contrast below 7:1.
  */
 export interface YellowReport {

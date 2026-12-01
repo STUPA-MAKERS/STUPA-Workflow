@@ -105,7 +105,7 @@ class FiledDocumentOut(FrozenCamelModel, frozen=True):
 
 
 class InsertStateOut(FrozenCamelModel, frozen=True):
-    """Whether the parts that a person with `paperless.use` uses are on (002512).
+    """Whether the parts that a person with `paperless.use` uses are on (spec 002512).
 
     ``enabled`` is the part `Aus Paperless einfügen`, ``linkEnabled`` the part
     `Paperless-Dokumente verknüpfen` (spec 002767).

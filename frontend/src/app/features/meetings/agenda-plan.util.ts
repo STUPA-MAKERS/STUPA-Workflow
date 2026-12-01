@@ -7,7 +7,7 @@ const PLAN_TZ = 'Europe/Berlin';
 export interface AgendaPlanRow {
   /** The start as minutes after midnight, or `null` without a start time of the meeting. */
   readonly start: number | null;
-  /** `true` when the start is the recorded time of the move (000870), not a plan. */
+  /** `true` when the start is the recorded time of the move (spec 000870), not a plan. */
   readonly actual: boolean;
   /** The estimated duration, or `null` when the item has none. */
   readonly minutes: number | null;

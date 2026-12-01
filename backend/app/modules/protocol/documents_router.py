@@ -5,7 +5,7 @@ for the protocol of a meeting. Only a person who can write that protocol may upl
 (`ProtocolService.authorize_write_meeting`), because only that person can put the
 reference into a text. The route caps the body, applies its own rate limit and lets
 `MediaService.upload_document` scan, check and store the file (spec 000869). The route
-commits, so the service never does (000474).
+commits, so the service never does (spec 000474).
 
 ``GET /api/media/documents/{id}`` streams one embedded PDF, as a download or with
 ``?inline=true`` as the framable preview of the file viewer, and ``GET

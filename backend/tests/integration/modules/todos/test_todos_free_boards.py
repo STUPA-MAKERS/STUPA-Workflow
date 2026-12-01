@@ -1,10 +1,11 @@
 """Integration: free boards and the member entries of a board (real Postgres).
 
-Covers the create right (spec 001061), the roles of the entries (001062), the live
-gremium entry (001063), the last manager (001064), the assignees (001065), the global
-keys (001066), the archive and the delete (001068), the agenda (001069), the mail of a
-person entry (001071), the transfer (001075), the entries of a gremium board (001077)
-and the rights of a gremium board (001078).
+Covers the create right (spec 001061), the roles of the entries (spec 001062), the live
+gremium entry (spec 001063), the last manager (spec 001064), the assignees (spec 001065), the global
+keys (spec 001066), the archive and the delete (spec 001068), the agenda (spec 001069), the mail of
+a
+person entry (spec 001071), the transfer (spec 001075), the entries of a gremium board (spec 001077)
+and the rights of a gremium board (spec 001078).
 """
 
 from __future__ import annotations
@@ -279,7 +280,7 @@ async def test_a_team_board_takes_entries_and_every_member_edits(
 async def test_a_card_of_a_free_board_goes_on_the_agenda_of_its_gremien(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Put a card on a meeting of an entry gremium; another gremium is refused (001069)."""
+    """Put a card on a meeting of an entry gremium; another gremium is refused (spec 001069)."""
     from app.modules.meetings.models import Meeting
 
     on_board, _ = await add_gremium(maker, "AStA")

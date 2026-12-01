@@ -55,7 +55,7 @@ class ConnectionTestOut(FrozenCamelModel, frozen=True):
 
 
 class PretixEventOut(FrozenCamelModel, frozen=True):
-    """One event of the organizer for the picker `Pretix-Veranstaltung` (003083).
+    """One event of the organizer for the picker `Pretix-Veranstaltung` (spec 003083).
 
     ``taken`` tells that another Event links it.
     """
@@ -73,7 +73,7 @@ class LinkIn(FrozenStrictCamelModel, frozen=True):
 
 
 class IncomeBudgetIn(FrozenStrictCamelModel, frozen=True):
-    """The field `Einnahmen-Kostenstelle` of an Event (003086); null clears it."""
+    """The field `Einnahmen-Kostenstelle` of an Event (spec 003086); null clears it."""
 
     budget_id: UUID | None = Field(default=None, alias="budgetId")
 
@@ -89,7 +89,7 @@ class LinkOut(FrozenCamelModel, frozen=True):
 
 
 class FailedBookingOut(FrozenCamelModel, frozen=True):
-    """A booking that the platform could not make, with its cause (003086, 003097)."""
+    """A booking that the platform could not make, with its cause (spec 003086, 003097)."""
 
     source: str
     key: str

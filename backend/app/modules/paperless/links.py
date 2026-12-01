@@ -34,7 +34,7 @@ from app.settings import get_settings
 
 #: The link kind of a Paperless document.
 LINK_KIND = "paperless"
-#: The permission that reads and links a Paperless document (002764).
+#: The permission that reads and links a Paperless document (spec 002764).
 PAPERLESS_USE = "paperless.use"
 #: The high half of the id of a document row: the bytes of `paperles`.
 _PREFIX = int.from_bytes(b"paperles") << 64
@@ -122,7 +122,7 @@ class DocumentLinks:
         }
 
     async def store(self, ref: uuid.UUID) -> bool:
-        """Read the document of a row id from Paperless and store its values (002765).
+        """Read the document of a row id from Paperless and store its values (spec 002765).
 
         A row that exists gets the new values. The answer is False for an id that names
         no document of Paperless.
@@ -153,7 +153,7 @@ class DocumentLinks:
         return True
 
     async def search(self, query: str, limit: int) -> list[StoredDocument]:
-        """Search Paperless as the Paperless search does (002766), ``limit`` hits at most.
+        """Search Paperless as the Paperless search does (spec 002766), ``limit`` hits at most.
 
         An empty query answers the newest documents.
 

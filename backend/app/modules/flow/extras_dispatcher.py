@@ -265,7 +265,7 @@ class FlowExtrasActionDispatcher:
 
         The applicant controls the field value, so the handler accepts only the set that
         the form offered (see `budget.form_options.budget_field_options`). It skips the action
-        (fail closed) when the node is missing, inactive or Intern (003012). It also does not
+        (fail closed) when the node is missing, inactive or Intern (spec 003012). It also does not
         overwrite a different cost center that the application already has, because a staff
         decision wins over an applicant value.
         """
@@ -294,7 +294,8 @@ class FlowExtrasActionDispatcher:
                 return
             if await _is_internal(session, node, frozenset()):
                 logger.warning(
-                    "assignBudgetFromField: budget %s is internal — skipped (003012)", budget_id
+                    "assignBudgetFromField: budget %s is internal — skipped (spec 003012)",
+                    budget_id
                 )
                 return
             if app.budget_id is not None and app.budget_id != node.id:
@@ -338,10 +339,10 @@ class FlowExtrasActionDispatcher:
 
         Returns:
             `True` after the assignment. The caller commits. `False` when the node is
-            missing, the application is of a type without money (001033), the
+            missing, the application is of a type without money (spec 001033), the
             application sits in a closed fiscal year, the budget has no current fiscal
             year that a booking can take, the cost center has cost centers below it
-            (001031) or is income in that year (001030), or the application already has
+            (spec 001031) or is income in that year (spec 001030), or the application already has
             this cost center.
             Nothing changed in that case.
         """
@@ -443,7 +444,7 @@ async def _walk_up(session: AsyncSession, node: Budget, seen: frozenset[UUID]) -
 
 
 async def _is_internal(session: AsyncSession, node: Budget, seen: frozenset[UUID]) -> bool:
-    """Say if `node` or a node above it has the switch "Intern" on (003011).
+    """Say if `node` or a node above it has the switch "Intern" on (spec 003011).
 
     `seen` stops a cycle the same way as in `_walk_up`.
     """

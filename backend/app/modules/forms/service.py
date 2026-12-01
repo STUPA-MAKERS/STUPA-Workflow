@@ -93,7 +93,7 @@ def _field_options(field: FormFieldDef, options: list[FieldOption]) -> list[Fiel
 
 
 def below_root(options: Sequence[FieldOption], root: str) -> list[FieldOption]:
-    """Return the cost centers below the cost center with the path key ``root`` (001680).
+    """Return the cost centers below the cost center with the path key ``root`` (spec 001680).
 
     The root itself is not among them, and neither is anything outside its subtree. An
     unknown root gives no option, so the picker is empty and the server refuses every

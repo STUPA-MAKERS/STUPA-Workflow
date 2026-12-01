@@ -48,7 +48,7 @@ def connected(row: PretixSettings) -> bool:
 
 
 def part_on(row: PretixSettings, part: Part) -> bool:
-    """Tell whether a part is on: its switch is on and the connection is complete (003082)."""
+    """Tell whether a part is on: its switch is on and the connection is complete (spec 003082)."""
     match part:
         case "sales":
             return connected(row) and bool(row.show_sales)

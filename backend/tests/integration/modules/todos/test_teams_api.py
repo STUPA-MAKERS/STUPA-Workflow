@@ -1,8 +1,8 @@
 """Integration: the team routes under ``/api/teams`` (real Postgres).
 
-Covers the inherent team of a Gremium (spec 003060, 003061), the sub-teams (003062),
-the members of a free team (003063), the create right (003065), the manager of an
-inherent team (003066) and the list and the detail (003074).
+Covers the inherent team of a Gremium (spec 003060, 003061), the sub-teams (spec 003062),
+the members of a free team (spec 003063), the create right (spec 003065), the manager of an
+inherent team (spec 003066) and the list and the detail (spec 003074).
 """
 
 from __future__ import annotations
@@ -169,7 +169,7 @@ async def test_a_team_with_cards_stays(api: Api, maker: async_sessionmaker[Async
 
 
 async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A member reads the Info, only a manager saves it, an old version gives 409 (003077)."""
+    """A member reads the Info, only a manager saves it, an old version gives 409 (spec 003077)."""
     creator, _ = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
     outsider, _ = await add_person(maker, "Olga")

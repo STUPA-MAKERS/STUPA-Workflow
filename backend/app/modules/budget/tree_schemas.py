@@ -79,7 +79,7 @@ class BudgetNodeCreate(FrozenStrictCamelModel, frozen=True):
     currency: Literal["EUR"] = "EUR"
     active: bool = True
     color: str | None = None
-    #: The own switch "Intern" (003011).
+    #: The own switch "Intern" (spec 003011).
     internal: bool = False
     fiscal_start_month: int = Field(default=1, ge=1, le=12, alias="fiscalStartMonth")
     #: 1..28: the cutoff must exist in EVERY month. Days 29 to 31 would raise a
@@ -101,7 +101,7 @@ class BudgetNodeUpdate(FrozenStrictCamelModel, frozen=True):
     name: NodeName | None = None
     active: bool | None = None
     color: str | None = None
-    #: The own switch "Intern" (003011). It changes no figure, so a plan in force takes it.
+    #: The own switch "Intern" (spec 003011). It changes no figure, so a plan in force takes it.
     internal: bool | None = None
     #: Visibility Gremium. `None` in the payload clears the assignment.
     view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
@@ -139,7 +139,7 @@ class BudgetNodeOut(FrozenCamelModel, frozen=True):
     currency: str
     active: bool
     color: str | None = None
-    #: The own switch "Intern" (003011).
+    #: The own switch "Intern" (spec 003011).
     internal: bool = False
     view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
     #: The own deciding Gremium, the effective one (own or nearest ancestor) and the
@@ -177,9 +177,9 @@ class AllocationView(FrozenCamelModel, frozen=True):
     requested: Decimal = Decimal(0)
     available: Decimal
     #: Ist of the income side: income minus Rückzahlungen below an income Titel of
-    #: the plan in force (001261). It never counts in `available` (001262).
+    #: the plan in force (spec 001261). It never counts in `available` (spec 001262).
     income_actual: Decimal = Field(default=Decimal(0), alias="incomeActual")
-    #: Ansatz of the line in the plan version in force, `None` without a line (001260).
+    #: Ansatz of the line in the plan version in force, `None` without a line (spec 001260).
     planned: Decimal | None = None
 
 
@@ -195,7 +195,7 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
     currency: str
     active: bool
     color: str | None = None
-    #: The own switch "Intern" (003011).
+    #: The own switch "Intern" (spec 003011).
     internal: bool = False
     view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
     #: The own deciding Gremium, the effective one (own or nearest ancestor) and the
@@ -217,9 +217,9 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
     #: version in force has a line for it.
     planned_in: tuple[UUID, ...] = Field(default=(), alias="plannedIn")
     #: The fiscal years whose version in force puts the node on the income side. An
-    #: Antrag must not take the node in these years (001030).
+    #: Antrag must not take the node in these years (spec 001030).
     income_in: tuple[UUID, ...] = Field(default=(), alias="incomeIn")
-    #: A node above this one is Intern, so this one is Intern too (003011).
+    #: A node above this one is Intern, so this one is Intern too (spec 003011).
     internal_inherited: bool = Field(default=False, alias="internalInherited")
     by_fiscal_year: tuple[AllocationView, ...] = Field(default_factory=tuple, alias="byFiscalYear")
     #: Read-only `Sequence`, because a caller builds a node with a list of children.

@@ -100,7 +100,7 @@ def _export(number: int = 0, state: PlanState = "draft", prev: str | None = "202
 def test_the_rows_follow_the_tree_and_the_sides() -> None:
     """Rule: (spec 000875). A cost center without a line is not in the file.
 
-    A line without a line of the year before shows no Ist (001041).
+    A line without a line of the year before shows no Ist (spec 001041).
     """
     export = _export()
     assert [g.group for g in export.groups] == ["income", "expense", "none"]

@@ -203,7 +203,7 @@ class Settings(BaseSettings):
     Sealed secrets:
         `secrets_key` (base64 of 32 bytes) seals the secrets of the integrations in the
         database (spec 002810), and `secrets_key_old` holds earlier keys
-        that only open (002811). The key comes from the deploy and never from the database
+        that only open (spec 002811). The key comes from the deploy and never from the database
         or a backup. Strict security refuses to start without it; outside strict security
         the key comes from `session_secret`.
 
@@ -513,7 +513,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _secrets_key_valid(self) -> "Settings":
-        """Refuse a malformed sealing key, and a missing one under strict security (002811).
+        """Refuse a malformed sealing key, and a missing one under strict security (spec 002811).
 
         Raises:
             ValueError: A key is not base64 of 32 bytes, or strict security has no key.

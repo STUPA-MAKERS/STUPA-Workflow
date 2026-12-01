@@ -138,7 +138,7 @@ Keys that need a note:
   /admin/mollie (spec 003092). No OAuth scope carries it.
 - `pretix.use`: link an Event that the holder writes to a pretix event
   (spec 003091). A link acts with the token of the platform in pretix,
-  so no seeded role but the admin holds it and no OAuth scope carries it (003102).
+  so no seeded role but the admin holds it and no OAuth scope carries it (spec 003102).
 - `paperless.use`: open the filed document of an element in Paperless and insert a
   document from Paperless. The holder reads what the account of the platform reads in
   Paperless, so no seeded role but the admin holds it and no OAuth scope carries it.

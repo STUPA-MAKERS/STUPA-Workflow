@@ -42,7 +42,7 @@ describe('surfaceEdges (spec github.com/STUPA-MAKERS/ui-kit:000605)', () => {
     expect(RULES).toMatch(/\.pos__card, \.pos__total, \.pv__total \{\s*border: var\(--vh-edge\) !important;/);
   });
 
-  it('draws no edge around the day column of the calendar, a plain row group (001770)', () => {
+  it('draws no edge around the day column of the calendar, a plain row group (spec github.com/STUPA-MAKERS/ui-kit:001770)', () => {
     expect(RULES).not.toMatch(/\.cal__panel/);
   });
 

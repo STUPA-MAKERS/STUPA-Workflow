@@ -190,7 +190,7 @@ export class MeetingPageComponent {
 
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
-  /** The filed protocol in Paperless, for a holder of `paperless.use` (002525). */
+  /** The filed protocol in Paperless, for a holder of `paperless.use` (spec 002525). */
   private readonly paperlessUrl = paperlessLink('protocol', computed(() => (this.protocol()?.status === 'final' ? this.protocol()?.id : null)));
   readonly agenda = input.required<AgendaItem[]>();
   /** The agenda item open in the sheet, plus its 0-based index. */

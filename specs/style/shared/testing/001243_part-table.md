@@ -24,7 +24,7 @@ The table `PARTS` in `scripts/ci_scope.py` must list for each part its own folde
 
 | Part | Jobs | Reads also |
 | --- | --- | --- |
-| backend | be-lint, be-typecheck, be-unit, be-integration, be-contract, be-migrations, coverage-gate | scripts/, deploy/, Dockerfiles, specs/protocols/, docs/uml/, the UI text catalog, typst/vendor/ |
+| backend | be-lint, be-typecheck, be-unit, be-integration, be-contract, be-migrations, coverage-gate | scripts/, deploy/, Dockerfiles, specs/protocols/, specs/structures/, the UI text catalog, typst/vendor/ |
 | frontend | fe-unit | the functional baseline |
 | stack | axe, e2e | backend/, frontend/, deploy/, scripts/e2e.sh |
 | mcp | mcp | backend/app/ |

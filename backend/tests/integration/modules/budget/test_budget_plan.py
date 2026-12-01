@@ -3386,7 +3386,7 @@ async def _antrag(
     """Store an Antrag in a running state, with a cost center and a year or without.
 
     `has_budget` is the flag of its type: an Antrag of a type without it asks for no
-    money (001033).
+    money (spec 001033).
     """
     app_type = ApplicationType(
         key=f"t-{uuid.uuid4().hex[:8]}", name_i18n={}, has_budget=has_budget

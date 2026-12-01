@@ -326,7 +326,7 @@ async def test_create_next_to_an_old_nonvoting_row_does_not_conflict() -> None:
     """Allow a delegation next to an old non-voting row of another delegator to the same person.
 
     The existing row gives no 409. The loop continues and the service creates the new
-    delegation, which carries the vote (002900).
+    delegation, which carries the vote (spec 002900).
     """
     me, delegate = _me(), _me("other")
     existing_row = (uuid4(), delegate.id, False, False)
@@ -688,7 +688,7 @@ async def test_vote_status_blocked_and_exercising() -> None:
 
 
 async def test_vote_status_names_every_represented_member() -> None:
-    """Two incoming voting delegations give two names, oldest first (000932)."""
+    """Two incoming voting delegations give two names, oldest first (spec 000932)."""
     me = _me()
     first, second = uuid4(), uuid4()
     rows = [
@@ -706,7 +706,7 @@ async def test_vote_status_names_every_represented_member() -> None:
 async def test_vote_status_election_reads_the_gremium_switch(
     switch: bool, names: list[str]
 ) -> None:
-    """An election names a delegator only with `delegation_in_elections` (000910)."""
+    """An election names a delegator only with `delegation_in_elections` (spec 000910)."""
     me = _me()
     by_id = uuid4()
     incoming = SimpleNamespace(delegator_principal_id=by_id, delegate_principal_id=me.id)
@@ -1104,7 +1104,7 @@ async def test_create_chain_recipient_delegated_away_validation() -> None:
 
 
 async def test_create_second_voting_delegation_is_allowed() -> None:
-    """Allow a second voting delegation to the same recipient below the limit (000909)."""
+    """Allow a second voting delegation to the same recipient below the limit (spec 000909)."""
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
@@ -1123,7 +1123,7 @@ async def test_create_second_voting_delegation_is_allowed() -> None:
 
 
 async def test_create_over_the_limit_conflict() -> None:
-    """Refuse a delegation to a recipient who holds the most delegations (000909).
+    """Refuse a delegation to a recipient who holds the most delegations (spec 000909).
 
     The pool row of the recipient does not count, so two rows without the pool reach
     the limit of 2.

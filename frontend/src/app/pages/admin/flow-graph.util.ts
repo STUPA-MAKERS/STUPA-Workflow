@@ -87,13 +87,13 @@ function initialErrors(initials: readonly string[]): readonly FlowValidationErro
     : [];
 }
 
-/** The keys of the states marked as the target for replaced Anträge (001722). */
+/** The keys of the states marked as the target for replaced Anträge (spec 001722). */
 function replacedTargets(states: readonly StateDef[]): readonly string[] {
   return states.filter((s) => s.isReplacedTarget).map((s) => s.key);
 }
 
 /**
- * The target for replaced Anträge is one state, terminal and denied (001722). The server
+ * The target for replaced Anträge is one state, terminal and denied (spec 001722). The server
  * moves an Antrag there without a transition, so it counts as reachable.
  */
 function replacedTargetErrors(states: readonly StateDef[]): readonly FlowValidationError[] {
@@ -110,7 +110,7 @@ function replacedTargetErrors(states: readonly StateDef[]): readonly FlowValidat
 
 /**
  * A manual transition of the applicant from the initial state into a terminal state: a
- * withdrawal of a draft. The editor warns about it (001712).
+ * withdrawal of a draft. The editor warns about it (spec 001712).
  */
 export function isDraftWithdrawal(t: TransitionDef, states: readonly StateDef[]): boolean {
   const from = states.find((s) => s.key === t.from);

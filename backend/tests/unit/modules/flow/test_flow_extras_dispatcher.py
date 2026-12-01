@@ -521,7 +521,7 @@ async def test_assign_from_field_inactive_node_skipped(monkeypatch: pytest.Monke
 async def test_assign_budget_from_field_skips_an_internal_cost_centre(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Skip a cost center whose own switch or whose parent's switch is Intern (003012)."""
+    """Skip a cost center whose own switch or whose parent's switch is Intern (spec 003012)."""
     calls = _stub_audit(monkeypatch)
     app_id, top_id, node_id = uuid4(), uuid4(), uuid4()
     top = SimpleNamespace(id=top_id, parent_id=None, active=True, internal=True)

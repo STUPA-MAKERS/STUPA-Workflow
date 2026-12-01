@@ -1,25 +1,25 @@
 ---
 id: "000683"
-title: The deployment view shows the services of the compose stack
+title: The stack spec shows the services of the compose stack
 kind: style
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-01
 tests:
-  - "backend/tests/unit/scripts/test_build_uml.py:test_deployment_view_has_each_service"
+  - "backend/tests/unit/scripts/test_build_uml.py:test_stack_spec_has_each_service_and_no_digest"
 implementation:
   - scripts/build_uml.py
-  - docs/uml/deployment.json
+  - specs/structures/deploy/stack
 scope:
   - specs/
   - scripts/
   - deploy/docker-compose.yml
 ---
 
-# The deployment view shows the services of the compose stack
+# The stack spec shows the services of the compose stack
 
-`deployment.json` must hold one element for each service of `deploy/docker-compose.yml`. Each element must have its `image` or the path of its `build` context, and its `networks`. The file must hold one edge for each entry of `depends_on`, from the service to the service that it waits for. The view must not hold an environment value, a secret or a port of the host.
+The folder `specs/structures/deploy/stack/` must hold one spec that shows each service of `deploy/docker-compose.yml` as one node, with its image without the digest or the folder of its build, and its networks. It must show one edge for each entry of `depends_on`, from the service to the service that it waits for. The spec must not show an environment value, a secret or a port of the host.
 
-Reason: The stack has a dozen services on two networks. The view shows what starts before what and which service can reach which other service.
+Reason: The stack has a dozen services on two networks. The diagram shows what starts before what and which service can reach which other service.
 
-Test: A unit test builds the view from the compose file and finds each service.
+Test: A unit test builds the spec from the compose file and finds each service.

@@ -24,9 +24,9 @@ export interface BudgetAllocationView {
   readonly requested: string;
   readonly available: string;
   /** Ist of the income side: income minus Rückzahlungen below an income Titel of the plan
-   *  in force (001261). It never counts in `available` (001262). */
+   *  in force (spec 001261). It never counts in `available` (spec 001262). */
   readonly incomeActual?: string;
-  /** Ansatz of the line in the plan version in force, `null` without a line (001260). */
+  /** Ansatz of the line in the plan version in force, `null` without a line (spec 001260). */
   readonly planned?: string | null;
 }
 

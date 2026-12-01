@@ -84,7 +84,7 @@ export class TeamsApiService {
   removeMember(teamId: Uuid, principalId: Uuid): Observable<TeamDetail> {
     return this.http.delete<TeamDetail>(`${this.base}/${teamId}/members/${principalId}`);
   }
-  /** The Info tab of a free team (003077): text, links and `canEdit`; members only. */
+  /** The Info tab of a free team (spec 003077): text, links and `canEdit`; members only. */
   info(teamId: Uuid): Observable<TeamInfo> {
     return this.http.get<TeamInfo>(`${this.base}/${teamId}/info`, { context: skipLoading() });
   }

@@ -9,9 +9,9 @@ Specs: (spec 002500, 002501, 002502, 002503, 002504, 002505, 002506, 002507).
 * ``GET /api/push/preferences`` — the own push switch of every kind.
 * ``PUT /api/push/preferences`` — set the own push switches in bulk.
 
-Every route needs an account session (002507): an applicant with a magic link has no
+Every route needs an account session (spec 002507): an applicant with a magic link has no
 principal, so the gate refuses it. A person reads and changes only the own devices and
-switches. While the feature push is off, the feature gate answers 404 first (002504).
+switches. While the feature push is off, the feature gate answers 404 first (spec 002504).
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def _device_out(row: PushSubscription) -> PushDeviceOut:
 async def get_push_key(
     db: DbSession, settings: SettingsDep, _principal: PrincipalDep
 ) -> PushKeyOut:
-    """Read the public VAPID key; the first read makes the key pair (002505)."""
+    """Read the public VAPID key; the first read makes the key pair (spec 002505)."""
     keys = await PushService(db, settings).vapid_keys()
     await db.commit()
     return PushKeyOut(publicKey=keys.public_key)
@@ -136,7 +136,7 @@ async def add_push_device(
 ) -> PushDeviceOut:
     """Store the subscription of this device; a known device takes the new keys.
 
-    The endpoint must be an ``https`` URL of a known push service (002510).
+    The endpoint must be an ``https`` URL of a known push service (spec 002510).
     """
     row = await PushService(db, settings).subscribe(
         await _principal_id(db, principal),
@@ -166,7 +166,7 @@ async def remove_push_device(
 async def get_push_preferences(
     db: DbSession, settings: SettingsDep, principal: PrincipalDep
 ) -> list[PushPreferenceOut]:
-    """Read the own push switch of every kind (002501, 002502)."""
+    """Read the own push switch of every kind (spec 002501, 002502)."""
     prefs = await PushService(db, settings).preferences(await _principal_id(db, principal))
     return [PushPreferenceOut(kind=k, enabled=e) for k, e in prefs]
 

@@ -105,7 +105,7 @@ async def test_upload_stores_the_pdf_with_its_name_and_pages() -> None:
     assert out.url == f"/api/media/documents/{out.id}"
     assert (out.name, out.pages) == ("Haushaltplan.pdf", 2)
     assert storage.objects[f"media/documents/{out.id}"][1] == "application/pdf"
-    assert session.committed == 0, "the route commits, not the service (000474)"
+    assert session.committed == 0, "the route commits, not the service (spec 000474)"
 
 
 async def test_upload_refusals_map_to_415_and_413() -> None:
