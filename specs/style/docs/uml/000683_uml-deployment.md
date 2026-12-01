@@ -2,7 +2,7 @@
 id: "000683"
 title: The stack spec shows the services of the compose stack
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 tests:

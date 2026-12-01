@@ -1164,9 +1164,9 @@ specs/
 | [003176](style/backend/python/003176_basedpyright-standard.md) | basedpyright checks in the standard mode | draft |
 | [000679](style/docs/uml/000679_uml-folder.md) | The UML views of the app are structure specs in specs/structures | approved |
 | [000680](style/docs/uml/000680_uml-generated.md) | A script writes the generated parts of the UML structure specs, and CI checks that they are current | approved |
-| [000681](style/docs/uml/000681_uml-components.md) | The layer specs show the backend modules, their layers and their imports | draft |
-| [000682](style/docs/uml/000682_uml-classes.md) | The model specs show every database model and its relations, one spec for each module | draft |
-| [000683](style/docs/uml/000683_uml-deployment.md) | The stack spec shows the services of the compose stack | draft |
+| [000681](style/docs/uml/000681_uml-components.md) | The layer specs show the backend modules, their layers and their imports | approved |
+| [000682](style/docs/uml/000682_uml-classes.md) | The model specs show every database model and its relations, one spec for each module | approved |
+| [000683](style/docs/uml/000683_uml-deployment.md) | The stack spec shows the services of the compose stack | approved |
 | [000684](style/docs/uml/000684_uml-states.md) | A state spec is written by hand and has the states of its check constraint | draft |
 | [000073](style/frontend/angular/000073_i18n-parity.md) | Every UI text is in both catalogs | approved |
 | [000396](style/frontend/angular/000396_route-guards.md) | A route guard is only for the UX | approved |
@@ -1248,51 +1248,51 @@ specs/
 | [000013](style/specs/structure/000013_index.md) | The index lists every rule | removed |
 | [000014](style/specs/structure/000014_change-process.md) | A change goes through a pull request | removed |
 | [000226](style/specs/structure/000226_spec-first.md) | A change request starts as a spec | removed |
-| [003177](structures/backend/layers/003177_layers.md) | The backend modules are in seven layers | draft |
-| [003178](structures/backend/layers/003178_layer-1.md) | The modules of layer 1 and their imports | draft |
-| [003179](structures/backend/layers/003179_layer-2.md) | The modules of layer 2 and their imports | draft |
-| [003180](structures/backend/layers/003180_layer-3.md) | The modules of layer 3 and their imports | draft |
-| [003181](structures/backend/layers/003181_layer-4.md) | The modules of layer 4 and their imports | draft |
-| [003182](structures/backend/layers/003182_layer-5.md) | The modules of layer 5 and their imports | draft |
-| [003183](structures/backend/layers/003183_layer-6.md) | The modules of layer 6 and their imports | draft |
-| [003184](structures/backend/layers/003184_layer-7.md) | The modules of layer 7 and their imports | draft |
+| [003177](structures/backend/layers/003177_layers.md) | The backend modules are in seven layers | approved |
+| [003178](structures/backend/layers/003178_layer-1.md) | The modules of layer 1 and their imports | approved |
+| [003179](structures/backend/layers/003179_layer-2.md) | The modules of layer 2 and their imports | approved |
+| [003180](structures/backend/layers/003180_layer-3.md) | The modules of layer 3 and their imports | approved |
+| [003181](structures/backend/layers/003181_layer-4.md) | The modules of layer 4 and their imports | approved |
+| [003182](structures/backend/layers/003182_layer-5.md) | The modules of layer 5 and their imports | approved |
+| [003183](structures/backend/layers/003183_layer-6.md) | The modules of layer 6 and their imports | approved |
+| [003184](structures/backend/layers/003184_layer-7.md) | The modules of layer 7 and their imports | approved |
 | [003217](structures/backend/lifecycles/003217_backup-status.md) | A backup moves from pending to done or failed | draft |
 | [003218](structures/backend/lifecycles/003218_meeting-status.md) | A meeting moves from planned to live to closed | draft |
 | [003219](structures/backend/lifecycles/003219_meeting-guest-status.md) | A guest of a public meeting waits, is admitted, rejected or removed, or leaves | draft |
 | [003220](structures/backend/lifecycles/003220_protocol-status.md) | A protocol moves from draft through rendering to final | draft |
 | [003221](structures/backend/lifecycles/003221_vote-status.md) | A vote moves from draft to open to closed, or is cancelled | draft |
-| [003185](structures/backend/models/003185_models-activity.md) | The database models of the module activity | draft |
-| [003186](structures/backend/models/003186_models-application-types.md) | The database models of the module application_types | draft |
-| [003187](structures/backend/models/003187_models-applications.md) | The database models of the module applications | draft |
-| [003188](structures/backend/models/003188_models-audit.md) | The database models of the module audit | draft |
-| [003189](structures/backend/models/003189_models-auth.md) | The database models of the module auth | draft |
-| [003190](structures/backend/models/003190_models-backup.md) | The database models of the module backup | draft |
-| [003191](structures/backend/models/003191_models-budget.md) | The database models of the module budget | draft |
-| [003192](structures/backend/models/003192_models-calendar.md) | The database models of the module calendar | draft |
-| [003193](structures/backend/models/003193_models-config-revision.md) | The database models of the module config_revision | draft |
-| [003194](structures/backend/models/003194_models-delegations.md) | The database models of the module delegations | draft |
-| [003195](structures/backend/models/003195_models-events.md) | The database models of the module events | draft |
-| [003196](structures/backend/models/003196_models-files.md) | The database models of the module files | draft |
-| [003197](structures/backend/models/003197_models-flow.md) | The database models of the module flow | draft |
-| [003198](structures/backend/models/003198_models-forms.md) | The database models of the module forms | draft |
-| [003199](structures/backend/models/003199_models-gremien.md) | The database models of the module gremien | draft |
-| [003200](structures/backend/models/003200_models-media.md) | The database models of the module media | draft |
-| [003201](structures/backend/models/003201_models-meetings.md) | The database models of the module meetings | draft |
-| [003202](structures/backend/models/003202_models-mollie.md) | The database models of the module mollie | draft |
-| [003203](structures/backend/models/003203_models-notifications.md) | The database models of the module notifications | draft |
-| [003204](structures/backend/models/003204_models-orders.md) | The database models of the module orders | draft |
-| [003205](structures/backend/models/003205_models-paperless.md) | The database models of the module paperless | draft |
-| [003206](structures/backend/models/003206_models-pretix.md) | The database models of the module pretix | draft |
-| [003207](structures/backend/models/003207_models-privacy.md) | The database models of the module privacy | draft |
-| [003208](structures/backend/models/003208_models-site-config.md) | The database models of the module site_config | draft |
-| [003209](structures/backend/models/003209_models-statuses.md) | The database models of the module statuses | draft |
-| [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | draft |
-| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | draft |
-| [003212](structures/backend/models/003212_models-todos.md) | The database models of the module todos | draft |
-| [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | draft |
-| [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | draft |
-| [003215](structures/backend/models/003215_models-webhooks.md) | The database models of the module webhooks | draft |
-| [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | draft |
+| [003185](structures/backend/models/003185_models-activity.md) | The database models of the module activity | approved |
+| [003186](structures/backend/models/003186_models-application-types.md) | The database models of the module application_types | approved |
+| [003187](structures/backend/models/003187_models-applications.md) | The database models of the module applications | approved |
+| [003188](structures/backend/models/003188_models-audit.md) | The database models of the module audit | approved |
+| [003189](structures/backend/models/003189_models-auth.md) | The database models of the module auth | approved |
+| [003190](structures/backend/models/003190_models-backup.md) | The database models of the module backup | approved |
+| [003191](structures/backend/models/003191_models-budget.md) | The database models of the module budget | approved |
+| [003192](structures/backend/models/003192_models-calendar.md) | The database models of the module calendar | approved |
+| [003193](structures/backend/models/003193_models-config-revision.md) | The database models of the module config_revision | approved |
+| [003194](structures/backend/models/003194_models-delegations.md) | The database models of the module delegations | approved |
+| [003195](structures/backend/models/003195_models-events.md) | The database models of the module events | approved |
+| [003196](structures/backend/models/003196_models-files.md) | The database models of the module files | approved |
+| [003197](structures/backend/models/003197_models-flow.md) | The database models of the module flow | approved |
+| [003198](structures/backend/models/003198_models-forms.md) | The database models of the module forms | approved |
+| [003199](structures/backend/models/003199_models-gremien.md) | The database models of the module gremien | approved |
+| [003200](structures/backend/models/003200_models-media.md) | The database models of the module media | approved |
+| [003201](structures/backend/models/003201_models-meetings.md) | The database models of the module meetings | approved |
+| [003202](structures/backend/models/003202_models-mollie.md) | The database models of the module mollie | approved |
+| [003203](structures/backend/models/003203_models-notifications.md) | The database models of the module notifications | approved |
+| [003204](structures/backend/models/003204_models-orders.md) | The database models of the module orders | approved |
+| [003205](structures/backend/models/003205_models-paperless.md) | The database models of the module paperless | approved |
+| [003206](structures/backend/models/003206_models-pretix.md) | The database models of the module pretix | approved |
+| [003207](structures/backend/models/003207_models-privacy.md) | The database models of the module privacy | approved |
+| [003208](structures/backend/models/003208_models-site-config.md) | The database models of the module site_config | approved |
+| [003209](structures/backend/models/003209_models-statuses.md) | The database models of the module statuses | approved |
+| [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | approved |
+| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | approved |
+| [003212](structures/backend/models/003212_models-todos.md) | The database models of the module todos | approved |
+| [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
+| [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | approved |
+| [003215](structures/backend/models/003215_models-webhooks.md) | The database models of the module webhooks | approved |
+| [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
 ## Upstream
 

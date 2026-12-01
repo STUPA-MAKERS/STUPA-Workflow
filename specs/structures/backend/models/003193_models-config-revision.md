@@ -2,7 +2,7 @@
 id: "003193"
 title: The database models of the module config_revision
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class

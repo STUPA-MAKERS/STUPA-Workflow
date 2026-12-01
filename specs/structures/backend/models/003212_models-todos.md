@@ -2,7 +2,7 @@
 id: "003212"
 title: The database models of the module todos
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class

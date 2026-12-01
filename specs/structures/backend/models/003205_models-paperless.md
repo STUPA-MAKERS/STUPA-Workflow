@@ -2,7 +2,7 @@
 id: "003205"
 title: The database models of the module paperless
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class

@@ -2,7 +2,7 @@
 id: "003201"
 title: The database models of the module meetings
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class

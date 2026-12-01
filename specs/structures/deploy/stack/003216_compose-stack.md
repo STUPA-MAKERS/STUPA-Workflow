@@ -2,7 +2,7 @@
 id: "003216"
 title: The services of the compose stack and their start order
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: component

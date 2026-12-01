@@ -2,7 +2,7 @@
 id: "003192"
 title: The database models of the module calendar
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class

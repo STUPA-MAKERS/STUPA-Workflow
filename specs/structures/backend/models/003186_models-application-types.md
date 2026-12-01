@@ -2,7 +2,7 @@
 id: "003186"
 title: The database models of the module application_types
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 diagram: class
