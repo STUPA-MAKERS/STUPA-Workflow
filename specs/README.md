@@ -1160,7 +1160,7 @@ specs/
 | [000652](style/backend/python/000652_meeting-core-module.md) | The meeting core is in the module meetings | approved |
 | [002818](style/backend/python/002818_one-host-allowlist.md) | A host allowlist has one check | approved |
 | [003174](style/backend/python/003174_frozen-data-types.md) | A Python data type is a frozen dataclass or a frozen Pydantic model | approved |
-| [003175](style/backend/python/003175_tests-folders.md) | The Python tests are in backend/tests and in the tests package of the MCP server | draft |
+| [003175](style/backend/python/003175_tests-folders.md) | The Python tests are in backend/tests and in the tests package of the MCP server | approved |
 | [003176](style/backend/python/003176_basedpyright-standard.md) | basedpyright checks in the standard mode | draft |
 | [000679](style/docs/uml/000679_uml-folder.md) | The UML views of the app are structure specs in specs/structures | approved |
 | [000680](style/docs/uml/000680_uml-generated.md) | A script writes the generated parts of the UML structure specs, and CI checks that they are current | approved |

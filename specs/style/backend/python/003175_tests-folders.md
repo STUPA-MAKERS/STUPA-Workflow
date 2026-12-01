@@ -2,7 +2,7 @@
 id: "003175"
 title: The Python tests are in backend/tests and in the tests package of the MCP server
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-01
 replaces:
