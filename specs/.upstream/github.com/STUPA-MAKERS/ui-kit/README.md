@@ -276,6 +276,7 @@ specs/
 | [002760](requirements/non-functional/usability/controls/002760_search-window.md) | The kit has one search window with the look of the global search | approved |
 | [003079](requirements/non-functional/usability/controls/003079_small-button-label-centred.md) | The label of a small button sits on its middle | approved |
 | [003120](requirements/non-functional/usability/controls/003120_icon-only-button-link.md) | A link with only an icon is drawn as an icon button | approved |
+| [003238](requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
 | [000192](requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [000193](requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [000194](requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |

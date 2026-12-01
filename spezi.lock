@@ -2,9 +2,9 @@
 
 [upstream."github.com/STUPA-MAKERS/ui-kit"]
 ref = "claude/project-thread-3pmckv"
-commit = "175e1c750ccc3d8e4e0ec0c55b026e5abad6e4c3"
+commit = "42586a35ef916defb53251c63acb8b0a3c8496ca"
 include = []
-hash = "sha256-qbZHi51qpi4DqwX3RhS2q1MnaCQwVwpIR4usbiBLgf0="
+hash = "sha256-p/+EsK61EepEIfhVjQoSj2NF9mielb+x8lpJkzVhR8o="
 
 [upstream."github.com/frederikbeimgraben/spezi"]
 ref = "main"
