@@ -6,10 +6,14 @@ Each call carries the access token of the connection, uses the method GET only
 refused.
 
 The client reads only the money values (spec 003098): of a payment its
-id, amount, status, dates, settlement and the pretix values of its metadata; of a refund
-and a chargeback its id, payment, amount, status, date and settlement; of a settlement its
-id, reference, status, date, amount and the costs; of a balance transaction the fee of its
-payment. It never reads the name, the email address, the IBAN or the card of a payer.
+id, amount, currency, status, dates, settlement and the pretix values of its metadata; of a
+refund and a chargeback its id, payment, amount, currency, status, date and settlement; of a
+settlement its id, reference, status, date, amount and the costs; of a balance transaction
+the fee of its payment. It never reads the name, the email address, the IBAN or the card of
+a payer.
+
+An organization token needs a profile for the lists of payments, refunds and chargebacks, so
+the client reads the profiles first and each list once per profile.
 
 A failure is a `MollieError` with a short cause code and never the text of an exception or
 of an answer (spec 003101).
@@ -59,6 +63,7 @@ class Payment:
     Attributes:
         id: The id (`tr_…`).
         amount: The amount.
+        currency: The currency of the amount (spec 003241).
         status: The status of Mollie (`paid`, `open`, `failed`, …).
         created_at: The moment Mollie created it.
         paid_at: The moment of the payment, else None.
@@ -69,6 +74,7 @@ class Payment:
 
     id: str
     amount: Decimal
+    currency: str
     status: str
     created_at: datetime | None
     paid_at: datetime | None
@@ -85,6 +91,7 @@ class Move:
     kind: Literal["refund", "chargeback"]
     payment_id: str
     amount: Decimal
+    currency: str
     status: str
     at: datetime | None
     settlement_id: str | None
@@ -99,6 +106,7 @@ class Settlement:
     status: str
     settled_at: datetime | None
     amount: Decimal
+    currency: str
     fees: Decimal
 
 
@@ -123,6 +131,12 @@ def _amount(value: object) -> Decimal:
         return Decimal(0)
 
 
+def _currency(value: object) -> str:
+    """Read the currency of an amount object; an unknown one is empty."""
+    raw = value.get("currency") if isinstance(value, Mapping) else None
+    return raw if isinstance(raw, str) else ""
+
+
 def _moment(value: object) -> datetime | None:
     if not isinstance(value, str):
         return None
@@ -142,6 +156,7 @@ def payment_of(raw: Mapping[str, object]) -> Payment | None:
     return Payment(
         id=payment_id,
         amount=_amount(raw.get("amount")),
+        currency=_currency(raw.get("amount")),
         status=_text(raw.get("status")) or "",
         created_at=_moment(raw.get("createdAt")),
         paid_at=_moment(raw.get("paidAt")),
@@ -162,6 +177,7 @@ def move_of(raw: Mapping[str, object], kind: Literal["refund", "chargeback"]) ->
         kind=kind,
         payment_id=payment_id,
         amount=abs(_amount(raw.get("amount"))),
+        currency=_currency(raw.get("amount")),
         status=_text(raw.get("status")) or ("charged_back" if kind == "chargeback" else ""),
         at=_moment(raw.get("createdAt")),
         settlement_id=_text(raw.get("settlementId")),
@@ -205,6 +221,7 @@ def settlement_of(raw: Mapping[str, object]) -> Settlement | None:
         status=_text(raw.get("status")) or "",
         settled_at=_moment(raw.get("settledAt")),
         amount=_amount(raw.get("amount")),
+        currency=_currency(raw.get("amount")),
         fees=_costs(raw.get("periods")),
     )
 
@@ -309,11 +326,34 @@ class MollieClient:
         return rows + rest
 
     async def _list(
-        self, path: str, embedded: str, known: Known = _never
+        self,
+        path: str,
+        embedded: str,
+        known: Known = _never,
+        params: Mapping[str, str] | None = None,
     ) -> tuple[Mapping[str, object], ...]:
         return await self._pages(
-            f"{API_ROOT}{path}", {"limit": str(PAGE_SIZE)}, embedded, known, MAX_PAGES
+            f"{API_ROOT}{path}",
+            {"limit": str(PAGE_SIZE), **(params or {})},
+            embedded,
+            known,
+            MAX_PAGES,
         )
+
+    async def profiles(self) -> tuple[str, ...]:
+        """Return the id of each profile of the organization."""
+        rows = await self._list("/profiles", "profiles")
+        return tuple(found for row in rows if (found := _text(row.get("id"))) is not None)
+
+    async def _per_profile(
+        self, path: str, embedded: str, known: Known
+    ) -> tuple[Mapping[str, object], ...]:
+        """Read a list once for each profile of the organization."""
+        pages = [
+            await self._list(path, embedded, known, {"profileId": profile})
+            for profile in await self.profiles()
+        ]
+        return tuple(row for rows in pages for row in rows)
 
     async def organization(self) -> str:
         """Return the name of the organization of the token.
@@ -329,17 +369,17 @@ class MollieClient:
 
     async def payments(self, known: Known = _never) -> tuple[Payment, ...]:
         """Return the payments, the newest first, until a page that is all known."""
-        rows = await self._list("/payments", "payments", known)
+        rows = await self._per_profile("/payments", "payments", known)
         return tuple(payment for row in rows if (payment := payment_of(row)) is not None)
 
     async def refunds(self, known: Known = _never) -> tuple[Move, ...]:
         """Return the refunds, the newest first, until a page that is all known."""
-        rows = await self._list("/refunds", "refunds", known)
+        rows = await self._per_profile("/refunds", "refunds", known)
         return tuple(refund for row in rows if (refund := move_of(row, "refund")) is not None)
 
     async def chargebacks(self, known: Known = _never) -> tuple[Move, ...]:
         """Return the chargebacks, the newest first, until a page that is all known."""
-        rows = await self._list("/chargebacks", "chargebacks", known)
+        rows = await self._per_profile("/chargebacks", "chargebacks", known)
         return tuple(
             chargeback for row in rows if (chargeback := move_of(row, "chargeback")) is not None
         )

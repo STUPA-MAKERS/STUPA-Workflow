@@ -54,6 +54,7 @@ from app.modules.calendar.models import ExternalEntry as CalendarExternalEntry
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.event_sales.models import SalesSyncState
 from app.modules.events.models import Event
 from app.modules.files.models import Attachment, AttachmentDraftToken
 from app.modules.flow.models import FlowVersion, State, Transition
@@ -192,6 +193,7 @@ __all__ = [
     "PretixBooking",
     "PretixEventLink",
     "PretixSettings",
+    "SalesSyncState",
     "Principal",
     "Backup",
     "CalendarAnswer",

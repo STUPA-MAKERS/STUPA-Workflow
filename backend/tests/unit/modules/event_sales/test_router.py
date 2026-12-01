@@ -53,6 +53,7 @@ class _FakeDb:
 @dataclass
 class _Client:
     error: ErrorCode | None = None
+    organizer: str = "stupa"
 
     async def events(self) -> list[Any]:
         if self.error:
@@ -122,11 +123,11 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     monkeypatch.setattr(mod, "pretix_connection", SimpleNamespace(ConnectionService=_Connection))
     monkeypatch.setattr(mod, "mollie_connection", SimpleNamespace(ConnectionService=_Connection))
 
-    async def check_free(_db: Any, _id: uuid.UUID, slug: str) -> None:
+    async def check_free(_db: Any, _id: uuid.UUID, _organizer: str, slug: str) -> None:
         seen.append(("check_free", slug))
 
-    async def set_link(_db: Any, _event: Any, found: Any, actor: str) -> str:
-        seen.append(("set_link", (found.slug, actor)))
+    async def set_link(_db: Any, _event: Any, organizer: str, found: Any, actor: str) -> str:
+        seen.append(("set_link", (organizer, found.slug, actor)))
         return "link"
 
     async def remove_link(_db: Any, event_id: uuid.UUID, actor: str) -> None:
@@ -242,7 +243,7 @@ async def test_the_link_is_set_removed_and_gets_its_cost_centre(
     assert await mod.set_income_budget(EVENT_ID, body, PERSON, db, events) == "out link"
     response = await mod.remove_pretix_link(EVENT_ID, PERSON, db, events)
     assert response.status_code == 204
-    assert ("set_link", ("fest", "ada")) in calls
+    assert ("set_link", ("stupa", "fest", "ada")) in calls
     assert ("income", (budget, "ada")) in calls
     assert ("remove_link", (EVENT_ID, "ada")) in calls
     assert db.commits == 3

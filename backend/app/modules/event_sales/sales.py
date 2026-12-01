@@ -194,7 +194,12 @@ async def event_sales(
     """Build the section `Verkauf` of an Event that the principal reads."""
     pretix_connected = context.pretix_on and connected(context.pretix)
     link = (
-        await session.scalar(select(PretixEventLink).where(PretixEventLink.event_id == event_id))
+        await session.scalar(
+            select(PretixEventLink).where(
+                PretixEventLink.event_id == event_id,
+                PretixEventLink.organizer == context.pretix.organizer,
+            )
+        )
         if pretix_connected
         else None
     )

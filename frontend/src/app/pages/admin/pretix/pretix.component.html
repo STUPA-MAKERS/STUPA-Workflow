@@ -3,7 +3,7 @@
   [groups]="groups()"
   [state]="screenState()"
   [notice]="notice()"
-  [save]="{ dirty: dirty(), busy: saving(), disabled: !!urlError() || !!tokenError() }"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: !!urlError() || !!tokenError() || textsInvalid() }"
   (change)="set($event.key, $event.value)"
   (action)="act($event.key)"
   (save)="save()"
@@ -35,5 +35,18 @@
       [ngModel]="draft().token"
       (ngModelChange)="patch({ token: $event })"
     />
+  </ng-template>
+
+  <ng-template screenGroup="texts">
+    @for (text of texts; track text.key) {
+      <app-input
+        autocomplete="off"
+        [label]="text.label | t"
+        [hint]="'admin.bookingTexts.hint' | t: { placeholders }"
+        [error]="textErrors()[text.key]"
+        [ngModel]="draft()[text.key]"
+        (ngModelChange)="setText(text.key, $event)"
+      />
+    }
   </ng-template>
 </app-settings-screen>

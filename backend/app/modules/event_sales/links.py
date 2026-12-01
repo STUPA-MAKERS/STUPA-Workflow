@@ -1,8 +1,10 @@
 """The link of an Event to a pretix event and its field `Einnahmen-Kostenstelle`.
 
-A link sets the shop of an Event without one to the public address of the pretix event
-(spec 003083). Each change writes an audit entry with the Event and the
-person (spec 003090). The caller checks the rights; no function here commits.
+A link keeps the organizer of the connection and sets the shop of an Event without one to
+the public address of the pretix event (spec 003083). Two Events that take the same pretix
+event at once get 409 `pretix_event_taken`, also from the unique key. Each change writes an
+audit entry with the Event and the person (spec 003090). The caller checks the rights; no
+function here commits.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from datetime import datetime
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
@@ -45,33 +48,45 @@ async def require_link(session: AsyncSession, event_id: uuid.UUID) -> PretixEven
     return found
 
 
-async def check_free(session: AsyncSession, event_id: uuid.UUID, slug: str) -> None:
-    """Refuse a pretix event that another Event links.
+def _taken() -> ConflictError:
+    return ConflictError("Another Veranstaltung links it.", code="pretix_event_taken")
+
+
+async def check_free(session: AsyncSession, event_id: uuid.UUID, organizer: str, slug: str) -> None:
+    """Refuse a pretix event of the organizer that another Event links.
 
     Raises:
         ConflictError: 409 `pretix_event_taken`.
     """
     owner = await session.scalar(
-        select(PretixEventLink.event_id).where(PretixEventLink.slug == slug)
+        select(PretixEventLink.event_id).where(
+            PretixEventLink.organizer == organizer, PretixEventLink.slug == slug
+        )
     )
     if owner is not None and owner != event_id:
-        raise ConflictError("Another Veranstaltung links it.", code="pretix_event_taken")
+        raise _taken()
 
 
 async def set_link(
-    session: AsyncSession, event: Event, found: PretixEvent, sub: str
+    session: AsyncSession, event: Event, organizer: str, found: PretixEvent, sub: str
 ) -> PretixEventLink:
-    """Link the Event to the pretix event; a new pretix event drops the old sales."""
+    """Link the Event to the pretix event; a new pretix event drops the old sales.
+
+    Raises:
+        ConflictError: Another Event took the pretix event at the same time (409
+            `pretix_event_taken`).
+    """
     actor = await session.scalar(select(PrincipalRow.id).where(PrincipalRow.sub == sub))
     values = {
+        "organizer": organizer,
         "slug": found.slug,
         "name": found.name,
         "date_from": found.date_from,
         "created_by": actor,
     }
     before = await link_of(session, event.id)
-    moved = before is not None and before.slug != found.slug
-    await session.execute(
+    moved = before is not None and (before.slug, before.organizer) != (found.slug, organizer)
+    statement = (
         pg_insert(PretixEventLink)
         .values(id=uuid.uuid4(), event_id=event.id, **values)
         .on_conflict_do_update(
@@ -79,6 +94,11 @@ async def set_link(
             set_={**values, **({"sales": None, "sales_ok_at": None} if moved else {})},
         )
     )
+    try:
+        async with session.begin_nested():
+            await session.execute(statement)
+    except IntegrityError as exc:
+        raise _taken() from exc
     if event.shop_url is None and found.public_url is not None:
         await session.execute(
             update(Event)
@@ -91,7 +111,7 @@ async def set_link(
         action=AuditAction.PRETIX_LINK,
         target_type="event",
         target_id=str(event.id),
-        data={"slug": found.slug},
+        data={"organizer": organizer, "slug": found.slug},
     )
     return await require_link(session, event.id)
 

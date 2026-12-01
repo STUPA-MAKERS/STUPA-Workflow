@@ -213,3 +213,69 @@ def test_the_parsers_skip_rows_without_a_key() -> None:
     assert order.payment_date is None
     assert event_of({"slug": "s", "name": {"fr": "Fête"}}) is not None
     assert event_of({"slug": "s", "name": 5}).name == "s"  # type: ignore[union-attr]
+
+
+async def test_the_orders_are_read_without_test_orders() -> None:
+    fake = _fake()
+    await _client(fake).orders("party")
+    reads = [r for r in fake.requests if r.url.path.endswith("/orders/")]
+    assert reads
+    assert all(r.url.params.get("testmode") == "false" for r in reads)
+
+
+async def test_a_refunded_payment_and_an_external_refund_count() -> None:
+    fake = FakePretix(
+        events=[{"slug": "party", "name": "Party", "currency": "EUR"}],
+        orders={
+            "party": [
+                {
+                    "code": "R1",
+                    "status": "p",
+                    "payments": [
+                        {"local_id": 1, "state": "refunded", "amount": "8.00"},
+                        {"local_id": 2, "state": "pending", "amount": "8.00"},
+                    ],
+                    "refunds": [
+                        {"local_id": 1, "state": "external", "amount": "8.00"},
+                        {"local_id": 2, "state": "canceled", "amount": "8.00"},
+                    ],
+                }
+            ]
+        },
+    )
+    client = _client(fake)
+    (order,) = await client.orders("party")
+    event = await client.event("party")
+    assert [p.local_id for p in order.payments] == [1]
+    assert [r.local_id for r in order.refunds] == [1]
+    assert event.currency == "EUR"
+
+
+async def test_a_next_page_on_a_different_host_is_called_at_the_stored_address() -> None:
+    seen: list[httpx.URL] = []
+
+    def _answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url)
+        first = request.url.params.get("page") is None
+        return httpx.Response(
+            200,
+            json={
+                "results": [{"slug": "a" if first else "b", "name": "X"}],
+                "next": "http://internal.test:8080/api/v1/organizers/stupa/events/?page=2"
+                if first
+                else None,
+            },
+        )
+
+    client = PretixClient(
+        base_url=PRETIX_URL,
+        organizer=ORGANIZER,
+        token=PRETIX_TOKEN,
+        allowlist=(PRETIX_HOST,),
+        client_factory=lambda _t: httpx.AsyncClient(transport=httpx.MockTransport(_answer)),
+    )
+    events = await client.events()
+    assert [e.slug for e in events] == ["a", "b"]
+    assert [u.host for u in seen] == [PRETIX_HOST, PRETIX_HOST]
+    assert seen[1].scheme == "https"
+    assert seen[1].params.get("page") == "2"

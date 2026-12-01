@@ -693,6 +693,8 @@ specs/
 | [003099](requirements/functional/integrations/mollie/003099_no-change-in-mollie.md) | The platform changes nothing in Mollie | approved |
 | [003103](requirements/functional/integrations/mollie/003103_book-unassigned.md) | A Mollie payment without an Event is booked without a link | approved |
 | [003104](requirements/functional/integrations/mollie/003104_manual-refresh.md) | The pages Buchungen and Veranstaltungen fetch the pretix and Mollie data on demand | approved |
+| [003241](requirements/functional/integrations/mollie/003241_only-euro.md) | The pretix and Mollie bookings take only amounts in euro | approved |
+| [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked on the Event | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
 | [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
@@ -736,6 +738,8 @@ specs/
 | [003089](requirements/functional/integrations/pretix/003089_no-change-in-pretix.md) | The platform changes nothing in pretix | approved |
 | [003090](requirements/functional/integrations/pretix/003090_audit.md) | The pretix actions write audit entries | approved |
 | [003091](requirements/functional/integrations/pretix/003091_permission-use.md) | One permission gives the link to pretix | approved |
+| [003240](requirements/functional/integrations/pretix/003240_no-test-orders.md) | The platform ignores the test orders of pretix | approved |
+| [003243](requirements/functional/integrations/pretix/003243_booking-texts.md) | An admin sets the texts of the pretix and Mollie bookings | approved |
 | [002720](requirements/functional/integrations/ticket-mail/002720_postfach-per-bereich.md) | A Bereich has at most one Postfach | approved |
 | [002721](requirements/functional/integrations/ticket-mail/002721_postfach-page.md) | An admin sets the Postfach on the admin page | approved |
 | [002722](requirements/functional/integrations/ticket-mail/002722_postfach-switch.md) | Each Postfach has a switch | approved |
@@ -1292,6 +1296,7 @@ specs/
 | [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
 | [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | approved |
 | [003215](structures/backend/models/003215_models-webhooks.md) | The database models of the module webhooks | approved |
+| [003245](structures/backend/models/003245_models-event-sales.md) | The database models of the module event_sales | approved |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
 ## Upstream

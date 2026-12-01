@@ -24,7 +24,8 @@ interface Page {
   save(): void;
   discard(): void;
   patch(change: Record<string, unknown>): void;
-  groups(): { key: string; rows: { key: string; disabled?: boolean; value?: unknown }[] }[];
+  groups(): { key: string; rows: { key: string; label?: string; disabled?: boolean; value?: unknown }[] }[];
+  textsInvalid(): boolean;
   screenState(): { state: string };
   notice(): unknown;
 }
@@ -69,18 +70,32 @@ describe('MollieComponent', () => {
     const { page, api } = await setup();
     page.patch({ token: 'live_x', feeBudgetId: 'fees', unassignedBudgetId: '' });
     page.save();
-    expect(api.putMollie).toHaveBeenCalledWith({ token: 'live_x', feeBudgetId: 'fees', unassignedBudgetId: null });
+    expect(api.putMollie).toHaveBeenCalledWith({
+      token: 'live_x',
+      feeBudgetId: 'fees',
+      unassignedBudgetId: null,
+      textFees: 'Mollie-Gebühren {reference}', textUnassigned: null, textRefund: null, textChargeback: null,
+    });
     page.patch({ feeBudgetId: '' });
     page.discard();
     page.save();
     expect(api.putMollie).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the cause of the last read that failed and no time without a read', async () => {
+  it('shows each part of the last read that failed and no time without a read', async () => {
+    const readErrors = [
+      { part: 'fees', cause: 'unauthorized' },
+      { part: 'other', cause: 'status' },
+    ];
     const { page } = await setup({
-      api: makeApi({ ...MOCK_MOLLIE, organization: null, readOkAt: null, readError: 'unauthorized', tokenSet: false }),
+      api: makeApi({ ...MOCK_MOLLIE, organization: null, readOkAt: null, readErrors, tokenSet: false }),
     });
-    expect(status(page).map((r) => r.value)).toEqual(['–', '–', 'Der Dienst lehnt den Token ab.']);
+    expect(status(page).map((r) => [r.label, r.value])).toEqual([
+      ['Organisation', '–'],
+      ['Zuletzt gelesen', '–'],
+      ['Fehler: Gebühren', 'Der Dienst lehnt den Token ab.'],
+      ['Fehler: other', 'Der Dienst antwortet mit einem Fehler.'],
+    ]);
     expect(page.groups().find((g) => g.key === 'actions')?.rows[0].disabled).toBe(true);
     expect(screen.getByLabelText(/^Zugriffstoken/)).toBeTruthy();
   });
@@ -112,6 +127,22 @@ describe('MollieComponent', () => {
     const { page } = await setup({ api });
     page.patch({ unassignedBudgetId: 'fees' });
     page.save();
-    expect(api.putMollie).toHaveBeenCalledWith({ feeBudgetId: 'fees', unassignedBudgetId: 'fees' });
+    expect(api.putMollie).toHaveBeenCalledWith({
+      feeBudgetId: 'fees',
+      unassignedBudgetId: 'fees',
+      textFees: 'Mollie-Gebühren {reference}', textUnassigned: null, textRefund: null, textChargeback: null,
+    });
+  });
+
+  it('saves the booking texts and refuses an unknown placeholder (spec 003243)', async () => {
+    const { page, api } = await setup();
+    expect(screen.getByLabelText('Text der Rückbuchung')).toBeTruthy();
+    page.patch({ textChargeback: '{betrag}' });
+    expect(page.textsInvalid()).toBe(true);
+    page.save();
+    expect(api.putMollie).not.toHaveBeenCalled();
+    page.patch({ textChargeback: 'Rückbuchung {id}' });
+    page.save();
+    expect(api.putMollie).toHaveBeenCalledWith(expect.objectContaining({ textChargeback: 'Rückbuchung {id}' }));
   });
 });

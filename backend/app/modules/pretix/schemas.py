@@ -23,6 +23,8 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
     clear_token: bool = Field(default=False, alias="clearToken")
     show_sales: bool = Field(default=False, alias="showSales")
     book_income: bool = Field(default=False, alias="bookIncome")
+    text_income: str | None = Field(default=None, alias="textIncome", max_length=200)
+    text_refund: str | None = Field(default=None, alias="textRefund", max_length=200)
 
     @model_validator(mode="after")
     def _one_token_change(self) -> Self:
@@ -43,6 +45,8 @@ class ConnectionOut(FrozenCamelModel, frozen=True):
     token_set: bool = Field(serialization_alias="tokenSet")
     show_sales: bool = Field(serialization_alias="showSales")
     book_income: bool = Field(serialization_alias="bookIncome")
+    text_income: str | None = Field(default=None, serialization_alias="textIncome")
+    text_refund: str | None = Field(default=None, serialization_alias="textRefund")
     allowed_hosts: tuple[str, ...] = Field(serialization_alias="allowedHosts")
 
 

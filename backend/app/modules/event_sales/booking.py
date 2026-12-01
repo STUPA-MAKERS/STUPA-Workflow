@@ -1,7 +1,7 @@
 """The automatic bookings of pretix and Mollie, each in its own savepoint.
 
 A booking names `Pretix` or `Mollie` as its author: the actor of the booking and of its
-audit entry ((spec 003086), (spec 003097), 003103). A
+audit entry ((spec 003086), (spec 003097), 003103, 003242). A
 booking of an Event links the Event (spec 003033), and the link names
 the person who linked the pretix event, else the creator of the Event, because a link
 needs an account. A booking that the platform cannot make, for example in a closed fiscal
@@ -32,6 +32,8 @@ Kind = Literal["income", "expense"]
 NO_ACTOR = "no_actor"
 #: The cause of a booking whose values the budget refuses, for example a sum too large.
 INVALID = "invalid"
+#: The currency of the budget: an amount in another currency is not booked (spec 003241).
+CURRENCY = "EUR"
 
 
 @dataclass(frozen=True, slots=True)

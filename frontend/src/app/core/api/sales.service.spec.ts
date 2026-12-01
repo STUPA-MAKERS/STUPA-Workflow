@@ -27,7 +27,14 @@ describe('SalesApiService', () => {
   it('reads, saves and tests the pretix connection and lists its failed bookings', () => {
     svc.getPretix().subscribe();
     expect1('GET', '/api/admin/pretix');
-    const body = { baseUrl: 'https://pretix.eu', organizer: 'stupa', showSales: true, bookIncome: false };
+    const body = {
+      baseUrl: 'https://pretix.eu',
+      organizer: 'stupa',
+      showSales: true,
+      bookIncome: false,
+      textIncome: null,
+      textRefund: null,
+    };
     svc.putPretix(body).subscribe();
     expect1('PUT', '/api/admin/pretix', body);
     svc.testPretix().subscribe();
@@ -39,8 +46,9 @@ describe('SalesApiService', () => {
   it('reads, saves and tests the Mollie connection and lists its failed bookings', () => {
     svc.getMollie().subscribe();
     expect1('GET', '/api/admin/mollie');
-    svc.putMollie({ feeBudgetId: null, unassignedBudgetId: 'b-1' }).subscribe();
-    expect1('PUT', '/api/admin/mollie', { feeBudgetId: null, unassignedBudgetId: 'b-1' });
+    const texts = { textFees: null, textUnassigned: null, textRefund: null, textChargeback: null };
+    svc.putMollie({ feeBudgetId: null, unassignedBudgetId: 'b-1', ...texts }).subscribe();
+    expect1('PUT', '/api/admin/mollie', { feeBudgetId: null, unassignedBudgetId: 'b-1', ...texts });
     svc.testMollie().subscribe();
     expect1('POST', '/api/admin/mollie/test', {});
     svc.mollieFailed().subscribe();

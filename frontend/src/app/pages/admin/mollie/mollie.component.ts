@@ -18,6 +18,7 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { BudgetTreeApi, type BudgetTreeNode } from '../../budget/budget-tree.api';
 import { CostCentreSelectComponent } from '../../budget/cost-centre-select/cost-centre-select.component';
+import { PLACEHOLDER_LIST, textBody, unknownPlaceholders } from '../booking-texts';
 import { salesAdmin } from '../sales-admin';
 
 /** What the form edits; an empty token keeps the stored one. */
@@ -25,15 +26,42 @@ export interface MollieDraft {
   readonly token: string;
   readonly feeBudgetId: string;
   readonly unassignedBudgetId: string;
+  readonly textFees: string;
+  readonly textUnassigned: string;
+  readonly textRefund: string;
+  readonly textChargeback: string;
 }
+
+/** The text fields of the bookings (spec 003243). */
+const TEXTS = [
+  { key: 'textFees', label: 'admin.mollie.textFees' },
+  { key: 'textUnassigned', label: 'admin.mollie.textUnassigned' },
+  { key: 'textRefund', label: 'admin.mollie.textRefund' },
+  { key: 'textChargeback', label: 'admin.mollie.textChargeback' },
+] as const satisfies readonly {
+  readonly key: keyof MollieDraft & keyof MollieConnection;
+  readonly label: TranslationKey;
+}[];
+
+/** The name of each part of the read (spec 003094). */
+const PARTS: Readonly<Record<string, TranslationKey>> = {
+  payments: 'admin.mollie.part.payments',
+  refunds: 'admin.mollie.part.refunds',
+  chargebacks: 'admin.mollie.part.chargebacks',
+  settlements: 'admin.mollie.part.settlements',
+  fees: 'admin.mollie.part.fees',
+};
+
+const NO_TEXTS = { textFees: '', textUnassigned: '', textRefund: '', textChargeback: '' };
 
 /**
  * "Mollie" (permission `admin.mollie`, spec 003092): the read-only access token of one
  * Mollie organization, the Kostenstelle of the fees (spec 003097) and the Kostenstelle of the
  * payments without an Event (spec 003103). The server never returns the token. "Verbindung
  * testen" shows the name of the organization. The group "Status" shows the time of the last
- * read that worked and the cause of the last read that failed (spec 003094). "Fehlgeschlagene
- * Buchungen" lists each booking the platform could not make, with its cause.
+ * read that worked and each part of the last read that failed with its cause (spec 003094).
+ * The group "Texte" holds the texts of the bookings with their placeholders (spec 003243).
+ * "Fehlgeschlagene Buchungen" lists each booking the platform could not make, with its cause.
  */
 @Component({
   selector: 'app-admin-mollie',
@@ -72,14 +100,27 @@ export class MollieComponent {
     allowed: () => this.auth.can('admin.mollie'),
     load: () => this.api.getMollie(),
     put: (body) => this.api.putMollie(body),
-    draftOf: (s) => ({ token: '', feeBudgetId: s.feeBudgetId ?? '', unassignedBudgetId: s.unassignedBudgetId ?? '' }),
-    initial: { token: '', feeBudgetId: '', unassignedBudgetId: '' },
+    draftOf: (s) => ({
+      token: '',
+      feeBudgetId: s.feeBudgetId ?? '',
+      unassignedBudgetId: s.unassignedBudgetId ?? '',
+      textFees: s.textFees ?? '',
+      textUnassigned: s.textUnassigned ?? '',
+      textRefund: s.textRefund ?? '',
+      textChargeback: s.textChargeback ?? '',
+    }),
+    initial: { token: '', feeBudgetId: '', unassignedBudgetId: '', ...NO_TEXTS },
     body: () => {
       const d = this.draft();
+      if (this.textsInvalid()) return null;
       return {
         ...(d.token ? { token: d.token } : {}),
         feeBudgetId: d.feeBudgetId || null,
         unassignedBudgetId: d.unassignedBudgetId || null,
+        textFees: textBody(d.textFees),
+        textUnassigned: textBody(d.textUnassigned),
+        textRefund: textBody(d.textRefund),
+        textChargeback: textBody(d.textChargeback),
       };
     },
     dirty: (s) => {
@@ -87,7 +128,8 @@ export class MollieComponent {
       return (
         d.token !== '' ||
         d.feeBudgetId !== (s.feeBudgetId ?? '') ||
-        d.unassignedBudgetId !== (s.unassignedBudgetId ?? '')
+        d.unassignedBudgetId !== (s.unassignedBudgetId ?? '') ||
+        TEXTS.some(({ key }) => textBody(d[key]) !== (s[key] ?? null))
       );
     },
   });
@@ -95,6 +137,22 @@ export class MollieComponent {
   protected readonly saving = this.form.saving;
   protected readonly dirty = this.form.dirty;
   protected readonly tokenSet = computed(() => !!this.form.saved()?.tokenSet);
+
+  protected readonly texts = TEXTS;
+  protected readonly placeholders = PLACEHOLDER_LIST;
+
+  /** The error of each text field: a name in `{…}` that is no placeholder. */
+  protected readonly textErrors = computed<Readonly<Record<string, string>>>(() => {
+    const d = this.draft();
+    return Object.fromEntries(
+      TEXTS.map(({ key }) => {
+        const unknown = unknownPlaceholders(d[key]);
+        const names = unknown.map((name) => `{${name}}`).join(', ');
+        return [key, unknown.length ? this.i18n.translate('admin.bookingTexts.unknown', { names }) : ''];
+      }),
+    );
+  });
+  protected readonly textsInvalid = computed(() => Object.values(this.textErrors()).some(Boolean));
 
   protected readonly screenState = computed<SettingsState>(() =>
     this.shared.screenState(this.form.state(), () => this.form.reload()),
@@ -121,11 +179,15 @@ export class MollieComponent {
             control: 'value' as const,
             value: s?.readOkAt ? formatMoment(s.readOkAt, this.i18n.formatLocale()) : '–',
           },
-          ...(s?.readError
-            ? [{ key: 'readError', label: t('admin.mollie.readError'), control: 'value' as const, value: t(causeKey(s.readError)) }]
-            : []),
+          ...(s?.readErrors ?? []).map((e) => ({
+            key: `readError:${e.part}`,
+            label: this.i18n.translate('admin.mollie.readError', { part: PARTS[e.part] ? t(PARTS[e.part]) : e.part }),
+            control: 'value' as const,
+            value: t(causeKey(e.cause)),
+          })),
         ],
       },
+      { key: 'texts', label: t('admin.bookingTexts.group'), rows: [] },
       { key: 'actions', rows: [this.shared.testRow(!s?.tokenSet || this.dirty())] },
       ...this.shared.failedGroups(),
     ];
@@ -139,6 +201,10 @@ export class MollieComponent {
 
   protected patch(change: Partial<MollieDraft>): void {
     this.form.patch(change);
+  }
+
+  protected setText(key: (typeof TEXTS)[number]['key'], value: string): void {
+    this.patch({ [key]: value });
   }
 
   protected act(key: string): void {

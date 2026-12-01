@@ -3,7 +3,7 @@
   [groups]="groups()"
   [state]="screenState()"
   [notice]="notice()"
-  [save]="{ dirty: dirty(), busy: saving() }"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: textsInvalid() }"
   (action)="act($event.key)"
   (save)="save()"
   (discard)="discard()"
@@ -40,5 +40,18 @@
       [value]="draft().unassignedBudgetId"
       (picked)="patch({ unassignedBudgetId: $event })"
     />
+  </ng-template>
+
+  <ng-template screenGroup="texts">
+    @for (text of texts; track text.key) {
+      <app-input
+        autocomplete="off"
+        [label]="text.label | t"
+        [hint]="'admin.bookingTexts.hint' | t: { placeholders }"
+        [error]="textErrors()[text.key]"
+        [ngModel]="draft()[text.key]"
+        (ngModelChange)="setText(text.key, $event)"
+      />
+    }
   </ng-template>
 </app-settings-screen>

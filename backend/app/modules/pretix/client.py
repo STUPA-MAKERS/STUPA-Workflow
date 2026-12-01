@@ -3,12 +3,15 @@
 Each call carries the team token of the connection and uses the method GET only
 (spec 003089). The client checks the host of the address against the
 deploy setting `PRETIX_HOST_ALLOWLIST` before each call and follows no redirect
-(spec 003100), so a changed list also stops a stored address.
+(spec 003100), so a changed list also stops a stored address. The `next` address of a
+list counts only with its path and its query, which the client calls at the stored address
+(spec 003100), because pretix can name its public address there and not the internal one.
 
 The client reads only the values that the platform keeps (spec 003088):
-of an event its slug, name, dates and public address; of a product its id and name; of a
-quota its name and free places; of an order its code, status, sum, dates, the products of
-its positions, and the amounts and dates of its payments and refunds. It never reads a
+of an event its slug, name, dates, currency and public address; of a product its id and
+name; of a quota its name and free places; of an order its code, status, sum, dates, the
+products of its positions, and the amounts and dates of its payments and refunds. The client
+reads only the orders that are not in test mode (spec 003240). It never reads a
 name, an email address, an address or an answer of an order into a value of its own.
 
 A failure is a `PretixError` with a short cause code and never the text of an exception or
@@ -23,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Literal
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 
@@ -43,6 +46,12 @@ MAX_PAGES = 500
 
 #: The order statuses of pretix: pending, paid, expired, cancelled.
 OrderStatus = Literal["n", "p", "e", "c"]
+
+#: The states of a payment that took money: confirmed, and refunded later (spec 003086).
+PAID_STATES = frozenset({"confirmed", "refunded"})
+
+#: The states of a refund that pretix or a person finished (spec 003086).
+REFUNDED_STATES = frozenset({"done", "external"})
 
 
 class PretixError(Exception):
@@ -73,12 +82,13 @@ def address_allowed(url: str, allowlist: Sequence[str]) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class PretixEvent:
-    """One event of the organizer: slug, name, first day and public address."""
+    """One event of the organizer: slug, name, first day, public address and currency."""
 
     slug: str
     name: str
     date_from: date | None = None
     public_url: str | None = None
+    currency: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,8 +126,8 @@ class Order:
         total: The sum of the order.
         payment_date: The day pretix took the payment, else None.
         products: The product id of each position.
-        payments: The confirmed payments.
-        refunds: The finished refunds.
+        payments: The payments that took money (`PAID_STATES`).
+        refunds: The finished refunds (`REFUNDED_STATES`).
     """
 
     code: str
@@ -168,11 +178,13 @@ def event_of(raw: Mapping[str, object]) -> PretixEvent | None:
     if not isinstance(slug, str) or not slug:
         return None
     public = raw.get("public_url")
+    currency = raw.get("currency")
     return PretixEvent(
         slug=slug,
         name=_text(raw.get("name")) or slug,
         date_from=_day(raw.get("date_from")),
         public_url=public if isinstance(public, str) and public else None,
+        currency=currency if isinstance(currency, str) and currency else None,
     )
 
 
@@ -213,8 +225,8 @@ def order_of(raw: Mapping[str, object]) -> Order | None:
             for row in (positions if isinstance(positions, list) else [])
             if isinstance(row, dict) and (item := _int(row.get("item"))) is not None
         ),
-        payments=_money(raw.get("payments"), frozenset({"confirmed"}), "payment_date"),
-        refunds=_money(raw.get("refunds"), frozenset({"done"}), "execution_date"),
+        payments=_money(raw.get("payments"), PAID_STATES, "payment_date"),
+        refunds=_money(raw.get("refunds"), REFUNDED_STATES, "execution_date"),
     )
 
 
@@ -238,6 +250,12 @@ class PretixClient:
 
     def _root(self) -> str:
         return f"{self.base_url}/api/v1/organizers/{quote(self.organizer, safe='')}"
+
+    def _at_base(self, url: str) -> str:
+        """Put the path and the query of an address at the stored address (spec 003100)."""
+        base = urlsplit(self.base_url)
+        parts = urlsplit(url)
+        return urlunsplit((base.scheme, base.netloc, parts.path, parts.query, ""))
 
     async def _get(self, url: str, params: Mapping[str, str] | None = None) -> object:
         """Send one GET and return the JSON of the answer.
@@ -286,7 +304,7 @@ class PretixClient:
         rows = tuple(row for row in body["results"] if isinstance(row, dict))
         following = body.get("next")
         rest = (
-            await self._pages(following, None, left - 1)
+            await self._pages(self._at_base(following), None, left - 1)
             if isinstance(following, str) and following and left > 1
             else ()
         )
@@ -345,6 +363,6 @@ class PretixClient:
         )
 
     async def orders(self, slug: str) -> tuple[Order, ...]:
-        """Return each order of an event without its personal values."""
-        rows = await self._list(f"/events/{quote(slug, safe='')}/orders/")
+        """Return each order of an event that is not in test mode, without personal values."""
+        rows = await self._list(f"/events/{quote(slug, safe='')}/orders/", {"testmode": "false"})
         return tuple(order for row in rows if (order := order_of(row)) is not None)

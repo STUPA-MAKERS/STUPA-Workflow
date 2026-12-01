@@ -2,15 +2,21 @@
 
 `read_mollie` reads the new payments, refunds, chargebacks, settlements and the fee of
 each payment (spec 003094). Mollie lists the newest first, so a read
-stops at the first page whose rows the platform already holds in a final state. A failed
-read keeps the stored data and the time of the last read that worked.
+stops at the first page whose rows the platform already holds in a final state. Each part
+reads on its own: a failed part keeps its stored data, stops no other part and names its
+cause on the connection.
 
 `book_mollie` books, while the switch `Einnahmen buchen` is on (spec 003082): each paid out
 settlement with its fees on the field `Gebühren-Kostenstelle`, one sub-booking per Event
-that has a payment in it plus one for the rest (spec 003097), and each paid payment without an
-Event, its refunds and its chargebacks on the field `Kostenstelle für Zahlungen ohne
-Veranstaltung` (spec 003103). A payment belongs to an Event only by its pretix metadata
-(spec 003095).
+that has a payment in it plus one for the rest, and the sum always equals the costs of the
+settlement (spec 003097); each paid payment whose metadata names no pretix event of the
+organizer of the connection, its refunds and its chargebacks on the field `Kostenstelle für
+Zahlungen ohne Veranstaltung` (spec 003103); and each chargeback of a payment of an Event
+on the field `Einnahmen-Kostenstelle` of the Event (spec 003242). A payment belongs to an
+Event only by its pretix metadata (spec 003095). A payment of the organizer whose pretix
+event no Event links is never booked here: pretix books its order once the Event links it.
+Only an amount in euro becomes a booking (spec 003241). The texts come from the admin
+templates (spec 003243).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -18,18 +24,19 @@ No function here commits. The worker and the router own the transaction.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.event_sales.booking import NO_ACTOR, Entry, Part, book
+from app.modules.event_sales.booking import CURRENCY, NO_ACTOR, Entry, Part, book
 from app.modules.event_sales.outcome import Failure, Outcome, joined
-from app.modules.event_sales.pretix_sync import link_actor
+from app.modules.event_sales.pretix_sync import current_links, link_actor
 from app.modules.mollie.client import (
     Fee,
     Known,
@@ -47,11 +54,21 @@ from app.modules.mollie.models import (
     MollieSettlement,
 )
 from app.modules.pretix.models import PretixEventLink, PretixSettings
+from app.shared.booking_texts import Values, render
 
 #: The payment statuses that never change again.
 FINAL_PAYMENT = ("failed", "canceled", "expired")
 #: The status of a refund that Mollie finished.
 REFUNDED = "refunded"
+#: The statuses of a refund that never change again.
+FINAL_REFUND = ("refunded", "failed", "canceled")
+#: The cause of a payment of the organizer whose pretix event no Event links (spec 003103).
+UNLINKED = "pretix_event_unlinked"
+#: The cause of a settlement whose Event fees are more than its costs (spec 003097).
+FEES_EXCEED = "fees_exceed_costs"
+
+#: The parts of a read (spec 003094).
+ReadPart = Literal["payments", "refunds", "chargebacks", "settlements", "fees"]
 #: The status of a settlement that Mollie paid out.
 PAID_OUT = "paidout"
 
@@ -72,7 +89,12 @@ async def _final_payments(session: AsyncSession) -> frozenset[str]:
 
 
 async def _final_moves(session: AsyncSession) -> frozenset[str]:
-    rows = await session.scalars(select(MollieMove.id).where(MollieMove.settlement_id.is_not(None)))
+    rows = await session.scalars(
+        select(MollieMove.id).where(
+            MollieMove.settlement_id.is_not(None)
+            | ((MollieMove.kind == "refund") & MollieMove.status.in_(FINAL_REFUND))
+        )
+    )
     return frozenset(rows.all())
 
 
@@ -104,6 +126,7 @@ async def _store_payments(session: AsyncSession, payments: Sequence[Payment]) ->
     for payment in payments:
         values = {
             "amount": payment.amount,
+            "currency": payment.currency,
             "status": payment.status,
             "created": payment.created_at,
             "paid_at": payment.paid_at,
@@ -124,6 +147,7 @@ async def _store_moves(session: AsyncSession, moves: Sequence[Move]) -> None:
             "kind": move.kind,
             "payment_id": move.payment_id,
             "amount": move.amount,
+            "currency": move.currency,
             "status": move.status,
             "at": move.at,
             "settlement_id": move.settlement_id,
@@ -142,6 +166,7 @@ async def _store_settlements(session: AsyncSession, settlements: Sequence[Settle
             "status": item.status,
             "settled_at": item.settled_at,
             "amount": item.amount,
+            "currency": item.currency,
             "fees": item.fees,
         }
         await session.execute(
@@ -163,48 +188,102 @@ async def _mark_read(session: AsyncSession, **values: object) -> None:
     await session.execute(update(MollieSettings).where(MollieSettings.id == 1).values(**values))
 
 
+async def _part[T](
+    part: ReadPart,
+    read: Callable[[], Awaitable[T]],
+    store: Callable[[T], Awaitable[None]],
+) -> Failure | None:
+    """Read and store one part; return its failure, and keep the stored data on a failure."""
+    try:
+        found = await read()
+    except MollieError as exc:
+        return Failure("mollie", "read", part, exc.code)
+    await store(found)
+    return None
+
+
 async def read_mollie(session: AsyncSession, client: MollieClient, now: datetime) -> Outcome:
-    """Read the new money data of Mollie and store it; keep the old data on a failure."""
+    """Read the new money data of Mollie part by part and store it (spec 003094)."""
     final_payments = await _final_payments(session)
     final_moves = await _final_moves(session)
     final_settlements = await _final_settlements(session)
     fee_known = await _fee_known(session)
-    try:
-        payments = await client.payments(lambda rows: _ids(rows) <= final_payments)
-        refunds = await client.refunds(lambda rows: _ids(rows) <= final_moves)
-        chargebacks = await client.chargebacks(lambda rows: _ids(rows) <= final_moves)
-        settlements = await client.settlements(lambda rows: _ids(rows) <= final_settlements)
-        fees = await client.fees(_transactions_known(fee_known))
-    except MollieError as exc:
-        await _mark_read(session, read_error=exc.code)
-        return Outcome(failures=(Failure("mollie", "read", "mollie", exc.code),))
-    await _store_payments(session, payments)
-    await _store_moves(session, refunds + chargebacks)
-    await _store_settlements(session, settlements)
-    await session.flush()
-    await _store_fees(session, fees)
-    await _mark_read(session, read_ok_at=now, read_error=None)
-    return Outcome()
+
+    async def store_fees(fees: Sequence[Fee]) -> None:
+        await session.flush()
+        await _store_fees(session, fees)
+
+    failures = [
+        found
+        for found in (
+            await _part(
+                "payments",
+                lambda: client.payments(lambda rows: _ids(rows) <= final_payments),
+                lambda rows: _store_payments(session, rows),
+            ),
+            await _part(
+                "refunds",
+                lambda: client.refunds(lambda rows: _ids(rows) <= final_moves),
+                lambda rows: _store_moves(session, rows),
+            ),
+            await _part(
+                "chargebacks",
+                lambda: client.chargebacks(lambda rows: _ids(rows) <= final_moves),
+                lambda rows: _store_moves(session, rows),
+            ),
+            await _part(
+                "settlements",
+                lambda: client.settlements(lambda rows: _ids(rows) <= final_settlements),
+                lambda rows: _store_settlements(session, rows),
+            ),
+            await _part("fees", lambda: client.fees(_transactions_known(fee_known)), store_fees),
+        )
+        if found is not None
+    ]
+    causes = ",".join(f"{item.key}:{item.cause}" for item in failures)
+    await _mark_read(
+        session, **({"read_error": causes} if failures else {"read_ok_at": now, "read_error": None})
+    )
+    return Outcome(failures=tuple(failures))
 
 
 @dataclass(frozen=True, slots=True)
 class Links:
-    """The pretix events of the connection that an Event links, by slug."""
+    """The links of the Events to the pretix events of the connection, by slug."""
 
     organizer: str | None
     by_slug: Mapping[str, PretixEventLink]
 
     def of(self, organizer: str | None, slug: str | None) -> PretixEventLink | None:
         """Return the link of a payment by its metadata, else None (spec 003095)."""
-        if self.organizer is None or organizer != self.organizer or slug is None:
+        if not self.mine(organizer) or slug is None:
             return None
         return self.by_slug.get(slug)
+
+    def mine(self, organizer: str | None) -> bool:
+        """Tell whether the metadata names the organizer of the connection (spec 003103)."""
+        return self.organizer is not None and organizer == self.organizer
 
 
 async def links_of(session: AsyncSession, pretix: PretixSettings) -> Links:
     """Read the links of the Events to the pretix events of the connection."""
-    rows = (await session.scalars(select(PretixEventLink))).all()
+    rows = await current_links(session, pretix.organizer)
     return Links(organizer=pretix.organizer, by_slug={row.slug: row for row in rows})
+
+
+@dataclass(frozen=True, slots=True)
+class Texts:
+    """The admin templates of the Mollie bookings (spec 003243)."""
+
+    fees: str | None
+    unassigned: str | None
+    refund: str | None
+    chargeback: str | None
+
+    @staticmethod
+    def of(row: MollieSettings) -> Texts:
+        """Read the templates of the connection."""
+        return Texts(row.text_fees, row.text_unassigned, row.text_refund, row.text_chargeback)
 
 
 async def _booked(session: AsyncSession, source: str) -> frozenset[str]:
@@ -235,30 +314,61 @@ async def _record(
     return Outcome(failures=(Failure("mollie", source, source_id, result),))
 
 
-async def _book_unassigned(session: AsyncSession, budget: uuid.UUID, links: Links) -> Outcome:
+async def _forget_failures(session: AsyncSession, source: str, ids: Iterable[str]) -> None:
+    """Drop the failures of sources that this rule no longer books."""
+    keys = tuple(ids)
+    if keys:
+        await session.execute(
+            delete(MollieBooking).where(
+                MollieBooking.source == source,
+                MollieBooking.state == "failed",
+                MollieBooking.source_id.in_(keys),
+            )
+        )
+
+
+async def _book_or_fail(
+    session: AsyncSession, source: str, source_id: str, currency: str, entry: Entry
+) -> Outcome:
+    """Book an entry in euro only (spec 003241); record the result."""
+    result = await book(session, entry) if currency == CURRENCY else "currency"
+    return await _record(session, source, source_id, result)
+
+
+async def _book_unassigned(
+    session: AsyncSession, budget: uuid.UUID, links: Links, texts: Texts
+) -> Outcome:
     payments = (
         await session.scalars(select(MolliePayment).where(MolliePayment.paid_at.is_not(None)))
     ).all()
-    loose = {
-        item.id: item for item in payments if links.of(item.organizer, item.event_slug) is None
-    }
+    linked = [item.id for item in payments if links.of(item.organizer, item.event_slug)]
+    await _forget_failures(session, "payment", linked)
+    unlinked = [
+        item
+        for item in payments
+        if links.mine(item.organizer) and links.of(item.organizer, item.event_slug) is None
+    ]
+    loose = {item.id: item for item in payments if not links.mine(item.organizer)}
     done_payments = await _booked(session, "payment")
+    waiting = [
+        await _record(session, "payment", item.id, UNLINKED)
+        for item in unlinked
+        if item.id not in done_payments and item.amount > 0
+    ]
     paid = [
-        await _record(
+        await _book_or_fail(
             session,
             "payment",
             item.id,
-            await book(
-                session,
-                Entry(
-                    author="Mollie",
-                    kind="income",
-                    budget_id=budget,
-                    amount=item.amount,
-                    on=item.paid_at.date() if item.paid_at else None,
-                    text=f"Mollie {item.id}",
-                    reference=item.id,
-                ),
+            item.currency,
+            Entry(
+                author="Mollie",
+                kind="income",
+                budget_id=budget,
+                amount=item.amount,
+                on=item.paid_at.date() if item.paid_at else None,
+                text=render(texts.unassigned, Values(reference=item.id, id=item.id)),
+                reference=item.id,
             ),
         )
         for item in loose.values()
@@ -272,21 +382,22 @@ async def _book_unassigned(session: AsyncSession, budget: uuid.UUID, links: Link
         "chargeback": await _booked(session, "chargeback"),
     }
     back = [
-        await _record(
+        await _book_or_fail(
             session,
             move.kind,
             move.id,
-            await book(
-                session,
-                Entry(
-                    author="Mollie",
-                    kind="expense",
-                    budget_id=budget,
-                    amount=move.amount,
-                    on=move.at.date() if move.at else None,
-                    text=f"Mollie {move.payment_id} – {move.id}",
-                    reference=move.id,
+            move.currency,
+            Entry(
+                author="Mollie",
+                kind="expense",
+                budget_id=budget,
+                amount=move.amount,
+                on=move.at.date() if move.at else None,
+                text=render(
+                    texts.refund if move.kind == "refund" else texts.chargeback,
+                    Values(reference=move.id, id=move.id),
                 ),
+                reference=move.id,
             ),
         )
         for move in moves
@@ -294,13 +405,74 @@ async def _book_unassigned(session: AsyncSession, budget: uuid.UUID, links: Link
         and move.amount > 0
         and (move.kind == "chargeback" or move.status == REFUNDED)
     ]
-    return joined(paid + back)
+    return joined(waiting + paid + back)
+
+
+async def _book_event_chargeback(
+    session: AsyncSession, move: MollieMove, link: PretixEventLink, texts: Texts
+) -> Outcome:
+    """Book one chargeback of a payment of an Event on the Event (spec 003242)."""
+    actor = await link_actor(session, link)
+    budget = link.income_budget_id
+    values = Values(reference=move.id, id=move.id, event=link.name or link.slug)
+    entry = (
+        Entry(
+            author="Mollie",
+            kind="expense",
+            budget_id=budget,
+            amount=move.amount,
+            on=move.at.date() if move.at else None,
+            text=render(texts.chargeback, values),
+            reference=move.id,
+            event=(link.event_id, actor),
+        )
+        if actor is not None and budget is not None
+        else None
+    )
+    if entry is None:
+        return await _record(session, "chargeback", move.id, NO_ACTOR)
+    return await _book_or_fail(session, "chargeback", move.id, move.currency, entry)
+
+
+async def _book_event_chargebacks(session: AsyncSession, links: Links, texts: Texts) -> Outcome:
+    """Book each chargeback of a payment of an Event with `Einnahmen-Kostenstelle`."""
+    budgeted = {
+        slug: link for slug, link in links.by_slug.items() if link.income_budget_id is not None
+    }
+    payments = (
+        await session.scalars(
+            select(MolliePayment).where(
+                MolliePayment.organizer == links.organizer,
+                MolliePayment.event_slug.in_(tuple(budgeted)),
+            )
+        )
+    ).all()
+    owner = {item.id: budgeted[item.event_slug] for item in payments if item.event_slug}
+    chargebacks = (
+        await session.scalars(
+            select(MollieMove).where(
+                MollieMove.kind == "chargeback", MollieMove.payment_id.in_(tuple(owner))
+            )
+        )
+    ).all()
+    done = await _booked(session, "chargeback")
+    return joined(
+        [
+            await _book_event_chargeback(session, move, owner[move.payment_id], texts)
+            for move in chargebacks
+            if move.id not in done and move.amount > 0
+        ]
+    )
 
 
 async def _parts(
-    session: AsyncSession, settlement: MollieSettlement, links: Links
+    session: AsyncSession, settlement: MollieSettlement, links: Links, texts: Texts
 ) -> tuple[Part, ...] | str:
-    """The sub-bookings of a settlement: the fees of each Event and the rest (spec 003097)."""
+    """The sub-bookings of a settlement: the fees of each Event and the rest (spec 003097).
+
+    The parts always add up to the costs of the settlement. When the fees of the Events
+    are more than the costs, the settlement gets the cause `fees_exceed_costs`.
+    """
     payments = (
         await session.scalars(
             select(MolliePayment).where(MolliePayment.settlement_id == settlement.id)
@@ -321,52 +493,63 @@ async def _parts(
     }
     if not shares:
         return ()
+    rest = settlement.fees - sum((fee for _link, fee in shares.values()), Decimal(0))
+    if rest < 0:
+        return FEES_EXCEED
     actors = {
         event_id: await link_actor(session, link) for event_id, (link, _fee) in shares.items()
     }
     if any(actor is None for actor in actors.values()):
         return NO_ACTOR
-    rest = settlement.fees - sum((fee for _link, fee in shares.values()), Decimal(0))
+    reference = settlement.reference
     events = tuple(
         Part(
             amount=fee,
-            text=f"Mollie {settlement.reference} – {link.name or link.slug}",
+            text=render(texts.fees, Values(reference=reference, event=link.name or link.slug)),
             event=(event_id, actor),
         )
         for event_id, (link, fee) in shares.items()
         if (actor := actors[event_id]) is not None
     )
     other = (
-        (Part(amount=rest, text=f"Mollie {settlement.reference}", event=None),) if rest > 0 else ()
+        (Part(amount=rest, text=render(texts.fees, Values(reference=reference)), event=None),)
+        if rest > 0
+        else ()
     )
     return events + other
 
 
 async def _book_settlement(
-    session: AsyncSession, settlement: MollieSettlement, budget: uuid.UUID, links: Links
+    session: AsyncSession,
+    settlement: MollieSettlement,
+    budget: uuid.UUID,
+    links: Links,
+    texts: Texts,
 ) -> Outcome:
-    parts = await _parts(session, settlement, links)
-    result = (
-        parts
-        if isinstance(parts, str)
-        else await book(
-            session,
-            Entry(
-                author="Mollie",
-                kind="expense",
-                budget_id=budget,
-                amount=settlement.fees,
-                on=settlement.settled_at.date() if settlement.settled_at else None,
-                text=f"Mollie {settlement.reference}",
-                reference=settlement.reference,
-                parts=parts,
-            ),
-        )
+    parts = await _parts(session, settlement, links, texts)
+    if isinstance(parts, str):
+        return await _record(session, "settlement", settlement.id, parts)
+    return await _book_or_fail(
+        session,
+        "settlement",
+        settlement.id,
+        settlement.currency,
+        Entry(
+            author="Mollie",
+            kind="expense",
+            budget_id=budget,
+            amount=settlement.fees,
+            on=settlement.settled_at.date() if settlement.settled_at else None,
+            text=render(texts.fees, Values(reference=settlement.reference)),
+            reference=settlement.reference,
+            parts=parts,
+        ),
     )
-    return await _record(session, "settlement", settlement.id, result)
 
 
-async def _book_fees(session: AsyncSession, budget: uuid.UUID, links: Links) -> Outcome:
+async def _book_fees(
+    session: AsyncSession, budget: uuid.UUID, links: Links, texts: Texts
+) -> Outcome:
     done = await _booked(session, "settlement")
     settlements = (
         await session.scalars(
@@ -377,7 +560,7 @@ async def _book_fees(session: AsyncSession, budget: uuid.UUID, links: Links) -> 
     ).all()
     return joined(
         [
-            await _book_settlement(session, item, budget, links)
+            await _book_settlement(session, item, budget, links, texts)
             for item in settlements
             if item.id not in done
         ]
@@ -387,21 +570,26 @@ async def _book_fees(session: AsyncSession, budget: uuid.UUID, links: Links) -> 
 async def book_mollie(
     session: AsyncSession, row: MollieSettings, pretix: PretixSettings
 ) -> Outcome:
-    """Book the settlements and the payments without an Event (spec 003097, 003103)."""
+    """Book the settlements, the payments without an Event and the chargebacks of Events.
+
+    (spec 003097, 003103, 003242)
+    """
     if not pretix.book_income:
         return Outcome()
     links = await links_of(session, pretix)
+    texts = Texts.of(row)
     fees = (
-        await _book_fees(session, row.fee_budget_id, links)
+        await _book_fees(session, row.fee_budget_id, links, texts)
         if row.fee_budget_id is not None
         else Outcome()
     )
     loose = (
-        await _book_unassigned(session, row.unassigned_budget_id, links)
+        await _book_unassigned(session, row.unassigned_budget_id, links, texts)
         if row.unassigned_budget_id is not None
         else Outcome()
     )
-    return fees + loose
+    chargebacks = await _book_event_chargebacks(session, links, texts)
+    return fees + loose + chargebacks
 
 
 async def failed_bookings(session: AsyncSession) -> Sequence[MollieBooking]:

@@ -2,7 +2,7 @@
 
 The sales (spec 003084) hold only sums and numbers
 (spec 003088). The bookings (spec 003086) come from the orders: one income
-per paid order, one expense per finished refund.
+per payment that took money, one expense per finished refund.
 """
 
 from __future__ import annotations
@@ -53,15 +53,15 @@ class Candidate:
     """One booking that an order asks for.
 
     Attributes:
-        source: `order` for the income of a paid order, `refund` for a refund.
-        key: The code of the order, for a refund with the id of the refund.
+        source: `payment` for the income of a payment, `refund` for a refund.
+        key: The code of the order with the id of the payment or of the refund.
         kind: `income` or `expense`.
         amount: The sum, always above zero.
         on: The day of the payment or of the refund.
         code: The code of the order, for the text of the booking.
     """
 
-    source: Literal["order", "refund"]
+    source: Literal["payment", "refund"]
     key: str
     kind: BookingKind
     amount: Decimal
@@ -69,29 +69,26 @@ class Candidate:
     code: str
 
 
-def _paid(order: Order) -> Candidate | None:
-    amount = sum((payment.amount for payment in order.payments), Decimal(0))
-    days = [payment.on for payment in order.payments if payment.on is not None]
-    if amount <= 0:
-        return None
-    return Candidate(
-        source="order",
-        key=order.code,
-        kind="income",
-        amount=amount,
-        on=order.payment_date or (max(days) if days else None),
-        code=order.code,
-    )
-
-
 def candidates(orders: Iterable[Order]) -> tuple[Candidate, ...]:
-    """Return the bookings of the orders: each paid order and each finished refund.
+    """Return the bookings of the orders: each payment that took money and each refund.
 
-    An order counts as paid when pretix confirmed a payment of it, so an order that was
-    paid and then cancelled keeps its income and gets its refund as a second booking.
+    A payment that pretix refunded later keeps its income and gets its refund as a second
+    booking, and a second payment of an order is a booking of its own (spec 003086).
     """
     rows = tuple(orders)
-    paid = tuple(found for order in rows if (found := _paid(order)) is not None)
+    paid = tuple(
+        Candidate(
+            source="payment",
+            key=f"{order.code}-P{payment.local_id}",
+            kind="income",
+            amount=payment.amount,
+            on=payment.on or order.payment_date,
+            code=order.code,
+        )
+        for order in rows
+        for payment in order.payments
+        if payment.amount > 0
+    )
     refunds = tuple(
         Candidate(
             source="refund",

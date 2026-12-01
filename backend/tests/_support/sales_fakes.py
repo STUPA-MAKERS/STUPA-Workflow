@@ -39,7 +39,7 @@ class FakePretix:
         events: The events of the organizer.
         items: The products of each event by slug.
         quotas: The quotas of each event by slug.
-        orders: The orders of each event by slug.
+        orders: The orders of each event by slug; `testmode=false` hides the test orders.
         status: Each request gets this error status.
         down: Each request fails with a connect error.
     """
@@ -73,7 +73,10 @@ class FakePretix:
         if len(parts) == 1:
             return httpx.Response(200, json=found)
         lists = {"items": self.items, "quotas": self.quotas, "orders": self.orders}
-        return httpx.Response(200, json=_page(lists[parts[1]].get(parts[0], []), request))
+        rows = lists[parts[1]].get(parts[0], [])
+        live = request.url.params.get("testmode") == "false"
+        shown = [row for row in rows if not (live and row.get("testmode"))]
+        return httpx.Response(200, json=_page(shown, request))
 
     def client(
         self, base_url: str, organizer: str, token: str, allowlist: tuple[str, ...]
@@ -98,6 +101,10 @@ class FakeMollie:
         payments, refunds, chargebacks, settlements: The objects of each list.
         transactions: The balance transactions of the one balance `bal_1`.
         status: Each request gets this error status.
+        refused: The lists that answer 403, as a token without the right gets.
+
+    The lists of payments, refunds and chargebacks need the parameter `profileId`, as for
+    an organization token, and answer 422 without it.
     """
 
     name: str = "Studierendenschaft"
@@ -107,6 +114,7 @@ class FakeMollie:
     settlements: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     transactions: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     status: int | None = None
+    refused: frozenset[str] = frozenset()
     requests: list[httpx.Request] = field(default_factory=list[httpx.Request])
 
     def _list(self, embedded: str, rows: list[dict[str, Any]], request: httpx.Request) -> Any:
@@ -124,7 +132,14 @@ class FakeMollie:
         if request.method != "GET":
             return httpx.Response(405)
         path = request.url.path.removeprefix("/v2")
+        if path in self.refused:
+            return httpx.Response(403)
+        if path in ("/payments", "/refunds", "/chargebacks") and (
+            request.url.params.get("profileId") != "pfl_1"
+        ):
+            return httpx.Response(422)
         lists = {
+            "/profiles": ("profiles", [{"id": "pfl_1"}]),
             "/payments": ("payments", self.payments),
             "/refunds": ("refunds", self.refunds),
             "/chargebacks": ("chargebacks", self.chargebacks),

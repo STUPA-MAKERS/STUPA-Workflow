@@ -496,7 +496,9 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         await session.flush()
         session.add_all(
             [
-                PretixEventLink(event_id=event_id, slug=f"fest-{tag}", created_by=old.id),
+                PretixEventLink(
+                    event_id=event_id, organizer="stupa", slug=f"fest-{tag}", created_by=old.id
+                ),
                 TodoAssignee(card_id=card.id, principal_id=old.id),
                 TodoComment(
                     card_id=card.id, author_id=old.id, body="Merken", mentions=[str(old.id)]

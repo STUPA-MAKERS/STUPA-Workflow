@@ -21,12 +21,23 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
     clear_token: bool = Field(default=False, alias="clearToken")
     fee_budget_id: UUID | None = Field(default=None, alias="feeBudgetId")
     unassigned_budget_id: UUID | None = Field(default=None, alias="unassignedBudgetId")
+    text_fees: str | None = Field(default=None, alias="textFees", max_length=200)
+    text_unassigned: str | None = Field(default=None, alias="textUnassigned", max_length=200)
+    text_refund: str | None = Field(default=None, alias="textRefund", max_length=200)
+    text_chargeback: str | None = Field(default=None, alias="textChargeback", max_length=200)
 
     @model_validator(mode="after")
     def _one_token_change(self) -> Self:
         if self.token is not None and self.clear_token:
             raise ValueError("give a token or clear it, not both")
         return self
+
+
+class ReadErrorOut(FrozenCamelModel, frozen=True):
+    """The cause of one failed part of the newest read (spec 003094)."""
+
+    part: str
+    cause: str
 
 
 class ConnectionOut(FrozenCamelModel, frozen=True):
@@ -39,7 +50,11 @@ class ConnectionOut(FrozenCamelModel, frozen=True):
         default=None, serialization_alias="unassignedBudgetId"
     )
     read_ok_at: datetime | None = Field(default=None, serialization_alias="readOkAt")
-    read_error: str | None = Field(default=None, serialization_alias="readError")
+    read_errors: tuple[ReadErrorOut, ...] = Field(default=(), serialization_alias="readErrors")
+    text_fees: str | None = Field(default=None, serialization_alias="textFees")
+    text_unassigned: str | None = Field(default=None, serialization_alias="textUnassigned")
+    text_refund: str | None = Field(default=None, serialization_alias="textRefund")
+    text_chargeback: str | None = Field(default=None, serialization_alias="textChargeback")
 
 
 class ConnectionTestOut(FrozenCamelModel, frozen=True):

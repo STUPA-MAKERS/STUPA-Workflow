@@ -1,7 +1,7 @@
 """Unit tests of the pure rules of the pretix integration.
 
 (spec 003084) the sales hold the counts per product, the sums and the free
-places. (spec 003086) one income per paid order, one expense per refund.
+places. (spec 003086) one income per payment, one expense per refund.
 """
 
 from __future__ import annotations
@@ -62,18 +62,35 @@ def test_sales_count_each_product_and_sum_the_money() -> None:
     }
 
 
-def test_each_paid_order_and_each_refund_is_one_booking() -> None:
+def test_each_payment_and_each_refund_is_one_booking() -> None:
     found = candidates(ORDERS)
     assert [(c.source, c.key, c.kind, c.amount, c.on) for c in found] == [
-        ("order", "A", "income", Decimal("10.00"), date(2026, 11, 19)),
-        ("order", "C", "income", Decimal("10.00"), date(2026, 11, 20)),
+        ("payment", "A-P1", "income", Decimal("10.00"), date(2026, 11, 20)),
+        ("payment", "C-P1", "income", Decimal("10.00"), date(2026, 11, 20)),
         ("refund", "C-2", "expense", Decimal("4.00"), date(2026, 11, 22)),
     ]
     assert {c.code for c in found} == {"A", "C"}
 
 
-def test_a_paid_order_without_a_day_has_no_day() -> None:
+def test_a_second_payment_is_a_booking_of_its_own() -> None:
+    second = Money(local_id=2, amount=Decimal("5.00"), on=date(2026, 11, 25))
+    found = candidates((_order("G", "p", "15.00", payments=(_PAID, second)),))
+    assert [(c.key, c.amount) for c in found] == [
+        ("G-P1", Decimal("10.00")),
+        ("G-P2", Decimal("5.00")),
+    ]
+
+
+def test_a_payment_without_a_day_takes_the_day_of_the_order() -> None:
     (found,) = candidates(
-        (_order("F", "p", "3.00", payments=(Money(local_id=1, amount=Decimal(3), on=None),)),)
+        (
+            _order(
+                "F",
+                "p",
+                "3.00",
+                payments=(Money(local_id=1, amount=Decimal(3), on=None),),
+                payment_date=date(2026, 11, 1),
+            ),
+        )
     )
-    assert found.on is None
+    assert found.on == date(2026, 11, 1)
