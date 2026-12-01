@@ -7,6 +7,7 @@ owner: frederikbeimgraben
 updated: 2026-12-01
 tests:
   - tests/test_check.py:test_check_finds_a_spec_name_without_md
+  - tests/test_check.py:test_the_schema_beside_its_spec_has_a_valid_name
 implementation:
   - src/spezi/check.py
   - src/spezi/project.py
@@ -23,7 +24,7 @@ The file name must have the form `<number>_<name>.md`:
 
 Example: `000024_every-vote-is-secret.md`.
 
-A file in a kind folder (spec 000004) whose name starts with `<number>_` must end with `.md`. A different file in a kind folder, for example a picture, can have a different name.
+A file in a kind folder (spec 000004) whose name starts with `<number>_` must end with `.md`. The schema file of a protocol spec (spec 000028) is the only exception: `<number>_<name>.schema.json` is valid when `<number>_<name>.md` is beside it. A different file in a kind folder, for example a picture, can have a different name.
 
 Reason: The files of a topic sort by number, and the name tells the content without a tool.
 
