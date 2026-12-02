@@ -2,10 +2,9 @@
 id: "002716"
 title: The anonymization of a ticket removes its mail data
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-implementation: null
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - backend/worker

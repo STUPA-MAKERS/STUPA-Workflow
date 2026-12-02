@@ -2,15 +2,9 @@
 id: "002744"
 title: The hosts of a Postfach need the deploy settings
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_a_host_outside_the_allowlist_is_422"
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_an_empty_allowlist_refuses_each_host"
-implementation:
-  - backend/app/modules/tickets/mailbox.py
-  - backend/app/settings.py
+updated: 2026-12-02
 scope:
   - backend/app/
 ---

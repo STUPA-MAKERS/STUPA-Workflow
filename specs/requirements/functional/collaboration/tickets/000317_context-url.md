@@ -2,11 +2,9 @@
 id: "000317"
 title: A ticket context keeps only platform pages
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/tickets/schemas.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

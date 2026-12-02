@@ -2,14 +2,9 @@
 id: "000313"
 title: A reporter account follows its tickets
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/tickets/access.py
-  - backend/app/modules/tickets/service/reporter.py
-  - frontend/src/app/pages/tickets/tickets.component.ts
-  - frontend/src/app/pages/tickets/ticket-detail.component.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

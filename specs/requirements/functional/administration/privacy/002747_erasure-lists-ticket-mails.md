@@ -2,15 +2,9 @@
 id: "002747"
 title: An erasure names the mails that stay on the mail server
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/privacy/test_privacy_ticket_mails.py:test_the_erasure_of_an_address_counts_the_mails_of_each_postfach"
-implementation:
-  - backend/app/modules/tickets/privacy.py
-  - backend/app/modules/privacy/router.py
-  - frontend/src/app/pages/admin/privacy/privacy.component.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/privacy
   - backend/app/modules/tickets

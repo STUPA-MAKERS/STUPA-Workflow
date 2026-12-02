@@ -4,7 +4,7 @@ title: A webhook subscribes to events
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 replaces:
   - "000402"
 tests:
@@ -19,7 +19,6 @@ implementation:
   - backend/app/modules/livevote/webhook_fields.py
   - backend/app/modules/protocol/webhook_fields.py
   - backend/app/modules/budget/webhook_fields.py
-  - backend/app/modules/tickets/webhook_fields.py
   - backend/app/modules/flow/service.py
   - backend/app/shared/guards.py
   - backend/migrations/versions/08e0c0134332_webhook_event_subscriptions.py

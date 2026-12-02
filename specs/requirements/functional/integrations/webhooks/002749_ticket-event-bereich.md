@@ -2,15 +2,9 @@
 id: "002749"
 title: The ticket event names the Bereich and follows the Gremium filter
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_webhooks.py:test_created_follows_the_gremium_filter"
-  - "backend/tests/unit/modules/tickets/test_ticket_webhooks.py:test_created_names_the_area_and_the_source"
-implementation:
-  - backend/app/modules/tickets/webhook_fields.py
-  - backend/app/modules/webhooks/catalog.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/webhooks
   - backend/app/modules/tickets

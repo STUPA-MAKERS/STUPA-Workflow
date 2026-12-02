@@ -2,15 +2,9 @@
 id: "002730"
 title: The attachments of a mail become files of the message
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_a_small_file_is_a_file_and_a_too_large_file_is_named"
-  - "frontend/src/app/pages/tickets/tickets.util.spec.ts:tickets.util"
-implementation:
-  - backend/app/modules/tickets/mail_import.py
-  - frontend/src/app/pages/tickets/tickets.util.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - backend/app/modules/files

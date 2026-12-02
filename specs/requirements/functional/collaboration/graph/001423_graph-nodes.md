@@ -2,9 +2,9 @@
 id: "001423"
 title: The graph shows the elements that have a relation
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation:
   - backend/app/modules/graph/build.py
   - frontend/src/app/pages/graph
@@ -14,7 +14,7 @@ scope:
 ---
 # The graph shows the elements that have a relation
 
-The graph must show the kinds of (spec 001400): Antrag, meeting, TOP, vote, Termin, Gremium, invoice, Buchung, cost centre, ticket and card. An element must show only when it has at least one relation of (spec 001424) to another element that shows. The switch "Auch ohne Verknüpfung" (`Also without a link`) must add the readable elements without a relation. The switch must be off at first. A hit of the search is the exception: it shows also without a relation (spec 001434).
+The graph must show the kinds of (spec 001400): Antrag, meeting, TOP, vote, Termin, Gremium, invoice, Buchung, cost centre and card. An element must show only when it has at least one relation of (spec 001424) to another element that shows. The switch "Auch ohne Verknüpfung" (`Also without a link`) must add the readable elements without a relation. The switch must be off at first. A hit of the search is the exception: it shows also without a relation (spec 001434).
 
 Reason: The page is about relations. Several hundred single points without a line hide the structure that the person looks for. A search names what the person looks for, so its hits are few and must not hide.
 

@@ -2,13 +2,9 @@
 id: "002740"
 title: The mail of a blocked sender becomes no ticket
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_the_mail_of_a_blocked_sender_becomes_no_ticket"
-implementation:
-  - backend/app/modules/tickets/mail_import.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - backend/worker

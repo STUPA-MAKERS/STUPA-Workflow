@@ -2,10 +2,9 @@
 id: "002719"
 title: The tickets from before the Bereiche belong to Plattform
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-implementation: null
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

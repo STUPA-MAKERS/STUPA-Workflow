@@ -2,11 +2,9 @@
 id: "002815"
 title: A Postfach sends at most 30 confirmations an hour
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-24
-implementation:
-  - backend/app/modules/tickets/mail_send.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
 ---

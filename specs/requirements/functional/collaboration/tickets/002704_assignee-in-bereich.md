@@ -2,17 +2,9 @@
 id: "002704"
 title: Only a person with the work right in the Bereich is assignee or mentioned
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_areas.py:test_an_assignee_needs_the_work_right_in_the_bereich"
-  - "backend/tests/unit/modules/tickets/test_ticket_areas.py:test_the_workers_of_a_gremium_bereich_join_the_managers"
-implementation:
-  - backend/app/modules/tickets/access.py
-  - backend/app/modules/tickets/service/changes.py
-  - backend/app/modules/tickets/service/notes.py
-  - frontend/src/app/pages/tickets/ticket-detail.component.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

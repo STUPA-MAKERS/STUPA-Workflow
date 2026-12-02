@@ -2,12 +2,9 @@
 id: "000150"
 title: Anyone can report a help ticket
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-16
-implementation:
-  - backend/app/modules/tickets/router.py
-  - backend/app/modules/tickets/service/create.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

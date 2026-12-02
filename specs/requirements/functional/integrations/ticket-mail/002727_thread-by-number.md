@@ -2,14 +2,9 @@
 id: "002727"
 title: The number in the subject joins only a mail of a participant
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_the_number_in_the_subject_joins_only_a_mail_of_a_participant"
-implementation:
-  - backend/app/modules/tickets/mail_import.py
-  - backend/app/modules/tickets/mail_parse.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - backend/worker

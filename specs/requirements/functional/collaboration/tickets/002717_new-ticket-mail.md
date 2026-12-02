@@ -2,15 +2,9 @@
 id: "002717"
 title: A new ticket is mailed to the team of its Bereich
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mails.py:test_created_goes_to_the_team_of_the_bereich_only"
-implementation:
-  - backend/app/modules/tickets/mails.py
-  - backend/app/modules/tickets/access.py
-  - frontend/src/app/pages/account/notifications.component.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

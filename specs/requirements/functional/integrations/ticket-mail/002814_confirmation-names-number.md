@@ -2,11 +2,9 @@
 id: "002814"
 title: The confirmation names only the number of the ticket
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-24
-implementation:
-  - backend/app/modules/tickets/mail_send.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
 ---

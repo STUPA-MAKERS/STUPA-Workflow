@@ -2,11 +2,9 @@
 id: "001073"
 title: The team board Plattform stays a team board
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-16
-implementation:
-  - backend/app/modules/todos/models.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

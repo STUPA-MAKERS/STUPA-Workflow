@@ -2,16 +2,9 @@
 id: "002750"
 title: A message of the sender is a webhook event
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_paperless_webhooks.py:test_a_sender_message_is_an_event_and_a_team_message_is_not"
-  - "backend/tests/unit/modules/tickets/test_ticket_webhooks.py:test_message_holds_the_text"
-implementation:
-  - backend/app/modules/tickets/webhook_fields.py
-  - backend/app/modules/tickets/service/reporter.py
-  - backend/app/modules/webhooks/catalog.py
+updated: 2026-12-02
 scope:
   - backend/app/modules/webhooks
   - backend/app/modules/tickets

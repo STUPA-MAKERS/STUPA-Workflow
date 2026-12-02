@@ -2,9 +2,9 @@
 id: "000314"
 title: The team works on tickets
 kind: functional
-status: replaced
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 replaced_by:
   - "002703"
 scope:

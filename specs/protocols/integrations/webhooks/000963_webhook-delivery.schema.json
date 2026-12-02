@@ -31,9 +31,6 @@
         "event.updated",
         "event.status_changed",
         "event.deleted",
-        "ticket.created",
-        "ticket.message",
-        "ticket.status",
         "webhook.test"
       ]
     },
@@ -98,11 +95,6 @@
     },
     "eventId": {
       "description": "The ID of the Veranstaltung.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "ticketId": {
-      "description": "The ID of the ticket.",
       "type": "string",
       "format": "uuid"
     },
@@ -333,24 +325,6 @@
       "then": {
         "required": [
           "eventId"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "event": {
-            "enum": [
-              "ticket.created",
-              "ticket.message",
-              "ticket.status"
-            ]
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "ticketId"
         ]
       }
     },

@@ -2,15 +2,9 @@
 id: "001096"
 title: A system entry names the short name
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-16
-tests:
-  - "frontend/src/app/core/i18n/i18n.service.spec.ts:I18nService"
-implementation:
-  - frontend/src/app/core/i18n/i18n.service.ts
-  - frontend/src/app/core/branding/branding.service.ts
-  - frontend/src/app/core/i18n/catalog/de.json
+updated: 2026-12-02
 scope:
   - frontend/src/app/core/i18n
   - frontend/src/app/core/branding

@@ -2,12 +2,9 @@
 id: "002812"
 title: A change of a mail account needs its password again
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-24
-implementation:
-  - backend/app/modules/tickets/mailbox.py
-  - frontend/src/app/pages/admin/help-tickets/ticket-mailbox-dialog.component.ts
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/admin/help-tickets

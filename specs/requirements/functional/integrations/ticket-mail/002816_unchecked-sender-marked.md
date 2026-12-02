@@ -2,13 +2,9 @@
 id: "002816"
 title: A mail message of an unchecked sender is marked
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-24
-implementation:
-  - backend/app/modules/tickets/mail_import.py
-  - backend/app/modules/tickets/models.py
-  - frontend/src/app/pages/tickets
+updated: 2026-12-02
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

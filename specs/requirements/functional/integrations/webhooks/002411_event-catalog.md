@@ -2,9 +2,9 @@
 id: "002411"
 title: The webhook events come from a fixed catalog
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/modules/webhooks/test_webhook_events.py:test_catalog_matches_the_event_names"
 protocols:
@@ -44,9 +44,6 @@ A webhook must subscribe only to the events in this table. The API must refuse a
 | `event.updated` | Veranstaltungen | A person changes the fields of a Veranstaltung. |
 | `event.status_changed` | Veranstaltungen | The status of a Veranstaltung changes. |
 | `event.deleted` | Veranstaltungen | A person deletes a Veranstaltung. |
-| `ticket.created` | Tickets | A ticket is new: from the help menu, a mail or the team. |
-| `ticket.message` | Tickets | The sender of a ticket writes one more message. |
-| `ticket.status` | Tickets | The status of a ticket changes. |
 
 The ID keys and the fields of each event are in (spec 000963).
 

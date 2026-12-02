@@ -2,9 +2,9 @@
 id: "000759"
 title: A switch keeps the data of the feature
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-12
+updated: 2026-12-02
 tests:
   - "backend/tests/integration/modules/features/test_features_api.py:test_a_switch_keeps_the_records_and_the_search_follows_it"
 implementation:
@@ -20,4 +20,4 @@ A switch that goes off must not delete or change a record of the feature. A swit
 
 Reason: A switch is a setting and must be reversible without a loss. The duties of data protection do not depend on what the UI shows.
 
-Test: `backend/tests/integration/modules/features/test_features_api.py` creates a ticket, switches `Tickets` off and on and reads the same ticket.
+Test: `backend/tests/integration/modules/features/test_features_api.py` creates a to-do card, switches `Boards` off and on and reads the same card.

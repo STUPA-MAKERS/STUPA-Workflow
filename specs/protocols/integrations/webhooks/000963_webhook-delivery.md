@@ -2,9 +2,9 @@
 id: "000963"
 title: A webhook delivery is a signed JSON POST
 kind: protocol
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-02
 version: 1
 media_type: application/json
 tests:
@@ -51,7 +51,7 @@ The body must match `000963_webhook-delivery.schema.json`.
 
 **Fields per event**
 
-A field marked P is personal (spec 002413). Names and labels are in the language of the platform default. An amount is a decimal string with two places, for example `"125.00"`. A reference to a Gremium, an Antragsart, a status, a cost centre or a Bereich (`area`) is an object with `id` and `name`. `fromStatus` and `toStatus` of `ticket.status` are status keys, for example `"done"`. `kind`, `status` and `fromStatus` of a Bestellung are keys too: `order` or `outlay`, and `planned`, `ordered`, `delivered` or `cancelled`. `status` and `fromStatus` of a Veranstaltung are keys of the status list of the Events. `source` is `help`, `mail` or `team`.
+A field marked P is personal (spec 002413). Names and labels are in the language of the platform default. An amount is a decimal string with two places, for example `"125.00"`. A reference to a Gremium, an Antragsart, a status, or a cost centre is an object with `id` and `name`. `kind`, `status` and `fromStatus` of a Bestellung are keys too: `order` or `outlay`, and `planned`, `ordered`, `delivered` or `cancelled`. `status` and `fromStatus` of a Veranstaltung are keys of the status list of the Events.
 
 | Event | ID keys | Fields |
 | --- | --- | --- |
@@ -68,9 +68,6 @@ A field marked P is personal (spec 002413). Names and labels are in the language
 | `order.status_changed` | `orderId`, `applicationId` | the fields of `order.created`, plus `fromStatus` |
 | `event.created`, `event.updated`, `event.deleted` | `eventId` | `number`, `title`, `status`, `startsOn`, `startTime`, `endsOn`, `endTime`, `place`, `participants`, `shopUrl`, `teamName`, `url` |
 | `event.status_changed` | `eventId` | the fields of `event.created`, plus `fromStatus` |
-| `ticket.created` | `ticketId` | `number`, `title`, `area`, `url`, `kind`, `source`, `body` P, `reporterEmail` P |
-| `ticket.message` | `ticketId` | `number`, `title`, `area`, `url`, `body` P |
-| `ticket.status` | `ticketId` | `number`, `title`, `area`, `url`, `fromStatus`, `toStatus` |
 | `webhook.test` | `webhookId` | the fields of each subscribed event, with example values, under the event name |
 
 `counts` holds only the totals of the options, never a single ballot. `url` is the link to the element in the platform. A receiver needs a login to open it.
