@@ -30,8 +30,9 @@ except Exception:
 # caps the gremium rights: `meetings:write` lets session.manage, protocol.write and
 # protocol.finalize through, `votes:write` lets vote.manage through, `todos:write` lets
 # todo.write, todo.configure and todo.all through, `read` lets todo.read_all through,
-# `committees:write` lets info.write and members.notify through (the Info tab of a Gremium and the message to its members). The
-# set mirrors the platform's `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
+# `committees:write` lets info.write and members.notify through (the Info tab of a
+# Gremium and the message to its members). The set mirrors the platform's
+# `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
 # The opt-in scope `paperless:use` (the Paperless links and the address of a filed
 # document) is in the default too: the consent page shows it only to a holder of
 # paperless.use and starts it unticked, so the person ticks it on purpose.

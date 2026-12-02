@@ -5,8 +5,8 @@ through `httpx.ASGITransport`. The MCP tools go through the real `ApiClient`. So
 draft upload route `POST /apply/attachments` (multipart part `file`, header
 `X-Draft-Token`, no ALTCHA for a principal), the draft delete, the create bodies of the
 three message routes (`MessageFilesIn`: `attachmentIds`, `draftToken`, the empty-body
-rule), the response models with `attachments` and the message-file branch of `GET /attachments/{id}/download` all come from the backend code
-and cannot drift.
+rule), the response models with `attachments` and the message-file branch of
+`GET /attachments/{id}/download` all come from the backend code and cannot drift.
 
 The principal carries the OAuth scope cap of an MCP token: the permission set of the
 default scope of this package (`config.DEFAULT_SCOPE`), resolved by the scope catalog

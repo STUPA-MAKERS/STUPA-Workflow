@@ -11,7 +11,8 @@ least one of them (403 `link_forbidden`). The change right of each kind: the edi
 of the Antrag, `session.manage` in the Gremium of a meeting or a TOP, `vote.manage` or
 `session.manage` for a vote, the creator or `calendar.manage` for a Termin,
 `admin.gremien` for a Gremium, `budget.book` for an invoice or a Buchung,
-`budget.structure` for a Kostenstelle and the write right on the board of a card. Only a card gives its readers read access to its links.
+`budget.structure` for a Kostenstelle and the write right on the board of a card. Only
+a card gives its readers read access to its links.
 
 A Paperless end needs `paperless.use`, which only the opt-in scope `paperless:use`
 lets through (spec 002920): set `ANTRAGSPLATTFORM_SCOPE` to a list with it. A tool takes
