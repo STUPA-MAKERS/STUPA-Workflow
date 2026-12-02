@@ -2,13 +2,11 @@
 id: "000717"
 title: A Termin invites Gremien and persons
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-11
-implementation:
-  - backend/app/modules/calendar/appointments.py
-  - backend/app/modules/calendar/rules.py
-  - frontend/src/app/features/calendar/appointment-dialog/appointment-dialog.component.ts
+updated: 2026-12-02
+replaced_by:
+  - "003069"
 scope:
   - backend/app/modules/calendar
   - frontend/src/app/features

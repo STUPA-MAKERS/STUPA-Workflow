@@ -27,7 +27,6 @@ import {
   ListGroupComponent,
   ListItemComponent,
   PageHeaderComponent,
-  ScrollFadeDirective,
   SearchPillComponent,
   StickyBarComponent,
 } from '@stupa-makers/ui-kit';
@@ -98,7 +97,6 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
     ListItemComponent,
     PageHeaderComponent,
     RouterOutlet,
-    ScrollFadeDirective,
     SearchPillComponent,
     StickyBarComponent,
     TranslatePipe,

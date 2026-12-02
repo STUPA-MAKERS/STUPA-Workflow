@@ -24,7 +24,7 @@
           <ng-container *ngTemplateOutlet="chips" />
         </div>
       </app-sticky-bar>
-      <div class="cal-list__scroll" appScrollFade="y" [attr.aria-busy]="loading() ? 'true' : null">
+      <div class="cal-list__scroll" [attr.aria-busy]="loading() ? 'true' : null">
         @if (searching()) {
           @if (hits().length) {
             <section class="cal-list__group" [attr.aria-label]="'calendar.search.hits' | t">
@@ -219,7 +219,7 @@
     </div>
 
     <aside class="cal__panel" [attr.aria-label]="dayHeading()">
-      <div class="cal__panelScroll" appScrollFade="y">
+      <div class="cal__panelScroll">
         @if (error()) {
           <app-load-error [message]="'calendar.error' | t" (retry)="reload()" />
         }

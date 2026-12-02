@@ -16,7 +16,7 @@ import type { Meeting, Uuid } from '@core/api/models';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { meetingStatus, type StatusView } from '@shared/status-kind.util';
-import { ButtonComponent, ButtonGroupComponent, DateBlockComponent, EmptyStateComponent, FabComponent, FilterSelectComponent, IconComponent, ListGroupComponent, ListItemComponent, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, ScrollFadeDirective, SearchPillComponent, SkeletonComponent, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
+import { ButtonComponent, ButtonGroupComponent, DateBlockComponent, EmptyStateComponent, FabComponent, FilterSelectComponent, IconComponent, ListGroupComponent, ListItemComponent, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SearchPillComponent, SkeletonComponent, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
 import { meetingDay, meetingTimeText } from '../meetings-display.util';
 import { type MeetingGroup, overviewGroups, topsLabel } from '../meetings-overview.util';
 import { MeetingsTimelineService } from '../meetings-timeline.service';
@@ -65,7 +65,6 @@ import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pu
     SkeletonComponent,
     StatusTextComponent,
     StickyBarComponent,
-    ScrollFadeDirective,
   ],
   templateUrl: './meetings-list.component.html',
   styleUrl: './meetings-list.component.scss',

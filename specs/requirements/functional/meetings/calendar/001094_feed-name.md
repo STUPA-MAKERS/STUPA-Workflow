@@ -4,7 +4,7 @@ title: A calendar feed is named by the short name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/modules/calendar/test_calendar_router.py:test_feed_returns_ics_with_meeting"
   - "backend/tests/unit/modules/admin/test_page_head.py:test_the_short_name_and_its_file_name_part"
@@ -19,7 +19,7 @@ scope:
 
 # A calendar feed is named by the short name
 
-The personal feed must be named "<Kurzname> — Sitzungen" and the public feed "<Kurzname> — Öffentlicher Kalender", with the short name of the active branding. The file names must start with the short name in lower case ASCII. An empty short name must give "STUPA".
+The personal feed must be named "<Kurzname> — Sitzungen" and the public feed "<Kurzname> — Öffentlicher Kalender", with the short name of the active branding. The file names must start with the short name in lower case ASCII. An empty short name must give "Kalender".
 
 Reason: A calendar app shows the feed name in a narrow list. A fixed name is wrong for every other branding.
 

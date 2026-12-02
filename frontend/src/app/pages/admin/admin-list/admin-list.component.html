@@ -17,7 +17,7 @@
         </app-sticky-bar>
       }
 
-      <div class="adl__scroll" appScrollFade="y">
+      <div class="adl__scroll">
         @for (g of groups(); track g.key) {
           @if (g.title; as title) {
             <app-list-group [label]="title | t">

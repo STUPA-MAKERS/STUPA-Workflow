@@ -72,9 +72,9 @@
   />
 </header>
 
-<div class="mp__body" appScrollFade="y" [class.mp__body--wide]="wide()">
+<div class="mp__body" [class.mp__body--wide]="wide()">
   @if (wide()) {
-    <section class="mp__agenda" appScrollFade="y" [attr.aria-label]="'meetings.agenda.title' | t">
+    <section class="mp__agenda" [attr.aria-label]="'meetings.agenda.title' | t">
       <ng-container [ngTemplateOutlet]="agendaTpl" />
     </section>
   }
@@ -313,9 +313,6 @@
       >
         <app-icon name="left" [size]="16" />
         <app-icon name="vote" [size]="20" />
-        @if (votes().length) {
-          <span class="mp__edgeBadge num" aria-hidden="true">{{ votes().length }}</span>
-        }
       </button>
     }
     @if (showAttendanceTab()) {

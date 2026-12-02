@@ -108,7 +108,7 @@ describe('AppointmentDialogComponent', () => {
     view.http.expectNone('/api/calendar/appointments');
   });
 
-  /** (spec 000717), 001074, 003069: one field finds the teams of the creator. */
+  /** (spec 003069), 001074: one field finds the teams of the creator. */
   it('invites the own teams of the person in the one field', async () => {
     const view = await setup();
     const dialog = screen.getByRole('dialog', { name: 'Termin anlegen' });

@@ -75,6 +75,9 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/events/{}/sales/refresh"),
         ("GET", "/sales-sync"),
         ("POST", "/sales-sync"),
+        # The state of a Haushaltsplan by hand: no token carries `budget.plan.set_state`
+        # (spec 000855).
+        ("PUT", "/budget-plan-versions/{}/state"),
         # Ticket mail: no OAuth scope carries `admin.ticket_mail`.
         ("GET", "/admin/ticket-mailboxes"),
         ("POST", "/admin/ticket-areas/{}/mailbox"),

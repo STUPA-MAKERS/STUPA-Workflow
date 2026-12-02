@@ -1,7 +1,7 @@
 """Integration: free boards and the member entries of a board (real Postgres).
 
 Covers the create right (spec 001061), the roles of the entries (spec 001062), the live
-gremium entry (spec 001063), the last manager (spec 001064), the assignees (spec 001065), the global
+team entry (spec 003068), the last manager (spec 001064), the assignees (spec 001065), the global
 keys (spec 001066), the archive and the delete (spec 001068), the agenda (spec 001069), the mail of
 a
 person entry (spec 001071), the transfer (spec 001075), the entries of a gremium board (spec 001077)
@@ -109,7 +109,7 @@ async def test_only_the_permission_creates_a_free_board(
 async def test_the_roles_of_the_entries_and_the_live_gremium(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Read with a gremium entry while a member, and lose it at once (spec 001062, 001063)."""
+    """Read with a gremium entry while a member, and lose it at once (spec 001062, 003068)."""
     owner, _ = await add_person(maker, "Mara")
     reader, reader_id = await add_person(maker, "Rita")
     gid, _ = await add_gremium(maker, "Fachschaft")

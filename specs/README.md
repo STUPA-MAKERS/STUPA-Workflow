@@ -119,6 +119,7 @@ specs/
 | [003038](requirements/functional/administration/admin/003038_status-delete.md) | A status in use is deleted only with a replacement | approved |
 | [003039](requirements/functional/administration/admin/003039_status-start-values.md) | The status lists start with the statuses of today | approved |
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
+| [003282](requirements/functional/administration/admin/003282_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | draft |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -215,6 +216,7 @@ specs/
 | [001982](requirements/functional/applications/applications/001982_applications-list-two-fabs.md) | The Anträge list has the FABs Antrag stellen and Antrag erfassen | approved |
 | [003005](requirements/functional/applications/applications/003005_pdf-signature-rows.md) | The signature rows of the Antrag PDF are a setting of the Antragsart | approved |
 | [003009](requirements/functional/applications/applications/003009_signatures-always.md) | The Antrag PDF always ends with the signature rows of its Antragsart | approved |
+| [003270](requirements/functional/applications/applications/003270_bulk-one-transaction-per-antrag.md) | A bulk action runs each Antrag in its own transaction | draft |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |
@@ -319,6 +321,8 @@ specs/
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
 | [002600](requirements/functional/collaboration/committees/002600_manage-opens-gremien-page.md) | Gremium verwalten opens the Gremium on the Gremien page | approved |
 | [003078](requirements/functional/collaboration/committees/003078_info-edit-action.md) | The edit action of a filled Info sits under it | approved |
+| [003276](requirements/functional/collaboration/committees/003276_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | draft |
+| [003277](requirements/functional/collaboration/committees/003277_attendance-cell-badges.md) | An attendance cell holds its badges | draft |
 | [003022](requirements/functional/collaboration/events/003022_event-element.md) | An Event is an element of its own | approved |
 | [003023](requirements/functional/collaboration/events/003023_event-fields.md) | An Event holds these fields | approved |
 | [003024](requirements/functional/collaboration/events/003024_event-shop.md) | An Event has a link to its shop | approved |
@@ -344,6 +348,7 @@ specs/
 | [001432](requirements/functional/collaboration/graph/001432_graph-features.md) | A kind of a feature that is off does not show in the graph | approved |
 | [001434](requirements/functional/collaboration/graph/001434_graph-neighbour-steps.md) | The graph shows the neighbours of the hits up to a count of steps | approved |
 | [002790](requirements/functional/collaboration/graph/002790_graph-load-more.md) | "Mehr laden" of the graph stands over the zoom buttons | approved |
+| [003271](requirements/functional/collaboration/graph/003271_graph-filter-values.md) | The graph filters have fixed dates and a fresh state | draft |
 | [001400](requirements/functional/collaboration/links/001400_any-to-any.md) | Any two elements can link to each other | approved |
 | [001401](requirements/functional/collaboration/links/001401_no-direction.md) | A link has no direction | approved |
 | [001402](requirements/functional/collaboration/links/001402_one-row-two-ends.md) | A link is one row with two typed ends | approved |
@@ -431,7 +436,7 @@ specs/
 | [002717](requirements/functional/collaboration/tickets/002717_new-ticket-mail.md) | A new ticket is mailed to the team of its Bereich | approved |
 | [002718](requirements/functional/collaboration/tickets/002718_assigned-mail.md) | The new assignee gets a mail | approved |
 | [002719](requirements/functional/collaboration/tickets/002719_existing-tickets.md) | The tickets from before the Bereiche belong to Plattform | approved |
-| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per Gremium, per person and per team | approved |
+| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per team, per person, per permission and free boards | approved |
 | [000149](requirements/functional/collaboration/todos/000149_no-status-sync.md) | No status sync between ticket and card | approved |
 | [000318](requirements/functional/collaboration/todos/000318_board-rights.md) | Board rights depend on the board kind | replaced |
 | [000319](requirements/functional/collaboration/todos/000319_unreadable-404.md) | An unreadable board is not found | approved |
@@ -469,23 +474,23 @@ specs/
 | [000573](requirements/functional/collaboration/todos/000573_card-links-both-ways.md) | A link between two cards shows on both cards | replaced |
 | [000735](requirements/functional/collaboration/todos/000735_termin-link.md) | A card can link a Termin | approved |
 | [000736](requirements/functional/collaboration/todos/000736_event-times.md) | The start and the end of an Event can have a time | approved |
-| [001060](requirements/functional/collaboration/todos/001060_free-boards.md) | A free board belongs to no single Gremium | approved |
+| [001060](requirements/functional/collaboration/todos/001060_free-boards.md) | A free board belongs to no single team | approved |
 | [001061](requirements/functional/collaboration/todos/001061_free-board-create.md) | Admins and holders of todo.create_board create a free board | approved |
 | [001062](requirements/functional/collaboration/todos/001062_free-board-roles.md) | Each member entry of a free board has a role | approved |
-| [001063](requirements/functional/collaboration/todos/001063_gremium-entry-live.md) | A Gremium entry stands for the members of the Gremium at the time of the read | approved |
+| [001063](requirements/functional/collaboration/todos/001063_gremium-entry-live.md) | A Gremium entry stands for the members of the Gremium at the time of the read | replaced |
 | [001064](requirements/functional/collaboration/todos/001064_free-board-manage.md) | Members with Verwalten and admins manage a free board | approved |
 | [001065](requirements/functional/collaboration/todos/001065_free-board-assignees.md) | Assignees of a free board are its members who edit | approved |
 | [001066](requirements/functional/collaboration/todos/001066_free-board-global-keys.md) | todo.all and todo.read_all reach free boards | approved |
 | [001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the team boards | approved |
 | [001068](requirements/functional/collaboration/todos/001068_free-board-archive.md) | A manager archives a free board and only an admin deletes it | approved |
 | [001069](requirements/functional/collaboration/todos/001069_free-board-agenda.md) | A card of a free board goes on the agenda of each of its Gremien | approved |
-| [001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a Gremium shows only the board of the Gremium | approved |
+| [001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a team shows only the board of the team | approved |
 | [001071](requirements/functional/collaboration/todos/001071_free-board-added-mail.md) | A person added to a free board by name gets a mail | approved |
-| [001072](requirements/functional/collaboration/todos/001072_gremium-boards-stay.md) | The board of a Gremium stays its own kind | approved |
+| [001072](requirements/functional/collaboration/todos/001072_gremium-boards-stay.md) | The board of a team stays its own kind | approved |
 | [001073](requirements/functional/collaboration/todos/001073_team-board-stays.md) | The team board Plattform stays a team board | approved |
 | [001075](requirements/functional/collaboration/todos/001075_free-board-transfer.md) | A card moves between a free board and other shared boards | approved |
 | [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
-| [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a Gremium takes more Gremien and persons | approved |
+| [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a team takes more teams and persons | approved |
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
@@ -649,7 +654,7 @@ specs/
 | [002880](requirements/functional/finance/orders/002880_order-marks.md) | A Bestellung shows marks for its invoice and its bookings | approved |
 | [002881](requirements/functional/finance/orders/002881_order-cancel-with-booking.md) | The cancel of a booked Bestellung asks first | approved |
 | [002883](requirements/functional/finance/orders/002883_orders-list-page.md) | Bestellungen is a page of its own with a list and a detail | approved |
-| [002884](requirements/functional/finance/orders/002884_orders-list-segments.md) | The segments of the page Bestellungen follow the phases | approved |
+| [002884](requirements/functional/finance/orders/002884_orders-list-segments.md) | The segments of the page Bestellungen follow the kinds of the statuses | approved |
 | [002885](requirements/functional/finance/orders/002885_orders-list-filters.md) | The page Bestellungen filters like the bookings list | approved |
 | [002886](requirements/functional/finance/orders/002886_orders-export.md) | The list of Bestellungen exports as XLSX | approved |
 | [002887](requirements/functional/finance/orders/002887_order-link-kind.md) | A Bestellung is a link kind | approved |
@@ -795,7 +800,7 @@ specs/
 | [000714](requirements/functional/meetings/calendar/000714_calendar-entry-opens.md) | An entry opens its own element | approved |
 | [000715](requirements/functional/meetings/calendar/000715_termin.md) | A Termin has a title and a time span | approved |
 | [000716](requirements/functional/meetings/calendar/000716_termin-create.md) | Each signed-in person creates a Termin | approved |
-| [000717](requirements/functional/meetings/calendar/000717_termin-invitations.md) | A Termin invites Gremien and persons | approved |
+| [000717](requirements/functional/meetings/calendar/000717_termin-invitations.md) | A Termin invites Gremien and persons | replaced |
 | [000718](requirements/functional/meetings/calendar/000718_termin-visibility.md) | Only the creator and the invited persons read a Termin | approved |
 | [000719](requirements/functional/meetings/calendar/000719_termin-answers.md) | An invited person answers a Termin | approved |
 | [000720](requirements/functional/meetings/calendar/000720_termin-mails.md) | An invited person gets a mail | approved |
@@ -874,7 +879,7 @@ specs/
 | [000861](requirements/functional/meetings/meetings/000861_freetext-top-description.md) | A free-text TOP takes a description that opens its text as a quote | approved |
 | [000903](requirements/functional/meetings/meetings/000903_meeting-kind.md) | A meeting has a kind | approved |
 | [000904](requirements/functional/meetings/meetings/000904_guests-may-vote.md) | Guest ballots are a Gremium setting | approved |
-| [000905](requirements/functional/meetings/meetings/000905_public-watch-with-quorum.md) | A Gremium with a quorum lets guests only watch | approved |
+| [000905](requirements/functional/meetings/meetings/000905_public-watch-with-quorum.md) | A Gremium with a quorum can let guests only watch | approved |
 | [000907](requirements/functional/meetings/meetings/000907_meeting-place-form.md) | A meeting has a place and a form | approved |
 | [000918](requirements/functional/meetings/meetings/000918_late-invite-warning.md) | A late meeting date shows a warning | approved |
 | [000920](requirements/functional/meetings/meetings/000920_unexcused-count.md) | The Gremium page counts the unexcused absences of a term | approved |
@@ -969,7 +974,7 @@ specs/
 | [000896](requirements/functional/meetings/voting/000896_members-rule-fails-closed.md) | A members rule without an eligible count rejects | approved |
 | [000897](requirements/functional/meetings/voting/000897_majority-rule-choice.md) | The vote form offers five majority rules | approved |
 | [000898](requirements/functional/meetings/voting/000898_members-rule-no-guests.md) | A vote with a members rule has no guest ballots | approved |
-| [000899](requirements/functional/meetings/voting/000899_plan-vote-members-majority.md) | The vote on a Haushaltsplan needs the majority of the members | approved |
+| [000899](requirements/functional/meetings/voting/000899_plan-vote-members-majority.md) | The vote on a Haushaltsplan uses the rule of the settings | approved |
 | [000900](requirements/functional/meetings/voting/000900_quorum-counts-present.md) | The quorum of a meeting vote counts the present members | approved |
 | [000901](requirements/functional/meetings/voting/000901_quorum-min-present.md) | A Gremium can need a least number of present members | approved |
 | [000902](requirements/functional/meetings/voting/000902_repeat-quorum.md) | A Wiederholungssitzung has its own quorum | approved |
@@ -1018,6 +1023,7 @@ specs/
 | [002783](requirements/non-functional/accessibility/interaction/002783_selection-bar-keyboard.md) | The format bar works with the keyboard | approved |
 | [000216](requirements/non-functional/accessibility/language/000216_i18n-parity.md) | German and English texts are complete | replaced |
 | [000501](requirements/non-functional/accessibility/perception/000501_accent-contrast.md) | An admin accent colour keeps the contrast | approved |
+| [003278](requirements/non-functional/accessibility/perception/003278_attendance-matrix-very-high-contrast.md) | The attendance matrix follows very high contrast | draft |
 | [000495](requirements/non-functional/accessibility/statement/000495_statement-page.md) | A public page holds the accessibility statement | approved |
 | [000496](requirements/non-functional/accessibility/statement/000496_statement-link.md) | Every page links to the accessibility statement | approved |
 | [000497](requirements/non-functional/accessibility/statement/000497_barrier-report.md) | A user can report a barrier as a ticket | approved |
@@ -1031,6 +1037,8 @@ specs/
 | [002150](requirements/non-functional/compatibility/pwa/002150_app-version-header.md) | Every answer of the server carries the app version | approved |
 | [002340](requirements/non-functional/compatibility/pwa/002340_reload-loads-page-from-network.md) | The reload to a new app version loads the page from the network | approved |
 | [002341](requirements/non-functional/compatibility/pwa/002341_version-check-on-return.md) | The app checks the version when the page comes back | approved |
+| [003272](requirements/non-functional/compatibility/pwa/003272_manifest-per-scheme.md) | The API serves the manifest in three colour schemes | draft |
+| [003273](requirements/non-functional/compatibility/pwa/003273_server-unreachable-bar.md) | The offline bar shows when the server is unreachable | draft |
 | [000190](requirements/non-functional/performance/loading/000190_batch-reads.md) | A list reads its rows in one request | approved |
 | [000847](requirements/non-functional/performance/loading/000847_read-after-write-is-fresh.md) | A read after a write does not stand on a read from before it | approved |
 | [001280](requirements/non-functional/performance/loading/001280_skeleton-until-logos.md) | The Gremien list shows its skeleton until the logos have loaded | approved |
@@ -1116,6 +1124,7 @@ specs/
 | [002570](requirements/non-functional/usability/controls/002570_one-icon-look-in-a-group.md) | Every icon of a button group has one size and one colour | approved |
 | [002581](requirements/non-functional/usability/controls/002581_select-in-form-fills-row.md) | A multiple choice in a form fills its row and names its values | approved |
 | [002582](requirements/non-functional/usability/controls/002582_webhook-needs-name.md) | The webhook dialog saves only with a name and a valid URL | approved |
+| [003281](requirements/non-functional/usability/controls/003281_multi-select-lists.md) | The lists with a multiple selection | draft |
 | [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | approved |
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |
@@ -1135,6 +1144,8 @@ specs/
 | [003170](requirements/non-functional/usability/layout/003170_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
 | [003171](requirements/non-functional/usability/layout/003171_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
+| [003274](requirements/non-functional/usability/layout/003274_bottom-bar-entries.md) | The phone bottom bar shows four fixed entries | draft |
+| [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | draft |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
@@ -1180,6 +1191,7 @@ specs/
 | [000398](style/frontend/angular/000398_mock-dev-only.md) | The mock API runs only in dev builds | approved |
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
+| [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | draft |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |
@@ -1529,6 +1541,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003079](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003079_small-button-label-centred.md) | The label of a small button sits on its middle | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003120](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003120_icon-only-button-link.md) | A link with only an icon is drawn as an icon button | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003238](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003239](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000192](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000193](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000194](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -1592,6 +1605,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002291](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002291_footer-on-request.md) | The shell shows the footer only on a screen that asks for it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002420](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002420_head-opaque-before-script.md) | A head is opaque before the page notes that content scrolls under it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003133](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003133_rail-short-labels.md) | A rail label never breaks inside a word, and a long one has a short rail name | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003244](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003244_dialog-body-round-frame.md) | The body of a dialog scrolls in a round frame | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002219](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002200](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002201](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |

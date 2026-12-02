@@ -63,7 +63,6 @@
         appPullRefresh
         [pullRefreshBusy]="loading()"
         (appPullRefresh)="refreshList()"
-        appScrollFade="y"
       >
         @if (error()) {
           <app-load-error [message]="'tickets.list.error' | t" (retry)="retry()" />

@@ -4,7 +4,7 @@ title: A meeting shows its links and a Gremium its board
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation:
   - frontend/src/app/features/meetings/meeting-page/meeting-page.component.html
   - frontend/src/app/features/gremien/gremium-todos/gremium-todos.component.ts
@@ -17,7 +17,7 @@ scope:
 
 # A meeting shows its links and a Gremium its board
 
-The menu of the meeting page must have the item `Verknüpft` with a link icon. The item must open a sheet `Verknüpft` with every link of the meeting that the person reads, of any kind (spec (spec 001407)), from the side on a wide screen and from the bottom on a phone. The head of the sheet must have the actions `Verknüpfen` and `To-Do anlegen` as icon buttons. When nothing is linked, the sheet must show the empty state `Nichts mit dieser Sitzung verknüpft`. The agenda column must not show these links, because a long agenda pushes them out of sight.
+The menu of the meeting page must have the item `Verknüpft` with a link icon. The item must open a sheet `Verknüpft` with every link of the meeting that the person reads, of any kind (spec 001407), from the side on a wide screen and from the bottom on a phone. The head of the sheet must have the actions `Verknüpfen` and `To-Do anlegen` as icon buttons. When nothing is linked, the sheet must show the empty state `Nichts mit dieser Sitzung verknüpft`. The agenda column must not show these links, because a long agenda pushes them out of sight.
 
 The sheet of the open item (spec github.com/STUPA-MAKERS/ui-kit:001800) is `Verknüpft mit TOP`, so that the two entries of the menu have different names.
 

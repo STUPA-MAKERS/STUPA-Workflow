@@ -4,7 +4,7 @@ title: An old German URL redirects to its English URL
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-10
+updated: 2026-12-02
 tests:
   - "frontend/src/app/core/routing/legacy-url.serializer.spec.ts:LegacyUrlSerializer"
   - "backend/tests/unit/test_legacy_paths.py:test_the_old_path_answers_like_the_new_path"
@@ -22,7 +22,7 @@ scope:
 
 # An old German URL redirects to its English URL
 
-An old German URL must keep working. The frontend must redirect an old route to its new route and keep the ID, the query and the fragment. The API must answer an old path like its new path. The frontend must read an old query key or value like its new one. The old link of one Antrag must open the Antrag in the list of the own Anträge with its fragment, because the e-mail login replaces the view of one Antrag by link (`F/applications/applications/000588`).
+An old German URL must keep working. The frontend must redirect an old route to its new route and keep the ID, the query and the fragment. The API must answer an old path like its new path. The frontend must read an old query key or value like its new one. The old link of one Antrag must open the Antrag in the list of the own Anträge with its fragment, because the e-mail login replaces the view of one Antrag by link (spec 000588).
 
 | Old | New |
 |---|---|

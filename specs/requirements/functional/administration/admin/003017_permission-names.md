@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -81,6 +81,12 @@ The names are:
 | `admin.features` | Funktionen schalten | Switch features |
 | `graph.view` | Graph öffnen | Open the graph |
 | `admin.paperless` | Paperless verwalten | Manage Paperless |
+| `admin.mollie` | Mollie verwalten | Manage Mollie |
+| `admin.pretix` | Pretix verwalten | Manage pretix |
+| `admin.order_statuses` | Bestellzustände verwalten | Manage order statuses |
+| `admin.event_statuses` | Veranstaltungszustände verwalten | Manage event statuses |
+| `team.create` | Teams anlegen | Create teams |
+| `pretix.use` | Pretix nutzen | Use pretix |
 | `admin.ticket_mail` | Ticket-Postfächer verwalten | Manage ticket mailboxes |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 

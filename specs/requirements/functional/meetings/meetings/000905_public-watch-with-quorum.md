@@ -1,10 +1,10 @@
 ---
 id: "000905"
-title: A Gremium with a quorum lets guests only watch
+title: A Gremium with a quorum can let guests only watch
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-14
+updated: 2026-12-02
 replaces:
   - "000104"
 tests:
@@ -19,10 +19,10 @@ scope:
   - frontend/src/app/features/meetings
 ---
 
-# A Gremium with a quorum lets guests only watch
+# A Gremium with a quorum can let guests only watch
 
-A meeting of a Gremium with a quorum must allow public participation by QR code only in the mode "nur zuschauen". The server must refuse the mode "Gäste dürfen abstimmen" for such a meeting. A meeting of a Gremium without a quorum must follow `guestsMayVote` (spec 000904).
+While the setting `guestsWatchWithQuorum` (spec 003282) is on, a meeting of a Gremium with a quorum must allow public participation by QR code only in the mode "nur zuschauen", and the server must refuse the mode "Gäste dürfen abstimmen" for such a meeting. Every other meeting must follow `guestsMayVote` (spec 000904).
 
-Reason: The Sitzungen of STUPA and AStA are hochschulöffentlich, and a guest ballot cannot count for a quorum.
+Reason: A guest ballot cannot count for a quorum. Whether guests of such a meeting may vote at all is a rule of the statute, so it is a setting.
 
 Test: An integration test that switches public participation on for a Gremium with a quorum.

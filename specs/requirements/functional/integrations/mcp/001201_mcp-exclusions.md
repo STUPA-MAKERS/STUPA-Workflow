@@ -4,7 +4,7 @@ title: The MCP leaves out a closed list of functions
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 tests:
   - "mcp/antragsplattform_mcp/tests/test_route_parity.py:test_exclusions_are_routes"
 implementation:
@@ -30,6 +30,7 @@ The MCP server must not have a tool for these functions:
 - the login, logout, OAuth and consent routes, the MCP package download and the ALTCHA challenge
 - the WebSocket channels with the tile read of a live ping, the ICS feeds with their token and the public pages without a login
 - the removal of the event data of a card, because the route always refuses it
+- the status change of a Haushaltsplan version by hand, because only a person with `budget.plan.set_state` sets it (spec 000855)
 - the branding images, the manifest, the page head, the avatars and the health check
 - the web push routes of a browser: the public key, the subscription of a device and the action of a push button, because only a browser and its service worker use them
 

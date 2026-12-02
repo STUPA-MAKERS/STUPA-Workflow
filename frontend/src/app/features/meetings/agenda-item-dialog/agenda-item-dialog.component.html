@@ -44,7 +44,6 @@
             } @else if (shown().length) {
               <div
                 class="aid__list rowgroup rowgroup--bg3"
-                appScrollFade="y"
                 role="radiogroup"
                 [attr.aria-label]="listText().label | t"
               >
@@ -77,7 +76,6 @@
             } @else if (shownTodos().length) {
               <div
                 class="aid__list rowgroup rowgroup--bg3"
-                appScrollFade="y"
                 role="radiogroup"
                 [attr.aria-label]="'meetings.agenda.openTodosLabel' | t"
               >

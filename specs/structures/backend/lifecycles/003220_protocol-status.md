@@ -4,7 +4,7 @@ title: A protocol moves from draft through rendering to final
 kind: structure
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-02
 diagram: state
 implementation:
   - backend/app/modules/protocol/service/drafts.py
@@ -25,6 +25,7 @@ stateDiagram-v2
   draft --> rendering : finalize the protocol after the meeting closed
   rendering --> final : the worker renders the PDF
   rendering --> draft : the render fails
+  final --> draft : a person reopens the protocol before its approval (spec 000983)
   final --> [*]
 ```
 

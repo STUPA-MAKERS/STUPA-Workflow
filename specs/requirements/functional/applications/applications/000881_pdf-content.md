@@ -4,7 +4,7 @@ title: The Antrag PDF shows the Antrag like the detail page
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-02
 implementation:
   - backend/app/modules/documents
   - frontend/src/app/pages/applications
@@ -17,7 +17,7 @@ scope:
 
 # The Antrag PDF shows the Antrag like the detail page
 
-The Antrag PDF must use the design of the protocol PDF from the typst service, with the fonts Blender for headings and DIN for text, and must be tagged as PDF/UA-1 (spec 000524). It must have no title page: each page starts with the title of the Antrag at the top of the page, in the same form on every page, with no logo above it and with no other running head. The footer of each page carries the export logo of the branding (spec 000891). The whole Antrag must be in tables of two columns, label and value, drawn like the table of the Haushaltsplan PDF: a thick rule above and below, a dashed rule between the rows, and the section name on a grey band across the table. The tables follow each other with no gap, so the Antrag reads as one table. Each value cell must render its Markdown (paragraphs, lists, emphasis, links, tables).
+The Antrag PDF must use the design of the protocol PDF from the typst service, with the heading font and the text font of that design, and must be tagged as PDF/UA-1 (spec 000524). It must have no title page: each page starts with the title of the Antrag at the top of the page, in the same form on every page, with no logo above it and with no other running head. The footer of each page carries the export logo of the branding (spec 000891). The whole Antrag must be in tables of two columns, label and value, drawn like the table of the Haushaltsplan PDF: a thick rule above and below, a dashed rule between the rows, and the section name on a grey band across the table. The tables follow each other with no gap, so the Antrag reads as one table. Each value cell must render its Markdown (paragraphs, lists, emphasis, links, tables).
 
 A value must never be cut: a long value, a long list and a long Kostenaufstellung must go on to the next page, and the Kostenaufstellung may break between two of its rows. A cell of the Kostenaufstellung (a position or an offer) that would take 3 lines or more must show 2 lines and a line "…". The note "Keine Vergleichsangebote" of a position must use the offer column and the amount column together, and it is cut only at 6 lines or more: it then shows 5 lines and a line "…". The Kostenaufstellung must have no rule above and no rule below, and no inset at its sides: it starts at the text of the other values and ends at the right edge of the table.
 A dashed rule must stand between two rows of the Kostenaufstellung. The rule between two positions goes from the position column to the right edge, and so does the rule above the total. The rule between two offers of one position starts at the offer column and goes to the right edge.

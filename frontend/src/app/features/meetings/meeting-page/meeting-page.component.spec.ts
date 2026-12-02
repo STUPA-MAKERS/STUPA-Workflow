@@ -1354,6 +1354,8 @@ describe('MeetingPageComponent', () => {
         const tab = host.querySelector('.mp__edgeTab--votes') as HTMLElement;
         expect(tab).not.toBeNull();
         expect(screen.getAllByRole('button', { name: 'Abstimmungen' })).toEqual([tab]);
+        // Spec github.com/STUPA-MAKERS/ui-kit:001460: the tab shows no number.
+        expect(tab.textContent?.trim()).toBe('');
       }
       await userEvent.click(host.querySelector('.mp__edgeTab--votes') as HTMLElement);
       expect(screen.getByRole('dialog', { name: 'Abstimmungen' })).toHaveClass('ss--end');

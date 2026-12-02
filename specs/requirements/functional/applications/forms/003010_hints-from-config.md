@@ -4,7 +4,7 @@ title: Every hint of a form comes from the form config
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 replaces:
   - "001630"
   - "001631"
@@ -32,15 +32,15 @@ The code must not hold the text of a hint in a form. A hint shows only when the 
 
 A `positions` field has these hint texts (`validation.hints`):
 
-| Key | Where the form shows it | Today in the code |
-|---|---|---|
-| `below` | below the sum row of (spec 003008) | "Gesamtkosten …, davon beantragt …, … pro Person" |
-| `placeholderValue` | at an offer whose amount looks like a placeholder | "Wie ein Platzhalter." |
-| `placeholderLabel` | at an offer whose name has fewer than 3 characters | "Weniger als 3 Zeichen." |
-| `placeholderDuplicate` | at an offer whose name another offer has | "Steht schon bei einem anderen Angebot." |
-| `useNoOffers` | below the offers of a position with a placeholder offer | "Gibt es keine Vergleichsangebote, schalte … ein." |
-| `noOffers` | at a position without comparison offers | "Bitte begründe, warum …" |
-| `noFileTitle`, `noFileBody` | the question before a submit without a file | "Ohne Anhang einreichen?" and its text |
+| Key | Where the form shows it |
+|---|---|
+| `below` | below the sum row of (spec 003008) |
+| `placeholderValue` | at an offer whose amount looks like a placeholder |
+| `placeholderLabel` | at an offer whose name has fewer than 3 characters |
+| `placeholderDuplicate` | at an offer whose name another offer has |
+| `useNoOffers` | below the offers of a position with a placeholder offer |
+| `noOffers` | at a position without comparison offers |
+| `noFileTitle`, `noFileBody` | the question before a submit without a file |
 
 A hint text may hold placeholders in braces. `{key}` inserts the answer of the field `key` of the form, and `{costTotal}` and `{amount}` insert the values of (spec 001670). A money value shows as money (`1.200,00 €`), a number as a number. An unknown key or an empty value inserts nothing.
 `{noOffersSwitch}` inserts the label of the switch "Keine Vergleichsangebote".
