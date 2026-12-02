@@ -72,13 +72,13 @@ class _Client:
 class _Connection:
     client_value: Any = None
 
-    def __init__(self, *_a: Any) -> None:
+    def __init__(self, *_a: Any, **_kw: Any) -> None:
         pass
 
     async def read(self) -> str:
         return "read"
 
-    async def save(self, _data: Any, *, actor: str) -> str:
+    async def save(self, _data: Any, *, actor: str, can_book: bool = False) -> str:
         return f"saved by {actor}"
 
     async def test(self) -> str:
