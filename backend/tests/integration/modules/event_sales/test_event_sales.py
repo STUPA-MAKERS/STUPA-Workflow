@@ -958,3 +958,44 @@ async def test_a_test_payment_of_mollie_counts_nowhere(world: World, maker: Make
         result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
     assert result["booked"] == 0
     assert await _expenses(maker) == []
+
+
+async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, fees = await _cost_centres(maker)
+    keeper = Principal(
+        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.mollie"}
+    )
+    booker = Principal(
+        sub="mollie-booker", email="booker@example.org", permissions={"admin.mollie", "budget.book"}
+    )
+    with TestClient(world.app) as client:
+        world.login(keeper)
+        refused = client.put(
+            "/api/admin/mollie", json={"token": MOLLIE_TOKEN, "feeBudgetId": str(fees)}
+        )
+        assert _code(refused, 403) == "budget_book_required"
+        _ok(client.put("/api/admin/mollie", json={"token": MOLLIE_TOKEN, "textFees": "Gebühren"}))
+        world.login(booker)
+        unknown = client.put("/api/admin/mollie", json={"feeBudgetId": str(uuid.uuid4())})
+        assert _code(unknown, 422) == "budget_not_found"
+        saved = _ok(
+            client.put(
+                "/api/admin/mollie",
+                json={"feeBudgetId": str(fees), "unassignedBudgetId": str(income)},
+            )
+        )
+        assert (saved["feeBudgetName"], saved["unassignedBudgetName"]) == ("Gebühren", "Einnahmen")
+        world.login(keeper)
+        kept = _ok(
+            client.put(
+                "/api/admin/mollie",
+                json={
+                    "feeBudgetId": str(fees),
+                    "unassignedBudgetId": str(income),
+                    "textFees": "Kosten",
+                },
+            )
+        )
+        assert kept["feeBudgetId"] == str(fees)

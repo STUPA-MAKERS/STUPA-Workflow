@@ -33,7 +33,7 @@ interface Page {
 async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[]; treeFails?: boolean } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.mollie']);
+  const perms = new Set(opts.perms ?? ['admin.mollie', 'budget.book']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const tree = jest.fn(() =>
     opts.treeFails ? throwError(() => new Error('x')) : of([node({ id: 'fees', name: 'Gebühren' })]),
@@ -144,5 +144,26 @@ describe('MollieComponent', () => {
     page.patch({ textChargeback: 'Rückbuchung {id}' });
     page.save();
     expect(api.putMollie).toHaveBeenCalledWith(expect.objectContaining({ textChargeback: 'Rückbuchung {id}' }));
+  });
+
+  it('shows the cost centres read-only without budget.book (spec 003251)', async () => {
+    const api = makeApi({
+      ...MOCK_MOLLIE,
+      feeBudgetId: 'fees',
+      feeBudgetName: 'Gebühren',
+      unassignedBudgetId: null,
+      unassignedBudgetName: null,
+    });
+    const { page, tree } = await setup({ api, perms: ['admin.mollie'] });
+    const rows = page.groups().find((g) => g.key === 'budgets')?.rows ?? [];
+    expect(rows.map((r) => [r.key, r.value])).toEqual([
+      ['feeBudget', 'Gebühren'],
+      ['unassignedBudget', 'Keine'],
+    ]);
+    expect(screen.queryByRole('button', { name: /Kostenstelle der Gebühren/ })).toBeNull();
+    expect(tree).not.toHaveBeenCalled();
+    page.patch({ textFees: 'Kosten' });
+    page.save();
+    expect(api.putMollie).toHaveBeenCalledWith(expect.objectContaining({ feeBudgetId: 'fees', unassignedBudgetId: null }));
   });
 });

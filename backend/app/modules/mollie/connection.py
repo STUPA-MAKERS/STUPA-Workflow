@@ -1,8 +1,9 @@
 """The Mollie connection: the read, the save, the test and the client of the worker.
 
 One row holds the token, the two cost centres and the texts of the bookings. A save writes
-an audit entry without the token (spec 003092) and refuses a text with an unknown
-placeholder (spec 003243). No read returns the token
+an audit entry without the token (spec 003092), refuses a text with an unknown
+placeholder (spec 003243), and changes a cost centre only for a holder of `budget.book`
+and only to one that exists (spec 003251). No read returns the token
 (spec 003101).
 
 No function here commits. The router owns the transaction.
@@ -10,7 +11,8 @@ No function here commits. The router owns the transaction.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from sqlalchemy import select, update
@@ -28,8 +30,17 @@ from app.modules.mollie.schemas import (
     ReadErrorOut,
 )
 from app.shared.booking_texts import check
+from app.shared.errors import ForbiddenError, ValidationProblem
 
 ClientFactory = Callable[[str], MollieClient]
+
+#: Return the name of a cost centre, or None when it does not exist. The budget module
+#: sits above this one, so the caller hands the read in.
+BudgetName = Callable[[uuid.UUID], Awaitable[str | None]]
+
+
+async def _no_name(_budget_id: uuid.UUID) -> str | None:
+    return None
 
 
 def default_client(token: str) -> MollieClient:
@@ -54,6 +65,7 @@ class ConnectionService:
 
     session: AsyncSession
     client_factory: ClientFactory = default_client
+    budget_name: BudgetName = _no_name
 
     async def row(self) -> MollieSettings:
         """Return the single row, and create it when it does not exist."""
@@ -67,13 +79,17 @@ class ConnectionService:
             raise RuntimeError("mollie_settings has no row")
         return found
 
-    @staticmethod
-    def _out(row: MollieSettings) -> ConnectionOut:
+    async def _name(self, budget_id: uuid.UUID | None) -> str | None:
+        return None if budget_id is None else await self.budget_name(budget_id)
+
+    async def _out(self, row: MollieSettings) -> ConnectionOut:
         return ConnectionOut(
             token_set=bool(row.token),
             organization=row.organization,
             fee_budget_id=row.fee_budget_id,
             unassigned_budget_id=row.unassigned_budget_id,
+            fee_budget_name=await self._name(row.fee_budget_id),
+            unassigned_budget_name=await self._name(row.unassigned_budget_id),
             read_ok_at=row.read_ok_at,
             read_errors=read_errors(row.read_error),
             text_fees=row.text_fees,
@@ -84,14 +100,49 @@ class ConnectionService:
 
     async def read(self) -> ConnectionOut:
         """Return the connection without its token."""
-        return self._out(await self.row())
+        return await self._out(await self.row())
 
-    async def save(self, data: ConnectionIn, *, actor: str) -> ConnectionOut:
-        """Save the token, the cost centres and the texts, and write the audit entry.
+    async def _check_budgets(
+        self, data: ConnectionIn, before: MollieSettings, can_book: bool
+    ) -> None:
+        """Refuse a change of a cost centre without `budget.book`, and an unknown one (spec 003251).
 
         Raises:
+            ForbiddenError: A cost centre changes and the caller lacks `budget.book` (403
+                `budget_book_required`).
+            ValidationProblem: A cost centre does not exist (422 `budget_not_found`).
+        """
+        fields = (
+            ("feeBudgetId", data.fee_budget_id, before.fee_budget_id),
+            ("unassignedBudgetId", data.unassigned_budget_id, before.unassigned_budget_id),
+        )
+        changed = [(field, new) for field, new, old in fields if new != old]
+        if changed and not can_book:
+            raise ForbiddenError(
+                "A change of a cost centre needs budget.book.", code="budget_book_required"
+            )
+        for field, new in changed:
+            if new is not None and await self.budget_name(new) is None:
+                raise ValidationProblem(
+                    "The cost centre does not exist.",
+                    code="budget_not_found",
+                    errors=[{"field": field, "msg": "not found"}],
+                )
+
+    async def save(
+        self, data: ConnectionIn, *, actor: str, can_book: bool = False
+    ) -> ConnectionOut:
+        """Save the token, the cost centres and the texts, and write the audit entry.
+
+        ``can_book`` tells that the caller holds `budget.book`, which a change of a cost
+        centre needs (spec 003251).
+
+        Raises:
+            ForbiddenError: A cost centre changes without `budget.book` (403
+                `budget_book_required`).
             ValidationProblem: A text names an unknown placeholder (422
-                `template_placeholder_unknown`).
+                `template_placeholder_unknown`), or a cost centre does not exist (422
+                `budget_not_found`).
         """
         texts = {
             "text_fees": check("textFees", data.text_fees),
@@ -100,6 +151,7 @@ class ConnectionService:
             "text_chargeback": check("textChargeback", data.text_chargeback),
         }
         before = await self.row()
+        await self._check_budgets(data, before, can_book)
         token = None if data.clear_token else (data.token or before.token)
         await self.session.execute(
             update(MollieSettings)
@@ -127,7 +179,7 @@ class ConnectionService:
                 "texts": texts,
             },
         )
-        return self._out(await self.row())
+        return await self._out(await self.row())
 
     async def client(self) -> MollieClient | None:
         """Return the client of the stored connection, or None without a token."""

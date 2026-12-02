@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import select
 
 from app.deps import DbSession, Principal, SettingsDep, refuse_agent_token, require_principal
+from app.modules.budget.tree_models import Budget
 from app.modules.event_sales import links, mollie_sync, pretix_sync
 from app.modules.event_sales.outcome import Outcome
 from app.modules.event_sales.sales import (
@@ -179,18 +180,31 @@ async def list_pretix_failed(_admin: PretixAdmin, db: DbSession) -> FailedBookin
     )
 
 
+def _mollie(db: DbSession) -> mollie_connection.ConnectionService:
+    """The Mollie connection with the read of the names of the cost centres."""
+
+    async def name(budget_id: uuid.UUID) -> str | None:
+        return await db.scalar(select(Budget.name).where(Budget.id == budget_id))
+
+    return mollie_connection.ConnectionService(db, budget_name=name)
+
+
 @mollie_admin_router.get("", responses=_ERRORS)
 async def read_mollie_connection(_admin: MollieAdmin, db: DbSession) -> MollieOut:
     """Read the Mollie connection and its fields, without the token."""
-    out = await mollie_connection.ConnectionService(db).read()
+    out = await _mollie(db).read()
     await db.commit()
     return out
 
 
 @mollie_admin_router.put("", responses=_ERRORS)
 async def save_mollie_connection(data: MollieIn, admin: MollieAdmin, db: DbSession) -> MollieOut:
-    """Save the Mollie token and the cost centres of the bookings."""
-    out = await mollie_connection.ConnectionService(db).save(data, actor=admin.sub)
+    """Save the Mollie token and the cost centres of the bookings.
+
+    A change of a cost centre also needs `budget.book` (403 `budget_book_required`,
+    spec 003251).
+    """
+    out = await _mollie(db).save(data, actor=admin.sub, can_book=admin.has(BUDGET_BOOK))
     await db.commit()
     return out
 
