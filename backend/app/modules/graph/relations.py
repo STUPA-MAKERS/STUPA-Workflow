@@ -24,6 +24,7 @@ from app.modules.events.models import Event
 from app.modules.graph.build import Ref, Relation
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
 from app.modules.teams.models import Team
@@ -120,6 +121,7 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "ticket": select(Ticket.id),
         "todo": select(TodoCard.id).where(TodoCard.archived_at.is_(None)),
         "paperless": select(PaperlessDocument.id),
+        "nextcloud": select(NextcloudFile.id),
     }
 
 
@@ -192,6 +194,10 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(
                 PaperlessDocument.id, PaperlessDocument.created, PaperlessDocument.stored_at
             ).where(PaperlessDocument.id.in_(wanted))
+        case "nextcloud":
+            return select(NextcloudFile.id, none, NextcloudFile.stored_at).where(
+                NextcloudFile.id.in_(wanted)
+            )
         case _:
             raise ValueError(f"unknown kind: {kind}")
 

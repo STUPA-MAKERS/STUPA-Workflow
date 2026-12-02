@@ -100,6 +100,7 @@ LINK_KINDS: tuple[str, ...] = (
     "ticket",
     "todo",
     "paperless",
+    "nextcloud",
 )
 #: The table of each link kind; a trigger on it deletes the links of a deleted row.
 LINK_TABLES: dict[str, str] = {
@@ -117,6 +118,7 @@ LINK_TABLES: dict[str, str] = {
     "ticket": "ticket",
     "todo": "todo_card",
     "paperless": "paperless_document",
+    "nextcloud": "nextcloud_file",
 }
 #: The columns of a new board, by position; the last one is the done column.
 DEFAULT_COLUMNS: tuple[str, ...] = ("Offen", "In Arbeit", "Wartet", "Erledigt")
@@ -409,6 +411,9 @@ class Link(UUIDPkMixin, Base):
         CheckConstraint("NOT (a_kind = b_kind AND a_id = b_id)", name="not_self"),
         CheckConstraint(
             "NOT (a_kind = 'paperless' AND b_kind = 'paperless')", name="one_paperless"
+        ),
+        CheckConstraint(
+            "NOT (a_kind = 'nextcloud' AND b_kind = 'nextcloud')", name="one_nextcloud"
         ),
         Index("uq_link_ends", "a_kind", "a_id", "b_kind", "b_id", unique=True),
         Index("ix_link_b", "b_kind", "b_id"),

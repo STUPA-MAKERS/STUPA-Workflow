@@ -35,10 +35,13 @@ except Exception:
 # set mirrors the platform's `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
 # The opt-in scope `paperless:use` (the Paperless links and the address of a filed
 # document) is in the default too: the consent page shows it only to a holder of
-# paperless.use and starts it unticked, so the person ticks it on purpose.
+# paperless.use and starts it unticked, so the person ticks it on purpose. The opt-in
+# scope `nextcloud:use` (links with Nextcloud files, read with the Nextcloud account of
+# the person) is in the default as well, and starts unticked for each person.
 DEFAULT_SCOPE = (
     "read applications:write votes:write budget:write meetings:write "
-    "tickets:write todos:write committees:write paperless:use forms:write flows:write "
+    "tickets:write todos:write committees:write paperless:use nextcloud:use forms:write "
+    "flows:write "
     "admin:write"
 )
 

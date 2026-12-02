@@ -77,6 +77,7 @@ from app.modules.mollie.models import (
     MollieSettings,
     MollieSettlement,
 )
+from app.modules.nextcloud.models import NextcloudAccount, NextcloudFile
 from app.modules.notifications.models import (
     MailTemplate,
     NotificationPreference,
@@ -182,6 +183,8 @@ __all__ = [
     "OAuthAuthorizationCode",
     "OAuthToken",
     "ErasureRequest",
+    "NextcloudAccount",
+    "NextcloudFile",
     "PaperlessDocument",
     "PaperlessFiling",
     "PaperlessSettings",

@@ -29,6 +29,10 @@ of its own module:
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
   to Paperless (spec 002765). The url is the address of the document in Paperless.
+* nextcloud (a Nextcloud file) — the cloud itself, asked with the token of the reader
+  (spec 003257). The name and the type come from that answer, the url is the address of
+  the file in Nextcloud (spec 003260). A cloud that does not answer gives
+  ``unavailable``.
 
 A card also gives read access to its links (spec 000487): a target that the viewer
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
@@ -77,6 +81,9 @@ from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
+from app.modules.nextcloud.files import LINK_KIND as NEXTCLOUD
+from app.modules.nextcloud.files import FileLinks, FileView
 from app.modules.orders.access import reads_all, reads_free
 from app.modules.orders.listing import OrderFilter, OrderListing
 from app.modules.orders.models import PurchaseOrder
@@ -131,6 +138,7 @@ GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
     "budget",
     "event",
     PAPERLESS,
+    NEXTCLOUD,
 }
 #: The feature that a link kind belongs to; a kind without an entry has no switch.
 LINK_FEATURE: dict[str, Feature] = {
@@ -145,6 +153,7 @@ LINK_FEATURE: dict[str, Feature] = {
     "budget": Feature.BUDGET,
     "ticket": Feature.TICKETS,
     PAPERLESS: Feature.PAPERLESS,
+    NEXTCLOUD: Feature.NEXTCLOUD,
 }
 #: No id passes the gate of its kind without the rule.
 NONE: frozenset[uuid.UUID] = frozenset()
@@ -159,6 +168,8 @@ class Resolved:
     url: str | None = None
     detail: TodoLinkDetail | None = None
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
 
 
 HIDDEN = Resolved(accessible=False)
@@ -296,6 +307,27 @@ def _document_target(doc: StoredDocument) -> Resolved:
     )
 
 
+def _file_target(view: FileView) -> Resolved:
+    """A Nextcloud file as the reader sees it (spec 003257)."""
+    match view.state:
+        case "ok":
+            return Resolved(
+                accessible=True,
+                title=view.name or "",
+                url=view.url,
+                detail=TodoLinkDetail(content_type=view.content_type, folder=view.folder),
+            )
+        case "down":
+            return Resolved(accessible=False, unavailable=True)
+        case "none":
+            return HIDDEN
+
+
+def nextcloud_unavailable() -> ServiceUnavailableError:
+    """The error of a link change or a link search while a Nextcloud does not answer."""
+    return ServiceUnavailableError("Nextcloud does not answer.", code="nextcloud_unavailable")
+
+
 def paperless_unavailable() -> ServiceUnavailableError:
     """The error of a link change or a link search while Paperless does not answer."""
     return ServiceUnavailableError("Paperless does not answer.", code="paperless_unavailable")
@@ -305,13 +337,16 @@ async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     """Return the link kinds whose feature is on, in the order of the link picker.
 
     The kind of the Paperless documents also needs its own switch
-    (spec 002767).
+    (spec 002767), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
+    (spec 003252).
     """
     on = await active_features(session)
     kinds = tuple(k for k in LINK_KINDS if k not in LINK_FEATURE or LINK_FEATURE[k] in on)
-    if PAPERLESS in kinds and not await links_part_on(session):
-        return tuple(k for k in kinds if k != PAPERLESS)
-    return kinds
+    off = {
+        *((PAPERLESS,) if PAPERLESS in kinds and not await links_part_on(session) else ()),
+        *((NEXTCLOUD,) if not nextcloud_clouds() else ()),
+    }
+    return tuple(k for k in kinds if k not in off)
 
 
 class LinkResolver:
@@ -326,6 +361,8 @@ class LinkResolver:
         self._event_teams: dict[str, frozenset[uuid.UUID]] = {}
         #: Paperless did not answer the newest search over all kinds (spec 002766).
         self.paperless_down: bool = False
+        #: A Nextcloud did not answer the newest search over all kinds (spec 003259).
+        self.nextcloud_down: bool = False
 
     async def _meetings_scope(
         self, principal: Principal
@@ -438,6 +475,7 @@ class LinkResolver:
             "ticket": self._tickets,
             "todo": self._todos,
             PAPERLESS: self._paperless,
+            NEXTCLOUD: self._nextcloud,
         }
         found = {
             kind: await handlers[kind](
@@ -473,6 +511,10 @@ class LinkResolver:
         Raises:
             ServiceUnavailableError: ``paperless_unavailable`` (HTTP 503).
         """
+        files = FileLinks.on(self.session)
+        for kind, target_id in refs:
+            if kind == NEXTCLOUD:
+                await files.store(target_id)
         wanted = [target_id for kind, target_id in refs if kind == PAPERLESS]
         if not wanted or not principal.has(PAPERLESS_USE):
             return
@@ -496,6 +538,42 @@ class LinkResolver:
             return {}
         stored = await DocumentLinks(self.session).stored(ids)
         return {target_id: _document_target(doc) for target_id, doc in stored.items()}
+
+    async def _nextcloud(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve Nextcloud files with the token of the reader (spec 003257)."""
+        views = await FileLinks.on(self.session).see(principal, ids)
+        return {target_id: _file_target(view) for target_id, view in views.items()}
+
+    async def _nextcloud_targets(
+        self, term: str, principal: Principal, *, strict: bool
+    ) -> list[TodoLinkTarget]:
+        """The files of the clouds of the person as link targets (spec 003259).
+
+        With ``strict`` an outage of each cloud is an error. Without it the hits of the
+        other clouds stay and ``nextcloud_down`` tells the outage.
+
+        Raises:
+            ServiceUnavailableError: ``nextcloud_unavailable`` with ``strict`` when no cloud
+                answered (HTTP 503).
+        """
+        found = await FileLinks.on(self.session).search(principal, term)
+        if found.down and strict and not found.hits:
+            raise nextcloud_unavailable()
+        self.nextcloud_down = found.down
+        return [
+            TodoLinkTarget(
+                kind=NEXTCLOUD,
+                target_id=ref,
+                title=hit.name,
+                detail=TodoLinkDetail(content_type=hit.content_type, folder=hit.folder),
+            )
+            for ref, _cloud, hit in found.hits
+        ]
 
     async def _paperless_targets(
         self, term: str, principal: Principal, limit: int, *, strict: bool
@@ -950,6 +1028,10 @@ class LinkResolver:
                 while Paperless does not answer (HTTP 503).
         """
         term = q.strip()
+        if kind == NEXTCLOUD:
+            if NEXTCLOUD not in await link_kinds_on(self.session):
+                return []
+            return await self._nextcloud_targets(term, principal, strict=True)
         if kind == PAPERLESS:
             if PAPERLESS not in await link_kinds_on(self.session):
                 return []
@@ -973,6 +1055,9 @@ class LinkResolver:
         """The readable targets of one kind that match ``term``, in candidate order."""
         if kind == PAPERLESS:
             return await self._paperless_targets(term, principal, PER_KIND, strict=False)
+        if kind == NEXTCLOUD:
+            found = await self._nextcloud_targets(term, principal, strict=False)
+            return found[:PER_KIND]
         ids = await self._candidates(kind, term, principal, exclude_card_id)
         return await self._as_targets(kind, ids, principal)
 

@@ -322,7 +322,8 @@ async def consent_request(
     held = {
         s
         for s in requested
-        if any(principal.has(p) or p in gremium_perms for p in oauth.SCOPES.get(s, frozenset()))
+        if s in oauth.OPEN_SCOPES
+        or any(principal.has(p) or p in gremium_perms for p in oauth.SCOPES.get(s, frozenset()))
     }
     return {
         "clientId": tx["client_id"],

@@ -83,6 +83,10 @@ from app.modules.livevote.router import router as livevote_router
 from app.modules.livevote.service import BrokerPublisher
 from app.modules.livevote.vote_open_router import router as vote_open_router
 from app.modules.media.router import router as media_router
+from app.modules.nextcloud import files as nextcloud_files
+from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
+from app.modules.nextcloud.files import RedisViewCache
+from app.modules.nextcloud.router import router as nextcloud_router
 from app.modules.notifications.provider import close_mail_pool, create_mail_pool
 from app.modules.notifications.push_router import router as push_router
 from app.modules.notifications.router import (
@@ -160,6 +164,7 @@ api_router.include_router(calendar_router)
 api_router.include_router(calendar_admin_router)
 api_router.include_router(public_calendar_router)
 api_router.include_router(paperless_router)
+api_router.include_router(nextcloud_router)
 api_router.include_router(paperless_admin_router)
 api_router.include_router(statuses_router)
 api_router.include_router(avatars_router)
@@ -218,6 +223,15 @@ async def _bootstrap_admins_on_startup(settings: Settings) -> None:  # pragma: n
         )
 
 
+def _start_nextcloud(settings: Settings, redis_client: object) -> None:
+    """Check `NEXTCLOUD_CLOUDS` and give the file views the Redis cache (spec 003252).
+
+    A wrong entry stops the start with a message that names the entry, never its secret.
+    """
+    nextcloud_clouds(settings)
+    nextcloud_files.cache_of = lambda: RedisViewCache(redis_client)  # pyright: ignore[reportArgumentType]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Open and close the shared clients of the app.
@@ -242,6 +256,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     for name, client in clients.items():
         setattr(app.state, name, client)
     await _bootstrap_admins_on_startup(settings)
+    _start_nextcloud(settings, livevote_redis)
     try:
         yield
     finally:

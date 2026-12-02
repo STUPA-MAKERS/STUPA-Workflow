@@ -42,6 +42,9 @@ search and the address of a filed document (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
 consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
 person gives it on purpose. No scope holds ``admin.paperless``.
+``nextcloud:use`` holds the mark ``nextcloud.use``, which no role holds: it lets a token act
+with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
+it is an open scope: the consent page offers it to every person, unticked.
 """
 
 from __future__ import annotations
@@ -87,6 +90,7 @@ SCOPES: dict[str, frozenset[str]] = {
     "todos:write": frozenset({"todo.write", "todo.configure", "todo.all", "todo.create_board"}),
     "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
     "paperless:use": frozenset({"paperless.use"}),
+    "nextcloud:use": frozenset({"nextcloud.use"}),
     "forms:write": frozenset({"form.configure"}),
     "flows:write": frozenset({"flow.configure"}),
     "admin:write": frozenset(
@@ -112,7 +116,11 @@ SCOPES: dict[str, frozenset[str]] = {
 
 #: The opt-in scopes: the consent page shows them only to a holder and starts them unticked
 #: (spec 002920).
-OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use"})
+OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use", "nextcloud:use"})
+
+#: The scopes that each person holds: they carry no permission of a role
+#: (spec 003263).
+OPEN_SCOPES: frozenset[str] = frozenset({"nextcloud:use"})
 
 #: The full curated range that MCP requests by default, the opt-in scopes included. The
 #: server caps it to the rights of the logged-in user. A non-admin gets only their own subset.
@@ -160,6 +168,7 @@ SCOPE_ORDER: tuple[str, ...] = (
     "tickets:write",
     "budget:write",
     "paperless:use",
+    "nextcloud:use",
     "forms:write",
     "flows:write",
     "admin:write",

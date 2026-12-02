@@ -998,8 +998,8 @@ class TodoLinkIn(WireModel, frozen=True):
     )
 
 
-#: The kinds of a link end of the link tools: the card kinds and a Paperless document
-#: (spec 002922).
+#: The kinds of a link end of the link tools: the card kinds, a Paperless document
+#: (spec 002922) and a Nextcloud file (spec 003263).
 LinkKind = Literal[
     "application",
     "meeting",
@@ -1013,6 +1013,7 @@ LinkKind = Literal[
     "ticket",
     "todo",
     "paperless",
+    "nextcloud",
 ]
 
 #: The kinds of an element whose filed Paperless document has an address.
