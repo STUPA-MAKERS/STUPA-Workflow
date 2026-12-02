@@ -55,6 +55,9 @@ export interface MollieConnection {
   readonly organization: string | null;
   readonly feeBudgetId: Uuid | null;
   readonly unassignedBudgetId: Uuid | null;
+  /** The names of the cost centres, for a reader without `budget.book` (spec 003251). */
+  readonly feeBudgetName?: string | null;
+  readonly unassignedBudgetName?: string | null;
   readonly readOkAt: IsoDateTime | null;
   readonly readErrors: readonly MollieReadError[];
   /** The texts of the bookings with their placeholders (spec 003243); null: the id alone. */

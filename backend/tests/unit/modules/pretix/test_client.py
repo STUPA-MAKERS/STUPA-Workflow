@@ -207,6 +207,7 @@ async def test_a_transport_error_has_a_cause_code(error: Exception, code: str) -
 def test_the_parsers_skip_rows_without_a_key() -> None:
     assert event_of({"name": "x"}) is None
     assert order_of({"code": "A", "status": "?"}) is None
+    assert order_of({"code": "A", "status": "p", "testmode": True}) is None
     order = order_of({"code": "A", "status": "n", "total": "x1", "payment_date": "bad-date-x"})
     assert order is not None
     assert order.total == Decimal(0)

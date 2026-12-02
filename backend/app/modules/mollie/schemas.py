@@ -41,13 +41,21 @@ class ReadErrorOut(FrozenCamelModel, frozen=True):
 
 
 class ConnectionOut(FrozenCamelModel, frozen=True):
-    """The connection without its token (spec 003101)."""
+    """The connection without its token (spec 003101).
+
+    The names of the cost centres let a reader without `budget.book` see the fields
+    read-only (spec 003251).
+    """
 
     token_set: bool = Field(serialization_alias="tokenSet")
     organization: str | None = None
     fee_budget_id: UUID | None = Field(default=None, serialization_alias="feeBudgetId")
     unassigned_budget_id: UUID | None = Field(
         default=None, serialization_alias="unassignedBudgetId"
+    )
+    fee_budget_name: str | None = Field(default=None, serialization_alias="feeBudgetName")
+    unassigned_budget_name: str | None = Field(
+        default=None, serialization_alias="unassignedBudgetName"
     )
     read_ok_at: datetime | None = Field(default=None, serialization_alias="readOkAt")
     read_errors: tuple[ReadErrorOut, ...] = Field(default=(), serialization_alias="readErrors")

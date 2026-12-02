@@ -9,12 +9,13 @@ cause on the connection.
 `book_mollie` books, while the switch `Einnahmen buchen` is on (spec 003082): each paid out
 settlement with its fees on the field `Gebühren-Kostenstelle`, one sub-booking per Event
 that has a payment in it plus one for the rest, and the sum always equals the costs of the
-settlement (spec 003097); each paid payment whose metadata names no pretix event of the
-organizer of the connection, its refunds and its chargebacks on the field `Kostenstelle für
-Zahlungen ohne Veranstaltung` (spec 003103); and each chargeback of a payment of an Event
-on the field `Einnahmen-Kostenstelle` of the Event (spec 003242). A payment belongs to an
-Event only by its pretix metadata (spec 003095). A payment of the organizer whose pretix
-event no Event links is never booked here: pretix books its order once the Event links it.
+settlement (spec 003097); and each paid payment whose metadata names no pretix organizer and
+event, its refunds and its chargebacks on the field `Kostenstelle für Zahlungen ohne
+Veranstaltung` (spec 003103). A payment of a pretix shop is never booked here, because
+pretix books its order (spec 003086): one that no Event of the organizer of the connection
+links waits with the cause `pretix_event_unlinked`. A chargeback of a payment of an Event is
+no booking here either, because pretix records it as an external refund of the order
+(spec 003242). A payment belongs to an Event only by its pretix metadata (spec 003095).
 Only an amount in euro becomes a booking (spec 003241). The texts come from the admin
 templates (spec 003243).
 
@@ -53,6 +54,7 @@ from app.modules.mollie.models import (
     MollieSettings,
     MollieSettlement,
 )
+from app.modules.pretix.connection import part_on
 from app.modules.pretix.models import PretixEventLink, PretixSettings
 from app.shared.booking_texts import Values, render
 
@@ -335,6 +337,11 @@ async def _book_or_fail(
     return await _record(session, source, source_id, result)
 
 
+def from_pretix(payment: MolliePayment) -> bool:
+    """Tell whether the metadata of a payment names a pretix organizer and event (spec 003103)."""
+    return bool(payment.organizer and payment.event_slug)
+
+
 async def _book_unassigned(
     session: AsyncSession, budget: uuid.UUID, links: Links, texts: Texts
 ) -> Outcome:
@@ -346,9 +353,9 @@ async def _book_unassigned(
     unlinked = [
         item
         for item in payments
-        if links.mine(item.organizer) and links.of(item.organizer, item.event_slug) is None
+        if from_pretix(item) and links.of(item.organizer, item.event_slug) is None
     ]
-    loose = {item.id: item for item in payments if not links.mine(item.organizer)}
+    loose = {item.id: item for item in payments if not from_pretix(item)}
     done_payments = await _booked(session, "payment")
     waiting = [
         await _record(session, "payment", item.id, UNLINKED)
@@ -406,63 +413,6 @@ async def _book_unassigned(
         and (move.kind == "chargeback" or move.status == REFUNDED)
     ]
     return joined(waiting + paid + back)
-
-
-async def _book_event_chargeback(
-    session: AsyncSession, move: MollieMove, link: PretixEventLink, texts: Texts
-) -> Outcome:
-    """Book one chargeback of a payment of an Event on the Event (spec 003242)."""
-    actor = await link_actor(session, link)
-    budget = link.income_budget_id
-    values = Values(reference=move.id, id=move.id, event=link.name or link.slug)
-    entry = (
-        Entry(
-            author="Mollie",
-            kind="expense",
-            budget_id=budget,
-            amount=move.amount,
-            on=move.at.date() if move.at else None,
-            text=render(texts.chargeback, values),
-            reference=move.id,
-            event=(link.event_id, actor),
-        )
-        if actor is not None and budget is not None
-        else None
-    )
-    if entry is None:
-        return await _record(session, "chargeback", move.id, NO_ACTOR)
-    return await _book_or_fail(session, "chargeback", move.id, move.currency, entry)
-
-
-async def _book_event_chargebacks(session: AsyncSession, links: Links, texts: Texts) -> Outcome:
-    """Book each chargeback of a payment of an Event with `Einnahmen-Kostenstelle`."""
-    budgeted = {
-        slug: link for slug, link in links.by_slug.items() if link.income_budget_id is not None
-    }
-    payments = (
-        await session.scalars(
-            select(MolliePayment).where(
-                MolliePayment.organizer == links.organizer,
-                MolliePayment.event_slug.in_(tuple(budgeted)),
-            )
-        )
-    ).all()
-    owner = {item.id: budgeted[item.event_slug] for item in payments if item.event_slug}
-    chargebacks = (
-        await session.scalars(
-            select(MollieMove).where(
-                MollieMove.kind == "chargeback", MollieMove.payment_id.in_(tuple(owner))
-            )
-        )
-    ).all()
-    done = await _booked(session, "chargeback")
-    return joined(
-        [
-            await _book_event_chargeback(session, move, owner[move.payment_id], texts)
-            for move in chargebacks
-            if move.id not in done and move.amount > 0
-        ]
-    )
 
 
 async def _parts(
@@ -570,11 +520,12 @@ async def _book_fees(
 async def book_mollie(
     session: AsyncSession, row: MollieSettings, pretix: PretixSettings
 ) -> Outcome:
-    """Book the settlements, the payments without an Event and the chargebacks of Events.
+    """Book the settlements and the payments without an Event (spec 003097, 003103).
 
-    (spec 003097, 003103, 003242)
+    A chargeback of a payment of an Event is no booking here: pretix records it as an
+    external refund of the order, and the pretix bookings take it (spec 003242).
     """
-    if not pretix.book_income:
+    if not part_on(pretix, "income"):
         return Outcome()
     links = await links_of(session, pretix)
     texts = Texts.of(row)
@@ -588,8 +539,7 @@ async def book_mollie(
         if row.unassigned_budget_id is not None
         else Outcome()
     )
-    chargebacks = await _book_event_chargebacks(session, links, texts)
-    return fees + loose + chargebacks
+    return fees + loose
 
 
 async def failed_bookings(session: AsyncSession) -> Sequence[MollieBooking]:

@@ -5,7 +5,8 @@ Each call carries the access token of the connection, uses the method GET only
 (spec 003100). A `next` address of a list that names another host is
 refused.
 
-The client reads only the money values (spec 003098): of a payment its
+The client reads only the live payments (spec 003250) and only the money values
+(spec 003098): of a payment its
 id, amount, currency, status, dates, settlement and the pretix values of its metadata; of a
 refund and a chargeback its id, payment, amount, currency, status, date and settlement; of a
 settlement its id, reference, status, date, amount and the costs; of a balance transaction
@@ -37,6 +38,9 @@ API_ROOT = f"https://{MOLLIE_HOST}/v2"
 ErrorCode = Literal[
     "blocked", "timeout", "unreachable", "redirect", "unauthorized", "status", "format"
 ]
+
+#: The mode of a payment that moved money (spec 003250).
+LIVE = "live"
 
 TIMEOUT_SECONDS = 20.0
 
@@ -147,9 +151,13 @@ def _moment(value: object) -> datetime | None:
 
 
 def payment_of(raw: Mapping[str, object]) -> Payment | None:
-    """Read one payment; only its money values and the pretix metadata."""
+    """Read one live payment; only its money values and the pretix metadata.
+
+    A payment in the mode `test` is None, so it is never kept and never booked, and its
+    refunds and chargebacks find no payment (spec 003250).
+    """
     payment_id = _text(raw.get("id"))
-    if payment_id is None:
+    if payment_id is None or raw.get("mode") != LIVE:
         return None
     meta = raw.get("metadata")
     values = meta if isinstance(meta, Mapping) else {}

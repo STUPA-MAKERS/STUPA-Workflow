@@ -205,7 +205,10 @@ def _money(rows: object, done: frozenset[str], day_key: str) -> tuple[Money, ...
 
 
 def order_of(raw: Mapping[str, object]) -> Order | None:
-    """Read one order, or None without a code or a known status.
+    """Read one order, or None without a code or a known status, or in test mode.
+
+    The list asks pretix for the orders outside test mode, and each row is checked again,
+    so a pretix that ignores the filter adds no test order (spec 003240).
 
     Only the code, the status, the sum, the payment day, the products of the positions
     and the money are read; every other value of the order stays out.
@@ -213,6 +216,8 @@ def order_of(raw: Mapping[str, object]) -> Order | None:
     code = raw.get("code")
     status = raw.get("status")
     if not isinstance(code, str) or not code or status not in ("n", "p", "e", "c"):
+        return None
+    if raw.get("testmode") is True:
         return None
     positions = raw.get("positions")
     return Order(

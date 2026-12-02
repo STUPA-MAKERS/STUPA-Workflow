@@ -694,7 +694,9 @@ specs/
 | [003103](requirements/functional/integrations/mollie/003103_book-unassigned.md) | A Mollie payment without an Event is booked without a link | approved |
 | [003104](requirements/functional/integrations/mollie/003104_manual-refresh.md) | The pages Buchungen and Veranstaltungen fetch the pretix and Mollie data on demand | approved |
 | [003241](requirements/functional/integrations/mollie/003241_only-euro.md) | The pretix and Mollie bookings take only amounts in euro | approved |
-| [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked on the Event | approved |
+| [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked once, through pretix | approved |
+| [003250](requirements/functional/integrations/mollie/003250_live-mode-only.md) | The platform reads only live Mollie payments | approved |
+| [003251](requirements/functional/integrations/mollie/003251_cost-centres-need-booking-right.md) | The cost centres of the page Mollie need budget.book | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
 | [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |

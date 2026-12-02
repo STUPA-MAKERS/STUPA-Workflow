@@ -14,6 +14,7 @@ import {
   SettingsScreenComponent,
   type SettingsGroup,
   type SettingsNotice,
+  type SettingsRow,
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 import { BudgetTreeApi, type BudgetTreeNode } from '../../budget/budget-tree.api';
@@ -137,6 +138,8 @@ export class MollieComponent {
   protected readonly saving = this.form.saving;
   protected readonly dirty = this.form.dirty;
   protected readonly tokenSet = computed(() => !!this.form.saved()?.tokenSet);
+  /** Only a holder of `budget.book` changes the cost centres (spec 003251). */
+  protected readonly canBook = this.auth.can('budget.book');
 
   protected readonly texts = TEXTS;
   protected readonly placeholders = PLACEHOLDER_LIST;
@@ -167,7 +170,9 @@ export class MollieComponent {
     const t = (key: TranslationKey): string => this.i18n.translate(key);
     return [
       { key: 'connection', label: t('admin.mollie.connection'), rows: [] },
-      { key: 'budgets', label: t('admin.mollie.budgets'), rows: [] },
+      this.canBook
+        ? { key: 'budgets', label: t('admin.mollie.budgets'), rows: [] }
+        : { key: 'budgetsRead', label: t('admin.mollie.budgets'), rows: this.budgetRows() },
       {
         key: 'status',
         label: t('admin.mollie.status'),
@@ -196,7 +201,28 @@ export class MollieComponent {
   constructor() {
     if (!this.auth.can('admin.mollie')) return;
     this.shared.loadFailed(this.api.mollieFailed());
-    this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
+    if (this.canBook) this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
+  }
+
+  /** The cost centres as read-only rows for a reader without `budget.book` (spec 003251). */
+  private budgetRows(): SettingsRow[] {
+    const s = this.form.saved();
+    const name = (id: string | null | undefined, label: string | null | undefined): string =>
+      id ? (label ?? this.i18n.translate('admin.mollie.budgetUnknown')) : this.i18n.translate('admin.mollie.noBudget');
+    return [
+      {
+        key: 'feeBudget',
+        label: this.i18n.translate('admin.mollie.feeBudget'),
+        control: 'value',
+        value: name(s?.feeBudgetId, s?.feeBudgetName),
+      },
+      {
+        key: 'unassignedBudget',
+        label: this.i18n.translate('admin.mollie.unassignedBudget'),
+        control: 'value',
+        value: name(s?.unassignedBudgetId, s?.unassignedBudgetName),
+      },
+    ];
   }
 
   protected patch(change: Partial<MollieDraft>): void {
