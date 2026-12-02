@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/nextcloud/accounts.py
+  - backend/app/modules/nextcloud/router.py
+  - backend/app/modules/nextcloud/client.py
+  - frontend/src/app/core/api/nextcloud.service.ts
+  - frontend/src/app/pages/account/nextcloud.component.ts
+  - frontend/src/app/pages/account/account-pages.ts
 scope:
   - backend/app/
   - frontend/src/app/

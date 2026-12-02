@@ -2,10 +2,11 @@
 id: "003261"
 title: No output for other readers names a Nextcloud file
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/todos/links.py
 scope:
   - backend/app/
 ---

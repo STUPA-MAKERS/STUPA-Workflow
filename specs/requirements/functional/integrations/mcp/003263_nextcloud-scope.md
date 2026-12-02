@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/auth/oauth.py
+  - backend/app/modules/auth/oauth_router.py
+  - mcp/antragsplattform_mcp/config.py
 scope:
   - backend/app/
   - frontend/src/app/

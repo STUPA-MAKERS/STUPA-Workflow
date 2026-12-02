@@ -5,7 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/todos/link_service.py
+  - backend/app/modules/todos/links.py
 scope:
   - backend/app/
   - frontend/src/app/

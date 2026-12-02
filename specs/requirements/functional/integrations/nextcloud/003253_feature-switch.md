@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/site_config/features.py
+  - backend/app/feature_routes.py
+  - frontend/src/app/core/features/feature.service.ts
+  - frontend/src/app/pages/admin/features/features.component.ts
 scope:
   - backend/app/
   - frontend/src/app/

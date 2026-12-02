@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/nextcloud/models.py
+  - backend/app/modules/nextcloud/accounts.py
+  - backend/app/modules/nextcloud/schemas.py
 scope:
   - backend/app/
 ---

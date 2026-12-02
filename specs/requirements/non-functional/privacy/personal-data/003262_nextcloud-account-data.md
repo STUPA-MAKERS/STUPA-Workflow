@@ -5,7 +5,10 @@ kind: non-functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/privacy/nextcloud.py
+  - backend/app/modules/privacy/service.py
+  - backend/app/modules/admin/principal_merge.py
 scope:
   - backend/app/
 ---

@@ -5,7 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/nextcloud/clouds.py
+  - backend/app/modules/nextcloud/files.py
 scope:
   - backend/app/
   - frontend/src/app/

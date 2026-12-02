@@ -5,7 +5,10 @@ kind: non-functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/nextcloud/clouds.py
+  - backend/app/settings.py
+  - backend/app/main.py
 scope:
   - backend/app/
 ---

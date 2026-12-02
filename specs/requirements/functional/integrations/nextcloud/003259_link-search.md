@@ -5,7 +5,12 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
-implementation: null
+implementation:
+  - backend/app/modules/nextcloud/files.py
+  - backend/app/modules/todos/links.py
+  - backend/app/modules/todos/links_router.py
+  - frontend/src/app/core/api/todos.service.ts
+  - frontend/src/app/features/todos/link-picker/todo-link-picker.component.ts
 scope:
   - backend/app/
   - frontend/src/app/

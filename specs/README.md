@@ -706,8 +706,8 @@ specs/
 | [003258](requirements/functional/integrations/nextcloud/003258_link-rights.md) | A person adds a Nextcloud link only with access to the file | approved |
 | [003259](requirements/functional/integrations/nextcloud/003259_link-search.md) | The link search finds files in the own Nextcloud | approved |
 | [003260](requirements/functional/integrations/nextcloud/003260_open-in-nextcloud.md) | A Nextcloud file opens in Nextcloud | approved |
-| [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | draft |
-| [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | draft |
+| [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | approved |
+| [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
 | [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
