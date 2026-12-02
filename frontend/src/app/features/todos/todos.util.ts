@@ -46,6 +46,7 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   ticket: 'chat',
   todo: 'circleok',
   paperless: 'archive',
+  nextcloud: 'cloud',
 };
 
 export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
@@ -63,6 +64,7 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   ticket: 'todos.linkKind.ticket',
   todo: 'todos.linkKind.todo',
   paperless: 'todos.linkKind.paperless',
+  nextcloud: 'todos.linkKind.nextcloud',
 };
 
 /** The state of a vote link: the result once closed, else the status. */
@@ -130,8 +132,12 @@ export function relativeDays(day: string, today: string, t: Translate): string {
   }
 }
 
-/** The title of a link, or "<Kind> (kein Zugriff)". */
-export function linkTitle(link: Pick<TodoLink, 'kind' | 'accessible' | 'title'>, t: Translate): string {
+/** The title of a link, "<Kind> (nicht erreichbar)" (spec 003257) or "<Kind> (kein Zugriff)". */
+export function linkTitle(
+  link: Pick<TodoLink, 'kind' | 'accessible' | 'title' | 'unavailable'>,
+  t: Translate,
+): string {
+  if (link.unavailable) return t('todos.link.unavailable', { kind: t(LINK_KIND_LABEL[link.kind]) });
   if (!link.accessible || !link.title) {
     return t('todos.link.noAccess', { kind: t(LINK_KIND_LABEL[link.kind]) });
   }
@@ -209,6 +215,8 @@ function linkFacts(
       return [];
     case 'paperless':
       return [d.documentType, d.date ? weekdayDate(d.date, locale) : null];
+    case 'nextcloud':
+      return [];
     default:
       return assertNever(kind);
   }

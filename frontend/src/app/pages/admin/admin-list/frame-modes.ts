@@ -1,3 +1,4 @@
+import type { InjectionToken, Signal } from '@angular/core';
 import type { FeatureKey } from '@core/features/feature.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import type { IconName } from '@stupa-makers/ui-kit';
@@ -23,6 +24,8 @@ export interface FramePage {
   readonly feature?: FeatureKey;
   /** The line under the title while `feature` is on, in place of `desc`. */
   readonly featureDesc?: { readonly feature: FeatureKey; readonly desc: TranslationKey };
+  /** A further condition of the entry, read from the injector; the entry shows while it is true. */
+  readonly gate?: InjectionToken<Signal<boolean>>;
 }
 
 /** A group of a frame navigation. A group without a title shows its entries only. */

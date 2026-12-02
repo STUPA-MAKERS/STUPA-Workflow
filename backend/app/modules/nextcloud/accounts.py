@@ -83,6 +83,7 @@ class AccountView:
 
     cloud_key: str
     cloud_name: str
+    cloud_url: str
     linked: bool
     user_id: str | None = None
     display_name: str | None = None
@@ -115,11 +116,14 @@ class AccountService:
         """Each allowed cloud with the account of the person in it (spec 003254)."""
         rows = await self._rows(principal_id)
         return tuple(
-            AccountView(cloud_key=cloud.key, cloud_name=cloud.name, linked=False)
+            AccountView(
+                cloud_key=cloud.key, cloud_name=cloud.name, cloud_url=cloud.url, linked=False
+            )
             if (row := rows.get(cloud.key)) is None
             else AccountView(
                 cloud_key=cloud.key,
                 cloud_name=cloud.name,
+                cloud_url=cloud.url,
                 linked=True,
                 user_id=row.user_id,
                 display_name=row.display_name or row.user_id,
@@ -194,15 +198,17 @@ class AccountService:
 
         Nextcloud gives a new refresh token at each refresh and ends the old one, so the
         new pair must stay even when the request that asked for it fails. The own
-        transaction locks the row, so two requests never refresh the same pair.
+        transaction locks the row, so two requests never refresh the same pair. It is not
+        a part of the transaction of the caller (spec 000474), so it ends with its block.
         """
         cloud = cloud_of(cloud_key, self.settings)
         if cloud is None:
             return None
-        async with AsyncSession(self.session.bind, expire_on_commit=False) as own:
-            found = await _locked_token(own, principal_id, cloud, force=force)
-            await own.commit()
-        return found
+        async with (
+            AsyncSession(self.session.bind, expire_on_commit=False) as own,
+            own.begin(),
+        ):
+            return await _locked_token(own, principal_id, cloud, force=force)
 
 
 async def _store(session: AsyncSession, row: NextcloudAccount, tokens: Tokens | None) -> None:

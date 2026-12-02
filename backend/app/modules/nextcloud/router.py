@@ -58,6 +58,7 @@ async def list_nextcloud_accounts(
         AccountOut(
             cloud_key=v.cloud_key,
             cloud_name=v.cloud_name,
+            cloud_url=v.cloud_url,
             linked=v.linked,
             user_id=v.user_id,
             display_name=v.display_name,

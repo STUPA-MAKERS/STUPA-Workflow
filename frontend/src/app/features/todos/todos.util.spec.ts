@@ -15,6 +15,7 @@ import {
   insertTile,
   linkLine,
   linkSub,
+  LINK_ICON,
   linkTitle,
   matchesFilter,
   moveRequest,
@@ -79,6 +80,13 @@ describe('todos.util', () => {
       expect(linkTitle(link(), t)).toBe('Lerncafé');
       expect(linkTitle(link({ accessible: false, title: null }), t)).toBe('Antrag (kein Zugriff)');
       expect(linkTitle(link({ kind: 'ticket', title: null }), t)).toBe('Ticket (kein Zugriff)');
+    });
+
+    it('titles a Nextcloud file that the cloud does not serve (spec 003257)', () => {
+      expect(LINK_ICON.nextcloud).toBe('cloud');
+      const file = { kind: 'nextcloud', accessible: false, title: null } as const;
+      expect(linkTitle(link({ ...file, unavailable: true }), t)).toBe('Nextcloud-Datei (nicht erreichbar)');
+      expect(linkTitle(link(file), t)).toBe('Nextcloud-Datei (kein Zugriff)');
     });
 
     /**

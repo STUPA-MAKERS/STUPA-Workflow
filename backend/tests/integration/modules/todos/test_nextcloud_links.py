@@ -127,9 +127,10 @@ async def test_a_person_links_and_unlinks_an_account(
     api.login(ada)
     with TestClient(api.app) as client:
         (cloud,) = _ok(client.get("/api/nextcloud/accounts"))
-        assert (cloud["cloudKey"], cloud["cloudName"], cloud["linked"]) == (
+        assert (cloud["cloudKey"], cloud["cloudName"], cloud["cloudUrl"], cloud["linked"]) == (
             "stupa",
             "StuPa-Cloud",
+            "https://cloud.example.org",
             False,
         )
         wrong = client.get(

@@ -18,6 +18,7 @@ export const FEATURES = [
   'paperless',
   'pretix',
   'mollie',
+  'nextcloud',
 ] as const;
 
 /** The key of a feature with a switch. */

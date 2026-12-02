@@ -35,7 +35,8 @@ export type TodoLinkKind =
   | 'budget'
   | 'ticket'
   | 'todo'
-  | 'paperless';
+  | 'paperless'
+  | 'nextcloud';
 export type TodoVoteStatus = 'draft' | 'open' | 'closed' | 'cancelled';
 export type TodoVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
 
@@ -106,6 +107,10 @@ export interface TodoLinkDetail {
   /** The status of a Bestellung. */
   /** The key of a status of the list of the Bestellungen (spec 003035). */
   readonly orderStatus?: string | null;
+  /** The type of a Nextcloud file; a folder has none. */
+  readonly contentType?: string | null;
+  /** A Nextcloud folder. */
+  readonly folder?: boolean | null;
   /** The status key of an Event (`StatusCatalog`, list `event`). */
   readonly eventStatus?: string | null;
 }
@@ -121,6 +126,8 @@ export interface TodoLink {
   readonly detail: TodoLinkDetail | null;
   /** Readable only through this card (spec 000487): no url, the card opens a read sheet. */
   readonly granted?: boolean;
+  /** The cloud of a Nextcloud file did not answer (spec 003257). */
+  readonly unavailable?: boolean;
 }
 
 /** One fact of a link target in the read sheet; `label` is the label of a form field. */
@@ -396,10 +403,12 @@ export interface TodoLinkedCard {
   readonly assignees: readonly PersonRef[];
 }
 
-/** The hits of the link picker and whether Paperless answered. */
+/** The hits of the link picker and whether Paperless and Nextcloud answered. */
 export interface LinkSearch {
   readonly hits: readonly TodoLinkTarget[];
   readonly paperlessDown: boolean;
+  /** A configured cloud did not answer (spec 003259). */
+  readonly nextcloudDown: boolean;
 }
 
 /** One end of a link: the kind and the id of an element (spec 001402). */
@@ -822,6 +831,7 @@ export class TodosApiService {
    * The link picker with the state of Paperless (spec 002766).
    * `paperlessDown` tells that Paperless did not answer: the search over all kinds then has
    * the hits of the other kinds, and the search of the kind `paperless` has none.
+   * `nextcloudDown` tells the same of a cloud (spec 003259).
    */
   linkSearch(q: string, kind: TodoLinkKind | 'all', exclude?: LinkEnd | null): Observable<LinkSearch> {
     const params = httpParams({ q, kind, excludeKind: exclude?.kind, excludeId: exclude?.id });
@@ -835,10 +845,13 @@ export class TodosApiService {
         map((res) => ({
           hits: res.body ?? [],
           paperlessDown: res.headers.get('X-Paperless-Unavailable') === '1',
+          nextcloudDown: res.headers.get('X-Nextcloud-Unavailable') === '1',
         })),
         catchError((err: unknown) =>
-          kind === 'paperless' && err instanceof HttpErrorResponse && err.status === 503
-            ? of({ hits: [], paperlessDown: true })
+          (kind === 'paperless' || kind === 'nextcloud') &&
+          err instanceof HttpErrorResponse &&
+          err.status === 503
+            ? of({ hits: [], paperlessDown: kind === 'paperless', nextcloudDown: kind === 'nextcloud' })
             : throwError(() => err),
         ),
       );

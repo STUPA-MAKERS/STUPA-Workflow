@@ -36,6 +36,7 @@ export const KIND_FEATURE: Readonly<Partial<Record<GraphKind, FeatureKey>>> = {
   budget: 'budget',
   ticket: 'tickets',
   paperless: 'paperless',
+  nextcloud: 'nextcloud',
 };
 
 /** The key of a node: its kind and its id. */
