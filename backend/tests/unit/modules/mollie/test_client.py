@@ -29,6 +29,7 @@ def _fake() -> FakeMollie:
         payments=[
             {
                 "id": "tr_1",
+                "mode": "live",
                 "amount": money("10.00"),
                 "status": "paid",
                 "createdAt": "2026-11-20T10:00:00+00:00",
@@ -39,6 +40,7 @@ def _fake() -> FakeMollie:
             },
             {
                 "id": "tr_2",
+                "mode": "live",
                 "amount": money("x"),
                 "status": "open",
                 "createdAt": "bad",
@@ -183,6 +185,8 @@ async def test_a_transport_error_has_a_cause_code(error: Exception, code: str) -
 
 def test_the_parsers_skip_rows_without_an_id() -> None:
     assert payment_of({}) is None
+    assert payment_of({"id": "tr_t", "mode": "test", "amount": money("1.00")}) is None
+    assert payment_of({"id": "tr_n", "amount": money("1.00")}) is None
     assert move_of({"id": "re_1"}, "refund") is None
     assert settlement_of({}) is None
     assert fee_of({"type": "payment", "context": "x"}) is None

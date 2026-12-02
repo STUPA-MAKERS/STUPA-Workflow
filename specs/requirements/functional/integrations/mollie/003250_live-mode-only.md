@@ -2,7 +2,7 @@
 id: "003250"
 title: The platform reads only live Mollie payments
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:
