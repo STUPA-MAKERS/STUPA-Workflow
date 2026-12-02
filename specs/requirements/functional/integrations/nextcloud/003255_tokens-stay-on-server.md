@@ -2,7 +2,7 @@
 id: "003255"
 title: The Nextcloud tokens of a person stay on the server
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

@@ -2,7 +2,7 @@
 id: "003262"
 title: Linked Nextcloud accounts follow the privacy rules
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

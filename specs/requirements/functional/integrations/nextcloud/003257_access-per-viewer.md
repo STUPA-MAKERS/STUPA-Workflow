@@ -2,7 +2,7 @@
 id: "003257"
 title: Each person sees a Nextcloud file only with the own access
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

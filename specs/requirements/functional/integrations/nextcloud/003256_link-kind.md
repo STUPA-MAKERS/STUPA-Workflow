@@ -2,7 +2,7 @@
 id: "003256"
 title: A Nextcloud file is a kind of link end
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

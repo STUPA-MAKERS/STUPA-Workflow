@@ -2,7 +2,7 @@
 id: "003252"
 title: The allowed Nextcloud instances come from the deploy settings
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

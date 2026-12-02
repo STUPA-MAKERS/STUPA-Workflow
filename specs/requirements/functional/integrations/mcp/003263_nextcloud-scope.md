@@ -2,7 +2,7 @@
 id: "003263"
 title: The scope nextcloud:use reaches Nextcloud links
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

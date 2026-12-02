@@ -2,7 +2,7 @@
 id: "003258"
 title: A person adds a Nextcloud link only with access to the file
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

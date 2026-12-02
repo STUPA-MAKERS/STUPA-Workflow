@@ -2,7 +2,7 @@
 id: "003259"
 title: The link search finds files in the own Nextcloud
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

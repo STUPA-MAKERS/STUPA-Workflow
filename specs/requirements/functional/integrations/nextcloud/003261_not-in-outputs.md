@@ -1,6 +1,6 @@
 ---
 id: "003261"
-title: Nextcloud ends stay out of documents and messages
+title: No output for other readers names a Nextcloud file
 kind: functional
 status: draft
 owner: frederikbeimgraben
@@ -10,10 +10,19 @@ scope:
   - backend/app/
 ---
 
-# Nextcloud ends stay out of documents and messages
+# No output for other readers names a Nextcloud file
 
-A Nextcloud end must not appear in a PDF, a public page, a mail, a webhook or the global search. The graph page must show a Nextcloud end only to a reader who can see the file by (spec 003257), with its edges, and must have a filter for the kind.
+These outputs must not hold a value of a Nextcloud end, and must not hold the kind `nextcloud` or a count of Nextcloud links:
 
-Reason: These outputs go to readers whose access the platform cannot ask Nextcloud for (spec 000177).
+- the PDF of a protocol, internal and public, and the PDF of an Antrag;
+- each answer of a route under `/api/public`;
+- each mail of the platform;
+- the payload of each webhook;
+- the hits of `GET /api/search`;
+- the iCal feed of the calendar.
 
-Test: A backend unit test renders the protocol of a TOP with a Nextcloud link and finds no Nextcloud value, and reads the graph as a reader with and without access.
+A value of a Nextcloud end is its `fileId`, the key of its cloud, a name, a path or an address.
+
+Reason: The platform cannot ask Nextcloud for the access of the reader of these outputs (spec 000177).
+
+Test: A backend unit test links a TOP, an Antrag and a card to a Nextcloud file. It renders the protocol and the Antrag PDF, reads the public protocol, builds a mail and a webhook payload of the Antrag, and searches the title of the card. No output holds the `fileId`, the key of the cloud or the word `nextcloud`.

@@ -683,7 +683,7 @@ specs/
 | [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
-| [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | draft |
+| [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -698,15 +698,16 @@ specs/
 | [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked once, through pretix | approved |
 | [003250](requirements/functional/integrations/mollie/003250_live-mode-only.md) | The platform reads only live Mollie payments | approved |
 | [003251](requirements/functional/integrations/mollie/003251_cost-centres-need-booking-right.md) | The cost centres of the page Mollie need budget.book | approved |
-| [003253](requirements/functional/integrations/nextcloud/003253_feature-switch.md) | Nextcloud has a feature switch | draft |
-| [003254](requirements/functional/integrations/nextcloud/003254_link-account.md) | A person links a Nextcloud account with OAuth2 | draft |
-| [003255](requirements/functional/integrations/nextcloud/003255_tokens-stay-on-server.md) | The Nextcloud tokens of a person stay on the server | draft |
-| [003256](requirements/functional/integrations/nextcloud/003256_link-kind.md) | A Nextcloud file is a kind of link end | draft |
-| [003257](requirements/functional/integrations/nextcloud/003257_access-per-viewer.md) | Each person sees a Nextcloud file only with the own access | draft |
-| [003258](requirements/functional/integrations/nextcloud/003258_link-rights.md) | A person adds a Nextcloud link only with access to the file | draft |
-| [003259](requirements/functional/integrations/nextcloud/003259_link-search.md) | The link search finds files in the own Nextcloud | draft |
-| [003260](requirements/functional/integrations/nextcloud/003260_open-in-nextcloud.md) | A Nextcloud file opens in Nextcloud | draft |
-| [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | Nextcloud ends stay out of documents and messages | draft |
+| [003253](requirements/functional/integrations/nextcloud/003253_feature-switch.md) | Nextcloud has a feature switch | approved |
+| [003254](requirements/functional/integrations/nextcloud/003254_link-account.md) | A person links a Nextcloud account with OAuth2 | approved |
+| [003255](requirements/functional/integrations/nextcloud/003255_tokens-stay-on-server.md) | The Nextcloud tokens of a person stay on the server | approved |
+| [003256](requirements/functional/integrations/nextcloud/003256_link-kind.md) | A Nextcloud file is a kind of link end | approved |
+| [003257](requirements/functional/integrations/nextcloud/003257_access-per-viewer.md) | Each person sees a Nextcloud file only with the own access | approved |
+| [003258](requirements/functional/integrations/nextcloud/003258_link-rights.md) | A person adds a Nextcloud link only with access to the file | approved |
+| [003259](requirements/functional/integrations/nextcloud/003259_link-search.md) | The link search finds files in the own Nextcloud | approved |
+| [003260](requirements/functional/integrations/nextcloud/003260_open-in-nextcloud.md) | A Nextcloud file opens in Nextcloud | approved |
+| [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | draft |
+| [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | draft |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
 | [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
@@ -1064,7 +1065,7 @@ specs/
 | [000384](requirements/non-functional/privacy/personal-data/000384_snapshot-no-pii.md) | A config snapshot holds no personal data | approved |
 | [000404](requirements/non-functional/privacy/personal-data/000404_markdown-images.md) | Markdown images are outside erasure and export | approved |
 | [000456](requirements/non-functional/privacy/personal-data/000456_retention-cron.md) | Terminal Anträge are anonymized after the retention time | approved |
-| [003262](requirements/non-functional/privacy/personal-data/003262_nextcloud-account-data.md) | Linked Nextcloud accounts follow the privacy rules | draft |
+| [003262](requirements/non-functional/privacy/personal-data/003262_nextcloud-account-data.md) | Linked Nextcloud accounts follow the privacy rules | approved |
 | [000179](requirements/non-functional/security/access/000179_public-allowlist.md) | A public route is on the allowlist | approved |
 | [000180](requirements/non-functional/security/access/000180_public-abuse-guard.md) | Public input is protected against abuse | approved |
 | [000275](requirements/non-functional/security/access/000275_oauth-pkce.md) | The OAuth flow needs PKCE and a loopback redirect | approved |
@@ -1119,7 +1120,7 @@ specs/
 | [002817](requirements/non-functional/security/network/002817_push-token-not-logged.md) | An access log holds no token of a path | approved |
 | [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | approved |
 | [003101](requirements/non-functional/security/network/003101_pretix-mollie-tokens.md) | The pretix and Mollie tokens never leave the server | approved |
-| [003252](requirements/non-functional/security/network/003252_nextcloud-clouds-from-env.md) | The allowed Nextcloud instances come from the deploy settings | draft |
+| [003252](requirements/non-functional/security/network/003252_nextcloud-clouds-from-env.md) | The allowed Nextcloud instances come from the deploy settings | approved |
 | [000668](requirements/non-functional/usability/controls/000668_fiscal-year-chip.md) | The fiscal year is chosen with a chip | approved |
 | [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | approved |
 | [000931](requirements/non-functional/usability/controls/000931_back-closes-budget-dialogs.md) | The dialogs of the Haushalt close on Back | approved |
