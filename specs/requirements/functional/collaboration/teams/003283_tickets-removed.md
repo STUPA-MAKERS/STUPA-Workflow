@@ -5,6 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
+replaces:
+  - "000314"
 implementation: null
 scope:
   - backend/app

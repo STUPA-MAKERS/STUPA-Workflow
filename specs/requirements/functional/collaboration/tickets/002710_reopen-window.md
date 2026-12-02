@@ -14,6 +14,6 @@ scope:
 
 A message of the sender on a ticket with the status `Erledigt` or `Abgelehnt` must set the status `In Bearbeitung` when the close is at most 14 days old. After that time, and on an anonymized ticket, the message must become a new ticket in the same Bereich that names the old ticket.
 
-Reason: A fast answer belongs to the same case. A late answer is mostly a new case, and an anonymized ticket has no sender to whom the message can belong (spec 002716).
+Reason: A fast answer belongs to the same case. A late answer is mostly a new case, and an anonymized ticket has no sender to whom the message can belong.
 
 Test: A unit test answers a ticket 15 days after the close and expects a new ticket with a reference to the old one.

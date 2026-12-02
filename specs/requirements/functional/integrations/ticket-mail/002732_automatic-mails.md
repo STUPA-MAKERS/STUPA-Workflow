@@ -12,7 +12,7 @@ scope:
 
 # An automatic mail opens no ticket
 
-A mail with the header `Auto-Submitted` other than `no`, with `Precedence` `bulk`, `list` or `junk`, or with an empty return path must not become a new ticket and must get no confirmation (spec 002738). When it belongs to a ticket (spec 002726), it must become an event of that ticket that the team sees. In each other case it must stay in the inbox.
+A mail with the header `Auto-Submitted` other than `no`, with `Precedence` `bulk`, `list` or `junk`, or with an empty return path must not become a new ticket and must get no confirmation. When it belongs to a ticket, it must become an event of that ticket that the team sees. In each other case it must stay in the inbox.
 
 Reason: An out-of-office answer and a bounce are not a case. An answer to them starts a loop between two machines.
 

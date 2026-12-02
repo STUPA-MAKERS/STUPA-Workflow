@@ -12,7 +12,7 @@ scope:
 
 # The data export holds the mail tickets of the addresses of the person
 
-The data export of a person (spec 000458) must hold each ticket whose sender or `Cc` address is an address of that person, with the public messages and the names of the files. It must not hold internal messages.
+The data export of a person must hold each ticket whose sender or `Cc` address is an address of that person, with the public messages and the names of the files. It must not hold internal messages.
 
 Reason: The right of access covers the mails that a person wrote to a Postfach of the platform.
 

@@ -11,7 +11,7 @@ scope:
 
 # A Postfach sends at most 30 confirmations an hour
 
-A Postfach must send at most 30 confirmations (spec 002738) in one hour, over all addresses. A new ticket above the limit must get no confirmation, and the ticket itself must still be made.
+A Postfach must send at most 30 confirmations in one hour, over all addresses. A new ticket above the limit must get no confirmation, and the ticket itself must still be made.
 
 Reason: The limit of one address an hour does not stop a sender who uses a new forged address for each mail. The cap keeps the address of the Bereich out of the block lists of the mail providers.
 

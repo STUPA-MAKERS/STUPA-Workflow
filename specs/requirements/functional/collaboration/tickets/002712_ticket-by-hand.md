@@ -12,7 +12,7 @@ scope:
 
 # The team creates a ticket by hand
 
-A person with the work right in a Bereich must be able to create a ticket there for an account or for an e-mail address. For an address the Bereich must have a Postfach, and the first public message must go out as a mail (spec 002733).
+A person with the work right in a Bereich must be able to create a ticket there for an account or for an e-mail address. For an address the Bereich must have a Postfach, and the first public message must go out as a mail.
 
 Reason: A case often starts with a call or a talk, and the team must be able to write to a person first.
 

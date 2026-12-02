@@ -409,7 +409,7 @@ specs/
 | [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
 | [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
 | [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
-| [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | removed |
+| [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | replaced |
 | [000315](requirements/functional/collaboration/tickets/000315_sender-block.md) | A sender can be blocked | removed |
 | [000316](requirements/functional/collaboration/tickets/000316_ticket-retention.md) | Closed tickets are anonymized after the retention time | removed |
 | [000317](requirements/functional/collaboration/tickets/000317_context-url.md) | A ticket context keeps only platform pages | removed |

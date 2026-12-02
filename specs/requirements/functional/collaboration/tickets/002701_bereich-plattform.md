@@ -14,6 +14,6 @@ scope:
 
 The platform must have the built-in Bereich `Plattform`. A report from the help menu without a chosen Bereich must become a ticket of `Plattform`. An admin must not be able to delete `Plattform`.
 
-Reason: The reports on the platform itself need a place that exists on every installation (spec 000150).
+Reason: The reports on the platform itself need a place that exists on every installation.
 
 Test: A unit test sends a report from the help menu and expects the ticket in `Plattform`. A second test deletes `Plattform` and expects 409.

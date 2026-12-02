@@ -2,11 +2,11 @@
 id: "000314"
 title: The team works on tickets
 kind: functional
-status: removed
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-11-23
 replaced_by:
-  - "002703"
+  - "003283"
 scope:
   - backend/app/modules/tickets
   - frontend/src/app/pages/tickets

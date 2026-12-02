@@ -13,6 +13,6 @@ scope:
 
 The deploy setting `TICKET_MAIL_HOST_ALLOWLIST` names the hosts that the IMAP host and the SMTP host of a Postfach can have. The save of a different host must answer 422 `mail_host_not_allowed`. With an empty list the save must refuse each host.
 
-Reason: A host that an admin sets freely lets the server open a connection to each internal host (spec 002514).
+Reason: A host that an admin sets freely lets the server open a connection to each internal host.
 
 Test: A unit test saves a Postfach whose IMAP host is not in the list and expects 422.

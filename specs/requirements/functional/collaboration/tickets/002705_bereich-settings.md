@@ -14,6 +14,6 @@ scope:
 
 The admin page `Hilfe & Tickets` must list the Bereiche. An admin must be able to create a Bereich, to change its name, its Gremium and its settings, and to delete a Bereich that holds no ticket. The delete of a Bereich with a ticket must answer 409.
 
-Reason: A Bereich with tickets holds a history that a delete would remove (spec 000161).
+Reason: A Bereich with tickets holds a history that a delete would remove.
 
 Test: A unit test deletes a Bereich with one ticket and expects 409.

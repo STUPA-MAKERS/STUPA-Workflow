@@ -14,6 +14,6 @@ scope:
 
 Each create, change and delete of a Postfach and each change of its switch must write an audit entry with the person and the changed fields. The entry must not hold a password.
 
-Reason: The Postfach decides where the mails of a team go, so a change must be traceable (spec 000291).
+Reason: The Postfach decides where the mails of a team go, so a change must be traceable.
 
 Test: A unit test changes the password and expects an entry that names the field and not the value.
