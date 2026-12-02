@@ -2,7 +2,7 @@
 id: "003280"
 title: Problem melden opens a configured address
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

@@ -2,7 +2,7 @@
 id: "002921"
 title: A token does not copy documents into or out of Paperless
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 tests:

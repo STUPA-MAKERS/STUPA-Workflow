@@ -2,7 +2,7 @@
 id: "001271"
 title: An item belongs to a person when they made, hold or touched it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:

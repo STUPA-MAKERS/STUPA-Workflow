@@ -2,7 +2,7 @@
 id: "001403"
 title: The card links move to the new table
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:

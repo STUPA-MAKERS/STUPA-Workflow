@@ -2,7 +2,7 @@
 id: "001270"
 title: The activity page lists the events of the items of a person
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:

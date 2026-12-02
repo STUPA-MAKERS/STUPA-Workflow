@@ -87,10 +87,10 @@ specs/
 | [000383](requirements/functional/administration/admin/000383_revert-forward.md) | A config revert goes forward | approved |
 | [000405](requirements/functional/administration/admin/000405_revert-permissions.md) | A revert needs the right of the original change | approved |
 | [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | approved |
-| [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | draft |
+| [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | approved |
 | [000757](requirements/functional/administration/admin/000757_feature-off-server.md) | A feature that is off is closed on the server | approved |
-| [000758](requirements/functional/administration/admin/000758_feature-off-ui.md) | A feature that is off does not show in the UI | draft |
-| [000759](requirements/functional/administration/admin/000759_feature-keeps-data.md) | A switch keeps the data of the feature | draft |
+| [000758](requirements/functional/administration/admin/000758_feature-off-ui.md) | A feature that is off does not show in the UI | approved |
+| [000759](requirements/functional/administration/admin/000759_feature-keeps-data.md) | A switch keeps the data of the feature | approved |
 | [000760](requirements/functional/administration/admin/000760_feature-dependencies.md) | A feature that needs another feature goes off with it | approved |
 | [000761](requirements/functional/administration/admin/000761_feature-in-use.md) | A feature in use by the Antrag flow cannot go off | approved |
 | [000762](requirements/functional/administration/admin/000762_features-page.md) | The admin page Funktionen holds the feature switches | approved |
@@ -111,7 +111,7 @@ specs/
 | [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Gremien have no link to the Gruppen-Zuordnung | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | draft |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | approved |
 | [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page Rollen & Rechte shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
@@ -119,7 +119,7 @@ specs/
 | [003038](requirements/functional/administration/admin/003038_status-delete.md) | A status in use is deleted only with a replacement | approved |
 | [003039](requirements/functional/administration/admin/003039_status-start-values.md) | The status lists start with the statuses of today | approved |
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
-| [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | draft |
+| [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -296,11 +296,11 @@ specs/
 | [003006](requirements/functional/applications/forms/003006_funding-no-auto-hint.md) | A funding field without help shows no hint | approved |
 | [003008](requirements/functional/applications/forms/003008_positions-sum-row.md) | The sum of the positions is a row below the positions | approved |
 | [003010](requirements/functional/applications/forms/003010_hints-from-config.md) | Every hint of a form comes from the form config | approved |
-| [001270](requirements/functional/collaboration/activity/001270_activity-page.md) | The activity page lists the events of the items of a person | draft |
-| [001271](requirements/functional/collaboration/activity/001271_items-of-a-person.md) | An item belongs to a person when they made, hold or touched it | draft |
-| [001272](requirements/functional/collaboration/activity/001272_reuse-gates.md) | The activity page reuses the read gate of each module | draft |
+| [001270](requirements/functional/collaboration/activity/001270_activity-page.md) | The activity page lists the events of the items of a person | approved |
+| [001271](requirements/functional/collaboration/activity/001271_items-of-a-person.md) | An item belongs to a person when they made, hold or touched it | approved |
+| [001272](requirements/functional/collaboration/activity/001272_reuse-gates.md) | The activity page reuses the read gate of each module | approved |
 | [001273](requirements/functional/collaboration/activity/001273_hide-own-actions.md) | The activity page hides the own actions by default | approved |
-| [001274](requirements/functional/collaboration/activity/001274_kind-filter.md) | The activity page filters by the kind of item | draft |
+| [001274](requirements/functional/collaboration/activity/001274_kind-filter.md) | The activity page filters by the kind of item | approved |
 | [001275](requirements/functional/collaboration/activity/001275_new-since-last-visit.md) | New events since the last visit are marked | approved |
 | [001276](requirements/functional/collaboration/activity/001276_paging.md) | The activity page loads 50 events per step without a time limit | approved |
 | [001300](requirements/functional/collaboration/activity/001300_activity-is-the-start-page.md) | The activity page is the start page | approved |
@@ -339,17 +339,17 @@ specs/
 | [001420](requirements/functional/collaboration/graph/001420_graph-page.md) | The page Graph shows the elements of a person and their relations | approved |
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
-| [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | draft |
+| [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | approved |
 | [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | approved |
 | [001431](requirements/functional/collaboration/graph/001431_graph-api.md) | The graph has its own API | approved |
 | [001432](requirements/functional/collaboration/graph/001432_graph-features.md) | A kind of a feature that is off does not show in the graph | approved |
 | [001434](requirements/functional/collaboration/graph/001434_graph-neighbour-steps.md) | The graph shows the neighbours of the hits up to a count of steps | approved |
 | [002790](requirements/functional/collaboration/graph/002790_graph-load-more.md) | "Mehr laden" of the graph stands over the zoom buttons | approved |
-| [001400](requirements/functional/collaboration/links/001400_any-to-any.md) | Any two elements can link to each other | draft |
+| [001400](requirements/functional/collaboration/links/001400_any-to-any.md) | Any two elements can link to each other | approved |
 | [001401](requirements/functional/collaboration/links/001401_no-direction.md) | A link has no direction | approved |
 | [001402](requirements/functional/collaboration/links/001402_one-row-two-ends.md) | A link is one row with two typed ends | approved |
-| [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | draft |
-| [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | draft |
+| [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | approved |
+| [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | approved |
 | [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | approved |
 | [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | approved |
 | [001407](requirements/functional/collaboration/links/001407_one-linked-section.md) | Each element shows all its links in Verknüpft | approved |
@@ -405,8 +405,8 @@ specs/
 | [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and MCP tools | approved |
 | [003076](requirements/functional/collaboration/teams/003076_teams-tab-visibility.md) | Every team member sees the tab Teams | approved |
 | [003077](requirements/functional/collaboration/teams/003077_free-team-info.md) | A free team has an Info tab | approved |
-| [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | draft |
-| [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | draft |
+| [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | approved |
+| [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
 | [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
 | [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
 | [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | removed |
@@ -434,14 +434,14 @@ specs/
 | [002717](requirements/functional/collaboration/tickets/002717_new-ticket-mail.md) | A new ticket is mailed to the team of its Bereich | removed |
 | [002718](requirements/functional/collaboration/tickets/002718_assigned-mail.md) | The new assignee gets a mail | removed |
 | [002719](requirements/functional/collaboration/tickets/002719_existing-tickets.md) | The tickets from before the Bereiche belong to Plattform | removed |
-| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per Gremium, per person and per team | draft |
+| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per Gremium, per person and per team | approved |
 | [000149](requirements/functional/collaboration/todos/000149_no-status-sync.md) | No status sync between ticket and card | removed |
 | [000318](requirements/functional/collaboration/todos/000318_board-rights.md) | Board rights depend on the board kind | replaced |
 | [000319](requirements/functional/collaboration/todos/000319_unreadable-404.md) | An unreadable board is not found | approved |
 | [000320](requirements/functional/collaboration/todos/000320_members-only.md) | Only members are assigned or mentioned | approved |
 | [000321](requirements/functional/collaboration/todos/000321_no-transfer-to-personal.md) | A shared card does not move to a personal board | approved |
 | [000322](requirements/functional/collaboration/todos/000322_transfer-rules.md) | A transfer keeps what the target supports | approved |
-| [000323](requirements/functional/collaboration/todos/000323_done-column.md) | The done column sets the completion time | draft |
+| [000323](requirements/functional/collaboration/todos/000323_done-column.md) | The done column sets the completion time | approved |
 | [000324](requirements/functional/collaboration/todos/000324_live-pings.md) | Boards update live | approved |
 | [000325](requirements/functional/collaboration/todos/000325_todo-mails.md) | To-do mails go to assignees | approved |
 | [000326](requirements/functional/collaboration/todos/000326_card-on-agenda.md) | A card can go on the agenda | approved |
@@ -458,7 +458,7 @@ specs/
 | [000484](requirements/functional/collaboration/todos/000484_next-edition.md) | Folgeveranstaltung anlegen copies the plan, not the facts | replaced |
 | [000485](requirements/functional/collaboration/todos/000485_events-findable.md) | Archived Events stay findable | replaced |
 | [000486](requirements/functional/collaboration/todos/000486_event-calendar.md) | An Event with a start is in the calendar | replaced |
-| [000487](requirements/functional/collaboration/todos/000487_card-grants-read.md) | A card gives read access to its links | draft |
+| [000487](requirements/functional/collaboration/todos/000487_card-grants-read.md) | A card gives read access to its links | approved |
 | [000488](requirements/functional/collaboration/todos/000488_to-do-becomes-event-once.md) | A to-do becomes an Event only once | replaced |
 | [000489](requirements/functional/collaboration/todos/000489_links-are-called-linked.md) | The cards of an element are under Verknüpft | replaced |
 | [000547](requirements/functional/collaboration/todos/000547_create-card-from-element.md) | A card is created from the detail of an element | approved |
@@ -490,7 +490,7 @@ specs/
 | [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
 | [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a Gremium takes more Gremien and persons | approved |
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
-| [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | draft |
+| [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |
@@ -626,7 +626,7 @@ specs/
 | [002851](requirements/functional/finance/orders/002851_order-fields.md) | A Bestellung holds these fields | approved |
 | [002852](requirements/functional/finance/orders/002852_order-kind.md) | A Bestellung is an order or an Auslage | approved |
 | [002853](requirements/functional/finance/orders/002853_order-status.md) | A Bestellung has a status of its status list | approved |
-| [002855](requirements/functional/finance/orders/002855_order-number.md) | A new Bestellung gets a random number of eight characters | draft |
+| [002855](requirements/functional/finance/orders/002855_order-number.md) | A new Bestellung gets a random number of eight characters | approved |
 | [002856](requirements/functional/finance/orders/002856_order-url.md) | The link of a Bestellung is an http or https address | approved |
 | [002857](requirements/functional/finance/orders/002857_order-moves-no-money.md) | A Bestellung moves no money | approved |
 | [002858](requirements/functional/finance/orders/002858_order-needs-approved-antrag.md) | A Bestellung of an Antrag needs an approved Antrag of a type with money | approved |
@@ -641,7 +641,7 @@ specs/
 | [002868](requirements/functional/finance/orders/002868_order-sum-warning.md) | A sum above the approved amount warns and does not block | approved |
 | [002869](requirements/functional/finance/orders/002869_order-section.md) | The Antrag lists its Bestellungen under Verknüpft | approved |
 | [002870](requirements/functional/finance/orders/002870_order-row-menu.md) | The detail of a Bestellung has its actions | approved |
-| [002871](requirements/functional/finance/orders/002871_order-attachments.md) | A Bestellung has its own attachments | draft |
+| [002871](requirements/functional/finance/orders/002871_order-attachments.md) | A Bestellung has its own attachments | approved |
 | [002872](requirements/functional/finance/orders/002872_order-api.md) | The Bestellungen have their own API | approved |
 | [002873](requirements/functional/finance/orders/002873_order-invoice.md) | A Bestellung has at most one invoice | approved |
 | [002874](requirements/functional/finance/orders/002874_order-actual-amount-from-invoice.md) | The invoice fills an empty real price | approved |
@@ -680,10 +680,10 @@ specs/
 | [000387](requirements/functional/integrations/mcp/000387_idp-roles-read-only.md) | Memberships and roles are read-only in the MCP | replaced |
 | [000462](requirements/functional/integrations/mcp/000462_forbidden-permissions.md) | No agent token gets a human-only permission | approved |
 | [001200](requirements/functional/integrations/mcp/001200_mcp-parity.md) | The MCP server has a tool for every app function | approved |
-| [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | draft |
+| [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | approved |
 | [001232](requirements/functional/integrations/mcp/001232_mcp-name.md) | The MCP server presents itself as workflow | approved |
 | [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only paperless.use | approved |
-| [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | draft |
+| [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
@@ -729,7 +729,7 @@ specs/
 | [002767](requirements/functional/integrations/paperless/002767_link-switch.md) | The links to Paperless have their own switch | approved |
 | [002768](requirements/functional/integrations/paperless/002768_link-graph.md) | The graph shows linked Paperless documents | approved |
 | [002813](requirements/functional/integrations/paperless/002813_address-change-needs-token.md) | A change of the Paperless address needs the token again | approved |
-| [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | draft |
+| [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | approved |
 | [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | approved |
 | [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | approved |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
@@ -778,7 +778,7 @@ specs/
 | [000402](requirements/functional/integrations/webhooks/000402_flow-action-only.md) | A webhook fires only through a flow action | replaced |
 | [000403](requirements/functional/integrations/webhooks/000403_delete-webhook.md) | A webhook can be deleted | approved |
 | [002410](requirements/functional/integrations/webhooks/002410_event-subscriptions.md) | A webhook subscribes to events | approved |
-| [002411](requirements/functional/integrations/webhooks/002411_event-catalog.md) | The webhook events come from a fixed catalog | draft |
+| [002411](requirements/functional/integrations/webhooks/002411_event-catalog.md) | The webhook events come from a fixed catalog | approved |
 | [002412](requirements/functional/integrations/webhooks/002412_payload-fields.md) | A webhook chooses the payload fields per event | approved |
 | [002413](requirements/functional/integrations/webhooks/002413_personal-fields.md) | A personal payload field is marked and off by default | approved |
 | [002414](requirements/functional/integrations/webhooks/002414_filters.md) | A webhook filters by Gremium, Antragsart and target status | approved |
@@ -1024,7 +1024,7 @@ specs/
 | [000495](requirements/non-functional/accessibility/statement/000495_statement-page.md) | A public page holds the accessibility statement | approved |
 | [000496](requirements/non-functional/accessibility/statement/000496_statement-link.md) | Every page links to the accessibility statement | approved |
 | [000497](requirements/non-functional/accessibility/statement/000497_barrier-report.md) | A user can report a barrier as a ticket | replaced |
-| [003281](requirements/non-functional/accessibility/statement/003281_barrier-link.md) | Barriere melden opens the address of Problem melden | draft |
+| [003281](requirements/non-functional/accessibility/statement/003281_barrier-link.md) | Barriere melden opens the address of Problem melden | approved |
 | [000394](requirements/non-functional/compatibility/deploy/000394_migrate-first.md) | A deploy runs the migration first | approved |
 | [000435](requirements/non-functional/compatibility/deploy/000435_caddy-edge.md) | Caddy is the edge proxy | approved |
 | [000627](requirements/non-functional/compatibility/deploy/000627_deploy-reports-schema-drift.md) | A deploy reports a schema that differs from the models | approved |
@@ -1039,7 +1039,7 @@ specs/
 | [000847](requirements/non-functional/performance/loading/000847_read-after-write-is-fresh.md) | A read after a write does not stand on a read from before it | approved |
 | [001280](requirements/non-functional/performance/loading/001280_skeleton-until-logos.md) | The Gremien list shows its skeleton until the logos have loaded | approved |
 | [002000](requirements/non-functional/performance/loading/002000_read-ahead-on-intent.md) | A list reads the details of a row ahead only on a sign of intent | approved |
-| [002001](requirements/non-functional/performance/loading/002001_navigation-marks-one-read.md) | The marks of the navigation come in one read, not on every page change | draft |
+| [002001](requirements/non-functional/performance/loading/002001_navigation-marks-one-read.md) | The marks of the navigation come in one read, not on every page change | approved |
 | [002003](requirements/non-functional/performance/loading/002003_lazy-editor-and-texts.md) | The Markdown editor and the DE texts load in chunks of their own | approved |
 | [002004](requirements/non-functional/performance/loading/002004_api-workers.md) | The API serves requests in four processes | approved |
 | [003136](requirements/non-functional/performance/loading/003136_flow-layouter-loads-with-flow.md) | The flow editor loads the layouter while it reads the flow | approved |
@@ -1095,7 +1095,7 @@ specs/
 | [000296](requirements/non-functional/security/integrity/000296_secret-hidden.md) | A webhook secret is never shown | approved |
 | [000297](requirements/non-functional/security/integrity/000297_signature.md) | A webhook request is signed with a timestamp | approved |
 | [000393](requirements/non-functional/security/integrity/000393_db-roles.md) | Database roles are separated | approved |
-| [002810](requirements/non-functional/security/integrity/002810_secrets-sealed.md) | A secret of an integration is sealed in the database | draft |
+| [002810](requirements/non-functional/security/integrity/002810_secrets-sealed.md) | A secret of an integration is sealed in the database | approved |
 | [002811](requirements/non-functional/security/integrity/002811_secrets-key.md) | The key of the sealed secrets comes from the deploy | approved |
 | [000182](requirements/non-functional/security/network/000182_webhook-ssrf.md) | The webhook SSRF guard runs at send time | approved |
 | [000335](requirements/non-functional/security/network/000335_avatar-fetch.md) | The avatar fetch is fixed and limited | approved |
@@ -1124,7 +1124,7 @@ specs/
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |
 | [001313](requirements/non-functional/usability/layout/001313_attendance-pool-row-group.md) | The pool substitutes are an own row group | approved |
-| [001480](requirements/non-functional/usability/layout/001480_admin-list-detail.md) | Verwaltung and Konto are ordinary list/detail pages | draft |
+| [001480](requirements/non-functional/usability/layout/001480_admin-list-detail.md) | Verwaltung and Konto are ordinary list/detail pages | approved |
 | [001482](requirements/non-functional/usability/layout/001482_admin-editors-full-width.md) | The form editor and the flow editor open without the list | replaced |
 | [002162](requirements/non-functional/usability/layout/002162_section-switch-at-once.md) | A switch between sections shows the new section at once | approved |
 | [002590](requirements/non-functional/usability/layout/002590_role-matrix-one-line-per-role.md) | Each role of the role matrix is one line | approved |
@@ -1139,7 +1139,7 @@ specs/
 | [003170](requirements/non-functional/usability/layout/003170_admin-editors-in-detail-pane.md) | The form editor and the flow editor open in the detail pane | approved |
 | [003171](requirements/non-functional/usability/layout/003171_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
-| [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | draft |
+| [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
 | [000070](style/backend/database/000070_idempotent-tables.md) | A migration that adds a table is idempotent | approved |
@@ -1160,15 +1160,15 @@ specs/
 | [000473](style/backend/python/000473_no-role-check.md) | A permission check never reads principal.roles | replaced |
 | [000474](style/backend/python/000474_services-do-not-commit.md) | Service functions do not commit | approved |
 | [000640](style/backend/python/000640_service-commit-ratchet.md) | A CI ratchet lowers the commits in services | approved |
-| [000643](style/backend/python/000643_module-layers.md) | A backend module imports only from its layer and from lower layers | draft |
+| [000643](style/backend/python/000643_module-layers.md) | A backend module imports only from its layer and from lower layers | approved |
 | [000644](style/backend/python/000644_shared-imports-no-module.md) | The shared code imports no module | approved |
 | [000645](style/backend/python/000645_model-in-subject-module.md) | A model is in the module of its subject | approved |
 | [000646](style/backend/python/000646_import-exception-ratchet.md) | A CI ratchet lowers the accepted import violations | replaced |
-| [000648](style/backend/python/000648_notifications-mail-engine-only.md) | The module notifications holds the mail engine only | draft |
+| [000648](style/backend/python/000648_notifications-mail-engine-only.md) | The module notifications holds the mail engine only | approved |
 | [000649](style/backend/python/000649_auth-audit-no-upward-import.md) | The modules auth and audit import no higher module | approved |
-| [000651](style/backend/python/000651_no-import-exception.md) | The import contract has no exception | draft |
+| [000651](style/backend/python/000651_no-import-exception.md) | The import contract has no exception | approved |
 | [000652](style/backend/python/000652_meeting-core-module.md) | The meeting core is in the module meetings | approved |
-| [002818](style/backend/python/002818_one-host-allowlist.md) | A host allowlist has one check | draft |
+| [002818](style/backend/python/002818_one-host-allowlist.md) | A host allowlist has one check | approved |
 | [003174](style/backend/python/003174_frozen-data-types.md) | A Python data type is a frozen dataclass or a frozen Pydantic model | approved |
 | [003175](style/backend/python/003175_tests-folders.md) | The Python tests are in backend/tests and in the tests package of the MCP server | approved |
 | [003176](style/backend/python/003176_basedpyright-standard.md) | basedpyright checks in the standard mode | approved |

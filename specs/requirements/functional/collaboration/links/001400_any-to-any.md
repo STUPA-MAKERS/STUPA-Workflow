@@ -2,7 +2,7 @@
 id: "001400"
 title: Any two elements can link to each other
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:

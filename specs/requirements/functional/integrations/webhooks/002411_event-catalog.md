@@ -2,7 +2,7 @@
 id: "002411"
 title: The webhook events come from a fixed catalog
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 tests:

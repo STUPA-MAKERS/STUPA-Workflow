@@ -2,7 +2,7 @@
 id: "001272"
 title: The activity page reuses the read gate of each module
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:

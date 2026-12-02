@@ -2,7 +2,7 @@
 id: "003281"
 title: Barriere melden opens the address of Problem melden
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 replaces:

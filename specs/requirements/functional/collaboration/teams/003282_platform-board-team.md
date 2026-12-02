@@ -2,7 +2,7 @@
 id: "003282"
 title: The board Plattform becomes the board of a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation: null

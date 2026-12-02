@@ -2,7 +2,7 @@
 id: "003130"
 title: The board picker calls the group of the team boards Teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 tests:

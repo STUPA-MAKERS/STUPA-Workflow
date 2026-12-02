@@ -2,7 +2,7 @@
 id: "000963"
 title: A webhook delivery is a signed JSON POST
 kind: protocol
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 version: 1

@@ -2,7 +2,7 @@
 id: "001274"
 title: The activity page filters by the kind of item
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 implementation:
