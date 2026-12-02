@@ -20,28 +20,26 @@
   </ng-template>
 
   <ng-template screenGroup="budgets">
-    @if (canBook) {
-      <app-cost-centre-select
-        [label]="'admin.mollie.feeBudget' | t"
-        [allLabel]="'admin.mollie.noBudget' | t"
-        [emptyLabel]="'admin.mollie.treeEmpty' | t"
-        [unknownLabel]="'admin.mollie.budgetUnknown' | t"
-        [nodes]="tree()"
-        [leavesOnly]="true"
-        [value]="draft().feeBudgetId"
-        (picked)="patch({ feeBudgetId: $event })"
-      />
-      <app-cost-centre-select
-        [label]="'admin.mollie.unassignedBudget' | t"
-        [allLabel]="'admin.mollie.noBudget' | t"
-        [emptyLabel]="'admin.mollie.treeEmpty' | t"
-        [unknownLabel]="'admin.mollie.budgetUnknown' | t"
-        [nodes]="tree()"
-        [leavesOnly]="true"
-        [value]="draft().unassignedBudgetId"
-        (picked)="patch({ unassignedBudgetId: $event })"
-      />
-    }
+    <app-cost-centre-select
+      [label]="'admin.mollie.feeBudget' | t"
+      [allLabel]="'admin.mollie.noBudget' | t"
+      [emptyLabel]="'admin.mollie.treeEmpty' | t"
+      [unknownLabel]="'admin.mollie.budgetUnknown' | t"
+      [nodes]="tree()"
+      [leavesOnly]="true"
+      [value]="draft().feeBudgetId"
+      (picked)="patch({ feeBudgetId: $event })"
+    />
+    <app-cost-centre-select
+      [label]="'admin.mollie.unassignedBudget' | t"
+      [allLabel]="'admin.mollie.noBudget' | t"
+      [emptyLabel]="'admin.mollie.treeEmpty' | t"
+      [unknownLabel]="'admin.mollie.budgetUnknown' | t"
+      [nodes]="tree()"
+      [leavesOnly]="true"
+      [value]="draft().unassignedBudgetId"
+      (picked)="patch({ unassignedBudgetId: $event })"
+    />
   </ng-template>
 
   <ng-template screenGroup="texts">

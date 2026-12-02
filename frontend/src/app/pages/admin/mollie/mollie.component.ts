@@ -170,7 +170,9 @@ export class MollieComponent {
     const t = (key: TranslationKey): string => this.i18n.translate(key);
     return [
       { key: 'connection', label: t('admin.mollie.connection'), rows: [] },
-      { key: 'budgets', label: t('admin.mollie.budgets'), rows: this.canBook ? [] : this.budgetRows() },
+      this.canBook
+        ? { key: 'budgets', label: t('admin.mollie.budgets'), rows: [] }
+        : { key: 'budgetsRead', label: t('admin.mollie.budgets'), rows: this.budgetRows() },
       {
         key: 'status',
         label: t('admin.mollie.status'),

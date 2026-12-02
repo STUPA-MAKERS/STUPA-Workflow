@@ -155,12 +155,13 @@ describe('MollieComponent', () => {
       unassignedBudgetName: null,
     });
     const { page, tree } = await setup({ api, perms: ['admin.mollie'] });
-    const rows = page.groups().find((g) => g.key === 'budgets')?.rows ?? [];
+    const rows = page.groups().find((g) => g.key === 'budgetsRead')?.rows ?? [];
     expect(rows.map((r) => [r.key, r.value])).toEqual([
       ['feeBudget', 'Gebühren'],
       ['unassignedBudget', 'Keine'],
     ]);
-    expect(screen.queryByRole('button', { name: /Kostenstelle der Gebühren/ })).toBeNull();
+    expect(page.groups().some((g) => g.key === 'budgets')).toBe(false);
+    expect(screen.getByText('Gebühren')).toBeTruthy();
     expect(tree).not.toHaveBeenCalled();
     page.patch({ textFees: 'Kosten' });
     page.save();
