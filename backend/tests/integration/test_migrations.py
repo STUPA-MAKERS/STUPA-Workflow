@@ -2723,3 +2723,151 @@ def test_event_cards_become_events(alembic_cfg: Config, engine: Engine) -> None:
     assert manager == "manager"
     assert card_kept == 1
     assert old is None
+
+
+def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
+    """Migration fb614779595e removes the tickets and makes the board a team board.
+
+    (spec 003282, 003283). The revision before it still has the ticket tables and the
+    board kind ``permission``. The test fills a ticket with a file, a link, a filing, the
+    switches, the permissions, a webhook and the site keys, runs the upgrade and finds no
+    ticket row and no ticket key. The holder of ``ticket.manage`` is a manager of the new
+    team ``Plattform``, and the team owns the board.
+    """
+    command.downgrade(alembic_cfg, "42c869a02abe")
+    with engine.begin() as conn:
+        holder = conn.execute(
+            text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"),
+            {"s": f"mig-ticket-{uuid.uuid4()}"},
+        ).scalar_one()
+        role = conn.execute(
+            text("INSERT INTO role (key) VALUES (:k) RETURNING id"),
+            {"k": f"ticket_role_{uuid.uuid4().hex[:8]}"},
+        ).scalar_one()
+        conn.execute(
+            text("INSERT INTO role_permission (role_id, permission) VALUES (:r, 'ticket.manage')"),
+            {"r": role},
+        )
+        conn.execute(
+            text("INSERT INTO role_assignment (principal_id, role_id) VALUES (:p, :r)"),
+            {"p": holder, "r": role},
+        )
+        board = conn.execute(
+            text(
+                "INSERT INTO todo_board (name, kind, permission) "
+                "VALUES ('Plattform', 'permission', 'ticket.manage') RETURNING id"
+            )
+        ).scalar_one()
+        area = conn.execute(
+            text("INSERT INTO ticket_area (name) VALUES (:n) RETURNING id"),
+            {"n": f"Bereich {uuid.uuid4()}"},
+        ).scalar_one()
+        ticket = conn.execute(
+            text(
+                "INSERT INTO ticket (number, area_id, title, body, reporter_principal_id) "
+                "VALUES ('MIGTICK1', :a, 'Upload', 'hängt', :p) RETURNING id"
+            ),
+            {"a": area, "p": holder},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO attachment (ticket_id, filename, mime, size, storage_key) "
+                "VALUES (:t, 'a.txt', 'text/plain', 1, 'tickets/a')"
+            ),
+            {"t": ticket},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id) "
+                "VALUES ('ticket', :t, 'gremium', gen_random_uuid())"
+            ),
+            {"t": ticket},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO notification_preference (principal_id, kind, enabled) "
+                "VALUES (:p, 'ticket_created', false), (:p, 'comment', false)"
+            ),
+            {"p": holder},
+        )
+        conn.execute(
+            text("INSERT INTO mail_template (key) VALUES ('ticket_created') ON CONFLICT DO NOTHING")
+        )
+        webhook = conn.execute(
+            text(
+                "INSERT INTO webhook (name, url, subscriptions) VALUES ('w', 'https://e.org', "
+                "CAST(:s AS jsonb)) RETURNING id"
+            ),
+            {
+                "s": json.dumps(
+                    [{"event": "ticket.created", "fields": []}, {"event": "order.created"}]
+                )
+            },
+        ).scalar_one()
+        conn.execute(
+            text("UPDATE gremium_role SET permissions = permissions || '[\"ticket.work\"]'::jsonb")
+        )
+        conn.execute(
+            text(
+                "UPDATE site_config_version SET branding = branding || "
+                '\'{"tickets": {"notifyNew": true}, "features": {"tickets": true}}\'::jsonb'
+            )
+        )
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        owner = conn.execute(
+            text(
+                "SELECT b.kind, t.name, t.gremium_id, m.role FROM todo_board b "
+                "JOIN team t ON t.id = b.team_id "
+                "JOIN team_member m ON m.team_id = t.id AND m.principal_id = :p "
+                "WHERE b.id = :b"
+            ),
+            {"b": board, "p": holder},
+        ).one()
+        tables = conn.execute(
+            text("SELECT count(*) FROM pg_tables WHERE tablename LIKE 'ticket%'")
+        ).scalar_one()
+        links = conn.execute(
+            text("SELECT count(*) FROM link WHERE a_kind = 'ticket' OR b_kind = 'ticket'")
+        ).scalar_one()
+        kinds = set(
+            conn.execute(
+                text("SELECT kind FROM notification_preference WHERE principal_id = :p"),
+                {"p": holder},
+            ).scalars()
+        )
+        templates = conn.execute(
+            text("SELECT count(*) FROM mail_template WHERE key = 'ticket_created'")
+        ).scalar_one()
+        events = conn.execute(
+            text("SELECT subscriptions FROM webhook WHERE id = :w"), {"w": webhook}
+        ).scalar_one()
+        grants = conn.execute(
+            text(
+                "SELECT (SELECT count(*) FROM role_permission WHERE permission LIKE 'ticket.%') "
+                "+ (SELECT count(*) FROM gremium_role WHERE permissions ? 'ticket.work')"
+            )
+        ).scalar_one()
+        site = conn.execute(
+            text(
+                "SELECT count(*) FROM site_config_version "
+                "WHERE branding ? 'tickets' OR COALESCE(branding -> 'features', '{}') ? 'tickets'"
+            )
+        ).scalar_one()
+        files = conn.execute(
+            text("SELECT count(*) FROM attachment WHERE storage_key = 'tickets/a'")
+        ).scalar_one()
+    assert tuple(owner) == ("team", "Plattform", None, "manager")
+    assert (tables, links, templates, grants, site, files) == (0, 0, 0, 0, 0, 0)
+    assert kinds == {"comment"}
+    assert events == [{"event": "order.created"}]
+
+    command.downgrade(alembic_cfg, "42c869a02abe")
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM webhook WHERE id = :w"), {"w": webhook})
+        conn.execute(text("DELETE FROM todo_board WHERE id = :b"), {"b": board})
+        conn.execute(text("DELETE FROM team WHERE name = 'Plattform' AND gremium_id IS NULL"))
+        conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": holder})
+        conn.execute(text("DELETE FROM role WHERE id = :r"), {"r": role})

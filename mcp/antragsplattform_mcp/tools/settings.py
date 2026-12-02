@@ -85,18 +85,20 @@ async def get_login_settings() -> dict:
 
 
 @group.tool
-async def get_help_ticket_settings() -> dict:
-    """Read the settings of "Hilfe & Tickets": wiki link, public reports, mails, retention."""
-    return await api().get("/admin/help-tickets")
+async def get_help_settings() -> dict:
+    """Read the settings of the page "Hilfe": the wiki link and the "Problem melden" address."""
+    return await api().get("/admin/help")
 
 
 @group.tool
-async def set_help_ticket_settings(settings: dict[str, Any]) -> dict:
-    """Save the settings of "Hilfe & Tickets" as a new active site-config version.
+async def set_help_settings(settings: dict[str, Any]) -> dict:
+    """Save the settings of "Hilfe" as a new active site-config version.
 
-    A `wikiUrl` that is not http(s) or a `retentionMonths` out of 1 to 120 gives 422.
+    `reportUrl` is the address of "Problem melden" and "Barriere melden": empty hides the
+    entry, else an http(s) or a `mailto:` address. Another value, or a `wikiUrl` that is
+    not http(s), gives 422.
     """
-    return await api().put("/admin/help-tickets", json=settings)
+    return await api().put("/admin/help", json=settings)
 
 
 @group.tool

@@ -22,7 +22,6 @@ from . import (
     orders,
     session,
     settings,
-    tickets,
     todos,
 )
 
@@ -34,7 +33,6 @@ _GROUPS = (
     committees,
     todos,
     links,
-    tickets,
     orders,
     events,
     budget,

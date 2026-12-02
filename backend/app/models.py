@@ -99,14 +99,6 @@ from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.statuses.models import StatusDef
 from app.modules.teams.models import Team, TeamInfo, TeamMember
-from app.modules.tickets.models import (
-    Ticket,
-    TicketArea,
-    TicketCategory,
-    TicketEvent,
-    TicketNote,
-    TicketSenderBlock,
-)
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
@@ -213,12 +205,6 @@ __all__ = [
     "StatusDef",
     "StatusEvent",
     "SubmissionVersion",
-    "Ticket",
-    "TicketArea",
-    "TicketCategory",
-    "TicketEvent",
-    "TicketNote",
-    "TicketSenderBlock",
     "TodoAssignee",
     "Team",
     "TeamInfo",

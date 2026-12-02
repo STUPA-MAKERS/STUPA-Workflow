@@ -1,6 +1,6 @@
 """Create boards with their default columns.
 
-The migrations backfill a board for every team and the permission board "Plattform".
+The migrations backfill a board for every team.
 At runtime ``ensure_team_board`` runs in the transaction of the team create (also the
 inherent team of a new Gremium), and ``ensure_personal_board`` creates the board
 "Meine To-Dos" of an account on its first ``GET /todos/boards``. The insert of a

@@ -261,31 +261,44 @@ def check_http_url(url: str) -> str:
     return value
 
 
+def report_url_valid(url: str) -> bool:
+    """Return whether ``url`` may be the address of "Problem melden" (spec 003280).
+
+    An empty value, an absolute http(s) address and a ``mailto:`` address are valid.
+    """
+    value = url.strip().lower()
+    if not value:
+        return True
+    if value.startswith("mailto:"):
+        return len(value) > len("mailto:")
+    return value.startswith(("https://", "http://")) and len(value.split("://", 1)[1]) > 0
+
+
 class HelpSettings(FrozenStrictCamelModel, frozen=True):
-    """The help menu: ``wikiUrl`` is the target of "Handbuch". http(s) only."""
+    """The help menu.
+
+    ``wikiUrl`` is the target of "Handbuch", http(s) only. ``reportUrl`` is the target of
+    "Problem melden" and "Barriere melden" (spec 003280, spec 003281): empty hides both.
+    """
 
     wiki_url: str = Field(default=DEFAULT_WIKI_URL, alias="wikiUrl", max_length=2048)
+    report_url: str = Field(default="", alias="reportUrl", max_length=2048)
 
     @field_validator("wiki_url")
     @classmethod
     def _http_only(cls, v: str) -> str:
         return check_http_url(v)
 
+    @field_validator("report_url")
+    @classmethod
+    def _report_only(cls, v: str) -> str:
+        if not report_url_valid(v):
+            raise ValueError("the address must be empty, http(s) or mailto:")
+        return v.strip()
 
-class TicketSettings(FrozenStrictCamelModel, frozen=True):
-    """The ticket reports.
 
-    ``publicEnabled`` lets a person without a session report (ALTCHA). ``notifyNew``
-    is the stored value from before the Bereiche: nothing reads it, because the switch
-    of the Bereich ``Plattform`` took its value. ``retentionMonths`` is
-    the time after the close until the retention cron anonymizes a ticket; null means
-    never.
-    """
-
-    public_enabled: bool = Field(default=True, alias="publicEnabled")
-    notify_new: bool = Field(default=True, alias="notifyNew")
-    retention_months: int | None = Field(default=12, alias="retentionMonths", ge=1, le=120)
-
+#: The keys of an old stored config that the branding drops.
+_OLD_KEYS = frozenset({"footerColumns", "footer_columns", "tickets"})
 
 #: The accent colour: six hex digits, so the frontend can derive the theme tokens.
 ACCENT_PATTERN = r"^#[0-9a-fA-F]{6}$"
@@ -316,10 +329,8 @@ class Branding(FrozenStrictCamelModel, frozen=True):
     #: accent tokens of the light and the dark theme from it. None means the built-in
     #: accent of the design system.
     accent_color: str | None = Field(default=None, alias="accentColor", pattern=ACCENT_PATTERN)
-    #: The help menu and the ticket reports ("Hilfe & Tickets"). A config without these
-    #: fields reads as the defaults.
+    #: The help menu (page "Hilfe"). A config without the field reads as the defaults.
     help: HelpSettings = Field(default_factory=HelpSettings)
-    tickets: TicketSettings = Field(default_factory=TicketSettings)
     #: The feature switches of the page "Funktionen". A config without the field reads
     #: as every feature on.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
@@ -327,13 +338,13 @@ class Branding(FrozenStrictCamelModel, frozen=True):
     @model_validator(mode="before")
     @classmethod
     def _drop_footer_columns(cls, data: object) -> object:
-        """Drop the footer link columns of an old stored config.
+        """Drop the keys of an old stored config that the branding no longer has.
 
-        The footer has no link columns. An old config still carries the key, and
-        ``extra="forbid"`` would reject that config.
+        The footer has no link columns, and the platform has no tickets (spec 003283).
+        An old config still carries these keys, and ``extra="forbid"`` would reject it.
         """
         if isinstance(data, dict):
-            return {k: v for k, v in data.items() if k not in ("footerColumns", "footer_columns")}
+            return {k: v for k, v in data.items() if k not in _OLD_KEYS}
         return data
 
     @field_validator("accent_color")
@@ -355,13 +366,11 @@ class Branding(FrozenStrictCamelModel, frozen=True):
 class PublicBranding(Branding, frozen=True):
     """The branding of the public ``GET /site-config``.
 
-    The help and ticket settings stay out of it, because ``notifyNew`` and
-    ``retentionMonths`` are not public. The public config names ``help.wikiUrl`` and
-    ``tickets.publicEnabled`` on its top level instead. The stored feature switches
+    The help settings stay out of it: the public config names them on its top level
+    instead. The stored feature switches
     stay out too: the public config names the features that are on, which also follows
     the features a feature needs.
     """
 
     help: HelpSettings = Field(default_factory=HelpSettings, exclude=True)
-    tickets: TicketSettings = Field(default_factory=TicketSettings, exclude=True)
     features: FeatureSwitches = Field(default_factory=FeatureSwitches, exclude=True)

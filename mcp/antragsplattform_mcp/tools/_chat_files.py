@@ -1,4 +1,4 @@
-"""Files on a chat message: a ticket note, a to-do card comment or an application comment.
+"""Files on a chat message: a to-do card comment or an application comment.
 
 The platform has no upload route per thread. Each file goes up as a draft through the
 draft upload of the wizard, `POST /apply/attachments` (multipart part `file`). The first

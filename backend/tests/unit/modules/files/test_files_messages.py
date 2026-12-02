@@ -1,6 +1,6 @@
 """Unit tests of the files of chat messages (no database).
 
-A ticket note, a to-do comment and an application comment can carry files. The
+A to-do comment and an application comment can carry files. The
 composer uploads them as drafts; the send checks and binds them with the owner
 column. The files service lists and removes them per message, and the download
 routes apply the read rule of the message (``_assert_owner_reader``).
@@ -34,7 +34,7 @@ from app.modules.todos.models import TodoBoard
 from app.settings import load_settings
 from app.shared.errors import ForbiddenError, NotFoundError, ValidationProblem
 from tests._support.files_fakes import FailingStorage, FakeStorage
-from tests.unit.modules.tickets.fakes import ScriptedSession
+from tests.unit.modules.todos.fakes import ScriptedSession
 
 SETTINGS = load_settings()
 NOW = datetime(2026, 10, 1, tzinfo=UTC)
@@ -44,7 +44,7 @@ NOTE = uuid.uuid4()
 def _att(**kw: Any) -> Attachment:
     base: dict[str, Any] = {
         "id": uuid.uuid4(),
-        "ticket_note_id": NOTE,
+        "todo_comment_id": NOTE,
         "filename": "shot.png",
         "mime": "image/png",
         "size": 3,
@@ -145,7 +145,7 @@ async def test_check_message_drafts_checks_every_draft(monkeypatch: pytest.Monke
     assert seen == [{"attachment_ids": ids, "token": "tok", "pepper": "p"}]
 
 
-@pytest.mark.parametrize("owner", ["ticket_note_id", "todo_comment_id", "comment_id"])
+@pytest.mark.parametrize("owner", ["todo_comment_id", "comment_id"])
 async def test_bind_drafts_sets_the_message_owner(owner: str) -> None:
     session = ScriptedSession()
     target = uuid.uuid4()
@@ -158,7 +158,7 @@ async def test_bind_drafts_sets_the_message_owner(owner: str) -> None:
     )
     sql = str(session.statements[0])
     assert f"{owner}=" in sql.replace(" ", "")
-    for column in ("application_id", "ticket_id", "ticket_note_id", "todo_comment_id"):
+    for column in ("application_id", "todo_comment_id", "comment_id"):
         assert f"attachment.{column} IS NULL" in sql
 
 
@@ -170,13 +170,13 @@ async def test_bind_drafts_without_ids_writes_nothing() -> None:
 
 async def test_message_attachments_group_by_message_in_one_query() -> None:
     other = uuid.uuid4()
-    first, second, third = _att(), _att(ticket_note_id=other), _att()
+    first, second, third = _att(), _att(todo_comment_id=other), _att()
     session = ScriptedSession(scalars=[[first, second, third]])
-    out = await _svc(session).message_attachments("ticket_note", [NOTE, other, NOTE])
+    out = await _svc(session).message_attachments("todo_comment", [NOTE, other, NOTE])
     assert [a.id for a in out[NOTE]] == [first.id, third.id]
     assert [a.id for a in out[other]] == [second.id]
     assert len(session.statements) == 1
-    assert "attachment.ticket_note_id IN" in str(session.statements[0])
+    assert "attachment.todo_comment_id IN" in str(session.statements[0])
 
 
 async def test_message_attachments_without_ids_ask_nothing() -> None:
@@ -198,18 +198,18 @@ async def test_delete_for_messages_removes_rows_objects_and_audits(
     keep, gone = _att(storage_key="k1"), _att(storage_key=None)
     storage = FakeStorage()
     session = ScriptedSession(scalars=[[keep, gone]])
-    assert await _svc(session, storage).delete_for_messages("ticket_note", [NOTE], actor="a") == 2
+    assert await _svc(session, storage).delete_for_messages("todo_comment", [NOTE], actor="a") == 2
     assert session.deleted == [keep, gone]
     assert storage.removed == ["k1"]
-    assert [a["data"] for a in audits] == [{"ticket_note_id": str(NOTE)}] * 2
+    assert [a["data"] for a in audits] == [{"todo_comment_id": str(NOTE)}] * 2
     assert session.committed == 0
     session = ScriptedSession(scalars=[[_att()]])
     assert (
-        await _svc(session, FailingStorage()).delete_for_messages("ticket_note", [NOTE], actor="a")
+        await _svc(session, FailingStorage()).delete_for_messages("todo_comment", [NOTE], actor="a")
         == 1
     )
     session = ScriptedSession(scalars=[[_att()]])
-    assert await _svc(session).delete_for_messages("ticket_note", [NOTE], actor="a") == 1
+    assert await _svc(session).delete_for_messages("todo_comment", [NOTE], actor="a") == 1
 
 
 async def test_drop_for_messages_keeps_the_objects_until_remove_objects(
@@ -246,7 +246,7 @@ async def test_the_removal_locks_and_deletes_every_row_before_its_first_audit(
         seen.append((len(session.deleted), session.flushed))
 
     monkeypatch.setattr(files_service, "audit_record", _record)
-    await _svc(session).drop_for_messages("ticket_note", [NOTE], actor="a")
+    await _svc(session).drop_for_messages("todo_comment", [NOTE], actor="a")
     sql = str(session.statements[0])
     assert "ORDER BY attachment.id" in sql and sql.endswith("FOR UPDATE")
     assert seen == [(2, 1), (2, 1)]
@@ -278,8 +278,8 @@ async def test_delete_for_application_also_removes_the_comment_files(
     audits: list[dict[str, Any]],
 ) -> None:
     app_id, comment_id = uuid.uuid4(), uuid.uuid4()
-    own = _att(ticket_note_id=None, application_id=app_id)
-    of_comment = _att(ticket_note_id=None, comment_id=comment_id)
+    own = _att(todo_comment_id=None, application_id=app_id)
+    of_comment = _att(todo_comment_id=None, comment_id=comment_id)
     session = ScriptedSession(scalars=[[own, of_comment]])
     assert (
         await _svc(session, FakeStorage()).delete_for_application(
@@ -306,7 +306,6 @@ class _Files:
         self.visible.append((application_id, allow_unconfirmed))
 
 
-MANAGER = Principal(sub="m", permissions={"ticket.manage"})
 PLAIN = Principal(sub="p")
 ATT = uuid.uuid4()
 
@@ -326,27 +325,6 @@ async def _check(
         applicant,
         ATT,
     )
-
-
-@pytest.mark.parametrize("kind", ["ticket", "ticket_note"])
-async def test_a_ticket_file_needs_ticket_manage(kind: str) -> None:
-    owner = AttachmentOwner(kind=kind, id=uuid.uuid4())  # type: ignore[arg-type]
-    for principal in (None, PLAIN):
-        with pytest.raises(NotFoundError):
-            await _check(owner, principal)
-    await _check(owner, MANAGER, ScriptedSession(scalar=[None]))
-
-
-async def test_the_file_of_a_deleted_note_is_404() -> None:
-    owner = AttachmentOwner(kind="ticket_note", id=uuid.uuid4())
-    with pytest.raises(NotFoundError):
-        await _check(owner, MANAGER, ScriptedSession(scalar=[NOW]))
-
-
-async def test_a_ticket_report_file_asks_no_note() -> None:
-    db = ScriptedSession()
-    await _check(AttachmentOwner(kind="ticket", id=uuid.uuid4()), MANAGER, db)
-    assert db.statements == []
 
 
 def _board() -> TodoBoard:

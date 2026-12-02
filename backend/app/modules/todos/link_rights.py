@@ -14,7 +14,6 @@ one of them. The change right of an end is the right that changes the element it
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
 * budget — ``budget.structure``;
-* ticket — the work right in the Bereich of the ticket;
 * todo — the write right on the board of the card (``BoardAccess.can_write``);
 * paperless — no person changes a Paperless document, so the other end gives the right.
 
@@ -40,7 +39,6 @@ from app.modules.calendar.models import Appointment
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.tickets.access import works_on_ticket
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.voting.models import Vote
@@ -104,8 +102,6 @@ class LinkRights:
                 return await self._card(target_id, principal)
             case "event":
                 return await self._event(target_id, principal)
-            case "ticket":
-                return await works_on_ticket(self.session, principal, target_id)
             case _:
                 return False
 

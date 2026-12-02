@@ -29,14 +29,10 @@ lead can manage those votes without ``votes:write``. ``read`` holds the global r
 the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph".
 ``todos:write`` holds ``todo.all``, the global write key of
 the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
-``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``. Through
-``todo.all`` or ``todo.read_all`` a permission board also needs its own permission in the scope,
-so a ``read`` token never opens the board "Plattform" (``ticket.manage``).
+``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``.
 ``committees:write`` lets the gremium permissions ``info.write``, ``members.notify`` and
 ``team.manage`` and the global ``team.create`` through: the edit of the Info tab of a
 Gremium, the message to its members and the work on the teams.
-``tickets:write`` lets the gremium permission ``ticket.work`` through: the work on the
-tickets of the Bereiche of a Gremium.
 ``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end, their
 search and the address of a filed document (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
@@ -83,7 +79,6 @@ SCOPES: dict[str, frozenset[str]] = {
         {"budget.structure", "budget.book", "order.manage", "invoice.manage"}
     ),
     "meetings:write": frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
-    "tickets:write": frozenset({"ticket.manage", "ticket.work"}),
     "todos:write": frozenset({"todo.write", "todo.configure", "todo.all", "todo.create_board"}),
     "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
     "paperless:use": frozenset({"paperless.use"}),
@@ -157,7 +152,6 @@ SCOPE_ORDER: tuple[str, ...] = (
     "meetings:write",
     "todos:write",
     "committees:write",
-    "tickets:write",
     "budget:write",
     "paperless:use",
     "forms:write",

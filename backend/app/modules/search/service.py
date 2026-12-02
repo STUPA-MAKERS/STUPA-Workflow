@@ -82,7 +82,6 @@ HIT_URL: Mapping[SearchKind, str] = {
     "budget": "/budget?costCentre={id}",
     "gremium": "/admin/committees/{id}/members",
     "principal": "/admin/users?q={id}",
-    "ticket": "/tickets/{id}",
     "todo": "/todos?card={id}",
     "event": "/events?id={id}",
 }
@@ -94,18 +93,8 @@ SOURCE_FEATURE: Mapping[str, frozenset[Feature]] = {
     "order": frozenset({Feature.ORDERS}),
     "expense": frozenset({Feature.BUDGET}),
     "budget": frozenset({Feature.BUDGET}),
-    "ticket": frozenset({Feature.TICKETS}),
     "todo": frozenset({Feature.TODOS}),
     "event": frozenset({Feature.EVENTS}),
-}
-
-#: The status of a ticket hit, in the reader's language.
-TICKET_STATUS: Mapping[str, Mapping[str, str]] = {
-    "new": {"de": "Neu", "en": "New"},
-    "in_progress": {"de": "In Arbeit", "en": "In progress"},
-    "waiting": {"de": "Wartet auf Antwort", "en": "Waiting for reply"},
-    "done": {"de": "Erledigt", "en": "Done"},
-    "rejected": {"de": "Abgelehnt", "en": "Rejected"},
 }
 
 
@@ -148,7 +137,6 @@ class SearchService:
             "budget": self._budgets,
             "gremium": self._gremien,
             "principal": self._principals,
-            "ticket": self._tickets,
             "todo": self._todos,
             "event": self._events,
         }
@@ -371,26 +359,6 @@ class SearchService:
                 url=HIT_URL["principal"].format(id=quote(p.sub)),
             )
             for p in rows
-        ]
-
-    async def _tickets(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Reuses `TicketService.list` with the Bereiche of the caller, like `GET /api/tickets`."""
-        from app.modules.tickets.access import area_scope, works_anywhere
-        from app.modules.tickets.service import TicketService
-
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return []
-        page = await TicketService(self.session).list(q=q, limit=PER_KIND + 1, areas=areas)
-        return [
-            SearchHit(
-                kind="ticket",
-                id=str(t.id),
-                title=f"{t.number} · {t.title}",
-                subtitle=pick_lang(TICKET_STATUS[t.status], lang),
-                url=HIT_URL["ticket"].format(id=t.id),
-            )
-            for t in page.items
         ]
 
     async def _todos(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:

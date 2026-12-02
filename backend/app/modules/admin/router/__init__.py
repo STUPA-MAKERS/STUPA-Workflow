@@ -15,7 +15,7 @@ The frontend is only a UX gate. Per-area permissions: ``admin.gremien``,
 module does not duplicate them.
 
 Exactly one global flow applies to all application types. A site-config, branding or
-"Hilfe & Tickets" save writes a new active version directly, without a draft. The
+"Hilfe" save writes a new active version directly, without a draft. The
 gremium mappings (OIDC group to gremium membership, OIDC group to gremium role) are
 separate from the global group mappings and from each other.
 

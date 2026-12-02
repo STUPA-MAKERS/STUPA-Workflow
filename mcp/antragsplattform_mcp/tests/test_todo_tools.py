@@ -1,4 +1,4 @@
-"""Tests for the to-do and ticket tools (WP3).
+"""Tests for the to-do tools (WP3).
 
 Each tool sends exactly one request. Optional arguments stay off the wire; a patch
 keeps an explicit null so that it clears a field or unassigns.
@@ -13,7 +13,7 @@ import pytest
 
 from antragsplattform_mcp import schemas as S
 from antragsplattform_mcp.config import DEFAULT_SCOPE
-from antragsplattform_mcp.tools import _GROUPS, _common, tickets, todos
+from antragsplattform_mcp.tools import _GROUPS, _common, todos
 
 
 class _FakeApi:
@@ -50,12 +50,11 @@ def fake_api(monkeypatch: pytest.MonkeyPatch) -> _FakeApi:
 
 def test_groups_are_registered() -> None:
     assert todos in _GROUPS
-    assert tickets in _GROUPS
 
 
 def test_default_scope_requests_the_new_scopes() -> None:
     assert "todos:write" in DEFAULT_SCOPE.split()
-    assert "tickets:write" in DEFAULT_SCOPE.split()
+    assert "tickets:write" not in DEFAULT_SCOPE.split()
 
 
 def test_todo_boards_without_and_with_gremium(fake_api: _FakeApi) -> None:
@@ -91,7 +90,7 @@ def test_todo_card_create_drops_unset_fields(fake_api: _FakeApi) -> None:
         boardId="b1",
         title="Raum buchen",
         dueDate="2026-11-01",
-        links=[S.TodoLinkIn(kind="ticket", targetId="t1")],
+        links=[S.TodoLinkIn(kind="meeting", targetId="t1")],
     )
     asyncio.run(todos.todo_card_create(card))
     assert fake_api.calls == [
@@ -102,7 +101,7 @@ def test_todo_card_create_drops_unset_fields(fake_api: _FakeApi) -> None:
                 "boardId": "b1",
                 "title": "Raum buchen",
                 "dueDate": "2026-11-01",
-                "links": [{"kind": "ticket", "targetId": "t1"}],
+                "links": [{"kind": "meeting", "targetId": "t1"}],
             },
         )
     ]
@@ -159,56 +158,6 @@ def test_todo_comment_without_and_with_mentions(fake_api: _FakeApi) -> None:
             "/todos/cards/c1/comments",
             {"body": "@Anna bitte", "mentions": ["p1"]},
         ),
-    ]
-
-
-def test_tickets_list_defaults(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_list())
-    assert fake_api.calls == [("GET", "/tickets", {"limit": 50, "offset": 0})]
-
-
-def test_tickets_list_filters(fake_api: _FakeApi) -> None:
-    asyncio.run(
-        tickets.tickets_list(
-            status=["new", "in_progress"], kind=["bug"], assignee="me", q="40"
-        )
-    )
-    assert fake_api.calls[0][2] == {
-        "status": ["new", "in_progress"],
-        "kind": ["bug"],
-        "assignee": "me",
-        "q": "40",
-        "limit": 50,
-        "offset": 0,
-    }
-
-
-def test_tickets_get_and_note(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_get("t1"))
-    asyncio.run(tickets.tickets_note("t1", "Reproduziert"))
-    asyncio.run(tickets.tickets_note("t1", "Ist behoben.", public=True))
-    assert fake_api.calls == [
-        ("GET", "/tickets/t1", None),
-        ("POST", "/tickets/t1/notes", {"body": "Reproduziert"}),
-        ("POST", "/tickets/t1/notes", {"body": "Ist behoben.", "visibility": "public"}),
-    ]
-
-
-def test_tickets_note_passes_the_mentions(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_note("t1", "@Anna bitte", mentions=["p1"]))
-    assert fake_api.calls == [
-        ("POST", "/tickets/t1/notes", {"body": "@Anna bitte", "mentions": ["p1"]}),
-    ]
-
-
-def test_tickets_update_unassigns_with_null(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_update("t1", S.TicketPatch(assigneeId=None)))
-    asyncio.run(
-        tickets.tickets_update("t1", S.TicketPatch(status="done", completeTodos=True))
-    )
-    assert fake_api.calls == [
-        ("PATCH", "/tickets/t1", {"assigneeId": None}),
-        ("PATCH", "/tickets/t1", {"status": "done", "completeTodos": True}),
     ]
 
 

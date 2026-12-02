@@ -28,7 +28,13 @@ from app.shared.config_schemas import FlowGraph
 def test_a_configuration_without_feature_entries_reads_each_feature_on() -> None:
     assert enabled_features(switches_of(None)) == ALL_FEATURES
     assert enabled_features(Branding.model_validate({}).features) == ALL_FEATURES
-    assert enabled_features(switches_of({"tickets": False})) == ALL_FEATURES - {Feature.TICKETS}
+    assert enabled_features(switches_of({"graph": False})) == ALL_FEATURES - {Feature.GRAPH}
+
+
+def test_the_old_ticket_switch_is_dropped() -> None:
+    """A stored configuration from before spec 003283 still loads."""
+    assert enabled_features(switches_of({"tickets": False})) == ALL_FEATURES
+    assert "tickets" not in FeatureSwitches.model_validate({"tickets": True}).model_dump()
 
 
 def test_an_unknown_feature_key_is_refused() -> None:
@@ -168,7 +174,6 @@ def test_uses_of_keeps_the_uses_of_the_given_features() -> None:
         ("/api/events/{event_id}/status", {Feature.EVENTS}),
         ("/api/orders/{order_id}/attachments/{attachment_id}", {Feature.ORDERS}),
         ("/api/applications/{application_id}/orders", {Feature.ORDERS}),
-        ("/api/tickets/mine", {Feature.TICKETS}),
         ("/api/activity", {Feature.ACTIVITY}),
         ("/api/activity/seen", {Feature.ACTIVITY}),
         ("/api/navigation/status", set()),
@@ -182,7 +187,7 @@ def test_uses_of_keeps_the_uses_of_the_given_features() -> None:
         ("/api/committees/{gremium_id}/members", set()),
         ("/api/committees", set()),
         ("/api/admin/features", set()),
-        ("/api/admin/help-tickets", set()),
+        ("/api/admin/help", set()),
         ("/api/site-config", set()),
         ("/api/search", set()),
         ("", set()),
@@ -214,17 +219,12 @@ def test_every_route_of_the_app_is_in_the_expected_feature() -> None:
         p.startswith("/api/orders") or p.endswith("/orders") for p in by_feature[Feature.ORDERS]
     )
     assert all(p.startswith("/api/events") for p in by_feature[Feature.EVENTS])
-    assert all(p.startswith("/api/tickets") for p in by_feature[Feature.TICKETS])
     assert all(p.startswith("/api/activity") for p in by_feature[Feature.ACTIVITY])
     assert all(p.startswith("/api/graph") for p in by_feature[Feature.GRAPH])
     assert by_feature[Feature.PAPERLESS]
     assert all(
         p.startswith(("/api/paperless", "/api/admin/paperless"))
-        or p
-        in (
-            "/api/meetings/{meeting_id}/documents/paperless",
-            "/api/tickets/{ticket_id}/files/{attachment_id}/paperless",
-        )
+        or p == "/api/meetings/{meeting_id}/documents/paperless"
         for p in by_feature[Feature.PAPERLESS]
     )
     assert all(p.startswith("/api/public/") for p in by_feature[Feature.PUBLIC])

@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.people import person_refs
 from app.modules.auth.principal import Principal
 from app.modules.files.service import FilesService
-from app.modules.tickets.models import TicketEvent
 from app.modules.todos import link_store
 from app.modules.todos.access import BoardAccess, token_reads
 from app.modules.todos.grouping import grouped
@@ -364,29 +363,6 @@ class TodoServiceBase:
             agenda_gremium_ids=tuple(sorted(await self.access.agenda_gremien(board), key=str)),
         )
 
-    async def _write_ticket_done(
-        self, card: TodoCard, board: TodoBoard, actor: uuid.UUID | None
-    ) -> None:
-        ticket_ids = [
-            edge.target_id
-            for edge in await link_store.edges(self.session, "todo", [card.id], ("ticket",))
-        ]
-        for ticket_id in ticket_ids:
-            self.session.add(
-                TicketEvent(
-                    id=uuid.uuid4(),
-                    ticket_id=ticket_id,
-                    actor_id=actor,
-                    kind="todo_done",
-                    payload={
-                        "cardId": str(card.id),
-                        "cardTitle": card.title,
-                        "boardId": str(board.id),
-                    },
-                    created_at=_now(),
-                )
-            )
-
     def _mail(
         self,
         kind: MailKind,
@@ -407,7 +383,7 @@ class TodoServiceBase:
             )
 
     async def _shared_boards(self, principal: Principal) -> list[TodoBoard]:
-        """The live team, free and permission boards that the principal reads."""
+        """The live team and free boards that the principal reads."""
         if not token_reads(principal):
             return []
         scope = await self.access.scope(principal)

@@ -56,7 +56,6 @@ GREMIUM_PERMISSIONS: tuple[str, ...] = (
     "todo.configure",
     "info.write",
     "members.notify",
-    "ticket.work",
     "team.manage",
 )
 _ALL_PERMS: list[str] = list(GREMIUM_PERMISSIONS)

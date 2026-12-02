@@ -6,14 +6,13 @@ module sends none.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, time
 from itertools import groupby
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.application_types.models import ApplicationType
@@ -37,14 +36,6 @@ from app.modules.notifications.push_models import PushSubscription
 from app.modules.orders.privacy import clear_buyer_names, erase_buyer, order_export
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.protocol.erasure import erase_candidate_names
-from app.modules.tickets.models import Ticket, TicketNote
-from app.modules.tickets.privacy import mail_ticket_ids_of, public_messages_of
-from app.modules.tickets.service import (
-    TicketService,
-    erase_sender_blocks,
-    format_number,
-    sender_blocks_of,
-)
 from app.modules.todos.privacy import erase_todos, lock_personal_todos, todo_export
 from app.modules.voting.erasure import erase_candidacies
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -80,13 +71,6 @@ class PrincipalService:
 
         The `sub` stays as a pseudonym for the audit chain. The IdP deletes the user
         out of band. The pseudonymity that remains depends on that deletion.
-
-        The tickets that the principal reported get the ticket anonymization: no
-        reporter, no context, no attachments. This covers the reports of the account
-        and the reports without a session under the e-mail of the account. With an
-        object storage in `files` the attachment objects go too. Notes and events keep
-        the principal id, so they show a deleted person; only the ``created`` event
-        loses its actor.
 
         The to-do assignments of the principal go, and so does the personal board
         with the files of its comments. Cards, comments, their files and events on the
@@ -128,7 +112,6 @@ class PrincipalService:
                 code="erase_merged",
             )
         todo_comment_ids = await lock_personal_todos(self.session, principal_id, files=files)
-        address = principal.email
         principal.email = None
         principal.display_name = None
         principal.calendar_token = None
@@ -145,10 +128,6 @@ class PrincipalService:
         )
         erased = await erase_candidacies(self.session, principal_id)
         await erase_candidate_names(self.session, erased)
-        await anonymize_reported_tickets(
-            self.session, actor=actor, files=files, principal_id=principal_id, email=address
-        )
-        await erase_sender_blocks(self.session, principal_id=principal_id, email=address)
         storage_keys = await erase_todos(
             self.session, principal_id, files=files, actor=actor, comment_ids=todo_comment_ids
         )
@@ -177,49 +156,6 @@ class PrincipalService:
         return principal
 
 
-async def anonymize_reported_tickets(
-    session: AsyncSession,
-    *,
-    actor: str,
-    files: FilesService | None = None,
-    principal_id: UUID | None = None,
-    email: str | None = None,
-) -> int:
-    """Anonymize the tickets of one reporter, without a commit.
-
-    A ticket matches when the account reported it (``principal_id``) or when a report
-    without a session gave the address (``email``, a citext compare). Already
-    anonymized tickets do not change.
-
-    The tickets are read ``FOR UPDATE``, in id order, as ``add_note`` and the
-    retention cron read them. A note that binds files waits for the anonymization or
-    finishes before it, because otherwise its files stay on an anonymized ticket that
-    no later step cleans up.
-
-    Returns:
-        The number of anonymized tickets.
-    """
-    reporter: tuple[ColumnElement[bool], ...] = (
-        *((Ticket.reporter_principal_id == principal_id,) if principal_id is not None else ()),
-        *((Ticket.reporter_email == email,) if email else ()),
-    )
-    if not reporter:
-        return 0
-    reported = (
-        await session.scalars(
-            select(Ticket)
-            .where(or_(*reporter), Ticket.anonymized_at.is_(None))
-            .order_by(Ticket.id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-    ).all()
-    tickets = TicketService(session, files=files or FilesService(session))
-    for ticket in reported:
-        await tickets.anonymize(ticket, actor=actor)
-    return len(reported)
-
-
 async def erase_email(
     session: AsyncSession,
     email: str,
@@ -229,13 +165,10 @@ async def erase_email(
 ) -> dict[str, Any]:
     """Erase the data of one e-mail address that has no account behind it, and commit.
 
-    A person can reach the platform without an account: as an applicant, or as the
-    reporter of a ticket without a session. Neither path files an erasure request
-    for a ticket, so this is the erasure for such an address. Every application
-    whose applicant has the address gets the applicant anonymization, and every
-    ticket with the address as ``reporter_email`` gets the ticket anonymization. The
-    compare is citext, as in the Auskunft. Rows that are already anonymized do not
-    change. A sender block of the address goes.
+    A person can reach the platform without an account, as an applicant. This is the
+    erasure for such an address. Every application whose applicant has the address
+    gets the applicant anonymization. The compare is citext, as in the Auskunft. Rows
+    that are already anonymized do not change.
 
     An account under the address stays: its erasure deactivates the account, so it
     stays a separate step. ``principalId`` names that account.
@@ -244,7 +177,7 @@ async def erase_email(
     that goes.
 
     Returns:
-        ``applications`` and ``tickets`` (the anonymized counts) and ``principalId``.
+        ``applications`` (the anonymized count) and ``principalId``.
     """
     app_ids = (
         await session.scalars(
@@ -264,20 +197,17 @@ async def erase_email(
             target_type="application",
             target_id=str(application_id),
         )
-    tickets = await anonymize_reported_tickets(session, actor=actor, files=files, email=email)
-    await erase_sender_blocks(session, email=email)
     principal_id = await session.scalar(select(Principal.id).where(Principal.email == email))
     await audit_record(
         session,
         actor=actor,
         action=AuditAction.ERASURE_EXECUTED,
         target_type="email",
-        data={"applications": len(app_ids), "tickets": tickets},
+        data={"applications": len(app_ids)},
     )
     await session.commit()
     return {
         "applications": len(app_ids),
-        "tickets": tickets,
         "principalId": principal_id,
     }
 
@@ -403,8 +333,6 @@ class ErasureRequestService:
 
         The service anonymizes the application or erases the principal. If `files`
         carries an object storage, the service also removes the attachment objects.
-        An applicant request also anonymizes the tickets that the same address reported
-        without a session, because the Auskunft lists those tickets.
 
         Raises:
             NotFoundError: No erasure request has this id.
@@ -452,10 +380,6 @@ class ErasureRequestService:
                     target_type="application",
                     target_id=str(application_id),
                 )
-                await anonymize_reported_tickets(
-                    self.session, actor=actor, files=files, email=request.email
-                )
-                await erase_sender_blocks(self.session, email=request.email)
                 return []
             case ("principal", _, principal_id) if principal_id is not None:
                 principals = PrincipalService(self.session)
@@ -532,14 +456,7 @@ class AuskunftService:
 
         Several principals can share the address, because a merged account keeps its
         email. The live account comes first: not merged, then active, then the newest
-        login. The result also holds its attendance with excuse reasons, the tickets
-        that the address reported (without a session or through the account) with
-        their attachment metadata, and the own ticket messages with file names. A ticket
-        from a mail whose sender or ``Cc`` address is the address is part of the export
-        with its public messages and never with an internal message
-        (spec 002748).
-        Deleted messages keep their text until the anonymization, so they are part of
-        the export.
+        login. The result also holds its attendance with excuse reasons.
 
         Returns:
             Rows ready for `build_auskunft_workbook`.
@@ -566,41 +483,6 @@ class AuskunftService:
             .limit(1)
         )
         attendance = await self._attendance(principal_row) if principal_row is not None else []
-        reporter = (
-            Ticket.reporter_email == email,
-            *(
-                (Ticket.reporter_principal_id == principal_row.id,)
-                if principal_row is not None
-                else ()
-            ),
-        )
-        mail_tickets = await mail_ticket_ids_of(self.session, email)
-        trows = (
-            await self.session.scalars(
-                select(Ticket)
-                .where(or_(*reporter, Ticket.id.in_(mail_tickets)))
-                .order_by(Ticket.number)
-            )
-        ).all()
-        tickets = [
-            {
-                "number": format_number(t.number),
-                "title": t.title,
-                "status": t.status,
-                "createdAt": t.created_at,
-                "body": t.body,
-                "context": t.context,
-            }
-            for t in trows
-        ]
-        ticket_files = await self._ticket_attachments(trows) if trows else []
-        own_notes = await self._ticket_notes(principal_row) if principal_row is not None else []
-        ticket_notes = [
-            *(row for _note_id, row in own_notes),
-            *await public_messages_of(
-                self.session, mail_tickets, skip=[note_id for note_id, _row in own_notes]
-            ),
-        ]
         todos = await todo_export(
             self.session, [principal_row.id] if principal_row is not None else []
         )
@@ -610,19 +492,6 @@ class AuskunftService:
         orders = await order_export(
             self.session, [principal_row.id] if principal_row is not None else []
         )
-        blocks = [
-            {
-                "kind": "principal" if b.principal_id is not None else "email",
-                "createdAt": b.created_at,
-                "hitCount": b.hit_count,
-                "lastHitAt": b.last_hit_at,
-            }
-            for b in await sender_blocks_of(
-                self.session,
-                principal_id=principal_row.id if principal_row is not None else None,
-                email=email,
-            )
-        ]
         principal = (
             {
                 "sub": principal_row.sub,
@@ -639,16 +508,13 @@ class AuskunftService:
             "applications": applications,
             "versions": versions,
             "comments": comments,
-            "attachments": [*application_files, *ticket_files],
+            "attachments": application_files,
             "attendance": attendance,
-            "tickets": tickets,
-            "ticket_notes": ticket_notes,
             "todos": todos["cards"],
             "todo_comments": todos["comments"],
             "appointments": termine["appointments"],
             "appointment_answers": termine["answers"],
             "orders": orders,
-            "sender_blocks": blocks,
             "principal": principal,
         }
 
@@ -804,65 +670,6 @@ class AuskunftService:
             for rec, meeting in rows
         ]
 
-    async def _ticket_attachments(self, trows: Sequence[Ticket]) -> list[dict[str, Any]]:
-        """Return the attachment metadata of the tickets, keyed by the ticket number."""
-        number_by_ticket = {t.id: format_number(t.number) for t in trows}
-        tarows = (
-            await self.session.scalars(
-                select(Attachment)
-                .where(Attachment.ticket_id.in_(list(number_by_ticket)))
-                .order_by(Attachment.ticket_id, Attachment.created_at)
-            )
-        ).all()
-        return [
-            {
-                "ticketNumber": number_by_ticket.get(at.ticket_id) if at.ticket_id else None,
-                "filename": at.filename,
-                "mime": at.mime,
-                "size": at.size,
-                "createdAt": at.created_at,
-            }
-            for at in tarows
-        ]
-
-    async def _ticket_notes(self, principal_row: Principal) -> list[tuple[UUID, dict[str, Any]]]:
-        """Return the own ticket notes of the principal by id, with the names of their files."""
-        nrows = (
-            await self.session.execute(
-                select(TicketNote, Ticket.number)
-                .join(Ticket, Ticket.id == TicketNote.ticket_id)
-                .where(TicketNote.author_id == principal_row.id)
-                .order_by(Ticket.number, TicketNote.created_at, TicketNote.id)
-            )
-        ).all()
-        note_files = (
-            _names_by_owner(
-                (
-                    await self.session.execute(
-                        select(Attachment.ticket_note_id, Attachment.filename)
-                        .where(Attachment.ticket_note_id.in_([n.id for n, _ in nrows]))
-                        .order_by(Attachment.created_at, Attachment.id)
-                    )
-                ).all()
-            )
-            if nrows
-            else {}
-        )
-        return [
-            (
-                note.id,
-                {
-                    "ticketNumber": format_number(number),
-                    "visibility": note.visibility,
-                    "createdAt": note.created_at,
-                    "deletedAt": note.deleted_at,
-                    "body": note.body,
-                    "attachments": note_files.get(note.id, []),
-                },
-            )
-            for note, number in nrows
-        ]
-
 
 def build_auskunft_workbook(
     *,
@@ -873,11 +680,8 @@ def build_auskunft_workbook(
     comments: Sequence[Mapping[str, Any]] = (),
     attachments: Sequence[Mapping[str, Any]] = (),
     attendance: Sequence[Mapping[str, Any]] = (),
-    tickets: Sequence[Mapping[str, Any]] = (),
-    ticket_notes: Sequence[Mapping[str, Any]] = (),
     todos: Sequence[Mapping[str, Any]] = (),
     todo_comments: Sequence[Mapping[str, Any]] = (),
-    sender_blocks: Sequence[Mapping[str, Any]] = (),
     appointments: Sequence[Mapping[str, Any]] = (),
     appointment_answers: Sequence[Mapping[str, Any]] = (),
     paperless_documents: Sequence[Mapping[str, Any]] = (),
@@ -886,17 +690,14 @@ def build_auskunft_workbook(
     """Build the GDPR access request (Art. 15) as `.xlsx` bytes.
 
     This function extends the shared `app.shared.xlsx.build_auskunft_workbook`. It adds
-    eleven sheets: the comments that the subject can see (with the names of their
-    files), the attachment metadata of the applications and the reported tickets, the
-    meeting attendance with the reason of an excuse, the reported tickets with their
-    text and technical context, the own ticket messages (with the names of their
-    files), the to-dos that the subject created or is assigned to
+    nine sheets: the comments that the subject can see (with the names of their
+    files), the attachment metadata of the applications, the meeting attendance with
+    the reason of an excuse, the to-dos that the subject created or is assigned to
     (with the description of the own cards), the own to-do comments (with the names of
-    their files), the sender blocks of the account or the address, the Termine that the
-    subject created and the answers of the subject to Termine. An eleventh sheet names
-    the Paperless documents that the platform filed for the Anträge of the subject, with
-    the number and the date of the filing (spec 002533). A twelfth
-    sheet lists the Bestellungen that name the subject as the buyer.
+    their files), the Termine that the subject created, the answers of the subject to
+    Termine, the Bestellungen that name the subject as the buyer, and the Paperless
+    documents that the platform filed for the Anträge of the subject, with the number
+    and the date of the filing (spec 002533).
     """
     from io import BytesIO
 
@@ -946,10 +747,10 @@ def build_auskunft_workbook(
     )
     _add_sheet(
         "Anhänge",
-        ["Antrag / Ticket", "Dateiname", "Typ", "Größe (Bytes)", "Hochgeladen"],
+        ["Antrag", "Dateiname", "Typ", "Größe (Bytes)", "Hochgeladen"],
         [
             [
-                str(at.get("applicationId") or at.get("ticketNumber") or ""),
+                str(at.get("applicationId") or ""),
                 at.get("filename") or "",
                 at.get("mime") or "",
                 at.get("size"),
@@ -974,38 +775,6 @@ def build_auskunft_workbook(
         ],
     )
 
-    _add_sheet(
-        "Tickets",
-        ["Nummer", "Titel", "Status", "Gemeldet", "Text", "Technischer Kontext"],
-        [
-            [
-                t.get("number") or "",
-                t.get("title") or "",
-                t.get("status") or "",
-                _fmt_dt(t.get("createdAt")),
-                t.get("body") or "",
-                json.dumps(t["context"], ensure_ascii=False, sort_keys=True)
-                if t.get("context")
-                else "",
-            ]
-            for t in tickets
-        ],
-    )
-    _add_sheet(
-        "Ticket-Nachrichten",
-        ["Ticket", "Sichtbarkeit", "Zeitpunkt", "Gelöscht", "Text", "Anhänge"],
-        [
-            [
-                n.get("ticketNumber") or "",
-                n.get("visibility") or "",
-                _fmt_dt(n.get("createdAt")),
-                _fmt_dt(n.get("deletedAt")),
-                n.get("body") or "",
-                "; ".join(n.get("attachments") or []),
-            ]
-            for n in ticket_notes
-        ],
-    )
     _add_sheet(
         "To-Dos",
         ["Board", "Titel", "Spalte", "Fällig", "Erstellt", "Beschreibung"],
@@ -1033,19 +802,6 @@ def build_auskunft_workbook(
                 "; ".join(c.get("attachments") or []),
             ]
             for c in todo_comments
-        ],
-    )
-    _add_sheet(
-        "Ticket-Sperren",
-        ["Art", "gesperrt am", "abgefangene Meldungen", "letzter Versuch"],
-        [
-            [
-                "Konto" if b.get("kind") == "principal" else "E-Mail-Adresse",
-                _fmt_dt(b.get("createdAt")),
-                b.get("hitCount") or 0,
-                _fmt_dt(b.get("lastHitAt")),
-            ]
-            for b in sender_blocks
         ],
     )
     _add_sheet(

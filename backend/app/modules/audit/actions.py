@@ -159,10 +159,6 @@ class AuditAction(StrEnum):
         MOLLIE_CONNECTION: A change of the Mollie connection or of its fields
             (spec 003092). ``data`` holds the cost centres and whether
             the token changed, never the token.
-        TICKET_MAILBOX: A create, a change or a delete of the Postfach of a Bereich
-            (spec 002743). The target is the Bereich
-            (``ticket_area``). ``data`` holds the operation and the names of the changed
-            fields, never a password.
         ORDER_CREATE: A person created a Bestellung (F/finance/orders/002865). The target
             is the Bestellung (``order``). ``data`` holds the Antrag, the number and the
             new values.
@@ -332,7 +328,6 @@ class AuditAction(StrEnum):
     PRETIX_LINK = "pretix_link"
     PRETIX_UNLINK = "pretix_unlink"
     MOLLIE_CONNECTION = "mollie_connection"
-    TICKET_MAILBOX = "ticket_mailbox"
     ORDER_CREATE = "order_create"
     ORDER_UPDATE = "order_update"
     ORDER_STATUS = "order_status"
