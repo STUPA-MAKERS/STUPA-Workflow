@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
   - backend/app/modules/webhooks
-  - backend/app/modules/tickets
 ---
 
 # A message of the sender is a webhook event

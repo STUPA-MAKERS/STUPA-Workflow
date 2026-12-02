@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
   - backend/app/modules/webhooks
-  - backend/app/modules/tickets
 ---
 
 # A status change of a ticket is a webhook event

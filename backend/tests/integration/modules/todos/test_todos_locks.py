@@ -158,63 +158,6 @@ async def test_the_agenda_path_locks_the_board_before_the_meeting(
     assert await asyncio.wait_for(agenda, 10) == "Haushalt"
 
 
-async def test_two_ticket_closes_lock_the_boards_in_one_order(
-    maker: async_sessionmaker[AsyncSession],
-) -> None:
-    """Lock the boards in one order when two tickets close at once.
-
-    Ticket 1 has its older card on the high board, ticket 2 on the low board. Both closes
-    wait for the low board, so neither holds the high one yet.
-    """
-    from app.modules.tickets.models import Ticket
-    from app.modules.todos.hooks import TicketTodoBridge
-
-    admin, admin_id = await add_person(maker, "Admin")
-    lead = Principal(sub=admin.sub, roles=["admin"])
-    _, first_board = await add_gremium(maker, "StuPa")
-    _, second_board = await add_gremium(maker, "AStA")
-    low, high = sorted([first_board, second_board])
-    tickets: list[uuid.UUID] = []
-    async with maker() as session:
-        for _ in range(2):
-            ticket = Ticket(kind="bug", title="T", body="b", reporter_principal_id=admin_id)
-            session.add(ticket)
-            await session.flush()
-            tickets.append(ticket.id)
-        await session.commit()
-        for ticket_id, boards in ((tickets[0], (high, low)), (tickets[1], (low, high))):
-            for board_id in boards:
-                payload = CardCreate.model_validate({"boardId": str(board_id), "title": "K"})
-                created = await TodoService(session).create(payload, lead)
-                session.add(Link.between(("todo", created.id), ("ticket", ticket_id), admin_id))
-                await session.commit()
-
-    async def close(ticket_id: uuid.UUID) -> None:
-        async with maker() as session:
-            await TicketTodoBridge(session).complete(ticket_id, lead)
-
-    async with maker() as holder:
-        await holder.execute(text("SELECT id FROM todo_board WHERE id = :b FOR UPDATE"), {"b": low})
-        closes = [asyncio.create_task(close(t)) for t in tickets]
-        await asyncio.sleep(0.3)
-        assert not any(task.done() for task in closes)
-        await holder.execute(
-            text("SELECT id FROM todo_board WHERE id = :b FOR UPDATE NOWAIT"), {"b": high}
-        )
-        await holder.commit()
-    await asyncio.wait_for(asyncio.gather(*closes), 10)
-    async with maker() as session:
-        done = (
-            await session.execute(
-                text(
-                    "SELECT count(*) FROM todo_card c JOIN todo_column col "
-                    "ON col.id = c.column_id WHERE col.is_done"
-                )
-            )
-        ).scalar_one()
-        assert done == 4
-
-
 async def _two_at_once(
     maker: async_sessionmaker[AsyncSession],
     board_id: uuid.UUID,

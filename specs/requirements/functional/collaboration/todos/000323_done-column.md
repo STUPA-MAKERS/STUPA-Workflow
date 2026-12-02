@@ -9,7 +9,6 @@ implementation:
   - backend/app/modules/todos/service/cards.py
   - backend/app/modules/todos/service/columns.py
   - backend/app/modules/todos/service/base.py
-  - backend/app/modules/todos/hooks.py
   - backend/worker/todos.py
 scope:
   - backend/app/modules/todos

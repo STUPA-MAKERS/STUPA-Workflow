@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
+  - backend/app/modules
 ---
 
 # The confirmation names only the number of the ticket

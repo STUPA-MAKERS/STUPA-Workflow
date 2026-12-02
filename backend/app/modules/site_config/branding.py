@@ -278,7 +278,7 @@ class HelpSettings(FrozenStrictCamelModel, frozen=True):
     """The help menu.
 
     ``wikiUrl`` is the target of "Handbuch", http(s) only. ``reportUrl`` is the target of
-    "Problem melden" and "Barriere melden" (spec 003280, spec 003281): empty hides both.
+    "Problem melden" and "Barriere melden" (spec 003280, 003281): empty hides both.
     """
 
     wiki_url: str = Field(default=DEFAULT_WIKI_URL, alias="wikiUrl", max_length=2048)

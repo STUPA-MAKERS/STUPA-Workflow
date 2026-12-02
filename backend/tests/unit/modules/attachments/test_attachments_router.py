@@ -31,8 +31,7 @@ ATT_ID = uuid4()
 class _FakeService:
     """Fake files service.
 
-    ``mime`` is the sniffed type that `download_stream` reports. An attachment id that
-    starts with "11111111" belongs to a ticket.
+    ``mime`` is the sniffed type that `download_stream` reports.
     """
 
     max_bytes = 10 * 1024 * 1024
@@ -97,8 +96,6 @@ class _FakeService:
         self.deleted = attachment_id
 
     async def owner_of(self, attachment_id: UUID) -> AttachmentOwner | None:
-        if str(attachment_id).startswith("11111111"):
-            return AttachmentOwner(kind="ticket", id=uuid4())
         if str(attachment_id).startswith("00000000"):
             return None
         return AttachmentOwner(kind="application", id=APP_ID)
@@ -559,35 +556,3 @@ def test_get_url_no_access_paths_is_404(
     _patch_committee(monkeypatch, can_read=False)
     r = client.get(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 404
-
-
-TICKET_ATT = UUID("11111111-0000-0000-0000-000000000001")
-
-
-def test_a_ticket_attachment_needs_ticket_manage(app: FastAPI, client: TestClient) -> None:
-    """Without ``ticket.manage`` the URL and the download of a ticket file give 404."""
-    assert client.get(f"/api/attachments/{TICKET_ATT}").status_code == 401
-    _as(app, "application.read_all", "application.read")
-    assert client.get(f"/api/attachments/{TICKET_ATT}").status_code == 404
-    assert client.get(f"/api/attachments/{TICKET_ATT}/download").status_code == 404
-    app.dependency_overrides[get_current_principal] = lambda: None
-    app.dependency_overrides[get_current_applicant] = lambda: Applicant(
-        application_id=str(APP_ID)
-    )
-    assert client.get(f"/api/attachments/{TICKET_ATT}").status_code == 404
-    assert client.get(f"/api/attachments/{TICKET_ATT}/download").status_code == 404
-
-
-def test_a_ticket_attachment_streams_for_a_ticket_manager(
-    app: FastAPI, client: TestClient
-) -> None:
-    _as(app, "ticket.manage")
-    url = client.get(f"/api/attachments/{TICKET_ATT}")
-    assert url.status_code == 200
-    assert url.json() == {"url": f"/api/attachments/{TICKET_ATT}/download", "expiresIn": 60}
-    resp = client.get(f"/api/attachments/{TICKET_ATT}/download")
-    assert resp.status_code == 200
-    assert resp.content == b"PNG"
-    assert 'attachment; filename="shot.png"' in resp.headers["content-disposition"]
-    inline = client.get(f"/api/attachments/{TICKET_ATT}/download?inline=1")
-    assert inline.headers["content-disposition"].startswith("inline")

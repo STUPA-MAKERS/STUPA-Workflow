@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
   - backend/app/modules/privacy
-  - backend/app/modules/tickets
 ---
 
 # An erasure names the mails that stay on the mail server

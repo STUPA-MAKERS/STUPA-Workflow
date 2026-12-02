@@ -239,54 +239,20 @@ async def test_many_cards_in_one_read(api: Api, maker: async_sessionmaker[AsyncS
         assert _ok(client.get("/api/todos/cards", params={"ids": [b["id"]]})) == []
 
 
-async def test_team_boards_follow_the_permission(
+async def test_the_plattform_board_follows_its_team(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    bid = await add_team_board(maker, "platform.manage")
-    me, _ = await add_person(maker, "Ada")
+    """The board Plattform is a team board: its team reads and manages it (spec 003282)."""
+    me, me_id = await add_person(maker, "Ada")
+    other, _ = await add_person(maker, "Bo")
+    bid = await add_team_board(maker, me_id)
     with TestClient(api.app) as client:
-        api.login(me)
+        api.login(other)
         assert client.get(f"/api/todos/boards/{bid}").status_code == 404
-        api.login(Principal(sub=me.sub, permissions={"platform.manage"}))
+        api.login(me)
         kinds = [b["kind"] for b in _ok(client.get("/api/todos/boards"))]
-        assert kinds == ["personal", "permission"]
+        assert kinds == ["personal", "team"]
         assert _ok(client.get(f"/api/todos/boards/{bid}"))["canConfigure"] is True
-
-
-async def test_ticket_coupling_and_back_references(
-    api: Api, maker: async_sessionmaker[AsyncSession]
-) -> None:
-    """Couple tickets and cards; a manager who cannot read the board sees no title."""
-    gid, bid = await add_gremium(maker)
-    manager, manager_id = await add_person(maker, "Mia")
-    await add_member(maker, gid, manager_id, "todo.write")
-    staff = Principal(sub=manager.sub, permissions={"ticket.manage"})
-    api.login(staff)
-    with TestClient(api.app) as client:
-        number = _ok(
-            client.post("/api/tickets", json={"kind": "bug", "title": "Knopf", "body": "b"}), 201
-        )["number"]
-        tickets = _ok(client.get("/api/tickets"))["items"]
-        tid = next(t["id"] for t in tickets if t["number"] == number)
-        card = _card(client, str(bid), "Fix", links=[{"kind": "ticket", "targetId": tid}])
-        assert card["primaryLink"]["detail"]["number"] == number
-        linked = _ok(client.get(f"/api/links?kind=ticket&id={tid}"))
-        assert [row["targetId"] for row in linked["links"]] == [card["id"]]
-        assert linked["links"][0]["card"]["title"] == "Fix" and linked["canLink"] is True
-        assert _ok(client.get(f"/api/tickets/{tid}"))["openTodoCount"] == 1
-        done = _ok(
-            client.patch(f"/api/tickets/{tid}", json={"status": "done", "completeTodos": True})
-        )
-        assert done["openTodoCount"] == 0
-        event = next(e for e in done["events"] if e["kind"] == "todo_done")
-        assert event["payload"]["cardTitle"] == "Fix"
-        assert _ok(client.get(f"/api/todos/cards/{card['id']}"))["completedAt"] is not None
-        other, _ = await add_person(maker, "Otto")
-        api.login(Principal(sub=other.sub, permissions={"ticket.manage"}))
-        event = next(
-            e for e in _ok(client.get(f"/api/tickets/{tid}"))["events"] if e["kind"] == "todo_done"
-        )
-        assert event["payload"]["cardTitle"] is None
 
 
 async def test_a_card_becomes_an_agenda_item(

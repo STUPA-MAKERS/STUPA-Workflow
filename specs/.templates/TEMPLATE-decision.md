@@ -7,7 +7,7 @@ owner: your-github-login
 updated: YYYY-MM-DD
 implementation: null
 scope:
-  - src/example
+  - .
 ---
 
 # Short title of the decision

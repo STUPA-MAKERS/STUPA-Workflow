@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
   - backend/app/modules/privacy
-  - backend/app/modules/tickets
 ---
 
 # The data export holds the mail tickets of the addresses of the person

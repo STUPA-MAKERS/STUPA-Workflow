@@ -9,7 +9,7 @@ version: 1
 media_type: application/json
 implementation: null
 scope:
-  - src/example
+  - .
 ---
 
 # Short title of the format

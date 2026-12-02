@@ -6,7 +6,6 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
   - frontend/src/app/pages/tickets
 ---
 

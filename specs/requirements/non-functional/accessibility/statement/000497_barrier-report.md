@@ -10,7 +10,6 @@ replaced_by:
 scope:
   - frontend/src/app/
   - frontend/vendor/ui-kit
-  - backend/app/modules/tickets
 ---
 
 # A user can report a barrier as a ticket

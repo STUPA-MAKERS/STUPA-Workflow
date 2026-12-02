@@ -8,7 +8,6 @@ updated: 2026-11-23
 replaced_by:
   - "003283"
 scope:
-  - backend/app/modules/tickets
   - frontend/src/app/pages/tickets
 ---
 

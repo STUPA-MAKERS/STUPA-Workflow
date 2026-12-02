@@ -38,8 +38,6 @@ def test_attachment_fk_cascade() -> None:
     }
     assert owners == {
         "application": "CASCADE",
-        "ticket": "CASCADE",
-        "ticket_note": "CASCADE",
         "todo_comment": "CASCADE",
         "comment": "CASCADE",
         "purchase_order": "CASCADE",

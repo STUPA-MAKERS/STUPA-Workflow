@@ -6,9 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
   - frontend/src/app/pages/tickets
-  - backend/worker/tickets.py
 ---
 
 # Closed tickets are anonymized after the retention time
