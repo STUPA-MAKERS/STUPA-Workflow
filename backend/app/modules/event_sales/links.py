@@ -1,7 +1,8 @@
 """The link of an Event to a pretix event and its field `Einnahmen-Kostenstelle`.
 
 A link keeps the organizer of the connection and sets the shop of an Event without one to
-the public address of the pretix event (spec 003083). Two Events that take the same pretix
+the public address of the pretix event (spec 003083), only when it is an http or https
+address like each shop of an Event. Two Events that take the same pretix
 event at once get 409 `pretix_event_taken`, also from the unique key. Each change writes an
 audit entry with the Event and the person (spec 003090). The caller checks the rights; no
 function here commits.
@@ -22,6 +23,7 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.budget.tree_models import Budget
 from app.modules.events.models import Event
+from app.modules.events.rules import shop_valid
 from app.modules.pretix.client import PretixEvent
 from app.modules.pretix.models import PretixEventLink
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -99,7 +101,7 @@ async def set_link(
             await session.execute(statement)
     except IntegrityError as exc:
         raise _taken() from exc
-    if event.shop_url is None and found.public_url is not None:
+    if event.shop_url is None and found.public_url is not None and shop_valid(found.public_url):
         await session.execute(
             update(Event)
             .where(Event.id == event.id)

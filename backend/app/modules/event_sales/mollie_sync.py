@@ -53,6 +53,7 @@ from app.modules.mollie.models import (
     MollieSettings,
     MollieSettlement,
 )
+from app.modules.pretix.connection import part_on
 from app.modules.pretix.models import PretixEventLink, PretixSettings
 from app.shared.booking_texts import Values, render
 
@@ -574,7 +575,7 @@ async def book_mollie(
 
     (spec 003097, 003103, 003242)
     """
-    if not pretix.book_income:
+    if not part_on(pretix, "income"):
         return Outcome()
     links = await links_of(session, pretix)
     texts = Texts.of(row)

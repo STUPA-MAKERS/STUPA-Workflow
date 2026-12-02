@@ -199,7 +199,7 @@ async def sync_link(
             .where(PretixEventLink.id == link.id)
             .values(sales=sales, sales_ok_at=now)
         )
-    euro = currency in (None, CURRENCY)
+    euro = currency == CURRENCY
     return await _book(session, link, candidates(orders), row, euro) if income else Outcome()
 
 

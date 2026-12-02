@@ -100,8 +100,14 @@ def _pretix() -> FakePretix:
                 "name": {"de": "Semesterparty"},
                 "date_from": "2026-12-11T20:00:00Z",
                 "public_url": f"{PRETIX_URL}/{ORGANIZER}/party/",
+                "currency": "EUR",
             },
-            {"slug": "fahrt", "name": "Erstifahrt", "date_from": "2026-10-01T08:00:00Z"},
+            {
+                "slug": "fahrt",
+                "name": "Erstifahrt",
+                "date_from": "2026-10-01T08:00:00Z",
+                "currency": "EUR",
+            },
         ],
         items={"party": [{"id": 1, "name": "Vorverkauf"}]},
         quotas={"party": [{"name": "Einlass", "available_number": 98}]},
@@ -835,3 +841,47 @@ async def test_a_link_belongs_to_its_organizer(world: World, maker: Maker) -> No
         row = await session.scalar(select(PretixEventLink))
     assert row is not None
     assert row.organizer == ORGANIZER
+
+
+async def test_a_public_address_that_is_no_web_address_is_not_the_shop(
+    world: World, maker: Maker
+) -> None:
+    world.pretix.events[0]["public_url"] = "javascript:alert(1)"
+    with TestClient(world.app) as client:
+        _person, event = await _linked_event(world, maker, client, None)
+        assert _ok(client.get(f"/api/events/{event['id']}"))["shopUrl"] is None
+
+
+async def test_a_pretix_event_without_a_currency_is_not_booked(world: World, maker: Maker) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    del world.pretix.events[0]["currency"]
+    with TestClient(world.app) as client:
+        await _linked_event(world, maker, client, income)
+        result = _ok(client.post("/api/sales-sync", params={"page": "events"}))
+    assert result["booked"] == 0
+    assert {f["cause"] for f in result["failures"]} == {"currency"}
+    assert await _expenses(maker) == []
+
+
+async def test_without_a_complete_pretix_connection_mollie_books_nothing(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, fees = await _cost_centres(maker)
+    person, _team = await _person(maker, "budget.book")
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _ok(client.put("/api/admin/pretix", json={"showSales": True, "bookIncome": True}))
+        _ok(
+            client.put(
+                "/api/admin/mollie",
+                json={
+                    "token": MOLLIE_TOKEN,
+                    "feeBudgetId": str(fees),
+                    "unassignedBudgetId": str(income),
+                },
+            )
+        )
+        world.login(person)
+        result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+    assert result["booked"] == 0
+    assert await _expenses(maker) == []
