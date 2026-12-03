@@ -5,9 +5,11 @@
   [filters]="filters()"
   [filtersLabel]="'orders.page.filters' | t"
   [actions]="actions()"
+  [selection]="selection()"
   [none]="{ heading: 'orders.page.none' | t, icon: 'package' }"
   [config]="{ reset: true }"
   (query)="onQuery($event)"
-  (action)="onAction($event.key)"
+  (action)="onAction($event)"
   (more)="more()"
 />
+<app-bulk-actions kind="order" [calls]="bulkCalls" (done)="load()" />

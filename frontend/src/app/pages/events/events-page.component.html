@@ -5,9 +5,11 @@
   [filters]="filters()"
   [filtersLabel]="'events.page.filters' | t"
   [actions]="actions()"
+  [selection]="selection()"
   [none]="{ heading: 'events.page.none' | t, icon: 'mappin' }"
   [config]="{ reset: true }"
   (query)="onQuery($event)"
-  (action)="onAction($event.key)"
+  (action)="onAction($event)"
   (more)="more()"
 />
+<app-bulk-actions kind="event" [calls]="bulkCalls" (done)="load()" />

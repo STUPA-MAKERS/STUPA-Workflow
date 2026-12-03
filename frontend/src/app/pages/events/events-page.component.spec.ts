@@ -1,7 +1,7 @@
 import { provideTestStatuses } from '@core/api/statuses.service';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { render } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import { Subject, of, throwError } from 'rxjs';
 import { type EventOption, type EventPage, EventsApiService } from '@core/api/events.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -44,6 +44,8 @@ async function setup(options: Options = {}) {
     teams: jest.fn(() => (options.teams === null ? fail() : of(options.teams ?? TEAMS))),
     series: jest.fn(() => (options.series === null ? fail() : of(options.series ?? [{ id: 's-1', name: 'Erstiparty' }]))),
     exportXlsx: jest.fn(() => of(new Blob(['x']))),
+    setStatus: jest.fn(() => of({})),
+    remove: jest.fn(() => of(undefined)),
   };
   const sync = { available: signal(!!options.sync), running: signal(false), load: jest.fn(), run: jest.fn() };
   const view = await render(EventsPageComponent, {
@@ -171,13 +173,13 @@ describe('EventsPageComponent', () => {
     const created = jest.fn(() => 'blob:x');
     Object.assign(URL, { createObjectURL: created, revokeObjectURL: jest.fn() });
     cmp.onQuery(query({ segment: 'past', series: 's-1' }));
-    cmp.onAction('new');
+    cmp.onAction({ key: 'new' });
     expect(api.exportXlsx).not.toHaveBeenCalled();
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(api.exportXlsx).toHaveBeenLastCalledWith({ team: undefined, series: 's-1', q: undefined, segment: 'past' });
     expect(created).toHaveBeenCalled();
     api.exportXlsx.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
@@ -189,7 +191,7 @@ describe('EventsPageComponent', () => {
     cmp.onQuery(query());
     const before = api.page.mock.calls.length;
     sync.run.mockImplementationOnce((_page: string, done: () => void) => done());
-    cmp.onAction('fetch');
+    cmp.onAction({ key: 'fetch' });
     expect(sync.run).toHaveBeenCalledWith('events', expect.any(Function));
     expect(api.page.mock.calls.length).toBeGreaterThan(before);
   });
@@ -200,5 +202,72 @@ describe('EventsPageComponent', () => {
     const before = api.page.mock.calls.length;
     refresh.touch();
     expect(api.page).toHaveBeenCalledTimes(before + 1);
+  });
+  /** (spec 003284): the selection starts with a long press on a row. */
+  it('starts the selection with a long press on a row', async () => {
+    const { cmp, fixture } = await setup();
+    cmp.onQuery(query());
+    fixture.detectChanges();
+    const row = screen.getByText('Lesung').closest('app-list-item')!;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(screen.getByRole('checkbox', { name: 'Lesung auswählen' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Status setzen' })).toBeInTheDocument();
+  });
+
+  /** (spec 003284): "Status setzen" sets one status of the list for every selected row. */
+  it('sets one status for the selected rows and reads the list again', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    const reads = api.page.mock.calls.length;
+    cmp.onAction({ key: 'bulkStatus', ids: ['e-1', 'e-2'] });
+    const bulk = cmp.bulk();
+    expect(bulk.mode()).toBe('bulkStatus');
+    bulk.applyStatus();
+    expect(api.setStatus).not.toHaveBeenCalled();
+    bulk.status.set('settled');
+    bulk.applyStatus();
+    expect(api.setStatus.mock.calls).toEqual([
+      ['e-1', 'settled', 1],
+      ['e-2', 'settled', 1],
+    ]);
+    expect(bulk.mode()).toBeNull();
+    expect(api.page).toHaveBeenCalledTimes(reads + 1);
+    expect(show).toHaveBeenCalledWith('Status von 2 Einträgen gesetzt.', 'success');
+  });
+
+  /** (spec 003284): the bulk delete takes at most five rows and not every loaded row. */
+  it('deletes the selected rows within the limits of the bulk delete', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    cmp.onAction({ key: 'bulkDelete', ids: ['a', 'b', 'c', 'd', 'e', 'f'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen gilt für höchstens 5 Einträge — Auswahl verkleinern.',
+      'error',
+    );
+    cmp.onAction({ key: 'bulkDelete', ids: ['e-1', 'e-2'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen ist bei „Alle wählen“ gesperrt — Zeilen gezielt auswählen.',
+      'error',
+    );
+    expect(cmp.bulk().mode()).toBeNull();
+    cmp.onAction({ key: 'bulkDelete', ids: ['e-2'] });
+    expect(cmp.bulk().mode()).toBe('bulkDelete');
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.bulk().applyDelete();
+    expect(show).toHaveBeenLastCalledWith('Sammelaktion fehlgeschlagen.', 'error');
+    cmp.onAction({ key: 'bulkDelete', ids: ['e-2'] });
+    cmp.bulk().applyDelete();
+    expect(api.remove).toHaveBeenLastCalledWith('e-2');
+    expect(show).toHaveBeenLastCalledWith('1 Einträge gelöscht.', 'success');
+  });
+
+  it('gives no selection without the right', async () => {
+    const { cmp } = await setup({ teams: [] });
+    expect(cmp.selection()).toBeNull();
   });
 });

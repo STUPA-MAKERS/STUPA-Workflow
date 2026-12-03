@@ -42,6 +42,8 @@ async function setup(options: Options = {}) {
     page: jest.fn(() => of(PAGE)),
     pending: jest.fn(() => of(PENDING)),
     exportXlsx: jest.fn(() => of(new Blob(['x']))),
+    setStatus: jest.fn(() => of({})),
+    remove: jest.fn(() => of(undefined)),
   };
   const budget = {
     listBudgetYears: jest.fn(() =>
@@ -242,14 +244,14 @@ describe('OrdersPageComponent', () => {
       ['export', 'menu'],
     ]);
     cmp.onQuery(query({ segment: 'delivered', kind: 'outlay' }));
-    cmp.onAction('new');
+    cmp.onAction({ key: 'new' });
     expect(api.exportXlsx).not.toHaveBeenCalled();
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(api.exportXlsx).toHaveBeenLastCalledWith({ kind: 'outlay', segment: 'delivered' });
     expect(created).toHaveBeenCalled();
     cmp.onQuery(query({ segment: 'pending' }));
     api.exportXlsx.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(api.exportXlsx).toHaveBeenLastCalledWith({});
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
@@ -270,5 +272,80 @@ describe('OrdersPageComponent', () => {
     const before = api.page.mock.calls.length;
     refresh.touch();
     expect(api.page).toHaveBeenCalledTimes(before + 1);
+  });
+  /** (spec 003284): the selection starts with a long press on a row. */
+  it('starts the selection with a long press on a row', async () => {
+    const { cmp, fixture } = await setup();
+    cmp.onQuery(query());
+    fixture.detectChanges();
+    const row = screen.getByText('Beamer').closest('app-list-item')!;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(screen.getByRole('checkbox', { name: 'Beamer auswählen' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Status setzen' })).toBeInTheDocument();
+  });
+
+  /** (spec 003284): "Status setzen" sets one status of the list for every selected row. */
+  it('sets one status for the selected rows and reads the list again', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    const reads = api.page.mock.calls.length;
+    cmp.onAction({ key: 'bulkStatus', ids: ['o-1', 'o-2'] });
+    const bulk = cmp.bulk();
+    expect(bulk.mode()).toBe('bulkStatus');
+    bulk.applyStatus();
+    expect(api.setStatus).not.toHaveBeenCalled();
+    bulk.status.set('delivered');
+    bulk.applyStatus();
+    expect(api.setStatus.mock.calls).toEqual([
+      ['o-1', 'delivered', 1],
+      ['o-2', 'delivered', 1],
+    ]);
+    expect(bulk.mode()).toBeNull();
+    expect(api.page).toHaveBeenCalledTimes(reads + 1);
+    expect(show).toHaveBeenCalledWith('Status von 2 Einträgen gesetzt.', 'success');
+  });
+
+  /** (spec 003284): the bulk delete takes at most five rows and not every loaded row. */
+  it('deletes the selected rows within the limits of the bulk delete', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    cmp.onAction({ key: 'bulkDelete', ids: ['a', 'b', 'c', 'd', 'e', 'f'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen gilt für höchstens 5 Einträge — Auswahl verkleinern.',
+      'error',
+    );
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-1', 'o-2'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen ist bei „Alle wählen“ gesperrt — Zeilen gezielt auswählen.',
+      'error',
+    );
+    expect(cmp.bulk().mode()).toBeNull();
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-2'] });
+    expect(cmp.bulk().mode()).toBe('bulkDelete');
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.bulk().applyDelete();
+    expect(show).toHaveBeenLastCalledWith('Sammelaktion fehlgeschlagen.', 'error');
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-2'] });
+    cmp.bulk().applyDelete();
+    expect(api.remove).toHaveBeenLastCalledWith('o-2');
+    expect(show).toHaveBeenLastCalledWith('1 Einträge gelöscht.', 'success');
+  });
+
+  it('gives no selection without the right', async () => {
+    const { cmp } = await setup({ permissions: ['finance.export'] });
+    expect(cmp.selection()).toBeNull();
+  });
+
+  it('lets no row of "Ohne Bestellung" join the selection', async () => {
+    const { cmp, rows } = await setup();
+    cmp.onQuery(query({ segment: 'pending' }));
+    const state = rows();
+    const data = state.state === 'ready' ? state.data : [];
+    expect(data.every((row) => row.selectable === false)).toBe(true);
   });
 });
