@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
@@ -83,6 +83,39 @@ describe('AccountNextcloudComponent', () => {
     expect(screen.getByText('Die Clouds konnten nicht geladen werden.')).toBeInTheDocument();
   });
 
+  it('names the account by its user id, or by nothing, without a display name', async () => {
+    await setup({
+      rows: [
+        { ...ACCOUNTS[0], displayName: null },
+        { ...ACCOUNTS[0], cloudKey: 'zwei', cloudName: 'Zweite Cloud', displayName: null, userId: null },
+      ],
+    });
+    const rows = screen.getAllByRole('listitem');
+    expect(within(rows[0]).getByText('Verbunden als bea')).toBeInTheDocument();
+    expect(within(rows[1]).getByText(/^Verbunden als\s*$/)).toBeInTheDocument();
+  });
+
+  it('starts one action at a time', async () => {
+    const { api } = await setup();
+    api.connect.mockReturnValue(NEVER);
+    await userEvent.click(screen.getByRole('button', { name: 'Verbinden: AStA-Cloud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Neu verbinden: Hochschul-Cloud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trennen: StuPa-Cloud' }));
+    expect(api.connect).toHaveBeenCalledTimes(1);
+    expect(api.unlink).not.toHaveBeenCalled();
+  });
+
+  it('loads the list again on the retry of the error state', async () => {
+    const { api, fixture } = await setup({ fail: true });
+    const failed = fixture.componentInstance.screenState();
+    expect(failed.state).toBe('error');
+    api.load.mockReturnValue(of(ACCOUNTS));
+    if (failed.state === 'error') failed.retry?.();
+    fixture.detectChanges();
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.screenState().state).toBe('ready');
+  });
+
   it('has no axe violations', async () => {
     const { container } = await setup();
     expect(await runAxe(container)).toHaveNoViolations();
@@ -122,6 +155,11 @@ describe('AccountNextcloudComponent callback', () => {
   it('names a refused connection and an old or wrong state', async () => {
     await back('error=refused&cloud=asta');
     expect(screen.getAllByRole('alert')[0]).toHaveTextContent('AStA-Cloud hat die Verbindung abgelehnt.');
+  });
+
+  it('names a refused cloud that the list does not hold by its key', async () => {
+    await back('error=refused&cloud=fremd');
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('fremd hat die Verbindung abgelehnt.');
   });
 
   it('names an old or wrong state', async () => {
