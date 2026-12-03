@@ -129,8 +129,8 @@ class AttendanceRowOut(_GremienOut, frozen=True):
     role_key: str | None
     role_name: Mapping[str, str] | None
     is_self: bool
-    #: The unexcused absences of the chosen term: closed ordinary meetings with the
-    #: status ``absent`` (spec 000920).
+    #: The unexcused absences of the chosen term: closed meetings of the counted kinds
+    #: with the status ``absent`` (spec 000920).
     unexcused: int
     cells: tuple[AttendanceCellOut, ...]
     pool: bool = False

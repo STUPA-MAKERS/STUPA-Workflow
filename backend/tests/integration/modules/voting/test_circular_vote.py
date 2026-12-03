@@ -26,6 +26,7 @@ from app.modules.voting.schemas import CircularCreate
 from app.modules.voting.service import VotingService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.statute import set_statute_rules
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_vote,
@@ -111,6 +112,18 @@ async def test_create_opens_a_circular_vote_with_the_fixed_rules(session: AsyncS
     assert "vote_open" in actions
     [opened] = [e for e in await audit_actions(session, out.id) if e.action == "vote_open"]
     assert opened.data["kind"] == "circular"
+
+
+async def test_a_circular_vote_takes_the_rule_of_the_settings(session: AsyncSession) -> None:
+    """Rule: (spec 000914), (spec 003285). The rule is ``circularVoteRule``."""
+    flow = await seed_vote_flow(session)
+    await _members(session, flow.gremium_id, 3)
+    await set_statute_rules(session, circular_vote_rule="members_two_thirds")
+    try:
+        out = await _service(session).create(_body(flow), ADMIN, now=NOW)
+    finally:
+        await set_statute_rules(session, circular_vote_rule="members_majority")
+    assert out.config.majority_rule == "members_two_thirds"
 
 
 async def test_create_as_a_draft_and_open_later(session: AsyncSession) -> None:

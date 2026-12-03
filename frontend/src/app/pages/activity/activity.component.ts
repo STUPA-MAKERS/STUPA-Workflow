@@ -40,7 +40,6 @@ import {
   type LoadState,
   MEDIA,
   PageHeaderComponent,
-  ScrollFadeDirective,
   StickyBarComponent,
   mediaQuery,
 } from '@stupa-makers/ui-kit';
@@ -90,7 +89,6 @@ const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'meetings'>> = {
     IconComponent,
     LoadErrorComponent,
     PageHeaderComponent,
-    ScrollFadeDirective,
     StickyBarComponent,
   ],
   templateUrl: './activity.component.html',

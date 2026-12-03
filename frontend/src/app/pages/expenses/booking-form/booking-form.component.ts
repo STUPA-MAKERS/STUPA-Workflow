@@ -21,7 +21,6 @@ import {
   type SegmentedOption,
   SelectFieldComponent,
   TextareaComponent,
-  ScrollFadeDirective,
   SectionComponent,
   EmptyStateComponent,
 } from '@stupa-makers/ui-kit';
@@ -95,7 +94,6 @@ const PAYMENT_METHODS: readonly ('' | PaymentMethod)[] = [
   imports: [
     SectionComponent,
     EmptyStateComponent,
-    ScrollFadeDirective,
     BookingRowComponent,
     SumRowComponent,
     PaneFormHeadComponent,

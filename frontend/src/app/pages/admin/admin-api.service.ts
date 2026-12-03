@@ -1901,8 +1901,8 @@ export class AdminApiService {
 
   /** The mock PDF branding: the mock keeps no file, only its data. */
   private readonly mockPdfAssets = signal<Readonly<Record<PdfSlot, PdfAsset | null>>>({
-    logo: { builtin: true, fileName: null, mime: null, size: null },
-    footer: { builtin: true, fileName: null, mime: null, size: null },
+    logo: null,
+    footer: null,
   });
 
   private setMockPdfAsset(slot: PdfSlot, asset: PdfAsset | null): void {
@@ -1918,23 +1918,13 @@ export class AdminApiService {
   /** PUT /admin/pdf-assets/{slot} — multipart upload that replaces the graphic. */
   uploadPdfAsset(slot: PdfSlot, file: File): Observable<PdfAsset> {
     if (this.mock) {
-      const asset = { builtin: false, fileName: file.name, mime: file.type, size: file.size };
+      const asset = { fileName: file.name, mime: file.type, size: file.size };
       this.setMockPdfAsset(slot, asset);
       return of(asset);
     }
     const form = new FormData();
     form.append('file', file);
     return this.http.put<PdfAsset>(`${this.base}/admin/pdf-assets/${slot}`, form);
-  }
-
-  /** POST /admin/pdf-assets/{slot}/default — the built-in graphic again. */
-  resetPdfAsset(slot: PdfSlot): Observable<PdfAsset> {
-    if (this.mock) {
-      const asset = { builtin: true, fileName: null, mime: null, size: null };
-      this.setMockPdfAsset(slot, asset);
-      return of(asset);
-    }
-    return this.http.post<PdfAsset>(`${this.base}/admin/pdf-assets/${slot}/default`, {});
   }
 
   /** DELETE /admin/pdf-assets/{slot} — the PDFs then carry no graphic there. */

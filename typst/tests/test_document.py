@@ -161,8 +161,9 @@ def test_makers_footer_takes_the_right_aligned_logo() -> None:
     assert doc["footer_logos"] == [{"name": "MAKERS-RAlign"}]
 
 
-def test_the_footer_graphic_is_the_skyline_an_asset_or_none() -> None:
-    assert build_document("x", variant=None)["footer_graphic"] == {"name": "Skyline"}
+def test_the_footer_graphic_is_an_asset_or_none() -> None:
+    """Rule: (spec 000892). Without the key the page has no graphic."""
+    assert build_document("x", variant=None)["footer_graphic"] is None
     doc = build_document("x", variant=None, config={"footer_graphic": "f.svg"}, assets=["f.svg"])
     assert doc["footer_graphic"] == {"asset": "f.svg"}
     assert (

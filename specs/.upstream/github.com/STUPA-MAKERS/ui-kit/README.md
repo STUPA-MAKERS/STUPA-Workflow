@@ -277,6 +277,7 @@ specs/
 | [003079](requirements/non-functional/usability/controls/003079_small-button-label-centred.md) | The label of a small button sits on its middle | approved |
 | [003120](requirements/non-functional/usability/controls/003120_icon-only-button-link.md) | A link with only an icon is drawn as an icon button | approved |
 | [003238](requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
+| [003239](requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
 | [000192](requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [000193](requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [000194](requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -344,6 +345,7 @@ specs/
 | [002291](requirements/non-functional/usability/layout/002291_footer-on-request.md) | The shell shows the footer only on a screen that asks for it | approved |
 | [002420](requirements/non-functional/usability/layout/002420_head-opaque-before-script.md) | A head is opaque before the page notes that content scrolls under it | approved |
 | [003133](requirements/non-functional/usability/layout/003133_rail-short-labels.md) | A rail label never breaks inside a word, and a long one has a short rail name | approved |
+| [003244](requirements/non-functional/usability/layout/003244_dialog-body-round-frame.md) | The body of a dialog scrolls in a round frame | approved |
 | [002219](style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [002200](style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [002201](style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |

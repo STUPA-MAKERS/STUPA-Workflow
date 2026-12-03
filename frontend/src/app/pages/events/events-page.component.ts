@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   EVENT_SEGMENTS,
@@ -21,7 +21,8 @@ import {
   ToastService,
   downloadBlob,
 } from '@stupa-makers/ui-kit';
-import { ListDetailScreenComponent } from '@stupa-makers/ui-kit/screens';
+import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
+import { type BulkCalls, BulkActionsComponent, bulkActions } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { SalesSyncAction } from '@shared/sales-sync';
 import { SEGMENT_LABEL, eventQuery, eventWhen, isSegment } from './events.util';
 import { EventsRefresh } from './events-refresh';
@@ -38,13 +39,14 @@ export const EVENTS_PAGE_SIZE = 50;
  * the search filter the list, and all of them live in the URL. A row shows the name, the
  * status, the dates and the place, and opens the Event in the pane. The action
  * "Veranstaltung anlegen" shows for a member of a team, the export (spec 003034) for a person
- * with `finance.export`.
+ * with `finance.export`. A member of a team selects several Events to set one status or to
+ * delete them (spec 003284).
  */
 @Component({
   selector: 'app-events-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent],
+  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
   templateUrl: './events-page.component.html',
 })
 export class EventsPageComponent {
@@ -158,7 +160,19 @@ export class EventsPageComponent {
     this.load();
   }
 
-  protected onAction(key: string): void {
+  /** The multiple selection for a member of a team (spec 003284). */
+  protected readonly selection = computed<ScreenSelection | null>(() =>
+    this.canCreate() ? { actions: bulkActions((key) => this.i18n.translate(key)) } : null,
+  );
+  private readonly bulk = viewChild.required(BulkActionsComponent);
+  protected readonly bulkCalls: BulkCalls = {
+    setStatus: (id, status) =>
+      this.api.setStatus(id, status, this.events().find((e) => e.id === id)?.version ?? 1),
+    remove: (id) => this.api.remove(id),
+  };
+
+  protected onAction({ key, ids }: ScreenAction): void {
+    if (this.bulk().open(key, ids, this.events().length)) return;
     switch (key) {
       case 'export':
         this.api.exportXlsx({ ...this.filter(), segment: this.segment() }).subscribe({
@@ -178,7 +192,7 @@ export class EventsPageComponent {
   }
 
   /** Read the segment with the filter; `offset` above 0 adds the next rows. */
-  private load(offset = 0): void {
+  protected load(offset = 0): void {
     this.seq += 1;
     const seq = this.seq;
     this.phase.set('loading');

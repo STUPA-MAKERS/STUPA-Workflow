@@ -48,7 +48,6 @@
         appPullRefresh
         [pullRefreshBusy]="loading()"
         (appPullRefresh)="refreshAll()"
-        appScrollFade="y"
       >
         @if (error()) {
           <app-load-error [message]="'tasks.error' | t" (retry)="retry()" />

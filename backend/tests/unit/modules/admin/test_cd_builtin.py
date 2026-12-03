@@ -8,6 +8,8 @@ The tests cover three areas.
 3. `convert_builtin_cd_logos`: the lock, the conversion of every vendored row
    with the same slot and position, the rename of the seed name, one audit
    entry per variant, the idempotent second run and the storage errors.
+4. The built-in graphics of the PDF branding become uploads in the same run
+   (spec 000891, 000892).
 """
 
 from __future__ import annotations
@@ -28,9 +30,11 @@ from app.modules.admin.cd_builtin import (
 )
 from app.modules.admin.cd_builtin.convert import BuiltinConversion, convert_builtin_cd_logos
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX
+from app.modules.admin.service.pdf_branding import PDF_ASSET_PREFIX
 from app.modules.audit.models import AuditEntry
 from app.modules.files.storage import StorageError
 from app.modules.site_config.cd_logos import VENDORED_LOGO_NAMES, sniff_cd_logo
+from app.modules.site_config.models import PdfAsset
 from app.shared.errors import ServiceUnavailableError
 from tests._support.files_fakes import FailingStorage, FakeStorage
 from tests.unit.modules.admin.test_cd_variants import (
@@ -200,3 +204,31 @@ async def test_second_run_finds_nothing_to_do() -> None:
     """Idempotent: the converted rows no longer match the vendored filter."""
     session = _session([], [], 0)
     assert (await convert_builtin_cd_logos(session, FakeStorage())).logos == 0  # type: ignore[arg-type]
+
+
+async def test_conversion_turns_the_builtin_pdf_graphics_into_uploads() -> None:
+    """Rule: (spec 000891), (spec 000892). An older installation keeps its graphics.
+
+    The built-in STUPA logo and Skyline become uploads; the row names no built-in graphic.
+    """
+    logo = PdfAsset(slot="logo", builtin="STUPA")
+    footer = PdfAsset(slot="footer", builtin="Skyline")
+    storage = FakeStorage()
+    results = [res(), res(), res(footer, logo)]
+    for _ in range(2):
+        results.extend(audit_results())
+    session = FakeSession(results, scalars=[True])
+
+    result = await convert_builtin_cd_logos(session, storage)  # type: ignore[arg-type]
+
+    assert result == BuiltinConversion(pdf_assets=2)
+    assert session.committed == 1
+    for row, name in ((logo, "STUPA"), (footer, "Skyline")):
+        assert row.builtin is None
+        assert row.file_name == f"{name}.svg"
+        assert row.object_key is not None
+        assert row.object_key.startswith(f"{PDF_ASSET_PREFIX}{row.slot}/")
+        stored, mime = storage.objects[row.object_key]
+        assert mime == BUILTIN_LOGO_MIME and row.size == len(stored)
+    reasons = [entry.data["reason"] for entry in _audits(session)]
+    assert reasons == ["builtin_pdf_asset_converted"] * 2

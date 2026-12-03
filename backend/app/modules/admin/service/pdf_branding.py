@@ -1,7 +1,8 @@
 """The PDF branding of the branding page (``admin.site``, specs 000891, 000892).
 
 Two slots: the export logo (``logo``) and the footer graphic (``footer``). A slot holds
-an upload, a built-in graphic of the render service (the default) or nothing.
+an upload or nothing; a new installation has nothing. A built-in graphic of an older
+installation becomes an upload through the worker (``admin.cd_builtin.convert``).
 
 The upload is authoritative about the bytes, like the CD logos
 (``site_config.cd_logos``): it caps the real size, sniffs the magic bytes (PNG, JPEG,
@@ -27,7 +28,7 @@ from sqlalchemy import select
 from app.modules.admin.schemas import PdfAssetOut
 from app.modules.admin.service.service_base import ConfigServiceBase
 from app.modules.audit.actions import AuditAction
-from app.modules.files.pdf_branding import BUILTIN, PdfSlot
+from app.modules.files.pdf_branding import PdfSlot
 from app.modules.files.scanner import scan_or_raise
 from app.modules.files.storage import StorageError
 from app.modules.site_config.cd_logos import (
@@ -55,9 +56,10 @@ PDF_ASSET_PREFIX = "pdf-asset/"
 
 
 def _out(row: PdfAsset) -> PdfAssetOut:
-    return PdfAssetOut(
-        builtin=row.builtin is not None, file_name=row.file_name, mime=row.mime, size=row.size
-    )
+    if row.builtin is not None:
+        # Not converted yet: the worker turns it into an upload of this file.
+        return PdfAssetOut(file_name=f"{row.builtin}.svg", mime="image/svg+xml")
+    return PdfAssetOut(file_name=row.file_name, mime=row.mime, size=row.size)
 
 
 def check_pdf_asset(data: bytes) -> str:
@@ -78,7 +80,7 @@ def check_pdf_asset(data: bytes) -> str:
 
 
 class PdfBrandingService(ConfigServiceBase):
-    """Read, upload, reset and delete the graphics of the PDF branding.
+    """Read, upload and delete the graphics of the PDF branding.
 
     Without explicit settings the upload reads ``get_settings()``, so the virus scan
     never falls back to a skip.
@@ -159,16 +161,6 @@ class PdfBrandingService(ConfigServiceBase):
             created_by=actor,
         )
         old_key = await self._replace(slot, row, actor, {"mime": mime, "size": len(data)})
-        return _out(row), old_key
-
-    async def reset(self, slot: PdfSlot, actor: str) -> tuple[PdfAssetOut, str | None]:
-        """Set the built-in graphic of the slot again (the STUPA logo, the Skyline).
-
-        Returns:
-            The graphic, and the object key of the replaced upload or ``None``.
-        """
-        row = PdfAsset(slot=slot, builtin=BUILTIN[slot], created_by=actor)
-        old_key = await self._replace(slot, row, actor, {"builtin": BUILTIN[slot]})
         return _out(row), old_key
 
     async def delete(self, slot: PdfSlot, actor: str) -> str | None:

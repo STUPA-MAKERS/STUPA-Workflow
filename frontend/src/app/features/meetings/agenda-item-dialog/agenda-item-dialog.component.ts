@@ -29,7 +29,6 @@ import {
   EmptyStateComponent,
   PickRowComponent,
   InputComponent,
-  ScrollFadeDirective,
   SearchPillComponent,
   SegmentedComponent,
   type SegmentedOption,
@@ -94,7 +93,6 @@ export interface AgendaTodoOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogBodyDirective,
-    ScrollFadeDirective,
     FormsModule,
     NgTemplateOutlet,
     TranslatePipe,

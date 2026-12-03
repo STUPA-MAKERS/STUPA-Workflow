@@ -74,6 +74,9 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/events/{}/sales/refresh"),
         ("GET", "/sales-sync"),
         ("POST", "/sales-sync"),
+        # The state of a Haushaltsplan by hand: no token carries `budget.plan.set_state`
+        # (spec 000855).
+        ("PUT", "/budget-plan-versions/{}/state"),
         # Login, logout, the OAuth flow and the MCP package: the MCP client does them.
         ("GET", "/auth/login"),
         ("GET", "/auth/callback"),

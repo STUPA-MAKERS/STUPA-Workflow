@@ -23,9 +23,9 @@ The SQLAlchemy models of the module `todos` must agree with this diagram: their 
 ```mermaid
 classDiagram
   class Link {
-    +a_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless
+    +a_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless, nextcloud
     +a_id: CHAR
-    +b_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless
+    +b_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless, nextcloud
     +b_id: CHAR
     +created_by: CHAR
     +created_at: DATETIME

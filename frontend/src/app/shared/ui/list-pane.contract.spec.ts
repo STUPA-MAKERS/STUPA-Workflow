@@ -54,10 +54,7 @@ describe('the list pane pages', () => {
 
   /** The app keeps no copy of the list pane, and the list pane draws no fade (spec github.com/STUPA-MAKERS/ui-kit:000193). */
   it('keeps the list pane in the kit, without a fade', () => {
-    const kitFade = join(APP, '../../vendor/ui-kit/src/styles/_scroll-fade.scss');
-    const fade = readFileSync(kitFade, 'utf8');
-    expect(fade).toContain('@mixin fade-y($size');
-    expect(fade).toContain('@mixin fade-x($size');
+    expect(existsSync(join(APP, '../../vendor/ui-kit/src/styles/_scroll-fade.scss'))).toBe(false);
     expect(existsSync(join(APP, 'shared/ui/_scroll-fade.scss'))).toBe(false);
     expect(existsSync(join(APP, 'shared/ui/_list-pane.scss'))).toBe(false);
     const pane = read('../../vendor/ui-kit/src/styles/_list-pane.scss');

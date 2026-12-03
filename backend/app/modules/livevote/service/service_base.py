@@ -21,6 +21,7 @@ from app.modules.meetings import present as present_mod
 from app.modules.meetings.agenda_service import agenda_order, title_of
 from app.modules.meetings.keepers import KeeperSummary
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingGuest
+from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.meetings.rules import MeetingReads
 from app.settings import get_settings
@@ -264,11 +265,18 @@ class MeetingServiceBase(MeetingReads):
         return (row.display_name or row.email) if row is not None else None
 
     async def guests_vote_allowed(self, gremium_id: UUID) -> bool:
-        """Tell if admitted guests may vote: the switch is on and no quorum is set."""
+        """Tell if admitted guests may vote (spec 000904, 000905).
+
+        The switch of the Gremium is on, and the Gremium has no quorum or the setting
+        ``guestsWatchWithQuorum`` is off.
+        """
         row = await self.session.get(Gremium, gremium_id)
-        return (
-            bool(getattr(row, "guests_may_vote", False))
-            and getattr(row, "quorum_percent", None) is None
+        switch = bool(getattr(row, "guests_may_vote", False))
+        quorum = getattr(row, "quorum_percent", None)
+        if not switch or quorum is None:
+            return switch
+        return guests_may_vote(
+            switch, quorum, (await statute_rules(self.session)).guests_watch_with_quorum
         )
 
     async def _gremium_name_for(self, gremium_id: UUID | None) -> str | None:

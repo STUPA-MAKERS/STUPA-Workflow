@@ -37,7 +37,7 @@
       </div>
     </app-sticky-bar>
 
-    <div class="act__scroll" appScrollFade="y" [attr.aria-busy]="loading() || null">
+    <div class="act__scroll" [attr.aria-busy]="loading() || null">
       <app-live-cards class="act__live" />
       @if (error()) {
         <app-load-error [message]="'activity.loadError' | t" (retry)="retry()" />

@@ -277,32 +277,21 @@ describe('BudgetDashboardComponent', () => {
       expect(pane.querySelector('.bd__paneBody')).toBeNull();
     });
 
-    it('scrolls only the tree and fades an end only where more rows are', async () => {
+    /** The lists cut hard at their corners, without a fade (spec github.com/STUPA-MAKERS/ui-kit:000193). */
+    it('scrolls only the tree and draws no fade at its ends', async () => {
       const view = await setup();
       const tree = view.container.querySelector('.bd__pane .bd__tree') as HTMLElement;
       expect(tree.querySelector('app-search-pill, .chip')).toBeNull();
-      const geometry = (scrollHeight: number, scrollTop: number) => {
-        Object.defineProperty(tree, 'scrollHeight', { value: scrollHeight, configurable: true });
-        Object.defineProperty(tree, 'clientHeight', { value: 300, configurable: true });
-        Object.defineProperty(tree, 'scrollTop', { value: scrollTop, configurable: true });
-        tree.dispatchEvent(new Event('scroll'));
-      };
-      const fades = () => [tree.classList.contains('is-fade-start'), tree.classList.contains('is-fade-end')];
-      geometry(300, 0);
-      expect(fades()).toEqual([false, false]);
-      geometry(900, 0);
-      expect(fades()).toEqual([false, true]);
-      geometry(900, 300);
-      expect(fades()).toEqual([true, true]);
-      geometry(900, 600);
-      expect(fades()).toEqual([true, false]);
+      Object.defineProperty(tree, 'scrollHeight', { value: 900, configurable: true });
+      Object.defineProperty(tree, 'clientHeight', { value: 300, configurable: true });
+      Object.defineProperty(tree, 'scrollTop', { value: 300, configurable: true });
+      tree.dispatchEvent(new Event('scroll'));
+      expect(tree).not.toHaveClass('is-fade-start');
+      expect(tree).not.toHaveClass('is-fade-end');
     });
 
-    /**
-     * The bar stays on top, and the body holds the rest of the content, so the card keeps its
-     * background unmasked.
-     */
-    it('scrolls the sheet inside itself on the wide layout and fades only the content', async () => {
+    /** The bar stays on top, and the body holds the rest of the content, without a fade. */
+    it('scrolls the sheet inside itself on the wide layout', async () => {
       const view = await setup();
       const sheet = view.container.querySelector('article.bd__sheet') as HTMLElement;
       const body = sheet.querySelector(':scope > .bd__sheetBody') as HTMLElement;
@@ -310,11 +299,8 @@ describe('BudgetDashboardComponent', () => {
       expect(body.querySelector('.bd__figs')).toBeTruthy();
       Object.defineProperty(body, 'scrollHeight', { value: 1200, configurable: true });
       Object.defineProperty(body, 'clientHeight', { value: 800, configurable: true });
-      Object.defineProperty(body, 'scrollTop', { value: 0, configurable: true });
       body.dispatchEvent(new Event('scroll'));
-      expect(body).toHaveClass('is-fade-end');
-      expect(body).not.toHaveClass('is-fade-start');
-      expect(sheet).not.toHaveClass('is-fade-end');
+      expect(body).not.toHaveClass('is-fade-end');
     });
 
     it('scrolls a row into view when it gets the keyboard focus', async () => {

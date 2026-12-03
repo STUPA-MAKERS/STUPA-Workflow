@@ -44,7 +44,6 @@
       appPullRefresh
       [pullRefreshBusy]="timeline.listBusy()"
       (appPullRefresh)="timeline.refreshList()"
-      appScrollFade="y"
       [attr.aria-busy]="timeline.reloadingList() || null"
     >
       @switch (listState()) {

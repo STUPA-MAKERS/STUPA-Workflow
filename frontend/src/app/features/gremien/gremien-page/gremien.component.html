@@ -66,7 +66,6 @@
         appPullRefresh
         [pullRefreshBusy]="store.loading() || store.refreshing()"
         (appPullRefresh)="store.refresh()"
-        appScrollFade="y"
       >
         @if (showSkeleton()) {
           <div class="grl__skel skel-in">

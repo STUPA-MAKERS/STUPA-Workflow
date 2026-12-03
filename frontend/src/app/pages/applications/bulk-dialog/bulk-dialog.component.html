@@ -28,7 +28,7 @@
         <p class="bkd__lead" role="status">
           {{ 'applications.bulk.summary' | t: { ok: okCount(), count: lines.length } }}
         </p>
-        <ul class="bkd__list" appScrollFade="y" data-testid="bulk-results">
+        <ul class="bkd__list" data-testid="bulk-results">
           @for (r of lines; track r.id) {
             <li class="bkd__row" [class.bkd__row--error]="!r.ok">
               <app-icon [name]="r.ok ? 'check' : 'alert'" [size]="18" />
@@ -76,7 +76,7 @@
           </app-section>
           @if (skipped().length) {
             <app-section data-testid="bulk-skipped" [heading]="'applications.bulk.skippedHead' | t">
-              <ul class="bkd__list" appScrollFade="y">
+              <ul class="bkd__list">
                 @for (s of skipped(); track s.id) {
                   <li class="bkd__row">
                     <span class="bkd__title ell" [title]="s.title">{{ s.title }}</span>
@@ -87,7 +87,7 @@
           }
           @if (amounts().length) {
             <app-section data-testid="bulk-amounts" [heading]="'applications.bulk.amounts' | t">
-              <ul class="bkd__list" appScrollFade="y">
+              <ul class="bkd__list">
                 @for (a of amounts(); track a.id) {
                   <li class="bkd__row">
                     <span class="bkd__title ell" [title]="a.title">{{ a.title }}</span>

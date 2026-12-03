@@ -107,6 +107,10 @@ classDiagram
     +late_excuse_days: INTEGER
     +absence_limit: INTEGER
     +term_start_month: INTEGER
+    +plan_vote_rule: TEXT
+    +circular_vote_rule: TEXT
+    +guests_watch_with_quorum: BOOLEAN
+    +attendance_kinds: JSONB
     +default_delegation_lead_minutes: INTEGER
     +default_delegation_max_per_delegate: INTEGER
     +updated_at: DATETIME

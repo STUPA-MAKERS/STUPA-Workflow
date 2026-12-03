@@ -40,7 +40,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   SegmentedComponent,
   type SegmentedOption,
   SideSheetComponent,
@@ -144,7 +143,6 @@ type SessionAction =
   imports: [
     SheetBodyDirective,
     MeetingHeadViewComponent,
-    ScrollFadeDirective,
     NgTemplateOutlet,
     TranslatePipe,
     ButtonComponent,

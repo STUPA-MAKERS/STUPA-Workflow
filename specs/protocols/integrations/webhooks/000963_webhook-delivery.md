@@ -4,7 +4,7 @@ title: A webhook delivery is a signed JSON POST
 kind: protocol
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 version: 1
 media_type: application/json
 tests:
@@ -51,7 +51,7 @@ The body must match `000963_webhook-delivery.schema.json`.
 
 **Fields per event**
 
-A field marked P is personal (spec 002413). Names and labels are in the language of the platform default. An amount is a decimal string with two places, for example `"125.00"`. A reference to a Gremium, an Antragsart, a status, or a cost centre is an object with `id` and `name`. `kind`, `status` and `fromStatus` of a Bestellung are keys too: `order` or `outlay`, and `planned`, `ordered`, `delivered` or `cancelled`. `status` and `fromStatus` of a Veranstaltung are keys of the status list of the Events.
+A field marked P is personal (spec 002413). Names and labels are in the language of the platform default. An amount is a decimal string with two places, for example `"125.00"`. A reference to a Gremium, an Antragsart, a status, or a cost centre is an object with `id` and `name`. `kind` of a Bestellung is a key too: `order` or `outlay`. `status` and `fromStatus` of a Bestellung are keys of the status list of the Bestellungen (spec 003035). `status` and `fromStatus` of a Veranstaltung are keys of the status list of the Events.
 
 | Event | ID keys | Fields |
 | --- | --- | --- |

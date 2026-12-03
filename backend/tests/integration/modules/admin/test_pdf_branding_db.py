@@ -1,7 +1,7 @@
 """The PDF branding against the database (spec 000891, 000892).
 
 The admin service stores the export logo and the footer graphic (PNG, JPEG, WebP, SVG
-or PDF), resets them to the built-in graphics or empties them, and the PDFs read them.
+or PDF) or empties them, and the PDFs read them. There is no built-in default.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def _service(session: AsyncSession, storage: FakeStorage | None) -> PdfBrandingS
     return PdfBrandingService(session, storage=storage, settings=load_settings())
 
 
-async def test_the_export_logo_is_uploaded_replaced_reset_and_removed(
+async def test_the_export_logo_is_uploaded_replaced_and_removed(
     session: AsyncSession,
 ) -> None:
     """Rule: (spec 000891). One logo per slot, SVG and PDF allowed, audited."""
@@ -50,8 +50,7 @@ async def test_the_export_logo_is_uploaded_replaced_reset_and_removed(
 
     out, replaced = await svc.upload("logo", SVG, filename="logo.svg", actor="admin")
     assert replaced is None
-    assert (out.builtin, out.file_name, out.mime, out.size) == (
-        False,
+    assert (out.file_name, out.mime, out.size) == (
         "logo.svg",
         "image/svg+xml",
         len(SVG),
@@ -71,29 +70,22 @@ async def test_the_export_logo_is_uploaded_replaced_reset_and_removed(
     )
     assert await svc.file_bytes("logo") == (PDF, "logo.pdf")
 
-    out, replaced = await svc.reset("logo", "admin")
-    assert out.builtin is True
-    assert replaced is not None
-    assert (await active_pdf_branding(session, None)).logo == RenderGraphic("STUPA")
+    assert await svc.delete("logo", "admin") is not None
+    assert await svc.get("logo") is None
+    assert await active_pdf_branding(session, storage) == PdfBranding()
     with pytest.raises(NotFoundError):
         await svc.file_bytes("logo")
-
-    assert await svc.delete("logo", "admin") is None
-    assert await svc.get("logo") is None
     audits = (
         await session.scalars(select(AuditEntry).where(AuditEntry.target_type == "pdf_asset"))
     ).all()
-    assert len(audits) == 4
+    assert len(audits) == 3
 
 
 async def test_the_footer_graphic_has_its_own_slot(session: AsyncSession) -> None:
-    """Rule: (spec 000892). The footer graphic is the Skyline by default."""
+    """Rule: (spec 000892). A new installation has no footer graphic."""
     storage = FakeStorage()
     svc = _service(session, storage)
-    await svc.reset("footer", "admin")
-    assert await active_pdf_branding(session, storage) == PdfBranding(
-        footer=RenderGraphic("Skyline")
-    )
+    assert await active_pdf_branding(session, storage) == PdfBranding()
     await svc.upload("footer", SVG, filename="skyline.svg", actor="admin")
     branding = await active_pdf_branding(session, storage)
     assert branding.footer == RenderGraphic("footer-graphic.svg", SVG)

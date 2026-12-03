@@ -4,7 +4,7 @@ title: An observer reads the Antrag and does not change it
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-12
+updated: 2026-12-02
 implementation:
   - backend/app/modules/applications
   - frontend/src/app/features/apply
@@ -17,13 +17,13 @@ scope:
 
 # An observer reads the Antrag and does not change it
 
-An observer must read the Antrag in the applicant view (`F/applications/applications/000127`):
+An observer must read the Antrag in the applicant view (spec 000127):
 the status, the history, the answers, the attachments and the public comments. An observer must not edit the Antrag, fire a transition, upload a file or write a comment.
 
 An observer must reach the Antrag in two ways:
 
 - logged in with an account whose e-mail is the observer address, compared case-insensitively,
-- with the e-mail login of the observer address (`F/administration/accounts/000583`).
+- with the e-mail login of the observer address (spec 000583).
 
 The list "Meine Anträge" and the Anträge page must show an observed Antrag with the label "Beobachtet".
 

@@ -180,6 +180,18 @@ describe('TransferFormComponent', () => {
    * amount the free amount shows as it is. The same cost centre twice is no pair. Without a
    * description the main action waits.
    */
+  /** Spec 000990: a date outside a past year shows an error that names the year. */
+  it('names the year when the payment date lies outside a past year', async () => {
+    const { host, view } = await setup('create');
+    host.dialogs.tPair.set({ ...PAIR, display: '2025', current: false, past: true, startDate: '2025-01-01', endDate: '2025-12-31' });
+    host.dialogs.tPaymentDate.set('2026-02-01');
+    view.fixture.detectChanges();
+    expect(text()).toContain('Das Datum liegt nicht im Haushaltsjahr 2025.');
+    host.dialogs.tPaymentDate.set('2025-12-30');
+    view.fixture.detectChanges();
+    expect(text()).not.toContain('nicht im Haushaltsjahr');
+  });
+
   it('picks the two legs in the cost-centre list and shows the free amount before and after', async () => {
     const { host, view, user } = await setup('create');
     expect(host.dialogs.tTopId()).toBe('top');

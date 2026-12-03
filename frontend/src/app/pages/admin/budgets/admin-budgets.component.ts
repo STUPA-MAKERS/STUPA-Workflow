@@ -20,7 +20,6 @@ import {
   type ListRow,
   type LoadState as ScreenLoadState,
   MoveButtonsComponent,
-  NoteComponent,
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
@@ -131,7 +130,6 @@ const STEP_NAME_MAX = 120;
     ListItemComponent,
     LoadStateComponent,
     MoveButtonsComponent,
-    NoteComponent,
     RecordsScreenComponent,
     ScreenRecordDirective,
     ScreenSearchDirective,
@@ -208,8 +206,8 @@ export class AdminBudgetsComponent {
   /** The person pressed "Speichern": the fields now show what is missing. */
   readonly showErrors = signal(false);
   /**
-   * The save of a new Stichtag asks first: the note names what the change moves, and the
-   * second press on the button saves.
+   * The save of a new Stichtag asks first in the confirmation dialog, which names what the
+   * change moves (spec 000992).
    */
   readonly stichtagAsked = signal(false);
   /** The form holds another Stichtag than the budget. */
@@ -506,8 +504,8 @@ export class AdminBudgetsComponent {
    * brings the first such field into view. The order of the save is: the plan switch when it
    * changed, then the settings of the budget, then the steps when they changed. A request
    * goes out only after the one before it succeeded. The deciding Gremium goes out only on a
-   * change, because each sent field is audited. A new Stichtag saves only with the second
-   * press, after the note that says which fiscal years it moves.
+   * change, because each sent field is audited. A new Stichtag saves only after the confirm
+   * in the dialog that says which fiscal years it moves.
    */
   saveEdit(): void {
     const node = this.editNode();
@@ -522,6 +520,15 @@ export class AdminBudgetsComponent {
       this.stichtagAsked.set(true);
       return;
     }
+    this.saveRest(node, form);
+  }
+
+  /** The confirm of the new Stichtag in the dialog: the save goes out. */
+  confirmStichtag(): void {
+    const node = this.editNode();
+    const form = this.form();
+    this.stichtagAsked.set(false);
+    if (!node || !form || this.busy()) return;
     this.saveRest(node, form);
   }
 

@@ -2,9 +2,9 @@
 
 [upstream."github.com/STUPA-MAKERS/ui-kit"]
 ref = "development"
-commit = "6a72b07ce9eefecc0cf3459573385c34a7000c8c"
+commit = "6ae6078c141b160df120994122d6443d78bf7b8b"
 include = []
-hash = "sha256-p/+EsK61EepEIfhVjQoSj2NF9mielb+x8lpJkzVhR8o="
+hash = "sha256-Hxnpl6tJnf5DH1wWOZeNkCXgeqydkfKPB7JHaBGKBJM="
 
 [upstream."github.com/frederikbeimgraben/spezi"]
 ref = "main"

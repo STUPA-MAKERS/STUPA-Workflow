@@ -330,8 +330,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'palette.archived': 'search.archived',
   'palette.close': 'search.close',
   'palette.empty': 'search.empty',
-  'palette.keysOpen': 'search.keys.open',
-  'palette.keysSelect': 'search.keys.select',
   'palette.placeholder': 'search.placeholder',
   'palette.title': 'search.title',
   'palette.truncated': 'search.truncated',

@@ -4,7 +4,7 @@ title: A person links what the person reads and writes on one end
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/link_rights.py
 scope:
@@ -24,8 +24,11 @@ A person must be able to add or remove a link only when the person reads both el
 | Gremium | `admin.gremien` |
 | invoice | `budget.book` or `invoice.manage` (spec 003015) |
 | Buchung | `budget.book` |
+| Bestellung | `order.manage` (spec 002887) |
+| Veranstaltung | a member of the team of the Veranstaltung |
 | cost centre | `budget.structure` |
 | card | `todo.write` on the board of the card |
+| Paperless document | none: the other end must give the change right, and a link with this end needs `paperless.use` |
 
 Reason: A link changes how others see an element, so it needs a change right. One end is enough, so that the person who works on an invoice can link it to an Antrag that the person only reads.
 

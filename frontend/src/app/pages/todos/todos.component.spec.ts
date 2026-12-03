@@ -1785,6 +1785,6 @@ describe('TodosComponent', () => {
     expect(cmp.lead()).toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-todo-board-view')).not.toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-todo-move-sheet-view')).toBeNull();
-    expect(harness.routeNativeElement!.querySelector('.bv__scroll')).toHaveAttribute('appScrollFade', 'y');
+    expect(harness.routeNativeElement!.querySelector('.bv__scroll')).not.toHaveAttribute('appScrollFade');
   });
 });

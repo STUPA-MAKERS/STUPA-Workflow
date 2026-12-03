@@ -4,7 +4,7 @@ title: Board rights depend on the board kind and its entries
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-03
 replaces:
   - "000318"
 tests:
@@ -19,8 +19,8 @@ scope:
 
 # Board rights depend on the board kind and its entries
 
-On a board of a Gremium, each active member of the Gremium must read and edit the cards, whatever the role in the Gremium. A member whose Gremium role holds `todo.configure` must manage the board (the role `Verwalten`). The other entries of the board (spec 001077) must add their roles. A free board must follow its entries (spec 001062). A personal board must be only for its owner, without an admin bypass. A team board must be for the holders of its permission.
+On the board of a team, each member of the team must read and edit the cards, and each manager of the team must manage the board (the role `Verwalten`) (spec 003067). The other entries of the board (spec 001077) must add their roles. A free board must follow its entries (spec 001062). A personal board must be only for its owner, without an admin bypass.
 
-Reason: Every member of a Gremium works on the tasks of the Gremium, and the managers of a Gremium maintain its board.
+Reason: Every member of a team works on the tasks of the team, and the managers of a team maintain its board.
 
-Test: A backend test edits a card as a Gremium member without `todo.write` and changes the columns as a member with `todo.configure`.
+Test: A backend test edits a card as a member of the team and changes the columns as a manager of the team.

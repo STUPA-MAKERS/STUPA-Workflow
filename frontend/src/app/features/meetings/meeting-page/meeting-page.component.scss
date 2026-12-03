@@ -278,12 +278,6 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
-.mp__edgeBadge {
-  font-size: 0.75rem;
-  font-weight: var(--fw-semibold);
-  line-height: 1;
-}
-
 /* Highlighted fields (spec github.com/STUPA-MAKERS/ui-kit:000598): a chip button of the dock is a pill button, black on yellow
    with the black edge; open, it is yellow on black. Its count badge is black with yellow. */
 @include d.host-on(fields) {

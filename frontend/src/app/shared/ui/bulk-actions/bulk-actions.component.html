@@ -1,0 +1,30 @@
+<app-dialog
+  [open]="mode() === 'bulkStatus'"
+  [heading]="'bulk.setStatus' | t"
+  [closeLabel]="'action.close' | t"
+  (closed)="close()"
+  [actions]="[
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'apply', label: ('action.save' | t), kind: 'main', disabled: !status(), busy: busy() },
+  ]"
+  (action)="$event.key === 'apply' ? applyStatus() : close()"
+>
+  <ng-template dialogBody>
+    <app-select
+      data-testid="bulk-status"
+      [label]="'bulk.statusLabel' | t"
+      [options]="statusOptions()"
+      [clearable]="false"
+      [disabled]="busy()"
+      [(value)]="status"
+    />
+  </ng-template>
+</app-dialog>
+<app-confirm-dialog
+  [open]="mode() === 'bulkDelete'"
+  [title]="'bulk.deleteTitle' | t"
+  [body]="'bulk.deleteBody' | t: { count: count() }"
+  [busy]="busy()"
+  (confirm)="applyDelete()"
+  (cancel)="close()"
+/>

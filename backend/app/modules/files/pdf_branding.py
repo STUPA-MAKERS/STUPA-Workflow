@@ -5,9 +5,10 @@ also as an Anlage of a protocol. The meeting protocol keeps the logos of its Gre
 The footer graphic is the graphic at the foot of each page of every PDF that has one:
 the Antrag and the protocol.
 
-Each slot is a row of ``pdf_asset``. A row names either an object in the storage (an
-upload) or a built-in graphic of the render service (``STUPA``, ``Skyline``). No row
-means no graphic. The migration seeds the built-in STUPA logo and the Skyline.
+Each slot is a row of ``pdf_asset``. A row names an object in the storage (an upload).
+No row means no graphic; a new installation has none. An older installation can still
+hold a row with a built-in graphic of the render service (``STUPA``, ``Skyline``) until
+the worker turns it into an upload (``admin.cd_builtin.convert``).
 
 The render always gets the logo lists and ``footer_graphic``, because the render
 service puts its own defaults in when a key is missing. The bytes go to the render
@@ -32,9 +33,6 @@ if TYPE_CHECKING:
 
 #: A slot of the PDF branding.
 PdfSlot = Literal["logo", "footer"]
-
-#: The built-in graphic that the migration seeds, by slot. The render service knows them.
-BUILTIN: Final[dict[str, str]] = {"logo": "STUPA", "footer": "Skyline"}
 
 #: The base of the asset file name per slot.
 _BASE: Final[dict[str, str]] = {"logo": "export-logo", "footer": "footer-graphic"}

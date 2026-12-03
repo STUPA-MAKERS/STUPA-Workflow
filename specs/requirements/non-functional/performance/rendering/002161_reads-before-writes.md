@@ -7,10 +7,8 @@ owner: frederikbeimgraben
 updated: 2026-11-20
 tests:
   - "frontend/vendor/ui-kit/src/lib/util/frame-read.spec.ts:frameRead"
-  - "frontend/vendor/ui-kit/src/lib/scroll-fade/scroll-fade.directive.spec.ts:ScrollFadeDirective"
 implementation:
   - frontend/vendor/ui-kit/src/lib/util/frame-read.ts
-  - frontend/vendor/ui-kit/src/lib/scroll-fade/scroll-fade.directive.ts
   - frontend/vendor/ui-kit/src/lib/focus/route-focus.ts
   - frontend/vendor/ui-kit/src/lib/signals/element-size.ts
   - frontend/vendor/ui-kit/src/lib/sticky-bar/sticky-bar.component.ts

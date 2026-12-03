@@ -65,13 +65,17 @@ async def set_gremium_defaults(defaults: dict[str, Any]) -> dict:
 
 @group.tool
 async def get_meeting_periods() -> dict:
-    """Read the periods of the Geschäftsordnung (invitation, late excuse, absences, ...)."""
+    """Read the periods of the Geschäftsordnung and the rules of the statute.
+
+    The periods: invitation, late excuse, absences, Umlaufverfahren, term start. The
+    rules: `planVoteRule`, `circularVoteRule`, `guestsWatchWithQuorum`, `attendanceKinds`.
+    """
     return await api().get("/admin/meeting-periods")
 
 
 @group.tool
 async def set_meeting_periods(periods: dict[str, Any]) -> dict:
-    """Replace the periods of the Geschäftsordnung; they apply at once."""
+    """Replace the periods and the rules of the statute (send every field); they apply at once."""
     return await api().put("/admin/meeting-periods", json=periods)
 
 
@@ -287,12 +291,6 @@ async def upload_pdf_asset(slot: Literal["logo", "footer"], file_path: str) -> d
     """Upload a local PNG, JPEG, WebP, SVG or PDF as a graphic of the PDF branding."""
     name, data, mime = _logo_part(file_path)
     return await api().put(f"/admin/pdf-assets/{slot}", files={"file": (name, data, mime)})
-
-
-@group.tool
-async def reset_pdf_asset(slot: Literal["logo", "footer"]) -> dict:
-    """Set the built-in graphic of the slot again: the STUPA logo or the Skyline."""
-    return await api().post(f"/admin/pdf-assets/{slot}/default")
 
 
 @group.tool

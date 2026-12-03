@@ -12,6 +12,7 @@ import uuid
 from datetime import date as _date
 from datetime import datetime as _datetime
 from datetime import time as _time
+from typing import Final
 
 from sqlalchemy import (
     Boolean,
@@ -28,6 +29,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, CreatedAtMixin, TimestampMixin, UUIDPkMixin
@@ -366,6 +368,13 @@ DEFAULT_LATE_EXCUSE_DAYS = 7
 DEFAULT_ABSENCE_LIMIT = 3
 MAX_PERIOD_DAYS = 365
 MAX_ABSENCE_LIMIT = 50
+#: The rules of the statute (spec 003285). The start values keep the behaviour before
+#: the settings: the members majority for a plan and an Umlaufverfahren, guests of a
+#: Gremium with a quorum only watch, and the attendance counts the ordinary meetings.
+DEFAULT_PLAN_VOTE_RULE: Final = "members_majority"
+DEFAULT_CIRCULAR_VOTE_RULE: Final = "members_majority"
+DEFAULT_GUESTS_WATCH_WITH_QUORUM = True
+DEFAULT_ATTENDANCE_KINDS: tuple[str, ...] = ("ordinary",)
 
 
 class MeetingSettings(Base):
@@ -429,6 +438,22 @@ class MeetingSettings(Base):
     #: The month (1 to 12) on whose first day a term starts.
     term_start_month: Mapped[int] = mapped_column(
         Integer, server_default=str(DEFAULT_TERM_START_MONTH), default=DEFAULT_TERM_START_MONTH
+    )
+    #: The rule of a vote on a Haushaltsplan or a Nachtrag (spec 000899).
+    plan_vote_rule: Mapped[str] = mapped_column(
+        Text, server_default=DEFAULT_PLAN_VOTE_RULE, default=DEFAULT_PLAN_VOTE_RULE
+    )
+    #: The rule of an Umlaufverfahren (spec 000914).
+    circular_vote_rule: Mapped[str] = mapped_column(
+        Text, server_default=DEFAULT_CIRCULAR_VOTE_RULE, default=DEFAULT_CIRCULAR_VOTE_RULE
+    )
+    #: Guests of a meeting of a Gremium with a quorum only watch (spec 000905).
+    guests_watch_with_quorum: Mapped[bool] = mapped_column(
+        Boolean, server_default="true", default=DEFAULT_GUESTS_WATCH_WITH_QUORUM
+    )
+    #: The meeting kinds that the attendance counts and exports (spec 000920, 000923).
+    attendance_kinds: Mapped[list[str]] = mapped_column(
+        JSONB, server_default='["ordinary"]', default=lambda: list(DEFAULT_ATTENDANCE_KINDS)
     )
     default_delegation_lead_minutes: Mapped[int] = mapped_column(
         Integer,

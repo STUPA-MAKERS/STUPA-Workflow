@@ -114,6 +114,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('account/profile'),
   fixed('account/notifications'),
   fixed('account/grants'),
+  fixed('account/nextcloud'),
   fixed('forbidden'),
   { path: '**', url: () => '/gibt-es-nicht', public: true },
 ];

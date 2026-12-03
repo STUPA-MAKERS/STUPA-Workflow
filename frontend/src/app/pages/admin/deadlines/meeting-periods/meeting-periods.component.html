@@ -27,6 +27,38 @@
               }
             </div>
           }
+          @for (rule of ruleFields; track rule.key) {
+            <app-select
+              [label]="rule.label | t"
+              [options]="ruleOptions()"
+              [clearable]="false"
+              [name]="rule.key"
+              [ngModel]="draft()[rule.key]"
+              (ngModelChange)="setRule(rule.key, $event)"
+            />
+          }
+          <div class="rowgroup rowgroup--settings">
+            <app-switch
+              [checked]="draft().guestsWatchWithQuorum"
+              (checkedChange)="setWatch($event)"
+              >{{ 'admin.meetingPeriods.guestsWatchWithQuorum' | t }}</app-switch
+            >
+          </div>
+          <app-section [level]="3" [heading]="'admin.meetingPeriods.attendanceKinds' | t">
+            <div class="rowgroup rowgroup--settings">
+              @for (kind of kindOptions(); track kind.value) {
+                <app-checkbox
+                  [name]="'kind-' + kind.value"
+                  [ngModel]="draft().attendanceKinds.includes(kind.value)"
+                  (ngModelChange)="setKind(kind.value, $event)"
+                  >{{ kind.label }}</app-checkbox
+                >
+              }
+            </div>
+            @if (noKind()) {
+              <app-error-text>{{ 'admin.meetingPeriods.attendanceKindsEmpty' | t }}</app-error-text>
+            }
+          </app-section>
         </form>
       </ng-template>
     </app-load-state>

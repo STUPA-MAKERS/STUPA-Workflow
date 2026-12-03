@@ -220,7 +220,7 @@
             </p>
           </header>
         }
-        <div class="bd__sheetBody" [class.bd__sheetBody--fab]="byHand()" appScrollFade="y">
+        <div class="bd__sheetBody" [class.bd__sheetBody--fab]="byHand()">
           @if (!wide()) {
             <h2 class="sr-only">{{ current()?.name }}</h2>
           }
@@ -425,7 +425,6 @@
     <ng-template #tree>
       <nav
         class="bd__tree"
-        appScrollFade="y"
         [attr.aria-label]="'budget.dash.tree' | t"
         (focusin)="revealRow($event)"
       >

@@ -4,7 +4,7 @@ title: A Bestellung moves no money
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 implementation:
   - backend/app/modules/orders/service.py
 scope:
@@ -18,4 +18,4 @@ A Bestellung must not change the requested, the bound, the expended or the avail
 
 Reason: The approved amount of the Antrag is bound, and a booking lowers it (spec 000629). If a Bestellung counted too, the Kostenstelle would count the same money two times. A delivery can arrive after the close of the year.
 
-Test: A backend integration test reads the figures of a Kostenstelle before and after the create of a Bestellung, expects no difference, closes the year and sets the Bestellung to "Geliefert".
+Test: A backend integration test reads the figures of a Kostenstelle before and after the create of a Bestellung, expects no difference, closes the year and sets the Bestellung to a status of the kind `done`.

@@ -4,7 +4,7 @@ title: The status lists start with the statuses of today
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-02
 implementation:
   - backend/migrations/versions/5d8c2a7e41f3_status_lists.py
 scope:
@@ -20,4 +20,4 @@ A migration must create the list of the Bestellungen with the statuses of (spec 
 
 Reason: After the update the platform must work as before, and the admin changes the lists only when the work needs it.
 
-Test: A migration test reads the four statuses of the Bestellungen with their phases and a Bestellung that keeps its status.
+Test: A migration test reads the four statuses of the Bestellungen with their kinds and a Bestellung that keeps its status.

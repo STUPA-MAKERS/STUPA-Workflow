@@ -934,10 +934,10 @@
   if text-of != none { watermark(text-of, 595.28, 841.89) }
 }
 
-// The footer graphic of every page: the Skyline unless the data names another one,
-// and nothing when `footer_graphic` is none.
+// The footer graphic of every page: the one the data names, and nothing when
+// `footer_graphic` is none or missing (spec 000892).
 #let footer-graphic(doc) = {
-  let entry = doc.at("footer_graphic", default: (name: "Skyline"))
+  let entry = doc.at("footer_graphic", default: none)
   if entry != none {
     place(bottom + left, pdf.artifact(image(logo-path(entry), width: 1.5 * 210mm)))
   }

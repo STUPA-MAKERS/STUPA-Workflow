@@ -1,10 +1,10 @@
 ---
 id: "000147"
-title: Boards per Gremium, per person and per team
+title: Boards per team, per person, per permission and free boards
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/boards.py
   - backend/app/modules/todos/access.py
@@ -14,6 +14,6 @@ scope:
   - frontend/src/app/features/todos
 ---
 
-# Boards per Gremium, per person and per team
+# Boards per team, per person, per permission and free boards
 
-There must be boards per Gremium, one personal board per person and one board per team (spec 003067).
+There must be one board per team (spec 003067), one personal board per person and free boards (spec 001060).

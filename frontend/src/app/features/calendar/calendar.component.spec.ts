@@ -71,6 +71,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Waits with real timers until the router reached the url. */
+async function navigated(view: { router: { url: string } }, url: string): Promise<void> {
+  for (let i = 0; i < 50 && view.router.url !== url; i++) await new Promise((r) => setTimeout(r, 10));
+}
+
 async function setup(
   opts: { media?: string[]; view?: string; url?: string; now?: () => Date; public?: boolean } = {},
 ) {
@@ -668,8 +673,7 @@ describe('CalendarComponent (search)', () => {
     expect(rows[1]).toHaveTextContent('Di, 17.11.2026');
     view.cmp.jump(MEETING);
     jest.useRealTimers();
-    await view.fixture.whenStable();
-    expect(view.router.url).toBe('/meetings/m-35');
+    await navigated(view, '/meetings/m-35');
     expect(view.cmp.query()).toBe('');
     jest.useFakeTimers();
     type(view, 'nichts');

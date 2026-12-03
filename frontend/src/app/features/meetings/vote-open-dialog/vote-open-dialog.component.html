@@ -191,12 +191,7 @@
           <span>{{ ruleSentence() }}</span>
         </p>
       } @else {
-        @if (planItem()) {
-          <p class="vod__rule" role="note">
-            <app-icon name="info" [size]="16" />
-            <span>{{ 'meetings.vote.rule.plan' | t }}</span>
-          </p>
-        } @else {
+        @if (!planItem()) {
           <app-select
             [label]="'meetings.vote.majorityRule' | t"
             [options]="ruleOptions()"

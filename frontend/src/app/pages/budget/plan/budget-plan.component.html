@@ -76,7 +76,7 @@
             <ng-container *ngTemplateOutlet="pickers" />
           </div>
         </div>
-        <nav class="bd__tree bp__tree" appScrollFade="y" [attr.aria-label]="'budget.dash.tree' | t">
+        <nav class="bd__tree bp__tree" [attr.aria-label]="'budget.dash.tree' | t">
           <div class="tn" [class.tn--on]="!sel()">
             <span class="tn__chev" aria-hidden="true"></span>
             <button type="button" class="tn__main" [attr.aria-current]="sel() ? null : 'true'" (click)="selectId('')">
@@ -151,7 +151,7 @@
           </p>
         </header>
       }
-      <div class="bd__sheetBody" [class.bd__sheetBody--fab]="!!fab()" appScrollFade="y">
+      <div class="bd__sheetBody" [class.bd__sheetBody--fab]="!!fab()">
         @switch (load().kind) {
           @case ('loading') {
             <span class="sr-only" role="status">{{ 'budget.loading' | t }}</span>

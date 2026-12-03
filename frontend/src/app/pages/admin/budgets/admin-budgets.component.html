@@ -119,11 +119,7 @@
     { key: 'closeEdit', label: ('action.cancel' | t) },
     {
       key: 'saveEdit',
-      label:
-        ((stichtagAsked() && stichtagChanged()
-          ? 'admin.budgets.stichtagConfirm'
-          : 'budget.tree.save'
-        ) | t),
+      label: ('budget.tree.save' | t),
       kind: 'main',
       disabled: busy(),
       busy: busy(),
@@ -282,16 +278,22 @@
             </app-load-state>
           </app-section>
         }
-        @if (stichtagAsked() && stichtagChanged()) {
-          <app-note kind="warn" icon="alert" role="alert">{{
-            'admin.budgets.stichtagAsk' | t
-          }}</app-note>
-        }
         <button type="submit" hidden></button>
       </form>
     }
   </ng-template>
 </app-dialog>
+
+<app-confirm-dialog
+  [open]="stichtagAsked() && stichtagChanged()"
+  [title]="'admin.budgets.stichtagConfirm' | t"
+  [body]="'admin.budgets.stichtagAsk' | t"
+  [confirmLabel]="'admin.budgets.stichtagConfirm' | t"
+  [danger]="false"
+  [busy]="busy()"
+  (confirm)="confirmStichtag()"
+  (cancel)="stichtagAsked.set(false)"
+/>
 
 <app-confirm-dialog
   [open]="!!deleteTarget()"

@@ -1,6 +1,6 @@
 """Integration: the Termine and the entries of the Kalender.
 
-Specs: (spec 000711, 000712, 000713, 000714, 000715, 000716, 000717),
+Specs: (spec 000711, 000712, 000713, 000714, 000715, 000716, 003069),
 (spec 000718, 000719, 000720, 000727).
 
 Covers the time span of a Termin, who changes it, the invitation of Gremien and
@@ -104,7 +104,7 @@ async def test_only_creator_or_manager_changes(
 async def test_invited_gremium_follows_its_members(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 000717): a new member reads; a foreign Gremium is refused."""
+    """(spec 003069): a new member reads; a foreign Gremium is refused."""
     anna, anna_id = await add_person(maker, "Anna")
     cleo, cleo_id = await add_person(maker, "Cleo")
     stupa, _ = await add_gremium(maker, "StuPa")
