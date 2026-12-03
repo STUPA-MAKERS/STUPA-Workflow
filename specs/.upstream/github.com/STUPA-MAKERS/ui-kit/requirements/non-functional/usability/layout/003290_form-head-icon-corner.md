@@ -5,6 +5,8 @@ kind: non-functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-03
+replaces:
+  - "001891"
 implementation: null
 scope:
   - shell

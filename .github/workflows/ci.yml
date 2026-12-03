@@ -321,6 +321,9 @@ jobs:
         #   A well-formed but unknown magic-link token correctly gives 410. A random
         #   OIDC `code` or `state` gives 400 or 404. These 4xx answers are wanted.
         #
+        # - `POST /api/apply/attachments` is left out: this job runs without a bucket, and
+        #   a valid upload then answers 503 by design (settings `minio_endpoint`).
+        #
         # A fixed `--seed` plus pinned schemathesis and hypothesis (pyproject) keep the
         # run deterministic. `--max-examples 10` comes from the CI slimming (2026-07).
         # Unlimited examples ran the job up to 30 min. Ten examples per operation still
@@ -329,6 +332,7 @@ jobs:
           schemathesis run http://127.0.0.1:8000/openapi.json
           --checks all
           --exclude-checks unsupported_method,positive_data_acceptance
+          --exclude-path /api/apply/attachments
           --max-examples 10
           --seed 1337
 
