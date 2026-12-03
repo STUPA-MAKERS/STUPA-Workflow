@@ -73,6 +73,10 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
         date_from: The first day of the pretix event.
         income_budget_id: The field `Einnahmen-Kostenstelle` (spec 003086), else NULL. The
             first run after it is set books every paid order, also the older ones.
+        income_read_at: The moment of the newest read that booked every order with the
+            current `Einnahmen-Kostenstelle` without a failure, else NULL. While it is NULL and
+            the field is set, the worker reads the Event also after the 30 days of
+            (spec 003085), so an old Event gets its orders booked once (spec 003086).
         sales: The sums and numbers of 003084 from the newest read that worked, else NULL.
         sales_ok_at: The moment of the newest read that worked.
         refreshed_at: The moment of the newest read by the action `Aktualisieren`.
@@ -94,6 +98,7 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
     sales: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
     sales_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    income_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )
