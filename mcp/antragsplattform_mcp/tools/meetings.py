@@ -647,7 +647,9 @@ async def send_protocol(protocol_id: str) -> dict:
     """Mail the PDF of a final protocol to the members and the mailing list of the Gremium.
 
     Requires the gremium permission protocol.finalize. A protocol that is not final gives
-    409 `protocol_not_final`, a Gremium without a recipient 409 `protocol_no_recipients`.
+    409 `protocol_not_final`, a Gremium without a recipient 409 `protocol_no_recipients`,
+    a protocol without a stored PDF of the variant to send 409 `protocol_pdf_missing`, and
+    a PDF that cannot be read 503; then nothing is sent.
     A repeat sends the mail again, so ask the user before you call it, and check
     `isSent`/`sentAt` of the protocol first. Returns `recipients` (the number of
     addresses) and the `protocol`. The send goes into the audit log (`protocol_send`).

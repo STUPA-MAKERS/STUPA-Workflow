@@ -172,10 +172,15 @@ class FinalizeOps(RenderOps):
         Returns:
             The number of addresses and the protocol after the send.
 
+        The send never falls back to the internal PDF: without a stored PDF of the
+        variant it refuses, and it mails nothing and marks nothing (spec 003019).
+
         Raises:
-            ConflictError: The protocol is not final (`protocol_not_final`), or the
-                Gremium has no recipient (`protocol_no_recipients`).
-            ServiceUnavailableError: No mail queue is configured (503).
+            ConflictError: The protocol is not final (`protocol_not_final`), the
+                Gremium has no recipient (`protocol_no_recipients`), or no PDF of the
+                variant is stored (`protocol_pdf_missing`).
+            ServiceUnavailableError: No mail queue is configured, or the stored PDF
+                cannot be read (503).
         """
         protocol = await self._get(protocol_id, for_update=True)
         if protocol.status != "final":
@@ -188,9 +193,19 @@ class FinalizeOps(RenderOps):
             raise ConflictError(
                 "The Gremium has no recipient for the protocol.", code="protocol_no_recipients"
             )
-        public = protocol.public_pdf_storage_key is not None and await self._mails_public(protocol)
-        key = protocol.public_pdf_storage_key if public else protocol.pdf_storage_key
-        pdf = await self._stored_pdf(key) if key is not None else None
+        key = (
+            protocol.public_pdf_storage_key
+            if await self._mails_public(protocol)
+            else protocol.pdf_storage_key
+        )
+        if key is None:
+            raise ConflictError(
+                "The protocol has no stored PDF of the variant to send.",
+                code="protocol_pdf_missing",
+            )
+        pdf = await self._stored_pdf(key)
+        if pdf is None:
+            raise ServiceUnavailableError("The PDF of the protocol cannot be read now.")
         await self._send(protocol, pdf, recipients, queue=queue, at=now)
         _mark_sent(protocol, now)
         await audit_record(

@@ -16,10 +16,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import (
     DEFAULT_ABSENCE_LIMIT,
     DEFAULT_ATTENDANCE_KINDS,
@@ -230,6 +232,8 @@ class MeetingSettingsService:
         row = await self.get()
         before = periods(row)
         _write_fields(row, PERIOD_FIELDS, values, actor)
+        if values.get("guestsWatchWithQuorum") and not before.get("guestsWatchWithQuorum"):
+            await _quorum_guests_only_watch(self.session)
         await audit_record(
             self.session,
             actor=actor,
@@ -245,3 +249,19 @@ class MeetingSettingsService:
             },
         )
         return row
+
+
+async def _quorum_guests_only_watch(session: AsyncSession) -> None:
+    """Set the open meetings of the Gremien with a quorum to the guest mode ``watch``.
+
+    The setting ``guestsWatchWithQuorum`` went on, so their guests only watch (spec 000905).
+    """
+    await session.execute(
+        update(Meeting)
+        .where(
+            Meeting.gremium_id.in_(select(Gremium.id).where(Gremium.quorum_percent.is_not(None))),
+            Meeting.status != "closed",
+            Meeting.guests_mode == "vote",
+        )
+        .values(guests_mode="watch")
+    )

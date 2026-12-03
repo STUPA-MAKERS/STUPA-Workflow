@@ -189,6 +189,27 @@ async def paperless_document_address(kind: S.PaperlessElementKind, element_id: s
     return await api().get(f"/paperless/documents/{kind}/{element_id}")
 
 
+@group.tool
+async def nextcloud_accounts() -> list:
+    """List the clouds of the platform and the caller's linked account in each.
+
+    `GET /nextcloud/accounts`. Each row names the cloud and tells if the caller's account
+    is linked or needs a new link (`reconnect`). An agent cannot link an account: the
+    link is a consent in the browser on the account page.
+    """
+    return await api().get("/nextcloud/accounts")
+
+
+@group.tool
+async def nextcloud_unlink(cloud_key: str) -> dict:
+    """Unlink the caller's account in a cloud and delete its tokens (`Trennen`).
+
+    `DELETE /nextcloud/accounts/{cloud_key}`. Only the person can link it again, on the
+    account page in the browser. No linked account gives 404.
+    """
+    return await api().delete(f"/nextcloud/accounts/{cloud_key}")
+
+
 def register(mcp: FastMCP) -> None:
     """Register the link tool group."""
     group.register(mcp)

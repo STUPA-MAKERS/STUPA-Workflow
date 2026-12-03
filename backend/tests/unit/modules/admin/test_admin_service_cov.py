@@ -394,12 +394,12 @@ async def test_update_gremium_takes_the_ballot_from_guests() -> None:
     s, session = svc([res(), *audit_results()], gets=[row])
     out = await s.update_gremium(row.id, GremiumUpdate(guestsMayVote=False), "admin")
     assert out.guests_may_vote is False
-    assert "UPDATE meeting" in str(session.statements[0])
+    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
     row = gremium_row(guests_may_vote=True)
     s, session = svc([res(), *audit_results()], gets=[row])
     await s.update_gremium(row.id, GremiumUpdate(quorumPercent=40, repeatQuorumPercent=25), "admin")
     assert row.repeat_quorum_percent == 25
-    assert "UPDATE meeting" in str(session.statements[0])
+    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
     row = gremium_row(guests_may_vote=True)
     s, session = svc([*audit_results()], gets=[row])
     await s.update_gremium(row.id, GremiumUpdate(name="Bleibt offen"), "admin")

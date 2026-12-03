@@ -15,9 +15,9 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear } from '@shared/date-format';
 import { type FormDef, ToastService } from '@stupa-makers/ui-kit';
-import { FormScreenComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
+import { FormScreenComponent, FormSlotDirective, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { BudgetTreeApi, type BudgetTreeNode } from '../budget/budget-tree.api';
-import { costCentreOptions } from '../budget/cost-centre/cost-centre.util';
+import { CostCentreSelectComponent } from '../budget/cost-centre-select/cost-centre-select.component';
 import { NO_PRETIX, type PretixChoice, pretixOptions, pretixSteps, pretixValue } from './event-pretix-link';
 import { NEW_SERIES, eventBody, eventFormValue, followUpValue } from './events.util';
 import { EventsRefresh } from './events-refresh';
@@ -44,13 +44,14 @@ const FIELD_ERROR: Readonly<Record<string, readonly [string, TranslationKey]>> =
  *
  * While the pretix events can be read, which needs `pretix.use` and a connection (spec 003083), the
  * form has the picker "Pretix-Veranstaltung"; with a picked event and `budget.book` it has the
- * field "Einnahmen-Kostenstelle" (spec 003086). The save of the Event sets them after it.
+ * field "Einnahmen-Kostenstelle" (spec 003086), the shared cost centre picker (spec 000138) in
+ * a slot field of the form (spec github.com/STUPA-MAKERS/ui-kit:002255). The save of the Event sets them after it.
  */
 @Component({
   selector: 'app-event-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FormScreenComponent],
+  imports: [TranslatePipe, FormScreenComponent, FormSlotDirective, CostCentreSelectComponent],
   templateUrl: './event-form.component.html',
 })
 export class EventFormComponent {
@@ -68,7 +69,7 @@ export class EventFormComponent {
 
   /** The events of the organizer, or null while the picker is off for the person. */
   private readonly pretixEvents = signal<readonly PretixEventOption[] | null>(null);
-  private readonly tree = signal<readonly BudgetTreeNode[]>([]);
+  protected readonly tree = signal<readonly BudgetTreeNode[]>([]);
   /** The link as it is saved. */
   private readonly pretix = signal<PretixChoice>(NO_PRETIX);
 
@@ -157,11 +158,9 @@ export class EventFormComponent {
             },
             {
               key: 'incomeBudgetId',
-              kind: 'tree-select',
+              kind: 'slot',
               label: t('sales.field.incomeBudget'),
-              leavesOnly: true,
               visible: this.mayBook() && this.pretixEvents() !== null && !!this.value()['pretixSlug'],
-              tree: costCentreOptions(this.tree()),
             },
             { key: 'descriptionMd', kind: 'markdown', label: t('events.field.description') },
           ],

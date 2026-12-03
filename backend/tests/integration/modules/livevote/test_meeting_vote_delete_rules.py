@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.meetings.models import MeetingAgendaItem
-from app.modules.meetings.protocol_models import Protocol
+from app.modules.meetings.protocol_models import Protocol, ProtocolVoteRef
 from app.modules.protocol.service.snippets import _snippet, _vote_title
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
@@ -103,6 +103,50 @@ async def test_delete_of_a_closed_vote_removes_its_callout_from_a_draft(
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None
         assert protocol.markdown == "Vorwort"
+
+
+async def test_delete_keeps_the_callout_of_another_vote_with_the_same_question(
+    maker: async_sessionmaker[AsyncSession], api: FastAPI
+) -> None:
+    s = await seed(maker, status="closed", votes=("closed",), protocol="draft")
+    first_id = s.vote_ids["closed"]
+    async with maker() as session:
+        second = Vote(
+            meeting_id=s.meeting_id,
+            agenda_item_id=s.item_ids[0],
+            eligible_group=str(s.gremium_id),
+            config=CONFIG,
+            status="closed",
+            attempt=1,
+        )
+        session.add(second)
+        await session.flush()
+        second_id = second.id
+        voting = VotingService(session)
+        first_view, second_view = await voting.get(first_id), await voting.get(second_id)
+        first = _snippet(first_view, _vote_title(first_view.application_id, first_view.question))
+        edited = _snippet(
+            second_view, _vote_title(second_view.application_id, second_view.question)
+        )
+        edited += "\n> Von Hand ergänzt."
+        assert first.split("\n", 1)[0] == edited.split("\n", 1)[0]
+        session.add_all(
+            [
+                ProtocolVoteRef(protocol_id=s.protocol_id, vote_id=first_id),
+                ProtocolVoteRef(protocol_id=s.protocol_id, vote_id=second_id),
+            ]
+        )
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None
+        protocol.markdown = f"Vorwort\n\n{first}\n\n{edited}\n"
+        await session.commit()
+    with TestClient(api) as client:
+        resp = client.delete(f"/api/meetings/{s.meeting_id}/votes/{second_id}")
+    assert resp.status_code == 200, resp.text
+    async with maker() as session:
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None
+        assert protocol.markdown == f"Vorwort\n\n{first}"
 
 
 @pytest.mark.parametrize(("successor", "status"), [("draft", 409), ("cancelled", 200)])

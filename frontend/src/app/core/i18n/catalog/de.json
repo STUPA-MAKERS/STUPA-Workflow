@@ -1457,6 +1457,7 @@
   "meetings.toast.protocolSent": "Protokoll an {n} Adressen gesendet.",
   "meetings.toast.protocolSent1": "Protokoll an 1 Adresse gesendet.",
   "meetings.toast.protocolNoRecipient": "Das Gremium hat keine Empfänger mit E-Mail-Adresse. Das Protokoll ging an niemanden.",
+  "meetings.toast.protocolPdfMissing": "Die PDF für den Versand fehlt. Setze das Protokoll auf Entwurf zurück und finalisiere es erneut.",
   "meetings.toast.draftLive": "Die Sitzung läuft noch. Der Entwurf geht erst nach ihrem Ende raus.",
   "meetings.toast.quorumNotMet": "Die Beschlussfähigkeit ist nicht erreicht. Die Abstimmung lässt sich so nur abbrechen.",
   "meetings.toast.protocolNotFinal": "Das Protokoll ist nicht mehr final.",
