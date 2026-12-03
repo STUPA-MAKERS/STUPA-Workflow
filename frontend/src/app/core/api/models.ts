@@ -584,10 +584,25 @@ export interface TimelineEventOutWire {
   readonly amountChange?: AmountChange | null;
   /** The event of a Bestellung of an `order` entry. */
   readonly order?: TimelineOrderEvent | null;
+  /** The cause of a `budgetSkipped` entry; none in the applicant view (spec 003287). */
+  readonly budgetSkipped?: TimelineBudgetSkip | null;
 }
 
-/** `order`: an event of a Bestellung of the Antrag; the state stays. */
-export type TimelineKind = 'status' | 'amountChange' | 'order';
+/**
+ * `order`: an event of a Bestellung of the Antrag; `budgetSkipped`: a cost-centre action of
+ * the Ablauf that assigned nothing. The state stays in both.
+ */
+export type TimelineKind = 'status' | 'amountChange' | 'order' | 'budgetSkipped';
+
+/** A cost-centre action of the Ablauf that assigned nothing (spec 003287). */
+export interface TimelineBudgetSkip {
+  /** The type of the action, for example `assignBudget`. */
+  readonly action: string;
+  /** The code of the cause, for example `not_in_year`. */
+  readonly reason: string;
+  /** The fiscal year that the cause names. */
+  readonly year?: string | null;
+}
 
 /** An event of a Bestellung, for the timeline. It holds no price. */
 export interface TimelineOrderEvent {

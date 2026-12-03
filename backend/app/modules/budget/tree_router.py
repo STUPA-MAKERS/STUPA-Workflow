@@ -46,6 +46,7 @@ from app.modules.budget.invoice_import import (
     UnsupportedInvoiceCurrencyError,
 )
 from app.modules.budget.tree.service import BudgetTreeService
+from app.modules.budget.tree.stored import StoredUse
 from app.modules.budget.tree_schemas import (
     AllocationOut,
     AllocationSet,
@@ -57,6 +58,7 @@ from app.modules.budget.tree_schemas import (
     BudgetNodeUpdate,
     BudgetTreeNodeOut,
     BudgetYearOut,
+    CurrentYearOut,
     ExpenseCreate,
     ExpenseKind,
     ExpenseOut,
@@ -73,6 +75,8 @@ from app.modules.budget.tree_schemas import (
     InvoiceStatus,
     InvoiceUpdate,
     MoveFiscalYearRequest,
+    StoredCostCentreOut,
+    StoredCostCentresOut,
     SubBookingCreate,
     TransferCreate,
     TransferOut,
@@ -260,6 +264,46 @@ async def update_budget_node(
 async def delete_budget_node(budget_id: UUID, service: ServiceDep) -> None:
     """Delete a cost center. A node with children or allocations gives 409."""
     await service.delete_node(budget_id)
+
+
+def _stored_out(use: StoredUse) -> StoredCostCentreOut:
+    """The hint of one stored cost centre; the successor only when the use takes one."""
+    successor = use.budget if use.state == "successor" else None
+    return StoredCostCentreOut(
+        budgetId=use.stored_id,
+        state=use.state,
+        fiscalYearId=use.fiscal_year.id if use.fiscal_year else None,
+        year=use.year,
+        successorId=successor.id if successor else None,
+        successorKey=successor.path_key if successor else None,
+        successorName=successor.name if successor else None,
+    )
+
+
+@router.get(
+    "/stored-cost-centres",
+    response_model=StoredCostCentresOut,
+    dependencies=[Depends(require_any_permission(*BUDGET_READ_PERMISSIONS, "flow.configure"))],
+    responses=_errors(401, 403),
+)
+async def stored_cost_centres(
+    service: ServiceDep,
+    ids: Annotated[list[UUID], Query(alias="id", max_length=200)] = [],  # noqa: B006
+) -> StoredCostCentresOut:
+    """The hint of each stored cost centre of a setting in the fiscal year of today.
+
+    The settings are the Mollie cost centres, the income cost centre of an Event and the
+    cost centres of the Ablauf (spec 003287). `years` names the fiscal year of today of each
+    top-level budget for the picker of a setting.
+    """
+    uses = await service.stored_now(ids)
+    return StoredCostCentresOut(
+        years=tuple(
+            CurrentYearOut(budgetId=top, fiscalYearId=fy)
+            for top, fy in await service.current_years()
+        ),
+        items=tuple(_stored_out(use) for use in uses),
+    )
 
 
 @router.get(

@@ -619,6 +619,7 @@ specs/
 | [003011](requirements/functional/finance/budget/003011_internal-cost-centre.md) | A Kostenstelle can be marked Intern, and the Kostenstellen below it are Intern too | approved |
 | [003012](requirements/functional/finance/budget/003012_internal-cost-centre-not-in-form.md) | The form does not offer an internal Kostenstelle | approved |
 | [003016](requirements/functional/finance/budget/003016_finance-export-permission.md) | The export of finance data needs finance.export | approved |
+| [003287](requirements/functional/finance/budget/003287_stored-cost-centre-year.md) | A stored cost centre follows its successor in a new fiscal year | approved |
 | [000260](requirements/functional/finance/invoices/000260_invoice-bookings.md) | An invoice is a document with many bookings | approved |
 | [000261](requirements/functional/finance/invoices/000261_paid-by-user.md) | Only a user sets an invoice to paid | replaced |
 | [000263](requirements/functional/finance/invoices/000263_zugferd-import.md) | A ZUGFeRD invoice fills the form | approved |

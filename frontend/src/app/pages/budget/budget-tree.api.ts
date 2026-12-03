@@ -480,6 +480,27 @@ export interface FiscalYearCloseCheck {
   readonly draftSupplement: boolean;
 }
 
+/**
+ * A stored cost centre of a setting in the fiscal year of today (spec 003287): used as it is,
+ * through its successor, not at all, or without a fiscal year that holds today.
+ */
+export interface StoredCostCentre {
+  readonly budgetId: Uuid;
+  readonly state: 'asIs' | 'successor' | 'none' | 'noYear';
+  readonly fiscalYearId?: Uuid | null;
+  /** The fiscal year as text: `YYYY` or `YYYY/YY`. */
+  readonly year?: string | null;
+  readonly successorId?: Uuid | null;
+  readonly successorKey?: string | null;
+  readonly successorName?: string | null;
+}
+
+/** The hints of the stored cost centres and the fiscal year of today of each budget. */
+export interface StoredCostCentres {
+  readonly years: readonly { readonly budgetId: Uuid; readonly fiscalYearId: Uuid }[];
+  readonly items: readonly StoredCostCentre[];
+}
+
 export interface BudgetYear {
   readonly budgetId: Uuid;
   readonly budgetName: string;
@@ -579,6 +600,14 @@ export class BudgetTreeApi {
 
   deleteNode(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/budgets/${id}`);
+  }
+
+  /** How stored cost centres of a setting apply in the fiscal year of today (spec 003287). */
+  storedCostCentres(ids: readonly Uuid[]): Observable<StoredCostCentres> {
+    return this.http.get<StoredCostCentres>(`${this.base}/stored-cost-centres`, {
+      context: skipLoading(),
+      params: new HttpParams({ fromObject: { id: [...ids] } }),
+    });
   }
 
   /**

@@ -9,6 +9,13 @@
     [automatic]="!!transition().automatic"
     (guardChange)="guardChange.emit($event)"
   />
+  @for (g of guardHints(); track g.id) {
+    @if (g.error) {
+      <app-error-text>{{ g.text }}</app-error-text>
+    } @else {
+      <p class="ins__hint">{{ g.text }}</p>
+    }
+  }
 </section>
 
 <section class="td__block" aria-labelledby="td-actions">
@@ -43,6 +50,9 @@
                 [unknownLabel]="'admin.flow.ccUnknown' | t"
                 [emptyLabel]="'admin.flow.ccEmpty' | t"
                 [nodes]="budgetTree()"
+                [fiscalYears]="stored.years()"
+                [hint]="stored.hint(actionParam(act, 'parentId')).hint"
+                [error]="stored.hint(actionParam(act, 'parentId')).error"
                 [value]="actionParam(act, 'parentId')"
                 (picked)="actionParamChange.emit({ ai, key: 'parentId', value: $event })"
               />
@@ -71,6 +81,9 @@
                     [unknownLabel]="'admin.flow.ccUnknown' | t"
                     [emptyLabel]="'admin.flow.ccEmpty' | t"
                     [nodes]="budgetTree()"
+                    [fiscalYears]="stored.years()"
+                    [hint]="stored.hint(row.budgetId).hint"
+                    [error]="stored.hint(row.budgetId).error"
                     [value]="row.budgetId"
                     (picked)="setMapBudget(ai, act, mi, $event)"
                   />
@@ -98,12 +111,17 @@
               </app-button-group>
             }
             @case ('assignBudget') {
-              <app-input
-                class="ins__mono"
+              <app-cost-centre-select
                 [label]="'admin.flow.actBudget' | t"
-                [placeholder]="'admin.flow.actBudgetPh' | t"
-                [ngModel]="actionParam(act, 'budgetId')"
-                (ngModelChange)="actionParamChange.emit({ ai, key: 'budgetId', value: $event })"
+                [placeholder]="'admin.flow.ccPick' | t"
+                [unknownLabel]="'admin.flow.ccUnknown' | t"
+                [emptyLabel]="'admin.flow.ccEmpty' | t"
+                [nodes]="budgetTree()"
+                [fiscalYears]="stored.years()"
+                [hint]="stored.hint(actionParam(act, 'budgetId')).hint"
+                [error]="stored.hint(actionParam(act, 'budgetId')).error"
+                [value]="actionParam(act, 'budgetId')"
+                (picked)="actionParamChange.emit({ ai, key: 'budgetId', value: $event })"
               />
             }
             @case ('assignBudgetFromField') {

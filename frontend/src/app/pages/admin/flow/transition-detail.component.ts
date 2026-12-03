@@ -1,6 +1,6 @@
 import { StatusCatalog } from '@core/api/statuses.service';
 import { FeatureService } from '@core/features/feature.service';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -9,6 +9,7 @@ import {
   ButtonComponent,
   ButtonGroupComponent,
   EmptyStateComponent,
+  ErrorTextComponent,
   IconComponent,
   InputComponent,
   SelectFieldComponent,
@@ -25,6 +26,8 @@ import {
   type TransitionDef,
 } from '../admin.models';
 import { CostCentreSelectComponent } from '../../budget/cost-centre-select/cost-centre-select.component';
+import { findBudgetNode } from '../../budget/expense-display.util';
+import { storedCostCentres } from '../../budget/stored-cost-centre/stored-cost-centres';
 import { GuardEditorViewComponent } from '@stupa-makers/ui-kit/views/flow-editor';
 import { actionParamOf, recipientNeedsRef, recipientsOf } from './flow-guard.util';
 
@@ -39,6 +42,7 @@ import { actionParamOf, recipientNeedsRef, recipientsOf } from './flow-guard.uti
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     EmptyStateComponent,
+    ErrorTextComponent,
     FormsModule,
     TranslatePipe,
     ButtonComponent,
@@ -77,6 +81,29 @@ export class TransitionDetailComponent {
   readonly recipientRemove = output<{ ai: number; ri: number }>();
   readonly recipientKindChange = output<{ ai: number; ri: number; kind: string }>();
   readonly recipientRefChange = output<{ ai: number; ri: number; ref: string }>();
+
+  /**
+   * The stored cost centres of the transition in the fiscal year of today (spec 003287):
+   * the cost centres of the actions and of each guard "Kostenstelle ist".
+   */
+  protected readonly stored = storedCostCentres(() => storedBudgetIds(this.transition()));
+
+  /** The hint of each guard "Kostenstelle ist" whose cost centre does not apply as it is. */
+  protected readonly guardHints = computed(() =>
+    guardBudgetIds(this.transition().guard ?? null).flatMap((id) => {
+      const { hint, error } = this.stored.hint(id);
+      if (!hint && !error) return [];
+      const node = findBudgetNode(this.budgetTree(), id);
+      const name = node ? `${node.pathKey} ${node.name}` : this.i18n.translate('admin.flow.ccUnknown');
+      return [
+        {
+          id,
+          error: !!error,
+          text: this.i18n.translate('admin.flow.guardBudgetHint', { name, hint: error || hint }),
+        },
+      ];
+    }),
+  );
 
   /** The action kind chosen in "Aktion hinzufügen", until "Hinzufügen" adds it. */
   protected readonly pendingAction = signal('');
@@ -180,4 +207,39 @@ function fromRows(
   rows: readonly { readonly value: string; readonly budgetId: string }[],
 ): Record<string, string> {
   return Object.fromEntries(rows.map((r) => [r.value, r.budgetId]));
+}
+
+/** The values of each `budgetIs` in a guard tree, in tree order (spec 003287). */
+export function guardBudgetIds(guard: Guard | null): readonly string[] {
+  const entries = guard ? Object.entries(guard) : [];
+  if (entries.length !== 1) return [];
+  const [op, value] = entries[0];
+  if (op === 'and' || op === 'or' || op === 'not') {
+    const children: readonly unknown[] = Array.isArray(value) ? value : [value];
+    return children.flatMap((c) =>
+      typeof c === 'object' && c !== null && !Array.isArray(c) ? guardBudgetIds(c as Guard) : [],
+    );
+  }
+  return op === 'budgetIs' && typeof value === 'string' && value ? [value] : [];
+}
+
+/** The stored cost centres of the actions of a transition (spec 003287). */
+function actionBudgetIds(act: ActionDef): readonly string[] {
+  switch (act.type) {
+    case 'assignBudget':
+      return [actionParamOf(act, 'budgetId')];
+    case 'assignBudgetFromApplicantGremium':
+      return [actionParamOf(act, 'parentId')];
+    case 'assignBudgetFromMap':
+      return Object.values(mapOf(act));
+    default:
+      return [];
+  }
+}
+
+/** Every stored cost centre of a transition: of its actions and of its guard. */
+export function storedBudgetIds(t: TransitionDef): readonly string[] {
+  return [...(t.actions ?? []).flatMap(actionBudgetIds), ...guardBudgetIds(t.guard ?? null)].filter(
+    (id) => !!id,
+  );
 }

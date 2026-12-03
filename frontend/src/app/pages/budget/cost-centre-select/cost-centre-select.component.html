@@ -21,7 +21,7 @@
     }
   </button>
 } @else {
-  <div class="ccs__box" [class.ccs__box--open]="open()" [class.ccs__box--invalid]="invalid()">
+  <div class="ccs__box" [class.ccs__box--open]="open()" [class.ccs__box--invalid]="invalid() || !!error()">
     <span class="ccs__label" [id]="labelId()" [attr.lang]="textLang()"
       >{{ label() }}
       @if (required()) {
@@ -39,7 +39,8 @@
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="open() ? listId() : null"
       [attr.aria-labelledby]="labelId() + ' ' + id() + '-value'"
-      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="error() || hint() ? msgId() : null"
+      [attr.aria-invalid]="invalid() || error() ? 'true' : null"
       (click)="toggle()"
       (keydown)="onTriggerKey($event)"
     >
@@ -61,6 +62,11 @@
       }
     </button>
   </div>
+  @if (error()) {
+    <p class="ccs__msg ccs__msg--error" role="alert" [id]="msgId()">{{ error() }}</p>
+  } @else if (hint()) {
+    <p class="ccs__msg ccs__msg--hint" [id]="msgId()">{{ hint() }}</p>
+  }
 }
 
 <ng-template #panel let-inSheet>

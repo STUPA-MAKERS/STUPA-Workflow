@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { type SyncFailure, type SyncResult, SalesApiService } from '@core/api/sales.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import type { TranslationKey } from '@core/i18n/translations';
+import type { Translate, TranslationKey } from '@core/i18n/translations';
 import { ToastService } from '@stupa-makers/ui-kit';
 
 /** The sentence of each cause code of a failed read or booking of pretix and Mollie. */
@@ -22,11 +22,23 @@ const CAUSE_TEXT: Readonly<Record<string, TranslationKey>> = {
   currency: 'sales.cause.currency',
   pretix_event_unlinked: 'sales.cause.eventUnlinked',
   fees_exceed_costs: 'sales.cause.feesExceedCosts',
+  fiscal_year_missing: 'sales.cause.noFiscalYear',
+  fiscal_year_not_choosable: 'sales.cause.notChoosable',
+  cost_centre_not_in_year: 'sales.cause.notInYear',
 };
 
 /** The sentence of a cause code; an unknown code reads as an unknown failure. */
 export function causeKey(code: string | null): TranslationKey {
   return CAUSE_TEXT[code ?? ''] ?? 'sales.cause.unknown';
+}
+
+/**
+ * The sentence of a cause. A cause can carry a value after a colon: the fiscal year of
+ * `cost_centre_not_in_year:2027` (spec 003287).
+ */
+export function causeText(cause: string | null, t: Translate): string {
+  const [code, value] = (cause ?? '').split(':', 2);
+  return t(causeKey(code), { year: value ?? '' });
 }
 
 /**
@@ -85,7 +97,7 @@ export class SalesSyncAction {
     return this.i18n.translate('sales.sync.failure', {
       integration: this.i18n.translate(f.integration === 'pretix' ? 'sales.integration.pretix' : 'sales.integration.mollie'),
       key: f.key,
-      cause: this.i18n.translate(causeKey(f.cause)),
+      cause: causeText(f.cause, (key, params) => this.i18n.translate(key, params)),
     });
   }
 }

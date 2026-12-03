@@ -753,3 +753,38 @@ __all__ = [
     "FiscalYearUpdate",
     "MoveFiscalYearRequest",
 ]
+
+
+class StoredCostCentreOut(FrozenCamelModel, frozen=True):
+    """A stored cost centre of a setting in the fiscal year of today (spec 003287).
+
+    `state` is `asIs` when the use takes the stored cost centre, `successor` when it takes
+    the cost centre that follows it through the Vorgänger of the plans, `none` when the use
+    fails, and `noYear` when no fiscal year of its budget holds today.
+    """
+
+    budget_id: UUID = Field(alias="budgetId")
+    state: Literal["asIs", "successor", "none", "noYear"]
+    fiscal_year_id: UUID | None = Field(default=None, alias="fiscalYearId")
+    year: str | None = None
+    successor_id: UUID | None = Field(default=None, alias="successorId")
+    successor_key: str | None = Field(default=None, alias="successorKey")
+    successor_name: str | None = Field(default=None, alias="successorName")
+
+
+class CurrentYearOut(FrozenCamelModel, frozen=True):
+    """The fiscal year of a top-level budget that holds today."""
+
+    budget_id: UUID = Field(alias="budgetId")
+    fiscal_year_id: UUID = Field(alias="fiscalYearId")
+
+
+class StoredCostCentresOut(FrozenCamelModel, frozen=True):
+    """The hints of the stored cost centres of a setting (spec 003287).
+
+    `years` names the fiscal year of today of each top-level budget: the picker of a
+    setting offers the cost centres of that year (spec 000138).
+    """
+
+    years: tuple[CurrentYearOut, ...]
+    items: tuple[StoredCostCentreOut, ...]

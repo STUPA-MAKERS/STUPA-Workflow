@@ -169,6 +169,9 @@ class GuardContext:
             `application.vote_gremium_id`), as a string. It serves `isInVoteGremium`.
         budget_has_decision_gremium: True when the assigned cost center has an
             effective deciding Gremium. It serves `budgetHasDecisionGremium`.
+        budget_aliases: The stored cost centres that stand for the assigned cost center
+            in the fiscal year of the application (spec 003287). It serves `budgetIs`.
+            `None` compares the value with `budget_id` alone.
     """
 
     manual: bool = True
@@ -185,6 +188,7 @@ class GuardContext:
     field_types: Mapping[str, str] = field(default_factory=dict)
     vote_gremium_id: str | None = None
     budget_has_decision_gremium: bool = False
+    budget_aliases: frozenset[str] | None = None
 
 
 def _to_decimal(value: object) -> Decimal | None:
@@ -337,7 +341,14 @@ _LEAF_EVALUATORS: dict[str, Callable[[object, GuardContext], bool]] = {
     "applicationTypeIs": lambda value, ctx: (
         ctx.application_type_key is not None and str(value) == ctx.application_type_key
     ),
-    "budgetIs": lambda value, ctx: ctx.budget_id is not None and str(value) == ctx.budget_id,
+    "budgetIs": lambda value, ctx: (
+        ctx.budget_id is not None
+        and (
+            str(value) in ctx.budget_aliases
+            if ctx.budget_aliases is not None
+            else str(value) == ctx.budget_id
+        )
+    ),
     "budgetFitsApplication": lambda value, ctx: ctx.budget_fits == bool(value),
     "attachmentPresent": lambda value, ctx: ctx.has_attachment == bool(value),
     "isInVoteGremium": lambda value, ctx: (
@@ -542,6 +553,27 @@ def budget_ids_of_action(action: dict[str, Any]) -> list[str]:
     if action_type == "assignBudgetFromApplicantGremium" and action.get("parentId"):
         return [str(action["parentId"])]
     return []
+
+
+def stored_budget_ids_of_action(action: dict[str, Any]) -> list[str]:
+    """Return the stored cost centres of an action (spec 003287).
+
+    These are the cost centres of `budget_ids_of_action` and the `budgetId` of
+    `assignBudget`. `assignBudgetFromField` stores none: the form field holds its value.
+    """
+    own = action.get("budgetId") if action.get("type") == "assignBudget" else None
+    return [*([str(own)] if own else []), *budget_ids_of_action(action)]
+
+
+def guard_budget_ids(guard: dict[str, Any] | None) -> list[str]:
+    """Return the values of each `budgetIs` in a guard tree, in tree order (spec 003287)."""
+    if not isinstance(guard, dict) or len(guard) != 1:
+        return []
+    op, value = next(iter(guard.items()))
+    if op in GUARD_COMBINATORS:
+        children = value if isinstance(value, list) else [value]
+        return [ref for c in children if isinstance(c, dict) for ref in guard_budget_ids(c)]
+    return [str(value)] if op == "budgetIs" and value else []
 
 
 def _validate_notify_recipients(recipients: object) -> None:

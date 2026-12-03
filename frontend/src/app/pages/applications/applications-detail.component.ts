@@ -129,6 +129,7 @@ import { DecisionSectionComponent } from '@shared/decision/decision-section.comp
 import { decisionHistoryLine } from '@shared/decision/decision.util';
 import {
   amountChangeLines,
+  budgetSkipText,
   forcedLine,
   orderEventText,
   outsideDecisionLines,
@@ -999,7 +1000,26 @@ export class ApplicationsDetailComponent {
           ]
         : [],
     );
-    return [...statusEntries, ...amountEntries, ...orderEntries, ...versionEntries, ...linkEntries];
+    const skipEntries: HistoryEntry[] = events.flatMap((e) =>
+      e.kind === 'budgetSkipped' && e.budgetSkipped
+        ? [
+            {
+              at: e.at,
+              icon: 'pie' as const,
+              title: budgetSkipText(e.budgetSkipped, t),
+              actor: this.actor(e.actorInfo, e.actor),
+            },
+          ]
+        : [],
+    );
+    return [
+      ...statusEntries,
+      ...amountEntries,
+      ...orderEntries,
+      ...skipEntries,
+      ...versionEntries,
+      ...linkEntries,
+    ];
   });
 
   private id: Uuid = '';
