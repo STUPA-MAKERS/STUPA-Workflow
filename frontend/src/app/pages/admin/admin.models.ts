@@ -1544,12 +1544,11 @@ export const LOGO_MAX_SIZE_MB = 2;
 export type PdfSlot = 'logo' | 'footer';
 
 /**
- * A graphic of the PDF branding. `builtin` is the default (the STUPA logo, the Skyline);
- * an upload has its name, type and size. Its bytes go to the PDF renderer only, never to
+ * A graphic of the PDF branding (an upload): its name, type and size. A new installation
+ * has none (spec 000891, 000892). Its bytes go to the PDF renderer only, never to
  * the browser, so SVG and PDF are allowed here, and the page shows no preview of it.
  */
 export interface PdfAsset {
-  readonly builtin: boolean;
   readonly fileName: string | null;
   readonly mime: string | null;
   readonly size: number | null;

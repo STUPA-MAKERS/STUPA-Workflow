@@ -9,7 +9,7 @@ tests:
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_upload_policy"
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_render_config"
   - "backend/tests/unit/modules/admin/test_pdf_branding_router.py:test_the_pdf_branding_routes"
-  - "backend/tests/integration/modules/admin/test_pdf_branding_db.py:test_the_export_logo_is_uploaded_replaced_reset_and_removed"
+  - "backend/tests/integration/modules/admin/test_pdf_branding_db.py:test_the_export_logo_is_uploaded_replaced_and_removed"
   - "backend/tests/unit/modules/budget/test_plan_router.py:test_the_pdf_carries_the_export_logo"
   - "backend/tests/unit/modules/documents/test_application_markdown.py:test_the_pdf_carries_the_export_logo"
   - "frontend/src/app/pages/admin/branding/branding-editor.component.spec.ts:BrandingEditorComponent"

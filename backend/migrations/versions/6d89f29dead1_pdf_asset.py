@@ -2,8 +2,10 @@
 
 pdf_asset holds one row per slot (``logo``, ``footer``). It replaces export_logo: the
 upgrade copies an uploaded export logo into the slot ``logo`` and drops export_logo.
-Then it seeds the built-in STUPA logo and the Skyline into each slot that is still
-empty, so the PDFs keep their look until the admin changes it.
+It seeds no graphic: a new installation has no export logo and no footer graphic
+(spec 000891, 000892). An installation that got the built-in STUPA logo and Skyline
+from an earlier version of this revision keeps them; the worker turns them into
+uploads (``app.modules.admin.cd_builtin.convert``).
 
 Idempotent. A fresh database already has pdf_asset from the ``create_all`` baseline
 (0001), and export_logo from edaeff27b6a4, which is empty there.
@@ -26,7 +28,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create pdf_asset, move the export logo over and seed the built-in graphics."""
+    """Create pdf_asset and move the export logo over."""
     op.execute(
         """
         CREATE TABLE IF NOT EXISTS pdf_asset (
@@ -58,13 +60,6 @@ def upgrade() -> None:
                 DROP TABLE export_logo;
             END IF;
         END $$
-        """
-    )
-    op.execute(
-        """
-        INSERT INTO pdf_asset (slot, builtin)
-        VALUES ('logo', 'STUPA'), ('footer', 'Skyline')
-        ON CONFLICT (slot) DO NOTHING
         """
     )
 

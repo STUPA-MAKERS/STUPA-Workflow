@@ -37,17 +37,15 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
-  it('keeps the PDF branding in mock mode: default, upload, reset, remove (spec 000891, 000892)', async () => {
+  it('keeps the PDF branding in mock mode: none, upload, remove (spec 000891, 000892)', async () => {
     const s = svc();
-    const builtin = { builtin: true, fileName: null, mime: null, size: null };
-    expect(await firstValueFrom(s.getPdfAsset('logo'))).toEqual(builtin);
+    expect(await firstValueFrom(s.getPdfAsset('logo'))).toBeNull();
     const file = new File(['<svg/>'], 'f.svg', { type: 'image/svg+xml' });
     const up = await firstValueFrom(s.uploadPdfAsset('footer', file));
-    expect(up).toEqual({ builtin: false, fileName: 'f.svg', mime: 'image/svg+xml', size: 6 });
+    expect(up).toEqual({ fileName: 'f.svg', mime: 'image/svg+xml', size: 6 });
     expect(await firstValueFrom(s.getPdfAsset('footer'))).toEqual(up);
-    expect(await firstValueFrom(s.resetPdfAsset('footer'))).toEqual(builtin);
-    await firstValueFrom(s.deletePdfAsset('logo'));
-    expect(await firstValueFrom(s.getPdfAsset('logo'))).toBeNull();
+    await firstValueFrom(s.deletePdfAsset('footer'));
+    expect(await firstValueFrom(s.getPdfAsset('footer'))).toBeNull();
   });
 
   it('deletes a webhook and reports one delivery status per state in mock mode', async () => {
@@ -173,18 +171,14 @@ describe('AdminApiService — real mode (contract)', () => {
 
   afterEach(() => http.verify());
 
-  it('reads, uploads, resets and removes the PDF branding on its routes', () => {
+  it('reads, uploads and removes the PDF branding on its routes', () => {
     s.getPdfAsset('logo').subscribe();
     http.expectOne('/api/admin/pdf-assets/logo').flush(null);
     s.uploadPdfAsset('footer', new File(['x'], 'f.svg')).subscribe();
     const put = http.expectOne('/api/admin/pdf-assets/footer');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body instanceof FormData).toBe(true);
-    put.flush({ builtin: false, fileName: 'f.svg', mime: 'image/svg+xml', size: 1 });
-    s.resetPdfAsset('footer').subscribe();
-    const reset = http.expectOne('/api/admin/pdf-assets/footer/default');
-    expect(reset.request.method).toBe('POST');
-    reset.flush({ builtin: true, fileName: null, mime: null, size: null });
+    put.flush({ fileName: 'f.svg', mime: 'image/svg+xml', size: 1 });
     s.deletePdfAsset('logo').subscribe();
     const del = http.expectOne('/api/admin/pdf-assets/logo');
     expect(del.request.method).toBe('DELETE');

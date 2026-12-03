@@ -90,21 +90,6 @@ async def put_pdf_asset(
     return out
 
 
-@router.post(
-    "/pdf-assets/{slot}/default",
-    response_model=PdfAssetOut,
-    responses=_errors(401, 403, 422),
-)
-async def reset_pdf_asset(
-    slot: PdfSlot, service: PdfBrandingServiceDep, principal: SiteAdmin
-) -> PdfAssetOut:
-    """Set the built-in graphic of the slot again: the STUPA logo or the Skyline."""
-    out, old_key = await service.reset(slot, principal.sub)
-    await service.session.commit()
-    await service.remove_object(old_key)
-    return out
-
-
 @router.delete("/pdf-assets/{slot}", status_code=204, responses=_errors(401, 403, 404, 422))
 async def delete_pdf_asset(
     slot: PdfSlot, service: PdfBrandingServiceDep, principal: SiteAdmin

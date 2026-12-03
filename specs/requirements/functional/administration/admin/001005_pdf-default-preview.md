@@ -2,17 +2,9 @@
 id: "001005"
 title: The branding page shows the built-in PDF graphics
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-15
-tests:
-  - "frontend/src/app/pages/admin/branding/branding-editor.component.spec.ts:BrandingEditorComponent"
-implementation:
-  - frontend/src/assets/logos/pdf-stupa.svg
-  - frontend/src/assets/logos/pdf-skyline.svg
-  - frontend/src/app/pages/admin/branding/branding-editor.component.html
-  - frontend/src/app/pages/admin/branding/branding-editor.component.ts
-  - frontend/src/app/pages/admin/branding/branding-editor.component.scss
+updated: 2026-12-03
 scope:
   - frontend/src/app/pages/admin/branding
   - frontend/src/assets/logos

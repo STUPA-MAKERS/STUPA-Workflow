@@ -288,12 +288,6 @@ async def upload_pdf_asset(slot: Literal["logo", "footer"], file_path: str) -> d
 
 
 @group.tool
-async def reset_pdf_asset(slot: Literal["logo", "footer"]) -> dict:
-    """Set the built-in graphic of the slot again: the STUPA logo or the Skyline."""
-    return await api().post(f"/admin/pdf-assets/{slot}/default")
-
-
-@group.tool
 async def clear_pdf_asset(slot: Literal["logo", "footer"]) -> dict:
     """Empty the slot; the PDFs then carry no graphic there."""
     await api().delete(f"/admin/pdf-assets/{slot}")

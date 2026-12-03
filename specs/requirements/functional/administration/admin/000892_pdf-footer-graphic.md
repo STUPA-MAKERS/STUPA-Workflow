@@ -9,7 +9,7 @@ tests:
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_render_config"
   - "backend/tests/integration/modules/admin/test_pdf_branding_db.py:test_the_footer_graphic_has_its_own_slot"
   - "backend/tests/unit/modules/protocol/test_protocol_images.py:test_render_sends_the_footer_graphic"
-  - "typst/tests/test_document.py:test_the_footer_graphic_is_the_skyline_an_asset_or_none"
+  - "typst/tests/test_document.py:test_the_footer_graphic_is_an_asset_or_none"
   - "frontend/src/app/pages/admin/branding/branding-editor.component.spec.ts:BrandingEditorComponent"
 implementation:
   - backend/app/modules/site_config/models.py

@@ -341,21 +341,13 @@
                     >
                       <app-file-picker #pdfFile [accept]="pdfAccept" (picked)="onPdfAssetSelected(slot, $event)" />
                       @let asset = pdfAssets()[slot];
-                      @if (asset?.builtin) {
-                        <span class="br__thumb br__thumb--wide br__thumb--paper" [class.br__thumb--strip]="slot === 'footer'"
-                          ><img [src]="pdfDefault[slot]" alt=""
-                        /></span>
-                      } @else {
-                        <span class="br__thumb br__thumb--none"><app-icon [name]="asset ? 'file' : 'image'" /></span>
-                      }
+                      <span class="br__thumb br__thumb--none"><app-icon [name]="asset ? 'file' : 'image'" /></span>
                       <span class="br__logoText">
                         <span class="br__logoName">{{ pdfLabel(slot) }}</span>
                         @if (!asset) {
                           <span class="br__logoFile br__logoFile--default">{{ pdfNone(slot) }}</span>
-                        } @else if (asset.builtin) {
-                          <span class="br__logoFile br__logoFile--default">{{ 'admin.brand.logo.default' | t }}</span>
                         } @else {
-                          <span class="br__logoFile mono">{{ asset.fileName }} · {{ size(asset.size ?? 0) }}</span>
+                          <span class="br__logoFile mono">{{ asset.fileName }}{{ asset.size ? ' · ' + size(asset.size) : '' }}</span>
                         }
                       </span>
                       <app-button-group>
@@ -368,17 +360,6 @@
                             [title]="'admin.brand.replaceLogo' | t"
                             (click)="pdfFile.open()"
                             ><app-icon name="upload"
-                          /></app-button>
-                        }
-                        @if (!asset?.builtin) {
-                          <app-button
-                            variant="text"
-                            size="sm"
-                            [iconOnly]="true"
-                            [ariaLabel]="('admin.brand.pdf.reset' | t) + ': ' + pdfLabel(slot)"
-                            [title]="'admin.brand.pdf.reset' | t"
-                            (click)="resetPdfAsset(slot)"
-                            ><app-icon name="undo"
                           /></app-button>
                         }
                         @if (asset) {

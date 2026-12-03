@@ -76,11 +76,9 @@ class CdVariantLogoOut(FrozenCamelModel, frozen=True):
 class PdfAssetOut(FrozenCamelModel, frozen=True):
     """A graphic of the PDF branding (spec 000891, 000892).
 
-    ``builtin`` marks the built-in default (the STUPA logo, the Skyline); an upload has
-    its name, sniffed type and size.
+    An upload has its name, sniffed type and size.
     """
 
-    builtin: bool
     file_name: str | None = Field(default=None, serialization_alias="fileName")
     mime: str | None = None
     size: int | None = None
