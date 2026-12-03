@@ -8,7 +8,6 @@ updated: 2026-11-20
 tests:
   - "frontend/src/app/scroll-listeners.contract.spec.ts:scrollListenersContract"
 implementation:
-  - frontend/vendor/ui-kit/src/lib/scroll-fade/scroll-fade.directive.ts
   - frontend/vendor/ui-kit/src/lib/data-table/data-table.component.ts
   - frontend/vendor/ui-kit/src/lib/side-sheet/side-sheet.component.ts
   - frontend/vendor/ui-kit/src/lib/tab-pager/tab-pager.component.ts
