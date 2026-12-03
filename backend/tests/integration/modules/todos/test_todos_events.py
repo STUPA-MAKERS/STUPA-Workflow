@@ -395,18 +395,19 @@ async def test_search_calendar_export_and_webhooks(
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)
     async with maker() as session:
-        session.add(
-            Webhook(
-                name="kultur",
-                url="https://hooks.example.org/kultur",
-                active=True,
-                secret=b"k",
-                subscriptions=[
-                    {"event": "event.created", "fields": ["number", "title", "teamName"]},
-                    {"event": "event.status_changed", "fields": ["status", "fromStatus"]},
-                ],
-            )
+        hook = Webhook(
+            name="kultur",
+            url="https://hooks.example.org/kultur",
+            active=True,
+            secret=b"k",
+            subscriptions=[
+                {"event": "event.created", "fields": ["number", "title", "teamName"]},
+                {"event": "event.status_changed", "fields": ["status", "fromStatus"]},
+            ],
         )
+        session.add(hook)
+        await session.flush()
+        hook_id = hook.id
         await session.commit()
     api.login(person)
     with TestClient(api.app) as client:
@@ -435,7 +436,11 @@ async def test_search_calendar_export_and_webhooks(
         assert export.content[:2] == b"PK"
     async with maker() as session:
         deliveries = list(
-            await session.scalars(select(WebhookDelivery).order_by(WebhookDelivery.created_at))
+            await session.scalars(
+                select(WebhookDelivery)
+                .where(WebhookDelivery.webhook_id == hook_id)
+                .order_by(WebhookDelivery.created_at)
+            )
         )
     payloads = [(d.event, d.payload) for d in deliveries]
     assert [name for name, _ in payloads] == [

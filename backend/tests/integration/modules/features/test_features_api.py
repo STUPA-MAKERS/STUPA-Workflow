@@ -85,6 +85,8 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
     #: (spec 003081) and (spec 003093).
     Feature.PRETIX: (("GET", "/api/pretix/events"), ("GET", "/api/admin/pretix")),
     Feature.MOLLIE: (("GET", "/api/admin/mollie"), ("GET", "/api/admin/mollie/failed-bookings")),
+    #: (spec 003253).
+    Feature.NEXTCLOUD: (("GET", "/api/nextcloud/accounts"),),
     #: Each public page also needs the feature of its records, so these routes close with
     #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (

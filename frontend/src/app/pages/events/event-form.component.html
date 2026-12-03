@@ -9,4 +9,17 @@
   (valueChange)="onValue($event)"
   (submit)="save($event)"
   (cancel)="close()"
-/>
+>
+  <ng-template appFormSlot="incomeBudgetId" let-field>
+    <app-cost-centre-select
+      leavesOnly
+      [id]="field.id"
+      [label]="field.label"
+      [allLabel]="'sales.field.none' | t"
+      [emptyLabel]="'expenses.field.noCostCentres' | t"
+      [nodes]="tree()"
+      [value]="$any(field.value) ?? ''"
+      (picked)="field.set($event)"
+    />
+  </ng-template>
+</app-form-screen>

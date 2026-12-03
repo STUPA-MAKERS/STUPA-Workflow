@@ -236,6 +236,16 @@ describe('EventFormComponent', () => {
       expect(field(fields, 'incomeBudgetId')?.visible).toBe(true);
     });
 
+    it('shows the shared cost centre picker for the income field', async () => {
+      const { cmp, container, fixture } = await setup({ pretix: true });
+      cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(cmp.form().sections[0].fields.find((f: { key: string }) => f.key === 'incomeBudgetId')?.kind).toBe('slot');
+      expect(container.querySelector('app-cost-centre-select')).not.toBeNull();
+      expect(container.querySelector('app-select[ng-reflect-label]')).toBeNull();
+    });
+
     it('keeps the cost centre away without budget.book', async () => {
       const { fields, cmp } = await setup({ pretix: true, perms: [] });
       cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26' });

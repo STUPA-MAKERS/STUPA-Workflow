@@ -89,6 +89,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/oauth/consent-request"),
         ("POST", "/oauth/consent"),
         ("GET", "/oauth/finish"),
+        ("POST", "/nextcloud/accounts/{}/connect"),
+        ("GET", "/nextcloud/callback"),
         ("POST", "/oauth/token"),
         ("GET", "/.well-known/oauth-authorization-server"),
         ("GET", "/.well-known/oauth-protected-resource"),
