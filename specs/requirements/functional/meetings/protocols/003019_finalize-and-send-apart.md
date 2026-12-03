@@ -2,7 +2,7 @@
 id: "003019"
 title: Finalize and send are two actions
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-03
 tests:
