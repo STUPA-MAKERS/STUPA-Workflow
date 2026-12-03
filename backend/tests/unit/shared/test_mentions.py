@@ -15,7 +15,6 @@ from app.modules.notifications.templates_catalogue import CATALOGUE_BY_KEY
 from app.modules.notifications.templating import render_mail
 from app.modules.notifications.texts import mentions as mails
 from app.modules.todos.merge import MENTION_TABLES, rewrite_mentions
-from app.settings import load_settings
 from app.shared.errors import ValidationProblem
 from app.shared.mentions import (
     MENTION_NOT_MEMBER,

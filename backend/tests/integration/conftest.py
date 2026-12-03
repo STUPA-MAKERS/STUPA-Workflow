@@ -111,7 +111,8 @@ def engine(migrated: tuple[str, str]) -> Iterator[Engine]:
 #: their CASCADE clears the children. The single-row settings fall back to the defaults
 #: after the truncate, so a changed setting does not leak. ``attachment_draft_token``,
 #: ``email_login_link`` and ``audit_verification`` have no FK that a CASCADE follows.
-#: ``todo_board`` clears its child rows by CASCADE; a test creates the boards it needs (``ensure_team_board``, ``GET /todos/boards``).
+#: ``todo_board`` clears its child rows by CASCADE; a test creates the boards it needs
+#: (``ensure_team_board``, ``GET /todos/boards``).
 _DATA_TABLES = (
     "applicant",
     "application",

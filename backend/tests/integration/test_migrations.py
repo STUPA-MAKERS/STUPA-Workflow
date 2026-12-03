@@ -2516,7 +2516,7 @@ def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> 
             {"t": second, "p": json.dumps({"duplicateOf": f"T-{old[first]:04d}"})},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, "42c869a02abe")
     with engine.begin() as conn:
         new = dict(conn.execute(text("SELECT id, number FROM ticket")).all())
         assert all(
@@ -2778,10 +2778,10 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
         )
         conn.execute(
             text(
-                "INSERT INTO link (a_kind, a_id, b_kind, b_id) "
-                "VALUES ('ticket', :t, 'gremium', gen_random_uuid())"
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) "
+                "VALUES ('ticket', :t, 'gremium', gen_random_uuid(), :p)"
             ),
-            {"t": ticket},
+            {"t": ticket, "p": holder},
         )
         conn.execute(
             text(

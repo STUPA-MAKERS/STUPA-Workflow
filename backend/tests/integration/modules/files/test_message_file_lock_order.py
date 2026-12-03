@@ -37,7 +37,6 @@ from app.modules.files.service import FilesService
 from app.modules.gremien.models import Gremium
 from app.modules.privacy.service import PrincipalService
 from app.modules.teams.members import ensure_gremium_team
-from app.modules.tickets.models import Ticket, TicketNote
 from app.modules.todos.boards import ensure_personal_board, ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoColumn, TodoComment
 from tests._support.guest_apps import create_guest_application, seed_guest_flow
@@ -273,20 +272,21 @@ async def test_a_note_with_two_files_and_an_infected_verdict_both_finish(
 ) -> None:
     async with maker() as session:
         author = await _person(session)
-        ticket = Ticket(kind="bug", title="T", body="b", reporter_principal_id=author.id)
-        session.add(ticket)
-        await session.flush()
-        note = TicketNote(ticket_id=ticket.id, author_id=author.id, body="n")
-        session.add(note)
-        await session.flush()
-        files = _files(ticket_note_id=note.id)
+        await ensure_personal_board(session, author.id)
+        board = await session.scalar(
+            select(TodoBoard.id).where(
+                TodoBoard.kind == "personal", TodoBoard.owner_id == author.id
+            )
+        )
+        assert board is not None
+        note_id = await _comment_on(session, board, author.id)
+        files = _files(todo_comment_id=note_id)
         session.add_all(files)
         await session.commit()
-        note_id = note.id
 
     async def _remove(session: AsyncSession) -> None:
         removed = await FilesService(session).delete_for_messages(
-            "ticket_note", [note_id], actor="admin"
+            "todo_comment", [note_id], actor="admin"
         )
         assert removed == 2
         await session.commit()

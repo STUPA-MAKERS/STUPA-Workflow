@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
-from tests.integration.modules.tickets.conftest import Api, add_principal
+from tests.integration.app_support import Api, add_principal
 
 pytestmark = pytest.mark.integration
 

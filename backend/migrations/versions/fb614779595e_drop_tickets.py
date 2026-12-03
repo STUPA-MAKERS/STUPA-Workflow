@@ -85,7 +85,13 @@ _LINK_KINDS: tuple[str, ...] = (
     "paperless",
 )
 _LINK_KINDS_OLD: tuple[str, ...] = (*_LINK_KINDS[:-2], "ticket", *_LINK_KINDS[-2:])
-_FILING_KINDS: tuple[str, ...] = ("protocol", "protocol_public", "application", "attachment", "plan")
+_FILING_KINDS: tuple[str, ...] = (
+    "protocol",
+    "protocol_public",
+    "application",
+    "attachment",
+    "plan",
+)
 
 _BOARD_OWNER = (
     "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL) OR "
@@ -236,7 +242,7 @@ def _remove_objects(keys: Sequence[str]) -> None:
         )
         for key in keys:
             client.remove_object(settings.minio_bucket, key)
-    except Exception as exc:  # noqa: BLE001 — the rows are gone, the objects are best effort
+    except Exception as exc:  # the rows are gone, the objects are best effort
         logger.warning("tickets: could not remove the ticket objects (%s)", type(exc).__name__)
 
 
