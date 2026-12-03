@@ -862,7 +862,7 @@ describe('FormlyPositionsType — placeholder warnings (spec 001640, 001641, 003
     detect();
     const p = (control.value as Position[])[0];
     expect(prot(cmp).switchHint(p)).toBe(
-      'Gibt es keine Vergleichsangebote, schalte „Für diese Position sind keine Vergleichsangebote möglich“ ein.',
+      'Gibt es keine Vergleichsangebote, schalte „Keine Vergleichsangebote“ ein.',
     );
     expect(host.querySelectorAll('.pos__warn')).toHaveLength(1);
     expect(prot(cmp).switchHint({ ...p, offers: [offers[1]] })).toBe('');

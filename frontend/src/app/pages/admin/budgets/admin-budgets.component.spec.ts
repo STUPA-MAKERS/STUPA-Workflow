@@ -408,8 +408,15 @@ describe('AdminBudgetsComponent', () => {
       await retype(labelled(dialog, 'Monat'), '12');
       await userEvent.click(button(dialog, 'Speichern'));
       expect(view.api.updateNode).not.toHaveBeenCalled();
-      expect(within(dialog).getByRole('alert')).toHaveTextContent('Abgeschlossene Jahre behalten ihre Daten');
-      await userEvent.click(button(dialog, 'Stichtag ändern'));
+      // (spec 000992): the save asks in the confirmation dialog; a cancel sends nothing.
+      let ask = await screen.findByRole('dialog', { name: 'Stichtag ändern' });
+      expect(ask).toHaveTextContent('Abgeschlossene Jahre behalten ihre Daten');
+      await userEvent.click(button(ask, 'Abbrechen'));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stichtag ändern' })).toBeNull());
+      expect(view.api.updateNode).not.toHaveBeenCalled();
+      await userEvent.click(button(dialog, 'Speichern'));
+      ask = await screen.findByRole('dialog', { name: 'Stichtag ändern' });
+      await userEvent.click(button(ask, 'Stichtag ändern'));
       expect(view.api.updateNode).toHaveBeenCalledWith('qsm', {
         key: 'qsm',
         name: 'QS-Mittel',
