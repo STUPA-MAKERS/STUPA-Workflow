@@ -18,9 +18,9 @@
 # Ubuntu image (`container:`) that has python3, node, jq, curl, sudo and the Docker CLI;
 # the runner mounts the Docker socket into it, and the job mounts /nix/store, because the
 # node of the runner that runs the actions links into it. The jobs that start the compose stack
-# (e2e, axe, the smoke jobs) run on the host instead: compose binds ports to 127.0.0.1
+# (e2e, axe, the smoke jobs) and `specs` run on the host instead: compose binds ports to 127.0.0.1
 # and mounts files of the checkout, and both only work from the host. Their tools run in
-# containers too (Playwright, curl). One runner takes one job at a time.
+# containers too (Playwright, curl, Nix, Python).
 name: ci
 
 on:
@@ -55,6 +55,8 @@ env:
   # The Playwright and curl images of the jobs on the host (scripts/e2e.sh,
   # scripts/smoke-real-stack.sh). Keep the Playwright version equal to frontend/package-lock.json.
   E2E_PLAYWRIGHT_IMAGE: "mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f"
+  NIX_IMAGE: "nixos/nix:2.35.6@sha256:b49cb33f3a7e5cf3933ad8774529de0e3807ec5cf54987aa7ccdfb49f2fc55ed"
+  PYTHON_IMAGE: "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"
   CURL_IMAGE: "curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40"
 
 jobs:
@@ -92,30 +94,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_scope.py
 
+  # On the host, not in a container: the job container mounts /nix/store of the host
+  # read-only, and the Nix installer needs to write there. Nix and Python run in their
+  # pinned images on the checkout.
   specs:
     runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # `implementation` paths in the specs point into the ui-kit submodule.
           submodules: recursive
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
       # spezi checks every spec, the index and every (spec ...) reference; the `implementation`
       # paths of some specs point into the ui-kit submodule (spec github.com/frederikbeimgraben/spezi:000114).
-      - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31
-      - run: nix run github:frederikbeimgraben/spezi/2cec518aaf8e0ba5839438d9779da485d7866089 -- check
+      - name: spezi check
+        run: >
+          docker run --rm -v "$PWD:$PWD" -w "$PWD"
+          -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0
+          "$NIX_IMAGE"
+          nix --extra-experimental-features "nix-command flakes"
+          run github:frederikbeimgraben/spezi/2cec518aaf8e0ba5839438d9779da485d7866089 -- check
       # The generated parts of the UML structure specs are current, and the states of each life
       # cycle are the values of its check constraint (spec 000679, 000680, 000681, 000682, 000683,
-      # 000684). The script imports the backend models and reads its import graph.
-      - run: pip install -e 'backend[dev]'
-      - run: python3 scripts/build_uml.py --check
+      # 000684). The script imports the backend models and reads its import graph. It runs as
+      # the runner user, so the files of the install stay removable.
+      - name: UML structure specs
+        run: >
+          docker run --rm -v "$PWD:$PWD" -w "$PWD"
+          --user "$(id -u):$(id -g)" -e HOME=/tmp -e PIP_ONLY_BINARY -e PIP_PREFER_BINARY
+          "$PYTHON_IMAGE"
+          sh -c "pip install --user -q -e 'backend[dev]' && python scripts/build_uml.py --check"
 
   # Functional style ratchet (spec 000437): the count of violations
   # per Python file must not rise above scripts/functional-baseline/. fe-unit checks the
