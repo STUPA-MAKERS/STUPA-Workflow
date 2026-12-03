@@ -71,7 +71,7 @@
   @if (error() || hint()) {
     <div class="ccs__msg">
       @if (error()) {
-        <app-error-text inset [id]="msgId()">{{ error() }}</app-error-text>
+        <app-error-text [inset]="true" [id]="msgId()">{{ error() }}</app-error-text>
       } @else {
         <p class="ccs__hint" [id]="msgId()">{{ hint() }}</p>
       }
