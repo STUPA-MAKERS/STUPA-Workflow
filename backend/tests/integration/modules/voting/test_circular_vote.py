@@ -204,7 +204,7 @@ async def test_close_only_at_the_end_of_the_window(session: AsyncSession) -> Non
         await voting.cast(out.id, voter(sub, flow), "yes", now=NOW)
 
     with pytest.raises(ConflictError) as err:
-        await voting.close(out.id, ADMIN)
+        await voting.close(out.id, ADMIN, now=NOW)
     assert err.value.code == "circular_window_open"
 
     closed = await voting.close(out.id, ADMIN, now=END)
