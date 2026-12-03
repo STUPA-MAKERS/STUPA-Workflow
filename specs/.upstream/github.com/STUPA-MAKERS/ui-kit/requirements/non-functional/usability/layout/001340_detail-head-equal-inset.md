@@ -4,7 +4,7 @@ title: A detail head is as far from the top as from the side
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - shell
@@ -14,7 +14,7 @@ scope:
 
 In the head of a detail surface, the top of the first element must be as far from the top edge of the surface as its text is from the side edge. For a text, the top is the top of its capital letters. For a logo, the top is its top edge. The actions of the head stay centred on the first line of the title.
 
-This applies to every detail pane with a title bar (Antrag, Abstimmung, Ticket, Rechnung, Buchung, Umbuchung, Haushalt, To-do card, Gremium), the TOP sheet of a meeting and the vote card beside it. On a phone the title sits in the detail bar, so this rule does not apply there.
+This applies to every detail pane with a title bar (Antrag, Abstimmung, Rechnung, Buchung, Umbuchung, Haushalt, To-do card, Gremium), the TOP sheet of a meeting and the vote card beside it. On a phone the title sits in the detail bar, so this rule does not apply there.
 
 Reason: The capitals of a detail title sat 36px below the top edge, and the text sat 32px from the side. The head looked as if it had more room above than at the side.
 

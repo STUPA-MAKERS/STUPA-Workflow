@@ -314,3 +314,24 @@ async def test_missing_target_node_assigns_nothing(gremien: list[str]) -> None:
     )
     assert app.budget_id is None
     assert [n.reason for n in session.added] == ["missing", "missing"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "params"),
+    [
+        ("assignBudgetFromApplicantGremium", {}),
+        ("assignBudgetFromMap", {"field": "we", "map": {"Tübingen": str(uuid4())}}),
+        ("assignBudget", {"budgetId": str(uuid4())}),
+    ],
+)
+async def test_an_antrag_without_money_gets_no_skip_entry(
+    gremien: list[str], kind: str, params: dict[str, Any]
+) -> None:
+    """Rule: (spec 001033), (spec 003287). A type without money writes no timeline entry."""
+    app = _app(data={"we": "Reutlingen"})
+    session = _Session(store={app.id: app})
+    session.no_money = {app.id}  # type: ignore[attr-defined]
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action(kind, app.id, **params)])
+    assert app.budget_id is None
+    assert session.added == []
+    assert session.committed == 0

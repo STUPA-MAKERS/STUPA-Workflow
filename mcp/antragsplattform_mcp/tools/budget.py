@@ -376,6 +376,18 @@ async def fiscal_year_close_check(budget_id: str, fiscal_year_id: str) -> dict:
 
 
 @group.tool
+async def stored_cost_centres(budget_ids: list[str]) -> dict:
+    """Say how stored cost centres of a setting apply in the fiscal year of today (spec 003287).
+
+    Each item has `state`: `asIs` (used as it is), `successor` (the cost centre of the plan
+    that follows it, with `successorKey`/`successorName`), `none` (the use fails) or `noYear`.
+    `years` names the fiscal year of today of each top-level budget. Needs a budget read
+    permission or flow.configure.
+    """
+    return await api().get("/stored-cost-centres", params={"id": budget_ids})
+
+
+@group.tool
 async def export_budget_xlsx(
     target_path: str,
     gremium: str | None = None,

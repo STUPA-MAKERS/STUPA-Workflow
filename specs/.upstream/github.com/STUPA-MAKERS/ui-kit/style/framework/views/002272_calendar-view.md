@@ -4,7 +4,7 @@ title: The calendar views take the grid, the week, the day list and the entry sh
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 implementation:
   - views/calendar/src/calendar-month-view.component.ts
   - views/calendar/src/calendar-week-view.component.ts
@@ -43,7 +43,7 @@ Behaviour: every rule of the app components stays, and:
 
 - The week view shows 00:00 to 24:00 (spec 000746); a later entry lies on an earlier one (spec 000745); an entry over several days is a block on each day (spec 000744); the day lines stay when the hours are pulled (spec 000743).
 - Each day of the month grid is a segment (spec 001780); the picked day lists its entries as a row group without a frame (spec 001770).
-- A public sheet never shows a person (000731, 000732).
+- A public sheet never shows a person.
 
 Reason: The Kalender page then needs only data, and another app gets the same calendar.
 

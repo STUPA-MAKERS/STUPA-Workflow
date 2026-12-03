@@ -2,10 +2,11 @@
 id: "001891"
 title: The label of "Abbrechen" in a form head ends at the side inset
 kind: non-functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-20
-implementation: null
+updated: 2026-12-03
+replaced_by:
+  - "003290"
 scope:
   - shell
 ---

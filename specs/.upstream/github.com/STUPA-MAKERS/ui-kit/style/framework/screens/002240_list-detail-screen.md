@@ -4,7 +4,7 @@ title: The list/detail screen has a fixed interface
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-03
 implementation:
   - screens/src/list-detail-screen/list-detail-screen.component.ts
 scope:
@@ -40,7 +40,7 @@ Behaviour:
 
 - Wide: list column and detail pane side by side with the geometry of (spec 000192); the list head is solid (spec 002010); the scroll bar starts below the head (spec 000601).
 - Narrow: as wide, with the list column narrower.
-- Phone: one pane at a time (spec 000451); the list head is glass; the detail slides in; back returns to the list with its scroll place.
+- Phone: one pane at a time (spec 000451); the list head is solid (spec 002010); the detail slides in; back returns to the list with its scroll place.
 - The screen opens no row by itself (spec 000664) and shows the empty pane while no row is open.
 - A long press starts the selection in every list with a selection (spec 001810, 001811).
 

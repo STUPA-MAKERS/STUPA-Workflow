@@ -4,7 +4,7 @@ title: In very high contrast, yellow shows what a person can press
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -18,4 +18,4 @@ The rules (spec 000598) and (spec 000615) to (spec 000620) say which of the thre
 
 Reason: A person with very low vision must see at a glance what reacts to a press. A list of single controls leaves out each new control.
 
-Test: `frontend/e2e/06-axe.spec.ts` opens each page of its route list and measures every element that a person can press. It fails when one shows no yellow.
+Test: A browser check of each app opens each page of its route list and measures every element that a person can press. It fails when one shows no yellow.

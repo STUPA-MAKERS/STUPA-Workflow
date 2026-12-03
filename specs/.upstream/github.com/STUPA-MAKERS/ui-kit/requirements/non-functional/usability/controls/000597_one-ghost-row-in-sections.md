@@ -4,7 +4,7 @@ title: A section in a detail and a small tile show one ghost row
 kind: non-functional
 status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 replaced_by:
   - "001360"
 scope:
@@ -16,7 +16,7 @@ scope:
 An empty list must show one ghost row (`rows="1"`) when it is a section of a detail or a small tile. All other empty lists keep their ghost rows (spec 000205, 001360).
 
 - Section of a detail: a section head with an action, and the empty list below it. Examples:
-  Antrag "Anhänge" and "Verlauf", "Unterbuchungen", Rechnung "Buchungen", the Kostenstelle lists, "Verknüpft" and the linked to-dos (spec 000582), Ticket "Duplikat", webhook deliveries, the actions and transitions of the flow editor, an empty form group, the version history and the attendance of one meeting.
+  Antrag "Anhänge" and "Verlauf", "Unterbuchungen", Rechnung "Buchungen", the Kostenstelle lists, "Verknüpft" and the linked to-dos (spec 000582), webhook deliveries, the actions and transitions of the flow editor, an empty form group, the version history and the attendance of one meeting.
 - Small tile: "Keine kommenden Sitzungen" and the calendar subscription in the account.
 - Unchanged: dialogs, sheets and pickers keep their rows, so the dialog height does not jump while the user types. Main lists and tabs keep 3 or 5 rows, because they fill the page. The chat and the protocol text keep their own shapes.
 

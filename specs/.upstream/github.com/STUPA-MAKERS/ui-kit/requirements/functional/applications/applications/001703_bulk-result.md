@@ -1,19 +1,19 @@
 ---
 id: "001703"
-title: The bulk result shows success or error per Antrag
+title: The bulk result shows success or error per element
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-03
 implementation: null
 scope:
   - src/lib
 ---
 
-# The bulk result shows success or error per Antrag
+# The bulk result shows success or error per element
 
-A bulk action must run each Antrag in its own transaction. An error at one Antrag must not stop the others. The result must list each Antrag with `Erledigt` (`Done`) or the error text.
+The result of a bulk action must list each element with `Erledigt` (`Done`) or its error text. An error at one element must not hide the result of the others.
 
-Reason: An all-or-nothing action fails the whole round for one changed Antrag.
+Reason: A person must see which elements the action changed and which it did not.
 
-Test: A backend integration test runs a bulk action with one failing Antrag and checks the result list.
+Test: Review.

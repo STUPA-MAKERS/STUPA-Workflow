@@ -4,7 +4,7 @@ title: The plan views take the line table, the tree rows and the sums
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 implementation:
   - views/plan-table/src/plan-table-view.component.ts
   - views/plan-table/src/plan-tree-row-view.component.ts
@@ -38,7 +38,7 @@ Texts: the views read their texts through `UI_KIT_INTL` (`budget.*`), so an app 
 Behaviour: every rule of the app parts stays, and:
 
 - The amounts and the € of a column end on one edge; the sum of a parent stands where its field would be (spec 001020).
-- The lines of a plan show as a tree with the lines of the levels (001130).
+- The lines of a plan show as a tree with the lines of the levels.
 - An amount saves when the person leaves the field (spec 002256).
 
 Reason: The plan page then needs only data, and another app gets the same plan tables.

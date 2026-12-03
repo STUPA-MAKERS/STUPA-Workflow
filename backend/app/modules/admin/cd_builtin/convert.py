@@ -31,7 +31,7 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.modules.admin.cd_builtin import BUILTIN_LOGO_MIME, builtin_logo_bytes
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX
@@ -200,11 +200,17 @@ async def _convert_pdf_asset(
     entry, data = bundled
     object_key = f"{PDF_ASSET_PREFIX}{row.slot}/{uuid.uuid4().hex}/{entry.file_name}"
     await storage.put(object_key, data, BUILTIN_LOGO_MIME)
-    row.object_key = object_key
-    row.file_name = entry.file_name
-    row.mime = BUILTIN_LOGO_MIME
-    row.size = len(data)
-    row.builtin = None
+    await session.execute(
+        update(PdfAsset)
+        .where(PdfAsset.id == row.id)
+        .values(
+            object_key=object_key,
+            file_name=entry.file_name,
+            mime=BUILTIN_LOGO_MIME,
+            size=len(data),
+            builtin=None,
+        )
+    )
     await audit_record(
         session,
         actor=SYSTEM_ACTOR,

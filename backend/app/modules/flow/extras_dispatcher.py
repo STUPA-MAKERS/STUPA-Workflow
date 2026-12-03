@@ -85,6 +85,17 @@ async def _note(session: AsyncSession, app: Application, action: str, skip: Skip
         )
 
 
+async def _without_money(session: AsyncSession, app: Application) -> Skip | None:
+    """The quiet cause of an application of a type without money (spec 001033), else None.
+
+    A cost-center action checks it first, so such an application never gets a timeline
+    entry of a skipped action (spec 003287).
+    """
+    if await BudgetTreeService(session).takes_cost_centre(app):
+        return None
+    return Skip("without_money")
+
+
 @dataclass(frozen=True, slots=True)
 class FlowExtrasActionDispatcher:
     """`ActionDispatcher` for the budget and agenda actions.
@@ -211,7 +222,9 @@ class FlowExtrasActionDispatcher:
                     action.application_id,
                 )
                 return
-            outcome = await self._from_applicant_gremium(session, app, parent_ref)
+            outcome = await _without_money(session, app) or await self._from_applicant_gremium(
+                session, app, parent_ref
+            )
             await self._finish(session, app, action.type, outcome)
 
     async def _from_applicant_gremium(
@@ -277,6 +290,10 @@ class FlowExtrasActionDispatcher:
                     action.application_id,
                 )
                 return
+            quiet = await _without_money(session, app)
+            if quiet is not None:
+                await self._finish(session, app, action.type, quiet)
+                return
             raw = app.data.get(str(field)) if isinstance(app.data, dict) else None
             if raw is None or isinstance(raw, (list, dict)) or str(raw) not in mapping:
                 logger.info(
@@ -298,7 +315,7 @@ class FlowExtrasActionDispatcher:
                     "assignBudget: application %s missing — skipped", action.application_id
                 )
                 return
-            outcome = await self._assign_stored(
+            outcome = await _without_money(session, app) or await self._assign_stored(
                 session, app, action.params.get("budgetId"), source="flow"
             )
             await self._finish(session, app, action.type, outcome)

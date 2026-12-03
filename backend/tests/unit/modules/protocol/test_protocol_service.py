@@ -721,8 +721,9 @@ async def _send(
     queue = mail if mail is not None else FakeMailQueue()
     if storage is None:
         storage = FakeStorage()
-        proto.pdf_storage_key = proto.pdf_storage_key or protocol_storage_key(PID)
-        storage.blobs[proto.pdf_storage_key] = b"%PDF"
+        key = proto.pdf_storage_key or protocol_storage_key(PID)
+        proto.pdf_storage_key = key
+        storage.blobs[key] = b"%PDF"
     session = FakeSession(
         store={MID: _meeting(), GID: gremium or _gremium("stupa")},
         results=[result(proto), result(*members), result()],

@@ -4,7 +4,7 @@ title: A download of a viewable file opens the file viewer
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -15,7 +15,7 @@ scope:
 A download button or link must open the file in the file viewer of the kit when the viewer can show the file. The viewer can show a PDF and a raster image (PNG, JPEG, GIF, WebP, AVIF, BMP).
 Every other format must download as before, for example XLSX, CSV, ICS and archives. This applies to every place in the app, for example:
 
-- the attachments of an Antrag, of a ticket and of a chat message,
+- the attachments of an Antrag and of a chat message,
 - the Antrag PDF,
 - the PDF export of a Haushaltsplan,
 - the protocol PDFs (internal, public, draft) and the public protocol pages,

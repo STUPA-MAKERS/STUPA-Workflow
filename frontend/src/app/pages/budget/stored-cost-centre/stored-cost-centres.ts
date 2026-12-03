@@ -1,5 +1,6 @@
-import { DestroyRef, type Signal, computed, effect, inject, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { type Signal, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, filter, switchMap } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import { simplifyPathKey } from '@shared/budget-path';
 import { BudgetTreeApi, type StoredCostCentre } from '../budget-tree.api';
@@ -67,20 +68,17 @@ export function storedCostCentres(ids: () => readonly string[] | null): StoredCo
     },
     { equal: (a, b) => a?.join() === b?.join() && !a === !b },
   );
-  const destroyRef = inject(DestroyRef);
-  effect(() => {
-    const list = wanted();
-    if (!list) return;
-    untracked(() =>
-      api.storedCostCentres(list).pipe(takeUntilDestroyed(destroyRef)).subscribe({
-        next: (res) => {
-          years.set(new Map(res.years.map((y) => [y.budgetId, y.fiscalYearId])));
-          items.set(new Map(res.items.map((item) => [item.budgetId, item])));
-        },
-        error: () => undefined,
-      }),
-    );
-  });
+  // A newer list cancels the read of an older one, so a late answer never replaces the hints.
+  toObservable(wanted)
+    .pipe(
+      filter((list): list is string[] => list !== null),
+      switchMap((list) => api.storedCostCentres(list).pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed(),
+    )
+    .subscribe((res) => {
+      years.set(new Map(res.years.map((y) => [y.budgetId, y.fiscalYearId])));
+      items.set(new Map(res.items.map((item) => [item.budgetId, item])));
+    });
   return {
     years: years.asReadonly(),
     hint: (id: string): StoredHint =>

@@ -5,6 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-03
+implementation:
+  - backend/app/modules/budget/plan_rules.py
+  - backend/app/modules/budget/tree/stored.py
+  - backend/app/modules/event_sales/booking.py
+  - backend/app/modules/flow/context.py
+  - backend/app/modules/flow/extras_dispatcher.py
+  - frontend/src/app/pages/budget/stored-cost-centre/stored-cost-centres.ts
 scope:
   - backend/app/modules/budget
   - backend/app/modules/event_sales

@@ -4,7 +4,7 @@ title: A scroll area cuts at the edge of a surface
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 replaces:
   - "000575"
   - "000599"
@@ -35,4 +35,4 @@ In the very high contrast mode (spec 000605), a scroll area draws no extra line 
 
 Reason: A fade at one place and a hard cut at another made the app look inconsistent. A cut at an edge that the user sees looks intended, and the user still sees that the content goes on, because the cut runs through a row.
 
-Test: Screenshots of each kind of place in the table, in the light and the dark theme and in the very high contrast mode, and a check that no `fade-y` or `fade-x` mixin and no scroll-fade mask is left in `frontend/src` and in the ui-kit.
+Test: Screenshots of each kind of place in the table, in the light and the dark theme and in the very high contrast mode, and a check that no `fade-y` or `fade-x` mixin and no scroll-fade mask or directive is left in the kit and in each app.

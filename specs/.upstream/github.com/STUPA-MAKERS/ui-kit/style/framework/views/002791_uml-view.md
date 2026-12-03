@@ -4,7 +4,7 @@ title: The UML view takes the drawing of the spec explorer
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 implementation:
   - views/uml/src/uml-diagram-view.component.ts
   - views/uml/src/uml.types.ts
@@ -14,7 +14,7 @@ scope:
 
 # The UML view takes the drawing of the spec explorer
 
-`/views/uml` must export a copy of the UML drawing of the page UML of the spec explorer (`spec-explorer:F/uml/views/000096`), with the same look and behaviour:
+`/views/uml` must export a copy of the UML drawing of the page UML of the spec explorer, with the same look and behaviour:
 
 | Kit part | Copy of | Does |
 |---|---|---|

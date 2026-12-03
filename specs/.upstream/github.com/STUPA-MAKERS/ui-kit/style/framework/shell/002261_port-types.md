@@ -4,7 +4,7 @@ title: The ports have fixed types
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation:
   - shell/src/framework/framework.ts
   - shell/src/framework/framework-shell.component.ts
@@ -19,12 +19,11 @@ scope:
 ```ts
 interface FrameworkPorts {
   readonly session: { readonly frame: Signal<'rail' | 'public' | 'pending'>; readonly person: Signal<PersonRef | null>; logout(): void };
-  readonly search?: (q: string) => Observable<readonly SearchHit[]>;    // 2 characters and more (github.com/STUPA-MAKERS/STUPA-Workflow:000329)
+  readonly search?: (q: string) => Observable<readonly SearchHit[]>;    // 2 characters and more
   readonly avatar?: (person: PersonRef) => string | null;
   readonly navMarks?: Signal<Record<string, 'new' | 'warn' | null>>;    // never a count
   readonly upload?: (file: File) => Promise<{ readonly url: string; readonly name: string }>;
   readonly live?: Signal<'online' | 'reconnecting' | 'offline'>;        // 000678
-  readonly display?: { load(): Promise<DisplayPrefs | null>; save(p: DisplayPrefs): Promise<void> };
 }
 interface SearchHit { readonly kind: string; readonly title: string; readonly sub?: string; readonly icon: IconName; readonly link: RouteLink }
 ```

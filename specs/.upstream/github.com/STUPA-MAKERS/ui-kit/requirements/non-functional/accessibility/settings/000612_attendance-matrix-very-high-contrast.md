@@ -2,10 +2,9 @@
 id: "000612"
 title: The attendance matrix follows very high contrast
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-20
-implementation: null
+updated: 2026-12-02
 scope:
   - src/lib
 ---

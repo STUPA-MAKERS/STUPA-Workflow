@@ -421,7 +421,7 @@ describe('WebhooksComponent', () => {
     expect(screen.getAllByRole('button', { name: /^Zustellstatus/ })).toHaveLength(2);
   });
 
-  /** (spec github.com/STUPA-MAKERS/ui-kit:000576) and (spec github.com/STUPA-MAKERS/ui-kit:000632): a failed read is a toast with a retry. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576) and (spec 003279): a failed read is a toast with a retry. */
   it('names a failed read in a toast with a retry, and in the face under it', async () => {
     const { fixture, api } = await setup([], { listError: true });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import type { StoredCostCentres } from '../budget-tree.api';
 import { BudgetTreeApi } from '../budget-tree.api';
 import { NOT_IN_YEAR, SUCCESSOR, storedApi } from '../../../../testing/stored-cost-centres';
 import { storedCostCentres, storedHint } from './stored-cost-centres';
@@ -61,5 +62,22 @@ describe('storedCostCentres', () => {
     fixture.componentInstance.ids.set(['b']);
     fixture.detectChanges();
     expect(fixture.componentInstance.stored.hint('b')).toEqual({ hint: '', error: '' });
+  });
+
+  it('drops the late answer of an older set of ids', () => {
+    const late = new Subject<StoredCostCentres>();
+    const read = jest
+      .fn()
+      .mockReturnValueOnce(late)
+      .mockReturnValueOnce(of({ years: [], items: [SUCCESSOR('c')] }));
+    const fixture = setup({ storedCostCentres: read });
+    const host = fixture.componentInstance;
+    host.ids.set(['b']);
+    fixture.detectChanges();
+    host.ids.set(['c']);
+    fixture.detectChanges();
+    late.next({ years: [], items: [NOT_IN_YEAR('b')] });
+    expect(host.stored.hint('c').hint).toBe('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen');
+    expect(host.stored.hint('b').error).toBe('');
   });
 });

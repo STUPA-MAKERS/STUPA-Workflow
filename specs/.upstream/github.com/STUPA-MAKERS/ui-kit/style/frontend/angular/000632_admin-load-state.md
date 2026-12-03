@@ -2,10 +2,9 @@
 id: "000632"
 title: An admin page shows its load states through app-load-state
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-20
-implementation: null
+updated: 2026-12-02
 scope:
   - src/lib
 ---
