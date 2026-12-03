@@ -33,6 +33,7 @@ async function setup(options: Options = {}) {
     createSeries: jest.fn((name: string) => of({ id: 's-2', name })),
     create: jest.fn(() => of(eventDetail({ id: 'e-9' }))),
     update: jest.fn(() => of(first)),
+    setStatus: jest.fn(() => of(first)),
   };
   const sales = {
     pretixEvents: jest.fn(() => (options.pretix ? of(MOCK_PRETIX_EVENTS) : throwError(() => ({ status: 404 })))),
@@ -156,8 +157,17 @@ describe('EventFormComponent', () => {
     expect(cmp.value()).toMatchObject({ title: 'Erstiparty', startTime: '19:00' });
     cmp.save({ ...cmp.value(), place: 'Halle' });
     expect(api.update).toHaveBeenCalledWith('e-1', 1, expect.objectContaining({ place: 'Halle', seriesId: 's-1' }));
+    expect(api.update).toHaveBeenCalledWith('e-1', 1, expect.not.objectContaining({ status: expect.anything() }));
+    expect(api.setStatus).not.toHaveBeenCalled();
     cmp.close();
     expect(navigate).toHaveBeenLastCalledWith(['/events', 'e-1'], { queryParams: { from: null }, queryParamsHandling: 'merge' });
+  });
+
+  it('changes the status of an Event through its own call', async () => {
+    const { cmp, api } = await setup({ id: 'e-1' });
+    cmp.save({ ...cmp.value(), status: 'settled' });
+    expect(api.update).toHaveBeenCalledWith('e-1', 1, expect.not.objectContaining({ status: expect.anything() }));
+    expect(api.setStatus).toHaveBeenCalledWith('e-1', 'settled', 1);
   });
 
   it('keeps a team of the Event that the person left', async () => {

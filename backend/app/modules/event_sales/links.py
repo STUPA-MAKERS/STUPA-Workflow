@@ -93,7 +93,10 @@ async def set_link(
         .values(id=uuid.uuid4(), event_id=event.id, **values)
         .on_conflict_do_update(
             index_elements=[PretixEventLink.event_id],
-            set_={**values, **({"sales": None, "sales_ok_at": None} if moved else {})},
+            set_={
+                **values,
+                **({"sales": None, "sales_ok_at": None, "income_read_at": None} if moved else {}),
+            },
         )
     )
     try:
@@ -151,7 +154,7 @@ async def set_income_budget(
     await session.execute(
         update(PretixEventLink)
         .where(PretixEventLink.id == link.id)
-        .values(income_budget_id=budget_id)
+        .values(income_budget_id=budget_id, income_read_at=None)
     )
     await audit_record(
         session,

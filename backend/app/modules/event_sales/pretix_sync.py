@@ -17,7 +17,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,7 +45,11 @@ async def current_links(session: AsyncSession, organizer: str | None) -> Sequenc
 async def active_links(
     session: AsyncSession, organizer: str | None, today: date
 ) -> Sequence[PretixEventLink]:
-    """Return the links of the organizer whose Event is open or ended at most 30 days ago."""
+    """Return the links of the organizer whose Event is open or ended at most 30 days ago.
+
+    A link whose field `Einnahmen-Kostenstelle` has no complete read yet counts too, so the
+    orders of an old Event are booked once (spec 003086).
+    """
     last_day = func.coalesce(Event.ends_on, Event.starts_on)
     return (
         await session.scalars(
@@ -56,6 +60,10 @@ async def active_links(
                 or_(
                     in_phase(Event.status, "event", "open"),
                     last_day >= today - timedelta(days=AFTER_END_DAYS),
+                    and_(
+                        PretixEventLink.income_budget_id.is_not(None),
+                        PretixEventLink.income_read_at.is_(None),
+                    ),
                 ),
             )
             .order_by(PretixEventLink.created_at)
@@ -199,8 +207,14 @@ async def sync_link(
             .where(PretixEventLink.id == link.id)
             .values(sales=sales, sales_ok_at=now)
         )
-    euro = currency == CURRENCY
-    return await _book(session, link, candidates(orders), row, euro) if income else Outcome()
+    if not income:
+        return Outcome()
+    outcome = await _book(session, link, candidates(orders), row, currency == CURRENCY)
+    if not outcome.failures:
+        await session.execute(
+            update(PretixEventLink).where(PretixEventLink.id == link.id).values(income_read_at=now)
+        )
+    return outcome
 
 
 async def sync_links(

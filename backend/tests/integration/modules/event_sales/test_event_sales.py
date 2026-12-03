@@ -997,3 +997,39 @@ async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
             )
         )
         assert kept["feeBudgetId"] == str(fees)
+
+
+async def test_an_old_event_gets_its_orders_booked_once_after_the_field_is_set(
+    world: World, maker: Maker
+) -> None:
+    from app.modules.event_sales.pretix_sync import active_links
+    from app.modules.events.models import Event
+
+    _parent, income, _fees = await _cost_centres(maker)
+    person, team = await _person(maker, "pretix.use", "budget.book")
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _connect_pretix(client)
+        world.login(person)
+        event = _ok(client.post("/api/events", json={"teamId": str(team), "title": "Party"}), 201)
+        _ok(client.put(f"/api/pretix/links/{event['id']}", json={"slug": "party"}))
+        long_ago = datetime.now(UTC).date() - timedelta(days=400)
+        async with maker() as session:
+            await session.execute(
+                update(Event).values(status="gone", starts_on=long_ago, ends_on=long_ago)
+            )
+            await session.commit()
+            assert await active_links(session, ORGANIZER, datetime.now(UTC).date()) == []
+        _ok(
+            client.put(
+                f"/api/pretix/links/{event['id']}/income-budget", json={"budgetId": str(income)}
+            )
+        )
+        booked = _ok(client.post("/api/sales-sync", params={"page": "events"}))
+    assert booked["booked"] > 0
+    assert booked["failures"] == []
+    async with maker() as session:
+        row = await session.scalar(select(PretixEventLink))
+        assert row is not None
+        assert row.income_read_at is not None
+        assert await active_links(session, ORGANIZER, datetime.now(UTC).date()) == []

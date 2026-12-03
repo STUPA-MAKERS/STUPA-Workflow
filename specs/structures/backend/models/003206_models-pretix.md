@@ -44,6 +44,7 @@ classDiagram
     +sales: JSONB NULL
     +sales_ok_at: DATETIME NULL
     +refreshed_at: DATETIME NULL
+    +income_read_at: DATETIME NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
