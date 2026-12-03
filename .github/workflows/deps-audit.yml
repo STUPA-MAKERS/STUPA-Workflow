@@ -19,10 +19,16 @@ env:
   PYTHON_VERSION: "3.13"
   PIP_ONLY_BINARY: "clamd,text-unidecode"
   PIP_PREFER_BINARY: "1"
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: safe.directory
+  GIT_CONFIG_VALUE_0: "*"
 
 jobs:
   be-deps-audit:
-    runs-on: ubuntu-latest
+    # The organization runner; its NixOS host needs the Ubuntu image (see ci.yml).
+    runs-on: [self-hosted, stupa]
+    container:
+      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
     defaults:
       run:
         working-directory: backend
