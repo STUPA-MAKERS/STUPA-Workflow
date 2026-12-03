@@ -18,13 +18,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.files.storage import ObjectStorage
+from app.modules.files.storage import ObjectStorage, StorageError
 from app.modules.gremien.models import Gremium
+from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
-from app.shared.errors import ConflictError
+from app.shared.errors import ConflictError, ServiceUnavailableError
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -157,3 +158,63 @@ async def test_send_of_a_draft_is_refused(
     assert draft.status_code == 409, draft.text
     assert draft.json()["code"] == "protocol_not_final"
     assert missing.status_code == 404, missing.text
+
+
+async def test_send_without_the_public_pdf_is_refused(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """An item that turned non-public after the finalize needs the public PDF: 409, no mail."""
+    s = await seed(maker, status="closed", items=1, protocol="draft")
+    assert s.protocol_id is not None
+    await _with_list(maker, s.gremium_id)
+    storage, queue = _Storage(), _Queue()
+    now = datetime.now(UTC)
+    async with maker() as session:
+        await _service(session, storage, queue).finalize(s.protocol_id, now=now)
+    async with maker() as session:
+        item = await session.get(MeetingAgendaItem, s.item_ids[0])
+        assert item is not None
+        item.non_public = True
+        await session.commit()
+    async with maker() as session:
+        with pytest.raises(ConflictError) as caught:
+            await _service(session, storage, queue).send(
+                s.protocol_id, now=now + timedelta(minutes=5), actor=ADMIN_SUB
+            )
+    assert caught.value.code == "protocol_pdf_missing"
+    assert queue.sent == []
+    async with maker() as session:
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None and protocol.sent_at is None
+    assert [
+        e
+        for e in await audit_actions(maker, target_id=s.protocol_id)
+        if e.action == "protocol_send"
+    ] == []
+
+
+class _BrokenStorage(_Storage):
+    async def get(self, key: str) -> bytes:
+        raise StorageError("down")
+
+
+async def test_send_with_an_unreadable_pdf_is_refused(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """A stored PDF that cannot be read gives 503, no mail and no `sent_at`."""
+    s = await seed(maker, status="closed", items=1, protocol="draft")
+    assert s.protocol_id is not None
+    await _with_list(maker, s.gremium_id)
+    storage, queue = _BrokenStorage(), _Queue()
+    now = datetime.now(UTC)
+    async with maker() as session:
+        await _service(session, storage, queue).finalize(s.protocol_id, now=now)
+    async with maker() as session:
+        with pytest.raises(ServiceUnavailableError):
+            await _service(session, storage, queue).send(
+                s.protocol_id, now=now + timedelta(minutes=5), actor=ADMIN_SUB
+            )
+    assert queue.sent == []
+    async with maker() as session:
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None and protocol.sent_at is None

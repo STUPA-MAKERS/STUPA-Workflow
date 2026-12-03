@@ -9,6 +9,8 @@ tests:
   - "backend/tests/integration/modules/protocol/test_protocol_send.py:test_finalize_sends_no_mail"
   - "backend/tests/integration/modules/protocol/test_protocol_send.py:test_send_mails_the_final_pdf"
   - "backend/tests/integration/modules/protocol/test_protocol_send.py:test_send_of_a_draft_is_refused"
+  - "backend/tests/integration/modules/protocol/test_protocol_send.py:test_send_without_the_public_pdf_is_refused"
+  - "backend/tests/integration/modules/protocol/test_protocol_send.py:test_send_with_an_unreadable_pdf_is_refused"
   - "frontend/vendor/ui-kit/views/protocol/src/protocol-actions.util.spec.ts:sendFinal"
   - "frontend/src/app/features/meetings/protocol-bar/protocol-bar.component.spec.ts:sendFinal"
 implementation:

@@ -1444,6 +1444,7 @@
   "meetings.toast.protocolSent": "Minutes sent to {n} addresses.",
   "meetings.toast.protocolSent1": "Minutes sent to 1 address.",
   "meetings.toast.protocolNoRecipient": "The committee has no recipient with an e-mail address. The minutes went to nobody.",
+  "meetings.toast.protocolPdfMissing": "The PDF for the send is missing. Set the minutes back to draft and finalize them again.",
   "meetings.toast.draftLive": "The meeting is still running. The draft goes out after its end.",
   "meetings.toast.quorumNotMet": "The quorum is not met. You can only cancel the vote now.",
   "meetings.toast.protocolNotFinal": "The minutes are no longer final.",
