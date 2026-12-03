@@ -250,8 +250,8 @@ describe('markdownToSafeHtml', () => {
     });
 
     it('renders a link inside a table cell', () => {
-      const html = markdownToSafeHtml('| A |\n| --- |\n| [T-1](/tickets/1) |');
-      expect(html).toContain('<td><a href="/tickets/1">T-1</a></td>');
+      const html = markdownToSafeHtml('| A |\n| --- |\n| [B-1](/orders/1) |');
+      expect(html).toContain('<td><a href="/orders/1">B-1</a></td>');
     });
 
     it('autolinks bare URLs, but not inside code or links', () => {

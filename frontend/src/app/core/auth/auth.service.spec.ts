@@ -232,9 +232,6 @@ describe('AuthService', () => {
     expect(auth.gremiumPermissions()).toEqual({});
     expect(auth.hasScopedBudgetView()).toBe(false);
     expect(auth.inSubstitutePool()).toBe(false);
-    expect(auth.hasReportedTickets()).toBe(false);
-    auth.markReportedTicket();
-    expect(auth.hasReportedTickets()).toBe(false);
 
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush(PRINCIPAL);
@@ -242,12 +239,6 @@ describe('AuthService', () => {
     expect(auth.sessionManageGremien()).toEqual([]);
     expect(auth.hasScopedBudgetView()).toBe(false);
     expect(auth.inSubstitutePool()).toBe(false);
-    expect(auth.hasReportedTickets()).toBe(false);
-    auth.markReportedTicket();
-    expect(auth.hasReportedTickets()).toBe(true);
-    const marked = auth.principal();
-    auth.markReportedTicket();
-    expect(auth.principal()).toBe(marked);
   });
 
   it('falls back to the placeholder display name when name and email are blank', () => {

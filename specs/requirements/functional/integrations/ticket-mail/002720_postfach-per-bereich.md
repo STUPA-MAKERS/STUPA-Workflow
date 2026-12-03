@@ -2,21 +2,11 @@
 id: "002720"
 title: A Bereich has at most one Postfach
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_a_second_postfach_of_a_bereich_is_409"
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_create_stores_the_postfach_and_returns_no_password"
-  - "frontend/src/app/pages/admin/help-tickets/help-tickets.component.spec.ts:HelpTicketsComponent"
-implementation:
-  - backend/app/modules/tickets/mailbox.py
-  - backend/app/modules/tickets/models.py
-  - backend/migrations/versions/d2f6b9a41c37_ticket_mailbox.py
-  - frontend/src/app/pages/admin/help-tickets/help-tickets.component.ts
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/admin/help-tickets
+  - frontend/src/app/pages/admin
 ---
 
 # A Bereich has at most one Postfach

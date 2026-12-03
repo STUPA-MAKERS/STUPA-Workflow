@@ -296,15 +296,21 @@ def _plattform(kind: str) -> str:
     )
 
 
+def _columns() -> set[str]:
+    """The columns of ``todo_board``."""
+    return {c["name"] for c in sa.inspect(op.get_bind()).get_columns("todo_board")}
+
+
 def _legacy() -> bool:
     """Tell if ``todo_board`` has the old shape with ``gremium_id``.
 
     A fresh database gets ``todo_board`` from the ``create_all`` baseline (0001) in the
     shape of the models, with ``team_id`` and the kind ``permission`` (9f288998cf57).
     The gremium index and the gremium boards then do not apply, and the board
-    "Plattform" takes the kind ``permission``.
+    "Plattform" takes the kind ``permission``. A database from the models after
+    fb614779595e has no column ``permission`` and gets no board "Plattform".
     """
-    return "gremium_id" in {c["name"] for c in sa.inspect(op.get_bind()).get_columns("todo_board")}
+    return "gremium_id" in _columns()
 
 
 _DOWNGRADE: tuple[str, ...] = (
@@ -333,7 +339,14 @@ def upgrade() -> None:
         op.execute(stmt)
     legacy = _legacy()
     boards = (_GREMIUM_INDEX, _GREMIUM_BOARDS, _plattform("team")) if legacy else ()
-    for stmt in (*_LINK_INDEXES, *_AGENDA, *_GRANTS, *(boards or (_plattform("permission"),))):
+    permission = not legacy and "permission" in _columns()
+    for stmt in (
+        *_LINK_INDEXES,
+        *_AGENDA,
+        *_GRANTS,
+        *boards,
+        *((_plattform("permission"),) if permission else ()),
+    ):
         op.execute(stmt)
 
 

@@ -16,8 +16,6 @@ import {
   type ShellNavItem,
 } from '@stupa-makers/ui-kit/shell';
 import { HelpMenuComponent } from '../features/help/help-menu/help-menu.component';
-import { HelpService } from '../features/help/help.service';
-import { ReportDialogComponent } from '../features/help/report-dialog/report-dialog.component';
 import { SearchPaletteComponent } from '../features/search/search-palette.component';
 import { AppAccountMenuComponent } from './account-menu/account-menu.component';
 import { NavMarkComponent } from './nav-mark/nav-mark.component';
@@ -32,7 +30,7 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
  *   `rail` for a signed-in principal and `public` for nobody. A route with
  *   `chrome: false` (the beamer) gets `bare` from the kit shell.
  * - The rail and the bottom bar show the areas the principal may open
- *   ({@link NavService}), with the task count, the ticket count and the live mark of the
+ *   ({@link NavService}), with the task count and the live mark of the
  *   meetings ({@link NavMarkComponent}). Start, Anträge, Sitzungen and Aufgaben sit in the
  *   phone bar; the rest go into "Mehr".
  * - The menus "Barrierefreiheit" and "Hilfe" sit in the rail and in "Mehr", in this order
@@ -40,7 +38,7 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
  *   and at the end of "Mehr". "Mehr" is also active on `/account`.
  * - The public frame has the public header and the branded footer; the rail frame has
  *   the footer only on a route with `footer: true`.
- * - The report dialog shows in every frame, the search palette only in the rail frame. The
+ * - The search palette shows only in the rail frame. The
  *   app shows no update notice: `AppVersionService` reloads on a new build (spec github.com/STUPA-MAKERS/ui-kit:002151).
  *
  * There is ONE router outlet for every frame (in the kit shell), so a change of frame
@@ -58,7 +56,6 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
     AppAccountMenuComponent,
     PublicHeaderComponent,
     SiteFooterComponent,
-    ReportDialogComponent,
     SearchPaletteComponent,
   ],
   template: `
@@ -96,14 +93,6 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
       }
       <app-site-footer shellFooter />
 
-      @if (help.reportUsed()) {
-        <ng-container shellPrompts>
-          @defer {
-            <app-report-dialog />
-          }
-        </ng-container>
-      }
-
       @if (shell.current() === 'rail') {
         <ng-container shellOverlays>
           @defer {
@@ -128,7 +117,6 @@ export class ShellComponent {
   private readonly prefetch = inject(PrefetchService);
 
   readonly auth = inject(AuthService);
-  readonly help = inject(HelpService);
   protected readonly palette = inject(CommandPalette);
   private readonly navService = inject(NavService);
   private readonly branding = inject(BrandingService);

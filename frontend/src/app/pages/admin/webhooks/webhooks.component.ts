@@ -77,7 +77,6 @@ const GROUPS: readonly WebhookEventGroup[] = [
   'protocols',
   'budget',
   'events',
-  'tickets',
 ];
 
 /** The event whose subscription takes the target status filter. */

@@ -293,12 +293,17 @@ class _FakeSite:
         self._version += 1
         return await self.get()
 
-    async def help_tickets(self):
-        from app.modules.admin.schemas import HelpTicketsSettings
+    async def help_page(self):
+        from app.modules.admin.schemas import HelpPageSettings
 
-        return getattr(self, "_help", HelpTicketsSettings())
+        return getattr(self, "_help", HelpPageSettings())
 
-    async def put_help_tickets(self, payload, actor):
+    async def put_help_page(self, payload, actor):
+        from app.modules.site_config.branding import report_url_valid
+        from app.shared.errors import ValidationProblem
+
+        if not report_url_valid(payload.report_url):
+            raise ValidationProblem("bad address", code="help_report_url_invalid")
         self._help = payload
         return payload
 
@@ -965,23 +970,21 @@ def test_gremium_public_preview(app: FastAPI, client: TestClient) -> None:
     assert r.status_code == 404
 
 
-def test_help_tickets_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
-    assert client.get("/api/admin/help-tickets").status_code == 401
+def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
+    assert client.get("/api/admin/help").status_code == 401
     _as(app, {"admin.gremien"})
-    assert client.get("/api/admin/help-tickets").status_code == 403
-    assert client.put("/api/admin/help-tickets", json={}).status_code == 403
+    assert client.get("/api/admin/help").status_code == 403
+    assert client.put("/api/admin/help", json={}).status_code == 403
     _as(app, {"admin.site"})
-    assert client.get("/api/admin/help-tickets").json()["retentionMonths"] == 12
-    body = {
-        "wikiUrl": "https://w.example.org",
-        "publicEnabled": False,
-        "retentionMonths": None,
-    }
-    saved = client.put("/api/admin/help-tickets", json=body)
+    assert client.get("/api/admin/help").json()["reportUrl"] == ""
+    body = {"wikiUrl": "https://w.example.org", "reportUrl": "mailto:it@example.org"}
+    saved = client.put("/api/admin/help", json=body)
     assert saved.status_code == 200
     assert saved.json() == body
-    assert client.get("/api/admin/help-tickets").json() == body
-    for bad in ({"wikiUrl": "mailto:x"}, {"retentionMonths": 0}, {"other": 1}):
-        resp = client.put("/api/admin/help-tickets", json={**body, **bad})
+    assert client.get("/api/admin/help").json() == body
+    for bad in ({"wikiUrl": "mailto:x"}, {"reportUrl": "javascript:x"}, {"other": 1}):
+        resp = client.put("/api/admin/help", json={**body, **bad})
         assert resp.status_code == 422
         assert resp.headers["content-type"] == "application/problem+json"
+    bad = client.put("/api/admin/help", json={**body, "reportUrl": "ftp://x"})
+    assert bad.json()["code"] == "help_report_url_invalid"

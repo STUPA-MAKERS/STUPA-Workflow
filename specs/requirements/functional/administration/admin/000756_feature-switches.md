@@ -20,7 +20,7 @@ scope:
 # An admin switches each feature on and off
 
 The platform must have one switch for each of these features, in the order of the navigation:
-`Aktivität` (key `activity`), `Boards` (`todos`), `Kalender` (`calendar`), `Sitzungen` (`meetings`), `Abstimmungen` (`voting`), `Budget` (`budget`), `Rechnungen` (`invoices`), `Bestellungen` (`orders`, spec 003013), `Veranstaltungen` (`events`, spec 003032), `Tickets` (`tickets`), `Graph` (`graph`), `Öffentliche Seiten` (`public`), `Push-Benachrichtigungen` (`push`, spec 002504), `Paperless` (`paperless`, spec 002762), `Pretix` (`pretix`, spec 003081) and `Mollie` (`mollie`, spec 003093). A feature with a spec of its own takes its parts and its default from that spec. Each switch must be on in a new installation and in a configuration that does not name the feature. `Anträge`, `Aufgaben`, `Gremien` and `Verwaltung` must not have a switch. The tab `Info` of a Gremium must not have a switch, because an empty `Info` already does not show to a reader (spec 001015).
+`Aktivität` (key `activity`), `Boards` (`todos`), `Kalender` (`calendar`), `Sitzungen` (`meetings`), `Abstimmungen` (`voting`), `Budget` (`budget`), `Rechnungen` (`invoices`), `Bestellungen` (`orders`, spec 003013), `Veranstaltungen` (`events`, spec 003032), `Graph` (`graph`), `Öffentliche Seiten` (`public`), `Push-Benachrichtigungen` (`push`, spec 002504), `Paperless` (`paperless`, spec 002762), `Pretix` (`pretix`, spec 003081) and `Mollie` (`mollie`, spec 003093). A feature with a spec of its own takes its parts and its default from that spec. Each switch must be on in a new installation and in a configuration that does not name the feature. `Anträge`, `Aufgaben`, `Gremien` and `Verwaltung` must not have a switch. The tab `Info` of a Gremium must not have a switch, because an empty `Info` already does not show to a reader (spec 001015).
 
 A feature must include all of its parts:
 
@@ -31,7 +31,6 @@ A feature must include all of its parts:
 - `Abstimmungen`: the votes and the polls, also in a meeting.
 - `Budget`: the Kostenstellen, the fiscal years and the Buchungen.
 - `Rechnungen`: the invoices and their import.
-- `Tickets`: the report in the help menu and the ticket work pages.
 - `Graph`: the page `Graph` and its API. The permission `graph.view` still decides who sees the page while the feature is on.
 - `Öffentliche Seiten`: the public pages `Protokolle`, `Beschlüsse` and `Kalender` with the group `Öffentlich` of the navigation, their cards on the public start page, the public calendar feed, and the link to the public version in the protocol mail. The participation by QR code is not a public page: it belongs to `Sitzungen`.
 

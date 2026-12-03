@@ -4,10 +4,9 @@ A person has a role on a board: `read`, `edit` or `manage`. A team board (kind `
 the board of a team; the board of a Gremium is the board of its team): each member of
 the team edits, a manager of the team manages, and its extra entries (teams or persons)
 add their roles. A free board (kind `free`) follows its entries only. The personal board
-is for its owner only, a permission board (kind `permission`) for the holders of its
-permission; an admin manages every team and free board. The global `todo.all` reads and
-writes, `todo.read_all` only reads every team, free and permission board (never a
-personal one). An unreadable board or card is 404; a card write on a
+is for its owner only; an admin manages every team and free board. The global
+`todo.all` reads and writes, `todo.read_all` only reads every team and free board (never
+a personal one). An unreadable board or card is 404; a card write on a
 board that is only readable is 403 `todo_write_required`; a change of the settings or
 the entries without `manage` is 403 `todo_configure_required`. The token reads with the
 scope `read` (`todo.read_all`) or `todos:write` and writes with `todos:write`.
@@ -30,7 +29,7 @@ async def todo_boards(gremium_id: str | None = None, archived: bool | None = Non
     """List the to-do boards the caller can read.
 
     The order is the personal board ("Meine To-Dos", created on the first call), the
-    team boards by name, the free boards by name, then the permission boards. Each entry
+    team boards by name, then the free boards by name. Each entry
     carries `teamId`, `gremiumId` (the Gremium of an inherent team), `canWrite`,
     `canConfigure`, `openCount` (cards not archived and not in the done column) and
     `agendaGremiumIds` (the gremien whose meetings take its cards).
@@ -78,7 +77,7 @@ async def todo_board_entry_add(board_id: str, entry: S.TodoBoardEntryIn) -> list
 
     A team entry stands for the members of the team at the time of each read. 409
     `entry_exists` for a target on the board, 409 `own_team_entry` for the own team of a
-    team board, 422 `entries_not_supported` on a personal or permission board. Returns
+    team board, 422 `entries_not_supported` on a personal board. Returns
     all entries.
     """
     return await api().post(
@@ -159,7 +158,7 @@ async def todo_all_boards() -> list:
     """List every board that the caller can read, with all its live cards.
 
     The meta-board "Alle": the personal board first (the call creates it), then the
-    team boards by name, then the permission boards. Each entry has `id`, `name`, `kind`,
+    team boards by name, then the free boards. Each entry has `id`, `name`, `kind`,
     `teamId`, `gremiumId`, `canWrite` (false on a board that the caller only reads), all
     `columns` in their order (`cardCount` counts the live cards there), the board
     `labels` and every live `card`, done ones too; archived cards are left out. Move a
@@ -214,8 +213,8 @@ async def todo_card_move(
 ) -> dict:
     """Move a card into a column, at the end or next to a neighbor card.
 
-    A move into the done column marks the card done and notes it on every linked
-    ticket; a move out of it reopens the card. A neighbor that is not in that column
+    A move into the done column marks the card done; a move out of it reopens the
+    card. A neighbor that is not in that column
     gives 422 `rank_neighbors_invalid`.
 
     Args:
@@ -246,7 +245,7 @@ async def todo_card_transfer(
     done column of the target marks the card done; another column reopens it.
     A card of the caller's own personal board without assignees gets the caller as
     assignee when the caller is a member of the target board. A card of a shared
-    board (team, free or permission) never moves into a personal board.
+    board (team or free) never moves into a personal board.
     Errors: 404 for a card or target board that the caller cannot read, 403
     `todo_write_required` (a board that the caller reads but cannot write) or
     `transfer_to_personal` (a shared board into a personal board), 422

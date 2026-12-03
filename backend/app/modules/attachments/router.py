@@ -14,7 +14,7 @@ optional infrastructure. Without MinIO an upload gives 503. Without Redis the fi
 quarantined.
 
 The routes are in `attachments` and not in `files`, because they check the read rule of
-the owner of a file: an application, a ticket, a to-do comment or a Bestellung
+the owner of a file: an application, a comment, a to-do comment or a Bestellung
 (spec 000651). The URLs and the tag ``files`` are unchanged.
 """
 
@@ -51,9 +51,6 @@ from app.modules.files.schemas import AttachmentOut, DraftAttachmentOut, SignedU
 from app.modules.files.service import AttachmentOwner, application_id_of
 from app.modules.orders.access import reads_all, reads_free
 from app.modules.orders.models import PurchaseOrder
-from app.modules.tickets.access import works_on_ticket
-from app.modules.tickets.models import TicketNote
-from app.modules.tickets.service import reporter_reads_file
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard, TodoCard, TodoComment
 from app.shared.altcha import AltchaError, AltchaVerifier, NullAltchaVerifier
@@ -201,13 +198,10 @@ async def _assert_owner_reader(
     applicant: Applicant | None,
     attachment_id: UUID,
 ) -> None:
-    """Apply the read rule of the ticket or message that owns a file.
+    """Apply the read rule of the message or Bestellung that owns a file.
 
     The rule is the rule of reading the message itself:
 
-    * ``ticket`` (a report file) and ``ticket_note``: a principal with the work
-      right in the Bereich of the ticket, or the reporter account of the ticket (a note
-      only when it is ``public``; never on an anonymized ticket); a note must not be deleted.
     * ``todo_comment``: a principal who reads the board of the card (``BoardAccess``:
       the board rule with the token scope cap, ``todo.read_all`` included; archived
       cards too); the comment must not be deleted.
@@ -226,35 +220,12 @@ async def _assert_owner_reader(
     """
     missing = NotFoundError(f"attachment {attachment_id} not found")
     match owner.kind:
-        case "ticket" | "ticket_note":
-            await _assert_ticket_reader(db, owner, principal, missing)
         case "todo_comment":
             await _assert_todo_comment_reader(db, owner, principal, missing)
         case "comment" | "application":
             await _assert_comment_reader(db, service, owner, principal, applicant, missing)
         case "order":
             await _assert_order_reader(db, owner, principal, applicant, missing)
-
-
-async def _assert_ticket_reader(
-    db: AsyncSession, owner: AttachmentOwner, principal: Principal | None, missing: NotFoundError
-) -> None:
-    """Apply the read rule of a ticket or a ticket note (see ``_assert_owner_reader``).
-
-    Raises:
-        NotFoundError: ``missing``, when the caller may not read the ticket or the note.
-    """
-    if principal is None:
-        raise missing
-    works = await works_on_ticket(db, principal, owner.id, note=owner.kind == "ticket_note")
-    if not works and not await reporter_reads_file(
-        db, principal, kind=owner.kind, owner_id=owner.id
-    ):
-        raise missing
-    if owner.kind == "ticket_note":
-        deleted = await db.scalar(select(TicketNote.deleted_at).where(TicketNote.id == owner.id))
-        if deleted is not None:
-            raise missing
 
 
 async def _assert_todo_comment_reader(
@@ -470,7 +441,7 @@ async def get_attachment_url(
     """Return the download URL of an attachment.
 
     A principal or the applicant of the application may call this route. The file
-    of a ticket or of a chat message needs the read rule of its owner
+    of a chat message or of a Bestellung needs the read rule of its owner
     (``_assert_owner_reader``); without it the route gives 404.
 
     The route fails closed before the database access: without an identity it answers 401,
@@ -522,7 +493,7 @@ async def download_attachment(
     that response may be framed, and only by the same origin (``PREVIEW_CSP``,
     ``X-Frame-Options: SAMEORIGIN``).
 
-    The file of a ticket or of a chat message needs the read rule of its owner
+    The file of a chat message or of a Bestellung needs the read rule of its owner
     (``_assert_owner_reader``), else 404. The same quarantine gates apply.
 
     An unconfirmed guest submission gives 404 to a principal or a Gremium member, as in the

@@ -1033,8 +1033,8 @@ async def download_attachment(
     an existing directory on the machine of the MCP server; for a directory the tool
     uses the stored file name. An existing file is kept unless `overwrite` is true.
 
-    The same route serves the files of chat messages (the `attachments` of a ticket
-    note, a to-do comment or an application comment); their read rule is the rule of
+    The same route serves the files of chat messages (the `attachments` of a to-do
+    comment or an application comment); their read rule is the rule of
     reading the message, and `scanState` must be `clean`.
 
     409 while the virus scan runs (`scanned: false`, `scanState: scanning`), 410 after

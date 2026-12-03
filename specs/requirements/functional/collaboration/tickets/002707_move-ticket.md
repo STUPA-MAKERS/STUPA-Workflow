@@ -2,18 +2,11 @@
 id: "002707"
 title: A ticket can move to a different Bereich
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_areas.py:test_a_move_clears_the_kategorie_and_the_foreign_assignee"
-  - "backend/tests/unit/modules/tickets/test_ticket_areas.py:test_a_move_keeps_the_assignee_with_the_right_and_drops_the_kind"
-implementation:
-  - backend/app/modules/tickets/service/changes.py
-  - frontend/src/app/pages/tickets/ticket-detail.component.ts
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # A ticket can move to a different Bereich

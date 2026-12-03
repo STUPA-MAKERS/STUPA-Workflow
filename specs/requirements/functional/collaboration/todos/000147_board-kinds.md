@@ -16,4 +16,4 @@ scope:
 
 # Boards per team, per person, per permission and free boards
 
-There must be one board per team (spec 003067), one personal board per person, free boards (spec 001060) and boards of a permission (spec 003073).
+There must be one board per team (spec 003067), one personal board per person and free boards (spec 001060).

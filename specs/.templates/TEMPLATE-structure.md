@@ -8,7 +8,7 @@ updated: YYYY-MM-DD
 diagram: class
 implementation: null
 scope:
-  - src/example
+  - .
 ---
 
 # Short title of the structure

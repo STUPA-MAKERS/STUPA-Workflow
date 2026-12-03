@@ -69,7 +69,6 @@ The names are:
 | `privacy.manage` | Datenschutz verwalten | Manage privacy |
 | `backup.manage` | Backups verwalten | Manage backups |
 | `mcp.use` | Agent-Zugänge nutzen | Use agent access |
-| `ticket.manage` | Tickets bearbeiten | Work on tickets |
 | `order.manage` | Bestellungen verwalten | Manage orders |
 | `invoice.manage` | Rechnungen verwalten | Manage invoices |
 | `todo.read_all` | Alle Boards lesen | Read all boards |
@@ -87,7 +86,6 @@ The names are:
 | `admin.event_statuses` | Veranstaltungszustände verwalten | Manage event statuses |
 | `team.create` | Teams anlegen | Create teams |
 | `pretix.use` | Pretix nutzen | Use pretix |
-| `admin.ticket_mail` | Ticket-Postfächer verwalten | Manage ticket mailboxes |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 
 Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.

@@ -26,7 +26,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.site_config.features import Feature
 from app.modules.site_config.models import SiteConfigVersion
 from tests._support.guest_apps import seed_guest_flow
-from tests.integration.modules.tickets.conftest import ADMIN, Api, add_principal
+from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
 
@@ -74,7 +74,6 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
         ("POST", "/api/events"),
         ("GET", "/api/events/refs"),
     ),
-    Feature.TICKETS: (("GET", "/api/tickets"), ("POST", "/api/tickets")),
     Feature.GRAPH: (("GET", "/api/graph"),),
     Feature.PUSH: (("GET", "/api/push/key"), ("GET", "/api/push/devices")),
     #: (spec 002762). The copy route is a route of `Sitzungen` too.
@@ -222,8 +221,10 @@ async def test_a_switch_keeps_the_records_and_the_search_follows_it(
 ) -> None:
     await _admin(api, maker)
     with TestClient(api.app) as client:
+        boards = client.get("/api/todos/boards").json()
+        personal = next(b["id"] for b in boards if b["kind"] == "personal")
         created = client.post(
-            "/api/tickets", json={"kind": "bug", "title": "Schalterprobe", "body": "Text."}
+            "/api/todos/cards", json={"boardId": personal, "title": "Schalterprobe"}
         )
         assert created.status_code == 201, created.text
 
@@ -237,15 +238,14 @@ async def test_a_switch_keeps_the_records_and_the_search_follows_it(
             assert found.status_code == 200, found.text
             return [target["kind"] for target in found.json()]
 
-        assert hits() == ["ticket"]
-        assert link_targets() == ["ticket"]
-        _save(client, tickets=False)
+        assert hits() == ["todo"]
+        assert link_targets() == ["todo"]
+        _save(client, todos=False)
         assert hits() == []
-        assert link_targets() == []
         _save(client)
-        assert hits() == ["ticket"]
-        listed = client.get("/api/tickets").json()
-    assert [item["title"] for item in listed["items"]] == ["Schalterprobe"]
+        assert hits() == ["todo"]
+        card = client.get(f"/api/todos/cards/{created.json()['id']}").json()
+    assert card["title"] == "Schalterprobe"
 
 
 async def test_a_save_writes_a_version_and_an_audit_entry_that_a_revert_sets_back(

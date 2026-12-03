@@ -40,8 +40,8 @@ describe('PageTitleService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'tickets', component: PlainPage, data: { title: 'nav.tickets' } },
-          { path: 'tickets/:id', component: DetailPage, data: { title: 'nav.tickets' } },
+          { path: 'orders', component: PlainPage, data: { title: 'nav.orders' } },
+          { path: 'orders/:id', component: DetailPage, data: { title: 'nav.orders' } },
           {
             path: 'admin',
             data: { title: 'nav.admin' },
@@ -70,8 +70,8 @@ describe('PageTitleService', () => {
   };
 
   it('puts the route title before the app name', async () => {
-    await harness.navigateByUrl('/tickets');
-    expect(current()).toBe(`${tr('nav.tickets')} – ${app}`);
+    await harness.navigateByUrl('/orders');
+    expect(current()).toBe(`${tr('nav.orders')} – ${app}`);
   });
 
   it('takes the deepest route with a title, and the parent for a child without one', async () => {
@@ -87,17 +87,17 @@ describe('PageTitleService', () => {
   });
 
   it('names the item of a detail page once it loaded, and only on its URL', async () => {
-    await harness.navigateByUrl('/tickets/1');
-    expect(current()).toBe(`${tr('nav.tickets')} – ${app}`);
-    DetailPage.itemName.set('  Drucker kaputt ');
-    expect(current()).toBe(`Drucker kaputt – ${app}`);
+    await harness.navigateByUrl('/orders/1');
+    expect(current()).toBe(`${tr('nav.orders')} – ${app}`);
+    DetailPage.itemName.set('  Beamer für Saal 2 ');
+    expect(current()).toBe(`Beamer für Saal 2 – ${app}`);
     DetailPage.itemName.set(null);
-    await harness.navigateByUrl('/tickets/2?tab=notes');
-    expect(current()).toBe(`${tr('nav.tickets')} – ${app}`);
+    await harness.navigateByUrl('/orders/2?tab=notes');
+    expect(current()).toBe(`${tr('nav.orders')} – ${app}`);
     DetailPage.itemName.set('Beamer');
     expect(current()).toBe(`Beamer – ${app}`);
-    await harness.navigateByUrl('/tickets');
-    expect(current()).toBe(`${tr('nav.tickets')} – ${app}`);
+    await harness.navigateByUrl('/orders');
+    expect(current()).toBe(`${tr('nav.orders')} – ${app}`);
   });
 
   it('takes the breadcrumb label of a page for its URL', async () => {
@@ -110,10 +110,10 @@ describe('PageTitleService', () => {
   });
 
   it('follows the language and the configured app name', async () => {
-    await harness.navigateByUrl('/tickets');
+    await harness.navigateByUrl('/orders');
     TestBed.inject(I18nService).setLocale('en');
-    expect(current()).toBe(`${tr('nav.tickets')} – ${TestBed.inject(BrandingService).appName()}`);
-    expect(TestBed.inject(Router).url).toBe('/tickets');
+    expect(current()).toBe(`${tr('nav.orders')} – ${TestBed.inject(BrandingService).appName()}`);
+    expect(TestBed.inject(Router).url).toBe('/orders');
   });
 
   it('leaves a name that another page set', () => {

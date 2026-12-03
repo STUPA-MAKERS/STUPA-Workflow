@@ -237,7 +237,6 @@ def board(**kw: Any) -> TodoBoard:
         "kind": "team",
         "team_id": uuid.uuid4(),
         "owner_id": None,
-        "permission": None,
         "archive_after_days": 30,
         "archived_at": None,
         "created_at": NOW,
@@ -299,7 +298,7 @@ class EdgeRow(NamedTuple):
 
 
 def link(card_id: uuid.UUID, **target: uuid.UUID) -> EdgeRow:
-    """A link of the card as ``link_store.edges`` reads it, e.g. ``link(c, ticket_id=t)``."""
+    """A link of the card as ``link_store.edges`` reads it, e.g. ``link(c, application_id=a)``."""
     ((column, target_id),) = target.items()
     return EdgeRow(uuid.uuid4(), "todo", card_id, _KIND_OF[column], target_id, ME, NOW)
 

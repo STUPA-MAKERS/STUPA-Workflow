@@ -10,7 +10,7 @@ the ``create_all`` baseline (0001).
 The downgrade drops the four columns.
 
 Revision ID: b3f7c2e91a4d
-Revises: 42c869a02abe
+Revises: fb614779595e
 Create Date: 2026-12-03 12:00:00
 """
 
@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "b3f7c2e91a4d"
-down_revision: str | None = "42c869a02abe"
+down_revision: str | None = "fb614779595e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

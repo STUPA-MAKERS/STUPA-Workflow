@@ -10,8 +10,8 @@ synchronously.
 ``finalize_scan`` runs after the worker scanned the object. It sets ``scanned=true`` and
 the result. On a finding it deletes the object and writes an audit entry (quarantine).
 
-The files of a ticket report and of a chat message (ticket note, to-do comment,
-application comment) have no application. ``owner_of`` names their owner, the router
+The files of a chat message (to-do comment, application comment) and of a
+Bestellung have no application. ``owner_of`` names their owner, the router
 checks the read rule of that owner, and ``message_url`` / ``message_download_stream``
 apply the same quarantine gates. ``message_attachments`` lists the files of a set of
 messages in one query, and ``delete_for_messages`` removes them with their message.
@@ -73,12 +73,11 @@ SCAN_RESULT_CLEAN = "clean"
 ATTACHMENT_REQUIRED = "attachment_required"
 
 #: The chat messages that own files.
-MessageOwner = Literal["ticket_note", "todo_comment", "comment"]
+MessageOwner = Literal["todo_comment", "comment"]
 #: Every owner of a bound attachment.
-OwnerKind = Literal["application", "ticket", "ticket_note", "todo_comment", "comment", "order"]
+OwnerKind = Literal["application", "todo_comment", "comment", "order"]
 
 _OWNER_COLUMNS: dict[MessageOwner, InstrumentedAttribute[uuid.UUID | None]] = {
-    "ticket_note": Attachment.ticket_note_id,
     "todo_comment": Attachment.todo_comment_id,
     "comment": Attachment.comment_id,
 }
@@ -287,8 +286,6 @@ class FilesService:
             await self.session.execute(
                 select(
                     Attachment.application_id,
-                    Attachment.ticket_id,
-                    Attachment.ticket_note_id,
                     Attachment.todo_comment_id,
                     Attachment.comment_id,
                     Attachment.order_id,
@@ -299,8 +296,6 @@ class FilesService:
             return None
         kinds: tuple[OwnerKind, ...] = (
             "application",
-            "ticket",
-            "ticket_note",
             "todo_comment",
             "comment",
             "order",
@@ -315,19 +310,17 @@ class FilesService:
         )
 
     async def _get_owned(self, attachment_id: uuid.UUID) -> Attachment:
-        """Load an attachment that a ticket, a message or a Bestellung owns; else 404.
+        """Load an attachment that a message or a Bestellung owns; else 404.
 
         The router checks the read rule of the owner first, so the route is no
         existence oracle.
 
         Raises:
-            NotFoundError: No ticket or message attachment has this id (HTTP 404).
+            NotFoundError: No message or Bestellung attachment has this id (HTTP 404).
         """
         attachment = await self.session.get(Attachment, attachment_id)
         if attachment is None or (
-            attachment.ticket_id is None
-            and attachment.ticket_note_id is None
-            and attachment.todo_comment_id is None
+            attachment.todo_comment_id is None
             and attachment.comment_id is None
             and attachment.order_id is None
         ):
@@ -335,7 +328,7 @@ class FilesService:
         return attachment
 
     async def message_url(self, attachment_id: uuid.UUID) -> SignedUrlOut:
-        """Return the download route of a ticket or message file after a clean scan.
+        """Return the download route of a message or Bestellung file after a clean scan.
 
         The gates are those of ``signed_url``: 409 while the scan runs, 410 after a
         finding, 503 without storage.
@@ -349,7 +342,7 @@ class FilesService:
     async def message_download_stream(
         self, attachment_id: uuid.UUID
     ) -> tuple[AsyncIterator[bytes], str, str, int]:
-        """Stream a ticket or message file, with the gates of ``download_stream``."""
+        """Stream a message or Bestellung file, with the gates of ``download_stream``."""
         attachment = self._ready(await self._get_owned(attachment_id))
         return await self.open_stream(attachment)
 
@@ -387,8 +380,7 @@ class FilesService:
         """Remove the files of a set of messages, without a commit.
 
         For each file the method deletes the row, writes an ``attachment_delete``
-        audit entry and removes the object as best effort. The caller commits, like
-        ``delete_for_ticket``.
+        audit entry and removes the object as best effort. The caller commits.
 
         Returns:
             The number of removed files.
@@ -588,37 +580,6 @@ class FilesService:
             raise NotFoundError(f"attachment {attachment_id} not found")
         return await self._drop_rows(rows, actor=actor)
 
-    async def list_for_ticket(self, ticket_id: uuid.UUID) -> list[AttachmentOut]:
-        """Return the attachments of a ticket, oldest first."""
-        rows = (
-            await self.session.scalars(
-                select(Attachment)
-                .where(Attachment.ticket_id == ticket_id)
-                .order_by(Attachment.created_at, Attachment.id)
-            )
-        ).all()
-        return [attachment_out(a) for a in rows]
-
-    async def delete_for_ticket(
-        self, ticket_id: uuid.UUID, *, notes: Select[uuid.UUID], actor: str
-    ) -> int:
-        """Remove the files of a ticket for its anonymization, without a commit.
-
-        These are the files of the report and the files of every note of the ticket
-        (also of a deleted note). ``notes`` selects the ids of these notes. The module
-        `tickets` builds it, because `files` imports no higher module. For each file the
-        method deletes the row, removes the object as best effort and writes an
-        ``attachment_delete`` audit entry. The caller commits.
-
-        Returns:
-            The number of removed attachments.
-        """
-        rows = await self._locked_rows(
-            or_(Attachment.ticket_id == ticket_id, Attachment.ticket_note_id.in_(notes))
-        )
-        await self._remove_rows(rows, actor=actor)
-        return len(rows)
-
     async def delete(self, attachment_id: uuid.UUID, *, actor: str) -> None:
         """Delete an attachment: the database row, the storage object and an audit entry.
 
@@ -680,7 +641,7 @@ class FilesService:
         """Persist the scan result.
 
         On a finding the method deletes the object and writes an audit entry
-        (quarantine). The entry names the application or the ticket of a bound file.
+        (quarantine). The entry names the owner of a bound file.
         For a draft it carries ``draft: true`` instead.
 
         The method loads the row again by id. A row that a delete, a draft purge or
@@ -779,11 +740,9 @@ def upload_audit_data(attachment: Attachment) -> dict[str, object]:
 
 
 def _owner_data(attachment: Attachment) -> dict[str, object]:
-    """Name the owner of an attachment in an audit entry: application, ticket, message or draft."""
+    """Name the owner of an attachment in an audit entry: application, message, order or draft."""
     keys = (
         "application_id",
-        "ticket_id",
-        "ticket_note_id",
         "todo_comment_id",
         "comment_id",
         "order_id",

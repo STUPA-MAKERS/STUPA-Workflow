@@ -378,7 +378,6 @@ describe('SearchPaletteComponent', () => {
     const options = screen.getAllByRole('option');
     expect(field).toHaveAttribute('aria-activedescendant', options[0].id);
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
-    expect(options[0]).toHaveTextContent('Enter');
 
     pressInField('ArrowDown');
     fixture.detectChanges();
@@ -390,12 +389,13 @@ describe('SearchPaletteComponent', () => {
     expect(field).toHaveAttribute('aria-activedescendant', options[0].id);
   });
 
-  it('shows the key hints at the foot and closes from the close control', async () => {
+  /** No key hints (spec github.com/STUPA-MAKERS/ui-kit:000206). */
+  it('shows no key hints and closes from the close control', async () => {
     const { cmp, fixture } = await setup([]);
     cmp.show();
     fixture.detectChanges();
-    expect(screen.getByText('Auswählen')).toBeInTheDocument();
-    expect(screen.getByText('Öffnen')).toBeInTheDocument();
+    expect(screen.queryByText('Auswählen')).toBeNull();
+    expect(screen.queryByText('Öffnen')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Suche schließen' }), {
       advanceTimers: jest.advanceTimersByTime,
     });

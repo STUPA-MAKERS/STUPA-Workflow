@@ -2,17 +2,10 @@
 id: "002723"
 title: The worker fetches the mails each minute
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_a_failed_commit_leaves_the_mail_for_the_next_run"
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_a_failure_of_one_postfach_does_not_stop_the_others"
-implementation:
-  - backend/worker/ticket_mail.py
-  - backend/worker/main.py
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
   - backend/worker
 ---
 

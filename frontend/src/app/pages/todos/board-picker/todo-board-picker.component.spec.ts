@@ -32,14 +32,12 @@ describe('TodoBoardPickerComponent', () => {
     expect(screen.getByText('Persönlich')).toBeInTheDocument();
     expect(screen.getByText('Teams')).toBeInTheDocument();
     expect(screen.queryByText('Gremien')).toBeNull();
-    expect(screen.getByText('Nach Berechtigung')).toBeInTheDocument();
     expect(screen.getByText('nur du')).toBeInTheDocument();
-    expect(screen.getByText('für ticket.manage')).toBeInTheDocument();
     expect(screen.queryByText(/offen/)).toBeNull();
     const current = screen.getByRole('button', { name: /^Studierendenparlament/ });
     expect(current).toHaveAttribute('aria-current', 'true');
     expect(document.activeElement).toBe(current);
-    expect(BOARD_ICON.permission).toBe('ticket');
+    expect(BOARD_ICON.free).toBe('kanban');
     expect(BOARD_ICON.team).toBe('network');
   });
 

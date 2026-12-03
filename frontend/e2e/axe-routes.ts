@@ -11,7 +11,6 @@ export interface Ids {
   application: string;
   meeting: string;
   gremium: string;
-  ticket: string;
   board: string;
   card: string;
   form: string;
@@ -73,8 +72,6 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('events/new'),
   { path: 'events/:id/edit', url: () => `/events/${MISSING}/edit` },
   { path: 'events/:id', url: () => `/events/${MISSING}` },
-  fixed('tickets'),
-  { path: 'tickets/:id', url: (ids) => `/tickets/${ids.ticket}` },
   fixed('todos'),
   { path: 'todos/:boardId', url: (ids) => `/todos/${ids.board}` },
   fixed('admin'),
@@ -99,7 +96,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/cd-variants'),
   fixed('admin/calendars'),
   fixed('admin/webhooks'),
-  fixed('admin/help-tickets'),
+  fixed('admin/help'),
   fixed('admin/paperless'),
   fixed('admin/pretix'),
   fixed('admin/mollie'),

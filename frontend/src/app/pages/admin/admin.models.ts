@@ -651,7 +651,6 @@ export const MERGE_AREAS = [
   'sessions',
   'memberships',
   'calendar',
-  'tickets',
   'todos',
 ] as const;
 export type MergeArea = (typeof MERGE_AREAS)[number];
@@ -881,8 +880,7 @@ export type WebhookEventGroup =
   | 'meetings'
   | 'protocols'
   | 'budget'
-  | 'events'
-  | 'tickets';
+  | 'events';
 
 /** One field of a catalog event (`GET /admin/webhooks/catalog`). */
 export interface WebhookCatalogField {
@@ -948,7 +946,6 @@ export const GREMIUM_PERMISSIONS = [
   'protocol.finalize',
   'info.write',
   'members.notify',
-  'ticket.work',
   'team.manage',
 ] as const;
 
@@ -1324,17 +1321,6 @@ export interface ErasureRequest {
   readonly reason?: string | null;
   /** The Paperless documents of the data of the request. They stay after the erasure. */
   readonly paperlessDocuments?: readonly PaperlessDocument[];
-  /** The mails of the address per Postfach, in the answer of the execution only. */
-  readonly ticketMails?: readonly TicketMailCount[];
-}
-
-/**
- * The mails of an erased address in one Postfach (spec 002747). They
- * stay on the mail server. `mailbox` is null for a Postfach that is removed.
- */
-export interface TicketMailCount {
-  readonly mailbox: string | null;
-  readonly count: number;
 }
 
 /** A document that the platform filed in Paperless (spec 002532). */
@@ -1346,10 +1332,9 @@ export interface PaperlessDocument {
   readonly filedAt?: string | null;
 }
 
-/** The answer of the erasure of an account: what stays in Paperless and on the mail servers. */
+/** The answer of the erasure of an account: what stays in Paperless. */
 export interface PrincipalErasure {
   readonly paperlessDocuments: readonly PaperlessDocument[];
-  readonly ticketMails?: readonly TicketMailCount[];
 }
 
 /** Platform-wide DSGVO config (global retention default, P privacy.manage). */
@@ -1448,10 +1433,8 @@ export interface Branding {
   gravatarEnabled?: boolean;
   /** The accent colour of the app (`#rrggbb`). Missing or null = the built-in accent. */
   accentColor?: string | null;
-  /** The handbook link of the help menu (page "Hilfe & Tickets"). */
-  help?: { wikiUrl: string };
-  /** The ticket settings (page "Hilfe & Tickets"). */
-  tickets?: { publicEnabled: boolean; notifyNew: boolean; retentionMonths: number | null };
+  /** The help menu: the handbook and the address of "Problem melden" (page "Hilfe"). */
+  help?: { wikiUrl: string; reportUrl?: string };
 }
 
 /**
@@ -1461,16 +1444,14 @@ export interface Branding {
 export type FeatureSwitches = Readonly<Record<FeatureKey, boolean>>;
 
 /**
- * The page "Hilfe & Tickets" (`GET`/`PUT /admin/help-tickets`, permission `admin.site`).
- * A save writes a new active site-config version.
+ * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `admin.site`). A save writes a new
+ * active site-config version.
  */
-export interface HelpTicketsSettings {
-  /** http(s) only. */
+export interface HelpSettings {
+  /** The handbook of the help menu, http(s) only. */
   readonly wikiUrl: string;
-  /** Visitors without an account may send a ticket. */
-  readonly publicEnabled: boolean;
-  /** Months after the close until the reporter is anonymized (1 to 120); null = never. */
-  readonly retentionMonths: number | null;
+  /** The address of "Problem melden": empty, http(s) or `mailto:` (spec 003280). */
+  readonly reportUrl: string;
 }
 
 /**
@@ -1516,8 +1497,7 @@ export type PaperlessFilingKind =
   | 'protocol_public'
   | 'application'
   | 'attachment'
-  | 'plan'
-  | 'ticket_file';
+  | 'plan';
 
 /** A filing whose job failed for the last time (`GET /admin/paperless/failed-filings`). */
 export interface PaperlessFailedFiling {

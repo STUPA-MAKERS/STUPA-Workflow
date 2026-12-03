@@ -4,7 +4,7 @@ title: A backend module imports only from its layer and from lower layers
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-02
 implementation:
   - backend/pyproject.toml
   - .github/workflows/ci.yml
@@ -19,7 +19,7 @@ scope:
 The backend modules are in six layers, from the top to the bottom:
 
 1. `admin`, `search`, `privacy`, `backup`, `config_revision`, `audit_log`, `account`, `attachments`, `gremien_overview`
-2. `protocol`, `livevote`, `todos`, `tickets`, `calendar` 3. `documents`
+2. `protocol`, `livevote`, `todos`, `calendar` 3. `documents`
 4. `voting`, `budget`, `applications`, `flow`, `meetings`, `delegations`
 5. `forms`, `application_types`, `notifications`, `webhooks`, `files`, `media`, `translations`,
    `avatars`

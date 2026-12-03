@@ -33,7 +33,7 @@ from tests.unit.modules.todos.fakes import (
 
 APP = uuid.UUID(int=11)
 INVOICE = uuid.UUID(int=12)
-TICKET = uuid.UUID(int=13)
+TARGET = uuid.UUID(int=13)
 COST_CENTRE = uuid.UUID(int=14)
 BOOKER = Principal(sub="me-sub", permissions={"todo.write", "budget.book"})
 
@@ -187,18 +187,18 @@ async def test_add_checks_the_ends_and_the_rights() -> None:
 
 
 async def test_add_links_two_elements_and_notes_the_card_ends() -> None:
-    """(spec 001400): a card links a ticket; both ends are stored once."""
+    """(spec 001400): a card links a meeting; both ends are stored once."""
     session = ScriptedSession()
     service, todos = _service(session)
     c = todos.add_card()
-    me, ticket = ("todo", c.id), ("ticket", TICKET)
-    todos.links.ok = {me, ticket}
+    me, meeting = ("todo", c.id), ("meeting", TARGET)
+    todos.links.ok = {me, meeting}
     service = replace(service, rights=_Rights(me))
     session.scalar_q.append(None)
-    await service.add(me, ticket, USER)
+    await service.add(me, meeting, USER)
     (new,) = [o for o in session.added if isinstance(o, Link)]
-    assert new.has_end(me) and new.has_end(ticket)
-    assert todos.notes == [(c.id, ticket, True)]
+    assert new.has_end(me) and new.has_end(meeting)
+    assert todos.notes == [(c.id, meeting, True)]
     assert session.committed == 0
 
 
@@ -248,7 +248,7 @@ async def test_add_refuses_a_kind_whose_feature_is_off(monkeypatch: pytest.Monke
     monkeypatch.setattr("app.modules.todos.link_service.link_kinds_on", _kinds)
     service, _ = _service(ScriptedSession())
     with pytest.raises(ValidationProblem) as exc:
-        await service.add(("application", APP), ("ticket", TICKET), USER)
+        await service.add(("application", APP), ("meeting", TARGET), USER)
     assert exc.value.code == "link_target_not_found"
 
 
@@ -298,7 +298,7 @@ async def test_targets_leave_out_the_element_and_its_links() -> None:
     hits = [
         TodoLinkTarget(kind="invoice", target_id=INVOICE, title="self"),
         TodoLinkTarget(kind="application", target_id=APP, title="linked"),
-        TodoLinkTarget(kind="ticket", target_id=TICKET, title="free"),
+        TodoLinkTarget(kind="meeting", target_id=TARGET, title="free"),
     ]
     todos.links.hits = hits
     assert await service.targets("ab", "all", USER) == hits
@@ -336,10 +336,10 @@ async def test_without_a_budget_write_right_a_cost_centre_is_no_hit_and_stays() 
     service, todos = _service(session, readable=[("invoice", INVOICE), ("budget", COST_CENTRE)])
     hits = [
         TodoLinkTarget(kind="budget", target_id=COST_CENTRE, title="KS"),
-        TodoLinkTarget(kind="ticket", target_id=TICKET, title="T"),
+        TodoLinkTarget(kind="meeting", target_id=TARGET, title="T"),
     ]
     todos.links.hits = hits
-    assert [t.kind for t in await service.targets("ks", "all", USER)] == ["ticket"]
+    assert [t.kind for t in await service.targets("ks", "all", USER)] == ["meeting"]
     assert await service.targets("ks", "all", BOOKER) == hits
     service = replace(service, rights=_Rights(("invoice", INVOICE), ("budget", COST_CENTRE)))
     me = ("invoice", INVOICE)
@@ -386,7 +386,7 @@ async def test_the_card_ends_lock_in_the_order_of_their_boards() -> None:
         return todos.cards[card_id], todos.b
 
     todos.card_end = card_end
-    ends = await service._cards([("todo", one.id), ("todo", two.id), ("ticket", TICKET)], USER)
+    ends = await service._cards([("todo", one.id), ("todo", two.id), ("meeting", TARGET)], USER)
     assert order == [two.id, one.id] and [end for end, _c, _b in ends] == [
         ("todo", two.id),
         ("todo", one.id),

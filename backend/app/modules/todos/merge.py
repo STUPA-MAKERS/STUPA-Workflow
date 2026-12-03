@@ -10,7 +10,7 @@ name (case-insensitive), the cards take that label instead.
 ``rewrite_mentions`` replaces the id of the source in the ``mentions`` list of every
 comment, so a mention follows the merge like the author does. The same statement
 serves every chat table with a ``mentions`` list (``MENTION_TABLES``): the to-do
-comments, the application comments and the ticket notes.
+comments and the application comments.
 """
 
 from __future__ import annotations
@@ -140,8 +140,8 @@ async def fold_personal_board(session: AsyncSession, source_id: UUID, target_id:
 
 #: The tables with a ``mentions`` list of principal ids. The name goes into the SQL
 #: text, so only these literals are valid.
-MentionTable = Literal["todo_comment", "comment", "ticket_note"]
-MENTION_TABLES: tuple[MentionTable, ...] = ("todo_comment", "comment", "ticket_note")
+MentionTable = Literal["todo_comment", "comment"]
+MENTION_TABLES: tuple[MentionTable, ...] = ("todo_comment", "comment")
 
 _MENTIONS = (
     "UPDATE {table} SET mentions = ("

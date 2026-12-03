@@ -28,8 +28,8 @@ def test_worker_settings_registers_tasks() -> None:
 
     The cron jobs are the nightly budget rollup, the deadline scan every minute, the hourly
     task reminders, the daily DSGVO retention, the nightly backup, the hourly draft purge,
-    the nightly audit-chain check, the hourly heal of the public protocols, the daily ticket
-    anonymization, the daily to-do archive, the hourly draft reminders, the Paperless
+    the nightly audit-chain check, the hourly heal of the public protocols, the daily to-do
+    archive, the hourly draft reminders, the Paperless
     filing every minute, the pretix read every 15 minutes and the hourly Mollie read.
     """
     assert ping in WorkerSettings.functions
@@ -38,13 +38,7 @@ def test_worker_settings_registers_tasks() -> None:
     assert process_retention in WorkerSettings.functions
     assert purge_draft_attachments in WorkerSettings.functions
     assert WorkerSettings.redis_settings is not None
-    assert len(WorkerSettings.cron_jobs) == 18
-    from worker.ticket_mail import fetch_ticket_mails, send_ticket_mails
-
-    assert fetch_ticket_mails in WorkerSettings.functions
-    assert any(job.coroutine is fetch_ticket_mails for job in WorkerSettings.cron_jobs)
-    assert send_ticket_mails in WorkerSettings.functions
-    assert any(job.coroutine is send_ticket_mails for job in WorkerSettings.cron_jobs)
+    assert len(WorkerSettings.cron_jobs) == 15
     from worker.paperless import process_paperless_filings
 
     assert process_paperless_filings in WorkerSettings.functions
@@ -65,10 +59,8 @@ def test_worker_settings_registers_tasks() -> None:
 
     assert archive_done_todos in WorkerSettings.functions
     assert any(job.coroutine is archive_done_todos for job in WorkerSettings.cron_jobs)
-    from worker.tickets import anonymize_tickets
-
-    assert anonymize_tickets in WorkerSettings.functions
-    assert any(job.coroutine is anonymize_tickets for job in WorkerSettings.cron_jobs)
+    names = {getattr(f, "__name__", str(f)) for f in WorkerSettings.functions}
+    assert not any("ticket" in name for name in names)
     from worker.protocol import backfill_public_protocols, heal_public_protocols
 
     assert backfill_public_protocols in WorkerSettings.functions

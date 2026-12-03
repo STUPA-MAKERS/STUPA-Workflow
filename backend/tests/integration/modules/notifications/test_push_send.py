@@ -26,7 +26,7 @@ from app.modules.notifications.push_service import PushButton, PushJob
 from app.modules.notifications.service import NotificationService
 from app.settings import Settings
 from app.shared.ssrf import SsrfError
-from tests.integration.modules.tickets.conftest import add_principal
+from tests.integration.app_support import add_principal
 from worker.push import send_push
 
 pytestmark = pytest.mark.integration

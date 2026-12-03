@@ -1,7 +1,7 @@
 """Deep links from a mail to the element that it refers to.
 
 Every mail carries one absolute link to its element: the application, the task, the
-meeting, the protocol, the ticket, the to-do, the poll, the Gremium or the admin page.
+meeting, the protocol, the to-do, the poll, the Gremium or the admin page.
 The service puts the URL into the template context as ``link``. When the rendered text
 does not contain the URL, the service adds one labelled line to the text and one button to the HTML
 layout. A DB override that does not use ``{{ link }}`` therefore still gets the link.
@@ -18,8 +18,7 @@ The link of an application depends on the reader:
 
 A comment mail to a reader of ``/applications/{id}`` ends its link with
 ``#comment-{comment id}``. The page then opens the comments and scrolls to that
-comment. The link of a guest has no fragment. A mention mail of a ticket note ends
-its link with ``#note-{note id}`` in the same way.
+comment. The link of a guest has no fragment.
 """
 
 from __future__ import annotations
@@ -38,7 +37,6 @@ LinkTarget = Literal[
     "meeting",
     "protocol",
     "privacy",
-    "ticket",
     "todo",
     "board",
     "poll",
@@ -53,7 +51,6 @@ _LABELS: dict[str, dict[str, str]] = {
     "meeting": {"de": "Sitzung öffnen", "en": "Open the meeting"},
     "protocol": {"de": "Protokoll öffnen", "en": "Open the protocol"},
     "privacy": {"de": "Löschanträge öffnen", "en": "Open the erasure requests"},
-    "ticket": {"de": "Ticket öffnen", "en": "Open the ticket"},
     "todo": {"de": "To-Do öffnen", "en": "Open the to-do"},
     "board": {"de": "Board öffnen", "en": "Open the board"},
     "poll": {"de": "Umfrage öffnen", "en": "Open the poll"},
@@ -123,17 +120,6 @@ def public_protocol_url(settings: Settings, protocol_id: UUID | str) -> str:
 def privacy_admin_link(settings: Settings) -> MailLink:
     """Return the link to the erasure requests of the privacy admin page."""
     return MailLink(f"{_base(settings)}/admin/privacy", "privacy")
-
-
-def ticket_link(
-    settings: Settings, ticket_id: UUID | str, *, note_id: UUID | str | None = None
-) -> MailLink:
-    """Return the link to a ticket: the team and the reporter account open the same path.
-
-    ``note_id`` adds the fragment ``#note-{id}``, which opens the ticket at that note.
-    """
-    fragment = f"#note-{note_id}" if note_id is not None else ""
-    return MailLink(f"{_base(settings)}/tickets/{ticket_id}{fragment}", "ticket")
 
 
 def todo_link(settings: Settings, card_id: UUID | str) -> MailLink:

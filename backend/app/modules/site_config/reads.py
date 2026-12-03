@@ -15,11 +15,7 @@ def branding_of(row: SiteConfigVersion | None) -> Branding:
 
 
 async def active_branding(session: AsyncSession) -> Branding:
-    """Return the active branding, or the defaults without an active version.
-
-    Other modules read their settings from here: the ticket report reads
-    ``tickets.publicEnabled``, the retention cron ``tickets.retentionMonths``.
-    """
+    """Return the active branding, or the defaults without an active version."""
     row = (
         await session.scalars(select(SiteConfigVersion).where(SiteConfigVersion.active.is_(True)))
     ).first()

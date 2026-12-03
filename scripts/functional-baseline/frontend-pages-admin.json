@@ -2,7 +2,7 @@
   "frontend/src/app/pages/admin/admin-api.service.ts": 55,
   "frontend/src/app/pages/admin/admin-revoke.mock.ts": 13,
   "frontend/src/app/pages/admin/admin.mock.ts": 2,
-  "frontend/src/app/pages/admin/admin.models.ts": 23,
+  "frontend/src/app/pages/admin/admin.models.ts": 20,
   "frontend/src/app/pages/admin/backups/backups.component.ts": 1,
   "frontend/src/app/pages/admin/branding/branding-editor.component.ts": 14,
   "frontend/src/app/pages/admin/cd-variants/cd-variants.util.ts": 3,

@@ -93,7 +93,7 @@ async def test_mine_boards_needs_the_scope_and_an_account() -> None:
 
 
 async def test_mine_boards_groups_the_cards_by_board_with_all_columns() -> None:
-    team = board(name="Plattform", kind="permission", team_id=None, permission="ticket.manage")
+    team = board(name="Plattform", kind="free", team_id=None)
     stupa = board(name="stupa")
     asta = board(name="AStA")
     s_open, s_done = column(stupa.id, "Offen", 0), column(stupa.id, "Erledigt", 1, is_done=True)
@@ -126,7 +126,7 @@ async def test_mine_boards_groups_the_cards_by_board_with_all_columns() -> None:
     assert st.cards[0].label_ids == [lab.id]
     assert [x.name for x in st.labels] == ["Wichtig"]
     assert out[0].labels == [] and [c.id for c in out[0].cards] == [other.id]
-    assert out[2].kind == "permission" and out[2].gremium_id is None
+    assert out[2].kind == "free" and out[2].gremium_id is None
     assert "todo_column.board_id IN" in _sql(session.statements[1])
     assert "todo_label.board_id IN" in _sql(session.statements[2])
 

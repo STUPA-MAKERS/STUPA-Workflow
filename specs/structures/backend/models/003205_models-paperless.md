@@ -29,7 +29,7 @@ classDiagram
     +id: CHAR PK
   }
   class PaperlessFiling {
-    +kind: TEXT in protocol, protocol_public, application, attachment, plan, ticket_file
+    +kind: TEXT in protocol, protocol_public, application, attachment, plan
     +element_id: CHAR
     +source_id: CHAR
     +source_at: DATETIME

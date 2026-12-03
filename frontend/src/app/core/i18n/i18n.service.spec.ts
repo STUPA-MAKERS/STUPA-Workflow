@@ -62,7 +62,6 @@ describe('I18nService', () => {
     expect(i18n.translate('todos.event.system')).toBe('STUPA');
     i18n.setBrandParams({ shortName: 'AStA' });
     expect(i18n.translate('todos.event.system')).toBe('AStA');
-    expect(i18n.translate('tickets.event.system')).toBe('AStA');
     expect(i18n.translate('login.sso.title', { account: 'X' })).toBe('Mit X');
   });
 

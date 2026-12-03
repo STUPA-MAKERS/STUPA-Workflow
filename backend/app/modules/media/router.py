@@ -70,11 +70,10 @@ DOCUMENT_PREVIEW_CSP = (
 )
 
 #: The OAuth scopes whose texts take images: protocol TOPs, to-do cards and their
-#: comments, ticket notes, application comments.
+#: comments, application comments.
 UPLOAD_SCOPES: tuple[str, ...] = (
     "meetings:write",
     "todos:write",
-    "tickets:write",
     "applications:write",
 )
 _UPLOAD_PERMISSIONS: frozenset[str] = frozenset().union(*(SCOPES[s] for s in UPLOAD_SCOPES))

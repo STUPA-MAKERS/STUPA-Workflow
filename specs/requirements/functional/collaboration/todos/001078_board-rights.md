@@ -19,7 +19,7 @@ scope:
 
 # Board rights depend on the board kind and its entries
 
-On the board of a team, each member of the team must read and edit the cards, and each manager of the team must manage the board (the role `Verwalten`) (spec 003067). The other entries of the board (spec 001077) must add their roles. A free board must follow its entries (spec 001062). A personal board must be only for its owner, without an admin bypass. A board of a permission must be for the holders of its permission (spec 003073).
+On the board of a team, each member of the team must read and edit the cards, and each manager of the team must manage the board (the role `Verwalten`) (spec 003067). The other entries of the board (spec 001077) must add their roles. A free board must follow its entries (spec 001062). A personal board must be only for its owner, without an admin bypass.
 
 Reason: Every member of a team works on the tasks of the team, and the managers of a team maintain its board.
 

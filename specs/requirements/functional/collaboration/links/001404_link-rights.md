@@ -27,7 +27,6 @@ A person must be able to add or remove a link only when the person reads both el
 | Bestellung | `order.manage` (spec 002887) |
 | Veranstaltung | a member of the team of the Veranstaltung |
 | cost centre | `budget.structure` |
-| ticket | the work right of the ticket: `ticket.manage`, or `ticket.work` in its Bereich (spec 002703) |
 | card | `todo.write` on the board of the card |
 | Paperless document | none: the other end must give the change right, and a link with this end needs `paperless.use` |
 

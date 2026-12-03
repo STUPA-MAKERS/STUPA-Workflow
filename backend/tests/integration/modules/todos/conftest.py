@@ -155,12 +155,23 @@ async def add_member(
         await session.commit()
 
 
-async def add_team_board(maker: async_sessionmaker[AsyncSession], permission: str) -> uuid.UUID:
-    """Write a permission board with the default columns (spec 003073)."""
+async def add_team_board(
+    maker: async_sessionmaker[AsyncSession], *managers: uuid.UUID
+) -> uuid.UUID:
+    """Write the board "Plattform" of a team without a Gremium (spec 003282).
+
+    The team has the given accounts as managers; the board has the default columns.
+    """
+    from app.modules.teams.models import Team, TeamMember
     from app.modules.todos.boards import add_default_columns
 
     async with maker() as session:
-        row = TodoBoard(name="Plattform", kind="permission", permission=permission)
+        team = Team(name="Plattform")
+        session.add(team)
+        await session.flush()
+        for person in managers:
+            session.add(TeamMember(team_id=team.id, principal_id=person, role="manager"))
+        row = TodoBoard(name="Plattform", kind="team", team_id=team.id)
         session.add(row)
         await session.flush()
         add_default_columns(session, row.id)

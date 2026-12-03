@@ -4,7 +4,7 @@ title: A link to Paperless names the address for links
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/modules/paperless/test_link_address.py:test_a_link_names_the_address_for_links"
   - "backend/tests/unit/modules/paperless/test_link_address.py:test_a_link_without_an_address_for_links_names_the_server_address"
@@ -17,18 +17,16 @@ implementation:
   - backend/app/modules/paperless/connection.py
   - backend/app/modules/paperless/filings.py
   - backend/app/modules/paperless/links.py
-  - backend/app/modules/tickets/paperless.py
   - frontend/src/app/pages/admin/paperless
 scope:
   - backend/app/modules/paperless
-  - backend/app/modules/tickets
   - frontend/src/app/pages/admin/paperless
 ---
 
 # A link to Paperless names the address for links
 
 The Paperless connection must have the optional field `Adresse für Links` beside the address.
-Each link that a browser opens must name the address for links, or the address when the field is empty: the entry `In Paperless öffnen`, a linked document, a filed ticket file and a filed document in an erasure or an export. The server must call the API of Paperless only on the address. The save must accept for the address for links only an absolute `http` or `https` address and must answer 422 `paperless_link_address_invalid` for a different value. The allowlist (spec 002514) and the token rule (spec 002813) must not apply to the address for links.
+Each link that a browser opens must name the address for links, or the address when the field is empty: the entry `In Paperless öffnen`, a linked document and a filed document in an erasure or an export. The server must call the API of Paperless only on the address. The save must accept for the address for links only an absolute `http` or `https` address and must answer 422 `paperless_link_address_invalid` for a different value. The allowlist (spec 002514) and the token rule (spec 002813) must not apply to the address for links.
 
 Reason: The server often reaches Paperless on an internal address with a token, and a person opens Paperless on its public name after a login, so one address cannot serve both. The server never calls the address for links, so it cannot send the token to it.
 

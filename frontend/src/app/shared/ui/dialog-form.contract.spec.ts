@@ -12,7 +12,6 @@ const read = (path: string) => readFileSync(join(APP, path), 'utf8');
 
 const DIALOGS: [scss: string, form: string][] = [
   ['features/todos/transfer-dialog/todo-transfer-dialog.component.scss', 'tt'],
-  ['features/help/report-dialog/report-dialog.component.scss', 'rd'],
   ['pages/expenses/sub-booking-dialog/sub-booking-dialog.component.scss', 'sd-form'],
   ['pages/applications/agenda-dialog/agenda-dialog.component.scss', 'agd'],
   ['pages/applications/decision-dialog/decision-dialog.component.scss', 'ddg'],

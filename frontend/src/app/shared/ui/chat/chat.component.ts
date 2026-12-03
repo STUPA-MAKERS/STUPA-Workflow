@@ -74,8 +74,8 @@ export function chatFilesPort(drafts: DraftAttachmentsService, page: ChatDrafts 
 }
 
 /**
- * The one chat of the app: application comments, the applicant status sheet, ticket notes and
- * card activity. It is the chat view of the kit (spec github.com/STUPA-MAKERS/ui-kit:002276); this component maps the app
+ * The one chat of the app: application comments, the applicant status sheet and card
+ * activity. It is the chat view of the kit (spec github.com/STUPA-MAKERS/ui-kit:002276); this component maps the app
  * models to the view models, gives the view the drafts of the app as `CHAT_FILES`, and maps the
  * outputs back (the draft token joins `send`).
  */

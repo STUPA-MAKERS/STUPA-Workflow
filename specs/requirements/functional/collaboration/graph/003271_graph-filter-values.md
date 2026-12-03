@@ -17,7 +17,7 @@ scope:
 
 The graph page has the filters of (spec github.com/STUPA-MAKERS/ui-kit:001425). The page must have no filter for a Gremium.
 
-The date of a node must be: the date of a meeting and of its TOPs, the start of a Termin, the invoice date of an invoice, the invoice date of a Buchung and else its creation, the due date of a card and else its creation, and the creation of an Antrag, a vote and a ticket. A Gremium and a cost centre have no date and must pass every period. The filters must be in the query of the URL. The server must apply the filters.
+The date of a node must be: the date of a meeting and of its TOPs, the start of a Termin, the invoice date of an invoice, the invoice date of a Buchung and else its creation, the due date of a card and else its creation, and the creation of an Antrag and a vote. A Gremium and a cost centre have no date and must pass every period. The filters must be in the query of the URL. The server must apply the filters.
 
 A fresh page must show the last 30 days: the period starts 30 days before today and has no end. A fresh page must show every kind. A fresh page must show only the links that a person made ("Nur Verknüpfungen"), not the relations of the data. The person can choose every day and every relation; the query then holds `period=all` and `rel=all`. A query without a period or without relations means the fresh page. "Zurücksetzen" (`Reset`) must go back to the fresh page, and it must show only while a filter differs from the fresh page.
 

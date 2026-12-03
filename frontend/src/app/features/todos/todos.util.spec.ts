@@ -78,7 +78,7 @@ describe('todos.util', () => {
     it('titles a link, without access by its kind', () => {
       expect(linkTitle(link(), t)).toBe('Lerncafé');
       expect(linkTitle(link({ accessible: false, title: null }), t)).toBe('Antrag (kein Zugriff)');
-      expect(linkTitle(link({ kind: 'ticket', title: null }), t)).toBe('Ticket (kein Zugriff)');
+      expect(linkTitle(link({ kind: 'order', title: null }), t)).toBe('Bestellung (kein Zugriff)');
     });
 
     /**
@@ -102,14 +102,6 @@ describe('todos.util', () => {
       expect(
         sub(link({ kind: 'agenda_item', title: 'TOP 2: Haushalt', detail: { meetingTitle: 'Sondersitzung', position: 2 } })),
       ).toBe('TOP · Sondersitzung');
-      expect(
-        sub(link({ kind: 'ticket', title: 'T-0037 Export', detail: { number: 'T-0037', status: 'in_progress' } })),
-      ).toBe('Ticket · In Bearbeitung');
-      expect(sub(link({ kind: 'ticket', detail: { number: 'T-0007', status: 'in_progress' } }))).toBe(
-        'Ticket · T-0007 · In Bearbeitung',
-      );
-      expect(sub(link({ kind: 'ticket', detail: { status: 'odd' as never } }))).toBe('Ticket · Neu');
-      expect(sub(link({ kind: 'ticket', detail: {} }))).toBe('Ticket');
       expect(sub(link({ kind: 'todo', detail: { boardName: 'StuPa', columnName: 'Offen' } }))).toBe(
         'To-Do · StuPa · Offen',
       );
@@ -160,10 +152,6 @@ describe('todos.util', () => {
     it('writes the link line of a tile', () => {
       expect(linkLine(link(), TODAY, 'de-DE', t)).toBe('Antrag · Lerncafé');
       expect(linkLine(link({ accessible: false, title: null }), TODAY, 'de-DE', t)).toBe('Antrag (kein Zugriff)');
-      expect(linkLine(link({ kind: 'ticket', title: 'Login', detail: { number: 'T-0002' } }), TODAY, 'de-DE', t)).toBe(
-        'Ticket · T-0002 · Login',
-      );
-      expect(linkLine(link({ kind: 'ticket', title: 'Login', detail: null }), TODAY, 'de-DE', t)).toBe('Ticket · Login');
       expect(
         linkLine(link({ kind: 'meeting', title: 'Sondersitzung', detail: { date: '2026-11-03' } }), TODAY, 'de-DE', t),
       ).toBe('Sitzung · Sondersitzung · Di, 03.11.');
@@ -221,8 +209,8 @@ describe('todos.util', () => {
       expect(text(event('linked', { linkKind: 'meeting', title: 'Sondersitzung' }))).toBe(
         'Selin hat Sitzung Sondersitzung verknüpft',
       );
-      expect(text(event('unlinked', { linkKind: 'ticket' }))).toBe(
-        'Selin hat die Verknüpfung mit Ticket (kein Zugriff) entfernt',
+      expect(text(event('unlinked', { linkKind: 'order' }))).toBe(
+        'Selin hat die Verknüpfung mit Bestellung (kein Zugriff) entfernt',
       );
       expect(text(event('linked', { title: 'X' }))).toBe('Selin hat Antrag X verknüpft');
       expect(text(event('linked', { linkKind: 'odd', title: 'X' }))).toBe('Selin hat Antrag X verknüpft');
@@ -386,10 +374,10 @@ describe('todos.util', () => {
     it('never moves a card of a shared board into a personal board', () => {
       expect(canTransfer('personal', 'team')).toBe(true);
       expect(canTransfer('personal', 'personal')).toBe(true);
-      expect(canTransfer('team', 'permission')).toBe(true);
-      expect(canTransfer('permission', 'team')).toBe(true);
+      expect(canTransfer('team', 'free')).toBe(true);
+      expect(canTransfer('free', 'team')).toBe(true);
       expect(canTransfer('team', 'personal')).toBe(false);
-      expect(canTransfer('permission', 'personal')).toBe(false);
+      expect(canTransfer('free', 'personal')).toBe(false);
       const from = (kind?: string) => {
         const el = document.createElement('div');
         if (kind) el.dataset['boardKind'] = kind;
@@ -398,7 +386,7 @@ describe('todos.util', () => {
       expect(DROP_ENTER.personal(from('team'))).toBe(false);
       expect(DROP_ENTER.personal(from('personal'))).toBe(true);
       expect(DROP_ENTER.team(from('personal'))).toBe(true);
-      expect(DROP_ENTER.permission(from('team'))).toBe(true);
+      expect(DROP_ENTER.free(from('team'))).toBe(true);
       expect(dropEnter('personal')(from())).toBe(true);
     });
 
@@ -431,7 +419,7 @@ describe('todos.util', () => {
 
     it('opens the personal board, else the first own gremium board, else any', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
-      const team = summary({ id: 't', kind: 'permission' });
+      const team = summary({ id: 't', kind: 'free' });
       const gremium = summary({ id: 'g', kind: 'team', gremiumId: 'gr-1' });
       expect(defaultBoard([personal, team, gremium], ['gr-1'])?.id).toBe('p');
       expect(defaultBoard([team, gremium], ['gr-1'])?.id).toBe('g');

@@ -25,8 +25,7 @@ The MCP server must not have a tool for these functions:
 - the change of the login lifetime, because the server refuses it to every agent token
 - the Paperless connection and its actions, because no OAuth scope carries the permission
   `admin.paperless`
-- the insert from Paperless, its search, the copy of a document into a protocol text and the filing of a ticket file, because a token does not copy documents (spec 002921)
-- the Postfach of a ticket Bereich and its connection test, because no OAuth scope carries the permission `admin.ticket_mail`
+- the insert from Paperless, its search, the copy of a document into a protocol text, because a token does not copy documents (spec 002921)
 - the login, logout, OAuth and consent routes, the MCP package download and the ALTCHA challenge
 - the WebSocket channels with the tile read of a live ping, the ICS feeds with their token and the public pages without a login
 - the removal of the event data of a card, because the route always refuses it

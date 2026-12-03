@@ -52,7 +52,7 @@ import {
   type MeetingPeriods,
   type MeetingSettings,
   type FeatureSwitches,
-  type HelpTicketsSettings,
+  type HelpSettings,
   type PaperlessConnection,
   type PaperlessConnectionIn,
   type PaperlessFailedFiling,
@@ -136,7 +136,7 @@ import {
   MOCK_MEETING_PERIODS,
   MOCK_MEETING_SETTINGS,
   MOCK_FEATURES,
-  MOCK_HELP_TICKETS,
+  MOCK_HELP,
   MOCK_PAPERLESS,
   MOCK_PAPERLESS_FAILED,
   MOCK_LOGIN_SETTINGS,
@@ -267,7 +267,7 @@ export class AdminApiService {
     meetingPeriods: structuredCopy(MOCK_MEETING_PERIODS) as MeetingPeriods,
     gremiumDefaults: structuredCopy(MOCK_GREMIUM_DEFAULTS) as GremiumDefaults,
     loginSettings: structuredCopy(MOCK_LOGIN_SETTINGS) as LoginSettings,
-    helpTickets: structuredCopy(MOCK_HELP_TICKETS) as HelpTicketsSettings,
+    help: structuredCopy(MOCK_HELP) as HelpSettings,
     cdVariants: structuredCopy(MOCK_CD_VARIANTS) as CdVariant[],
     mailTemplates: structuredCopy(MOCK_MAIL_TEMPLATES) as MailTemplate[],
     erasures: structuredCopy(MOCK_ERASURES) as ErasureRequest[],
@@ -1581,23 +1581,21 @@ export class AdminApiService {
   }
 
   /**
-   * GET /admin/help-tickets — the handbook link and the ticket settings ("Hilfe & Tickets").
+   * GET /admin/help — the handbook link and the address of "Problem melden" ("Hilfe").
    * The GET and the PUT need P(admin.site).
    */
-  getHelpTickets(): Observable<HelpTicketsSettings> {
-    if (this.mock) return of(structuredCopy(this.store.helpTickets));
-    return this.http.get<HelpTicketsSettings>(`${this.base}/admin/help-tickets`, {
-      context: skipLoading(),
-    });
+  getHelp(): Observable<HelpSettings> {
+    if (this.mock) return of(structuredCopy(this.store.help));
+    return this.http.get<HelpSettings>(`${this.base}/admin/help`, { context: skipLoading() });
   }
 
-  /** PUT /admin/help-tickets — writes a new active site-config version. */
-  putHelpTickets(body: HelpTicketsSettings): Observable<HelpTicketsSettings> {
+  /** PUT /admin/help — writes a new active site-config version. */
+  putHelp(body: HelpSettings): Observable<HelpSettings> {
     if (this.mock) {
-      this.store.helpTickets = { ...body };
-      return of(structuredCopy(this.store.helpTickets));
+      this.store.help = { ...body };
+      return of(structuredCopy(this.store.help));
     }
-    return this.http.put<HelpTicketsSettings>(`${this.base}/admin/help-tickets`, body);
+    return this.http.put<HelpSettings>(`${this.base}/admin/help`, body);
   }
 
   /** The Paperless connection and the failed filings of the mock mode. */
