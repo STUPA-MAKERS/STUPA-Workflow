@@ -59,6 +59,7 @@ const PROTOCOL_REFUSALS: Readonly<Record<string, TranslationKey>> = {
   invalid_approval_meeting: 'meetings.toast.approvalMeetingInvalid',
   protocol_approved: 'meetings.toast.protocolApprovedLocked',
   protocol_no_recipients: 'meetings.toast.protocolNoRecipient',
+  protocol_pdf_missing: 'meetings.toast.protocolPdfMissing',
 };
 
 @Injectable()

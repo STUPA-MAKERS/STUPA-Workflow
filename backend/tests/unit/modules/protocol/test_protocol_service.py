@@ -422,7 +422,7 @@ async def test_finalize_storage_error_after_commit_raises_503() -> None:
 
 
 async def test_finalize_without_storage_degrades(_no_audit: list[dict[str, Any]]) -> None:
-    """Without storage the render is skipped, and the send mails without a PDF."""
+    """Without storage the render is skipped, and the send refuses: no PDF is stored."""
     proto = _protocol()
     typst = FakeTypst()
     session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
@@ -431,8 +431,17 @@ async def test_finalize_without_storage_degrades(_no_audit: list[dict[str, Any]]
     assert out.pdf_url is None
     assert proto.pdf_storage_key is None
     assert typst.calls == []
-    _count, _out, mail = await _send(proto, ("a@x.de",))
-    assert len(mail.sent) == 1 and mail.sent[0].attachments == ()
+    mail = FakeMailQueue()
+    session = FakeSession(
+        store={MID: _meeting(), GID: _gremium("stupa")},
+        results=[result(proto), result("a@x.de"), result()],
+    )
+    with pytest.raises(ConflictError) as caught:
+        await _service(session, storage=None, mail_queue=mail).send(
+            PID, now=NOW + timedelta(hours=1), actor="lead"
+        )
+    assert caught.value.code == "protocol_pdf_missing"
+    assert mail.sent == []
 
 
 async def test_finalize_idempotent_when_already_final() -> None:
@@ -705,8 +714,15 @@ async def _send(
     mail: FakeMailQueue | None = None,
     gremium: SimpleNamespace | None = None,
 ) -> tuple[int, Any, FakeMailQueue]:
-    """Send a final protocol through a fake session: `_get`, the members, the preferences."""
+    """Send a final protocol through a fake session: `_get`, the members, the preferences.
+
+    Without a storage the protocol gets a stored internal PDF, as after a finalize.
+    """
     queue = mail if mail is not None else FakeMailQueue()
+    if storage is None:
+        storage = FakeStorage()
+        proto.pdf_storage_key = proto.pdf_storage_key or protocol_storage_key(PID)
+        storage.blobs[proto.pdf_storage_key] = b"%PDF"
     session = FakeSession(
         store={MID: _meeting(), GID: gremium or _gremium("stupa")},
         results=[result(proto), result(*members), result()],

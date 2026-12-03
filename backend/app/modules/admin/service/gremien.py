@@ -28,6 +28,7 @@ from app.modules.gremien.models import (
     GremiumRole,
 )
 from app.modules.meetings.models import Meeting, MeetingSettings
+from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.site_config.models import CdVariant
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.teams.models import Team
@@ -64,9 +65,9 @@ def _gremium_out(row: Gremium) -> GremiumOut:
     )
 
 
-def _guests_vote(row: Gremium) -> bool:
-    """Tell if guests can get a ballot: the switch is on and the Gremium has no quorum."""
-    return bool(row.guests_may_vote) and row.quorum_percent is None
+def _guests_vote(row: Gremium, watch_with_quorum: bool) -> bool:
+    """Tell if guests can get a ballot by the rule of (spec 000904, 000905)."""
+    return guests_may_vote(bool(row.guests_may_vote), row.quorum_percent, watch_with_quorum)
 
 
 def _apply_quorum(row: Gremium, payload: GremiumUpdate) -> None:
@@ -282,9 +283,10 @@ class GremiumOps(ConfigServiceBase):
         if payload.default_lang is not None:
             row.default_lang = payload.default_lang
         _apply_delegation(row, payload)
-        guests_voted = _guests_vote(row)
+        watch = (await statute_rules(self.session)).guests_watch_with_quorum
+        guests_voted = _guests_vote(row, watch)
         _apply_quorum(row, payload)
-        if guests_voted and not _guests_vote(row):
+        if guests_voted and not _guests_vote(row, watch):
             await self._guests_only_watch(row)
         publish = payload.protocols_public
         data: dict[str, object] | None = (
