@@ -366,7 +366,7 @@ def build_calendar(
     due_cards: Sequence[DueCard] | None = None,
     appointments: Sequence[AppointmentEvent] | None = None,
     external: Sequence[ExternalEvent] | None = None,
-    calendar_name: str = "STUPA — Sitzungen",
+    calendar_name: str = "Kalender",
     default_duration: timedelta = DEFAULT_DURATION,
 ) -> bytes:
     """Render meetings to `VCALENDAR` bytes (RFC5545, CRLF-folded by icalendar).

@@ -187,7 +187,7 @@ export class BrandingService {
 
   /**
    * Short name: the config value, else the built-in "STUPA". The texts reach it as the
-   * placeholder `{shortName}` (spec 001096), for example "STUPA-Konto".
+   * placeholder `{shortName}` (spec 001096).
    */
   readonly shortName = computed(() => this._configuredShortName().trim() || 'STUPA');
 

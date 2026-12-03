@@ -29,7 +29,7 @@ describe('LoginComponent', () => {
   it('offers the account login and the e-mail link, the account named by login.accountName', async () => {
     const { auth } = await setup();
     expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Mit STUPA-Konto' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mit Konto' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Per E-Mail-Link' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Mit SSO anmelden/ }));
     expect(auth.login).toHaveBeenCalledWith('/activity');

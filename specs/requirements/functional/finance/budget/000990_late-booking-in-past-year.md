@@ -9,6 +9,7 @@ tests:
   - "backend/tests/unit/modules/budget/test_budget_tree_rules.py:test_a_past_year_takes_a_late_booking_with_a_date_in_the_year"
   - "backend/tests/integration/modules/budget/test_budget_tree_service.py:test_a_past_open_year_takes_a_booking_with_a_date_in_the_year"
   - "frontend/src/app/pages/budget/budget-year-select/budget-year-select.component.spec.ts:dateFitsBudgetYear"
+  - "frontend/src/app/pages/expenses/transfer-form/transfer-form.component.spec.ts:TransferFormComponent"
 implementation:
   - backend/app/modules/budget/tree_rules.py
   - backend/app/modules/budget/tree/service_base.py

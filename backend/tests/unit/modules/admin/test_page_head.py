@@ -221,3 +221,21 @@ def test_the_image_routes_answer_404_without_an_image() -> None:
         assert resp.status_code == 404
         assert resp.headers["content-type"].startswith("application/problem+json")
     assert _client(_branding(imagemark=BLUE)).get("/api/branding/icons/x.png").status_code == 404
+
+
+async def test_the_feed_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rule: (spec 001094). The short name names a feed; an empty one gives "Kalender"."""
+    from app.modules.site_config import names
+
+    branding = Branding(appShortName="AStA Gremien")
+
+    async def active(_session: Any) -> Branding:
+        return branding
+
+    monkeypatch.setattr(names, "active_branding", active)
+    assert await names.feed_names(None, "Sitzungen", "sitzungen") == (  # type: ignore[arg-type]
+        "AStA Gremien — Sitzungen",
+        "asta-gremien-sitzungen.ics",
+    )
+    branding = Branding(appShortName="  ")
+    assert await names.feed_names(None, "Sitzungen", "sitzungen") == ("Kalender", "kalender.ics")  # type: ignore[arg-type]

@@ -8,6 +8,7 @@ updated: 2026-12-03
 tests:
   - "backend/tests/unit/modules/calendar/test_calendar_router.py:test_feed_returns_ics_with_meeting"
   - "backend/tests/unit/modules/admin/test_page_head.py:test_the_short_name_and_its_file_name_part"
+  - "backend/tests/unit/modules/admin/test_page_head.py:test_the_feed_names"
 implementation:
   - backend/app/modules/calendar/router.py
   - backend/app/modules/calendar/public_router.py
