@@ -4,7 +4,7 @@ title: The attendance of a Gremium exports as XLSX
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/gremien_overview/attendance_export.py
   - frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.ts

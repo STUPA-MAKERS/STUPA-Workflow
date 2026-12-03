@@ -4,7 +4,7 @@ title: A Gremium with a quorum can let guests only watch
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 replaces:
   - "000104"
 tests:

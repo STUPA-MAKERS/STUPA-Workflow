@@ -4,7 +4,7 @@ title: The form warns about a placeholder offer
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/shared/forms/form-rules.ts
   - frontend/src/app/shared/formly/types/formly-positions.type.ts

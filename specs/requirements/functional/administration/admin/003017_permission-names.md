@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:

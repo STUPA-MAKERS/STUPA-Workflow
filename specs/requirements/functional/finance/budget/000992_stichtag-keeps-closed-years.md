@@ -4,7 +4,7 @@ title: A new Stichtag moves only the fiscal years that are not closed
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/integration/modules/budget/test_budget_tree_service.py:test_a_new_stichtag_moves_only_the_years_that_are_not_closed"
   - "frontend/src/app/pages/admin/budgets/admin-budgets.component.spec.ts:AdminBudgetsComponent"

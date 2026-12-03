@@ -4,7 +4,7 @@ title: A Gremium can decide by Umlaufverfahren
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/voting/circular.py
   - frontend/src/app/features/voting/new-poll-dialog/new-poll-dialog.component.ts

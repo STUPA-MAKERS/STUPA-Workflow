@@ -4,7 +4,7 @@ title: Recording a decision made outside the platform needs its own permission
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/migrations/versions/c5e19a7d3b42_decisions_outside_and_amend.py
   - backend/app/modules/flow/router.py

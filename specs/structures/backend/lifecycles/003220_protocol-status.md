@@ -4,7 +4,7 @@ title: A protocol moves from draft through rendering to final
 kind: structure
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 diagram: state
 implementation:
   - backend/app/modules/protocol/service/drafts.py

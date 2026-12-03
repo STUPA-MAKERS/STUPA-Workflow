@@ -4,7 +4,7 @@ title: A person links what the person reads and writes on one end
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/link_rights.py
 scope:

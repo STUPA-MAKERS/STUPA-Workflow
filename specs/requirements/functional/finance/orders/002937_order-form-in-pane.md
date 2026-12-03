@@ -4,7 +4,7 @@ title: The form of a Bestellung opens in the pane of the page
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/pages/orders/order-form.component.ts
 scope:

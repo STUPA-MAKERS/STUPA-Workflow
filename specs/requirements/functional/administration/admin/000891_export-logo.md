@@ -4,7 +4,7 @@ title: Exported PDFs carry the export logo of the branding
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_upload_policy"
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_render_config"

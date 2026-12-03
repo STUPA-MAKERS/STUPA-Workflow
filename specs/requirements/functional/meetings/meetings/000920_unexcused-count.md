@@ -4,7 +4,7 @@ title: The Gremium page counts the unexcused absences of a term
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/meetings/absence.py
   - backend/app/modules/gremien_overview/service.py

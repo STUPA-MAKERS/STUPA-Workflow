@@ -4,7 +4,7 @@ title: An admin switches each feature on and off
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/modules/site_config/test_features.py:test_a_configuration_without_feature_entries_reads_each_feature_on"
   - "backend/tests/integration/modules/features/test_features_api.py:test_an_unknown_feature_key_is_refused"

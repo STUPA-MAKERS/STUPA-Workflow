@@ -4,7 +4,7 @@ title: Every PDF carries the footer graphic of the branding
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/modules/files/test_pdf_branding.py:test_the_render_config"
   - "backend/tests/integration/modules/admin/test_pdf_branding_db.py:test_the_footer_graphic_has_its_own_slot"

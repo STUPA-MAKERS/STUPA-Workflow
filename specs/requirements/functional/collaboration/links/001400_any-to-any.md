@@ -4,7 +4,7 @@ title: Any two elements can link to each other
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/link_service.py
   - backend/app/modules/todos/models.py

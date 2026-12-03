@@ -4,7 +4,7 @@ title: An approved Antrag takes a new approved amount
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/applications/amend.py
   - backend/app/modules/applications/amend_router.py

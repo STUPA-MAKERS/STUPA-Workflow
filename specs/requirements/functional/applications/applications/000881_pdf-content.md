@@ -4,7 +4,7 @@ title: The Antrag PDF shows the Antrag like the detail page
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/documents
   - frontend/src/app/pages/applications

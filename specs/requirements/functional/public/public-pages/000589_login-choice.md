@@ -4,7 +4,7 @@ title: Anmelden offers the account login and the e-mail link
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/pages/login/login.component.ts
   - frontend/src/app/core/auth/home-redirect.guard.ts

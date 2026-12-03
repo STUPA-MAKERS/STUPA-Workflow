@@ -4,7 +4,7 @@ title: The graph shows the elements that have a relation
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/graph/build.py
   - frontend/src/app/pages/graph
