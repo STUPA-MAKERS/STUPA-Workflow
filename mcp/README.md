@@ -37,7 +37,7 @@ Configure it in your MCP client. Set the platform URL with `ANTRAGSPLATTFORM_URL
 - `ANTRAGSPLATTFORM_URL` (required) — the platform base URL.
 - `ANTRAGSPLATTFORM_SCOPE` (optional) — space-separated OAuth scopes. The default is the
   full curated set (`read applications:write votes:write budget:write meetings:write
-  tickets:write todos:write committees:write paperless:use forms:write flows:write
+  todos:write committees:write paperless:use forms:write flows:write
   admin:write`). Narrow it to limit what the agent can do.
   The scope `paperless:use` (links with Paperless documents and the address of a filed
   document) is an opt-in scope: the consent page offers it only to a person with the
@@ -56,8 +56,7 @@ clients.
 | `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`application.create_on_behalf`) |
 | `votes:write` | create / open / close / cancel / manage votes through the gremium right `vote.manage` (NEVER cast a ballot — only a human may do that. `vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
 | `budget:write` | book expenses, manage cost centers, invoices (`invoice.manage`) & Bestellungen |
-| `todos:write` | read and write the to-do boards through the gremium rights `todo.write` and `todo.configure` (or the personal board, or a team board's permission), and every gremium and team board through the global `todo.all` (cards only, never the configuration) |
-| `tickets:write` | read and work on the tickets (`ticket.manage`) |
+| `todos:write` | read and write the to-do boards through the gremium rights `todo.write` and `todo.configure` (or the personal board), and every gremium and team board through the global `todo.all` (cards only, never the configuration) |
 | `meetings:write` | the gremium rights `session.manage` (meetings & agendas, and every vote of the gremium: the votes of its meetings and the application votes that no meeting holds), `protocol.write` (minutes) and `protocol.finalize` (finalize & send the minutes) |
 
 The meeting and vote rights are gremium rights. No global permission grants them. The
@@ -91,7 +90,7 @@ Invoices: `list_invoices`, `get_invoice`, `create_invoice`, `update_invoice`,
 Attachments: `list_attachments`, `upload_attachment` (a local file, at most 10 MB, needs
 `application.manage`), `download_attachment` (to a local file, after a clean virus scan),
 `delete_attachment`. `download_attachment` also fetches the files of chat messages.
-Chat files: `tickets_note`, `todo_comment` and `comment_application` take `file_paths`
+Chat files: `todo_comment` and `comment_application` take `file_paths`
 (at most 5 local files per message). The tool uploads each one as a draft
 (`POST /apply/attachments`) and binds the drafts to the new message.
 Meetings: `list_meetings`, `get_meeting`, `create_meeting`, `update_meeting`, `delete_meeting`,
@@ -130,10 +129,6 @@ Search and profile: `search`, `get_profile`.
 Activity: `list_activity`, `get_activity_status`, `get_navigation_status`, `mark_activity_seen`.
 
 Graph: `graph_read` (the elements of the caller and their relations, one page per call; needs `graph.view`).
-Tickets: `tickets_list`, `tickets_get`, `tickets_note`, `tickets_update`,
-`tickets_block_sender`, `tickets_unblock_sender`, `tickets_blocked_senders`,
-`tickets_delete_blocked_sender` (need `ticket.manage`); as a reporter `tickets_report`,
-`tickets_mine`, `tickets_mine_note`.
 Audit: `list_audit`, `verify_audit_chain` (live), `get_latest_audit_verification` (stored).
 
 The list above is not complete. The server has about 400 tools in the modules of

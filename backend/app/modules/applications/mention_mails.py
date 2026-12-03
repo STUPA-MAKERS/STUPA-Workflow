@@ -1,27 +1,25 @@
 """Mention mail ``comment_mentioned``.
 
-A person whom a chat message newly mentions gets one mail: ``comment_mentioned`` for a
-comment on an application (`app.modules.applications.mention_mails`),
-``ticket_mentioned`` for a note on a ticket (`app.modules.tickets.mention_mails`).
-"Newly" means the mentions that the write added (all of them at the create, at an edit only the ids
-that the stored list did not hold), so an edit never mails a person twice. The actor
-(the person who wrote the mention) never gets the mail.
+A person whom a comment on an application newly mentions gets one mail,
+``comment_mentioned``. "Newly" means the mentions that the write added (all of them at the
+create, at an edit only the ids that the stored list did not hold), so an edit never mails a
+person twice. The actor (the person who wrote the mention) never gets the mail.
 
-Both run as background tasks after the commit, each with its own session, and both
-are best effort: a mail failure never fails the write. The kind is ``mention``, so
+It runs as a background task after the commit, with its own session, and it is
+best effort: a mail failure never fails the write. The kind is ``mention``, so
 each person can switch the mails off.
 
 Each recipient gets an own mail with the idempotency key (key, message id, recipient).
 The key is the arq job id, so an edit that removes a mention and then adds it again
 sends no second mail while the queue still holds the first job.
 
-A mentioned person is a member (a reader of the internal comments, or a holder of
-``ticket.manage``), so the mail names the actor and the author with their display
-names, and an internal comment mails like a public one. Only an active account with
-an address that the message still mentions gets the mail. The mail uses the default
-language of the platform, like every mail to the team. The excerpt is the text of the
-message (``comment_mail_text``: the file names without a text), cut at the length of
-the comment mails. The HTML body shows it as the chat bubble of the comment mails.
+A mentioned person is a member (a reader of the internal comments), so the mail names the
+actor and the author with their display names, and an internal comment mails like a public
+one. Only an active account with an address that the message still mentions gets the mail.
+The mail uses the default language of the platform, like every mail to the team. The excerpt
+is the text of the message (``comment_mail_text``: the file names without a text), cut at
+the length of the comment mails. The HTML body shows it as the chat bubble of the comment
+mails.
 """
 
 from __future__ import annotations

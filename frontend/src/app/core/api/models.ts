@@ -18,7 +18,7 @@ import type { FeatureStates } from '@core/features/feature.service';
 export type Uuid = string;
 export type IsoDateTime = string;
 
-/** A person on a card, a ticket, a note or an event. null/null = deleted person. */
+/** A person on a card, a note or an event. null/null = deleted person. */
 export interface PersonRef {
   readonly principalId: Uuid | null;
   /** The name, else the account e-mail, else null. */
@@ -91,10 +91,11 @@ export interface PublicSiteConfig {
       Partial<Record<'wordmark' | 'imagemark' | 'favicon', { readonly url: string }>>
     >;
   } | null;
-  /** The handbook link of the help menu. Missing on an older server. */
-  readonly help?: { readonly wikiUrl: string };
-  /** Visitors without a session may send a ticket ("Problem melden"). */
-  readonly tickets?: { readonly publicEnabled: boolean };
+  /**
+   * The help menu: the handbook link and the address of "Problem melden" (empty: no entry,
+   * spec 003280). Missing on an older server.
+   */
+  readonly help?: { readonly wikiUrl: string; readonly reportUrl?: string };
 }
 
 /** Upload limits of the wizard (`attachmentLimits` of the public site config). */
@@ -162,10 +163,6 @@ export interface Principal {
   readonly has_scoped_budget_view?: boolean;
   /** The principal is in at least one substitute pool. The meeting timeline shows. */
   readonly in_substitute_pool?: boolean;
-  /** The principal reported a ticket that is not anonymized: the tab "Tickets" shows. */
-  readonly has_reported_tickets?: boolean;
-  /** The principal works on tickets in at least one Bereich. */
-  readonly works_on_tickets?: boolean;
   /** The principal is a member of at least one team: the tab "Teams" shows (spec 003076). */
   readonly in_any_team?: boolean;
 }
@@ -1247,7 +1244,7 @@ export interface ApplicationVersion {
 export type ScanState = 'scanning' | 'clean' | 'quarantined';
 
 /**
- * The file of a chat message (ticket note, card comment, application comment). The
+ * The file of a chat message (card comment, application comment). The
  * server sets `scanState`: only a `clean` file downloads, streamed through the API.
  */
 export interface MessageAttachment {
@@ -2413,7 +2410,6 @@ export type SearchKind =
   | 'budget'
   | 'gremium'
   | 'principal'
-  | 'ticket'
   | 'todo'
   | 'event';
 

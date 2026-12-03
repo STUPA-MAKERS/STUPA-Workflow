@@ -2,17 +2,10 @@
 id: "002731"
 title: An imported mail moves to a folder and is never deleted
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mail_parse.py:test_an_imported_mail_moves_to_the_folder_and_is_never_deleted"
-  - "backend/tests/unit/modules/tickets/test_ticket_mail_parse.py:test_a_server_without_move_ends_before_a_copy_and_a_delete"
-implementation:
-  - backend/app/modules/tickets/mail_inbox.py
-  - backend/worker/ticket_mail.py
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
   - backend/worker
 ---
 

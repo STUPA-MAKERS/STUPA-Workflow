@@ -45,7 +45,6 @@ export const ADMIN_AREA_PERMISSIONS = [
   'admin.paperless',
   'admin.pretix',
   'admin.mollie',
-  'ticket.manage',
   'audit.read',
   'backup.manage',
   'budget.structure',
@@ -69,7 +68,6 @@ export type NavKey =
   | 'invoices'
   | 'orders'
   | 'events'
-  | 'tickets'
   | 'protocols'
   | 'decisions'
   | 'publicCalendar'
@@ -93,8 +91,6 @@ export interface NavItem {
   readonly inAnyTeam?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
-  /** Also visible to a principal who reported a ticket. */
-  readonly reportedTickets?: boolean;
   /** Match the active route exactly. */
   readonly exact?: boolean;
   /**
@@ -176,7 +172,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'orders', path: '/orders', labelKey: 'nav.orders', railLabelKey: 'nav.rail.orders', icon: 'package', permissions: ORDER_PERMISSIONS, feature: 'orders', place: 'main' },
   /** The Events of the teams of the person (spec 003027); the API answers each person. */
   { key: 'events', path: '/events', labelKey: 'nav.events', railLabelKey: 'nav.rail.events', icon: 'mappin', permissions: [], feature: 'events', place: 'main' },
-  { key: 'tickets', path: '/tickets', labelKey: 'nav.tickets', icon: 'ticket', permissions: ['ticket.manage'], reportedTickets: true, feature: 'tickets', place: 'main' },
   /** The graph of the elements and their relations (spec 001420, 001421). */
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
   /**
@@ -221,8 +216,7 @@ export class NavService {
         (item.gremiumPermissions ?? []).some((p) => this.auth.canInAnyGremium(p)) ||
         (!!item.inAnyCommittee && inAnyCommittee) ||
         (!!item.inAnyTeam && this.auth.inAnyTeam()) ||
-        (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()) ||
-        (!!item.reportedTickets && (this.auth.hasReportedTickets() || this.auth.worksOnTickets())),
+        (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()),
     );
   });
 

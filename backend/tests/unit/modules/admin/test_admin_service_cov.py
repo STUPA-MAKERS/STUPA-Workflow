@@ -1432,9 +1432,10 @@ def test_webhook_catalog_out() -> None:
     from app.modules.admin.service.webhooks import catalog_out
 
     events = catalog_out()
-    assert len(events) == 22
-    ticket = next(e for e in events if e.name == "ticket.created")
-    assert {f.key for f in ticket.fields if f.personal} == {"body", "reporterEmail"}
+    assert len(events) == 19
+    assert not any(e.name.startswith("ticket.") for e in events)
+    comment = next(e for e in events if e.name == "comment.created")
+    assert {f.key for f in comment.fields if f.personal} == {"authorName", "body"}
 
 
 async def test_send_test_delivery() -> None:

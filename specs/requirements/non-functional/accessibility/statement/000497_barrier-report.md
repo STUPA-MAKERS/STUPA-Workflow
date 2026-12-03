@@ -2,23 +2,14 @@
 id: "000497"
 title: A user can report a barrier as a ticket
 kind: non-functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-20
-tests:
-  - "frontend/src/app/features/help/report-dialog/report-dialog.component.spec.ts:ReportDialogComponent"
-  - "frontend/src/app/features/accessibility/accessibility-statement.component.spec.ts:AccessibilityStatementComponent"
-  - "backend/tests/unit/modules/tickets/test_ticket_router.py:test_an_anonymous_barrier_report_passes_while_public_reports_are_off"
-implementation:
-  - frontend/src/app/features/help/report-dialog/report-dialog.component.ts
-  - frontend/src/app/features/help/help.service.ts
-  - backend/app/modules/tickets/router.py
-  - backend/app/modules/tickets/models.py
-  - backend/migrations/versions/db31a12f701e_ticket_kind_barrier.py
+updated: 2026-12-02
+replaced_by:
+  - "003281"
 scope:
   - frontend/src/app/
   - frontend/vendor/ui-kit
-  - backend/app/modules/tickets
 ---
 
 # A user can report a barrier as a ticket

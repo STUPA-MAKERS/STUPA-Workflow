@@ -2,16 +2,11 @@
 id: "002739"
 title: The sender of a mail ticket is the address, not an account
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/tickets/test_ticket_mail_fetch.py:test_a_mail_with_the_address_of_an_account_is_no_ticket_of_the_account"
-implementation:
-  - backend/app/modules/tickets/mail_import.py
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # The sender of a mail ticket is the address, not an account

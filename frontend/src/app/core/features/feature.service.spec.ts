@@ -27,8 +27,8 @@ describe('FeatureService', () => {
   });
 
   it('starts with the states that the browser kept', () => {
-    localStorage.setItem('ap.features.off', JSON.stringify(['tickets', 'unknown']));
-    expect(service().isOn('tickets')).toBe(false);
+    localStorage.setItem('ap.features.off', JSON.stringify(['graph', 'unknown']));
+    expect(service().isOn('graph')).toBe(false);
     expect(service().off().size).toBe(1);
   });
 

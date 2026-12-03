@@ -19,18 +19,11 @@ The kinds:
 - ``delegation``: a vote delegation was received or revoked.
 - ``protocol``: a meeting protocol was finalized.
 - ``privacy``: GDPR erasure requests (received, executed, rejected).
-- ``ticket_created``: a new ticket was reported (holders of ``ticket.manage``). The
-  confirmation to the reporter (``ticket_received``) is not here, so nobody can switch
-  it off.
-- ``ticket_message``: the reporter wrote on a ticket (the assignee, else every holder
-  of ``ticket.manage``).
-- ``ticket_answer``: the team answered publicly on a ticket that the user reported.
-- ``ticket_assigned``: another person assigned a ticket to the user.
 - ``todo_assigned``, ``todo_mentioned``, ``todo_due``: a to-do was assigned, the user
   was mentioned in a to-do comment, or an assigned to-do is due the next day.
 - ``todo_board_added``: the user was added by name to a to-do board (spec 001071).
-- ``mention``: the user was mentioned in an application comment or a ticket note
-  (``comment_mentioned``, ``ticket_mentioned``).
+- ``mention``: the user was mentioned in an application comment
+  (``comment_mentioned``).
 - ``status_update_team``: a status change of an application that a flow ``notify``
   action sends to the team (every recipient kind except ``applicant``).
 - ``poll_started``: a poll of a Gremium of the user started (members with
@@ -55,10 +48,6 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
     "delegation",
     "protocol",
     "privacy",
-    "ticket_created",
-    "ticket_message",
-    "ticket_answer",
-    "ticket_assigned",
     "todo_assigned",
     "todo_mentioned",
     "todo_due",

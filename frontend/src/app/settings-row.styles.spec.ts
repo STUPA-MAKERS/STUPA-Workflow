@@ -10,7 +10,6 @@ import { join } from 'node:path';
  */
 const PAGES = [
   { name: 'pages/admin/notifications/notification-settings.component', row: 'ns__row' },
-  { name: 'pages/admin/help-tickets/help-tickets.component', row: 'ht__row' },
   { name: 'pages/admin/branding/branding-editor.component', row: 'br__skSwitch' },
 ];
 
@@ -30,25 +29,6 @@ describe('SettingsRows', () => {
   it.each(PAGES)('$name sets no height, surface or corners for the row', ({ name, row }) => {
     const rules = declarationsOf(read(`${name}.scss`), row);
     expect(rules).not.toMatch(/min-height|background|border-radius/);
-  });
-});
-
-/**
- * (spec github.com/STUPA-MAKERS/ui-kit:000631): a settings row with a choice (Erledigte Tickets anonymisieren) takes the kit
- * anatomy `.rowgroup__setting`, which keeps the switch at the end edge on a narrow row. The page
- * does not lay the row out by itself.
- */
-describe('SettingsRow with a choice', () => {
-  const name = 'pages/admin/help-tickets/help-tickets.component';
-
-  it('uses the kit anatomy for the row with the months', () => {
-    expect(read(`${name}.html`)).toMatch(
-      /<div class="rowgroup__setting">\s*<span id="ht-anon" class="rowgroup__label">/,
-    );
-  });
-
-  it('sets no layout of its own for the row', () => {
-    expect(read(`${name}.scss`)).not.toMatch(/rowgroup__setting|rowgroup__label|ht__label/);
   });
 });
 

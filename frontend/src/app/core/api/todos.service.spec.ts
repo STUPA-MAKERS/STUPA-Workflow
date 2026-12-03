@@ -82,19 +82,19 @@ describe('TodosApiService', () => {
   });
 
   it('creates a card', () => {
-    api.createCard({ boardId: 'b-1', title: 'x', links: [{ kind: 'ticket', targetId: 't-1' }] }).subscribe();
+    api.createCard({ boardId: 'b-1', title: 'x', links: [{ kind: 'order', targetId: 'o-1' }] }).subscribe();
     const req = http.expectOne('/api/todos/cards');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body.links).toEqual([{ kind: 'ticket', targetId: 't-1' }]);
+    expect(req.request.body.links).toEqual([{ kind: 'order', targetId: 'o-1' }]);
     req.flush({});
   });
 
   it('reads the links of an element and the cards among them', () => {
     let cards: unknown = null;
-    api.linked('ticket', 't-1').subscribe((c) => (cards = c));
+    api.linked('order', 'o-1').subscribe((c) => (cards = c));
     const req = http.expectOne((r) => r.url === '/api/links');
-    expect(req.request.params.get('kind')).toBe('ticket');
-    expect(req.request.params.get('id')).toBe('t-1');
+    expect(req.request.params.get('kind')).toBe('order');
+    expect(req.request.params.get('id')).toBe('o-1');
     req.flush({ canLink: true, links: [{ id: 'l-1', card: { id: 'k-1' } }, { id: 'l-2', card: null }] });
     expect(cards).toEqual([{ id: 'k-1' }]);
   });
@@ -112,9 +112,9 @@ describe('TodosApiService', () => {
   });
 
   it('links a card and reads the card again', () => {
-    api.addLink('k', 'ticket', 't').subscribe();
+    api.addLink('k', 'order', 'o').subscribe();
     const add = http.expectOne('/api/links');
-    expect(add.request.body).toEqual({ a: { kind: 'todo', id: 'k' }, b: { kind: 'ticket', id: 't' } });
+    expect(add.request.body).toEqual({ a: { kind: 'todo', id: 'k' }, b: { kind: 'order', id: 'o' } });
     add.flush({ canLink: true, links: [] });
     http.expectOne('/api/todos/cards/k').flush({});
     api.removeLink('k', 'li').subscribe();

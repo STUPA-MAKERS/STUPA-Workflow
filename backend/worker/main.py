@@ -47,8 +47,6 @@ from worker.retention import process_retention
 from worker.scan import on_startup as scan_on_startup
 from worker.scan import scan_attachment
 from worker.task_reminders import process_task_reminders
-from worker.ticket_mail import fetch_ticket_mails, send_ticket_mails
-from worker.tickets import anonymize_tickets
 from worker.todos import archive_done_todos
 from worker.watchdog import watchdog_on_shutdown, watchdog_on_startup
 from worker.webhook import deliver_webhook, enqueue_pending_webhooks
@@ -148,15 +146,13 @@ class WorkerSettings:
 
     The crons: the budget stats at 03:00. GDPR retention at 03:30 anonymizes
     terminal applications and purges expired sessions and magic links; it does not touch
-    budget data. Ticket retention at 03:45 anonymizes tickets closed longer than
-    ``tickets.retentionMonths`` (reporter, context, attachments). The to-do archive at
+    budget data. The to-do archive at
     03:50 archives cards longer than ``archive_after_days`` in the done column. The
     deadline and vote scan runs every minute; it is idempotent and uses SKIP LOCKED.
     The fetch of the external calendars runs every minute at second 30 and fetches
     only the calendars whose interval is over. The webhook sweep runs every ten seconds
     and enqueues the new pending deliveries. The Paperless filing runs every minute
-    at second 45: it opens a job for each new final file and runs the due jobs. The
-    fetch of the ticket mails runs every minute at second 15 for each Postfach that is on.
+    at second 45: it opens a job for each new final file and runs the due jobs.
     Task reminders run hourly (thresholds in days); ``task_reminder_log`` prevents
     duplicate sends. Draft reminders run hourly too; ``draft_reminder_at`` sends each
     draft one reminder at most. Expired wizard drafts go hourly with their objects. The public
@@ -185,7 +181,6 @@ class WorkerSettings:
         process_draft_reminders,
         process_retention,
         purge_draft_attachments,
-        anonymize_tickets,
         archive_done_todos,
         func(process_audit_verification, timeout=_AUDIT_VERIFY_JOB_TIMEOUT_SECONDS),
         func(create_backup, timeout=_BACKUP_JOB_TIMEOUT_SECONDS),
@@ -194,22 +189,17 @@ class WorkerSettings:
         migrate_builtin_cd_logos,
         fetch_external_calendars,
         process_paperless_filings,
-        fetch_ticket_mails,
-        send_ticket_mails,
         read_pretix_sales,
         read_mollie_money,
     ]
     cron_jobs = [
         cron(refresh_budget_stats, hour=3, minute=0),
         cron(process_retention, hour=3, minute=30),
-        cron(anonymize_tickets, hour=3, minute=45),
         cron(archive_done_todos, hour=3, minute=50),
         cron(process_deadlines, second=0),
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),
         cron(process_paperless_filings, second=45),
-        cron(fetch_ticket_mails, second=15),
-        cron(send_ticket_mails, second={5, 35}),
         cron(process_task_reminders, minute=10),
         cron(process_draft_reminders, minute=15),
         cron(purge_draft_attachments, minute=20),

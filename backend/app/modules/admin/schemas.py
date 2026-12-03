@@ -599,7 +599,6 @@ MergeArea = Literal[
     "sessions",
     "memberships",
     "calendar",
-    "tickets",
     "todos",
 ]
 
@@ -1013,28 +1012,22 @@ class AttachmentLimitsOut(FrozenCamelModel, frozen=True):
 
 
 class PublicHelpOut(FrozenCamelModel, frozen=True):
-    """The public part of the help settings: the handbook link."""
+    """The public part of the help settings: the handbook and the report address."""
 
     wiki_url: str = Field(serialization_alias="wikiUrl")
+    report_url: str = Field(default="", serialization_alias="reportUrl")
 
 
-class PublicTicketsOut(FrozenCamelModel, frozen=True):
-    """The public part of the ticket settings: may a person without a session report."""
+class HelpPageSettings(FrozenStrictCamelModel, frozen=True):
+    """The admin page "Hilfe" (``GET``/``PUT /admin/help``).
 
-    public_enabled: bool = Field(serialization_alias="publicEnabled")
-
-
-class HelpTicketsSettings(FrozenStrictCamelModel, frozen=True):
-    """The admin page "Hilfe & Tickets" (``GET``/``PUT /admin/help-tickets``).
-
-    ``wikiUrl`` takes http(s) only. ``retentionMonths`` is 1..120 or null (never
-    anonymize). The switch for the mail of a new ticket is a setting of each Bereich
-    (``/admin/ticket-areas``).
+    ``wikiUrl`` takes http(s) only. ``reportUrl`` is the address of "Problem melden"
+    (spec 003280); the service refuses a value that is not empty, http(s) or
+    ``mailto:`` with 422 ``help_report_url_invalid``.
     """
 
     wiki_url: str = Field(default=DEFAULT_WIKI_URL, alias="wikiUrl", max_length=2048)
-    public_enabled: bool = Field(default=True, alias="publicEnabled")
-    retention_months: int | None = Field(default=12, alias="retentionMonths", ge=1, le=120)
+    report_url: str = Field(default="", alias="reportUrl", max_length=2048)
 
     @field_validator("wiki_url")
     @classmethod
@@ -1049,8 +1042,8 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
     confirmation page of the wizard shows it. ``linkTtlDays`` is the lifetime of a
     new magic link in days; null means that the link does not expire. The
     confirmation page and the status page show it. ``attachmentLimits`` holds the
-    upload limits of the wizard. ``help`` and ``tickets`` hold the public part of the
-    help and ticket settings; ``branding`` omits both. ``features`` names the state of
+    upload limits of the wizard. ``help`` holds the public part of the help settings;
+    ``branding`` omits it. ``features`` names the state of
     each feature, so the public pages follow the switches without a session.
     """
 
@@ -1064,7 +1057,6 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
         default=None, serialization_alias="attachmentLimits"
     )
     help: PublicHelpOut | None = None
-    tickets: PublicTicketsOut | None = None
     #: The features that are on. A feature that needs a feature that is off reads as off.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
 

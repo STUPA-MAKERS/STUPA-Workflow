@@ -194,12 +194,6 @@ class Settings(BaseSettings):
         so this list is the whole guard: an empty list allows no address. The Mollie
         client calls only `api.mollie.com` and needs no list.
 
-    Ticket mail:
-        `ticket_mail_host_allowlist` names the hosts that the IMAP host and the SMTP host
-        of a Postfach can have (spec 002744). An admin sets the hosts of
-        a Postfach freely, so this list is the whole guard against a connection to an
-        internal host: an empty list allows no host.
-
     Sealed secrets:
         `secrets_key` (base64 of 32 bytes) seals the secrets of the integrations in the
         database (spec 002810), and `secrets_key_old` holds earlier keys
@@ -222,18 +216,14 @@ class Settings(BaseSettings):
         `max_application_payload_bytes` applies to the serialized field values of
         the public POST /applications and as a Content-Length bound; 64 KiB covers
         every real form. `max_auth_payload_bytes` stays tight, because an auth body
-        holds only a mail address or a token. `max_ticket_payload_bytes` covers a
-        title, a Markdown body of at most 10000 characters and a small context.
+        holds only a mail address or a token.
 
     ALTCHA:
         Without `altcha_hmac_secret` the verification is off (dev/test) and the
         field only passes through. The ALTCHA sidecar shares the secret.
 
     Rate limits (sliding window, per hour):
-        The ticket report counts per IP, a session too, because a campus NAT rarely
-        sends ten reports an hour; an OAuth token is exempt. A reporter message mails
-        the team, so `rl_ticket_messages_per_hour` keeps a flood of messages from
-        becoming a flood of mails. `rl_attachments_per_hour` counts per applicant.
+        `rl_attachments_per_hour` counts per applicant.
         `rl_media_images_per_hour` counts per principal and is higher than the
         attachment limit, because a protocol can hold many pasted screenshots.
         `rl_media_documents_per_hour` counts the embedded PDFs per principal.
@@ -411,7 +401,6 @@ class Settings(BaseSettings):
 
     paperless_host_allowlist: CsvList = []
     pretix_host_allowlist: CsvList = []
-    ticket_mail_host_allowlist: CsvList = []
 
     secrets_key: str | None = None
     secrets_key_old: CsvList = []
@@ -422,7 +411,6 @@ class Settings(BaseSettings):
         "webhook_host_allowlist",
         "paperless_host_allowlist",
         "pretix_host_allowlist",
-        "ticket_mail_host_allowlist",
         mode="before",
     )
     @classmethod
@@ -461,8 +449,6 @@ class Settings(BaseSettings):
 
     max_auth_payload_bytes: int = 8192
 
-    max_ticket_payload_bytes: int = 65536
-
     altcha_hmac_secret: str | None = Field(default=None, min_length=_MIN_SECRET_LEN)
     altcha_max_number: int = 100_000
     altcha_challenge_ttl_seconds: int = 300
@@ -472,8 +458,6 @@ class Settings(BaseSettings):
     rl_magic_link_mail_per_hour: int = 3
     rl_magic_link_verify_ip_per_hour: int = 20
     rl_applications_ip_per_hour: int = 10
-    rl_tickets_ip_per_hour: int = 10
-    rl_ticket_messages_per_hour: int = 60
     rl_attachments_per_hour: int = 30
     rl_media_images_per_hour: int = 120
     rl_media_documents_per_hour: int = 60

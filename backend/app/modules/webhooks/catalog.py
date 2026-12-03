@@ -37,18 +37,13 @@ WebhookEventName = Literal[
     "event.updated",
     "event.status_changed",
     "event.deleted",
-    "ticket.created",
-    "ticket.message",
-    "ticket.status",
 ]
 
 #: The event of a test delivery. It is not in the catalog, because no webhook
 #: subscribes to it.
 TEST_EVENT = "webhook.test"
 
-EventGroup = Literal[
-    "applications", "votes", "meetings", "protocols", "budget", "events", "tickets"
-]
+EventGroup = Literal["applications", "votes", "meetings", "protocols", "budget", "events"]
 
 _ID = "3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f"
 
@@ -114,13 +109,6 @@ _MEETING_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("location", "Raum 9-012"),
     FieldSpec("status", "planned"),
     FieldSpec("url", "https://example.org/meetings/" + _ID),
-)
-
-_TICKET_FIELDS: tuple[FieldSpec, ...] = (
-    FieldSpec("number", "T-7K3QX9MD"),
-    FieldSpec("title", "Upload hängt"),
-    FieldSpec("area", _ref("Plattform")),
-    FieldSpec("url", "https://example.org/tickets/" + _ID),
 )
 
 _ORDER_FIELDS: tuple[FieldSpec, ...] = (
@@ -247,37 +235,6 @@ _CATALOG: tuple[EventSpec, ...] = (
         (*_EVENT_FIELDS, FieldSpec("fromStatus", "planned")),
     ),
     EventSpec("event.deleted", "events", ("eventId",), _EVENT_FIELDS),
-    EventSpec(
-        "ticket.created",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("kind", "problem"),
-            FieldSpec("source", "mail"),
-            FieldSpec("body", "Beim Hochladen passiert nichts.", personal=True),
-            FieldSpec("reporterEmail", "erika@example.org", personal=True),
-        ),
-    ),
-    EventSpec(
-        "ticket.message",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("body", "Es geht wieder nicht.", personal=True),
-        ),
-    ),
-    EventSpec(
-        "ticket.status",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("fromStatus", "in_progress"),
-            FieldSpec("toStatus", "done"),
-        ),
-    ),
 )
 
 #: The catalog by event name.

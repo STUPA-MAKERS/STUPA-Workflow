@@ -153,7 +153,7 @@ export const BOARDS: TodoBoardSummary[] = [
   summary({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', gremiumId: null, canConfigure: true, openCount: 1 }),
   summary(),
   summary({ id: 'b-2', name: 'Fachschaft Informatik', gremiumId: 'g-2', canConfigure: false, openCount: 4 }),
-  summary({ id: 'b-3', name: 'Tickets', kind: 'permission', gremiumId: null, canConfigure: false, openCount: 6 }),
+  summary({ id: 'b-3', name: 'Plattform', kind: 'team', gremiumId: null, canConfigure: false, openCount: 6 }),
 ];
 
 export const MEMBERS: TodoMember[] = [

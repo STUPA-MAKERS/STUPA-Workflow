@@ -166,7 +166,6 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("POST", "/api/applications"),
         ("POST", "/api/apply/attachments"),
         ("DELETE", "/api/apply/attachments/{attachment_id}"),
-        ("POST", "/api/tickets"),
         ("POST", "/api/observers/end"),
     }
 )

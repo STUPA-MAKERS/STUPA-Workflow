@@ -49,20 +49,18 @@ import {
 export const KIND_ICON: Readonly<Record<ActivityItemKind, IconName>> = {
   application: 'file',
   todo: 'circleok',
-  ticket: 'ticket',
   meeting: 'users',
 };
 
 /** The feature a kind of item needs; an Antrag needs none. */
-const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'tickets' | 'meetings'>> = {
+const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'meetings'>> = {
   todo: 'todos',
-  ticket: 'tickets',
   meeting: 'meetings',
 };
 
 /**
  * The page "Aktivität" (`/activity`, specs 001270-001277): the events of the Anträge,
- * To-Dos, Tickets and Sitzungen that the person made, holds or touched, newest first and
+ * To-Dos and Sitzungen that the person made, holds or touched, newest first and
  * grouped by day.
  *
  * The filter "Art" limits the kinds (none selected shows all), the filter "Von" shows the
@@ -267,9 +265,7 @@ export class ActivityComponent {
 
   private detail(e: ActivityEntry): string {
     if (e.status) {
-      const key =
-        e.itemKind === 'ticket' ? `tickets.status.${e.status}` : `meetings.status.${e.status}`;
-      return this.i18n.translate(key as TranslationKey);
+      return this.i18n.translate(`meetings.status.${e.status}` as TranslationKey);
     }
     return e.detail ?? '';
   }

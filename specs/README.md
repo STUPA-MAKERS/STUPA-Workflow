@@ -119,6 +119,7 @@ specs/
 | [003038](requirements/functional/administration/admin/003038_status-delete.md) | A status in use is deleted only with a replacement | approved |
 | [003039](requirements/functional/administration/admin/003039_status-start-values.md) | The status lists start with the statuses of today | approved |
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
+| [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -140,8 +141,8 @@ specs/
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
 | [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | approved |
 | [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | approved |
-| [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | approved |
-| [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | approved |
+| [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
+| [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -400,39 +401,40 @@ specs/
 | [003070](requirements/functional/collaboration/teams/003070_external-calendar-team.md) | An external calendar belongs to a team | approved |
 | [003071](requirements/functional/collaboration/teams/003071_team-person-picker.md) | The picker offers teams and persons | approved |
 | [003072](requirements/functional/collaboration/teams/003072_teams-tab.md) | The tab Gremien is the tab Teams | approved |
-| [003073](requirements/functional/collaboration/teams/003073_permission-board-kind.md) | The board kind of a permission is called permission | approved |
+| [003073](requirements/functional/collaboration/teams/003073_permission-board-kind.md) | The board kind of a permission is called permission | removed |
 | [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and MCP tools | approved |
 | [003076](requirements/functional/collaboration/teams/003076_teams-tab-visibility.md) | Every team member sees the tab Teams | approved |
 | [003077](requirements/functional/collaboration/teams/003077_free-team-info.md) | A free team has an Info tab | approved |
-| [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | approved |
-| [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | approved |
+| [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | approved |
+| [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
+| [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
+| [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
 | [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | replaced |
-| [000315](requirements/functional/collaboration/tickets/000315_sender-block.md) | A sender can be blocked | approved |
-| [000316](requirements/functional/collaboration/tickets/000316_ticket-retention.md) | Closed tickets are anonymized after the retention time | approved |
-| [000317](requirements/functional/collaboration/tickets/000317_context-url.md) | A ticket context keeps only platform pages | approved |
-| [001096](requirements/functional/collaboration/tickets/001096_system-entry-name.md) | A system entry names the short name | approved |
-| [002700](requirements/functional/collaboration/tickets/002700_ticket-bereich.md) | Each ticket belongs to one Bereich | approved |
-| [002701](requirements/functional/collaboration/tickets/002701_bereich-plattform.md) | The Bereich Plattform takes the reports of the help menu | approved |
-| [002702](requirements/functional/collaboration/tickets/002702_bereich-gremium.md) | A Bereich belongs to one Gremium or to no Gremium | approved |
-| [002703](requirements/functional/collaboration/tickets/002703_work-right.md) | The work right in a Bereich comes from the Gremium | approved |
-| [002704](requirements/functional/collaboration/tickets/002704_assignee-in-bereich.md) | Only a person with the work right in the Bereich is assignee or mentioned | approved |
-| [002705](requirements/functional/collaboration/tickets/002705_bereich-settings.md) | The admin page Hilfe & Tickets holds the Bereiche | approved |
-| [002706](requirements/functional/collaboration/tickets/002706_kategorien.md) | Each Bereich has its own Kategorien | approved |
-| [002707](requirements/functional/collaboration/tickets/002707_move-ticket.md) | A ticket can move to a different Bereich | approved |
-| [002708](requirements/functional/collaboration/tickets/002708_status-waiting.md) | A ticket has the status Wartet auf Antwort | approved |
-| [002709](requirements/functional/collaboration/tickets/002709_answer-ends-waiting.md) | An answer of the sender ends Wartet auf Antwort | approved |
-| [002710](requirements/functional/collaboration/tickets/002710_reopen-window.md) | An answer on a closed ticket opens it again for 14 days | approved |
-| [002711](requirements/functional/collaboration/tickets/002711_ticket-source.md) | A ticket names its source | approved |
-| [002712](requirements/functional/collaboration/tickets/002712_ticket-by-hand.md) | The team creates a ticket by hand | approved |
-| [002713](requirements/functional/collaboration/tickets/002713_bereich-in-app.md) | A Bereich can take tickets from signed-in persons | approved |
-| [002714](requirements/functional/collaboration/tickets/002714_random-ticket-number.md) | A new ticket gets a random number of eight characters | approved |
-| [002715](requirements/functional/collaboration/tickets/002715_bereich-filter.md) | The ticket list shows the Bereiche of the person | approved |
-| [002716](requirements/functional/collaboration/tickets/002716_anonymization-removes-mail-data.md) | The anonymization of a ticket removes its mail data | approved |
-| [002717](requirements/functional/collaboration/tickets/002717_new-ticket-mail.md) | A new ticket is mailed to the team of its Bereich | approved |
-| [002718](requirements/functional/collaboration/tickets/002718_assigned-mail.md) | The new assignee gets a mail | approved |
-| [002719](requirements/functional/collaboration/tickets/002719_existing-tickets.md) | The tickets from before the Bereiche belong to Plattform | approved |
+| [000315](requirements/functional/collaboration/tickets/000315_sender-block.md) | A sender can be blocked | removed |
+| [000316](requirements/functional/collaboration/tickets/000316_ticket-retention.md) | Closed tickets are anonymized after the retention time | removed |
+| [000317](requirements/functional/collaboration/tickets/000317_context-url.md) | A ticket context keeps only platform pages | removed |
+| [002700](requirements/functional/collaboration/tickets/002700_ticket-bereich.md) | Each ticket belongs to one Bereich | removed |
+| [002701](requirements/functional/collaboration/tickets/002701_bereich-plattform.md) | The Bereich Plattform takes the reports of the help menu | removed |
+| [002702](requirements/functional/collaboration/tickets/002702_bereich-gremium.md) | A Bereich belongs to one Gremium or to no Gremium | removed |
+| [002703](requirements/functional/collaboration/tickets/002703_work-right.md) | The work right in a Bereich comes from the Gremium | removed |
+| [002704](requirements/functional/collaboration/tickets/002704_assignee-in-bereich.md) | Only a person with the work right in the Bereich is assignee or mentioned | removed |
+| [002705](requirements/functional/collaboration/tickets/002705_bereich-settings.md) | The admin page Hilfe & Tickets holds the Bereiche | removed |
+| [002706](requirements/functional/collaboration/tickets/002706_kategorien.md) | Each Bereich has its own Kategorien | removed |
+| [002707](requirements/functional/collaboration/tickets/002707_move-ticket.md) | A ticket can move to a different Bereich | removed |
+| [002708](requirements/functional/collaboration/tickets/002708_status-waiting.md) | A ticket has the status Wartet auf Antwort | removed |
+| [002709](requirements/functional/collaboration/tickets/002709_answer-ends-waiting.md) | An answer of the sender ends Wartet auf Antwort | removed |
+| [002710](requirements/functional/collaboration/tickets/002710_reopen-window.md) | An answer on a closed ticket opens it again for 14 days | removed |
+| [002711](requirements/functional/collaboration/tickets/002711_ticket-source.md) | A ticket names its source | removed |
+| [002712](requirements/functional/collaboration/tickets/002712_ticket-by-hand.md) | The team creates a ticket by hand | removed |
+| [002713](requirements/functional/collaboration/tickets/002713_bereich-in-app.md) | A Bereich can take tickets from signed-in persons | removed |
+| [002714](requirements/functional/collaboration/tickets/002714_random-ticket-number.md) | A new ticket gets a random number of eight characters | removed |
+| [002715](requirements/functional/collaboration/tickets/002715_bereich-filter.md) | The ticket list shows the Bereiche of the person | removed |
+| [002716](requirements/functional/collaboration/tickets/002716_anonymization-removes-mail-data.md) | The anonymization of a ticket removes its mail data | removed |
+| [002717](requirements/functional/collaboration/tickets/002717_new-ticket-mail.md) | A new ticket is mailed to the team of its Bereich | removed |
+| [002718](requirements/functional/collaboration/tickets/002718_assigned-mail.md) | The new assignee gets a mail | removed |
+| [002719](requirements/functional/collaboration/tickets/002719_existing-tickets.md) | The tickets from before the Bereiche belong to Plattform | removed |
 | [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per Gremium, per person and per team | approved |
-| [000149](requirements/functional/collaboration/todos/000149_no-status-sync.md) | No status sync between ticket and card | approved |
+| [000149](requirements/functional/collaboration/todos/000149_no-status-sync.md) | No status sync between ticket and card | removed |
 | [000318](requirements/functional/collaboration/todos/000318_board-rights.md) | Board rights depend on the board kind | replaced |
 | [000319](requirements/functional/collaboration/todos/000319_unreadable-404.md) | An unreadable board is not found | approved |
 | [000320](requirements/functional/collaboration/todos/000320_members-only.md) | Only members are assigned or mentioned | approved |
@@ -482,11 +484,12 @@ specs/
 | [001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a Gremium shows only the board of the Gremium | approved |
 | [001071](requirements/functional/collaboration/todos/001071_free-board-added-mail.md) | A person added to a free board by name gets a mail | approved |
 | [001072](requirements/functional/collaboration/todos/001072_gremium-boards-stay.md) | The board of a Gremium stays its own kind | approved |
-| [001073](requirements/functional/collaboration/todos/001073_team-board-stays.md) | The team board Plattform stays a team board | approved |
+| [001073](requirements/functional/collaboration/todos/001073_team-board-stays.md) | The team board Plattform stays a team board | removed |
 | [001075](requirements/functional/collaboration/todos/001075_free-board-transfer.md) | A card moves between a free board and other shared boards | approved |
 | [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
 | [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a Gremium takes more Gremien and persons | approved |
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
+| [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
@@ -742,34 +745,34 @@ specs/
 | [003091](requirements/functional/integrations/pretix/003091_permission-use.md) | One permission gives the link to pretix | approved |
 | [003240](requirements/functional/integrations/pretix/003240_no-test-orders.md) | The platform ignores the test orders of pretix | approved |
 | [003243](requirements/functional/integrations/pretix/003243_booking-texts.md) | An admin sets the texts of the pretix and Mollie bookings | approved |
-| [002720](requirements/functional/integrations/ticket-mail/002720_postfach-per-bereich.md) | A Bereich has at most one Postfach | approved |
-| [002721](requirements/functional/integrations/ticket-mail/002721_postfach-page.md) | An admin sets the Postfach on the admin page | approved |
-| [002722](requirements/functional/integrations/ticket-mail/002722_postfach-switch.md) | Each Postfach has a switch | approved |
-| [002723](requirements/functional/integrations/ticket-mail/002723_fetch-in-worker.md) | The worker fetches the mails each minute | approved |
-| [002724](requirements/functional/integrations/ticket-mail/002724_mail-imported-once.md) | A mail is imported one time | approved |
-| [002725](requirements/functional/integrations/ticket-mail/002725_mail-becomes-ticket.md) | A new mail becomes a ticket | approved |
-| [002726](requirements/functional/integrations/ticket-mail/002726_thread-by-headers.md) | An answer joins its ticket through the mail headers | approved |
-| [002727](requirements/functional/integrations/ticket-mail/002727_thread-by-number.md) | The number in the subject joins only a mail of a participant | approved |
-| [002728](requirements/functional/integrations/ticket-mail/002728_mail-as-text.md) | A mail shows as text only | approved |
-| [002729](requirements/functional/integrations/ticket-mail/002729_mail-source-kept.md) | The platform keeps the source of each mail | approved |
-| [002730](requirements/functional/integrations/ticket-mail/002730_mail-attachments.md) | The attachments of a mail become files of the message | approved |
-| [002731](requirements/functional/integrations/ticket-mail/002731_mail-stays-in-postfach.md) | An imported mail moves to a folder and is never deleted | approved |
-| [002732](requirements/functional/integrations/ticket-mail/002732_automatic-mails.md) | An automatic mail opens no ticket | approved |
-| [002733](requirements/functional/integrations/ticket-mail/002733_answer-as-mail.md) | A public message on a mail ticket goes out as a mail | approved |
-| [002734](requirements/functional/integrations/ticket-mail/002734_answer-headers.md) | A sent mail carries the thread headers and the number | approved |
-| [002735](requirements/functional/integrations/ticket-mail/002735_answer-recipients.md) | An answer goes to the sender and to the Cc addresses of the thread | approved |
-| [002736](requirements/functional/integrations/ticket-mail/002736_answer-sender.md) | A sent mail comes from the address of the Postfach | approved |
-| [002737](requirements/functional/integrations/ticket-mail/002737_send-in-worker.md) | The worker sends a mail and shows a failure on the message | approved |
-| [002738](requirements/functional/integrations/ticket-mail/002738_confirmation-mail.md) | A new mail ticket gets a confirmation | approved |
-| [002739](requirements/functional/integrations/ticket-mail/002739_mail-sender-is-address.md) | The sender of a mail ticket is the address, not an account | approved |
-| [002740](requirements/functional/integrations/ticket-mail/002740_blocked-mail-sender.md) | The mail of a blocked sender becomes no ticket | approved |
-| [002741](requirements/functional/integrations/ticket-mail/002741_mail-rate-limit.md) | One address opens at most 20 tickets an hour by mail | approved |
-| [002742](requirements/functional/integrations/ticket-mail/002742_file-to-paperless.md) | The team files an attachment of a ticket in Paperless | approved |
-| [002743](requirements/functional/integrations/ticket-mail/002743_postfach-audit.md) | A change of a Postfach is in the audit log | approved |
-| [002812](requirements/functional/integrations/ticket-mail/002812_account-change-needs-password.md) | A change of a mail account needs its password again | approved |
-| [002814](requirements/functional/integrations/ticket-mail/002814_confirmation-names-number.md) | The confirmation names only the number of the ticket | approved |
-| [002815](requirements/functional/integrations/ticket-mail/002815_confirmation-cap.md) | A Postfach sends at most 30 confirmations an hour | approved |
-| [002816](requirements/functional/integrations/ticket-mail/002816_unchecked-sender-marked.md) | A mail message of an unchecked sender is marked | approved |
+| [002720](requirements/functional/integrations/ticket-mail/002720_postfach-per-bereich.md) | A Bereich has at most one Postfach | removed |
+| [002721](requirements/functional/integrations/ticket-mail/002721_postfach-page.md) | An admin sets the Postfach on the admin page | removed |
+| [002722](requirements/functional/integrations/ticket-mail/002722_postfach-switch.md) | Each Postfach has a switch | removed |
+| [002723](requirements/functional/integrations/ticket-mail/002723_fetch-in-worker.md) | The worker fetches the mails each minute | removed |
+| [002724](requirements/functional/integrations/ticket-mail/002724_mail-imported-once.md) | A mail is imported one time | removed |
+| [002725](requirements/functional/integrations/ticket-mail/002725_mail-becomes-ticket.md) | A new mail becomes a ticket | removed |
+| [002726](requirements/functional/integrations/ticket-mail/002726_thread-by-headers.md) | An answer joins its ticket through the mail headers | removed |
+| [002727](requirements/functional/integrations/ticket-mail/002727_thread-by-number.md) | The number in the subject joins only a mail of a participant | removed |
+| [002728](requirements/functional/integrations/ticket-mail/002728_mail-as-text.md) | A mail shows as text only | removed |
+| [002729](requirements/functional/integrations/ticket-mail/002729_mail-source-kept.md) | The platform keeps the source of each mail | removed |
+| [002730](requirements/functional/integrations/ticket-mail/002730_mail-attachments.md) | The attachments of a mail become files of the message | removed |
+| [002731](requirements/functional/integrations/ticket-mail/002731_mail-stays-in-postfach.md) | An imported mail moves to a folder and is never deleted | removed |
+| [002732](requirements/functional/integrations/ticket-mail/002732_automatic-mails.md) | An automatic mail opens no ticket | removed |
+| [002733](requirements/functional/integrations/ticket-mail/002733_answer-as-mail.md) | A public message on a mail ticket goes out as a mail | removed |
+| [002734](requirements/functional/integrations/ticket-mail/002734_answer-headers.md) | A sent mail carries the thread headers and the number | removed |
+| [002735](requirements/functional/integrations/ticket-mail/002735_answer-recipients.md) | An answer goes to the sender and to the Cc addresses of the thread | removed |
+| [002736](requirements/functional/integrations/ticket-mail/002736_answer-sender.md) | A sent mail comes from the address of the Postfach | removed |
+| [002737](requirements/functional/integrations/ticket-mail/002737_send-in-worker.md) | The worker sends a mail and shows a failure on the message | removed |
+| [002738](requirements/functional/integrations/ticket-mail/002738_confirmation-mail.md) | A new mail ticket gets a confirmation | removed |
+| [002739](requirements/functional/integrations/ticket-mail/002739_mail-sender-is-address.md) | The sender of a mail ticket is the address, not an account | removed |
+| [002740](requirements/functional/integrations/ticket-mail/002740_blocked-mail-sender.md) | The mail of a blocked sender becomes no ticket | removed |
+| [002741](requirements/functional/integrations/ticket-mail/002741_mail-rate-limit.md) | One address opens at most 20 tickets an hour by mail | removed |
+| [002742](requirements/functional/integrations/ticket-mail/002742_file-to-paperless.md) | The team files an attachment of a ticket in Paperless | removed |
+| [002743](requirements/functional/integrations/ticket-mail/002743_postfach-audit.md) | A change of a Postfach is in the audit log | removed |
+| [002812](requirements/functional/integrations/ticket-mail/002812_account-change-needs-password.md) | A change of a mail account needs its password again | removed |
+| [002814](requirements/functional/integrations/ticket-mail/002814_confirmation-names-number.md) | The confirmation names only the number of the ticket | removed |
+| [002815](requirements/functional/integrations/ticket-mail/002815_confirmation-cap.md) | A Postfach sends at most 30 confirmations an hour | removed |
+| [002816](requirements/functional/integrations/ticket-mail/002816_unchecked-sender-marked.md) | A mail message of an unchecked sender is marked | removed |
 | [000298](requirements/functional/integrations/webhooks/000298_retry.md) | A failed delivery is retried with backoff | approved |
 | [000299](requirements/functional/integrations/webhooks/000299_idempotent-delivery.md) | A delivery runs once per key | approved |
 | [000402](requirements/functional/integrations/webhooks/000402_flow-action-only.md) | A webhook fires only through a flow action | replaced |
@@ -782,9 +785,9 @@ specs/
 | [002415](requirements/functional/integrations/webhooks/002415_payload-preview.md) | The webhook dialog shows a payload preview | approved |
 | [002416](requirements/functional/integrations/webhooks/002416_test-delivery.md) | A webhook can send a test delivery | approved |
 | [002417](requirements/functional/integrations/webhooks/002417_payload-at-event-time.md) | The payload is built when the event occurs | approved |
-| [002749](requirements/functional/integrations/webhooks/002749_ticket-event-bereich.md) | The ticket event names the Bereich and follows the Gremium filter | approved |
-| [002750](requirements/functional/integrations/webhooks/002750_ticket-message-event.md) | A message of the sender is a webhook event | approved |
-| [002751](requirements/functional/integrations/webhooks/002751_ticket-status-event.md) | A status change of a ticket is a webhook event | approved |
+| [002749](requirements/functional/integrations/webhooks/002749_ticket-event-bereich.md) | The ticket event names the Bereich and follows the Gremium filter | removed |
+| [002750](requirements/functional/integrations/webhooks/002750_ticket-message-event.md) | A message of the sender is a webhook event | removed |
+| [002751](requirements/functional/integrations/webhooks/002751_ticket-status-event.md) | A status change of a ticket is a webhook event | removed |
 | [000331](requirements/functional/meetings/calendar/000331_feed.md) | Each person has a calendar feed | approved |
 | [000332](requirements/functional/meetings/calendar/000332_feed-404.md) | A wrong feed token is not found | approved |
 | [000333](requirements/functional/meetings/calendar/000333_event-defaults.md) | A calendar event has a reminder | approved |
@@ -1020,7 +1023,8 @@ specs/
 | [000501](requirements/non-functional/accessibility/perception/000501_accent-contrast.md) | An admin accent colour keeps the contrast | approved |
 | [000495](requirements/non-functional/accessibility/statement/000495_statement-page.md) | A public page holds the accessibility statement | approved |
 | [000496](requirements/non-functional/accessibility/statement/000496_statement-link.md) | Every page links to the accessibility statement | approved |
-| [000497](requirements/non-functional/accessibility/statement/000497_barrier-report.md) | A user can report a barrier as a ticket | approved |
+| [000497](requirements/non-functional/accessibility/statement/000497_barrier-report.md) | A user can report a barrier as a ticket | replaced |
+| [003281](requirements/non-functional/accessibility/statement/003281_barrier-link.md) | Barriere melden opens the address of Problem melden | approved |
 | [000394](requirements/non-functional/compatibility/deploy/000394_migrate-first.md) | A deploy runs the migration first | approved |
 | [000435](requirements/non-functional/compatibility/deploy/000435_caddy-edge.md) | Caddy is the edge proxy | approved |
 | [000627](requirements/non-functional/compatibility/deploy/000627_deploy-reports-schema-drift.md) | A deploy reports a schema that differs from the models | approved |
@@ -1102,14 +1106,14 @@ specs/
 | [000466](requirements/non-functional/security/network/000466_webhook-host-allowlist.md) | Webhook targets can be limited to a host list | approved |
 | [002514](requirements/non-functional/security/network/002514_paperless-host-allowlist.md) | The Paperless address needs a host from the deploy settings | approved |
 | [002515](requirements/non-functional/security/network/002515_paperless-token-secret.md) | The Paperless token never leaves the server | approved |
-| [002744](requirements/non-functional/security/network/002744_ticket-mail-host-allowlist.md) | The hosts of a Postfach need the deploy settings | approved |
-| [002745](requirements/non-functional/security/network/002745_ticket-mail-tls.md) | The platform talks to a mail server only through TLS | approved |
-| [002746](requirements/non-functional/security/network/002746_ticket-mail-password.md) | No read returns the password of a Postfach | approved |
+| [002744](requirements/non-functional/security/network/002744_ticket-mail-host-allowlist.md) | The hosts of a Postfach need the deploy settings | removed |
+| [002745](requirements/non-functional/security/network/002745_ticket-mail-tls.md) | The platform talks to a mail server only through TLS | removed |
+| [002746](requirements/non-functional/security/network/002746_ticket-mail-password.md) | No read returns the password of a Postfach | removed |
 | [002817](requirements/non-functional/security/network/002817_push-token-not-logged.md) | An access log holds no token of a path | approved |
 | [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | approved |
 | [003101](requirements/non-functional/security/network/003101_pretix-mollie-tokens.md) | The pretix and Mollie tokens never leave the server | approved |
 | [000668](requirements/non-functional/usability/controls/000668_fiscal-year-chip.md) | The fiscal year is chosen with a chip | approved |
-| [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | approved |
+| [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | removed |
 | [000931](requirements/non-functional/usability/controls/000931_back-closes-budget-dialogs.md) | The dialogs of the Haushalt close on Back | approved |
 | [002163](requirements/non-functional/usability/controls/002163_bar-pill-at-press.md) | The pill of the navigation bar moves at the press | approved |
 | [002164](requirements/non-functional/usability/controls/002164_ripple-in-surface.md) | The ripple is the ripple of Angular Material inside the pressed surface | approved |
@@ -1293,7 +1297,7 @@ specs/
 | [003208](structures/backend/models/003208_models-site-config.md) | The database models of the module site_config | approved |
 | [003209](structures/backend/models/003209_models-statuses.md) | The database models of the module statuses | approved |
 | [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | approved |
-| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | approved |
+| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | removed |
 | [003212](structures/backend/models/003212_models-todos.md) | The database models of the module todos | approved |
 | [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
 | [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | approved |

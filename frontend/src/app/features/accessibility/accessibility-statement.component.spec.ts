@@ -1,24 +1,27 @@
 import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
-import userEvent from '@testing-library/user-event';
 import type { I18nMap } from '@core/api/models';
 import { BrandingService } from '@core/branding/branding.service';
 import { runAxe } from '../../../testing/a11y';
-import { HelpService } from '../help/help.service';
 import { AccessibilityStatementComponent } from './accessibility-statement.component';
 
-async function setup(statement: I18nMap | undefined, loaded = true) {
+const REPORT = 'https://forms.example.org/barriere';
+
+async function setup(statement: I18nMap | undefined, loaded = true, reportUrl = REPORT) {
   localStorage.setItem('ap.locale', 'de');
   const view = await render(AccessibilityStatementComponent, {
     providers: [
       {
         provide: BrandingService,
-        useValue: { loaded: signal(loaded), freetexts: signal({ accessibilityStatement: statement }) },
+        useValue: {
+          loaded: signal(loaded),
+          freetexts: signal({ accessibilityStatement: statement }),
+          reportUrl: signal(reportUrl),
+        },
       },
     ],
   });
-  const help = view.fixture.debugElement.injector.get(HelpService);
-  return { ...view, help };
+  return view;
 }
 
 describe('AccessibilityStatementComponent', () => {
@@ -36,12 +39,19 @@ describe('AccessibilityStatementComponent', () => {
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  /** Spec 000497: the button opens the report dialog with the kind "Barriere". */
-  it('opens the report dialog with the kind barrier', async () => {
-    const { help } = await setup({ de: 'Text' });
-    await userEvent.click(screen.getByRole('button', { name: 'Barriere melden' }));
-    expect(help.reportOpen()).toBe(true);
-    expect(help.presetKind()).toBe('barrier');
+  /** Spec 003281: "Barriere melden" links to the address of "Problem melden". */
+  it('links to the report address', async () => {
+    await setup({ de: 'Text' });
+    const link = screen.getByRole('link', { name: 'Barriere melden' });
+    expect(link).toHaveAttribute('href', REPORT);
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('opens a mailto: address in the same tab', async () => {
+    await setup({ de: 'Text' }, true, 'mailto:it@example.org');
+    const link = screen.getByRole('link', { name: 'Barriere melden' });
+    expect(link).toHaveAttribute('href', 'mailto:it@example.org');
+    expect(link).not.toHaveAttribute('target');
   });
 
   it('says so when the statement is empty', async () => {
@@ -52,13 +62,13 @@ describe('AccessibilityStatementComponent', () => {
   it('shows a skeleton until the config loaded', async () => {
     await setup(undefined, false);
     expect(screen.getByText('Erklärung wird geladen')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Barriere melden' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Barriere melden' })).toBeInTheDocument();
   });
 
-  /** Spec 000758: the report is a ticket, so it does not show while Tickets is off. */
-  it('shows no report section while Tickets is off', async () => {
-    localStorage.setItem('ap.features.off', JSON.stringify(['tickets']));
-    await setup({ de: 'Text' });
-    expect(screen.queryByRole('button', { name: 'Barriere melden' })).toBeNull();
+  /** Spec 003281: without an address the section does not show. */
+  it('shows no report section without an address', async () => {
+    await setup({ de: 'Text' }, true, '');
+    expect(screen.queryByRole('link', { name: 'Barriere melden' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Barriere melden' })).toBeNull();
   });
 });

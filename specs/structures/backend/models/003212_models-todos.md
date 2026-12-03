@@ -23,9 +23,9 @@ The SQLAlchemy models of the module `todos` must agree with this diagram: their 
 ```mermaid
 classDiagram
   class Link {
-    +a_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, ticket, todo, paperless
+    +a_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless
     +a_id: CHAR
-    +b_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, ticket, todo, paperless
+    +b_kind: TEXT in application, meeting, agenda_item, vote, appointment, gremium, invoice, expense, order, event, budget, todo, paperless
     +b_id: CHAR
     +created_by: CHAR
     +created_at: DATETIME
@@ -37,10 +37,9 @@ classDiagram
   }
   class TodoBoard {
     +name: TEXT
-    +kind: TEXT in team, personal, permission, free
+    +kind: TEXT in team, personal, free
     +team_id: CHAR NULL
     +owner_id: CHAR NULL
-    +permission: TEXT NULL
     +archive_after_days: INTEGER NULL
     +archived_at: DATETIME NULL
     +id: CHAR PK
@@ -151,7 +150,7 @@ classDiagram
 | --- | --- | --- |
 | `Link` | backend/app/modules/todos/models.py | A link between two elements, without direction (spec 001401). |
 | `TodoAssignee` | backend/app/modules/todos/models.py | A person responsible for a card. |
-| `TodoBoard` | backend/app/modules/todos/models.py | A board of a team, of one account, of a permission or a free board. |
+| `TodoBoard` | backend/app/modules/todos/models.py | A board of a team, of one account or a free board. |
 | `TodoBoardEntry` | backend/app/modules/todos/models.py | A member entry of a board: one team or one person, with a role. |
 | `TodoCard` | backend/app/modules/todos/models.py | A card. |
 | `TodoCardLabel` | backend/app/modules/todos/models.py | A label on a card. |

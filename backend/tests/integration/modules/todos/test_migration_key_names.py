@@ -1,4 +1,4 @@
-"""Integration: the ticket and to-do migrations name their keys like ``create_all``.
+"""Integration: the to-do migrations name their keys like ``create_all``.
 
 A fresh database gets the tables from the baseline (``create_all``, naming convention
 ``pk_<table>``); an upgraded database gets them from the migration DDL. Both must give
@@ -15,9 +15,6 @@ from sqlalchemy import Engine, text
 pytestmark = pytest.mark.integration
 
 _TABLES = (
-    "ticket",
-    "ticket_note",
-    "ticket_event",
     "todo_board",
     "todo_column",
     "todo_card",

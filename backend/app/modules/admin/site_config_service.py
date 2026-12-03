@@ -24,10 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.admin.page_head import app_name, app_short_name, description, render_page_head
 from app.modules.admin.schemas import (
     AttachmentLimitsOut,
-    HelpTicketsSettings,
+    HelpPageSettings,
     PublicHelpOut,
     PublicSiteConfigOut,
-    PublicTicketsOut,
     SiteConfigOut,
 )
 from app.modules.application_types.models import ApplicationType
@@ -44,7 +43,7 @@ from app.modules.site_config.branding import (
     Branding,
     HelpSettings,
     PublicBranding,
-    TicketSettings,
+    report_url_valid,
 )
 from app.modules.site_config.feature_uses import FeatureUse, flow_uses, type_uses, uses_of
 from app.modules.site_config.features import (
@@ -56,7 +55,7 @@ from app.modules.site_config.features import (
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.site_config.reads import branding_of
 from app.settings import Settings, get_settings
-from app.shared.errors import ConflictError
+from app.shared.errors import ConflictError, ValidationProblem
 
 #: The manifest colour per theme: the surface of the bottom bar (``--color-surface-3`` of
 #: the ui-kit tokens). Chrome cannot draw an installed Android app under the system
@@ -182,11 +181,11 @@ class SiteConfigService:
     async def save(self, branding: Branding, actor: str) -> SiteConfigOut:
         """Save the branding as the new active version.
 
-        The admin pages save directly, without a draft. ``help``, ``tickets`` and
-        ``features`` in the payload are ignored and keep the values of the active
-        version, because the pages "Hilfe & Tickets" and "Funktionen" are their only
-        writers: an editor that loaded the branding earlier sends stale values back, and
-        a save of them would switch anonymous reports or a feature on again unnoticed.
+        The admin pages save directly, without a draft. ``help`` and ``features`` in the
+        payload are ignored and keep the values of the active version, because the pages
+        "Hilfe" and "Funktionen" are their only writers: an editor that loaded the
+        branding earlier sends stale values back, and a save of them would change a link
+        or switch a feature on again unnoticed.
         """
         return await self.restore_branding(branding, actor, action=AuditAction.CONFIG_ACTIVATION)
 
@@ -201,18 +200,15 @@ class SiteConfigService:
     ) -> SiteConfigOut:
         """Replay a branding config as the new active version (restore or revert).
 
-        The method creates a new active ``SiteConfigVersion`` from the snapshot
-        and deactivates the rest. It writes a ``config_revision`` entry plus the
-        linked audit entry. Earlier versions stay. ``help`` and ``tickets`` keep
-        the values of the active version, because the "Hilfe & Tickets" page is
-        their only writer: a restore of an older snapshot would otherwise bring
-        back its ticket settings, or the defaults (``publicEnabled=true``) for a
-        snapshot without them. ``features`` keeps the active value for the same reason,
-        and because the switches need their own permission. ``with_features`` is the
+        The method creates a new active ``SiteConfigVersion`` from the snapshot and
+        deactivates the rest. It writes a ``config_revision`` entry plus the linked audit
+        entry. Earlier versions stay. ``help`` keeps the value of the active version,
+        because the page "Hilfe" is its only writer: a restore of an older snapshot would
+        otherwise bring back its links. ``features`` keeps the active value for the same
+        reason, and because the switches need their own permission. ``with_features`` is the
         revert of a save of the page "Funktionen": it takes only the switches of the
-        snapshot and keeps the rest of the active branding, and it refuses a feature in
-        use like the save does. The inline logos pass the virus scan first
-        (``_scan_logos``).
+        snapshot and keeps the rest of the active branding, and it refuses a feature in use
+        like the save does. The inline logos pass the virus scan first (``_scan_logos``).
 
         Raises:
             ConflictError: ``with_features`` would switch off a feature in use (409
@@ -281,8 +277,9 @@ class SiteConfigService:
         return PublicSiteConfigOut(
             version=active.version if active else 0,
             branding=PublicBranding.model_validate(branding.model_dump(by_alias=True)),
-            help=PublicHelpOut(wiki_url=branding.help.wiki_url),
-            tickets=PublicTicketsOut(public_enabled=branding.tickets.public_enabled),
+            help=PublicHelpOut(
+                wiki_url=branding.help.wiki_url, report_url=branding.help.report_url
+            ),
             features=_enabled_switches(branding.features),
             confirm_ttl_hours=guest.confirm_ttl_hours,
             link_ttl_days=guest.link_ttl_days,
@@ -293,37 +290,38 @@ class SiteConfigService:
             ),
         )
 
-    async def help_tickets(self) -> HelpTicketsSettings:
-        """Return the help and ticket settings of the active branding."""
-        return _help_tickets_of(branding_of(await self._active()))
+    async def help_page(self) -> HelpPageSettings:
+        """Return the help settings of the active branding."""
+        return _help_page_of(branding_of(await self._active()))
 
-    async def put_help_tickets(
-        self, payload: HelpTicketsSettings, actor: str
-    ) -> HelpTicketsSettings:
-        """Save the help and ticket settings as a new active version.
+    async def put_help_page(self, payload: HelpPageSettings, actor: str) -> HelpPageSettings:
+        """Save the help settings as a new active version.
 
-        The method copies the active branding, replaces ``help`` and ``tickets`` and
-        writes it as a new active version with a config revision and the
-        ``config_activation`` audit entry, as ``save`` does.
+        The method copies the active branding, replaces ``help`` and writes it as a new
+        active version with a config revision and the ``config_activation`` audit entry,
+        as ``save`` does.
+
+        Raises:
+            ValidationProblem: ``reportUrl`` is not empty, http(s) or ``mailto:`` (422
+                ``help_report_url_invalid``, spec 003280).
         """
+        if not report_url_valid(payload.report_url):
+            raise ValidationProblem(
+                "The address must be empty, an http(s) address or a mailto: address.",
+                code="help_report_url_invalid",
+                errors=[{"field": "reportUrl", "msg": "invalid"}],
+            )
         active = branding_of(await self._active())
-        help_settings = HelpSettings(wikiUrl=payload.wiki_url)
-        ticket_settings = TicketSettings(
-            publicEnabled=payload.public_enabled,
-            notifyNew=active.tickets.notify_new,
-            retentionMonths=payload.retention_months,
-        )
-        branding = active.model_copy(
-            update={"help": help_settings, "tickets": ticket_settings}
-        )
+        help_settings = HelpSettings(wikiUrl=payload.wiki_url, reportUrl=payload.report_url)
+        branding = active.model_copy(update={"help": help_settings})
         await self._write(
             branding.model_dump(by_alias=True),
             actor,
             action=AuditAction.CONFIG_ACTIVATION,
-            extra_data={"section": "helpTickets"},
+            extra_data={"section": "help"},
         )
         await self.session.commit()
-        return _help_tickets_of(branding)
+        return _help_page_of(branding)
 
     async def features(self) -> FeatureSwitches:
         """Return the stored feature switches of the active branding."""
@@ -416,9 +414,9 @@ class SiteConfigService:
 
 
 def _with_sections_of(branding: Branding, source: Branding) -> dict[str, Any]:
-    """Dump ``branding`` with ``help``, ``tickets`` and ``features`` taken from ``source``."""
+    """Dump ``branding`` with ``help`` and ``features`` taken from ``source``."""
     return branding.model_copy(
-        update={"help": source.help, "tickets": source.tickets, "features": source.features}
+        update={"help": source.help, "features": source.features}
     ).model_dump(by_alias=True)
 
 
@@ -428,9 +426,5 @@ def _enabled_switches(switches: FeatureSwitches) -> FeatureSwitches:
     return FeatureSwitches(**{feature.value: feature in enabled for feature in Feature})
 
 
-def _help_tickets_of(branding: Branding) -> HelpTicketsSettings:
-    return HelpTicketsSettings(
-        wikiUrl=branding.help.wiki_url,
-        publicEnabled=branding.tickets.public_enabled,
-        retentionMonths=branding.tickets.retention_months,
-    )
+def _help_page_of(branding: Branding) -> HelpPageSettings:
+    return HelpPageSettings(wikiUrl=branding.help.wiki_url, reportUrl=branding.help.report_url)

@@ -62,31 +62,28 @@ class _World:
     reader: Principal
     reader_id: uuid.UUID
     reader_board: str
-    ticket: str
+    private: str
 
 
 async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
     w = _World()
     w.gremium_id, gboard = await add_gremium(maker, "StuPa")
     w.gboard = str(gboard)
-    w.team = str(await add_team_board(maker, "ticket.manage"))
     writer, w.writer_id = await add_person(maker, "Wanda")
+    w.team = str(await add_team_board(maker, w.writer_id))
     await add_member(
         maker, w.gremium_id, w.writer_id, "todo.write", "todo.configure", "team.manage"
     )
     reader, w.reader_id = await add_person(maker, "Rita")
     w.reader = Principal(sub=reader.sub, permissions={"todo.read_all"})
-    api.login(Principal(sub=writer.sub, permissions={"ticket.manage"}))
+    api.login(writer)
     with TestClient(api.app) as client:
         w.personal = next(
             b["id"] for b in _ok(client.get("/api/todos/boards")) if b["kind"] == "personal"
         )
-        number = _ok(
-            client.post("/api/tickets", json={"kind": "bug", "title": "Knopf", "body": "b"}), 201
-        )["number"]
-        w.ticket = next(
-            t["id"] for t in _ok(client.get("/api/tickets"))["items"] if t["number"] == number
-        )
+        w.private = _ok(
+            client.post("/api/todos/cards", json={"boardId": w.personal, "title": "Privat"}), 201
+        )["id"]
         w.label = _ok(
             client.post(
                 f"/api/todos/boards/{w.gboard}/labels", json={"name": "Eilig", "color": "red"}
@@ -101,7 +98,7 @@ async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
                     "title": "Plakat",
                     "assigneeIds": [str(w.writer_id)],
                     "labelIds": [w.label],
-                    "links": [{"kind": "ticket", "targetId": w.ticket}],
+                    "links": [{"kind": "todo", "targetId": w.private}],
                 },
             ),
             201,
@@ -113,7 +110,6 @@ async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
         w.card = _ok(client.get(f"/api/todos/cards/{card['id']}"))
         w.item = w.card["checklistItems"][0]["id"]
         w.link = w.card["links"][0]["id"]
-        _ok(client.post("/api/todos/cards", json={"boardId": w.personal, "title": "Privat"}), 201)
     api.login(w.reader)
     with TestClient(api.app) as client:
         w.reader_board = next(
@@ -148,10 +144,10 @@ async def test_a_read_all_holder_reads_every_shared_board_but_no_foreign_persona
         members = _ok(client.get(f"/api/todos/boards/{w.gboard}/members"))
         assert [m["principalId"] for m in members] == [str(w.writer_id)]
         assert _ok(client.get(f"/api/todos/boards/{w.gboard}/archive"))["total"] == 0
-        assert client.get(f"/api/links?kind=ticket&id={w.ticket}").status_code == 404
+        assert client.get(f"/api/links?kind=todo&id={w.private}").status_code == 404
         linked = _ok(client.get(f"/api/links?kind=todo&id={w.card['id']}"))
         assert linked["canLink"] is False
-        assert [(row["kind"], row["accessible"]) for row in linked["links"]] == [("ticket", False)]
+        assert linked["links"] == []
         targets = _ok(client.get("/api/links/targets?q=Plakat&kind=todo"))
         assert [t["targetId"] for t in targets] == [w.card["id"]]
         assert client.get(f"/api/todos/boards/{w.personal}").status_code == 404
@@ -226,7 +222,8 @@ async def test_a_read_all_holder_links_nothing_on_a_shared_board(
 ) -> None:
     """(spec 001404): reading both ends is not enough, one needs a change right.
 
-    The ticket of the existing link stays unreadable, so its removal names the missing end.
+    The personal card of the existing link stays unreadable, so its removal names the
+    missing end.
     """
     w = await _world(api, maker)
     async with maker() as session:
@@ -267,13 +264,10 @@ async def test_a_transfer_needs_write_on_both_boards(
         assert _ok(client.get(f"/api/todos/cards/{own['id']}"))["boardId"] == w.reader_board
 
 
-async def test_agenda_and_ticket_coupling_need_the_write_right(
+async def test_the_agenda_coupling_needs_the_write_right(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Require the write right for the agenda and ticket coupling.
-
-    A ticket manager who only reads the board closes the ticket; the card stays open.
-    """
+    """Require the write right to take a card onto an agenda."""
     w = await _world(api, maker)
     async with maker() as session:
         with pytest.raises(ForbiddenError) as agenda:
@@ -281,14 +275,6 @@ async def test_agenda_and_ticket_coupling_need_the_write_right(
                 uuid.UUID(w.card["id"]), w.gremium_id, w.reader
             )
     assert agenda.value.code == "todo_write_required"
-    manager = Principal(sub=w.reader.sub, permissions={"todo.read_all", "ticket.manage"})
-    api.login(manager)
-    with TestClient(api.app) as client:
-        assert _ok(client.get(f"/api/tickets/{w.ticket}"))["openTodoCount"] == 1
-        _ok(
-            client.patch(f"/api/tickets/{w.ticket}", json={"status": "done", "completeTodos": True})
-        )
-        assert _ok(client.get(f"/api/todos/cards/{w.card['id']}"))["completedAt"] is None
 
 
 async def test_an_all_holder_writes_every_shared_board_but_configures_none(
@@ -352,10 +338,8 @@ async def test_the_token_scope_decides_reads_and_writes(
 ) -> None:
     """Let the token scope decide the reads and writes.
 
-    The personal board needs ``todo.write`` in the scope, the team board "Plattform" its own
-    permission (``ticket.manage`` is not in ``read``). An admin token with ``read`` reads
-    the shared boards and writes none; with ``tickets:write`` beside ``read`` it reads
-    "Plattform" again.
+    The personal board needs ``todo.write`` in the scope. A token with ``read`` reads the
+    shared boards, the team board "Plattform" too, and writes none.
     """
     w = await _world(api, maker)
     read_token = Principal(
@@ -366,9 +350,9 @@ async def test_the_token_scope_decides_reads_and_writes(
     api.login(read_token)
     with TestClient(api.app) as client:
         boards = _ok(client.get("/api/todos/boards"))
-        assert {b["id"] for b in boards} == {w.gboard}
+        assert {b["id"] for b in boards} == {w.gboard, w.team}
         assert all(b["canWrite"] is False for b in boards)
-        assert client.get(f"/api/todos/boards/{w.team}").status_code == 404
+        assert _ok(client.get(f"/api/todos/boards/{w.team}"))["canWrite"] is False
         assert _ok(client.get("/api/todos/mine")) == {"items": [], "dueSoonCount": 0}
         _problem(
             client.post("/api/todos/cards", json={"boardId": w.gboard, "title": "Neu"}),
@@ -390,23 +374,13 @@ async def test_the_token_scope_decides_reads_and_writes(
         Principal(sub=admin.sub, roles=["admin"], scope_permissions=scope_permissions(["read"]))
     )
     with TestClient(api.app) as client:
-        assert {b["id"] for b in _ok(client.get("/api/todos/boards"))} == {w.gboard}
-        assert {b["id"] for b in _ok(client.get("/api/todos/all/boards"))} == {w.gboard}
-        _problem(client.get(f"/api/todos/boards/{w.team}"), 404, "not_found")
+        assert {b["id"] for b in _ok(client.get("/api/todos/boards"))} == {w.gboard, w.team}
+        assert {b["id"] for b in _ok(client.get("/api/todos/all/boards"))} == {w.gboard, w.team}
         _problem(
             client.post(f"/api/todos/cards/{w.card['id']}/checklist", json={"text": "x"}),
             403,
             "todo_write_required",
         )
-    api.login(
-        Principal(
-            sub=admin.sub,
-            roles=["admin"],
-            scope_permissions=scope_permissions(["read", "tickets:write"]),
-        )
-    )
-    with TestClient(api.app) as client:
-        assert {b["id"] for b in _ok(client.get("/api/todos/boards"))} == {w.gboard, w.team}
 
 
 def _admin_grants(engine: Engine) -> list[str]:

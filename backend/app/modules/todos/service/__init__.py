@@ -14,8 +14,7 @@ built after the commit would then load it outside the async context. ``version``
 guards the content edits only (title, description, due date): moves and
 sub-resources neither need nor bump it, so a drag never invalidates an open drawer.
 
-A card that enters the done column gets ``completed_at`` and writes ``todo_done``
-into the timeline of every linked ticket; a card that leaves it loses
+A card that enters the done column gets ``completed_at``; a card that leaves it loses
 ``completed_at``.
 
 Mails go through ``outbox``: the router sends them after the commit.

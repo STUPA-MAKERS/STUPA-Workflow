@@ -3,11 +3,11 @@ import type { TranslationKey } from '@core/i18n/translations';
 
 /** The three texts of the search field of one list. */
 export interface SearchTexts {
-  /** Without a count ("Tickets durchsuchen"): while the list loads its first answer. */
+  /** Without a count ("Anträge durchsuchen"): while the list loads its first answer. */
   readonly plain: TranslationKey;
-  /** One item ("1 Ticket durchsuchen"). */
+  /** One item ("1 Antrag durchsuchen"). */
   readonly one: TranslationKey;
-  /** `{count}` items ("{count} Tickets durchsuchen"). */
+  /** `{count}` items ("{count} Anträge durchsuchen"). */
   readonly many: TranslationKey;
 }
 

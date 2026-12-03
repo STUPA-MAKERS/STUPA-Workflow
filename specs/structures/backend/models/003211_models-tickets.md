@@ -2,21 +2,17 @@
 id: "003211"
 title: The database models of the module tickets
 kind: structure
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-02
 diagram: class
-implementation:
-  - backend/app/modules/auth/models.py
-  - backend/app/modules/gremien/models.py
-  - backend/app/modules/tickets/models.py
 scope:
-  - backend/app/modules/tickets
+  - backend/app/modules
 ---
 
 # The database models of the module tickets
 
-The SQLAlchemy models of the module `tickets` must agree with this diagram: their columns, the values of their check constraints and their foreign keys. A model of a different module that a foreign key points to has no attributes here.
+The SQLAlchemy models of the former module `tickets` agreed with this diagram: their columns, the values of their check constraints and their foreign keys. The migration that drops their tables restores them on its downgrade.
 
 ## Diagram
 
@@ -164,14 +160,14 @@ classDiagram
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `Ticket` | backend/app/modules/tickets/models.py | One reported ticket. |
-| `TicketArea` | backend/app/modules/tickets/models.py | A Bereich: the unit that separates the tickets, the rights and the settings of a team. |
-| `TicketCategory` | backend/app/modules/tickets/models.py | A Kategorie of a Bereich. |
-| `TicketEvent` | backend/app/modules/tickets/models.py | One timeline event of a ticket. |
-| `TicketMail` | backend/app/modules/tickets/models.py | One mail of a ticket: an imported mail or a sent mail. |
-| `TicketMailbox` | backend/app/modules/tickets/models.py | The Postfach of a Bereich: one address with an IMAP and an SMTP account. |
-| `TicketNote` | backend/app/modules/tickets/models.py | A note on a ticket. |
-| `TicketSenderBlock` | backend/app/modules/tickets/models.py | A blocked sender of reports: an account or an e-mail address. |
+| `Ticket` | backend/migrations/versions/fb614779595e_drop_tickets.py | One reported ticket. |
+| `TicketArea` | backend/migrations/versions/fb614779595e_drop_tickets.py | A Bereich: the unit that separates the tickets, the rights and the settings of a team. |
+| `TicketCategory` | backend/migrations/versions/fb614779595e_drop_tickets.py | A Kategorie of a Bereich. |
+| `TicketEvent` | backend/migrations/versions/fb614779595e_drop_tickets.py | One timeline event of a ticket. |
+| `TicketMail` | backend/migrations/versions/fb614779595e_drop_tickets.py | One mail of a ticket: an imported mail or a sent mail. |
+| `TicketMailbox` | backend/migrations/versions/fb614779595e_drop_tickets.py | The Postfach of a Bereich: one address with an IMAP and an SMTP account. |
+| `TicketNote` | backend/migrations/versions/fb614779595e_drop_tickets.py | A note on a ticket. |
+| `TicketSenderBlock` | backend/migrations/versions/fb614779595e_drop_tickets.py | A blocked sender of reports: an account or an e-mail address. |
 | `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 

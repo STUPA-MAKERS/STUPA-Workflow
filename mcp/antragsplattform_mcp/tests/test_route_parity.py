@@ -57,7 +57,6 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/paperless/insert"),
         ("GET", "/paperless/search"),
         ("POST", "/meetings/{}/documents/paperless"),
-        ("POST", "/tickets/{}/files/{}/paperless"),
         # pretix and Mollie: no OAuth scope carries `admin.pretix`, `admin.mollie` or
         # `pretix.use`, and a token never calls pretix or Mollie (spec 003102).
         ("GET", "/admin/pretix"),
@@ -75,12 +74,6 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/events/{}/sales/refresh"),
         ("GET", "/sales-sync"),
         ("POST", "/sales-sync"),
-        # Ticket mail: no OAuth scope carries `admin.ticket_mail`.
-        ("GET", "/admin/ticket-mailboxes"),
-        ("POST", "/admin/ticket-areas/{}/mailbox"),
-        ("PATCH", "/admin/ticket-areas/{}/mailbox"),
-        ("DELETE", "/admin/ticket-areas/{}/mailbox"),
-        ("POST", "/admin/ticket-areas/{}/mailbox/test"),
         # Login, logout, the OAuth flow and the MCP package: the MCP client does them.
         ("GET", "/auth/login"),
         ("GET", "/auth/callback"),

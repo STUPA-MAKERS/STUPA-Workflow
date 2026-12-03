@@ -356,41 +356,6 @@ async def test_lifespan_closes_redis_client() -> None:
     assert fake.closed
 
 
-async def test_rate_limit_tickets_keys_on_the_ip_and_spares_oauth() -> None:
-    """``POST /tickets``: ten an hour per IP; an OAuth token (MCP) is exempt."""
-    import pytest
-
-    from app.modules.auth.principal import Principal
-    from app.shared.antiabuse import rate_limit_tickets
-
-    settings = _settings(rl_tickets_ip_per_hour=1)
-    limiter = InMemoryRateLimiter(now=lambda: 0.0)
-    req = SimpleNamespace(client=SimpleNamespace(host="5.6.7.8"), headers={})
-    await rate_limit_tickets(req, settings, limiter, None)  # type: ignore[arg-type]
-    with pytest.raises(RateLimitedError):
-        await rate_limit_tickets(req, settings, limiter, Principal(sub="web"))  # type: ignore[arg-type]
-    mcp = Principal(sub="mcp", scope_permissions=frozenset({"ticket.manage"}))
-    await rate_limit_tickets(req, settings, limiter, mcp)  # type: ignore[arg-type]
-    assert _settings().max_ticket_payload_bytes == 65536
-
-
-async def test_rate_limit_ticket_messages_keys_on_the_account() -> None:
-    """``POST /tickets/mine/{id}/notes``: each message mails the team, so it is capped."""
-    import pytest
-
-    from app.modules.auth.principal import Principal
-    from app.shared.antiabuse import rate_limit_ticket_messages
-
-    settings = _settings(rl_ticket_messages_per_hour=1)
-    limiter = InMemoryRateLimiter(now=lambda: 0.0)
-    await rate_limit_ticket_messages(settings, limiter, None)
-    await rate_limit_ticket_messages(settings, limiter, Principal(sub="a"))
-    await rate_limit_ticket_messages(settings, limiter, Principal(sub="b"))
-    with pytest.raises(RateLimitedError):
-        await rate_limit_ticket_messages(settings, limiter, Principal(sub="a"))
-    assert _settings().rl_ticket_messages_per_hour == 60
-
-
 async def test_rate_limit_pdf_render_keys_on_the_session() -> None:
     """(spec 000976): a PDF made on request counts per session."""
     import pytest

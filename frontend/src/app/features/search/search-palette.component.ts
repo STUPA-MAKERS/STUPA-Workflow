@@ -28,7 +28,6 @@ const KIND_ICON: Record<SearchKind, IconName> = {
   budget: 'pie',
   gremium: 'landmark',
   principal: 'user',
-  ticket: 'ticket',
   todo: 'circleok',
   event: 'cal',
 };

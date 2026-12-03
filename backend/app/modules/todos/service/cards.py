@@ -110,8 +110,6 @@ class CardOps(DetailOps):
             )
         self._event(card, "created", actor)
         await self.session.flush()
-        if column.is_done:
-            await self._write_ticket_done(card, board, actor)
         self._touch(board, card)
         await self.session.commit()
         self._mail("assigned", card, assignees, actor)
@@ -167,7 +165,7 @@ class CardOps(DetailOps):
 
         Without neighbors the card goes to the end of the column. A change of the
         column writes a ``moved`` event; the entry into the done column sets
-        ``completed_at`` and writes ``todo_done`` to the linked tickets.
+        ``completed_at``.
 
         Raises:
             NotFoundError: The card is unknown or not readable (HTTP 404).
@@ -208,11 +206,7 @@ class CardOps(DetailOps):
                 },
             )
             card.column_id = target.id
-            if target.is_done:
-                card.completed_at = _now()
-                await self._write_ticket_done(card, board, actor)
-            else:
-                card.completed_at = None
+            card.completed_at = _now() if target.is_done else None
         card.updated_at = _now()
         self._touch(board, card)
         if respread:
@@ -237,7 +231,7 @@ class CardOps(DetailOps):
         assignee when the actor is a member of the target (no mail), so it stays in
         "Meine To-Dos".
 
-        A card of a shared board (team, free or permission) never moves into a personal board
+        A card of a shared board (team or free) never moves into a personal board
         (403 ``transfer_to_personal``), because its comments, files and links would
         then leave the reach of everyone else on the board.
 
@@ -344,7 +338,6 @@ class CardOps(DetailOps):
             card.completed_at = None
         elif card.completed_at is None:
             card.completed_at = now
-            await self._write_ticket_done(card, target, actor)
         self._touch(source, card, removed=True)
         self._touch(target, card)
         if respread:
@@ -387,7 +380,6 @@ class CardOps(DetailOps):
         card.column_id = done.id
         card.completed_at = _now()
         card.updated_at = _now()
-        await self._write_ticket_done(card, board, actor)
         self._touch(board, card)
         await self.session.flush()
         return True

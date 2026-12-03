@@ -49,7 +49,7 @@ def _hook(
 def test_catalog_matches_the_event_names() -> None:
     """The catalog holds exactly the events of the spec. (spec 002411)."""
     assert tuple(EVENTS) == get_args(WebhookEventName)
-    assert len(EVENTS) == 22
+    assert len(EVENTS) == 19
     for spec in EVENTS.values():
         assert spec.id_keys
         assert len(spec.field_keys) == len(spec.fields)
@@ -136,8 +136,8 @@ async def test_emit_without_fields_skips_the_read(active_webhooks: ActiveWebhook
 
 async def test_emit_one_delivery_per_subscriber(active_webhooks: ActiveWebhooks) -> None:
     """Only the subscribing webhooks get a delivery. (spec 002410)."""
-    first = _hook([{"event": "ticket.created", "fields": ["title"]}])
-    second = _hook([{"event": "ticket.created", "fields": ["number", "title"]}])
+    first = _hook([{"event": "order.created", "fields": ["title"]}])
+    second = _hook([{"event": "order.created", "fields": ["number", "title"]}])
     other = _hook([{"event": "invoice.created", "fields": []}])
     active_webhooks.hooks = [first, second, other]
     session = FakeSession()
@@ -145,17 +145,17 @@ async def test_emit_one_delivery_per_subscriber(active_webhooks: ActiveWebhooks)
 
     async def fields() -> Mapping[str, Any]:
         reads.append(True)
-        return {"title": "T", "number": "T-0001"}
+        return {"title": "T", "number": "B-0001"}
 
     n = await emit_event(
         session,  # type: ignore[arg-type]
-        WebhookEvent(name="ticket.created", ids={"ticketId": uuid.uuid4()}, fields=fields),
+        WebhookEvent(name="order.created", ids={"orderId": uuid.uuid4()}, fields=fields),
     )
     assert n == 2
     assert reads == [True]
     assert [d.webhook_id for d in session.added] == [first.id, second.id]
     assert session.added[0].payload["data"] == {"title": "T"}
-    assert session.added[1].payload["data"] == {"number": "T-0001", "title": "T"}
+    assert session.added[1].payload["data"] == {"number": "B-0001", "title": "T"}
 
 
 async def test_emit_default_fields_give_none(active_webhooks: ActiveWebhooks) -> None:

@@ -2,17 +2,11 @@
 id: "002728"
 title: A mail shows as text only
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mail_parse.py:test_an_html_mail_shows_as_text_without_tags_and_loads_nothing"
-  - "backend/tests/unit/modules/tickets/test_ticket_mail_parse.py:test_the_text_comes_from_the_plain_part"
-implementation:
-  - backend/app/modules/tickets/mail_parse.py
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # A mail shows as text only

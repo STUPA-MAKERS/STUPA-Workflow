@@ -4,7 +4,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { render, screen, within } from '@testing-library/angular';
 import { DeferBlockState } from '@angular/core/testing';
-import { HelpService } from '../features/help/help.service';
 import { ShellComponent } from './shell.component';
 import { AuthService } from '@core/auth/auth.service';
 import { USE_MOCK_API } from '@core/api/api.config';
@@ -48,10 +47,9 @@ const ROUTES: Routes = [
 ];
 
 /** The marks of the rail, set by the test instead of HTTP. */
-function railStatusStub(tasks: number | null = 4, live = true, tickets: number | null = null, activity = false) {
+function railStatusStub(tasks: number | null = 4, live = true, activity = false) {
   return {
     taskCount: signal(tasks),
-    ticketCount: signal<number | null>(tickets),
     live: signal(live),
     activityNew: signal(activity),
     refresh: () => undefined,
@@ -75,7 +73,7 @@ function brandingStub(
     loaded: signal(false),
     gravatarEnabled: signal(true),
     wikiUrl: signal('https://wiki.example.org/handbook'),
-    ticketsPublic: signal(false),
+    reportUrl: signal('https://forms.example.org/problem'),
     init: () => undefined,
   };
 }
@@ -148,16 +146,6 @@ describe('ShellComponent', () => {
       expect(within(mainNav() as HTMLElement).getAllByRole('link')).toHaveLength(1);
       expect(container.querySelector('app-site-footer')).not.toBeNull();
       expect(container.querySelector('app-command-palette')).toBeNull();
-    });
-
-    it('loads the report dialog only on its first opening', async () => {
-      const { container, fixture } = await setup(MEMBER);
-      expect(container.querySelector('app-report-dialog')).toBeNull();
-      fixture.debugElement.injector.get(HelpService).openReport();
-      fixture.detectChanges();
-      const [block] = await fixture.getDeferBlocks();
-      await block.render(DeferBlockState.Complete);
-      expect(container.querySelector('app-report-dialog')).not.toBeNull();
     });
 
     /** No route with `footer: true` is open, so a signed-in page has no footer. */
@@ -308,7 +296,6 @@ describe('ShellComponent', () => {
         'Belege',
         'Einkäufe',
         'Events',
-        'Tickets',
         'Graph',
         'Protokolle',
         'Beschlüsse',
@@ -464,11 +451,13 @@ describe('ShellComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Mehr' })).not.toBeInTheDocument();
     });
 
-    it('closes the sheet when "Problem melden" opens the dialog', async () => {
+    it('closes the sheet when "Problem melden" is followed', async () => {
       const { fixture } = await setup(ADMIN);
       await userEvent.click(more());
       fixture.detectChanges();
-      await userEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+      const report = screen.getByRole('link', { name: 'Problem melden' });
+      report.addEventListener('click', (e) => e.preventDefault());
+      await userEvent.click(report);
       fixture.detectChanges();
       expect(screen.queryByRole('dialog', { name: 'Mehr' })).not.toBeInTheDocument();
     });
@@ -513,14 +502,9 @@ describe('ShellComponent', () => {
       expect(screen.getByRole('link', { name: 'Aufgaben' })).toBeInTheDocument();
     });
 
-    it('counts the new tickets on the Tickets entry', async () => {
-      await setup({ ...MEMBER, roles: ['admin'] }, { status: railStatusStub(0, false, 3) });
-      expect(screen.getByRole('link', { name: 'Tickets 3 neu' })).toHaveAttribute('href', '/tickets');
-    });
-
     /** Spec 001275: a dot without a number on the Aktivität entry. */
     it('marks the Aktivität entry with a dot while a new event waits', async () => {
-      await setup(MEMBER, { status: railStatusStub(0, false, null, true) });
+      await setup(MEMBER, { status: railStatusStub(0, false, true) });
       const link = within(mainNav() as HTMLElement).getByRole('link', { name: /^Aktivität/ });
       expect(link).toHaveAccessibleName('Aktivität neue Aktivität');
       expect(link.querySelector('.mark__live')).not.toBeNull();

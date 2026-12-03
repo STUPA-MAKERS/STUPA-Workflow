@@ -1,4 +1,4 @@
-"""Ticket kind ``barrier``: a report of an accessibility barrier (spec 000497).
+"""Ticket kind ``barrier``: a report of an accessibility barrier.
 
 The upgrade replaces the check ``ck_ticket_kind`` with one that also accepts
 ``barrier``. The key is named like the baseline names it, so both paths match. A

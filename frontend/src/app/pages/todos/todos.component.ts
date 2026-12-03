@@ -225,8 +225,8 @@ export class TodosComponent implements OnDestroy {
   private readonly cache = inject(TodoCacheService);
   private readonly location = inject(Location);
   /**
-   * The card that a link on another page opened (a meeting item, an application, a
-   * ticket: `TodoLinkedListComponent` sets `cardReturn` in the navigation state). Its
+   * The card that a link on another page opened (a meeting item, an application:
+   * `TodoLinkedListComponent` sets `cardReturn` in the navigation state). Its
    * close goes back to that page, not to the board behind the card. Any other card
    * that opens later closes to the board as before.
    */

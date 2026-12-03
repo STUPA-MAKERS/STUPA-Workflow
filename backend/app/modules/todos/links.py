@@ -1,7 +1,7 @@
 """Link targets of a card: resolve them per viewer, and search them for the picker.
 
 A card links to an application, a meeting, an agenda item, a vote, a Termin, a gremium,
-an invoice, a booking, a cost centre, a ticket or another card. Each kind has the read rule
+an invoice, a booking, a cost centre or another card. Each kind has the read rule
 of its own module:
 
 * application — the application read access (``resolve_app_read``), confirmed only;
@@ -23,8 +23,6 @@ of its own module:
 * budget (a cost centre) — every reader of the card sees its name and path key (spec
   000552); the url to the cost centre page and the link picker follow the gate of the
   budget pages (``has_budget_read``), so only a budget reader links one;
-* ticket — the work right in the Bereich of the ticket (``ticket.manage``, or
-  ``ticket.work`` in its Gremium);
 * todo — the board read rule (``BoardAccess``);
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
@@ -34,7 +32,7 @@ A card also gives read access to its links (spec 000487): a target that the view
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
 that the viewer reads links it. A granted target has no url, the card opens it in a
 read-only sheet (``link_view``). The grant stops after one step: it comes only from
-cards that the viewer reads by the board rule, never from a granted card. A ticket, a
+cards that the viewer reads by the board rule, never from a granted card. A
 gremium, an Event and a Paperless document give no grant: an Event is for the members
 of its team only (spec 003026). A granted Termin gives its title, its
 start, its end and its place only, never its description, its invitations or its
@@ -93,9 +91,6 @@ from app.modules.paperless.links import (
     links_part_on,
 )
 from app.modules.site_config.features import Feature, active_features
-from app.modules.tickets.access import area_scope, works_anywhere
-from app.modules.tickets.models import Ticket
-from app.modules.tickets.service import format_number
 from app.modules.todos import link_store
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.grouping import grouped
@@ -121,12 +116,11 @@ MIN_TERM = 2
 VOTE_STATUSES = ("open", "draft", "closed", "cancelled")
 
 LinkRef = tuple[str, uuid.UUID]
-#: The kinds that a card opens to its readers (spec 000487): every kind but the ticket,
-#: which holds the report of a person outside the team, the gremium, and the cost centre,
+#: The kinds that a card opens to its readers (spec 000487): every kind but the gremium
+#: and the cost centre,
 #: which every reader of the card sees anyway, and the Paperless document, which needs
 #: its permission (spec 002764).
 GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
-    "ticket",
     "gremium",
     "budget",
     "event",
@@ -143,7 +137,6 @@ LINK_FEATURE: dict[str, Feature] = {
     "event": Feature.EVENTS,
     "expense": Feature.BUDGET,
     "budget": Feature.BUDGET,
-    "ticket": Feature.TICKETS,
     PAPERLESS: Feature.PAPERLESS,
 }
 #: No id passes the gate of its kind without the rule.
@@ -435,7 +428,6 @@ class LinkResolver:
             "order": self._orders,
             "event": self._events,
             "budget": self._budgets,
-            "ticket": self._tickets,
             "todo": self._todos,
             PAPERLESS: self._paperless,
         }
@@ -879,29 +871,6 @@ class LinkResolver:
             for bid, name, path_key in rows
         }
 
-    async def _tickets(
-        self,
-        ids: AbstractSet[uuid.UUID],
-        principal: Principal,
-        open_ids: frozenset[uuid.UUID] = NONE,
-    ) -> dict[uuid.UUID, Resolved]:
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return {}
-        in_scope = () if areas is None else (Ticket.area_id.in_(areas),)
-        tickets = list(
-            (await self.session.scalars(select(Ticket).where(Ticket.id.in_(ids), *in_scope))).all()
-        )
-        return {
-            t.id: Resolved(
-                accessible=True,
-                title=t.title,
-                url=f"/tickets/{t.id}",
-                detail=TodoLinkDetail(number=format_number(t.number), status=t.status),  # type: ignore[arg-type]
-            )
-            for t in tickets
-        }
-
     async def _todos(
         self,
         ids: AbstractSet[uuid.UUID],
@@ -1023,8 +992,6 @@ class LinkResolver:
                 return await self._event_candidates(pattern, principal)
             case "budget":
                 return await self._budget_candidates(pattern, principal)
-            case "ticket":
-                return await self._ticket_candidates(term, principal)
             case _:
                 return await self._todo_candidates(pattern, principal, exclude_card_id)
 
@@ -1181,16 +1148,6 @@ class LinkResolver:
             .limit(PER_KIND)
         )
         return list((await self.session.scalars(stmt)).all())
-
-    async def _ticket_candidates(self, term: str, principal: Principal) -> list[uuid.UUID]:
-        """Reuses ``TicketService.list`` with the Bereiche of the viewer, like ``GET /tickets``."""
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return []
-        from app.modules.tickets.service import TicketService
-
-        page = await TicketService(self.session).list(q=term, limit=PER_KIND, areas=areas)
-        return [t.id for t in page.items]
 
     async def recent_cards(self, principal: Principal) -> list[TodoLinkTarget]:
         """The newest readable open cards, ``RECENT_CARDS`` at most, as link targets."""

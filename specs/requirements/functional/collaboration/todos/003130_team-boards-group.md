@@ -4,7 +4,7 @@ title: The board picker calls the group of the team boards Teams
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-28
+updated: 2026-12-02
 tests:
   - "frontend/src/app/pages/todos/board-picker/todo-board-picker.component.spec.ts:TodoBoardPickerComponent"
 implementation:
@@ -20,4 +20,4 @@ The board picker of the Boards tab must show the boards of the kind `team` ((spe
 Reason: Since (spec 003067) a board belongs to a team, not to a Gremium, and the tab is called Teams.
 The old heading and icon name an owner that the board no longer has. A group `Team` next to `Teams` reads as the same group (decided 2026-11-28).
 
-Test: A frontend test shows the board of a team under the heading `Teams` with the icon `network`, and the board Plattform under `Nach Berechtigung`.
+Test: A frontend test shows the board of a team under the heading `Teams` with the icon `network`, and the personal board under `Persönlich`.

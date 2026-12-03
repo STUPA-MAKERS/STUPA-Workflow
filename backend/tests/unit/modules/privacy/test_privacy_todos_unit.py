@@ -70,11 +70,7 @@ def _keys(monkeypatch: pytest.MonkeyPatch, keys: list[str]) -> None:
     async def _erase(*_a: object, **_k: object) -> list[str]:
         return keys
 
-    async def _tickets(*_a: object, **_k: object) -> int:
-        return 0
-
     monkeypatch.setattr(privacy_service, "erase_todos", _erase)
-    monkeypatch.setattr(privacy_service, "anonymize_reported_tickets", _tickets)
 
 
 async def test_the_erasure_removes_the_comment_objects_after_its_commit(

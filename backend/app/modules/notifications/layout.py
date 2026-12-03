@@ -82,27 +82,6 @@ _REASONS: dict[str, dict[str, str]] = {
         "en": "You are receiving this email because a vote delegation that "
         "concerns you was granted or revoked.",
     },
-    "ticket_created": {
-        "de": "Sie erhalten diese E-Mail, weil Sie gemeldete Tickets bearbeiten.",
-        "en": "You are receiving this email because you work on reported tickets.",
-    },
-    "ticket_message": {
-        "de": "Sie erhalten diese E-Mail, weil Sie gemeldete Tickets bearbeiten.",
-        "en": "You are receiving this email because you work on reported tickets.",
-    },
-    "ticket_answer": {
-        "de": "Sie erhalten diese E-Mail, weil Sie dieses Ticket gemeldet haben.",
-        "en": "You are receiving this email because you reported this ticket.",
-    },
-    "ticket_assigned": {
-        "de": "Sie erhalten diese E-Mail, weil Ihnen ein Ticket zugewiesen wurde.",
-        "en": "You are receiving this email because a ticket was assigned to you.",
-    },
-    "ticket_received": {
-        "de": "Sie erhalten diese E-Mail, weil Sie ein Problem, eine Frage oder "
-        "eine Idee gemeldet haben.",
-        "en": "You are receiving this email because you reported a problem, a question or an idea.",
-    },
     "gremium_message": {
         "de": "Sie erhalten diese E-Mail, weil Sie Mitglied in diesem Gremium sind.",
         "en": "You are receiving this email because you are a member of this committee.",

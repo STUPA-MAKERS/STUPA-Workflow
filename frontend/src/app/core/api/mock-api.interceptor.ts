@@ -114,7 +114,6 @@ const MOCK_PRINCIPAL: Principal = {
    * - The `budget.*` keys drive the budget page and its export.
    * - `mcp.use` drives "API-Zugang" in the account menu, the account navigation and the
    *   MCP setup.
-   * - `ticket.manage` drives the tickets of the help menu.
    */
   permissions: [
     'application.read',
@@ -145,7 +144,6 @@ const MOCK_PRINCIPAL: Principal = {
     'admin.mollie',
     'pretix.use',
     'admin.features',
-    'admin.ticket_mail',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',
@@ -169,7 +167,6 @@ const MOCK_PRINCIPAL: Principal = {
     'finance.export',
     'budget.plan.set_state',
     'mcp.use',
-    'ticket.manage',
   ],
   groups: [],
   gremien: [
@@ -1725,7 +1722,7 @@ const MOCK_NEW_USER: Principal = {
 export function mockNewUserGet(p: string): unknown {
   if (p.endsWith('/auth/me')) return MOCK_NEW_USER;
   if (p.endsWith('/applications/tasks') || p.endsWith('/delegations')) return [];
-  if (p.endsWith('/navigation/status')) return { tasks: 0, tickets: null, live: false, activity: false };
+  if (p.endsWith('/navigation/status')) return { tasks: 0, live: false, activity: false };
   if (/(^|\/)api\/(applications|votes)$/.test(p)) return { items: [], total: 0, limit: 25, offset: 0 };
   if (p.endsWith('/meetings/timeline')) return { items: [], nextCursor: null };
   return undefined;
@@ -2108,7 +2105,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith('/search')) return ok(mockSearch(req.params.get('q') ?? ''));
     if (p.endsWith('/applications/tasks')) return ok([...MOCK_TASKS]);
     if (p.endsWith('/navigation/status')) {
-      return ok({ tasks: MOCK_TASKS.length, tickets: null, live: false, activity: false });
+      return ok({ tasks: MOCK_TASKS.length, live: false, activity: false });
     }
     if (/\/delegations\/votes\/[^/]+\/status$/.test(p)) {
       return ok({ blocked: false, delegatedToName: null, exercising: true, delegatedByName: 'Erika Beispiel', delegatedByNames: ['Erika Beispiel'] });
