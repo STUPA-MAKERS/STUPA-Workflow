@@ -18,7 +18,9 @@ import pytest
 
 from app.modules.flow import extras_dispatcher as extras_mod
 from app.modules.flow.dispatch import DispatchedAction
-from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher
+from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher, Skip
+
+_REAL_STORED_NOW = FlowExtrasActionDispatcher._stored_now
 
 
 class _Result:
@@ -335,3 +337,14 @@ async def test_an_antrag_without_money_gets_no_skip_entry(
     assert app.budget_id is None
     assert session.added == []
     assert session.committed == 0
+
+
+async def test_a_stored_cost_centre_without_a_node_or_a_year_does_not_resolve() -> None:
+    """Rule: (spec 003287). A gone cost centre or a top without a current year is a cause."""
+    node = SimpleNamespace(id=uuid4(), parent_id=None)
+    session = _Session(store={node.id: node})
+    dispatcher = FlowExtrasActionDispatcher(_maker(session))
+    gone = await _REAL_STORED_NOW(dispatcher, session, str(uuid4()))  # type: ignore[arg-type]
+    no_year = await _REAL_STORED_NOW(dispatcher, session, str(node.id))  # type: ignore[arg-type]
+    assert gone == Skip("missing")
+    assert no_year == Skip("no_current_year")
