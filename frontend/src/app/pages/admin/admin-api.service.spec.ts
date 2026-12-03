@@ -8,7 +8,7 @@ import { SKIP_LOADING } from '@stupa-makers/ui-kit';
 import type { FormFieldDef } from '@core/api/models';
 import { AdminApiService } from './admin-api.service';
 import { MOCK_GREMIUM_STUPA_ID } from './admin.mock';
-import type { AdminPrincipal, Branding, WebhookConfig } from './admin.models';
+import type { AdminPrincipal, Branding, MeetingPeriods, WebhookConfig } from './admin.models';
 
 describe('AdminApiService — mock mode', () => {
   function svc(): AdminApiService {
@@ -498,7 +498,7 @@ describe('AdminApiService — real mode (contract)', () => {
 
   /** (spec 000917) */
   it('GETs and PUTs the meeting periods', () => {
-    const periods = {
+    const periods: MeetingPeriods = {
       inviteDaysOrdinary: 7,
       inviteDaysExtraordinary: 3,
       lateExcuseDays: 7,
