@@ -78,9 +78,16 @@ describe('FormBar', () => {
   });
 
   it('is the same bar for the pane forms and for "Antrag bearbeiten"', () => {
-    expect(read('pane-form-head.component.scss')).toContain('@include fb.bar(var(--space-6));');
+    expect(read('pane-form-head.component.scss')).toContain('@include fb.bar(fb.$corner);');
     const detail = read('../../../pages/applications/applications-detail.component.scss');
-    expect(detail).toContain('@include fb.bar(var(--ad-gutter));');
-    expect(detail).toMatch(/\.ad--split \.ad__editBar \{\s*--ad-gutter: var\(--space-6\);/);
+    expect(detail).toContain('@include fb.bar(var(--ad-bar-side, var(--ad-gutter)));');
+    expect(detail).toMatch(/\.ad--split \.ad__editBar \{\s*--ad-gutter: var\(--space-6\);\s*--ad-bar-side: #\{fb\.\$corner\};/);
+  });
+
+  // Spec github.com/STUPA-MAKERS/ui-kit:003290: in a pane the icon stands as far from the side as from the top.
+  it('puts the icon of the bar in the corner of a pane', () => {
+    const bar = read('../_form-bar.scss');
+    expect(bar).toContain('$corner: calc((#{$height} - #{$icon}) / 2);');
+    expect(bar).toContain('min-height: $height;');
   });
 });

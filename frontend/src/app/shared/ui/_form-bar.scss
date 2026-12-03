@@ -8,11 +8,17 @@
 // The 12px of a medium text button around its label (`.btn--text.btn--md`).
 $text-button-pad: var(--space-3);
 
+// The bar is 60px high and its icon 18px. In a pane the icon stands in the corner, as far
+// from the side as from the top (spec github.com/STUPA-MAKERS/ui-kit:003290).
+$height: 60px;
+$icon: 18px;
+$corner: calc((#{$height} - #{$icon}) / 2);
+
 @mixin bar($side) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 60px;
+  min-height: $height;
   padding-block: var(--space-2);
   padding-inline: $side calc(#{$side} - #{$text-button-pad});
   border-bottom: var(--border-width) solid var(--color-border);
