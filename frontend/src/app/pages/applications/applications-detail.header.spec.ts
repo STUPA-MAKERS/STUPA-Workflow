@@ -613,7 +613,8 @@ describe('ApplicationsDetailComponent — header', () => {
       detectChanges();
       expect(cmp.editing()).toBe(true);
       expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+      // The only heading at level 2 is the form head of the kit (spec github.com/STUPA-MAKERS/ui-kit:003291).
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Antrag bearbeiten']);
       const bar = document.querySelector('.ad__editBar') as HTMLElement;
       expect(bar.textContent).toContain('Antrag bearbeiten');
       expect(screen.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
