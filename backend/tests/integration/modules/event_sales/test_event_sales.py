@@ -827,6 +827,30 @@ async def test_fees_above_the_costs_are_not_booked(world: World, maker: Maker) -
     assert await _expenses(maker) == []
 
 
+async def test_a_settlement_waits_while_its_fees_are_not_read(
+    world: World, maker: Maker
+) -> None:
+    _parent, _income, fees = await _cost_centres(maker)
+    world.mollie.payments = world.mollie.payments[:1]
+    world.mollie.refused = frozenset({"/balances/bal_1/transactions"})
+    with TestClient(world.app) as client:
+        await _linked_event(world, maker, client, None)
+        world.login(_ADMIN)
+        _ok(client.put("/api/admin/mollie", json={"token": MOLLIE_TOKEN, "feeBudgetId": str(fees)}))
+        first = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+        assert first["booked"] == 0
+        assert await _expenses(maker) == []
+        world.mollie.refused = frozenset()
+        await _unthrottle(maker)
+        second = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+    assert second["booked"] == 1
+    expenses = await _expenses(maker)
+    fee = next(e for e in expenses if e.parent_expense_id is None)
+    parts = sorted(e.amount for e in expenses if e.parent_expense_id == fee.id)
+    assert fee.amount == Decimal("0.60")
+    assert parts == [Decimal("0.28"), Decimal("0.32")]
+
+
 async def test_a_second_manual_run_within_a_minute_gets_429(world: World, maker: Maker) -> None:
     person, _team = await _person(maker, "budget.book")
     world.login(_ADMIN)

@@ -73,6 +73,8 @@ FEES_EXCEED = "fees_exceed_costs"
 ReadPart = Literal["payments", "refunds", "chargebacks", "settlements", "fees"]
 #: The status of a settlement that Mollie paid out.
 PAID_OUT = "paidout"
+#: The parts a settlement booking needs in full: its payments and their fees (spec 003097).
+FEE_PARTS: frozenset[str] = frozenset({"payments", "settlements", "fees"})
 
 type Row = Mapping[str, object]
 
@@ -497,10 +499,25 @@ async def _book_settlement(
     )
 
 
+async def _fees_pending(session: AsyncSession) -> frozenset[str]:
+    """The settlements with a payment whose fee is not read yet (spec 003097)."""
+    rows = await session.scalars(
+        select(MolliePayment.settlement_id)
+        .where(MolliePayment.settlement_id.is_not(None), MolliePayment.fee.is_(None))
+        .distinct()
+    )
+    return frozenset(str(item) for item in rows.all() if item is not None)
+
+
 async def _book_fees(
     session: AsyncSession, budget: uuid.UUID, links: Links, texts: Texts
 ) -> Outcome:
-    done = await _booked(session, "settlement")
+    """Book each paid out settlement whose fees are all read.
+
+    A settlement with a payment whose fee is still unknown waits for a later run, so its
+    split between the Events is right once it is booked (spec 003097).
+    """
+    done = await _booked(session, "settlement") | await _fees_pending(session)
     settlements = (
         await session.scalars(
             select(MollieSettlement).where(
@@ -518,20 +535,30 @@ async def _book_fees(
 
 
 async def book_mollie(
-    session: AsyncSession, row: MollieSettings, pretix: PretixSettings
+    session: AsyncSession,
+    row: MollieSettings,
+    pretix: PretixSettings,
+    read: Outcome | None = None,
 ) -> Outcome:
     """Book the settlements and the payments without an Event (spec 003097, 003103).
 
     A chargeback of a payment of an Event is no booking here: pretix records it as an
     external refund of the order, and the pretix bookings take it (spec 003242).
+
+    `read` is the outcome of the read of this run. When its payments, settlements or fees
+    part failed, no settlement is booked in this run: its fees may be incomplete, and a
+    booked settlement is never booked again (spec 003097).
     """
     if not part_on(pretix, "income"):
         return Outcome()
     links = await links_of(session, pretix)
     texts = Texts.of(row)
+    complete = read is None or not any(
+        item.source == "read" and item.key in FEE_PARTS for item in read.failures
+    )
     fees = (
         await _book_fees(session, row.fee_budget_id, links, texts)
-        if row.fee_budget_id is not None
+        if row.fee_budget_id is not None and complete
         else Outcome()
     )
     loose = (

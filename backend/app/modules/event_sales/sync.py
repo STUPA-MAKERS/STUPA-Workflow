@@ -137,7 +137,7 @@ async def _mollie(
     read = await read_mollie(session, client, now)
     row = await service.row()
     pretix = await pretix_connection.ConnectionService(session, settings).row()
-    return read + await book_mollie(session, row, pretix)
+    return read + await book_mollie(session, row, pretix, read)
 
 
 async def run(
