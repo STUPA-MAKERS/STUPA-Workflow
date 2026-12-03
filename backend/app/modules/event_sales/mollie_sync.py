@@ -13,7 +13,8 @@ settlement (spec 003097); and each paid payment whose metadata names no pretix o
 event, its refunds and its chargebacks on the field `Kostenstelle für Zahlungen ohne
 Veranstaltung` (spec 003103). A payment of a pretix shop is never booked here, because
 pretix books its order (spec 003086): one that no Event of the organizer of the connection
-links waits with the cause `pretix_event_unlinked`. A chargeback of a payment of an Event is
+links waits with the cause `pretix_event_unlinked` on the admin page and is left out of
+the result of a run (spec 003104). A chargeback of a payment of an Event is
 no booking here either, because pretix records it as an external refund of the order
 (spec 003242). A payment belongs to an Event only by its pretix metadata (spec 003095).
 Only an amount in euro becomes a booking (spec 003241). The texts come from the admin
@@ -357,11 +358,9 @@ async def _book_unassigned(
     ]
     loose = {item.id: item for item in payments if not from_pretix(item)}
     done_payments = await _booked(session, "payment")
-    waiting = [
-        await _record(session, "payment", item.id, UNLINKED)
-        for item in unlinked
-        if item.id not in done_payments and item.amount > 0
-    ]
+    for item in unlinked:
+        if item.id not in done_payments and item.amount > 0:
+            await _record(session, "payment", item.id, UNLINKED)
     paid = [
         await _book_or_fail(
             session,
@@ -412,7 +411,7 @@ async def _book_unassigned(
         and move.amount > 0
         and (move.kind == "chargeback" or move.status == REFUNDED)
     ]
-    return joined(waiting + paid + back)
+    return joined(paid + back)
 
 
 async def _parts(

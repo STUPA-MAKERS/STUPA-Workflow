@@ -503,9 +503,7 @@ async def test_mollie_books_fees_per_event_and_money_without_an_event(
         world.login(person)
         result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
         assert result["booked"] == 3
-        assert [(f["integration"], f["cause"]) for f in result["failures"]] == [
-            ("mollie", "pretix_event_unlinked")
-        ]
+        assert result["failures"] == []
         await _unthrottle(maker)
         assert _ok(client.post("/api/sales-sync", params={"page": "bookings"}))["booked"] == 0
 
@@ -934,10 +932,10 @@ async def test_a_payment_of_another_pretix_organizer_is_not_booked_without_an_ev
             )
         )
         result = _ok(client.post("/api/sales-sync", params={"page": "bookings"}))
+        failed = _ok(client.get("/api/admin/mollie/failed-bookings"))["items"]
     assert result["booked"] == 0
-    assert [(f["key"], f["cause"]) for f in result["failures"]] == [
-        ("tr_other", "pretix_event_unlinked")
-    ]
+    assert result["failures"] == []
+    assert [(f["key"], f["error"]) for f in failed] == [("tr_other", "pretix_event_unlinked")]
     assert await _expenses(maker) == []
 
 
