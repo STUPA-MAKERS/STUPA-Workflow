@@ -321,8 +321,8 @@ specs/
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
 | [002600](requirements/functional/collaboration/committees/002600_manage-opens-gremien-page.md) | Gremium verwalten opens the Gremium on the Gremien page | approved |
 | [003078](requirements/functional/collaboration/committees/003078_info-edit-action.md) | The edit action of a filled Info sits under it | approved |
-| [003276](requirements/functional/collaboration/committees/003276_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | draft |
-| [003277](requirements/functional/collaboration/committees/003277_attendance-cell-badges.md) | An attendance cell holds its badges | draft |
+| [003276](requirements/functional/collaboration/committees/003276_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | approved |
+| [003277](requirements/functional/collaboration/committees/003277_attendance-cell-badges.md) | An attendance cell holds its badges | approved |
 | [003022](requirements/functional/collaboration/events/003022_event-element.md) | An Event is an element of its own | approved |
 | [003023](requirements/functional/collaboration/events/003023_event-fields.md) | An Event holds these fields | approved |
 | [003024](requirements/functional/collaboration/events/003024_event-shop.md) | An Event has a link to its shop | approved |
@@ -1023,7 +1023,7 @@ specs/
 | [002783](requirements/non-functional/accessibility/interaction/002783_selection-bar-keyboard.md) | The format bar works with the keyboard | approved |
 | [000216](requirements/non-functional/accessibility/language/000216_i18n-parity.md) | German and English texts are complete | replaced |
 | [000501](requirements/non-functional/accessibility/perception/000501_accent-contrast.md) | An admin accent colour keeps the contrast | approved |
-| [003278](requirements/non-functional/accessibility/perception/003278_attendance-matrix-very-high-contrast.md) | The attendance matrix follows very high contrast | draft |
+| [003278](requirements/non-functional/accessibility/perception/003278_attendance-matrix-very-high-contrast.md) | The attendance matrix follows very high contrast | approved |
 | [000495](requirements/non-functional/accessibility/statement/000495_statement-page.md) | A public page holds the accessibility statement | approved |
 | [000496](requirements/non-functional/accessibility/statement/000496_statement-link.md) | Every page links to the accessibility statement | approved |
 | [000497](requirements/non-functional/accessibility/statement/000497_barrier-report.md) | A user can report a barrier as a ticket | approved |
@@ -1145,7 +1145,7 @@ specs/
 | [003171](requirements/non-functional/usability/layout/003171_form-editor-tabs.md) | The form editor shows its parts as tabs | approved |
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [003274](requirements/non-functional/usability/layout/003274_bottom-bar-entries.md) | The phone bottom bar shows four fixed entries | approved |
-| [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | draft |
+| [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
@@ -1191,7 +1191,7 @@ specs/
 | [000398](style/frontend/angular/000398_mock-dev-only.md) | The mock API runs only in dev builds | approved |
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
-| [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | draft |
+| [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |

@@ -2,9 +2,9 @@
 id: "003275"
 title: The attendance matrix looks like a row group
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/features/gremien/gremium-attendance
 scope:

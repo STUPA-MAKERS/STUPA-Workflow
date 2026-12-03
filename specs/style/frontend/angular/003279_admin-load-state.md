@@ -2,9 +2,9 @@
 id: "003279"
 title: An admin page shows its load states through app-load-state
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/pages/admin
 scope:
