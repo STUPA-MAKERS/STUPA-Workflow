@@ -8,19 +8,9 @@
 # - image-build-smoke runs on main pushes only. The Dockerfile changes rarely and
 #   deploy builds the image anyway.
 # - pip-audit moved to its own workflow (deps-audit.yml): weekly plus main pushes.
-# - The backend jobs do not cache pip: in the job container the home of the runner user is not writable for pip.
+# - All backend jobs cache pip (setup-python). This saves about 45 s per job.
 # - e2e, restore-smoke and real-stack-smoke stay opt-in (label, dispatch or variable).
 # - axe runs the axe sweep of e2e on every frontend change; it is a gate (spec github.com/STUPA-MAKERS/ui-kit:000491).
-#
-# Runner: every job runs on the organization runner `stupa-runner` (labels self-hosted,
-# stupa). Its host is NixOS with only docker and git on the path, and the binaries that
-# setup-python and setup-node download do not start there. So each job runs in a pinned
-# Ubuntu image (`container:`) that has python3, node, jq, curl, sudo and the Docker CLI;
-# the runner mounts the Docker socket into it, and the job mounts /nix/store, because the
-# node of the runner that runs the actions links into it. The jobs that start the compose stack
-# (e2e, axe, the smoke jobs) and `specs` run on the host instead: compose binds ports to 127.0.0.1
-# and mounts files of the checkout, and both only work from the host. Their tools run in
-# containers too (Playwright, curl, Nix, Python).
 name: ci
 
 on:
@@ -48,16 +38,6 @@ env:
   # backtrack onto an sdist-only version from breaking the build again.
   PIP_ONLY_BINARY: "clamd,text-unidecode"
   PIP_PREFER_BINARY: "1"
-  # In a container job git runs as root on a checkout that belongs to the runner user.
-  GIT_CONFIG_COUNT: "1"
-  GIT_CONFIG_KEY_0: safe.directory
-  GIT_CONFIG_VALUE_0: "*"
-  # The Playwright and curl images of the jobs on the host (scripts/e2e.sh,
-  # scripts/smoke-real-stack.sh). Keep the Playwright version equal to frontend/package-lock.json.
-  E2E_PLAYWRIGHT_IMAGE: "mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f"
-  NIX_IMAGE: "nixos/nix:2.35.6@sha256:b49cb33f3a7e5cf3933ad8774529de0e3807ec5cf54987aa7ccdfb49f2fc55ed"
-  PYTHON_IMAGE: "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"
-  CURL_IMAGE: "curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40"
 
 jobs:
   # The parts of the repository that this change needs (spec 001240, 001241, 001242, 001243, 001244). The job
@@ -65,12 +45,7 @@ jobs:
   # sets one flag per part. A job of a part that did not change is skipped, and a
   # skipped job counts as green. Without a green base every part runs.
   detect:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       # Reads the earlier runs of this workflow.
@@ -94,46 +69,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_scope.py
 
-  # On the host, not in a container: the job container mounts /nix/store of the host
-  # read-only, and the Nix installer needs to write there. Nix and Python run in their
-  # pinned images on the checkout.
   specs:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # `implementation` paths in the specs point into the ui-kit submodule.
           submodules: recursive
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       # spezi checks every spec, the index and every (spec ...) reference; the `implementation`
       # paths of some specs point into the ui-kit submodule (spec github.com/frederikbeimgraben/spezi:000114).
-      - name: spezi check
-        run: >
-          docker run --rm -v "$PWD:$PWD" -w "$PWD"
-          -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0
-          "$NIX_IMAGE"
-          nix --extra-experimental-features "nix-command flakes"
-          run github:frederikbeimgraben/spezi/2cec518aaf8e0ba5839438d9779da485d7866089 -- check
+      - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31
+      - run: nix run github:frederikbeimgraben/spezi/2cec518aaf8e0ba5839438d9779da485d7866089 -- check
       # The generated parts of the UML structure specs are current, and the states of each life
       # cycle are the values of its check constraint (spec 000679, 000680, 000681, 000682, 000683,
-      # 000684). The script imports the backend models and reads its import graph. It runs as
-      # the runner user, so the files of the install stay removable.
-      - name: UML structure specs
-        run: >
-          docker run --rm -v "$PWD:$PWD" -w "$PWD"
-          --user "$(id -u):$(id -g)" -e HOME=/tmp -e PIP_ONLY_BINARY -e PIP_PREFER_BINARY
-          "$PYTHON_IMAGE"
-          sh -c "pip install --user -q -e 'backend[dev]' && python scripts/build_uml.py --check"
+      # 000684). The script imports the backend models and reads its import graph.
+      - run: pip install -e 'backend[dev]'
+      - run: python3 scripts/build_uml.py --check
 
   # Functional style ratchet (spec 000437): the count of violations
   # per Python file must not rise above scripts/functional-baseline/. fe-unit checks the
   # frontend part with the ESLint report.
   functional:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.functional == 'true'
     steps:
@@ -149,12 +111,7 @@ jobs:
       - run: python3 scripts/check_build_pins.py
 
   be-lint:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     defaults:
@@ -165,6 +122,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Ruff lint
         run: ruff check .
@@ -176,12 +135,7 @@ jobs:
       # CI runs the lint only, because the code base is not fully formatted yet.
 
   be-typecheck:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     defaults:
@@ -192,17 +146,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: basedpyright
         run: basedpyright
 
   be-unit:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     defaults:
@@ -213,6 +164,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Pytest (Unit) + Coverage
         # The unit tests and the integration tests count together for the gate, so
@@ -231,12 +184,7 @@ jobs:
 
   # The integration suite starts Postgres and Redis through testcontainers.
   be-integration:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     defaults:
@@ -247,6 +195,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Pytest (Integration, Docker) + Coverage
         env:
@@ -267,12 +217,7 @@ jobs:
   # result with the models. The tag code runs in its own virtualenv, because its
   # dependencies can differ from the dependencies of this commit.
   be-migrations:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     services:
@@ -282,11 +227,13 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: pw
           POSTGRES_DB: antrag_test
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U app" --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: "postgresql+asyncpg://app:pw@postgres:5432/antrag_test"
+      DATABASE_URL: "postgresql+asyncpg://app:pw@localhost:5432/antrag_test"
       SESSION_SECRET: "ci-session-secret"
       MAGIC_LINK_SECRET: "ci-magic-link-secret"
       SECRETS_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
@@ -298,6 +245,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - name: Code of the newest release tag
         run: |
           tag="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
@@ -320,12 +269,7 @@ jobs:
         run: python -m app.shared.schema_drift --strict
 
   be-contract:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     defaults:
@@ -342,11 +286,13 @@ jobs:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: pw
           POSTGRES_DB: antrag_test
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U app" --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: "postgresql+asyncpg://app:pw@postgres:5432/antrag_test"
+      DATABASE_URL: "postgresql+asyncpg://app:pw@localhost:5432/antrag_test"
       SESSION_SECRET: "ci-session-secret"
       MAGIC_LINK_SECRET: "ci-magic-link-secret"
       SECRETS_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
@@ -355,6 +301,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Migrationen (alembic upgrade head)
         run: alembic upgrade head
@@ -385,12 +333,7 @@ jobs:
           --seed 1337
 
   fe-unit:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.frontend == 'true'
     defaults:
@@ -434,7 +377,7 @@ jobs:
   # ClamAV stay off the gate path. scripts/e2e.sh starts the stack, seeds it, runs
   # Playwright and cleans up with `down -v`.
   e2e:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     needs: [detect, be-unit, fe-unit]
@@ -455,6 +398,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: FE-Deps + Playwright-Browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       # Docker Hub limits anonymous pulls per runner IP and answers 429. A login
       # raises the limit. A fork or a pull request without the secrets skips the
       # login and pulls anonymously.
@@ -480,7 +433,7 @@ jobs:
   # e2e/06-axe.spec.ts and the opaque-head check e2e/07-opaque-heads.spec.ts (spec
   # github.com/STUPA-MAKERS/ui-kit:002420), so it stays a few minutes.
   axe:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     needs: [detect, fe-unit]
@@ -493,6 +446,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: FE-Deps + Playwright-Browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Docker Hub login
         if: env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -515,12 +478,7 @@ jobs:
   # (fail_under in pyproject) and then the stricter gate for the critical modules
   # (100 % branch).
   coverage-gate:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: [be-unit, be-integration]
     defaults:
       run:
@@ -530,6 +488,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       # The same install as the test jobs, so the coverage version that reads the
       # data files is the version that wrote them.
       - run: pip install -e '.[dev]'
@@ -552,7 +512,7 @@ jobs:
   # changes rarely and deploy builds the image anyway. On a pull request the job
   # stays neutral (skipped). On main pushes and manual runs it still blocks.
   image-build-smoke:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     needs: coverage-gate
@@ -582,19 +542,14 @@ jobs:
             -e FORWARDED_ALLOW_IPS="*" \
             antrag-backend:ci
           for i in $(seq 1 30); do
-            docker run --rm --network host "$CURL_IMAGE" -sf http://127.0.0.1:8000/api/health && ok=1 && break || sleep 1
+            curl -sf http://127.0.0.1:8000/api/health && ok=1 && break || sleep 1
           done
           docker logs api-smoke
           docker rm -f api-smoke
           [ "${ok:-0}" = "1" ] || { echo "Smoke fehlgeschlagen"; exit 1; }
 
   typst:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.typst == 'true'
     defaults:
@@ -613,6 +568,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: typst/pyproject.toml
       - name: Install typst and poppler
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o /tmp/typst.tar.xz \
@@ -639,12 +596,7 @@ jobs:
   # in the same flat fan-out as the others. It is meant as a required check: a red
   # result blocks a pull request only when the branch protection lists the job.
   mcp:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.mcp == 'true'
     defaults:
@@ -655,6 +607,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: mcp/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Ruff lint
         run: ruff check .
@@ -666,12 +620,7 @@ jobs:
   # The admin CLI (admin-cli/) has no tests. This job runs the same lint and type
   # check as the other Python packages, so the CLI keeps one configuration with them.
   admin-cli:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.admin_cli == 'true'
     defaults:
@@ -682,6 +631,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: admin-cli/pyproject.toml
       - run: pip install -e '.[dev]'
       - name: Ruff lint
         run: ruff check .
@@ -689,12 +640,7 @@ jobs:
         run: basedpyright
 
   compose:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     needs: detect
     if: needs.detect.outputs.compose == 'true'
     steps:
@@ -714,7 +660,7 @@ jobs:
   #   - per PR:    set the label `run-restore-smoke`
   #   - permanent: repo variable RUN_RESTORE_SMOKE=true
   restore-smoke:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     if: >-
@@ -746,7 +692,7 @@ jobs:
   #   - per PR:    set the label `run-real-stack-smoke`
   #   - permanent: repo variable RUN_REAL_STACK_SMOKE=true
   real-stack-smoke:
-    runs-on: [self-hosted, stupa]
+    runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     if: >-
@@ -777,12 +723,7 @@ jobs:
   # protection must require this check (spec github.com/STUPA-MAKERS/ui-kit:000628): when `detect` fails, every other
   # job is skipped, and only this job turns red.
   ci-ok:
-    runs-on: [self-hosted, stupa]
-    container:
-      image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:ec71379920ae661882910d95c58388fb595c0601291d7923a7da9269af9f1677
-      # The node of the runner (/__e/node24) links into the Nix store of the host.
-      volumes:
-        - /nix/store:/nix/store:ro
+    runs-on: ubuntu-latest
     if: always()
     needs:
       - detect

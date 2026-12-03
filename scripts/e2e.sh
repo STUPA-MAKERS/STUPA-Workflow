@@ -16,8 +16,6 @@
 #   E2E_TIMEOUT: default 900s, for the image build and the ClamAV start.
 #   WEB_PORT: host port of `web`, default 8080. The mailpit API stays on
 #   127.0.0.1:8025 (overlay).
-#   E2E_PLAYWRIGHT_IMAGE: run Playwright in this image (host network) instead of with the
-#   node of the host. CI sets it, because the host of the runner has no node.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -148,18 +146,7 @@ export E2E_MAILPIT_URL="http://127.0.0.1:8025"
 export E2E_ARTIFACTS_FILE="${ARTIFACTS}/e2e.json"
 
 set +e
-if [[ -n "${E2E_PLAYWRIGHT_IMAGE:-}" ]]; then
-  # The image holds node and the browsers of the Playwright version of the lockfile. It
-  # runs as the user of the checkout, so the files it writes stay removable.
-  docker run --rm --network host --ipc host \
-    --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI \
-    -e E2E_BASE_URL -e E2E_MAILPIT_URL -e E2E_ARTIFACTS_FILE \
-    -v "${ROOT}:${ROOT}" -w "${FRONTEND}" \
-    "${E2E_PLAYWRIGHT_IMAGE}" \
-    bash -c 'npm ci --no-audit --no-fund && npx playwright test "$@"' playwright "$@"
-else
-  npx playwright test "$@"
-fi
+npx playwright test "$@"
 rc=$?
 set -e
 

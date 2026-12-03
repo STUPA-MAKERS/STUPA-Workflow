@@ -26,10 +26,6 @@ ENV_BACKUP=""
 WEB_PORT="${WEB_PORT:-8080}"
 export WEB_PORT
 WEB="http://127.0.0.1:${WEB_PORT}"
-# A host without curl (the CI runner) runs curl from CURL_IMAGE on the host network.
-if ! command -v curl >/dev/null 2>&1 && [[ -n "${CURL_IMAGE:-}" ]]; then
-  curl() { docker run --rm --network host "${CURL_IMAGE}" "$@"; }
-fi
 TIMEOUT="${SMOKE_TIMEOUT:-600}"
 
 export COMPOSE_PROJECT_NAME="antrag-real-smoke"
