@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.modules.audit.actions import AuditAction
@@ -199,10 +199,36 @@ class DraftOps(ProtocolServiceBase):
     async def _drop_from_protocol(
         self, protocol: Protocol, vote: Vote, voting: VotingService
     ) -> None:
-        """Remove the embedded snippet of a vote from the protocol text."""
-        view = await voting.get(vote.id)
-        snippet = _snippet(view, _vote_title(view.application_id, view.question), tz=self._tz())
-        protocol.markdown = drop_vote_block(protocol.markdown, [snippet], 0)
+        """Remove the embedded snippet of a vote from the protocol text (spec 003142).
+
+        The snippets of the embedded votes of the protocol, oldest first, decide which
+        callout belongs to the vote, as in `_drop_from_item`: a repeat shares the
+        question and so the head line with the vote it repeats.
+        """
+        embedded = (
+            (
+                await self.session.execute(
+                    select(Vote)
+                    .join(ProtocolVoteRef, ProtocolVoteRef.vote_id == Vote.id)
+                    .where(
+                        ProtocolVoteRef.protocol_id == protocol.id,
+                        or_(Vote.status != "cancelled", Vote.id == vote.id),
+                    )
+                    .order_by(Vote.created_at)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        votes = [*embedded, *(() if any(v.id == vote.id for v in embedded) else (vote,))]
+        tz = self._tz()
+        views = [await voting.get(other.id) for other in votes]
+        snippets = [
+            _snippet(view, _vote_title(view.application_id, view.question), tz=tz)
+            for view in views
+        ]
+        index = next(i for i, other in enumerate(votes) if other.id == vote.id)
+        protocol.markdown = drop_vote_block(protocol.markdown, snippets, index)
 
     async def embed_votes(self, protocol_id: UUID, vote_ids: Sequence[UUID]) -> ProtocolOut:
         """Append votes as snippets and write `protocol_vote_ref` (idempotent).
