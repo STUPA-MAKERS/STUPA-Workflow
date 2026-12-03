@@ -5,9 +5,32 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-03
-implementation: null
+tests:
+  - "backend/tests/integration/modules/livevote/test_meeting_periods.py:test_periods_start_values_update_bounds_and_audit"
+  - "backend/tests/integration/modules/livevote/test_meeting_periods.py:test_the_attendance_counts_the_kinds_of_the_settings"
+  - "backend/tests/integration/modules/livevote/test_plan_agenda_vote.py:test_the_item_of_a_plan_takes_the_rule_of_the_settings"
+  - "backend/tests/integration/modules/voting/test_circular_vote.py:test_a_circular_vote_takes_the_rule_of_the_settings"
+  - "backend/tests/integration/modules/livevote/test_public_meeting.py:test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off"
+  - "backend/tests/unit/modules/livevote/test_meeting_periods_unit.py:test_the_rules_of_the_statute_are_checked"
+  - "frontend/src/app/pages/admin/deadlines/meeting-periods/meeting-periods.component.spec.ts:MeetingPeriodsSettingsComponent"
+implementation:
+  - backend/app/modules/meetings/models.py
+  - backend/app/modules/meetings/periods.py
+  - backend/migrations/versions/b3f7c2e91a4d_statute_rules.py
+  - backend/app/modules/admin/schemas.py
+  - backend/app/modules/livevote/vote_build.py
+  - backend/app/modules/voting/circular.py
+  - backend/app/modules/livevote/service/service_base.py
+  - backend/app/modules/livevote/service/lifecycle.py
+  - backend/app/modules/meetings/absence.py
+  - backend/app/modules/gremien_overview/attendance_export.py
+  - frontend/src/app/pages/admin/deadlines/meeting-periods/meeting-periods.component.ts
 scope:
   - backend/app/modules/meetings
+  - backend/app/modules/admin
+  - backend/app/modules/livevote
+  - backend/app/modules/voting
+  - backend/app/modules/gremien_overview
   - frontend/src/app/pages/admin
 ---
 

@@ -284,7 +284,8 @@ async def get_meeting_defaults(
 ) -> MeetingDefaultsOut:
     """What a new meeting of the gremium allows.
 
-    Guests vote only where the Gremium allows it and has no quorum; the create dialog
+    Guests vote only where the Gremium allows it and, while ``guestsWatchWithQuorum`` is
+    on, has no quorum (spec 000905); the create dialog
     reads it before the meeting exists. The caller must manage the gremium (``session.manage``
     or admin).
     """

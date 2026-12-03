@@ -123,13 +123,26 @@ async def test_absences_count_in_the_term_of_the_gremium(
         return await scalars(stmt)
 
     session.execute, session.scalars = spy_execute, spy_scalars
-    settings: Any = SimpleNamespace(term_start_month=1, absence_limit=3)
+    settings: Any = SimpleNamespace(
+        term_start_month=1, absence_limit=3, attendance_kinds=["ordinary"]
+    )
     notices = await absence_notices(session, meeting, settings)
     assert [(n.name, n.count, n.reached) for n in notices] == [("Anna", 2, False)]
     counted = [s for s in asked if "meeting_attendance.status" in str(s)]
     assert len(counted) == 2
     for stmt in counted:
         assert {first, end} <= set(stmt.compile().params.values())
+
+
+async def test_a_meeting_of_a_kind_that_is_not_counted_gives_no_notice() -> None:
+    """Rule: (spec 003285). Only the kinds of ``attendanceKinds`` count."""
+    meeting: Any = SimpleNamespace(
+        id=uuid4(), gremium_id=uuid4(), status="closed", kind="ordinary", date=date(2026, 5, 10)
+    )
+    settings: Any = SimpleNamespace(
+        term_start_month=1, absence_limit=3, attendance_kinds=["extraordinary"]
+    )
+    assert await absence_notices(auth_session(), meeting, settings) == []
 
 
 def test_absence_notice_tells_the_limit_from_the_warning() -> None:
@@ -213,10 +226,46 @@ def test_a_period_of_0_days_is_refused(key: str) -> None:
         "absenceLimit": 3,
         "circularMinDays": 3,
         "termStartMonth": 10,
+        **_RULES,
     }
     assert MeetingPeriods.model_validate(values).late_excuse_days == 7
     with pytest.raises(ValidationError):
         MeetingPeriods.model_validate({**values, key: 0})
+
+
+_RULES = {
+    "planVoteRule": "members_majority",
+    "circularVoteRule": "members_majority",
+    "guestsWatchWithQuorum": True,
+    "attendanceKinds": ["ordinary"],
+}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"planVoteRule": "relative"},
+        {"circularVoteRule": "unanimous"},
+        {"attendanceKinds": []},
+        {"attendanceKinds": ["ordinary", "ordinary"]},
+        {"attendanceKinds": ["party"]},
+    ],
+)
+def test_the_rules_of_the_statute_are_checked(change: dict[str, Any]) -> None:
+    """Rule: (spec 003285). A rule is a majority of a vote; at least one meeting kind."""
+    values = {
+        "inviteDaysOrdinary": 7,
+        "inviteDaysExtraordinary": 3,
+        "lateExcuseDays": 7,
+        "absenceLimit": 3,
+        "circularMinDays": 3,
+        "termStartMonth": 10,
+        **_RULES,
+    }
+    stored = MeetingPeriods.model_validate({**values, "attendanceKinds": ["ordinary", "repeat"]})
+    assert stored.attendance_kinds == ["ordinary", "repeat"]
+    with pytest.raises(ValidationError):
+        MeetingPeriods.model_validate({**values, **change})
 
 
 def test_open_window_is_for_the_own_absence_only() -> None:

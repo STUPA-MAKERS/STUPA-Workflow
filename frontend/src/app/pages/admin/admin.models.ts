@@ -14,6 +14,8 @@ import type {
   FormFieldDef,
   FormRule,
   I18nMap,
+  MajorityRule,
+  MeetingKind,
   Uuid,
 } from '@core/api/models';
 
@@ -1258,7 +1260,6 @@ export interface MeetingPeriods {
   readonly inviteDaysOrdinary: number;
   /** Days between the invitation and a meeting of every other kind. */
   readonly inviteDaysExtraordinary: number;
-  /** Days after a meeting until the draft of the protocol is due. */
   /** Days after the close of a meeting in which a member can still give an excuse. */
   readonly lateExcuseDays: number;
   /** The number of unexcused absences in one term that ends a Mandat. */
@@ -1267,11 +1268,26 @@ export interface MeetingPeriods {
   readonly circularMinDays: number;
   /** The month (1 to 12) in which a term starts. */
   readonly termStartMonth: number;
+  /** The rule of a vote on a Haushaltsplan or a Nachtrag (spec 003285). */
+  readonly planVoteRule: MajorityRule;
+  /** The rule of an Umlaufverfahren (spec 003285). */
+  readonly circularVoteRule: MajorityRule;
+  /** Guests of a meeting of a Gremium with a quorum only watch (spec 003285). */
+  readonly guestsWatchWithQuorum: boolean;
+  /** The meeting kinds that the attendance counts and exports, at least one (spec 003285). */
+  readonly attendanceKinds: readonly MeetingKind[];
 }
 
-export type MeetingPeriodKey = keyof MeetingPeriods;
+/** The number fields of {@link MeetingPeriods}. */
+export type MeetingPeriodKey =
+  | 'inviteDaysOrdinary'
+  | 'inviteDaysExtraordinary'
+  | 'lateExcuseDays'
+  | 'absenceLimit'
+  | 'circularMinDays'
+  | 'termStartMonth';
 
-/** The lowest and the highest value of each {@link MeetingPeriods} field. */
+/** The lowest and the highest value of each number field of {@link MeetingPeriods}. */
 export const MEETING_PERIOD_BOUNDS: Readonly<Record<MeetingPeriodKey, readonly [number, number]>> = {
   inviteDaysOrdinary: [1, 365],
   inviteDaysExtraordinary: [1, 365],

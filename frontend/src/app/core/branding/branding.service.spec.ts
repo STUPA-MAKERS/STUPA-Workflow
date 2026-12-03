@@ -50,7 +50,7 @@ describe('BrandingService', () => {
     http.expectOne('/api/site-config').flush({ version: 1, branding: { appShortName: ' AStA ' } });
     TestBed.tick();
     expect(svc.shortName()).toBe('AStA');
-    expect(i18n.translate('login.accountName')).toBe('AStA-Konto');
+    expect(i18n.translate('todos.event.system')).toBe('AStA');
   });
 
   it('trims the configured name and falls back when it is blank', () => {

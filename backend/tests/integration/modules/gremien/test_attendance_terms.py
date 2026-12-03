@@ -229,7 +229,7 @@ async def test_export_counts_present_meetings_and_pool_seats(
     assert by_name[("Lea", "Mitglied")] == (1, None)
     assert by_name[("Pia", "Vertretung (Pool)")] == (None, 1)
     assert ("Pia", "Mitglied") not in by_name
-    assert any("Ordentliche Sitzungen" in str(row[0]) and str(row[1]) == "3" for row in cells)
+    assert any("Gezählte Sitzungen" in str(row[0]) and str(row[1]) == "3" for row in cells)
     async with maker() as s:
         audited = await s.scalars(
             select(AuditEntry).where(

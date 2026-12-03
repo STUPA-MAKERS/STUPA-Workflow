@@ -505,6 +505,10 @@ describe('AdminApiService — real mode (contract)', () => {
       absenceLimit: 3,
       circularMinDays: 3,
       termStartMonth: 10,
+      planVoteRule: 'members_majority',
+      circularVoteRule: 'members_majority',
+      guestsWatchWithQuorum: true,
+      attendanceKinds: ['ordinary'],
     };
     let read: unknown;
     s.getMeetingPeriods().subscribe((v) => (read = v));

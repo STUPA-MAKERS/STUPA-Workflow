@@ -158,12 +158,12 @@ describe('VoteOpenDialogComponent', () => {
     ]);
   });
 
-  /** (spec 000899): the plan item offers no rule and sends the members majority. */
-  it('fixes the majority of the members on the item of a Haushaltsplan', async () => {
+  /** (spec 000899): the plan item offers no rule, because the server sets the rule of the settings. */
+  it('offers no rule on the item of a Haushaltsplan', async () => {
     const { cmp } = await setup({ ...FREE_TOP, planVersionId: 'pv-1' });
     expect(cmp.planItem()).toBe(true);
-    expect(cmp.majorityRule()).toBe('members_majority');
-    expect(screen.getByText('Ein Haushaltsplan braucht die Mehrheit der Mitglieder.')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Mehrheitsregel' })).toBeNull();
+    expect(screen.queryByText(/Haushaltsplan braucht/)).toBeNull();
   });
 
   /** (spec 000898): a members rule locks the guest ballots. */

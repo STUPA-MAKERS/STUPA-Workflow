@@ -29,7 +29,7 @@ from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.livevote import mails as meeting_mails
 from app.modules.livevote.mails import MeetingMailer, get_meeting_mailer
 from app.modules.livevote.open_window import load_meeting_settings
-from app.modules.meetings.absence import absence_notices
+from app.modules.meetings.absence import absence_notices, unexcused_counts
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.settings import Settings, load_settings
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
@@ -43,6 +43,10 @@ DEFAULTS = {
     "absenceLimit": 3,
     "circularMinDays": 3,
     "termStartMonth": 10,
+    "planVoteRule": "members_majority",
+    "circularVoteRule": "members_majority",
+    "guestsWatchWithQuorum": True,
+    "attendanceKinds": ["ordinary"],
 }
 URL = "/api/admin/meeting-periods"
 
@@ -123,7 +127,15 @@ def _as(api: FastAPI, sub: str | None) -> None:
 def test_periods_start_values_update_bounds_and_audit(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    changed = {**DEFAULTS, "inviteDaysOrdinary": 10, "absenceLimit": 4}
+    changed = {
+        **DEFAULTS,
+        "inviteDaysOrdinary": 10,
+        "absenceLimit": 4,
+        "planVoteRule": "two_thirds",
+        "circularVoteRule": "simple",
+        "guestsWatchWithQuorum": False,
+        "attendanceKinds": ["ordinary", "extraordinary"],
+    }
     with TestClient(api) as client:
         try:
             start = client.get(URL)
@@ -132,6 +144,8 @@ def test_periods_start_values_update_bounds_and_audit(
             bad_month = client.put(URL, json={**DEFAULTS, "termStartMonth": 13})
             bad_limit = client.put(URL, json={**DEFAULTS, "absenceLimit": 0})
             no_period = client.put(URL, json={**DEFAULTS, "lateExcuseDays": 0})
+            no_kind = client.put(URL, json={**DEFAULTS, "attendanceKinds": []})
+            bad_rule = client.put(URL, json={**DEFAULTS, "planVoteRule": "relative"})
             missing = client.put(URL, json={"inviteDaysOrdinary": 7})
             api.dependency_overrides[get_current_principal] = lambda: Principal(
                 sub="site-admin", roles=[], permissions={"admin.site"}
@@ -148,6 +162,8 @@ def test_periods_start_values_update_bounds_and_audit(
     assert bad_month.status_code == 422, bad_month.text
     assert bad_limit.status_code == 422, bad_limit.text
     assert no_period.status_code == 422, no_period.text
+    assert no_kind.status_code == 422, no_kind.text
+    assert bad_rule.status_code == 422, bad_rule.text
     assert missing.status_code == 422, missing.text
     assert forbidden_get.status_code == 403, forbidden_get.text
     assert forbidden_put.status_code == 403, forbidden_put.text
@@ -168,6 +184,29 @@ async def test_periods_change_writes_a_config_change(
     ]
     assert {"lateExcuseDays": {"from": 7, "to": 9}} in diffs
     assert {"lateExcuseDays": {"from": 9, "to": 7}} in diffs
+
+
+async def test_the_attendance_counts_the_kinds_of_the_settings(
+    api: FastAPI, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """Rule: (spec 000920), (spec 003285). ``attendanceKinds`` picks the counted meetings."""
+    s = await seed(maker, status="planned", items=0)
+    _, anna = await _member(maker, s.gremium_id, "Anna")
+    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 5), (anna,))
+    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 12), (anna,), kind="extraordinary")
+    first, end = date(2025, 10, 1), date(2026, 10, 1)
+    async with maker() as session:
+        before = await unexcused_counts(session, s.gremium_id, first, end)
+    with TestClient(api) as client:
+        try:
+            wide = {**DEFAULTS, "attendanceKinds": ["ordinary", "extraordinary"]}
+            assert client.put(URL, json=wide).status_code == 200
+            async with maker() as session:
+                both = await unexcused_counts(session, s.gremium_id, first, end)
+        finally:
+            assert client.put(URL, json=DEFAULTS).status_code == 200
+    assert before == {anna: 1}
+    assert both == {anna: 2}
 
 
 async def test_meeting_defaults_carry_the_invitation_periods(

@@ -903,6 +903,10 @@ export const MOCK_MEETING_PERIODS: MeetingPeriods = {
   absenceLimit: 3,
   circularMinDays: 3,
   termStartMonth: 10,
+  planVoteRule: 'members_majority',
+  circularVoteRule: 'members_majority',
+  guestsWatchWithQuorum: true,
+  attendanceKinds: ['ordinary'],
 };
 
 /** The settings of the page "Hilfe & Tickets", as the backend defaults them. */

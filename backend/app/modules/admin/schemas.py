@@ -25,6 +25,7 @@ from app.modules.gremien.models import (
     MAX_DELEGATIONS_PER_DELEGATE,
 )
 from app.modules.gremien.role_schemas import ROLE_KEY_PATTERN
+from app.modules.livevote.schemas import MeetingKind
 from app.modules.meetings.models import MAX_ABSENCE_LIMIT, MAX_LEAD_MINUTES, MAX_PERIOD_DAYS
 from app.modules.site_config.branding import (
     DEFAULT_WIKI_URL,
@@ -36,7 +37,7 @@ from app.modules.site_config.cd_logos import LogoSlot, RenderSlot, VendoredLogoN
 from app.modules.site_config.features import FeatureSwitches
 from app.modules.webhooks.catalog import EVENTS as WEBHOOK_EVENTS
 from app.modules.webhooks.catalog import WebhookEventName
-from app.shared.config_schemas import ComparisonOffers, FlowGraph
+from app.shared.config_schemas import ComparisonOffers, FlowGraph, MajorityRule
 from app.shared.i18n import I18nMap, Lang
 from app.shared.permissions import PERMISSION_CATALOGUE
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
@@ -1139,7 +1140,10 @@ class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
     starts; it is only the start value of a new Gremium, because each Gremium has its
     own (spec 000948). The two invitation periods, ``lateExcuseDays``
     and ``circularMinDays`` are 1 day or more, because a period of 0 days is no period
-    (spec 000942).
+    (spec 000942). The rules of the statute (spec 003285): ``planVoteRule`` and
+    ``circularVoteRule`` are majorities of a vote, ``guestsWatchWithQuorum`` lets guests
+    of a Gremium with a quorum only watch, and ``attendanceKinds`` holds at least one
+    meeting kind.
     """
 
     invite_days_ordinary: int = Field(alias="inviteDaysOrdinary", ge=1, le=MAX_PERIOD_DAYS)
@@ -1150,6 +1154,19 @@ class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
     absence_limit: int = Field(alias="absenceLimit", ge=1, le=MAX_ABSENCE_LIMIT)
     circular_min_days: int = Field(alias="circularMinDays", ge=1, le=MAX_PERIOD_DAYS)
     term_start_month: int = Field(alias="termStartMonth", ge=1, le=12)
+    #: The rules of the statute (spec 003285).
+    plan_vote_rule: MajorityRule = Field(alias="planVoteRule")
+    circular_vote_rule: MajorityRule = Field(alias="circularVoteRule")
+    guests_watch_with_quorum: bool = Field(alias="guestsWatchWithQuorum")
+    attendance_kinds: list[MeetingKind] = Field(alias="attendanceKinds", min_length=1, max_length=4)
+
+    @field_validator("attendance_kinds")
+    @classmethod
+    def _distinct_kinds(cls, value: list[MeetingKind]) -> list[MeetingKind]:
+        """Refuse a meeting kind that stands twice."""
+        if len(set(value)) != len(value):
+            raise ValueError("each meeting kind stands once")
+        return value
 
 
 class GuestSettingsUpdate(FrozenStrictCamelModel, frozen=True):

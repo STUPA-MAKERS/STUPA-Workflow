@@ -22,15 +22,19 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.meetings.models import (
     DEFAULT_ABSENCE_LIMIT,
+    DEFAULT_ATTENDANCE_KINDS,
     DEFAULT_CIRCULAR_MIN_DAYS,
+    DEFAULT_CIRCULAR_VOTE_RULE,
     DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES,
     DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE,
     DEFAULT_GREMIUM_QUORUM_PERCENT,
     DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT,
+    DEFAULT_GUESTS_WATCH_WITH_QUORUM,
     DEFAULT_INVITE_DAYS_EXTRAORDINARY,
     DEFAULT_INVITE_DAYS_ORDINARY,
     DEFAULT_LATE_EXCUSE_DAYS,
     DEFAULT_OPEN_LEAD_MINUTES,
+    DEFAULT_PLAN_VOTE_RULE,
     DEFAULT_TERM_START_MONTH,
     Meeting,
     MeetingSettings,
@@ -83,6 +87,10 @@ def _defaults() -> MeetingSettings:
         absence_limit=DEFAULT_ABSENCE_LIMIT,
         circular_min_days=DEFAULT_CIRCULAR_MIN_DAYS,
         term_start_month=DEFAULT_TERM_START_MONTH,
+        plan_vote_rule=DEFAULT_PLAN_VOTE_RULE,
+        circular_vote_rule=DEFAULT_CIRCULAR_VOTE_RULE,
+        guests_watch_with_quorum=DEFAULT_GUESTS_WATCH_WITH_QUORUM,
+        attendance_kinds=list(DEFAULT_ATTENDANCE_KINDS),
     )
 
 

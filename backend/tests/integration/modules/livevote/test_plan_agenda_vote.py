@@ -34,6 +34,7 @@ from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
+from tests._support.statute import set_statute_rules
 from tests.integration.modules.budget.test_budget_plan import (
     _balanced_draft,
     _steps,
@@ -198,6 +199,34 @@ async def test_the_item_of_a_plan_takes_one_motion_of_the_members(
             assert await session.get(MeetingAgendaItem, uuid.UUID(str(item["id"]))) is not None
         late = client.post(f"/api/meetings/{s.meeting_id}/votes", json=base)
         assert (late.status_code, late.json()["code"]) == (409, "plan_step_not_waiting")
+
+
+async def test_the_item_of_a_plan_takes_the_rule_of_the_settings(
+    maker: async_sessionmaker[AsyncSession], api: FastAPI
+) -> None:
+    """Rule: (spec 000899), (spec 003285). The vote of a plan takes ``planVoteRule``."""
+    s = await seed(maker, status="planned", items=0)
+    vid = await _waiting(maker, s.gremium_id)
+    async with maker() as session:
+        await set_statute_rules(session, plan_vote_rule="two_thirds")
+    try:
+        with TestClient(api) as client:
+            item = _add(client, s, vid)
+            made = client.post(
+                f"/api/meetings/{s.meeting_id}/votes",
+                json={
+                    "agendaItemId": item["id"],
+                    "question": "Plan?",
+                    "draft": True,
+                    "majorityRule": "simple",
+                },
+            )
+    finally:
+        async with maker() as session:
+            await set_statute_rules(session, plan_vote_rule="members_majority")
+    assert made.status_code == 200, made.text
+    [vote] = made.json()["votes"]
+    assert vote["majorityRule"] == "two_thirds"
 
 
 @pytest.mark.parametrize(("choice", "state"), [("yes", "in_force_ready"), ("no", "draft")])

@@ -1,7 +1,7 @@
 """The attendance export of a Gremium (spec 000923).
 
 The Sitzungsgeld of a Semester is paid from this list. It counts the closed
-``ordinary`` meetings of a date range:
+meetings of the kinds of the setting ``attendanceKinds`` (spec 003285) of a date range:
 
 - One row for each person with the number of meetings with the status ``present``. A
   meeting in which the person held a seat of the substitute pool does not count here.
@@ -26,7 +26,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.models import Gremium, GremiumMembership
 from app.modules.meetings.models import Meeting, MeetingAttendance
-from app.modules.meetings.periods import ORDINARY
+from app.modules.meetings.periods import counted_kind
 from app.shared.xlsx import build_table_workbook
 
 RowKind = Literal["member", "substitute"]
@@ -57,11 +57,11 @@ class AttendanceExport:
 
 
 def _in_range(gremium_id: UUID, first: date, last: date) -> ColumnElement[bool]:
-    """Return the closed ordinary meetings of a gremium from ``first`` to ``last``."""
+    """Return the closed meetings of the counted kinds of a gremium from ``first`` to ``last``."""
     return and_(
         Meeting.gremium_id == gremium_id,
         Meeting.status == "closed",
-        Meeting.kind == ORDINARY,
+        counted_kind(),
         Meeting.date >= first,
         Meeting.date <= last,
     )
@@ -160,7 +160,7 @@ def export_workbook(export: AttendanceExport) -> bytes:
         title=f"Anwesenheit {export.gremium_name}".strip(),
         head=[
             ("Zeitraum", f"{export.first.strftime(day)} bis {export.last.strftime(day)}"),
-            ("Ordentliche Sitzungen", str(export.meetings)),
+            ("Gezählte Sitzungen", str(export.meetings)),
         ],
         headers=_HEADERS,
         rows=[_cells(row) for row in export.rows],

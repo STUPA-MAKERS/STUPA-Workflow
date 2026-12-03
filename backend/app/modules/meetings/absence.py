@@ -1,7 +1,8 @@
 """The unexcused absences of a term ((spec 000920) and 000921).
 
 An unexcused absence is an attendance record with the status ``absent`` in a closed
-``ordinary`` meeting. A member who transferred the vote for the meeting is not absent.
+meeting of a kind of the setting ``attendanceKinds`` (spec 003285). A member who
+transferred the vote for the meeting is not absent.
 A meeting without a record of the member does not count: only the meeting lead sets
 ``absent``, so a person who joined the Gremium later has no absence in an older meeting.
 
@@ -26,8 +27,13 @@ from app.modules.gremien.models import (
     GremiumMembership,
     GremiumRole,
 )
-from app.modules.meetings.models import Meeting, MeetingAttendance, MeetingSettings
-from app.modules.meetings.periods import ORDINARY, term_end, term_start
+from app.modules.meetings.models import (
+    DEFAULT_ATTENDANCE_KINDS,
+    Meeting,
+    MeetingAttendance,
+    MeetingSettings,
+)
+from app.modules.meetings.periods import counted_kind, term_end, term_start
 
 MANAGE_PERMISSION = "session.manage"
 
@@ -60,7 +66,7 @@ def unexcused(gremium_id: UUID, first: date, end: date) -> tuple[ColumnElement[b
     return (
         Meeting.gremium_id == gremium_id,
         Meeting.status == "closed",
-        Meeting.kind == ORDINARY,
+        counted_kind(),
         Meeting.date >= first,
         Meeting.date < end,
         MeetingAttendance.status == "absent",
@@ -93,10 +99,11 @@ async def absence_notices(
     """Return the members whose absence in ``meeting`` brings them to the limit.
 
     A notice is due when the count of the term of the meeting is the limit minus 1 or
-    the limit. Only a closed ``ordinary`` meeting with a date gives notices, and only
-    for the members with an unexcused absence in this meeting.
+    the limit. Only a closed meeting of a kind of ``attendanceKinds`` with a date gives
+    notices, and only for the members with an unexcused absence in this meeting.
     """
-    if meeting.status != "closed" or meeting.kind != ORDINARY or meeting.date is None:
+    kinds = settings.attendance_kinds or list(DEFAULT_ATTENDANCE_KINDS)
+    if meeting.status != "closed" or meeting.kind not in kinds or meeting.date is None:
         return []
     first = term_start(meeting.date, await gremium_term_month(session, meeting.gremium_id))
     conditions = unexcused(meeting.gremium_id, first, term_end(first))

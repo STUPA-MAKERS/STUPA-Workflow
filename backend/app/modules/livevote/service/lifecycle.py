@@ -33,6 +33,7 @@ from app.modules.livevote.service.handover import HandoverOps
 from app.modules.livevote.webhook_fields import emit_meeting_event
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.periods import statute_rules
 from app.modules.meetings.present import fix_counts, present_count
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -619,15 +620,18 @@ class LifecycleOps(HandoverOps):
     async def _assert_guests_vote_allowed(self, gremium_id: UUID) -> None:
         """Refuse the guest mode ``vote`` where the Gremium gives guests no ballot.
 
-        A Gremium with a quorum (STUPA, AStA) decides by its members only, so its
-        guests only watch. A Gremium without a quorum follows its switch
-        ``guests_may_vote``.
+        While the setting ``guestsWatchWithQuorum`` is on, the guests of a Gremium with
+        a quorum only watch (spec 000905). Every other Gremium follows its switch
+        ``guests_may_vote`` (spec 000904).
 
         Raises:
             ValidationProblem: ``guests_vote_needs_no_quorum`` or ``guests_vote_off``.
         """
         row = await self.session.get(Gremium, gremium_id)
-        if getattr(row, "quorum_percent", None) is not None:
+        if (
+            getattr(row, "quorum_percent", None) is not None
+            and (await statute_rules(self.session)).guests_watch_with_quorum
+        ):
             raise ValidationProblem(
                 "Guests only watch in a gremium with a quorum.",
                 code="guests_vote_needs_no_quorum",

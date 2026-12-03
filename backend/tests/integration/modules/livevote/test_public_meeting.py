@@ -50,6 +50,7 @@ from app.settings import Settings, get_settings, load_settings
 from app.shared.altcha import AltchaVerifier, InMemoryReplayGuard, create_challenge, solve_challenge
 from app.shared.antiabuse import get_altcha_verifier, get_rate_limiter
 from app.shared.ratelimit import InMemoryRateLimiter
+from tests._support.statute import set_statute_rules
 
 pytestmark = pytest.mark.integration
 
@@ -971,6 +972,27 @@ async def test_altcha_csrf_and_rate_limits(
         assert limited.status_code == 429
         assert limited.headers["retry-after"]
     c.app.dependency_overrides.clear()
+
+
+async def test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off(
+    maker: async_sessionmaker[AsyncSession], ctx: Ctx
+) -> None:
+    """Rule: (spec 000905), (spec 003285). Off, the Gremium follows its switch."""
+    s = await seed(maker, status="planned", public_join=False, quorum_percent=50)
+    async with maker() as session:
+        await set_statute_rules(session, guests_watch_with_quorum=False)
+    try:
+        with TestClient(ctx.app) as lead:
+            resp = lead.patch(
+                f"/api/meetings/{s.meeting_id}", json={"publicJoin": True, "guestsMode": "vote"}
+            )
+            defaults = lead.get(f"/api/committees/{s.gremium_id}/meeting-defaults").json()
+    finally:
+        async with maker() as session:
+            await set_statute_rules(session, guests_watch_with_quorum=True)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["guestsMode"] == "vote" and resp.json()["guestsVoteAllowed"] is True
+    assert defaults["guestsVoteAllowed"] is True
 
 
 async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
