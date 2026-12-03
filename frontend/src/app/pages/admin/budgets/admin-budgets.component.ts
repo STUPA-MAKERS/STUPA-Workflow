@@ -53,7 +53,7 @@ import {
   type FiscalYearCloseCheck,
 } from '../../budget/budget-tree.api';
 import { ColourFieldComponent, isColour } from '../../budget/cost-centre/colour-field.component';
-import { costCentreError, keyProblem, NAME_MAX } from '../../budget/cost-centre/cost-centre.util';
+import { costCentreError, deleteErrorText, keyProblem, NAME_MAX } from '../../budget/cost-centre/cost-centre.util';
 import { BudgetPlanApi } from '../../budget/plan/budget-plan.api';
 import { AdminApiService } from '../admin-api.service';
 import {
@@ -605,7 +605,11 @@ export class AdminBudgetsComponent {
       },
       error: (err: unknown) => {
         this.deleteTarget.set(null);
-        this.fail(err, 'budget.tree.toast.deleteFailed');
+        this.busy.set(false);
+        this.toast.show(
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
+          'error',
+        );
       },
     });
   }

@@ -89,6 +89,8 @@ const TREE: BudgetTreeNode[] = [
       [fiscalYears]="years()"
       [expenseOnly]="expense()"
       [leavesOnly]="leaves()"
+      [hint]="hint()"
+      [error]="error()"
       (picked)="value.set($event); picks.push($event)"
       (opened)="opens = opens + 1"
     />
@@ -101,6 +103,8 @@ class Host {
   readonly fy = signal('');
   readonly expense = signal(false);
   readonly leaves = signal(false);
+  readonly hint = signal('');
+  readonly error = signal('');
   readonly years = signal<ReadonlyMap<string, string>>(new Map([['qsm', 'fy-q']]));
   readonly picks: string[] = [];
   opens = 0;
@@ -589,5 +593,35 @@ describe('CostCentreSelectComponent', () => {
     }
     await render(AllHost);
     expect(screen.getByRole('button', { name: /^Kostenstelle/ })).toHaveTextContent('Keine');
+  });
+
+  /** (spec 003287): the hint and the error of a stored cost centre below the field. */
+  it('shows a hint below the field, and an error in its place with the error state', async () => {
+    const { view } = await setup((h) => h.hint.set('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen'));
+    const { container } = view;
+    const trigger = () => container.querySelector('[aria-describedby]');
+    const hint = container.querySelector('.ccs__hint');
+    expect(hint?.textContent?.trim()).toBe('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen');
+    expect(trigger()?.getAttribute('aria-describedby')).toBe(hint?.id);
+    expect(container.querySelector('.ccs__box--invalid')).toBeNull();
+  });
+
+  it('shows the error instead of the hint and marks the field invalid', async () => {
+    const { view } = await setup((h) => {
+      h.hint.set('Hinweis');
+      h.error.set('Gilt im Haushaltsjahr 2027 nicht');
+    });
+    const { container } = view;
+    expect(container.querySelector('.ccs__hint')).toBeNull();
+    expect(screen.getByRole('alert').textContent?.trim()).toBe('Gilt im Haushaltsjahr 2027 nicht');
+    expect(container.querySelector('.ccs__box--invalid')).not.toBeNull();
+    expect(container.querySelector('[aria-invalid="true"]')).not.toBeNull();
+  });
+
+  it('shows no line and no description without a hint', async () => {
+    const { view } = await setup();
+    const { container } = view;
+    expect(container.querySelector('.ccs__msg')).toBeNull();
+    expect(container.querySelector('[aria-describedby]')).toBeNull();
   });
 });

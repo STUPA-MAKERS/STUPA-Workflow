@@ -30,3 +30,22 @@ export function errorStatus(err: unknown): number {
   const status = Number((err as { status: unknown }).status);
   return Number.isFinite(status) ? status : 0;
 }
+
+/** One entry of the problem+json `errors` list: a field and its message. */
+export interface ProblemFieldError {
+  readonly field: string;
+  readonly msg: string;
+}
+
+/** The problem+json `errors` of a failed request; an entry without a `field` is left out. */
+export function problemErrors(err: unknown): readonly ProblemFieldError[] {
+  const list = problemBody(err)?.['errors'];
+  return Array.isArray(list)
+    ? list.flatMap((e: unknown) => {
+        const entry = typeof e === 'object' && e !== null ? (e as Record<string, unknown>) : {};
+        return typeof entry['field'] === 'string'
+          ? [{ field: entry['field'], msg: typeof entry['msg'] === 'string' ? entry['msg'] : '' }]
+          : [];
+      })
+    : [];
+}

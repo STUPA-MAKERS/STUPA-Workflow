@@ -12,6 +12,7 @@ from app.modules.application_types.models import ApplicationType, ApplicationTyp
 from app.modules.applications.models import (
     Applicant,
     Application,
+    ApplicationBudgetSkip,
     ApplicationDecision,
     ApplicationLink,
     ApplicationLinkEvent,
@@ -117,6 +118,7 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 
 __all__ = [
+    "ApplicationBudgetSkip",
     "ApplicationOrderEvent",
     "Event",
     "PurchaseOrder",

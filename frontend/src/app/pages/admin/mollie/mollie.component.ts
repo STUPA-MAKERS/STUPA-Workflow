@@ -19,6 +19,7 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { BudgetTreeApi, type BudgetTreeNode } from '../../budget/budget-tree.api';
 import { CostCentreSelectComponent } from '../../budget/cost-centre-select/cost-centre-select.component';
+import { storedCostCentres } from '../../budget/stored-cost-centre/stored-cost-centres';
 import { PLACEHOLDER_LIST, textBody, unknownPlaceholders } from '../booking-texts';
 import { salesAdmin } from '../sales-admin';
 
@@ -140,6 +141,10 @@ export class MollieComponent {
   protected readonly tokenSet = computed(() => !!this.form.saved()?.tokenSet);
   /** Only a holder of `budget.book` changes the cost centres (spec 003251). */
   protected readonly canBook = this.auth.can('budget.book');
+  /** How the two cost centres apply in the fiscal year of today (spec 003287). */
+  protected readonly stored = storedCostCentres(() =>
+    this.canBook ? [this.draft().feeBudgetId, this.draft().unassignedBudgetId] : null,
+  );
 
   protected readonly texts = TEXTS;
   protected readonly placeholders = PLACEHOLDER_LIST;

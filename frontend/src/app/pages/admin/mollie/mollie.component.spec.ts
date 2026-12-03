@@ -8,6 +8,8 @@ import { ToastService } from '@stupa-makers/ui-kit';
 import { toastWith } from '../../../../testing/load-error';
 import { BudgetTreeApi } from '../../budget/budget-tree.api';
 import { node } from '../../budget/plan/budget-plan.fixtures';
+import type { StoredCostCentre } from '../../budget/budget-tree.api';
+import { NOT_IN_YEAR, SUCCESSOR, storedApi } from '../../../../testing/stored-cost-centres';
 import { MollieComponent } from './mollie.component';
 
 function makeApi(stored: MollieConnection = MOCK_MOLLIE) {
@@ -30,7 +32,9 @@ interface Page {
   notice(): unknown;
 }
 
-async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[]; treeFails?: boolean } = {}) {
+async function setup(
+  opts: { api?: ReturnType<typeof makeApi>; perms?: string[]; treeFails?: boolean; stored?: StoredCostCentre[] } = {},
+) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
   const perms = new Set(opts.perms ?? ['admin.mollie', 'budget.book']);
@@ -38,18 +42,19 @@ async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[];
   const tree = jest.fn(() =>
     opts.treeFails ? throwError(() => new Error('x')) : of([node({ id: 'fees', name: 'Gebühren' })]),
   );
+  const storedCostCentres = storedApi(opts.stored);
   const view = await render(MollieComponent, {
     providers: [
       provideRouter([]),
       { provide: SalesApiService, useValue: api },
-      { provide: BudgetTreeApi, useValue: { tree } },
+      { provide: BudgetTreeApi, useValue: { tree, storedCostCentres } },
       { provide: AuthService, useValue: { can: (p: string) => perms.has(p) } },
       { provide: ToastService, useFactory: () => toastWith(toast) },
     ],
   });
   await view.fixture.whenStable();
   view.fixture.detectChanges();
-  return { ...view, api, toast, tree, page: view.fixture.componentInstance as unknown as Page };
+  return { ...view, api, toast, tree, storedCostCentres, page: view.fixture.componentInstance as unknown as Page };
 }
 
 const status = (page: Page) => page.groups().find((g) => g.key === 'status')?.rows ?? [];
@@ -166,5 +171,26 @@ describe('MollieComponent', () => {
     page.patch({ textFees: 'Kosten' });
     page.save();
     expect(api.putMollie).toHaveBeenCalledWith(expect.objectContaining({ feeBudgetId: 'fees', unassignedBudgetId: null }));
+  });
+
+  /** (spec 003287): the hint of each stored cost centre in the fiscal year of today. */
+  it('shows the successor of a cost centre and says when one does not apply', async () => {
+    const { storedCostCentres } = await setup({
+      api: makeApi({ ...MOCK_MOLLIE, feeBudgetId: 'fees', unassignedBudgetId: 'old' }),
+      stored: [SUCCESSOR('fees'), NOT_IN_YEAR('old')],
+    });
+    expect(storedCostCentres).toHaveBeenCalledWith(['fees', 'old']);
+    expect(screen.getByText('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('Gilt im Haushaltsjahr 2027 nicht');
+  });
+
+  it('shows no hint for a cost centre that applies as it is', async () => {
+    await setup({ api: makeApi({ ...MOCK_MOLLIE, feeBudgetId: 'fees' }) });
+    expect(screen.queryByText(/Gilt im Haushaltsjahr/)).toBeNull();
+  });
+
+  it('reads no hint without budget.book', async () => {
+    const { storedCostCentres } = await setup({ perms: ['admin.mollie'] });
+    expect(storedCostCentres).not.toHaveBeenCalled();
   });
 });

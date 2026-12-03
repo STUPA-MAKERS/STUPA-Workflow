@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
+from functools import reduce
 from typing import Any, Literal, assert_never
 from uuid import UUID
 
@@ -456,3 +457,52 @@ def compared_with(lines: Sequence[tuple[UUID, UUID | None]]) -> dict[UUID, UUID 
         else (None if budget_id in taken else budget_id)
         for budget_id, predecessor in lines
     }
+
+
+#: The lines of the plan in force of one fiscal year, as `{cost centre: Vorgänger}`; `None`
+#: for a year without a plan in force.
+YearLines = Mapping[UUID, UUID | None] | None
+
+
+def _successor(lines: Mapping[UUID, UUID | None], current: UUID) -> UUID:
+    """The cost centre of the line that names `current` as its Vorgänger, else `current`."""
+    return next((budget for budget, before in lines.items() if before == current), current)
+
+
+def _follow(current: UUID, lines: YearLines) -> UUID:
+    """One year of the walk: keep a cost centre the year holds, else take its successor."""
+    return current if lines is None or current in lines else _successor(lines, current)
+
+
+def resolve_stored(stored: UUID, years: Sequence[YearLines]) -> UUID | None:
+    """The cost centre that a stored cost centre stands for in a fiscal year (spec 003287).
+
+    `years` holds the lines of the plans in force of the fiscal years of the budget in
+    their order, up to the year of the use, which is the last one. The stored cost centre
+    is used when that year has no plan in force or has a line for it. Else the walk follows
+    the Vorgänger (spec 001040) year by year from the oldest year: a year with a line for
+    the cost centre keeps it, a year with a line that names it as Vorgänger moves to that
+    line. The cost centre at the end is used when the year of the use has a line for it,
+    else the use fails with `None`. The check whether it is active is the caller's.
+    """
+    use = years[-1] if years else None
+    if use is None or stored in use:
+        return stored
+    end = reduce(_follow, years, stored)
+    return end if end in use else None
+
+
+def _back(chain: tuple[UUID, ...], lines: YearLines) -> tuple[UUID, ...]:
+    """One year of the walk back: add the Vorgänger of the newest cost centre of the chain."""
+    before = lines.get(chain[-1]) if lines is not None else None
+    return (*chain, before) if before is not None else chain
+
+
+def stored_aliases(budget: UUID, years: Sequence[YearLines]) -> frozenset[UUID]:
+    """The stored cost centres that stand for `budget` in the last year of `years`.
+
+    The candidates are `budget` and its Vorgänger, year by year back (spec 001040). A
+    candidate counts when `resolve_stored` leads it to `budget` (spec 003287).
+    """
+    candidates = reduce(_back, reversed(years), (budget,))
+    return frozenset(c for c in candidates if resolve_stored(c, years) == budget)

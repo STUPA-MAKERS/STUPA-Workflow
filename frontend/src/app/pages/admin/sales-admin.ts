@@ -5,7 +5,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { formatMoment } from '@core/i18n/localized-date.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import type { LoadState } from '@shared/forms/settings-form';
-import { causeKey } from '@shared/sales-sync';
+import { causeKey, causeText } from '@shared/sales-sync';
 import { ToastService } from '@stupa-makers/ui-kit';
 import type { SettingsGroup, SettingsRow, SettingsState } from '@stupa-makers/ui-kit/screens';
 
@@ -30,7 +30,7 @@ export function salesAdmin(texts: SalesAdminTexts) {
   const failed = signal<readonly FailedBooking[]>([]);
   const failedError = signal(false);
 
-  const t = (key: TranslationKey, params?: Record<string, string>): string => i18n.translate(key, params);
+  const t = (key: TranslationKey, params?: Record<string, string | number>): string => i18n.translate(key, params);
 
   return {
     testing,
@@ -71,7 +71,7 @@ export function salesAdmin(texts: SalesAdminTexts) {
           rows: list.map((f) => ({
             key: `${f.source}:${f.key}`,
             label: f.key,
-            meta: [formatMoment(f.at, i18n.formatLocale()), t(causeKey(f.error))].join(' · '),
+            meta: [formatMoment(f.at, i18n.formatLocale()), causeText(f.error, t)].join(' · '),
             control: 'value' as const,
             value: '',
           })),

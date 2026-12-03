@@ -19,6 +19,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import {
   anchorOutOfView,
+  ErrorTextComponent,
   IconComponent,
   type IconName,
   MEDIA,
@@ -105,6 +106,7 @@ export interface CostCentreGroup {
  * - The fiscal year of the free amount: `fiscalYearId` where the cost centre has it, else
  *   the year of its top-level budget in `fiscalYears`, else the only year it has.
  * - `invalid`: the field shows the error state; the caller puts the error text below it.
+ *   `error` shows the state and the text below the field; `hint` shows a muted line there.
  * - Keyboard: the search keeps the focus; Arrow Down/Up, Home and End move the active
  *   row (`aria-activedescendant`), Enter picks it, Escape closes and returns to the
  *   field.
@@ -117,6 +119,7 @@ export interface CostCentreGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SheetBodyDirective,
+    ErrorTextComponent,
     IconComponent,
     NgTemplateOutlet,
     LayerSheetComponent,
@@ -144,6 +147,10 @@ export class CostCentreSelectComponent {
   readonly required = input(false, { transform: booleanAttribute });
   /** The field shows the error state (a form field with an error below it). */
   readonly invalid = input(false, { transform: booleanAttribute });
+  /** A line below the field, for example how a stored cost centre applies (spec 003287). */
+  readonly hint = input('');
+  /** An error below the field; the field shows the error state with it. */
+  readonly error = input('');
   /** The fiscal year of the form. */
   readonly fiscalYearId = input('');
   /** The fiscal year per top-level budget, for the budgets the form has no year of. */
@@ -192,6 +199,7 @@ export class CostCentreSelectComponent {
   protected readonly position = signal({ top: 0, left: 0, width: 0, maxHeight: MAX_HEIGHT });
 
   protected readonly listId = computed(() => `${this.id()}-list`);
+  protected readonly msgId = computed(() => `${this.id()}-msg`);
   protected readonly searchId = computed(() => `${this.id()}-search`);
   /** The list is open on a desktop: the field itself is the search, a chip keeps the search row (spec github.com/STUPA-MAKERS/ui-kit:003288). */
   protected readonly searchInField = computed(() => this.popoverOpen() && this.variant() !== 'chip');

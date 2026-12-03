@@ -13,6 +13,7 @@ from app.modules.applications.decision import amount_deviates, decisions_by_even
 from app.modules.applications.models import (
     Applicant,
     Application,
+    ApplicationBudgetSkip,
     ApplicationDecision,
     ApplicationOrderEvent,
     StatusEvent,
@@ -21,6 +22,7 @@ from app.modules.applications.schemas import (
     ActorOut,
     AmountChangeOut,
     ApplicationOut,
+    BudgetSkipOut,
     OrderEventOut,
     OutsideDecisionOut,
     StateOut,
@@ -191,7 +193,37 @@ class ReadOps(ApplicationsServiceBase):
         orders = await self._order_events(
             app, applicant_view=applicant_view, magic_link_view=magic_link_view
         )
-        return sorted([*events, *changes, *orders], key=lambda e: e.at)
+        skips = [] if applicant_view else await self._budget_skips(app)
+        return sorted([*events, *changes, *orders, *skips], key=lambda e: e.at)
+
+    async def _budget_skips(self, app: Application) -> list[TimelineEventOut]:
+        """Build the entries of the cost-centre actions that assigned nothing (spec 003287)."""
+        rows = (
+            await self.session.scalars(
+                select(ApplicationBudgetSkip).where(ApplicationBudgetSkip.application_id == app.id)
+            )
+        ).all()
+        if not rows or app.current_state_id is None:
+            return []
+        current = app.current_state_id
+        state = await self._state_out_resolved(await self._get_state(current))
+        actor = "system:flow"
+        info = (
+            await self._resolve_actors(app, [actor], applicant_view=False, magic_link_view=False)
+        ).get(actor)
+        return [
+            TimelineEventOut(
+                fromStateId=current,
+                toStateId=current,
+                toState=state,
+                actor=info.legacy(actor) if info else actor,
+                actorInfo=info,
+                at=row.created_at,
+                kind="budgetSkipped",
+                budgetSkipped=BudgetSkipOut(action=row.action, reason=row.reason, year=row.year),
+            )
+            for row in rows
+        ]
 
     async def _order_events(
         self, app: Application, *, applicant_view: bool, magic_link_view: bool

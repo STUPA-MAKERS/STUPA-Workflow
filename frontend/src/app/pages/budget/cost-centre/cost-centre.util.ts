@@ -1,4 +1,5 @@
-import type { TranslationKey } from '@core/i18n/translations';
+import { problemCode, problemErrors, type ProblemFieldError } from '@core/api/problem';
+import type { Translate, TranslationKey } from '@core/i18n/translations';
 import type { BudgetTreeNode } from '../budget-tree.api';
 
 /** The messages of the problem codes of a Kostenstelle write. */
@@ -17,6 +18,37 @@ const ERRORS: Readonly<Record<string, TranslationKey>> = {
   plan_amount_too_large: 'budget.plan.error.amountTooLarge',
   fiscal_year_closed: 'budget.fy.closedError',
 };
+
+/** The name of a setting that holds a cost centre (spec 003287). */
+function settingName(e: ProblemFieldError, t: Translate): string {
+  switch (e.field) {
+    case 'mollie.feeBudgetId':
+      return t('budget.cc.setting.mollie', { label: t('admin.mollie.feeBudget') });
+    case 'mollie.unassignedBudgetId':
+      return t('budget.cc.setting.mollie', { label: t('admin.mollie.unassignedBudget') });
+    case 'pretix.incomeBudgetId':
+      return t('budget.cc.setting.event', { name: e.msg });
+    case 'flow.transition':
+      return t('budget.cc.setting.flow', { name: e.msg });
+    default:
+      return e.msg || e.field;
+  }
+}
+
+/**
+ * The message of a failed delete of a Kostenstelle: a setting that holds it names each such
+ * setting (409 `budget_in_settings`, spec 003287), else the message of the problem code.
+ */
+export function deleteErrorText(err: unknown, t: Translate, fallback: TranslationKey): string {
+  const code = problemCode(err);
+  return code === 'budget_in_settings'
+    ? t('budget.cc.error.inSettings', {
+        settings: problemErrors(err)
+          .map((e) => settingName(e, t))
+          .join(', '),
+      })
+    : t(costCentreError(code, fallback));
+}
 
 /** The largest length of the name of a Kostenstelle. */
 export const NAME_MAX = 200;

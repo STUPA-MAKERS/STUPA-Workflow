@@ -112,9 +112,7 @@ def test_has_field() -> None:
 
 
 def test_compare_numeric() -> None:
-    ctx = GuardContext(
-        field_values={"amount": Decimal("500")}, field_types={"amount": "currency"}
-    )
+    ctx = GuardContext(field_values={"amount": Decimal("500")}, field_types={"amount": "currency"})
     assert eval_guard({"compare": {"field": "amount", "op": ">", "value": 100}}, ctx) is True
     assert eval_guard({"compare": {"field": "amount", "op": "<", "value": 100}}, ctx) is False
     assert eval_guard({"compare": {"field": "amount", "op": "==", "value": 500}}, ctx) is True
@@ -124,9 +122,10 @@ def test_compare_text_and_in() -> None:
     ctx = GuardContext(field_values={"kind": "hardware"}, field_types={"kind": "text"})
     assert eval_guard({"compare": {"field": "kind", "op": "==", "value": "hardware"}}, ctx) is True
     assert eval_guard({"compare": {"field": "kind", "op": "!=", "value": "food"}}, ctx) is True
-    assert eval_guard(
-        {"compare": {"field": "kind", "op": "in", "value": ["food", "hardware"]}}, ctx
-    ) is True
+    assert (
+        eval_guard({"compare": {"field": "kind", "op": "in", "value": ["food", "hardware"]}}, ctx)
+        is True
+    )
 
 
 def test_compare_date_and_bool() -> None:
@@ -267,12 +266,53 @@ def test_validate_action_rejects_unknown_and_missing() -> None:
 
 def test_whitelists_exact() -> None:
     assert {
-        "applicantRoleIs", "applicantCommitteeIs", "applicationTypeIs",
-        "attachmentPresent", "budgetIs", "budgetFitsApplication", "hasField", "compare",
-        "roleIs", "isInCommittee", "actorIsApplicant", "and", "or", "not",
-        "isInVoteGremium", "budgetHasDecisionGremium",
+        "applicantRoleIs",
+        "applicantCommitteeIs",
+        "applicationTypeIs",
+        "attachmentPresent",
+        "budgetIs",
+        "budgetFitsApplication",
+        "hasField",
+        "compare",
+        "roleIs",
+        "isInCommittee",
+        "actorIsApplicant",
+        "and",
+        "or",
+        "not",
+        "isInVoteGremium",
+        "budgetHasDecisionGremium",
     } == GUARD_OPERATORS
     assert {
-        "notify", "addToNextSession", "assignBudget", "assignBudgetFromField",
-        "assignBudgetFromApplicantGremium", "assignBudgetFromMap",
+        "notify",
+        "addToNextSession",
+        "assignBudget",
+        "assignBudgetFromField",
+        "assignBudgetFromApplicantGremium",
+        "assignBudgetFromMap",
     } == ACTION_TYPES
+
+
+def test_budget_is_reads_the_aliases_of_the_stored_cost_centres() -> None:
+    """A stored cost centre holds when it stands for the assigned one (spec 003287)."""
+    ctx = GuardContext(budget_id="b-2", budget_aliases=frozenset({"b-1", "b-2"}))
+    assert eval_guard({"budgetIs": "b-1"}, ctx) is True
+    assert eval_guard({"budgetIs": "b-3"}, ctx) is False
+    assert (
+        eval_guard({"budgetIs": "b-2"}, GuardContext(budget_id="b-2", budget_aliases=frozenset()))
+        is False
+    )
+
+
+def test_the_stored_cost_centres_of_guards_and_actions() -> None:
+    from app.shared.guards import guard_budget_ids, stored_budget_ids_of_action
+
+    guard = {"and": [{"budgetIs": "a"}, {"not": {"budgetIs": "b"}}, {"hasField": "x"}, "junk"]}
+    assert guard_budget_ids(guard) == ["a", "b"]
+    assert guard_budget_ids({"or": {"budgetIs": "c"}}) == ["c"]
+    assert guard_budget_ids(None) == []
+    assert guard_budget_ids({"budgetIs": ""}) == []
+    assert stored_budget_ids_of_action({"type": "assignBudget", "budgetId": "a"}) == ["a"]
+    assert stored_budget_ids_of_action({"type": "assignBudget"}) == []
+    assert stored_budget_ids_of_action({"type": "assignBudgetFromMap", "map": {"x": "m"}}) == ["m"]
+    assert stored_budget_ids_of_action({"type": "assignBudgetFromField", "field": "f"}) == []

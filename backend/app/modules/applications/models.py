@@ -509,3 +509,29 @@ class ApplicationOrderEvent(UUIDPkMixin, Base):
         CheckConstraint("kind IN ('created', 'status', 'deleted')", name="kind"),
         Index("ix_purchase_order_event_application_id", "application_id"),
     )
+
+
+class ApplicationBudgetSkip(UUIDPkMixin, Base):
+    """A cost-centre action of the Ablauf that assigned nothing (spec 003287).
+
+    The flow writes the row and the timeline of the Antrag reads it as "Keine Kostenstelle
+    zugewiesen: <Grund>". The applicant does not see it.
+
+    Attributes:
+        application_id: The Antrag; the entry goes with the Antrag.
+        action: The type of the action, for example ``assignBudget``.
+        reason: The code of the cause, for example ``not_in_year``.
+        year: The fiscal year that the cause names (``YYYY`` or ``YYYY/YY``), else NULL.
+    """
+
+    __tablename__ = "application_budget_skip"
+
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("application.id", ondelete="CASCADE")
+    )
+    action: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    year: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_application_budget_skip_application_id", "application_id"),)

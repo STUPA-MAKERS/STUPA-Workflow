@@ -6,7 +6,8 @@ import { type EventOption, EventsApiService } from '@core/api/events.service';
 import { MOCK_EVENT_SALES, MOCK_PRETIX_EVENTS } from '@core/api/mock-sales';
 import { SalesApiService } from '@core/api/sales.service';
 import { AuthService } from '@core/auth/auth.service';
-import { BudgetTreeApi } from '../budget/budget-tree.api';
+import { BudgetTreeApi, type StoredCostCentre } from '../budget/budget-tree.api';
+import { NOT_IN_YEAR, SUCCESSOR, storedApi } from '../../../testing/stored-cost-centres';
 import { node } from '../budget/plan/budget-plan.fixtures';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { eventDetail } from '../../../testing/event-fixtures';
@@ -21,6 +22,8 @@ interface Options {
   /** The pretix events of the picker; without them the picker is off. */
   readonly pretix?: boolean;
   readonly perms?: readonly string[];
+  /** The hints of the stored cost centres (spec 003287). */
+  readonly stored?: StoredCostCentre[];
 }
 
 async function setup(options: Options = {}) {
@@ -43,6 +46,7 @@ async function setup(options: Options = {}) {
     setIncomeBudget: jest.fn(() => of({})),
   };
   const perms = new Set(options.perms ?? ['budget.book']);
+  const storedCostCentres = storedApi(options.stored);
   const paramMap = new BehaviorSubject(convertToParamMap(options.id ? { id: options.id } : {}));
   const query = convertToParamMap(options.from ? { from: options.from } : {});
   const view = await render(EventFormComponent, {
@@ -51,7 +55,10 @@ async function setup(options: Options = {}) {
       provideRouter([]),
       { provide: EventsApiService, useValue: api },
       { provide: SalesApiService, useValue: sales },
-      { provide: BudgetTreeApi, useValue: { tree: () => of([node({ id: 'inc', name: 'Einnahmen' })]) } },
+      {
+        provide: BudgetTreeApi,
+        useValue: { tree: () => of([node({ id: 'inc', name: 'Einnahmen' })]), storedCostCentres },
+      },
       { provide: AuthService, useValue: { can: (p: string) => perms.has(p) } },
       { provide: ActivatedRoute, useValue: { paramMap, snapshot: { queryParamMap: query } } },
     ],
@@ -65,7 +72,7 @@ async function setup(options: Options = {}) {
   injector.get(EventsRefresh).changed.subscribe(touched);
   const fields = (): { key: string; visible?: boolean; required?: boolean; options?: { value: string }[] }[] =>
     cmp.form().sections[0].fields;
-  return { ...view, cmp, api, sales, toast, navigate, touched, fields, paramMap };
+  return { ...view, cmp, api, sales, toast, navigate, touched, fields, paramMap, storedCostCentres };
 }
 
 describe('EventFormComponent', () => {
@@ -244,6 +251,20 @@ describe('EventFormComponent', () => {
       expect(cmp.form().sections[0].fields.find((f: { key: string }) => f.key === 'incomeBudgetId')?.kind).toBe('slot');
       expect(container.querySelector('app-cost-centre-select')).not.toBeNull();
       expect(container.querySelector('app-select[ng-reflect-label]')).toBeNull();
+    });
+
+    /** (spec 003287): the hint of the income cost centre in the fiscal year of today. */
+    it.each([
+      [SUCCESSOR('inc'), 'Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen', '.ccs__hint'],
+      [NOT_IN_YEAR('inc'), 'Gilt im Haushaltsjahr 2027 nicht', '.ccs__msg app-error-text'],
+    ])('shows the hint of the income cost centre (%#)', async (item, text, selector) => {
+      const { cmp, container, fixture, storedCostCentres } = await setup({ pretix: true, stored: [item] });
+      cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26', incomeBudgetId: 'inc' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(storedCostCentres).toHaveBeenLastCalledWith(['inc']);
+      expect(container.querySelector(selector)?.textContent?.trim()).toBe(text);
     });
 
     it('keeps the cost centre away without budget.book', async () => {

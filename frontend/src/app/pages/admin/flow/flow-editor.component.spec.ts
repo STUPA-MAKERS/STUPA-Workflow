@@ -6,6 +6,7 @@ import { ToastService } from '@stupa-makers/ui-kit';
 import type { FlowGraph, Guard } from '../admin.models';
 import { AdminApiService } from '../admin-api.service';
 import { BudgetTreeApi } from '../../budget/budget-tree.api';
+import { storedApi } from '../../../../testing/stored-cost-centres';
 import { FlowEditorComponent } from './flow-editor.component';
 import {
   FLOW_LAYOUTER,
@@ -95,7 +96,7 @@ async function setup(over: Overrides = {}) {
     listRoles,
     listConfigRevisions,
   };
-  const budgetApi = { tree: over.tree ?? jest.fn(() => of([])) };
+  const budgetApi = { tree: over.tree ?? jest.fn(() => of([])), storedCostCentres: storedApi() };
   const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
   const view = await render(FlowEditorComponent, {
     providers: [

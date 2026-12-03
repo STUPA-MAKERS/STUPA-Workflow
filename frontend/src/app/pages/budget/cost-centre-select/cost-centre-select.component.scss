@@ -40,6 +40,13 @@
 .ccs__req {
   color: var(--color-danger);
 }
+.ccs__msg {
+  padding-top: 6px;
+}
+.ccs__hint {
+  @include f.message;
+  color: var(--color-text-muted);
+}
 
 .ccs__trigger {
   @include f.control;

@@ -17,10 +17,10 @@ from app.modules.budget import plan_rules, tree_rules
 from app.modules.budget.decision import decision_gremium_of
 from app.modules.budget.plan_models import BudgetPlan, BudgetPlanLine, BudgetPlanVersion
 from app.modules.budget.tree.service_base import (
-    BudgetTreeServiceBase,
     _json_safe,
     _subtree_ids,
 )
+from app.modules.budget.tree.stored import StoredOps
 from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear
 from app.modules.budget.tree_rules import _SEP
 from app.modules.budget.tree_schemas import BudgetNodeCreate, BudgetNodeOut, BudgetNodeUpdate
@@ -60,7 +60,7 @@ def _node_out(b: Budget, decision: tuple[UUID | None, UUID | None] = (None, None
 _TOP_KEYS_LOCK = 0x4255444745545F4B
 
 
-class NodeOps(BudgetTreeServiceBase):
+class NodeOps(StoredOps):
     """Create, update (with key rename) and delete cost-center nodes."""
 
     async def _subtree(self, top: Budget) -> list[Budget]:
@@ -537,6 +537,7 @@ class NodeOps(BudgetTreeServiceBase):
                 "budget is part of a decided Haushaltsplan",
                 code="budget_in_plan",
             )
+        await self._refuse_in_settings(budget_id)
         left = await self._leave_drafts(node)
         await self._audit(
             AuditAction.BUDGET_NODE_DELETE,

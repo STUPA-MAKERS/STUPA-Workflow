@@ -1,6 +1,6 @@
 import { de } from '@core/i18n/translations';
 import type { Translate } from '@core/i18n/translations';
-import { amountChangeLines, forcedLine, orderEventText, outsideDecisionLines } from './timeline-lines';
+import { amountChangeLines, budgetSkipText, forcedLine, orderEventText, outsideDecisionLines } from './timeline-lines';
 
 const t: Translate = (key, params) =>
   Object.entries(params ?? {}).reduce(
@@ -66,5 +66,15 @@ describe('timeline lines', () => {
     expect(orderEventText({ ...base, change: 'status', toStatus: 'delivered' }, t, name).title).toBe('Bestellung: Geliefert');
     expect(orderEventText({ ...base, change: 'status', toStatus: 'other' }, t, name).title).toBe('Bestellung: other');
     expect(orderEventText({ ...base, change: 'status' }, t, name).title).toBe('Bestellung: ');
+  });
+
+  /** (spec 003287): the cause of a cost-centre action that assigned nothing. */
+  it('names why a cost-centre action assigned nothing', () => {
+    expect(budgetSkipText({ action: 'assignBudget', reason: 'not_in_year', year: '2027' }, t)).toBe(
+      'Keine Kostenstelle zugewiesen: Die Kostenstelle gilt im Haushaltsjahr 2027 nicht',
+    );
+    expect(budgetSkipText({ action: 'assignBudget', reason: 'other', year: null }, t)).toBe(
+      'Keine Kostenstelle zugewiesen: Unbekannter Grund',
+    );
   });
 });

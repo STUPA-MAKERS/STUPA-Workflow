@@ -61,7 +61,7 @@ import { nodeColors, resolveNodeColors } from './budget-color.util';
 import { defaultFiscalYearId } from './fiscal-year.util';
 import { CostCentreCreateComponent, type CostCentreCreated } from './cost-centre/cost-centre-create.component';
 import { CostCentreSettingsComponent } from './cost-centre/cost-centre-settings.component';
-import { activeOnly, costCentreError, createKey, levelKey } from './cost-centre/cost-centre.util';
+import { activeOnly, costCentreError, createKey, deleteErrorText, levelKey } from './cost-centre/cost-centre.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { BudgetPlanApi, type BudgetPlan } from './plan/budget-plan.api';
 import { amountProblem, inForce, memberIds, yearMembers } from './plan/budget-plan.util';
@@ -1074,7 +1074,7 @@ export class BudgetDashboardComponent {
       },
       error: (err: unknown) =>
         this.toast.show(
-          this.i18n.translate(costCentreError(problemCode(err), 'budget.tree.toast.deleteFailed')),
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
           'error',
         ),
     });

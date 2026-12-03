@@ -18,6 +18,7 @@ import { type FormDef, ToastService } from '@stupa-makers/ui-kit';
 import { FormScreenComponent, FormSlotDirective, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { BudgetTreeApi, type BudgetTreeNode } from '../budget/budget-tree.api';
 import { CostCentreSelectComponent } from '../budget/cost-centre-select/cost-centre-select.component';
+import { storedCostCentres } from '../budget/stored-cost-centre/stored-cost-centres';
 import { NO_PRETIX, type PretixChoice, pretixOptions, pretixSteps, pretixValue } from './event-pretix-link';
 import { NEW_SERIES, eventBody, eventFormValue, followUpValue } from './events.util';
 import { EventsRefresh } from './events-refresh';
@@ -70,6 +71,10 @@ export class EventFormComponent {
   /** The events of the organizer, or null while the picker is off for the person. */
   private readonly pretixEvents = signal<readonly PretixEventOption[] | null>(null);
   protected readonly tree = signal<readonly BudgetTreeNode[]>([]);
+  /** How the income cost centre applies in the fiscal year of today (spec 003287). */
+  protected readonly stored = storedCostCentres(() =>
+    this.mayBook() && this.pretixEvents() !== null ? [String(this.value()['incomeBudgetId'] ?? '')] : null,
+  );
   /** The link as it is saved. */
   private readonly pretix = signal<PretixChoice>(NO_PRETIX);
 

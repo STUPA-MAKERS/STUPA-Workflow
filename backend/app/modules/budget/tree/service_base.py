@@ -242,6 +242,10 @@ class BudgetTreeServiceBase:
         """
         await lock_tree(self.session, budget_id)
 
+    async def top_level(self, node: Budget) -> Budget:
+        """Return the top-level budget of a node."""
+        return await self._top_level(node)
+
     async def _top_level(self, node: Budget) -> Budget:
         """Return the top-level budget of a node.
 
@@ -299,6 +303,10 @@ class BudgetTreeServiceBase:
     def _today(self) -> date:
         """Return the date of today in the time zone of the platform."""
         return datetime.now(ZoneInfo(self.settings.local_timezone)).date()
+
+    def today(self) -> date:
+        """Return the date of today in the time zone of the platform."""
+        return self._today()
 
     async def _decided_years(self, top: Budget) -> set[UUID] | None:
         """Return the fiscal years of a budget whose plan is in force.

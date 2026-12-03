@@ -27,6 +27,9 @@
       [unknownLabel]="'admin.mollie.budgetUnknown' | t"
       [nodes]="tree()"
       [leavesOnly]="true"
+      [fiscalYears]="stored.years()"
+      [hint]="stored.hint(draft().feeBudgetId).hint"
+      [error]="stored.hint(draft().feeBudgetId).error"
       [value]="draft().feeBudgetId"
       (picked)="patch({ feeBudgetId: $event })"
     />
@@ -37,6 +40,9 @@
       [unknownLabel]="'admin.mollie.budgetUnknown' | t"
       [nodes]="tree()"
       [leavesOnly]="true"
+      [fiscalYears]="stored.years()"
+      [hint]="stored.hint(draft().unassignedBudgetId).hint"
+      [error]="stored.hint(draft().unassignedBudgetId).error"
       [value]="draft().unassignedBudgetId"
       (picked)="patch({ unassignedBudgetId: $event })"
     />
