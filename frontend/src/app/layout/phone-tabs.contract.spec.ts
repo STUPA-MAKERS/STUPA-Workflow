@@ -13,7 +13,6 @@ const read = (path: string): string => readFileSync(join(app, path), 'utf8');
 
 const PAGES: [base: string, paged: string, handler: string][] = [
   ['pages/applications/applications-detail.component', 'phone()', 'selectTab'],
-  ['pages/tickets/ticket-detail.component', 'phone()', 'selectTab'],
   ['features/gremien/gremium-detail/gremium-detail.component', 'phone()', 'selectTab'],
   ['../../vendor/ui-kit/views/board/src/todo-board-view.component', 'true', 'selectPhoneColumn'],
 ];
@@ -37,8 +36,8 @@ describe('the pages with tabs on a phone', () => {
     expect(ts).not.toContain('scrollTo(');
   });
 
-  it('runs the rule under the head of the application and the ticket to the edges too', () => {
-    for (const [base] of PAGES.slice(0, 2)) {
+  it('runs the rule under the head of the application to the edges too', () => {
+    for (const [base] of PAGES.slice(0, 1)) {
       expect(read(`${base}.scss`)).toMatch(/__head \{\s*margin-inline: calc\(-1 \* var\(--space-4\)\);\s*padding-inline: var\(--space-4\);/);
     }
   });

@@ -97,7 +97,7 @@ const cardRow = (card: TodoLinkedCard): LinkRow => ({
  * `rows` adds linked objects that are no links: the Antrag page puts its Vorgänger and its
  * Folgeanträge there.
  *
- * A page that needs the cards itself (the ticket page counts the open ones) passes them
+ * A page that needs the cards itself passes them
  * as `items`; the list then reads nothing and shows only those cards.
  *
  * `actions` adds the icon buttons "Verknüpfen" (one picker over every kind, spec 001408)

@@ -31,7 +31,7 @@ TOP = _ref("agenda_item", 4)
 INVOICE = _ref("invoice", 5)
 GREMIUM = _ref("gremium", 6)
 CARD = _ref("todo", 7)
-LONELY = _ref("ticket", 8)
+LONELY = _ref("invoice", 8)
 
 
 def _node(ref: Ref, day: date | None = None, **more: object) -> Node:
@@ -164,7 +164,7 @@ def test_the_search_shows_the_hits_and_their_neighbours() -> None:
         Node(ref=APP, accessible=True, title="Erstiparty", date=date(2026, 5, 1)),
         Node(ref=TOP, accessible=True, title="TOP 3", date=date(2026, 6, 1)),
         Node(ref=MEETING, accessible=True, title="Sitzung", date=date(2026, 6, 1)),
-        Node(ref=LONELY, accessible=True, title="Party-Ticket", date=date(2026, 4, 1)),
+        Node(ref=LONELY, accessible=True, title="Party-Rechnung", date=date(2026, 4, 1)),
         Node(ref=INVOICE, accessible=False),
     )
     relations = [
@@ -189,7 +189,7 @@ def test_a_hit_of_the_search_shows_without_a_line() -> None:
     candidates = _nodes(
         Node(ref=APP, accessible=True, title="Folie", date=date(2026, 5, 1)),
         Node(ref=CARD, accessible=True, title="Plakat", date=date(2026, 5, 2)),
-        Node(ref=LONELY, accessible=True, title="Folien-Ticket", date=date(2026, 5, 3)),
+        Node(ref=LONELY, accessible=True, title="Folien-Rechnung", date=date(2026, 5, 3)),
         Node(ref=INVOICE, accessible=False, title="Folie"),
     )
     relations = [Relation(APP, CARD, "link")]
@@ -204,7 +204,7 @@ def test_a_hit_of_the_search_shows_without_a_line() -> None:
     assert refs(Filters(q="folie", no_access=True)) == {APP, LONELY}
     # Without a term the rule of spec 001423 holds: no node without a line.
     assert refs(Filters()) == {APP, CARD}
-    assert refs(Filters(kinds=frozenset({"ticket"}))) == set()
+    assert refs(Filters(kinds=frozenset({"expense"}))) == set()
 
 
 def test_the_neighbours_of_a_hit_show_up_to_the_steps() -> None:

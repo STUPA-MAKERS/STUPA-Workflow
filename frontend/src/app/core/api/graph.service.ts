@@ -30,7 +30,6 @@ export const GRAPH_KINDS: readonly GraphKind[] = [
   'order',
   'event',
   'budget',
-  'ticket',
   'todo',
   'paperless',
   'nextcloud',

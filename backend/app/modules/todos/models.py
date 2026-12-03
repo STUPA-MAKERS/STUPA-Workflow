@@ -1,12 +1,11 @@
 """To-do tables: boards, columns, cards and everything that hangs on a card.
 
-A board has one of four kinds, and the kind decides its owner column:
+A board has one of three kinds, and the kind decides its owner column:
 
 * ``team`` — ``team_id``; one board per team (``uq_todo_board_team``, spec 003067). The
   board of an inherent team is the board of its Gremium; the board names the team and
   never the Gremium.
 * ``personal`` — ``owner_id``; one board per account (``uq_todo_board_owner``).
-* ``permission`` — ``permission``; the holders of that global permission (spec 003073).
 * ``free`` — no owner column; its members are its entries only (spec 001060).
 
 ``ck_todo_board_owner`` keeps exactly the owner column of the kind set.
@@ -25,7 +24,7 @@ a move writes one row only (``lexorank.py``). ``version`` guards the content edi
 ``link`` connects two elements of any two kinds (spec 001400, 001401, 001402): an application,
 a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a gremium, an
 invoice, a booking (``budget_expense``), a Bestellung, an Event, a cost centre (``budget``),
-a ticket, a card or a Paperless document.
+a card or a Paperless document.
 A link has no direction. Its two ends are stored in a fixed order, ``(a_kind, a_id)``
 before ``(b_kind, b_id)`` by byte order (``Link.between``), so the unique index holds one
 row per pair. An end has no foreign key, because it points into one of eleven tables:
@@ -66,7 +65,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base, TimestampMixin, UUIDPkMixin
 
 #: The kinds of a board.
-BOARD_KINDS: tuple[str, ...] = ("team", "personal", "permission", "free")
+BOARD_KINDS: tuple[str, ...] = ("team", "personal", "free")
 #: The roles of a member entry, from the lowest to the highest (spec 001062).
 ENTRY_ROLES: tuple[str, ...] = ("read", "edit", "manage")
 #: The colors of a label (a fixed palette of the frontend).
@@ -97,7 +96,6 @@ LINK_KINDS: tuple[str, ...] = (
     "order",
     "event",
     "budget",
-    "ticket",
     "todo",
     "paperless",
     "nextcloud",
@@ -115,7 +113,6 @@ LINK_TABLES: dict[str, str] = {
     "order": "purchase_order",
     "event": "event",
     "budget": "budget",
-    "ticket": "ticket",
     "todo": "todo_card",
     "paperless": "paperless_document",
     "nextcloud": "nextcloud_file",
@@ -124,9 +121,6 @@ LINK_TABLES: dict[str, str] = {
 DEFAULT_COLUMNS: tuple[str, ...] = ("Offen", "In Arbeit", "Wartet", "Erledigt")
 #: The name of a new personal board.
 PERSONAL_BOARD_NAME = "Meine To-Dos"
-#: The permission board that the migration creates for the ticket team.
-PERMISSION_BOARD_NAME = "Plattform"
-PERMISSION_BOARD_PERMISSION = "ticket.manage"
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -134,7 +128,7 @@ def _in(values: tuple[str, ...]) -> str:
 
 
 class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
-    """A board of a team, of one account, of a permission or a free board."""
+    """A board of a team, of one account or a free board."""
 
     __tablename__ = "todo_board"
 
@@ -144,7 +138,6 @@ class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
         ForeignKey("team.id", ondelete="CASCADE"), nullable=True
     )
     owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("principal.id"), nullable=True)
-    permission: Mapped[str | None] = mapped_column(Text, nullable=True)
     archive_after_days: Mapped[int | None] = mapped_column(
         Integer, nullable=True, server_default="30"
     )
@@ -153,14 +146,9 @@ class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(f"kind IN ({_in(BOARD_KINDS)})", name="kind"),
         CheckConstraint(
-            "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL "
-            "AND permission IS NULL) OR "
-            "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL "
-            "AND permission IS NULL) OR "
-            "(kind = 'permission' AND permission IS NOT NULL AND team_id IS NULL "
-            "AND owner_id IS NULL) OR "
-            "(kind = 'free' AND team_id IS NULL AND owner_id IS NULL "
-            "AND permission IS NULL)",
+            "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL) OR "
+            "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL) OR "
+            "(kind = 'free' AND team_id IS NULL AND owner_id IS NULL)",
             name="owner",
         ),
         CheckConstraint(

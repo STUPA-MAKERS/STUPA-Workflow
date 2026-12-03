@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 from app.modules.auth.people import DELETED_PERSON, PersonRef, person_of, person_refs
-from tests.unit.modules.tickets.fakes import ScriptedSession
+from tests.unit.modules.todos.fakes import ScriptedSession
 
 
 def test_person_of_prefers_the_name_then_the_email() -> None:

@@ -67,8 +67,7 @@ class ColumnOps(TodoServiceBase):
 
         The cards of the new done column get ``completed_at``; the cards of the old one
         lose it. Both include the archived cards, so a restored card has the state of
-        its column. A live card that becomes done writes ``todo_done`` to its linked
-        tickets, as a move into the done column does; an archived one does not.
+        its column.
 
         The partial unique index allows one done column, so the old flag is cleared and
         flushed before the new one is written.
@@ -79,7 +78,6 @@ class ColumnOps(TodoServiceBase):
         if payload.name is not None:
             column.name = payload.name.strip() or column.name
         if payload.is_done and not column.is_done:
-            actor = await self._actor(principal)
             now = _now()
             for other in await self._columns(board.id):
                 if other.is_done:
@@ -93,8 +91,6 @@ class ColumnOps(TodoServiceBase):
                 card.updated_at = now
                 if card.completed_at is None:
                     card.completed_at = now
-                    if card.archived_at is None:
-                        await self._write_ticket_done(card, board, actor)
         self._touch(board)
         await self.session.commit()
         return await self._board_out(board, principal)
@@ -130,8 +126,7 @@ class ColumnOps(TodoServiceBase):
         """Delete a column. Its cards (archived ones too) go to ``move_to`` first.
 
         Each card gets a ``moved`` event; a card that enters the done column this way
-        gets ``completed_at``; a live one also writes ``todo_done`` to its linked
-        tickets, an archived one does not.
+        gets ``completed_at``.
 
         Raises:
             ConflictError: The done column (``done_column_required``), or cards and no
@@ -173,8 +168,6 @@ class ColumnOps(TodoServiceBase):
                 card.updated_at = now
                 if target.is_done and card.completed_at is None:
                     card.completed_at = now
-                    if card.archived_at is None:
-                        await self._write_ticket_done(card, board, actor)
             await self.session.flush()
         await self.session.delete(column)
         await self.session.flush()

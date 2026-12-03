@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -69,7 +69,6 @@ The names are:
 | `privacy.manage` | Datenschutz verwalten | Manage privacy |
 | `backup.manage` | Backups verwalten | Manage backups |
 | `mcp.use` | Agent-Zugänge nutzen | Use agent access |
-| `ticket.manage` | Tickets bearbeiten | Work on tickets |
 | `order.manage` | Bestellungen verwalten | Manage orders |
 | `invoice.manage` | Rechnungen verwalten | Manage invoices |
 | `todo.read_all` | Alle Boards lesen | Read all boards |
@@ -81,7 +80,6 @@ The names are:
 | `admin.features` | Funktionen schalten | Switch features |
 | `graph.view` | Graph öffnen | Open the graph |
 | `admin.paperless` | Paperless verwalten | Manage Paperless |
-| `admin.ticket_mail` | Ticket-Postfächer verwalten | Manage ticket mailboxes |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 
 Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.

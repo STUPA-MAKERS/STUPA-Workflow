@@ -26,7 +26,7 @@ ADMIN_ROLE_KEY = "admin"
 
 
 class PersonRef(FrozenCamelModel, frozen=True):
-    """A person on a ticket, a note or an event. null/null is a deleted person."""
+    """A person on a card, a comment or an event. null/null is a deleted person."""
 
     principal_id: UUID | None = Field(default=None, serialization_alias="principalId")
     display_name: str | None = Field(default=None, serialization_alias="displayName")

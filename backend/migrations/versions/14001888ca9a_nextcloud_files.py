@@ -18,7 +18,7 @@ The downgrade removes the links with a Nextcloud end, because the old kind check
 accept them.
 
 Revision ID: 14001888ca9a
-Revises: 42c869a02abe
+Revises: fb614779595e
 Create Date: 2026-12-02 23:30:00.000000
 """
 
@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "14001888ca9a"
-down_revision: str | None = "42c869a02abe"
+down_revision: str | None = "fb614779595e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -46,7 +46,6 @@ _OLD: tuple[str, ...] = (
     "order",
     "event",
     "budget",
-    "ticket",
     "todo",
     "paperless",
 )

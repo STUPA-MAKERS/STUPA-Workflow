@@ -31,7 +31,6 @@ export const FEATURE_LABELS: Readonly<Record<FeatureKey, TranslationKey>> = {
   invoices: 'nav.invoices',
   orders: 'nav.orders',
   events: 'nav.events',
-  tickets: 'nav.tickets',
   graph: 'nav.graph',
   public: 'admin.features.public',
   push: 'admin.features.push',
@@ -66,7 +65,6 @@ const ALL_ON: FeatureSwitches = {
   invoices: true,
   orders: true,
   events: true,
-  tickets: true,
   graph: true,
   public: true,
   push: true,
@@ -190,7 +188,7 @@ export class FeaturesComponent {
     if (s === 'error')
       return {
         state: 'error',
-        message: this.i18n.translate('admin.helpTickets.loadError'),
+        message: this.i18n.translate('admin.features.loadError'),
         retry: () => this.load(),
       };
     return { state: 'ready' };

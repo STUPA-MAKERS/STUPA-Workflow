@@ -28,7 +28,6 @@ from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
 from app.modules.teams.models import Team
-from app.modules.tickets.models import Ticket
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
 
@@ -118,7 +117,6 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "order": select(PurchaseOrder.id),
         "event": select(Event.id),
         "budget": select(Budget.id),
-        "ticket": select(Ticket.id),
         "todo": select(TodoCard.id).where(TodoCard.archived_at.is_(None)),
         "paperless": select(PaperlessDocument.id),
         "nextcloud": select(NextcloudFile.id),
@@ -184,8 +182,6 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(Event.id, Event.starts_on, Event.created_at).where(Event.id.in_(wanted))
         case "budget":
             return select(Budget.id, none, none).where(Budget.id.in_(wanted))
-        case "ticket":
-            return select(Ticket.id, Ticket.created_at, none).where(Ticket.id.in_(wanted))
         case "todo":
             return select(TodoCard.id, TodoCard.due_date, TodoCard.created_at).where(
                 TodoCard.id.in_(wanted)

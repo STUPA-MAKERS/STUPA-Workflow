@@ -1,6 +1,6 @@
 """Helpers that the mails about a chat message share.
 
-The comment mails, the mention mails and the ticket mails build their text and their
+The comment mails and the mention mails build their text and their
 recipient list with these functions. A mentioned person is a member, so the mail names
 the actor with the display name. Only an active account with an address gets a mail.
 Each recipient gets an own mail with the idempotency key (key, message id, recipient).

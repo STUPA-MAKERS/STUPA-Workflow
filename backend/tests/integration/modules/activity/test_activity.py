@@ -22,7 +22,6 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
-from app.modules.tickets.models import Ticket, TicketEvent, TicketNote
 from app.modules.todos.models import TodoAssignee, TodoCard, TodoColumn, TodoComment, TodoEvent
 from app.shared.errors import ValidationProblem
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
@@ -112,8 +111,8 @@ async def test_a_card_shows_what_others_did(maker: async_sessionmaker[AsyncSessi
         assert [e.change for e in own.entries][1] == "todo.renamed"
         assert own.entries[1].own is True
 
-        only_tickets = await ActivityService(session).page(alice, kinds=["ticket"])
-        assert only_tickets.entries == []
+        only_meetings = await ActivityService(session).page(alice, kinds=["meeting"])
+        assert only_meetings.entries == []
 
 
 async def test_the_archive_of_the_cron_is_no_activity(
@@ -153,74 +152,6 @@ async def test_a_card_on_an_unreadable_board_leaves_the_page(
         await session.commit()
     async with maker() as session:
         assert (await ActivityService(session).page(alice)).entries == []
-
-
-async def test_a_reporter_reads_status_and_public_notes_only(
-    maker: async_sessionmaker[AsyncSession],
-) -> None:
-    """Spec 001272: the reporter sees what the own ticket view shows."""
-    alice, alice_id = await add_person(maker, "Alice")
-    team, team_id = await add_person(maker, "Team")
-    team = Principal(sub=team.sub, email=team.email, permissions={"ticket.manage"})
-    async with maker() as session:
-        ticket = Ticket(kind="bug", title="Fehler", body="x", reporter_principal_id=alice_id)
-        session.add(ticket)
-        await session.flush()
-        session.add_all(
-            [
-                TicketEvent(
-                    ticket_id=ticket.id, actor_id=team_id, kind="assignee", created_at=_at(1)
-                ),
-                TicketEvent(
-                    ticket_id=ticket.id,
-                    actor_id=team_id,
-                    kind="status",
-                    payload={"from": "new", "to": "in_progress"},
-                    created_at=_at(2),
-                ),
-                TicketNote(
-                    ticket_id=ticket.id,
-                    author_id=team_id,
-                    body="intern",
-                    visibility="internal",
-                    created_at=_at(3),
-                    mentions=[],
-                ),
-                TicketNote(
-                    ticket_id=ticket.id,
-                    author_id=team_id,
-                    body="Antwort",
-                    visibility="public",
-                    created_at=_at(4),
-                    mentions=[],
-                ),
-                TicketNote(
-                    ticket_id=ticket.id,
-                    author_id=alice_id,
-                    body="Danke",
-                    visibility="public",
-                    created_at=_at(5),
-                    mentions=[],
-                ),
-            ]
-        )
-        await session.commit()
-        ticket_id = ticket.id
-
-    async with maker() as session:
-        page = await ActivityService(session).page(alice)
-        assert [(e.change, e.detail, e.status) for e in page.entries] == [
-            ("comment", "Antwort", None),
-            ("ticket.status", None, "in_progress"),
-        ]
-        assert page.entries[0].item_title is not None
-        assert page.entries[0].item_title.startswith("T-")
-
-        # The team member wrote a note, so the ticket is theirs too, with every row.
-        team_page = await ActivityService(session).page(team)
-        assert [e.change for e in team_page.entries] == ["comment"]
-        assert team_page.entries[0].actor.name == "Alice"
-        assert str(ticket_id) == team_page.entries[0].item_id
 
 
 async def test_the_applicant_view_hides_internal_rows_and_names(
@@ -413,44 +344,26 @@ async def test_lost_rights_features_and_rounds(
 ) -> None:
     """Spec 001272: lost rights hide the item; a feature off hides its kind.
 
-    An assignee without ``ticket.manage`` and the creator of a meeting without membership
-    see nothing. A page that ends its rounds hands out the cursor.
+    The creator of a meeting without membership sees nothing. A page that ends its rounds
+    hands out the cursor.
     """
-    alice, alice_id = await add_person(maker, "Alice")
+    alice, _ = await add_person(maker, "Alice")
     async with maker() as session:
-        ticket = Ticket(
-            kind="bug",
-            title="Fehler",
-            body="x",
-            reporter_email="x@example.org",
-            assignee_id=alice_id,
-        )
         gremium = Gremium(name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add_all([ticket, gremium])
+        session.add(gremium)
         await session.flush()
-        session.add_all(
-            [
-                TicketEvent(
-                    ticket_id=ticket.id,
-                    actor_id=None,
-                    kind="status",
-                    payload={"to": "done"},
-                    created_at=_at(i),
-                )
-                for i in range(3)
-            ]
-        )
         meeting = Meeting(gremium_id=gremium.id, title="Fremd", created_by=alice.sub)
         session.add(meeting)
         await session.flush()
-        await audit_record(
-            session,
-            actor="lead",
-            action=AuditAction.MEETING_UPDATE,
-            target_type="meeting",
-            target_id=str(meeting.id),
-            data={"changes": {"status": {"from": "planned", "to": "live"}}},
-        )
+        for _ in range(3):
+            await audit_record(
+                session,
+                actor="lead",
+                action=AuditAction.MEETING_UPDATE,
+                target_type="meeting",
+                target_id=str(meeting.id),
+                data={"changes": {"status": {"from": "planned", "to": "live"}}},
+            )
         await session.commit()
 
     async with maker() as session:
@@ -461,7 +374,7 @@ async def test_lost_rights_features_and_rounds(
         import app.modules.activity.service as activity_service
 
         monkeypatch.setattr(activity_service, "MAX_ROUNDS", 1)
-        cut = await svc.page(alice, kinds=["ticket"], limit=1)
+        cut = await svc.page(alice, kinds=["meeting"], limit=1)
         assert cut.entries == []
         assert cut.next_cursor is not None
 
@@ -503,11 +416,11 @@ async def test_the_navigation_marks_come_in_one_read(
     api.login(alice)
     client = TestClient(api.app)
     body = client.get("/api/navigation/status").json()
-    assert body == {"tasks": 1, "tickets": None, "live": False, "activity": False}
+    assert body == {"tasks": 1, "live": False, "activity": False}
 
     async with maker() as session:
         session.add(Meeting(gremium_id=gremium_id, title="Sitzung", status="live"))
         session.add(TodoComment(card_id=card_id, author_id=bob_id, body="neu", created_at=_at(1)))
         await session.commit()
     body = client.get("/api/navigation/status").json()
-    assert body == {"tasks": 1, "tickets": None, "live": True, "activity": True}
+    assert body == {"tasks": 1, "live": True, "activity": True}

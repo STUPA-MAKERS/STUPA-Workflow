@@ -48,12 +48,6 @@ _TODO_READ = "BoardAccess.can_read"
 _TODO_WRITE = "BoardAccess.can_write"
 _TODO_CONFIGURE = "BoardAccess.can_configure"
 _TODO_SCOPE = "BoardAccess.scope"
-_TICKET_WORK = (
-    "tickets.router.require_worker (access.area_scope: ticket.manage, or ticket.work in "
-    "the Gremium of the Bereich) + TicketService._get (the Bereich of the ticket)"
-)
-_REPORTER = "TicketService._reporter_ticket (own ticket)"
-_REPORTER_NOTE = "TicketService._reporter_note (own ticket, own note)"
 _GREMIUM_VIEW = "gremien.access.require_gremium (policy.can_view_gremium)"
 _DELEGATION_VIEW = "DelegationService._assert_can_view_gremium"
 _POOL_MANAGE = "DelegationService._require_pool_manage"
@@ -82,12 +76,11 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
         "orders.router._readable (resolve_app_read) and no applicant view"
     ),
     ("GET", "/api/activity"): "ActivityService sources (resolve_app_read, BoardAccess.can_read, "
-    "tickets.access.area_scope or own report, MeetingRules.assert_can_read)",
+    "MeetingRules.assert_can_read)",
     ("GET", "/api/activity/status"): "ActivityService sources, as GET /api/activity",
     ("POST", "/api/activity/seen"): _SELF,
     ("GET", "/api/navigation/status"): "the gate of each mark: list_tasks, TodoService.mine, "
-    "tickets.access.area_scope, MeetingService.any_live (timeline visibility), "
-    "ActivityService.has_new",
+    "MeetingService.any_live (timeline visibility), ActivityService.has_new",
     ("GET", "/api/auth/me"): _SELF,
     ("GET", "/api/auth/me/profile"): _SELF,
     ("GET", "/api/budget-plan-versions/{version_id}/plan"): _BUDGET_NODE,
@@ -242,28 +235,6 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/protocols/{protocol_id}/pdf"): _PROTOCOL_READ,
     ("GET", "/api/protocols/{protocol_id}/pdf/public"): _PROTOCOL_READ,
     ("POST", "/api/protocols/{protocol_id}/votes"): _PROTOCOL_WRITE,
-    ("GET", "/api/tickets"): _TICKET_WORK,
-    ("GET", "/api/tickets/counts"): _TICKET_WORK,
-    ("GET", "/api/tickets/assignees"): _TICKET_WORK,
-    ("GET", "/api/tickets/areas"): _TICKET_WORK,
-    ("GET", "/api/tickets/report-areas"): (
-        "TicketAreaService.choices (any session: Plattform and the Bereiche with in_app)"
-    ),
-    ("POST", "/api/tickets/manual"): (
-        "tickets.router.require_worker + TicketService.create_manual (works_in the Bereich)"
-    ),
-    ("GET", "/api/tickets/{ticket_id}"): _TICKET_WORK,
-    ("PATCH", "/api/tickets/{ticket_id}"): _TICKET_WORK,
-    ("POST", "/api/tickets/{ticket_id}/notes"): _TICKET_WORK,
-    ("PATCH", "/api/tickets/{ticket_id}/notes/{note_id}"): _TICKET_WORK,
-    ("DELETE", "/api/tickets/{ticket_id}/notes/{note_id}"): _TICKET_WORK,
-    ("GET", "/api/tickets/{ticket_id}/mails/{mail_id}/source"): _TICKET_WORK,
-    ("POST", "/api/tickets/{ticket_id}/mails/{mail_id}/resend"): _TICKET_WORK,
-    ("GET", "/api/tickets/mine"): "TicketService.reporter_list (own tickets)",
-    ("GET", "/api/tickets/mine/{ticket_id}"): _REPORTER,
-    ("POST", "/api/tickets/mine/{ticket_id}/notes"): _REPORTER,
-    ("PATCH", "/api/tickets/mine/{ticket_id}/notes/{note_id}"): _REPORTER_NOTE,
-    ("DELETE", "/api/tickets/mine/{ticket_id}/notes/{note_id}"): _REPORTER_NOTE,
     ("GET", "/api/teams"): "TeamService.listing (every team by name; isMember, canManage)",
     ("POST", "/api/teams"): "TeamService.create (team.create, or a manager of the parent)",
     ("GET", "/api/teams/{team_id}"): "TeamService.detail (members for a member or manager)",

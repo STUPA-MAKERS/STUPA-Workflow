@@ -14,10 +14,9 @@ import type { I18nMap, IsoDateTime, MessageAttachment, MessageFiles, Page, Perso
 import { messageFiles } from '@core/api/mappers';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { detailContext } from '@core/cache/cache.interceptor';
-import type { TicketStatus } from './tickets.service';
 import { httpParams } from './http-params';
 
-export type TodoBoardKind = 'team' | 'free' | 'personal' | 'permission';
+export type TodoBoardKind = 'team' | 'free' | 'personal';
 /** The role of a member entry of a board: read, write, or write and manage. */
 export type TodoEntryRole = 'read' | 'edit' | 'manage';
 export type TodoLabelColor = 'green' | 'blue' | 'violet' | 'amber' | 'red' | 'gray';
@@ -33,7 +32,6 @@ export type TodoLinkKind =
   | 'order'
   | 'event'
   | 'budget'
-  | 'ticket'
   | 'todo'
   | 'paperless'
   | 'nextcloud';
@@ -79,11 +77,6 @@ export interface TodoLinkDetail {
   readonly meetingTitle?: string | null;
   readonly position?: number | null;
   readonly number?: string | null;
-  /**
-   * The state of a ticket. The board types of the kit name four states, so the type leaves
-   * out "waiting"; the value still arrives and the label map reads it as a string.
-   */
-  readonly status?: Exclude<TicketStatus, 'waiting'> | null;
   readonly boardName?: string | null;
   readonly columnName?: string | null;
   readonly isDone?: boolean | null;
@@ -391,7 +384,7 @@ export interface TodoBoardPoll {
   readonly etag: string | null;
 }
 
-/** A card that links an application, a meeting, an agenda item or a ticket. */
+/** A card that links an application, a meeting or an agenda item. */
 export interface TodoLinkedCard {
   readonly id: Uuid;
   readonly boardId: Uuid;

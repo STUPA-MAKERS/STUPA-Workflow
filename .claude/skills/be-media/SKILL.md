@@ -46,7 +46,7 @@ images of a protocol for the typst render.
   401). `enforce_media_body_cap` (`markdown_image_max_bytes` + 64 KiB),
   `rate_limit_media_images` (`rl_media_images_per_hour` 120 per `sub`; an OAuth token
   shares the budget of its person, no MCP exemption), capped read. An OAuth token
-  needs one of `UPLOAD_SCOPES` (`meetings:write`, `todos:write`, `tickets:write`,
+  needs one of `UPLOAD_SCOPES` (`meetings:write`, `todos:write`,
   `applications:write`), else 403. 201 `{id, url, mime, width, height, size}`. 403 /
   413 / 415 (SVG, PDF, text, undecodable, bomb) / 429 / 503 (storage off or `put`
   failed).

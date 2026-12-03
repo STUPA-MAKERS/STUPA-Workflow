@@ -9,7 +9,7 @@ import type { GremiumRole } from '../admin.models';
 import { GremiumRoleMatrixComponent } from './gremium-role-matrix.component';
 import { loadErrorToast, toastWith } from '../../../../testing/load-error';
 
-const ALL = ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize', 'info.write', 'members.notify', 'ticket.work', 'team.manage'];
+const ALL = ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize', 'info.write', 'members.notify', 'team.manage'];
 const ROLES: GremiumRole[] = [
   {
     id: 'gr-p',
@@ -111,7 +111,6 @@ describe('GremiumRoleMatrixComponent', () => {
       'Protokoll finalisieren & senden',
       'Info bearbeiten',
       'Mitglieder benachrichtigen',
-      'Tickets bearbeiten',
       'Team verwalten',
       'Aktionen',
     ]);

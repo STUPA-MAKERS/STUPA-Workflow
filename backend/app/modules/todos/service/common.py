@@ -37,7 +37,7 @@ EXCERPT_LENGTH = 200
 MailKind = Literal["assigned", "mentioned", "board_added"]
 
 
-_KIND_ORDER = {"personal": 0, "team": 1, "free": 2, "permission": 3}
+_KIND_ORDER = {"personal": 0, "team": 1, "free": 2}
 
 
 #: The most persons that the shared picker answers for one query.

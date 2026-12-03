@@ -984,11 +984,8 @@ TodoLinkKind = Literal[
     "invoice",
     "expense",
     "budget",
-    "ticket",
     "todo",
 ]
-TicketKind = Literal["bug", "question", "idea", "barrier"]
-TicketStatus = Literal["new", "in_progress", "waiting", "done", "rejected"]
 
 
 class TodoLinkIn(WireModel, frozen=True):
@@ -1010,7 +1007,6 @@ LinkKind = Literal[
     "invoice",
     "expense",
     "budget",
-    "ticket",
     "todo",
     "paperless",
     "nextcloud",
@@ -1067,92 +1063,6 @@ class TodoCardPatch(WireModel, frozen=True):
     title: str | None = Field(default=None, description="1 to 300 characters")
     descriptionMd: str | None = Field(default=None, description="Markdown; explicit null clears it")
     dueDate: str | None = Field(default=None, description="ISO date; explicit null clears it")
-
-
-class TicketCategoryIn(WireModel, frozen=True):
-    id: str | None = Field(
-        default=None, description="The id of a stored Kategorie; leave out for a new one"
-    )
-    name: str
-
-
-class TicketAreaCreate(WireModel, frozen=True):
-    name: str
-    gremiumId: str | None = Field(
-        default=None, description="The Gremium whose roles grant ticket.work in the Bereich"
-    )
-    notifyNew: bool = Field(default=True, description="Mail each new ticket to the team")
-    inApp: bool = Field(
-        default=False,
-        description="A signed-in person can choose the Bereich in the ticket dialog",
-    )
-    categories: list[TicketCategoryIn] = Field(default_factory=list)
-
-
-class TicketAreaPatch(WireModel, frozen=True):
-    name: str | None = None
-    gremiumId: str | None = Field(
-        default=None, description="Explicit null leaves the Bereich without a Gremium"
-    )
-    notifyNew: bool | None = None
-    inApp: bool | None = Field(
-        default=None,
-        description="A signed-in person can choose the Bereich in the ticket dialog",
-    )
-    categories: list[TicketCategoryIn] | None = Field(
-        default=None,
-        description="The whole ordered list; a stored Kategorie that is left out is deleted",
-    )
-
-
-class TicketManualCreate(WireModel, frozen=True):
-    areaId: str = Field(description="A Bereich in which the caller works")
-    title: str = Field(description="1 to 200 characters")
-    body: str = Field(default="", description="The note of the team; the person does not read it")
-    kind: TicketKind | None = Field(
-        default=None, description="Required for the Bereich Plattform, not allowed elsewhere"
-    )
-    categoryId: str | None = Field(
-        default=None, description="A Kategorie of the Bereich; not for Plattform"
-    )
-    reporterId: str | None = Field(
-        default=None, description="The account of the person; or set email"
-    )
-    email: str | None = Field(
-        default=None,
-        description="The address of the person; the Bereich needs a Postfach (422 otherwise)",
-    )
-    message: str = Field(default="", description="The first public message to the person")
-
-
-class TicketPatch(WireModel, frozen=True):
-    status: TicketStatus | None = None
-    assigneeId: str | None = Field(
-        default=None,
-        description="A person with the work right in the Bereich of the ticket (see the "
-        "ticket assignees with `area`); explicit null unassigns",
-    )
-    kind: TicketKind | None = Field(
-        default=None, description="The Kategorie of a ticket of the Bereich Plattform"
-    )
-    categoryId: str | None = Field(
-        default=None,
-        description="A Kategorie of the Bereich of the ticket (see the ticket areas); "
-        "explicit null clears it. Not for a ticket of Plattform",
-    )
-    areaId: str | None = Field(
-        default=None,
-        description="Move the ticket to this Bereich: clears the Kategorie, and the "
-        "assignee without the work right there",
-    )
-    duplicateOfId: str | None = Field(
-        default=None, description="Another ticket's id; only together with status `rejected`"
-    )
-    completeTodos: bool | None = Field(
-        default=None,
-        description="Only with status `done` or `rejected`: move every open linked to-do the "
-        "caller can write into its done column",
-    )
 
 
 OrderKind = Literal["order", "outlay"]

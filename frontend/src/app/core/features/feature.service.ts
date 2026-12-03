@@ -11,7 +11,6 @@ export const FEATURES = [
   'invoices',
   'orders',
   'events',
-  'tickets',
   'graph',
   'public',
   'push',

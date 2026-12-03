@@ -4,7 +4,7 @@ title: The import contract has no exception
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 replaces:
   - "000646"
 tests:
@@ -37,7 +37,7 @@ The import contract in `backend/pyproject.toml` must have no entry in `ignore_im
 
 The code that reads a higher module is in the higher module:
 
-1. The routes of the attachments and the rules that read an Antrag, a ticket or a to-do are in the module `attachments` in layer 1. The module `files` keeps the storage, the virus scan, the drafts, the model and the operations on one attachment.
+1. The routes of the attachments and the rules that read an Antrag or a to-do are in the module `attachments` in layer 1. The module `files` keeps the storage, the virus scan, the drafts, the model and the operations on one attachment.
 2. The Gremien page of a member (the overview, the meetings, the attendance and the decisions of a Gremium) is in the module `gremien_overview` in layer 1. The module `gremien` keeps the models, the roles and the memberships.
 3. The route that asks for the erasure of an Antrag is in `privacy`.
 4. The route that serves an image of a public protocol is in `protocol`.

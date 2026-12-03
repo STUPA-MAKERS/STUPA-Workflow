@@ -72,7 +72,7 @@ class _FakeLinks:
 
     async def targets(self, *args: Any, **kw: Any) -> list[TodoLinkTarget]:
         self.calls.append(("targets", args, kw))
-        return [TodoLinkTarget(kind="ticket", target_id=BID, title="T")]
+        return [TodoLinkTarget(kind="meeting", target_id=BID, title="T")]
 
 
 @pytest.fixture
@@ -129,9 +129,9 @@ def test_a_parallel_equal_link_is_link_exists(fake: tuple[TestClient, _FakeLinks
 def test_targets_pass_the_excluded_element(fake: tuple[TestClient, _FakeLinks]) -> None:
     """(spec 001408): the search leaves out the element and its links."""
     client, links = fake
-    hits = client.get(f"/api/links/targets?q=ab&kind=ticket&excludeKind=invoice&excludeId={BID}")
+    hits = client.get(f"/api/links/targets?q=ab&kind=meeting&excludeKind=invoice&excludeId={BID}")
     assert hits.json()[0]["targetId"] == str(BID)
-    assert links.calls[-1] == ("targets", ("ab", "ticket", USER), {"exclude": ("invoice", BID)})
+    assert links.calls[-1] == ("targets", ("ab", "meeting", USER), {"exclude": ("invoice", BID)})
     client.get("/api/links/targets?kind=todo")
     assert links.calls[-1] == ("targets", ("", "todo", USER), {"exclude": None})
 

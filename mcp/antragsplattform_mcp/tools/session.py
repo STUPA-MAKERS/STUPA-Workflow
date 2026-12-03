@@ -61,7 +61,7 @@ async def get_profile() -> dict:
 @group.tool
 async def search(q: str, lang: str | None = None) -> dict:
     """Search the platform like the command palette: Anträge, Sitzungen, Rechnungen,
-    Buchungen, Kostenstellen, Gremien, Personen, Tickets and To-dos.
+    Buchungen, Kostenstellen, Gremien, Personen and To-dos.
 
     Each source shows only what its own list shows to the caller. A query shorter than
     two characters returns nothing.
@@ -76,11 +76,11 @@ async def list_activity(
     cursor: str | None = None,
     lang: str | None = None,
 ) -> dict:
-    """List the activity page: the events of the Anträge, To-dos, Tickets and Sitzungen
+    """List the activity page: the events of the Anträge, To-dos and Sitzungen
     that the caller made, holds or touched, newest first, 50 per step.
 
     Args:
-        kinds: Limit the hits to ``application``, ``todo``, ``ticket`` and/or ``meeting``.
+        kinds: Limit the hits to ``application``, ``todo`` and/or ``meeting``.
         own: Show the own actions too; without it they are hidden.
         cursor: The ``nextCursor`` of the step before.
         lang: The language of the state labels (``de`` or ``en``).
@@ -103,7 +103,7 @@ async def get_navigation_status() -> dict:
     """Read the marks of the navigation in one call.
 
     ``tasks`` counts the applications to act on plus the open to-dos of the caller,
-    ``tickets`` the new tickets (``null`` without ``ticket.manage``), ``live`` tells whether
+    ``live`` tells whether
     a readable meeting runs, ``activity`` whether an event of another person waits.
     """
     return await api().get("/navigation/status")
@@ -141,8 +141,8 @@ async def graph_read(
 
     Args:
         kinds: Limit the hits to ``application``, ``meeting``, ``agenda_item``, ``vote``,
-            ``appointment``, ``gremium``, ``invoice``, ``expense``, ``budget``,
-            ``ticket`` and/or ``todo``.
+            ``appointment``, ``gremium``, ``invoice``, ``expense``, ``budget``
+            and/or ``todo``.
         date_from: Only hits with their date on or after this day (``YYYY-MM-DD``).
         date_to: Only hits with their date on or before this day.
         relations: ``all`` (default), ``links`` or ``builtin``.

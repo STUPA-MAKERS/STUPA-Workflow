@@ -110,7 +110,6 @@ from app.modules.push_actions.router import router as push_actions_router
 from app.modules.search.router import router as search_router
 from app.modules.statuses.router import router as statuses_router
 from app.modules.team_pages.router import router as teams_router
-from app.modules.tickets.router import router as tickets_router
 from app.modules.todos.links_router import router as links_router
 from app.modules.todos.router import router as todos_router
 from app.modules.todos.socket import ws_router as todos_ws_router
@@ -182,7 +181,6 @@ api_router.include_router(backup_router)
 api_router.include_router(search_router)
 api_router.include_router(activity_router)
 api_router.include_router(graph_router)
-api_router.include_router(tickets_router)
 api_router.include_router(orders_list_router)
 api_router.include_router(orders_router)
 api_router.include_router(events_router)

@@ -2,15 +2,9 @@
 id: "002745"
 title: The platform talks to a mail server only through TLS
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_a_server_without_starttls_ends_before_the_login"
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_imap_uses_tls_from_the_start_or_starttls_before_the_login"
-  - "backend/tests/unit/modules/tickets/test_ticket_mailbox.py:test_smtp_uses_tls_from_the_start_or_starttls_before_the_login"
-implementation:
-  - backend/app/modules/tickets/mail_client.py
+updated: 2026-12-02
 scope:
   - backend/app/
 ---

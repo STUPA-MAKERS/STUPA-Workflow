@@ -33,9 +33,9 @@ export function missingFiles(err: unknown): ReadonlySet<string> | null {
 }
 
 /** The problem codes of a message whose thread takes no files any more (anonymized). */
-const FILES_REFUSED: ReadonlySet<unknown> = new Set(['application_anonymized', 'ticket_anonymized']);
+const FILES_REFUSED: ReadonlySet<unknown> = new Set(['application_anonymized']);
 
-/** A 422 that refuses every file of the message: the application or the ticket is anonymized. */
+/** A 422 that refuses every file of the message: the application is anonymized. */
 export function filesRefused(err: unknown): boolean {
   const e = err as { status?: unknown; error?: { code?: unknown } } | null;
   return e?.status === 422 && FILES_REFUSED.has(e.error?.code);
@@ -88,7 +88,7 @@ export function sendErrorKey(err: unknown, fallback: TranslationKey): Translatio
  * with no text and no file left is not sent again: it stays failed and `failed` gets
  * the missing-files error again; "Bearbeiten" then offers its way out. `discard`
  * deletes the drafts of the message through `dropDrafts` (best effort). A 422
- * `application_anonymized` or `ticket_anonymized` refuses every file: all of them count
+ * `application_anonymized` refuses every file: all of them count
  * as lost, so a retry sends the text alone and "Bearbeiten" comes back.
  */
 export class ChatOutbox<T> {

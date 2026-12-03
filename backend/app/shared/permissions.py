@@ -77,8 +77,6 @@ Keys that need a note:
   PII included, and can replace it.
 - `mcp.use`: issue OAuth tokens for API agents. An admin holds it through the bypass;
   a non-admin can get it too.
-- `ticket.manage`: work on reported tickets (status, assignee, kind, notes). The
-  reports carry the e-mail and the technical context of the reporter.
 - `todo.read_all`: additive global read of every Gremium and team to-do board (cards,
   comments, files, history). The holder never writes, never configures and is no
   member, so nobody assigns or mentions the holder. A personal board stays private.
@@ -126,11 +124,6 @@ Keys that need a note:
   scope `admin:write` carries it.
 - `admin.event_statuses`: the same for the status list of the Events on the page
   "Veranstaltungszustände" (/admin/event-statuses).
-- `admin.ticket_mail`: set the Postfach of a Bereich (/admin/help-tickets): its address,
-  the IMAP and the SMTP account, and its switch. The holder gives the server two hosts to
-  call and the password of a mail account, so the key is separate from `admin.site`
-  (spec 002721). No OAuth scope carries it, so an agent token never
-  changes a Postfach.
 - `admin.pretix`: set the connection to pretix and its switches on the page /admin/pretix
   (spec 003080). The holder gives the server an address to call and a
   token, so the key is separate from `admin.site`. No OAuth scope carries it.
@@ -192,7 +185,6 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "privacy.manage",
     "backup.manage",
     "mcp.use",
-    "ticket.manage",
     "order.manage",
     "invoice.manage",
     "todo.read_all",
@@ -205,7 +197,6 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "admin.features",
     "graph.view",
     "admin.paperless",
-    "admin.ticket_mail",
     "admin.order_statuses",
     "admin.event_statuses",
     "paperless.use",

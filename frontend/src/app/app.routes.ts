@@ -480,26 +480,6 @@ export const routes: Routes = [
           import('./pages/invoices/invoices.component').then((m) => m.InvoicesComponent),
       },
       {
-        path: 'tickets',
-        canMatch: [featureMatch('tickets')],
-        data: { title: 'nav.tickets', permission: 'ticket.manage', allowReporter: true, wide: true },
-        canActivate: [authGuard],
-        loadComponent: () => import('./pages/tickets/tickets.component').then((m) => m.TicketsComponent),
-        children: [
-          {
-            path: '',
-            loadComponent: () =>
-              import('./pages/tickets/tickets-none.component').then((m) => m.TicketsNoneComponent),
-          },
-          {
-            path: ':id',
-            data: { title: 'tickets.detail.crumb', parent: ['tickets'] },
-            loadComponent: () =>
-              import('./pages/tickets/ticket-detail.component').then((m) => m.TicketDetailComponent),
-          },
-        ],
-      },
-      {
         path: 'activity',
         canMatch: [featureMatch('activity')],
         data: { title: 'nav.activity', wide: true, fab: true },
@@ -775,13 +755,11 @@ export const routes: Routes = [
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
-            path: 'help-tickets',
-            data: { title: 'admin.helpTickets.title', permission: ['admin.site', 'ticket.manage'], parent: ['admin'] },
+            path: 'help',
+            data: { title: 'admin.help.title', permission: 'admin.site', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
-              import('./pages/admin/help-tickets/help-tickets.component').then(
-                (m) => m.HelpTicketsComponent,
-              ),
+              import('./pages/admin/help/help.component').then((m) => m.HelpComponent),
           },
           {
             path: 'committees/:id/roles',

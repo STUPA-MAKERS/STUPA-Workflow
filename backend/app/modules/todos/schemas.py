@@ -17,7 +17,7 @@ from app.modules.auth.people import PersonRef
 from app.modules.files.schemas import MessageAttachmentOut, MessageFilesIn
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-TodoBoardKind = Literal["team", "personal", "permission", "free"]
+TodoBoardKind = Literal["team", "personal", "free"]
 #: The role of a member entry (spec 001062).
 TodoEntryRole = Literal["read", "edit", "manage"]
 #: The target of a member entry.
@@ -35,7 +35,6 @@ TodoLinkKind = Literal[
     "order",
     "event",
     "budget",
-    "ticket",
     "todo",
     "paperless",
     "nextcloud",
@@ -52,7 +51,6 @@ TodoEventKind = Literal[
     "archived",
     "restored",
 ]
-TicketStatus = Literal["new", "in_progress", "waiting", "done", "rejected"]
 VoteStatus = Literal["draft", "open", "closed", "cancelled"]
 VoteResult = Literal["passed", "rejected", "tie", "elected", "runoff"]
 InvoiceStatus = Literal["open", "paid"]
@@ -107,7 +105,6 @@ class TodoLinkDetail(FrozenCamelModel, frozen=True):
     meeting_title: str | None = Field(default=None, serialization_alias="meetingTitle")
     position: int | None = None
     number: str | None = None
-    status: TicketStatus | None = None
     board_name: str | None = Field(default=None, serialization_alias="boardName")
     column_name: str | None = Field(default=None, serialization_alias="columnName")
     is_done: bool | None = Field(default=None, serialization_alias="isDone")

@@ -12,8 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FeatureService } from '@core/features/feature.service';
-import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -29,7 +27,6 @@ import {
   type IconName,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
-import { HelpService } from '../help.service';
 
 /**
  * `rail`: an entry at the foot of the navigation rail; the menu opens beside it.
@@ -76,9 +73,9 @@ let nextId = 0;
  * share the trigger, the popover and the sheets, so they look and behave the same.
  *
  * "Hilfe" holds "Handbuch im Wiki" (the configured `help.wikiUrl`, a real link in a new tab)
- * and "Problem melden", which opens the report dialog. A signed-in person always gets
- * "Problem melden". A visitor gets it only while the admin allows tickets without an account
- * (`tickets.publicEnabled`).
+ * and, while the admin sets an address, "Problem melden": a link to `help.reportUrl`, with
+ * and without a session (spec 003280). An http(s) address opens in a new tab, a `mailto:`
+ * address in the mail program.
  *
  * "Barrierefreiheit" has the eye icon. It holds the group "Darstellung" and the link to the
  * accessibility statement, which no other place links to (spec 000496). "Darstellung"
@@ -113,9 +110,6 @@ let nextId = 0;
   host: { '[class.btn-grp__seg]': "variant() === 'header'" },
 })
 export class HelpMenuComponent {
-  private readonly auth = inject(AuthService);
-  private readonly help = inject(HelpService);
-  private readonly features = inject(FeatureService);
   readonly branding = inject(BrandingService);
   private readonly theme = inject(ThemeService);
   private readonly display = inject(DisplaySettingsService);
@@ -143,15 +137,8 @@ export class HelpMenuComponent {
     bottom: null,
   });
 
-  /**
-   * "Problem melden" shows with a session, or for a visitor while the admin allows it. It
-   * does not show while `Tickets` is off.
-   */
-  readonly canReport = computed(
-    () =>
-      this.features.isOn('tickets') &&
-      (this.auth.isAuthenticated() || this.branding.ticketsPublic()),
-  );
+  /** An http(s) report address opens in a new tab; a `mailto:` address stays in this one. */
+  readonly reportInNewTab = computed(() => /^https?:/i.test(this.branding.reportUrl()));
 
   /** The link without the scheme, as the second line: it wraps, it is never cut. */
   readonly wikiLabel = computed(() => this.branding.wikiUrl().replace(/^https?:\/\//, ''));
@@ -234,8 +221,8 @@ export class HelpMenuComponent {
     this.display.reset();
   }
 
-  /** The handbook link was followed (it opens in a new tab). */
-  onWiki(): void {
+  /** The handbook or the report link was followed. */
+  onLink(): void {
     this.close();
     this.sheetOpen.set(false);
     this.navigated.emit();
@@ -246,17 +233,6 @@ export class HelpMenuComponent {
     this.close();
     this.sheetOpen.set(false);
     this.navigated.emit();
-  }
-
-  /**
-   * Open the report dialog. The focus goes to the trigger first, because the dialog stores the
-   * active element to restore on close, and the popover button is gone by then.
-   */
-  report(): void {
-    this.close(true);
-    this.sheetOpen.set(false);
-    this.navigated.emit();
-    this.help.openReport();
   }
 
   @HostListener('document:keydown.escape')

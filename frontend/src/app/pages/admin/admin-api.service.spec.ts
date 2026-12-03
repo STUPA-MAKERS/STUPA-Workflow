@@ -536,27 +536,27 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(saved).toEqual({ ...settings, webSessionDays: 30, pwaSessionDays: 400 });
   });
 
-  it('reads and replaces the help and ticket settings', () => {
+  it('reads and replaces the help settings', () => {
     let read: unknown;
-    s.getHelpTickets().subscribe((v) => (read = v));
-    const settings = { wikiUrl: 'https://w.example', publicEnabled: true, retentionMonths: null };
-    http.expectOne({ method: 'GET', url: '/api/admin/help-tickets' }).flush(settings);
+    s.getHelp().subscribe((v) => (read = v));
+    const settings = { wikiUrl: 'https://w.example', reportUrl: '' };
+    http.expectOne({ method: 'GET', url: '/api/admin/help' }).flush(settings);
     expect(read).toEqual(settings);
-    s.putHelpTickets({ ...settings, retentionMonths: 6 }).subscribe();
-    const req = http.expectOne({ method: 'PUT', url: '/api/admin/help-tickets' });
-    expect(req.request.body).toEqual({ ...settings, retentionMonths: 6 });
-    req.flush({ ...settings, retentionMonths: 6 });
+    s.putHelp({ ...settings, reportUrl: 'mailto:it@example.org' }).subscribe();
+    const req = http.expectOne({ method: 'PUT', url: '/api/admin/help' });
+    expect(req.request.body).toEqual({ ...settings, reportUrl: 'mailto:it@example.org' });
+    req.flush(req.request.body);
   });
 
   it('reads and replaces the feature switches', () => {
-    const switches = { activity: true, todos: true, calendar: true, meetings: true, voting: true, budget: false, invoices: true, orders: true, events: true, tickets: true, graph: true, public: true, push: true, paperless: true, pretix: true, mollie: true, nextcloud: true };
+    const switches = { activity: true, todos: true, calendar: true, meetings: true, voting: true, budget: false, invoices: true, orders: true, events: true, graph: true, public: true, push: true, paperless: true, pretix: true, mollie: true, nextcloud: true };
     let read: unknown;
     s.getFeatures().subscribe((v) => (read = v));
     http.expectOne({ method: 'GET', url: '/api/admin/features' }).flush(switches);
     expect(read).toEqual(switches);
-    s.putFeatures({ ...switches, tickets: false }).subscribe();
+    s.putFeatures({ ...switches, graph: false }).subscribe();
     const req = http.expectOne({ method: 'PUT', url: '/api/admin/features' });
-    expect(req.request.body).toEqual({ ...switches, tickets: false });
+    expect(req.request.body).toEqual({ ...switches, graph: false });
     req.flush(req.request.body);
   });
 
@@ -1345,17 +1345,11 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(await firstValueFrom(s.putMeetingPeriods({ ...periods, absenceLimit: 5 }))).toMatchObject({ absenceLimit: 5 });
   });
 
-  it('keeps the help and ticket settings in the mock store', async () => {
+  it('keeps the help settings in the mock store', async () => {
     const s = svc();
-    expect(await firstValueFrom(s.getHelpTickets())).toMatchObject({ publicEnabled: true, retentionMonths: 12 });
-    await firstValueFrom(
-      s.putHelpTickets({ wikiUrl: 'https://x.example', publicEnabled: false, retentionMonths: null }),
-    );
-    expect(await firstValueFrom(s.getHelpTickets())).toEqual({
-      wikiUrl: 'https://x.example',
-      publicEnabled: false,
-      retentionMonths: null,
-    });
+    expect(await firstValueFrom(s.getHelp())).toMatchObject({ reportUrl: 'https://forms.example.org/problem' });
+    await firstValueFrom(s.putHelp({ wikiUrl: 'https://x.example', reportUrl: '' }));
+    expect(await firstValueFrom(s.getHelp())).toEqual({ wikiUrl: 'https://x.example', reportUrl: '' });
   });
 
   it('keeps the feature switches in the mock store', async () => {

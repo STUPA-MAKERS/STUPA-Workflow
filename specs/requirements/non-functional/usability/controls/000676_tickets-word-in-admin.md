@@ -2,14 +2,9 @@
 id: "000676"
 title: Verwaltung says "Tickets"
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-11
-tests:
-  - "frontend/src/app/shared/ui-sweep.spec.ts:ticketsInAdmin"
-implementation:
-  - frontend/src/app/core/i18n/catalog/de.json
-  - frontend/src/app/pages/admin/help-tickets
+updated: 2026-12-02
 scope:
   - frontend/src/app/
   - frontend/vendor/ui-kit

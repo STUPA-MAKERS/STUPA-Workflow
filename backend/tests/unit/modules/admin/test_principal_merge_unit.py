@@ -621,24 +621,12 @@ async def test_another_db_error_is_not_masked(recorded: list[dict[str, Any]]) ->
         await _svc(no_code).merge(OLD, NEW, actor="admin")
 
 
-def test_the_merge_moves_the_tickets_of_the_source() -> None:
-    """Move the tickets of the source.
-
-    The reporter, assignee, note author and event actor of a ticket follow the merge. A
-    block of the source moves to the target, unless the target has one.
-    """
+def test_the_merge_has_no_ticket_area() -> None:
+    """The platform has no tickets (spec 003283): no merge area and no ticket column."""
     from typing import get_args
 
     from app.modules.admin.schemas import MergeArea
 
-    assert "tickets" in AREAS
-    assert "tickets" in get_args(MergeArea)
-    columns = {str(col) for area, col in merge_mod.ID_COLUMNS if area == "tickets"}
-    assert columns == {
-        "Ticket.reporter_principal_id",
-        "Ticket.assignee_id",
-        "TicketNote.author_id",
-        "TicketEvent.actor_id",
-        "TicketSenderBlock.created_by",
-    }
-    assert merge_mod.TicketSenderBlock.principal_id in merge_mod.COMBINED_COLUMNS
+    assert "tickets" not in AREAS
+    assert "tickets" not in get_args(MergeArea)
+    assert not any("Ticket" in str(col) for _area, col in merge_mod.ID_COLUMNS)

@@ -1,7 +1,7 @@
 """The route `/auth/me`: the signed-in person with the facts that the app shell needs.
 
 The route keeps the prefix `/auth`. It is in the module `account` and not in `auth`,
-because it asks other modules which tabs a person can see (tickets, substitute pools,
+because it asks other modules which tabs a person can see (substitute pools,
 cost centers), and `auth` must import no higher module (spec 000649).
 """
 
@@ -99,8 +99,6 @@ async def me(
         },
         has_scoped_budget_view=await _has_scoped_budget_view(db, principal.sub),
         in_substitute_pool=await _in_substitute_pool(db, principal.sub),
-        has_reported_tickets=await _has_reported_tickets(db, principal.sub),
-        works_on_tickets=await _works_on_tickets(db, principal),
         in_any_team=await _in_any_team(db, principal),
     )
 
@@ -159,20 +157,6 @@ async def _own_session_id_token(
     if session_row is None or session_row.principal_id != principal_id:
         return None
     return session_row.id_token
-
-
-async def _works_on_tickets(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal works in at least one Bereich (the work list of "Tickets")."""
-    from app.modules.tickets.access import works_on_tickets
-
-    return await works_on_tickets(db, principal)
-
-
-async def _has_reported_tickets(db: DbSession, sub: str) -> bool:
-    """Tell if `sub` reported a ticket that is not anonymized (the tab "Tickets")."""
-    from app.modules.tickets.service import has_reported_tickets
-
-    return await has_reported_tickets(db, sub)
 
 
 async def _in_any_team(db: DbSession, principal: Principal) -> bool:

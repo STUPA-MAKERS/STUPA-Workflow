@@ -1,6 +1,6 @@
 """@-mentions in a chat message: the shared rules of the comment and the note chats.
 
-A chat message (an application comment, a ticket note) stores the principal ids of
+A chat message (an application comment) stores the principal ids of
 the persons it mentions as strings in a JSONB list ``mentions``, like
 ``todo_comment.mentions``. The module that owns the chat decides who is mentionable.
 This module holds what is the same for every chat:

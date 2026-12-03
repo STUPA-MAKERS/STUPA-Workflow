@@ -7,7 +7,6 @@ already keeps:
 
 - Anträge: ``status_event``, ``comment`` and ``submission_version`` (from version 2).
 - To-do cards: ``todo_event`` and ``todo_comment``.
-- Tickets: ``ticket_event`` and ``ticket_note``.
 - Meetings: the ``audit_entry`` rows ``meeting_update`` of the meeting and
   ``protocol_finalize``, ``protocol_send``, ``protocol_approval`` and ``protocol_reopen``
   of its protocol, because a meeting keeps no history of its own.
@@ -15,10 +14,10 @@ already keeps:
 Each source limits its rows in SQL to the items of the person (spec 001271). The service
 then asks the read rule of the module for each item on the page, with the same scope as
 the module route (spec 001272): ``resolve_app_read`` for an Antrag, ``BoardAccess.can_read``
-for a card, ``ticket.manage`` or the own report for a ticket and
+for a card and
 ``MeetingRules.assert_can_read`` for a meeting. A row that the detail page of the item
 does not show to the reader is left out too: an internal comment for a reader in the
-applicant view, a team note or a non-status event of a ticket for its reporter.
+applicant view.
 
 The rows of all sources merge newest first. The cursor is the time and the key of the last
 row (spec 001276), so a new event between two steps neither shifts nor repeats a row. A
@@ -78,9 +77,6 @@ from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, active_features
-from app.modules.tickets.access import area_scope, works_in
-from app.modules.tickets.models import Ticket, TicketEvent, TicketNote
-from app.modules.tickets.service import format_number
 from app.modules.todos.access import BoardAccess, member_gremium_ids, token_reads
 from app.modules.todos.links import card_url
 from app.modules.todos.models import TodoAssignee, TodoBoard, TodoCard, TodoComment, TodoEvent
@@ -102,12 +98,11 @@ MAX_ROUNDS: Final = 8
 DETAIL_LENGTH: Final = 140
 
 #: The kinds of item in the order of the filter chips (spec 001274).
-ITEM_KINDS: Final[tuple[ItemKind, ...]] = ("application", "todo", "ticket", "meeting")
+ITEM_KINDS: Final[tuple[ItemKind, ...]] = ("application", "todo", "meeting")
 
 #: The feature a kind of item needs. An Antrag needs none.
 KIND_FEATURE: Final[Mapping[ItemKind, Feature]] = {
     "todo": Feature.TODOS,
-    "ticket": Feature.TICKETS,
     "meeting": Feature.MEETINGS,
 }
 
@@ -122,15 +117,6 @@ TODO_CHANGES: Final[Mapping[str, ChangeKind]] = {
     "renamed": "todo.renamed",
     "archived": "todo.archived",
     "restored": "todo.restored",
-}
-
-#: The ``change`` of each ``ticket_event.kind``.
-TICKET_CHANGES: Final[Mapping[str, ChangeKind]] = {
-    "created": "ticket.created",
-    "status": "ticket.status",
-    "assignee": "ticket.assignee",
-    "kind": "ticket.kind",
-    "todo_done": "ticket.todo_done",
 }
 
 #: The ``change`` of each protocol action of the audit log.
@@ -204,8 +190,6 @@ class Raw:
 
     Attributes:
         visibility: ``internal`` or ``public`` for a comment or a note, else ``None``.
-        reporter_reads: The reporter of a ticket reads this event (status and public
-            notes only).
         applicant_author: The comment comes from the applicant without an account.
     """
 
@@ -219,7 +203,6 @@ class Raw:
     actor_sub: str | None = None
     actor_id: uuid.UUID | None = None
     visibility: str | None = None
-    reporter_reads: bool = True
     applicant_author: bool = False
 
     @property
@@ -236,14 +219,12 @@ class Gate:
         internal: The reader sees internal comments and notes.
         applicant_view: The reader reads an Antrag as its applicant, so a member shows
             as the Gremium (``committee``), never by name.
-        reporter: The reader reads a ticket only as its reporter.
     """
 
     title: str | None
     url: str
     internal: bool = True
     applicant_view: bool = False
-    reporter: bool = False
 
 
 #: A column or a mapped attribute of a source query.
@@ -468,7 +449,6 @@ class ActivityService:
         checks: Mapping[ItemKind, GateCheck] = {
             "application": self._gate_applications,
             "todo": self._gate_todos,
-            "ticket": self._gate_tickets,
             "meeting": self._gate_meetings,
         }
         for kind, check in checks.items():
@@ -538,7 +518,6 @@ class ActivityService:
                 self._application_versions,
             ),
             "todo": (self._todo_events, self._todo_comments),
-            "ticket": (self._ticket_events, self._ticket_notes),
             "meeting": (self._meeting_updates, self._protocol_events),
         }
         return [(kind, run) for kind in kinds for run in table[kind]]
@@ -808,101 +787,6 @@ class ActivityService:
         ]
         return {card_id: Gate(title=title, url=card_url(card_id)) for card_id, title in readable}
 
-    # ------------------------------------------------------------------ tickets
-
-    def _my_tickets(self, me: Me) -> Select[uuid.UUID]:
-        """The tickets of the reader (spec 001271): reported, assigned, noted, mentioned."""
-        return select(Ticket.id).where(
-            or_(
-                Ticket.reporter_principal_id == me.id,
-                Ticket.assignee_id == me.id,
-                Ticket.id.in_(
-                    select(TicketNote.ticket_id).where(
-                        TicketNote.deleted_at.is_(None),
-                        or_(
-                            TicketNote.author_id == me.id,
-                            TicketNote.mentions.contains([str(me.id)]),
-                        ),
-                    )
-                ),
-            )
-        )
-
-    async def _ticket_events(
-        self, me: Me, cursor: Cursor | None, limit: int, own: bool
-    ) -> list[Raw]:
-        """The timeline of the tickets of the reader."""
-        if me.id is None:
-            return []
-        key = _key("ticket_event:", TicketEvent.id)
-        stmt = _where(
-            select(TicketEvent, key).where(TicketEvent.ticket_id.in_(self._my_tickets(me))),
-            _not_by(TicketEvent.actor_id, me.id, own),
-        )
-        rows = (
-            (await self.session.execute(_page(stmt, TicketEvent.created_at, key, cursor, limit)))
-            .tuples()
-            .all()
-        )
-        return [_ticket_raw(ev, k) for ev, k in rows]
-
-    async def _ticket_notes(
-        self, me: Me, cursor: Cursor | None, limit: int, own: bool
-    ) -> list[Raw]:
-        """The notes on the tickets of the reader."""
-        if me.id is None:
-            return []
-        key = _key("ticket_note:", TicketNote.id)
-        stmt = _where(
-            select(TicketNote, key).where(
-                TicketNote.ticket_id.in_(self._my_tickets(me)), TicketNote.deleted_at.is_(None)
-            ),
-            _not_by(TicketNote.author_id, me.id, own),
-        )
-        rows = (
-            (await self.session.execute(_page(stmt, TicketNote.created_at, key, cursor, limit)))
-            .tuples()
-            .all()
-        )
-        return [
-            Raw(
-                at=n.created_at,
-                key=k,
-                kind="ticket",
-                item_id=n.ticket_id,
-                change="comment",
-                detail=first_line(n.body),
-                actor_id=n.author_id,
-                visibility=n.visibility,
-            )
-            for n, k in rows
-        ]
-
-    async def _gate_tickets(self, me: Me, ids: set[uuid.UUID]) -> dict[uuid.UUID, Gate]:
-        """Reuses the ticket gate: the work right in the Bereich, or the own report."""
-        areas = await area_scope(self.session, me.principal)
-        rows = (
-            await self.session.execute(
-                select(
-                    Ticket.id,
-                    Ticket.number,
-                    Ticket.title,
-                    Ticket.reporter_principal_id,
-                    Ticket.area_id,
-                ).where(Ticket.id.in_(ids))
-            )
-        ).all()
-        return {
-            ticket_id: Gate(
-                title=f"{format_number(number)} · {title}",
-                url=f"/tickets/{ticket_id}",
-                internal=works_in(areas, area_id),
-                reporter=not works_in(areas, area_id),
-            )
-            for ticket_id, number, title, reporter, area_id in rows
-            if works_in(areas, area_id) or (me.id is not None and reporter == me.id)
-        }
-
     # ------------------------------------------------------------------ meetings
 
     def _my_meetings(self, me: Me) -> Select[str]:
@@ -1075,22 +959,6 @@ def _readable(rows: Sequence[Raw], gates: Gates) -> tuple[tuple[Raw, Gate], ...]
     )
 
 
-def _ticket_raw(ev: TicketEvent, key: str) -> Raw:
-    """One ticket event as a row. A status change carries the new status key."""
-    payload: Mapping[str, Any] = ev.payload or {}
-    to = payload.get("to")
-    return Raw(
-        at=ev.created_at,
-        key=key,
-        kind="ticket",
-        item_id=ev.ticket_id,
-        change=TICKET_CHANGES.get(ev.kind, "ticket.created"),
-        status=to if ev.kind == "status" and isinstance(to, str) else None,
-        actor_id=ev.actor_id,
-        reporter_reads=ev.kind == "status",
-    )
-
-
 def _status_to(data: Mapping[str, Any] | None) -> str | None:
     """The new status of a ``meeting_update`` entry, or ``None`` for another change."""
     changes = (data or {}).get("changes")
@@ -1115,9 +983,7 @@ def _uuid(value: object) -> uuid.UUID | None:
 
 def _shows(row: Raw, gate: Gate) -> bool:
     """Tell whether the detail page of the item shows this row to the reader (spec 001272)."""
-    if row.visibility == "internal" and not gate.internal:
-        return False
-    return not (gate.reporter and not row.reporter_reads)
+    return not (row.visibility == "internal" and not gate.internal)
 
 
 def _is_own(row: Raw, me: Me) -> bool:

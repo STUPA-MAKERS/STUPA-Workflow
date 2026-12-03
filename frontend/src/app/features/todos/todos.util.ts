@@ -43,7 +43,6 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   order: 'package',
   event: 'cal',
   budget: 'pie',
-  ticket: 'chat',
   todo: 'circleok',
   paperless: 'archive',
   nextcloud: 'cloud',
@@ -61,7 +60,6 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   order: 'todos.linkKind.order',
   event: 'todos.linkKind.event',
   budget: 'todos.linkKind.budget',
-  ticket: 'todos.linkKind.ticket',
   todo: 'todos.linkKind.todo',
   paperless: 'todos.linkKind.paperless',
   nextcloud: 'todos.linkKind.nextcloud',
@@ -82,14 +80,6 @@ export const VOTE_RESULT_LABEL: Record<TodoVoteResult, TranslationKey> = {
   elected: 'vote.result.elected',
   runoff: 'vote.result.runoff',
   no_majority: 'vote.result.no_majority',
-};
-
-export const TICKET_STATUS_LABEL: Record<string, TranslationKey> = {
-  new: 'tickets.status.new',
-  in_progress: 'tickets.status.in_progress',
-  waiting: 'tickets.status.waiting',
-  done: 'tickets.status.done',
-  rejected: 'tickets.status.rejected',
 };
 
 /** The colour of a due date: overdue red, today and tomorrow amber. */
@@ -154,7 +144,7 @@ function topPart(position: number | null | undefined, title: string, t: Translat
   return top && !title.startsWith(`${top}:`) && title !== top ? top : null;
 }
 
-/** A number of a link (invoice, ticket), unless the title already starts with it. */
+/** A number of a link (invoice, order, event), unless the title already starts with it. */
 const numberPart = (num: string | null | undefined, title: string): string | null =>
   num && !title.startsWith(num) ? num : null;
 
@@ -204,11 +194,6 @@ function linkFacts(
       ];
     case 'budget':
       return [d.costCentre];
-    case 'ticket':
-      return [
-        numberPart(d.number, title),
-        d.status ? t(TICKET_STATUS_LABEL[d.status] ?? 'tickets.status.new') : null,
-      ];
     case 'todo':
       return [d.boardName, d.columnName];
     case 'gremium':
@@ -257,12 +242,11 @@ function linkDay(link: TodoLink, today: string, locale: string): string | null {
 /** The link line of a tile: "Sitzung · Sondersitzung Haushalt 2027 · Di, 03.11.". */
 export function linkLine(link: TodoLink, today: string, locale: string, t: Translate): string {
   const kind = t(LINK_KIND_LABEL[link.kind]);
-  const number = link.kind === 'ticket' && link.detail?.number ? link.detail.number : null;
   const money = link.kind === 'invoice' || link.kind === 'expense';
   const amount = money && link.detail?.amount ? formatMoney(link.detail.amount, locale) : null;
   return !link.accessible || !link.title
     ? linkTitle(link, t)
-    : [kind, number, link.title, amount, linkDay(link, today, locale)].filter(isPart).join(' · ');
+    : [kind, link.title, amount, linkDay(link, today, locale)].filter(isPart).join(' · ');
 }
 
 /** The text of an event in the activity ("Selin Yıldız hat die Karte … verschoben"). */

@@ -2,7 +2,7 @@
  * One head for every detail sheet (`.sheet-head` in `src/styles.scss`).
  *
  * The detail sheets of the bookings, the transfers, the invoices, the
- * tickets, the applications and the to-dos each had a copy of the head rule (column,
+ * applications and the to-dos each had a copy of the head rule (column,
  * gap, padding, rule) and two of them a copy of the way back to the list. jsdom applies
  * no styles, so this spec reads the sources.
  */
@@ -17,7 +17,6 @@ const SHEETS: [html: string, scss: string, block: string][] = [
   ['pages/expenses/booking-detail/booking-detail.component.html', 'pages/budget/_finance-sheet.scss', 'fd'],
   ['pages/expenses/transfer-detail/transfer-detail.component.html', 'pages/budget/_finance-sheet.scss', 'fd'],
   ['pages/invoices/invoice-detail/invoice-detail.component.html', 'pages/budget/_finance-sheet.scss', 'fd'],
-  ['pages/tickets/ticket-detail.component.html', 'pages/tickets/ticket-detail.component.scss', 'td'],
   ['pages/applications/applications-detail.component.html', 'pages/applications/applications-detail.component.scss', 'ad'],
   ['features/todos/card-detail/todo-card-detail.component.html', 'features/todos/card-detail/todo-card-detail.component.scss', 'cd'],
 ];
@@ -37,7 +36,7 @@ describe('the head of a detail sheet', () => {
     expect(own).not.toContain('padding-bottom');
   });
 
-  it.each(['pages/tickets/ticket-detail.component', 'pages/applications/applications-detail.component'])(
+  it.each(['pages/applications/applications-detail.component'])(
     '%s uses the shared way back to the list',
     (base) => {
       expect(read(`${base}.html`)).toContain('class="sheet-back-link');

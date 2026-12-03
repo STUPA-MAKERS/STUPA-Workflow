@@ -9,15 +9,20 @@
     <p class="as__empty">{{ 'a11yStatement.empty' | t }}</p>
   }
 
-  @if (canReport()) {
+  @if (reportUrl(); as href) {
     <section class="as__report" aria-labelledby="as-report">
       <h2 class="as__reportTitle" id="as-report">{{ 'a11yStatement.report.title' | t }}</h2>
       <p class="as__reportBody">{{ 'a11yStatement.report.body' | t }}</p>
       <app-button-group [main]="true">
-        <app-button variant="fill" (click)="report()">
+        <a
+          appButton="fill"
+          [href]="href"
+          [attr.target]="reportInNewTab() ? '_blank' : null"
+          [attr.rel]="reportInNewTab() ? 'noopener' : null"
+        >
           <app-icon name="eye" [size]="18" />
           {{ 'a11yStatement.report.action' | t }}
-        </app-button>
+        </a>
       </app-button-group>
     </section>
   }

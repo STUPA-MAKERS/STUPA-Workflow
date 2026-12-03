@@ -112,7 +112,7 @@ TYPICAL FLOWS:
   `todo_card_label_add/_remove`, `todo_card_archive`/`_restore`. Board setup
   (`manage`): `todo_column_*`, `todo_label_*`, `todo_board_update`.
 - Links between any two elements (Antrag, Sitzung, TOP, Abstimmung, Termin, Gremium,
-  Rechnung, Buchung, Kostenstelle, Ticket, Karte, Veranstaltung): `link_targets` finds an end,
+  Rechnung, Buchung, Kostenstelle, Karte, Veranstaltung): `link_targets` finds an end,
   `link_add(a, b)`, `link_list(kind, target_id)`, `link_remove(link_id)`, `link_view`
   (the other end of a card link). A link has no direction; the caller reads both ends
   and changes at least one (403 `link_forbidden`).
@@ -138,15 +138,7 @@ TYPICAL FLOWS:
   `answer_appointment`.
 - Votes without a meeting: `create_gremium_vote` (a poll, or `kind: "circular"` for an
   Umlaufverfahren), `list_votes`.
-- Tickets (help menu reports, `ticket.manage` and scope `tickets:write`): `tickets_list` →
-  `tickets_get` → `tickets_note` (internal) or `tickets_update` (status, assignee, kind).
-  `tickets_block_sender(ticket_id)` / `tickets_unblock_sender(ticket_id)` block the reporter
-  ("Absender sperren": later reports get a number and are dropped);
-  `tickets_blocked_senders` lists the blocks, `tickets_delete_blocked_sender(block_id)`
-  lifts one whose ticket is gone or anonymized. As a reporter: `tickets_report`
-  (Bereiche: `tickets_report_areas`), `tickets_mine`, `tickets_mine_note`. The team
-  writes a ticket by hand with `tickets_create_manual`.
-- Chat files: `tickets_note`, `todo_comment` and `comment_application` take
+- Chat files: `todo_comment` and `comment_application` take
   `file_paths` (local files, at most 5, same types and 10 MB cap as `upload_attachment`;
   the body may then be empty). The tool uploads each file as a draft and binds it to the
   message. The message lists `attachments` with `scanState`; `download_attachment` fetches

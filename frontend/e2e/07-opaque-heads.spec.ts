@@ -25,7 +25,6 @@ const NO_IDS: Ids = {
   application: MISSING,
   meeting: MISSING,
   gremium: MISSING,
-  ticket: MISSING,
   board: MISSING,
   card: MISSING,
   form: MISSING,

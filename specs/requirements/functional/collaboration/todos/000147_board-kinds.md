@@ -4,7 +4,7 @@ title: Boards per Gremium, per person and per team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-02
 implementation:
   - backend/app/modules/todos/boards.py
   - backend/app/modules/todos/access.py
@@ -16,4 +16,4 @@ scope:
 
 # Boards per Gremium, per person and per team
 
-There must be boards per Gremium, one personal board per person and the team board "Plattform" for `ticket.manage`.
+There must be boards per Gremium, one personal board per person and one board per team (spec 003067).

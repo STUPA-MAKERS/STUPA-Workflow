@@ -80,7 +80,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'paperless', title: 'admin.nav.paperless', desc: 'admin.nav.paperlessDesc', icon: 'archive', group: 'communication', permissions: ['admin.paperless'], feature: 'paperless' },
   { link: 'pretix', title: 'admin.nav.pretix', desc: 'admin.nav.pretixDesc', icon: 'ticket', group: 'communication', permissions: ['admin.pretix'], feature: 'pretix' },
   { link: 'mollie', title: 'admin.nav.mollie', desc: 'admin.nav.mollieDesc', icon: 'receipt', group: 'communication', permissions: ['admin.mollie'], feature: 'mollie' },
-  { link: 'help-tickets', title: 'admin.nav.helpTickets', desc: 'admin.nav.helpTicketsDesc', icon: 'help', group: 'communication', permissions: ['admin.site', 'ticket.manage'] },
+  { link: 'help', title: 'admin.nav.help', desc: 'admin.nav.helpDesc', icon: 'help', group: 'communication', permissions: ['admin.site'] },
   { link: 'audit', title: 'admin.nav.audit', desc: 'admin.nav.auditDesc', icon: 'shieldok', group: 'security', permissions: ['audit.read'] },
   { link: 'login-settings', title: 'admin.nav.loginSettings', desc: 'admin.nav.loginSettingsDesc', icon: 'key', group: 'security', permissions: ['admin.users'] },
   { link: 'privacy', title: 'admin.nav.privacy', desc: 'admin.nav.privacyDesc', icon: 'lock', group: 'security', permissions: ['privacy.manage'] },

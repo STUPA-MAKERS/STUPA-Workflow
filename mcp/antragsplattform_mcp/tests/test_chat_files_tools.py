@@ -1,4 +1,4 @@
-"""Tests for the chat-file helper and the sender-block tools.
+"""Tests for the chat-file helper.
 
 A fake API records every request. The helper must check all files before the first
 upload, send the draft token of the first upload as `X-Draft-Token` on every later one,
@@ -20,7 +20,6 @@ from antragsplattform_mcp.tools import (
     _chat_files,
     _common,
     applications,
-    tickets,
     todos,
 )
 
@@ -82,10 +81,10 @@ def _uploads(fake: _FakeApi) -> list[dict[str, Any]]:
     ]
 
 
-def test_note_with_files_uploads_then_binds(
+def test_comment_with_files_uploads_then_binds(
     fake_api: _FakeApi, pdfs: list[str]
 ) -> None:
-    asyncio.run(tickets.tickets_note("t1", "", pdfs[:2]))
+    asyncio.run(todos.todo_comment("c1", "", None, pdfs[:2]))
     ups = _uploads(fake_api)
     assert [u["files"]["file"] for u in ups] == [
         ("f0.pdf", PDF, "application/pdf"),
@@ -94,17 +93,24 @@ def test_note_with_files_uploads_then_binds(
     assert [u["headers"] for u in ups] == [{}, {"X-Draft-Token": "tok"}]
     assert fake_api.calls[-1] == (
         "POST",
-        "/tickets/t1/notes",
-        {"json": {"body": "", "attachmentIds": ["a1", "a2"], "draftToken": "tok"}},
+        "/todos/cards/c1/comments",
+        {
+            "json": {
+                "body": "",
+                "mentions": [],
+                "attachmentIds": ["a1", "a2"],
+                "draftToken": "tok",
+            }
+        },
     )
 
 
-def test_note_without_files_is_one_plain_post(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_note("t1", "Text"))
-    asyncio.run(tickets.tickets_note("t1", "Text", []))
+def test_comment_without_files_is_one_plain_post(fake_api: _FakeApi) -> None:
+    asyncio.run(todos.todo_comment("c1", "Text"))
+    asyncio.run(todos.todo_comment("c1", "Text", None, []))
     assert fake_api.calls == [
-        ("POST", "/tickets/t1/notes", {"json": {"body": "Text"}}),
-        ("POST", "/tickets/t1/notes", {"json": {"body": "Text"}}),
+        ("POST", "/todos/cards/c1/comments", {"json": {"body": "Text", "mentions": []}}),
+        ("POST", "/todos/cards/c1/comments", {"json": {"body": "Text", "mentions": []}}),
     ]
 
 
@@ -168,7 +174,7 @@ def test_more_than_five_files_sends_nothing(
     fake_api: _FakeApi, pdfs: list[str]
 ) -> None:
     with pytest.raises(ApiError) as err:
-        asyncio.run(tickets.tickets_note("t1", "", pdfs))
+        asyncio.run(todos.todo_comment("c1", "", None, pdfs))
     assert err.value.status == 400
     assert "at most 5" in err.value.message
     assert fake_api.calls == []
@@ -187,9 +193,9 @@ def test_a_bad_file_sends_nothing(
 
 
 def test_failed_post_deletes_the_drafts(fake_api: _FakeApi, pdfs: list[str]) -> None:
-    fake_api.fail_post = "/tickets/t1/notes"
+    fake_api.fail_post = "/todos/cards/c1/comments"
     with pytest.raises(ApiError) as err:
-        asyncio.run(tickets.tickets_note("t1", "", pdfs[:2]))
+        asyncio.run(todos.todo_comment("c1", "", None, pdfs[:2]))
     assert err.value.status == 422
     deletes = [(path, kw) for m, path, kw in fake_api.calls if m == "DELETE"]
     assert deletes == [
@@ -203,13 +209,13 @@ def test_failed_upload_deletes_the_earlier_drafts(
 ) -> None:
     fake_api.fail_upload_at = 2
     with pytest.raises(ApiError) as err:
-        asyncio.run(tickets.tickets_note("t1", "", pdfs[:3]))
+        asyncio.run(todos.todo_comment("c1", "", None, pdfs[:3]))
     assert err.value.status == 415
     assert len(_uploads(fake_api)) == 2
     assert [path for m, path, _ in fake_api.calls if m == "DELETE"] == [
         "/apply/attachments/a1"
     ]
-    assert not any(path == "/tickets/t1/notes" for _, path, _ in fake_api.calls)
+    assert not any(path == "/todos/cards/c1/comments" for _, path, _ in fake_api.calls)
 
 
 def test_failed_first_upload_has_no_token_to_clean(
@@ -217,32 +223,19 @@ def test_failed_first_upload_has_no_token_to_clean(
 ) -> None:
     fake_api.fail_upload_at = 1
     with pytest.raises(ApiError):
-        asyncio.run(tickets.tickets_note("t1", "", pdfs[:2]))
+        asyncio.run(todos.todo_comment("c1", "", None, pdfs[:2]))
     assert [m for m, _, _ in fake_api.calls] == ["POST"]
 
 
 def test_a_failed_cleanup_keeps_the_original_error(
     fake_api: _FakeApi, pdfs: list[str]
 ) -> None:
-    fake_api.fail_post = "/tickets/t1/notes"
+    fake_api.fail_post = "/todos/cards/c1/comments"
     fake_api.fail_delete = True
     with pytest.raises(ApiError) as err:
-        asyncio.run(tickets.tickets_note("t1", "", pdfs[:2]))
+        asyncio.run(todos.todo_comment("c1", "", None, pdfs[:2]))
     assert err.value.status == 422
     assert len([m for m, _, _ in fake_api.calls if m == "DELETE"]) == 2
-
-
-def test_sender_block_tools(fake_api: _FakeApi) -> None:
-    asyncio.run(tickets.tickets_block_sender("t1"))
-    asyncio.run(tickets.tickets_unblock_sender("t1"))
-    asyncio.run(tickets.tickets_blocked_senders())
-    asyncio.run(tickets.tickets_delete_blocked_sender("b1"))
-    assert [(m, p) for m, p, _ in fake_api.calls] == [
-        ("POST", "/tickets/t1/block-sender"),
-        ("DELETE", "/tickets/t1/block-sender"),
-        ("GET", "/tickets/blocked-senders"),
-        ("DELETE", "/tickets/blocked-senders/b1"),
-    ]
 
 
 def test_cap_constant() -> None:

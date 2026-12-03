@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import StrEnum
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +33,6 @@ class Feature(StrEnum):
     INVOICES = "invoices"
     ORDERS = "orders"
     EVENTS = "events"
-    TICKETS = "tickets"
     GRAPH = "graph"
     PUBLIC = "public"
     PUSH = "push"
@@ -57,6 +56,8 @@ REQUIRES: Mapping[Feature, frozenset[Feature]] = {
 }
 
 ALL_FEATURES: frozenset[Feature] = frozenset(Feature)
+#: The stored switches of features that the platform no longer has.
+_OLD_FEATURES = frozenset({"tickets"})
 
 
 class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
@@ -76,7 +77,6 @@ class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     invoices: bool = Field(default=True)
     orders: bool = Field(default=True)
     events: bool = Field(default=True)
-    tickets: bool = Field(default=True)
     graph: bool = Field(default=True)
     public: bool = Field(default=True)
     push: bool = Field(default=True)
@@ -84,6 +84,14 @@ class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     pretix: bool = Field(default=True)
     mollie: bool = Field(default=True)
     nextcloud: bool = Field(default=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_old_keys(cls, data: object) -> object:
+        """Drop the switch of a feature that the platform no longer has (spec 003283)."""
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in _OLD_FEATURES}
+        return data
 
     def is_set(self, feature: Feature) -> bool:
         """Return the stored switch of ``feature``."""

@@ -53,14 +53,14 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
     stupa, stupa_board = await add_gremium(maker, "StuPa")
     asta, _asta_board = await add_gremium(maker, "AStA")
     _fsi, fsi_board = await add_gremium(maker, "FSI")
-    team_board = await add_team_board(maker, "ticket.manage")
     me, me_id = await add_person(maker, "Mara")
+    team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")
     reader, _reader_id = await add_person(maker, "Rita")
     for gid in (stupa, asta):
         await add_member(maker, gid, me_id, "todo.write")
     await add_member(maker, stupa, other_id, "todo.write")
-    viewer = Principal(sub=me.sub, email=me.email, permissions={"ticket.manage"})
+    viewer = Principal(sub=me.sub, email=me.email)
     with TestClient(api.app) as client:
         api.login(other)
         foreign = _ok(client.get(ALL))
@@ -73,14 +73,14 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
         assert [(b["name"], b["kind"]) for b in rows] == [
             ("Meine To-Dos", "personal"),
             ("AStA", "team"),
+            ("Plattform", "team"),
             ("StuPa", "team"),
-            ("Plattform", "permission"),
         ]
         assert all(b["canWrite"] for b in rows)
         assert str(fsi_board) not in {b["id"] for b in rows}
         assert foreign[0]["id"] not in {b["id"] for b in rows}
         personal = rows[0]["id"]
-        columns = rows[2]["columns"]
+        columns = rows[3]["columns"]
         done = next(c for c in columns if c["isDone"])
         _card(client, personal, "Privat")
         _card(client, str(stupa_board), "Niemand")
@@ -90,7 +90,7 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
 
         etag = client.get(ALL).headers["ETag"]
         assert client.get(ALL, headers={"If-None-Match": etag}).status_code == 304
-        _card(client, str(team_board), "Ticket")
+        _card(client, str(team_board), "Server")
         assert client.get(ALL, headers={"If-None-Match": etag}).status_code == 200
         rows = _ok(client.get(ALL))
         assert [c["title"] for c in rows[0]["cards"]] == ["Privat"]
@@ -100,21 +100,21 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
             0,
             0,
         ]
-        st = rows[2]
+        st = rows[3]
         assert st["id"] == str(stupa_board)
         assert [c["id"] for c in st["columns"]] == [c["id"] for c in columns]
         assert [c["title"] for c in st["cards"]] == ["Von Olaf", "Niemand", "Fertig"]
         assert st["cards"][0]["id"] == theirs["id"]
         counts = {c["name"]: c["cardCount"] for c in st["columns"]}
         assert counts == {"Offen": 2, "In Arbeit": 0, "Wartet": 0, "Erledigt": 1}
-        assert [c["title"] for c in rows[3]["cards"]] == ["Ticket"]
+        assert [c["title"] for c in rows[2]["cards"]] == ["Server"]
 
         api.login(Principal(sub=reader.sub, permissions={"todo.read_all"}))
         read = _ok(client.get(ALL))
-        assert [b["name"] for b in read] == ["Meine To-Dos", "AStA", "FSI", "StuPa", "Plattform"]
+        assert [b["name"] for b in read] == ["Meine To-Dos", "AStA", "FSI", "Plattform", "StuPa"]
         assert [b["canWrite"] for b in read] == [True, False, False, False, False]
         assert personal not in {b["id"] for b in read}
-        assert [c["title"] for c in read[3]["cards"]] == ["Von Olaf", "Niemand", "Fertig"]
+        assert [c["title"] for c in read[4]["cards"]] == ["Von Olaf", "Niemand", "Fertig"]
 
         api.login(Principal(sub=me.sub, scope_permissions=frozenset({"vote.cast"})))
         denied = client.get(ALL)

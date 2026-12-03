@@ -4,8 +4,8 @@ The upgrade
 
 1. creates ``team`` and ``team_member`` (F/collaboration/teams/003060, 003063),
 2. creates the inherent team of every Gremium without one (spec 003061),
-3. renames the board kind ``team`` (a board of a global permission) to ``permission``
-   (spec 003073), then the kind ``gremium`` to ``team``, and replaces
+3. renames the board kind ``team`` (a board of a global permission) to ``permission``,
+   then the kind ``gremium`` to ``team``, and replaces
    ``todo_board.gremium_id`` by ``todo_board.team_id``: the board of a Gremium becomes
    the board of its inherent team (spec 003067),
 4. creates a board for every team without one, with the four default columns,

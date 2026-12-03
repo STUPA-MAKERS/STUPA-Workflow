@@ -25,7 +25,6 @@ const SCRIPT_TARGETS: Readonly<Record<string, readonly string[]>> = {
   // The heading of the bar and the edited text: the route focus and the edit mode focus them.
   'src/app/features/apply/status-timeline.component.scss': ['.sp__editText strong:focus'],
   // The section that a deep link scrolls to and focuses.
-  'src/app/pages/admin/help-tickets/help-tickets.component.scss': ['.ht__sec:focus'],
   'src/app/pages/applications/applications-detail.component.scss': ['.ad__sec:focus'],
   // The detail pane and the sheet take the focus on open when nothing in them can.
   'vendor/ui-kit/src/lib/list-detail/list-detail-layout.component.scss': ['.ld__detail:focus'],

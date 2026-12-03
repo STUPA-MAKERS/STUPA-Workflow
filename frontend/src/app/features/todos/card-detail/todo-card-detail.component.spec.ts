@@ -713,8 +713,8 @@ describe('TodoCardDetailComponent', () => {
     expect(cmp.linkedKeys().has('application:a-1')).toBe(true);
     cmp.pickLink({ kind: 'application', targetId: 'a-1', title: 'Lerncafé', detail: {} });
     expect(api.removeLink).toHaveBeenCalledWith('k-1', 'li-1');
-    cmp.pickLink({ kind: 'ticket', targetId: 't-1', title: 'Login', detail: {} });
-    expect(api.addLink).toHaveBeenCalledWith('k-1', 'ticket', 't-1');
+    cmp.pickLink({ kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
+    expect(api.addLink).toHaveBeenCalledWith('k-1', 'order', 'o-1');
     fireEvent.click(screen.getByRole('button', { name: 'Verknüpfung mit Lerncafé entfernen' }));
     expect(api.removeLink).toHaveBeenCalledTimes(2);
     // (spec github.com/STUPA-MAKERS/ui-kit:000669): the action of the section is an icon button with its text as name.
@@ -827,10 +827,10 @@ describe('TodoCardDetailComponent', () => {
     expect(api.card).toHaveBeenCalledTimes(2);
     expect(cmp.busy()).toBe(false);
     api.addLink.mockReturnValueOnce(http(422, 'odd_code'));
-    cmp.pickLink({ kind: 'ticket', targetId: 't-1', title: 'x', detail: {} });
+    cmp.pickLink({ kind: 'order', targetId: 'o-1', title: 'x', detail: {} });
     expect(toast.error).toHaveBeenLastCalledWith('Die Änderung konnte nicht gespeichert werden.');
     api.addLink.mockReturnValueOnce(throwError(() => new Error('net')));
-    cmp.pickLink({ kind: 'ticket', targetId: 't-1', title: 'x', detail: {} });
+    cmp.pickLink({ kind: 'order', targetId: 'o-1', title: 'x', detail: {} });
     expect(toast.error).toHaveBeenLastCalledWith('Die Änderung konnte nicht gespeichert werden.');
     api.moveCard.mockReturnValueOnce(http(404) as never);
     cmp.setColumn('c-2');
@@ -1008,7 +1008,7 @@ describe('TodoCardDetailComponent', () => {
     cmp.addItem();
     cmp.renameItem({ id: 'i', text: 'x', done: false, position: 0 });
     cmp.deleteItem({ id: 'i', text: 'x', done: false, position: 0 });
-    cmp.pickLink({ kind: 'ticket', targetId: 't', title: 'x', detail: {} });
+    cmp.pickLink({ kind: 'order', targetId: 'o', title: 'x', detail: {} });
     cmp.removeLink(link());
     cmp.archive();
     cmp.restore();
@@ -1467,7 +1467,7 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
   });
 
   it('hides "Auf Tagesordnung setzen" off a Gremium board', async () => {
-    const { cmp, files } = await setup({ meetings, card: detail({ boardKind: 'permission' }) });
+    const { cmp, files } = await setup({ meetings, card: detail({ boardKind: 'personal' }) });
     expect(files.listMeetings).not.toHaveBeenCalled();
     expect(ids(cmp)).not.toContain('agenda');
   });

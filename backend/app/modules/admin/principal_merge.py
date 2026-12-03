@@ -17,7 +17,7 @@ What the merge does with each reference:
   comments, ballots and the voted markers of secret votes, delegations, the substitute
   pool, attendance, meetings (creator, minute-taker, keeper periods), protocols, budget
   bookings and invoices, config versions, role assignments, privacy requests, backups,
-  the stored audit checks, tickets (with the mentions of the notes) and to-dos (cards,
+  the stored audit checks and to-dos (cards,
   comments with their mentions, events, links). The mentions of the application
   comments move too.
 - It moves the personal to-do board of the source to the target. When the target has
@@ -139,7 +139,6 @@ from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
 from app.modules.teams.models import TeamInfo, TeamMember
-from app.modules.tickets.models import Ticket, TicketEvent, TicketNote, TicketSenderBlock
 from app.modules.todos.merge import fold_personal_board, rewrite_mentions
 from app.modules.todos.models import (
     Link,
@@ -181,7 +180,6 @@ AREAS: tuple[MergeArea, ...] = (
     "sessions",
     "memberships",
     "calendar",
-    "tickets",
     "todos",
 )
 
@@ -239,11 +237,6 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("config", FormVersion.created_by),
     ("config", GremiumInfo.updated_by),
     ("config", TeamInfo.updated_by),
-    ("tickets", Ticket.reporter_principal_id),
-    ("tickets", Ticket.assignee_id),
-    ("tickets", TicketNote.author_id),
-    ("tickets", TicketEvent.actor_id),
-    ("tickets", TicketSenderBlock.created_by),
     ("todos", TodoCard.created_by),
     ("todos", TodoComment.author_id),
     ("todos", TodoEvent.actor_id),
@@ -279,7 +272,6 @@ COMBINED_COLUMNS: tuple[InstrumentedAttribute[Any], ...] = (
     TodoAssignee.principal_id,
     TodoBoardEntry.principal_id,
     TeamMember.principal_id,
-    TicketSenderBlock.principal_id,
     NextcloudAccount.principal_id,
     CalendarInvitation.principal_id,
     CalendarAnswer.principal_id,
@@ -844,17 +836,6 @@ class PrincipalMergeService:
             tally,
             apply=apply,
         )
-        tsb = aliased(TicketSenderBlock)
-        await self._combine(
-            "tickets",
-            TicketSenderBlock.principal_id,
-            old,
-            new,
-            exists().where(tsb.principal_id == new),
-            tally,
-            apply=apply,
-        )
-
         nca = aliased(NextcloudAccount)
         await self._combine(
             "sessions",
@@ -909,19 +890,15 @@ class PrincipalMergeService:
     async def _chat_mentions(
         self, source: PrincipalRow, target: PrincipalRow, tally: _Tally, *, apply: bool
     ) -> None:
-        """Replace the source by the target in the mentions of the comments and notes.
+        """Replace the source by the target in the mentions of the application comments.
 
-        The application comments count in the area ``comments``, the ticket notes in
-        ``tickets``. The to-do comments are part of `_todos`.
+        The application comments count in the area ``comments``. The to-do comments are
+        part of `_todos`.
         """
         comments = await rewrite_mentions(
             self.session, source.id, target.id, apply=apply, table="comment"
         )
         tally.add("comments", rewritten=comments)
-        notes = await rewrite_mentions(
-            self.session, source.id, target.id, apply=apply, table="ticket_note"
-        )
-        tally.add("tickets", rewritten=notes)
 
     async def _todos(
         self, source: PrincipalRow, target: PrincipalRow, tally: _Tally, *, apply: bool

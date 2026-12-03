@@ -73,7 +73,6 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'order', label: 'todos.picker.orders' },
   { value: 'event', label: 'todos.picker.events' },
   { value: 'budget', label: 'todos.picker.budgets' },
-  { value: 'ticket', label: 'todos.picker.tickets' },
   { value: 'todo', label: 'todos.picker.todos' },
   { value: 'paperless', label: 'todos.picker.paperless' },
   { value: 'nextcloud', label: 'todos.picker.nextcloud' },
@@ -93,7 +92,6 @@ const LINK_FEATURE: Partial<Record<TodoLinkKind, FeatureKey>> = {
   order: 'orders',
   event: 'events',
   budget: 'budget',
-  ticket: 'tickets',
   paperless: 'paperless',
   nextcloud: 'nextcloud',
 };
@@ -108,7 +106,7 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
 /**
  * "Verknüpfen" (spec 001408): search what an element can link. The server lists per kind only
  * what the person may read. The chips narrow the kind; the hits come in groups (Anträge,
- * Sitzungen und TOPs, Abstimmungen, Gremien, Rechnungen, Buchungen, Bestellungen, Veranstaltungen, Kostenstellen, Tickets,
+ * Sitzungen und TOPs, Abstimmungen, Gremien, Rechnungen, Buchungen, Bestellungen, Veranstaltungen, Kostenstellen,
  * To-Dos), a
  * linked target carries a check mark. A pick of a linked target takes the link off again.
  *
@@ -247,7 +245,6 @@ export class TodoLinkPickerComponent {
       { key: 'order', label: 'todos.picker.orders', hits: by(['order']) },
       { key: 'event', label: 'todos.picker.events', hits: by(['event']) },
       { key: 'budget', label: 'todos.picker.budgets', hits: by(['budget']) },
-      { key: 'ticket', label: 'todos.picker.tickets', hits: by(['ticket']) },
       { key: 'todo', label: 'todos.picker.todos', hits: by(['todo']) },
       {
         key: 'paperless',

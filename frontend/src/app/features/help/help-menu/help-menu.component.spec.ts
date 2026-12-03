@@ -6,13 +6,13 @@ import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { DisplaySettingsService, MEDIA, ThemeService } from '@stupa-makers/ui-kit';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
-import { HelpService } from '../help.service';
 import { HelpMenuComponent, type HelpMenuKind, type HelpMenuVariant } from './help-menu.component';
 
 const WIKI = 'https://wiki.example.org/books/stupa';
+const REPORT = 'https://forms.example.org/problem';
 
 async function setup(
-  opts: { variant?: HelpMenuVariant; menu?: HelpMenuKind; signedIn?: boolean; publicTickets?: boolean } = {},
+  opts: { variant?: HelpMenuVariant; menu?: HelpMenuKind; signedIn?: boolean; reportUrl?: string } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
   const navigated = jest.fn();
@@ -24,12 +24,11 @@ async function setup(
       { provide: AuthService, useValue: { isAuthenticated: signal(opts.signedIn ?? true) } },
       {
         provide: BrandingService,
-        useValue: { wikiUrl: signal(WIKI), ticketsPublic: signal(opts.publicTickets ?? false) },
+        useValue: { wikiUrl: signal(WIKI), reportUrl: signal(opts.reportUrl ?? REPORT) },
       },
     ],
   });
-  const help = view.fixture.debugElement.injector.get(HelpService);
-  return { ...view, navigated, help };
+  return { ...view, navigated };
 }
 
 const trigger = () => screen.getByRole('button', { name: 'Hilfe' });
@@ -64,7 +63,9 @@ describe('HelpMenuComponent', () => {
     expect(wiki).toHaveAttribute('rel', 'noopener');
     expect(wiki).toHaveTextContent('wiki.example.org/books/stupa');
     expect(document.activeElement).toBe(wiki);
-    expect(screen.getByRole('button', { name: 'Problem melden' })).toBeInTheDocument();
+    const report = screen.getByRole('link', { name: 'Problem melden' });
+    expect(report).toHaveAttribute('href', REPORT);
+    expect(report).toHaveAttribute('target', '_blank');
   });
 
   it('opens below the header button, aligned right', async () => {
@@ -85,32 +86,25 @@ describe('HelpMenuComponent', () => {
     expect(panel()!.style.bottom).toBe('8px');
   });
 
-  it('opens the report dialog and closes', async () => {
-    const { fixture, help, navigated } = await setup();
+  /** Spec 003280: the entry is a link to the configured address, and the menu closes on it. */
+  it('follows the report address and closes', async () => {
+    const { fixture, navigated } = await setup();
     trigger().click();
     fixture.detectChanges();
-    await userEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+    const report = screen.getByRole('link', { name: 'Problem melden' });
+    report.addEventListener('click', (e) => e.preventDefault());
+    report.click();
     fixture.detectChanges();
-    expect(help.reportOpen()).toBe(true);
     expect(navigated).toHaveBeenCalled();
     expect(panel()).toBeNull();
   });
 
-  /** The dialog stores this element and focuses it again on close. */
-  it('puts the focus on the trigger before the report dialog opens, so it returns there', async () => {
-    const { fixture, help } = await setup();
-    let focused: Element | null = null;
-    const open = help.openReport.bind(help);
-    jest.spyOn(help, 'openReport').mockImplementation(() => {
-      focused = document.activeElement;
-      open();
-    });
-    trigger().click();
-    fixture.detectChanges();
-    await userEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
-    fixture.detectChanges();
-    expect(focused).toBe(trigger());
-    expect(help.reportOpen()).toBe(true);
+  it('opens a mailto: address in the same tab', async () => {
+    await setup({ variant: 'sheet', reportUrl: 'mailto:it@example.org' });
+    const report = screen.getByRole('link', { name: 'Problem melden' });
+    expect(report).toHaveAttribute('href', 'mailto:it@example.org');
+    expect(report).not.toHaveAttribute('target');
+    expect(report).not.toHaveAttribute('rel');
   });
 
   it('closes when the handbook link is followed', async () => {
@@ -143,7 +137,7 @@ describe('HelpMenuComponent', () => {
     const region = screen.getByRole('region', { name: 'Barrierefreiheit' });
     expect(region).toHaveTextContent('Darstellung');
     expect(screen.queryByRole('link', { name: /Handbuch im Wiki/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Problem melden' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Problem melden' })).toBeNull();
   });
 
   /** Spec 000496: the statement is one entry away on every page, with and without a login. */
@@ -213,19 +207,23 @@ describe('HelpMenuComponent', () => {
     const { navigated } = await setup({ variant: 'sheet' });
     expect(screen.getByRole('group', { name: 'Hilfe' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hilfe' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+    const report = screen.getByRole('link', { name: 'Problem melden' });
+    report.addEventListener('click', (e) => e.preventDefault());
+    await userEvent.click(report);
     expect(navigated).toHaveBeenCalled();
   });
 
-  it('hides "Problem melden" from a visitor while public tickets are off', async () => {
+  /** Spec 003280: with and without a session the same link shows. */
+  it('offers "Problem melden" to a visitor', async () => {
     await setup({ variant: 'sheet', signedIn: false });
-    expect(screen.getByRole('link', { name: /Handbuch im Wiki/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Problem melden' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Problem melden' })).toHaveAttribute('href', REPORT);
   });
 
-  it('offers "Problem melden" to a visitor while public tickets are on', async () => {
-    await setup({ variant: 'sheet', signedIn: false, publicTickets: true });
-    expect(screen.getByRole('button', { name: 'Problem melden' })).toBeInTheDocument();
+  /** Spec 003280: an empty address hides the entry. */
+  it('shows no "Problem melden" without an address', async () => {
+    await setup({ variant: 'sheet', reportUrl: '' });
+    expect(screen.getByRole('link', { name: /Handbuch im Wiki/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Problem melden' })).not.toBeInTheDocument();
   });
 
   /** On a phone the header button opens the bottom sheet, which a popover beside it would not fit. */
@@ -318,13 +316,5 @@ describe('HelpMenuComponent', () => {
     fixture.detectChanges();
     expect(screen.getByRole('button', { name: 'Systemeinstellungen verwenden' })).toBeInTheDocument();
     fixture.debugElement.injector.get(ThemeService).setPreference('system');
-  });
-
-  /** Spec 000758: no report entry while Tickets is off. */
-  it('shows no report entry while Tickets is off', async () => {
-    localStorage.setItem('ap.features.off', JSON.stringify(['tickets']));
-    await setup();
-    await userEvent.click(trigger());
-    expect(screen.queryByRole('button', { name: 'Problem melden' })).toBeNull();
   });
 });
