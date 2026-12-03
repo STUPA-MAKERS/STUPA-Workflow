@@ -28,23 +28,6 @@
   min-width: 0;
 }
 
-.gs__field--wide {
-  grid-column: 1 / -1;
-}
-
-.gs__kinds {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  gap: var(--space-2);
-}
-
-.gs__legend {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-weight: 600;
-}
-
 .gs__link {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -130,7 +130,7 @@ function sameKinds(a: readonly MeetingKind[], b: readonly MeetingKind[]): boolea
     LoadStateComponent,
   ],
   templateUrl: './meeting-periods.component.html',
-  styleUrl: '../guest-settings/guest-settings.component.scss',
+  styleUrls: ['../guest-settings/guest-settings.component.scss', './meeting-periods.component.scss'],
 })
 export class MeetingPeriodsSettingsComponent {
   private readonly api = inject(AdminApiService);

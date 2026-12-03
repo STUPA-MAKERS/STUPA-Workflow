@@ -39,15 +39,15 @@
               />
             </div>
           }
-          <div class="gs__field gs__field--wide">
+          <div class="rowgroup rowgroup--settings mp__wide">
             <app-switch
               [checked]="draft().guestsWatchWithQuorum"
               (checkedChange)="setWatch($event)"
               >{{ 'admin.meetingPeriods.guestsWatchWithQuorum' | t }}</app-switch
             >
           </div>
-          <fieldset class="gs__field gs__field--wide gs__kinds">
-            <legend class="gs__legend">{{ 'admin.meetingPeriods.attendanceKinds' | t }}</legend>
+          <fieldset class="mp__wide mp__kinds">
+            <legend class="mp__legend">{{ 'admin.meetingPeriods.attendanceKinds' | t }}</legend>
             @for (kind of kindOptions(); track kind.value) {
               <app-checkbox
                 [name]="'kind-' + kind.value"

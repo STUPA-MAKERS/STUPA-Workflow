@@ -2,7 +2,7 @@
 id: "003284"
 title: The lists with a multiple selection
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-03
 implementation:
