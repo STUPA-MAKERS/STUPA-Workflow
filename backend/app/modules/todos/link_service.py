@@ -38,7 +38,7 @@ from app.modules.todos.link_audit import audit_link
 from app.modules.todos.link_rights import LinkRights
 from app.modules.todos.link_store import Edge
 from app.modules.todos.link_view import LinkViewer
-from app.modules.todos.links import HIDDEN, Resolved, link_kinds_on
+from app.modules.todos.links import HIDDEN, Resolved, link_kinds_on, nextcloud_unavailable
 from app.modules.todos.models import LINK_KINDS, Link, LinkEnd, TodoBoard, TodoCard
 from app.modules.todos.schemas import (
     LinkRow,
@@ -56,6 +56,8 @@ GRANTING_KIND = "todo"
 EVENT_KIND = "event"
 #: The kind of a Paperless document (spec 002763).
 PAPERLESS_KIND = "paperless"
+#: The kind of a Nextcloud file (spec 003256).
+NEXTCLOUD_KIND = "nextcloud"
 
 
 def _invalid(msg: str, code: str, field_name: str) -> ValidationProblem:
@@ -95,6 +97,11 @@ class LinkService:
     def paperless_down(self) -> bool:
         """Tell if Paperless did not answer the newest search over all kinds (spec 002766)."""
         return self.todos.links.paperless_down
+
+    @property
+    def nextcloud_down(self) -> bool:
+        """Tell if a Nextcloud did not answer the newest search (spec 003259)."""
+        return self.todos.links.nextcloud_down
 
     async def _reads(self, end: LinkEnd, principal: Principal) -> bool:
         """Tell if the principal reads the element by the rule of its kind."""
@@ -154,13 +161,19 @@ class LinkService:
             url=target.url if target.accessible else None,
             detail=target.detail if target.accessible else None,
             granted=target.granted,
+            unavailable=target.unavailable,
             card=cards.get(edge.target_id) if edge.kind == "todo" else None,
             removable=removable,
             created_at=edge.created_at,
         )
 
-    async def _check_change(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
+    async def _check_change(
+        self, one: LinkEnd, other: LinkEnd, principal: Principal, *, adding: bool = True
+    ) -> None:
         """Refuse a change of the link between ``one`` and ``other`` (spec 001404).
+
+        The remove of a link with a Nextcloud end does not read the file: the change right
+        of the other element is enough (spec 003258).
 
         Raises:
             ValidationProblem: ``link_target_not_found`` (HTTP 422).
@@ -174,7 +187,7 @@ class LinkService:
         ):
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         for field_name, end in (("a", one), ("b", other)):
-            if not await self._reads(end, principal):
+            if (adding or end[0] != NEXTCLOUD_KIND) and not await self._reads(end, principal):
                 raise _invalid("The element was not found.", "link_target_not_found", field_name)
         if not (await self._changes(one, principal) or await self._changes(other, principal)):
             raise ForbiddenError("You may change neither element.", code="link_forbidden")
@@ -199,6 +212,30 @@ class LinkService:
         if ends and not LinkRights.may_touch(PAPERLESS_KIND, principal):
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         await self.todos.links.prepare(ends, principal)
+        await self._prepare_file(one, other, principal)
+
+    async def _prepare_file(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
+        """Check and store the Nextcloud end of a new link (spec 003256, 003258).
+
+        Raises:
+            ValidationProblem: ``link_nextcloud_pair`` (HTTP 422).
+            ForbiddenError: ``link_forbidden`` when the person does not see the file with
+                the own token (HTTP 403).
+            ServiceUnavailableError: ``nextcloud_unavailable`` (HTTP 503).
+        """
+        ends = [end for end in (one, other) if end[0] == NEXTCLOUD_KIND]
+        if len(ends) > 1:
+            raise _invalid(
+                "Two Nextcloud files cannot link each other.", "link_nextcloud_pair", "b"
+            )
+        if not ends:
+            return
+        await self.todos.links.prepare(ends, principal)
+        seen = (await self.todos.links.resolve(ends, principal, grants=False))[ends[0]]
+        if seen.unavailable:
+            raise nextcloud_unavailable()
+        if not seen.accessible:
+            raise ForbiddenError("You cannot see this Nextcloud file.", code="link_forbidden")
 
     async def _cards(
         self, ends: Sequence[LinkEnd], principal: Principal
@@ -265,7 +302,7 @@ class LinkService:
             raise NotFoundError(f"link {link_id} not found")
         one: LinkEnd = (link.a_kind, link.a_id)
         other: LinkEnd = (link.b_kind, link.b_id)
-        await self._check_change(one, other, principal)
+        await self._check_change(one, other, principal, adding=False)
         actor = await self.todos.actor_of(principal)
         cards = await self._cards((one, other), principal)
         await audit_link(self.session, AuditAction.LINK_REMOVE, link, principal)

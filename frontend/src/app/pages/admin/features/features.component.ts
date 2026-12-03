@@ -37,6 +37,7 @@ export const FEATURE_LABELS: Readonly<Record<FeatureKey, TranslationKey>> = {
   paperless: 'admin.features.paperless',
   pretix: 'admin.features.pretix',
   mollie: 'admin.features.mollie',
+  nextcloud: 'admin.features.nextcloud',
 };
 
 /** One place that still needs a feature, from the 409 `feature_in_use` of the save. */
@@ -70,6 +71,7 @@ const ALL_ON: FeatureSwitches = {
   paperless: true,
   pretix: true,
   mollie: true,
+  nextcloud: true,
 };
 
 /** The features that are on: the own switch and each needed feature is on. */

@@ -108,6 +108,25 @@ describe('TodoLinkedListComponent', () => {
     expect(screen.getByText('Paperless-Dokument (kein Zugriff)')).toHaveClass('tl__muted');
   });
 
+  it('opens a Nextcloud file at its address in the cloud, in a new tab (spec 003260)', async () => {
+    const href = 'https://cloud.example.org/f/4711';
+    await setup(() =>
+      of(
+        linksOf(
+          [],
+          [
+            linkRow({ id: 'l-7', kind: 'nextcloud', title: 'Plan.pdf', url: href, detail: { contentType: 'application/pdf' } }),
+            linkRow({ id: 'l-8', kind: 'nextcloud', targetId: 'n-2', accessible: false, title: null, url: null, unavailable: true }),
+          ],
+        ),
+      ),
+    );
+    const link = screen.getByRole('link', { name: 'Plan.pdf' });
+    expect(link).toHaveAttribute('href', href);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.getByText('Nextcloud-Datei (nicht erreichbar)')).toHaveClass('tl__muted');
+  });
+
   it('leaves out the heading on request and keeps the name of the section', async () => {
     await setup(() => of(linksOf([card()])), { showTitle: false });
     const heading = screen.getByRole('heading', { name: 'Verknüpft' });

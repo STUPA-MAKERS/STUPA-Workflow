@@ -1,0 +1,41 @@
+<app-settings-screen
+  [head]="{ title: 'account.nextcloud.title' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [notice]="notice()"
+  [empty]="{ icon: 'cloud', heading: 'account.nextcloud.empty' | t }"
+>
+  <ng-template screenGroup="clouds">
+    <app-field-group role="list" [attr.aria-label]="'account.nextcloud.clouds' | t">
+      @for (a of accounts(); track a.cloudKey) {
+        <app-list-item role="listitem" [title]="a.cloudName" [href]="a.cloudUrl">
+          <app-icon lead name="cloud" [size]="19" />
+          <app-status-text sub [kind]="a.reconnect ? 'warn' : 'muted'">{{ state(a) }}</app-status-text>
+          <app-button-group trail>
+            @if (a.linked && !a.reconnect) {
+              <app-button
+                variant="danger"
+                size="sm"
+                [loading]="busy() === a.cloudKey"
+                [ariaLabel]="('account.nextcloud.disconnect' | t) + ': ' + a.cloudName"
+                (click)="disconnect(a)"
+              >
+                {{ 'account.nextcloud.disconnect' | t }}
+              </app-button>
+            } @else {
+              <app-button
+                variant="fill"
+                size="sm"
+                [loading]="busy() === a.cloudKey"
+                [ariaLabel]="(connectLabel(a) | t) + ': ' + a.cloudName"
+                (click)="connect(a)"
+              >
+                {{ connectLabel(a) | t }}
+              </app-button>
+            }
+          </app-button-group>
+        </app-list-item>
+      }
+    </app-field-group>
+  </ng-template>
+</app-settings-screen>

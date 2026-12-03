@@ -1,3 +1,4 @@
+import { NEXTCLOUD_CONFIGURED } from '@core/api/nextcloud.service';
 import type { FrameGroup, FramePage } from '../admin/admin-list/frame-modes';
 
 /** The one group of the account navigation. It has no heading: the frame title says "Konto". */
@@ -8,6 +9,7 @@ export const ACCOUNT_GROUPS: readonly FrameGroup[] = [{ key: 'account', title: n
  * and the account menu of the rail follow the same rules.
  *
  * - An empty `permissions` list: every signed-in person sees the entry.
+ * - "Nextcloud" shows while the feature is on and at least one cloud is allowed (spec 003254).
  * - "API-Zugang" needs `mcp.use`, the same as its entry in the account menu. The route
  *   itself has no gate, so a person who lost the permission can still revoke old grants
  *   through a direct link.
@@ -40,5 +42,15 @@ export const ACCOUNT_PAGES: readonly FramePage[] = [
     icon: 'webhook',
     group: 'account',
     permissions: ['mcp.use'],
+  },
+  {
+    link: 'nextcloud',
+    title: 'account.menu.nextcloud',
+    desc: 'account.nav.nextcloudDesc',
+    icon: 'cloud',
+    group: 'account',
+    permissions: [],
+    feature: 'nextcloud',
+    gate: NEXTCLOUD_CONFIGURED,
   },
 ];

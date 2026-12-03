@@ -21,6 +21,7 @@ from app.modules.files.service import FilesService
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.privacy.mails import notify_erasure_executed, notify_erasure_rejected
 from app.modules.privacy.models import ErasureRequest
+from app.modules.privacy.nextcloud import account_rows
 from app.modules.privacy.paperless import (
     Documents,
     documents_of_email,
@@ -283,7 +284,11 @@ async def auskunft(
     email = _canonical_email(email)
     data = await AuskunftService(session).collect(email)
     paperless_documents = await export_rows(session, email)
-    workbook = build_auskunft_workbook(**data, paperless_documents=paperless_documents)
+    workbook = build_auskunft_workbook(
+        **data,
+        paperless_documents=paperless_documents,
+        nextcloud_accounts=await account_rows(session, email),
+    )
     await audit_record(
         session,
         actor=principal.sub,

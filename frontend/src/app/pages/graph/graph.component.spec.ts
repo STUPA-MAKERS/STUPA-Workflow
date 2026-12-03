@@ -1,6 +1,7 @@
+import { NextcloudService } from '@core/api/nextcloud.service';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -87,6 +88,7 @@ async function start(
   url = '/graph',
   answers: Answer[] = [],
   stub = false,
+  clouds = false,
 ) {
   localStorage.setItem('ap.locale', 'de');
   document.documentElement.setAttribute('data-display-motion', 'reduce');
@@ -108,6 +110,7 @@ async function start(
       provideHttpClientTesting(),
       { provide: USE_MOCK_API, useValue: false },
       { provide: GraphApiService, useValue: api },
+      { provide: NextcloudService, useValue: { configured: signal(clouds) } },
     ],
   });
   if (stub) {
@@ -171,12 +174,21 @@ describe('GraphComponent', () => {
     expect(router.url).toBe('/graph');
   });
 
+  it('offers the kind Nextcloud while a cloud is allowed (spec 003264)', async () => {
+    const { cmp } = await start('/graph', [], false, true);
+    expect(cmp.kinds()).toContain('nextcloud');
+    expect(cmp.kindOptions().map((o) => o.label)).toContain('Nextcloud-Datei');
+  });
+
   /** (spec 001432): a kind of a feature that is off is not offered. */
   it('does not offer the kinds of a feature that is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['invoices']));
     const { cmp } = await start();
-    // A Paperless document is a kind only with `paperless.use` and its switch (spec 002768).
-    expect(cmp.kinds()).toEqual(GRAPH_KINDS.filter((k) => k !== 'invoice' && k !== 'paperless'));
+    // A Paperless document is a kind only with `paperless.use` and its switch (spec 002768),
+    // a Nextcloud file only with an allowed cloud (spec 003264).
+    expect(cmp.kinds()).toEqual(
+      GRAPH_KINDS.filter((k) => k !== 'invoice' && k !== 'paperless' && k !== 'nextcloud'),
+    );
     expect(cmp.kindOptions().map((o) => o.label)).not.toContain('Rechnung');
     expect(cmp.kindOptions().map((o) => o.label)).toContain('TOP');
   });

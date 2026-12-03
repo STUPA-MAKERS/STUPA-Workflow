@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   afterNextRender,
   type ElementRef,
   computed,
@@ -113,6 +114,7 @@ export class AdminListComponent {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly pageFrame = inject(PageFrameService);
+  private readonly injector = inject(Injector);
 
   /**
    * The area. The route sets it with `data: { frame: 'admin' }` or `data: { frame:
@@ -168,7 +170,8 @@ export class AdminListComponent {
       this.i18n.translate(p.desc).toLocaleLowerCase().includes(q);
     const allowed = (p: FramePage): boolean =>
       (!p.feature || this.features.isOn(p.feature)) &&
-      (p.permissions.length === 0 || this.auth.canAny(...p.permissions));
+      (p.permissions.length === 0 || this.auth.canAny(...p.permissions)) &&
+      (!p.gate || this.injector.get(p.gate)());
     return groups
       .map((g) => ({
         ...g,

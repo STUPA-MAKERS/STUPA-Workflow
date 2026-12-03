@@ -39,6 +39,7 @@ class Feature(StrEnum):
     PAPERLESS = "paperless"
     PRETIX = "pretix"
     MOLLIE = "mollie"
+    NEXTCLOUD = "nextcloud"
 
 
 #: The features a feature needs (spec 000760). A feature is off while
@@ -82,6 +83,7 @@ class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     paperless: bool = Field(default=True)
     pretix: bool = Field(default=True)
     mollie: bool = Field(default=True)
+    nextcloud: bool = Field(default=True)
 
     @model_validator(mode="before")
     @classmethod

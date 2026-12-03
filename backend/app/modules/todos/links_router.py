@@ -46,6 +46,8 @@ router = APIRouter(prefix="/links", tags=["links"])
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 #: Tells that the search over all kinds got no answer of Paperless (spec 002766).
 PAPERLESS_DOWN_HEADER = "X-Paperless-Unavailable"
+#: Tells that a Nextcloud did not answer the newest search (spec 003259).
+NEXTCLOUD_DOWN_HEADER = "X-Nextcloud-Unavailable"
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
@@ -115,8 +117,11 @@ async def link_targets(
         return []
     exclude = (exclude_kind, exclude_id) if exclude_kind and exclude_id else None
     found = await service.targets(q, kind, principal, exclude=exclude)
-    if service.paperless_down:
-        response.headers[PAPERLESS_DOWN_HEADER] = "1"
+    down = {
+        PAPERLESS_DOWN_HEADER: service.paperless_down,
+        NEXTCLOUD_DOWN_HEADER: service.nextcloud_down,
+    }
+    response.headers.update({header: "1" for header, on in down.items() if on})
     return found
 
 
