@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/angular';
 import { ListDetailNav } from '@stupa-makers/ui-kit';
@@ -14,7 +14,7 @@ describe('PaneFormHeadComponent', () => {
       { imports: [PaneFormHeadComponent], componentProperties: { closed } },
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Buchung bearbeiten' })).toHaveAttribute('id', 'f-t');
-    expect(screen.getByText('Druckkosten')).toHaveClass('pfh__subtitle');
+    expect(screen.getByText('Druckkosten')).toHaveClass('form-head__subtitle');
     expect(container.querySelector('header.ff__head')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(closed).toHaveBeenCalledTimes(1);
@@ -25,7 +25,7 @@ describe('PaneFormHeadComponent', () => {
     const { container } = await render(`<header appPaneFormHead heading="Neu"></header>`, {
       imports: [PaneFormHeadComponent],
     });
-    expect(container.querySelector('.pfh__subtitle')).toBeNull();
+    expect(container.querySelector('.form-head__subtitle')).toBeNull();
   });
 
   it('docks in the bar of the one-view layout and gives the task back when it ends', async () => {
@@ -36,7 +36,7 @@ describe('PaneFormHeadComponent', () => {
       `<header appPaneFormHead heading="Buchung hinzufügen" headingId="f-t" (closed)="closed()"></header>`,
       { imports: [PaneFormHeadComponent], componentProperties: { closed }, providers: [{ provide: ListDetailNav, useValue: nav }] },
     );
-    expect(container.querySelector('header')).toHaveClass('pfh--docked');
+    expect(container.querySelector('app-form-head')).toHaveClass('form-head--docked');
     expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Buchung hinzufügen' })).toBeInTheDocument();
     const task = nav.task();
@@ -58,37 +58,36 @@ describe('PaneFormHeadComponent', () => {
     const { container } = await render(`<header appPaneFormHead icon="repeat" heading="Umschichtung buchen"></header>`, {
       imports: [PaneFormHeadComponent],
     });
-    const icon = container.querySelector('app-icon.pfh__icon');
+    const icon = container.querySelector('app-icon.form-head__icon');
     expect(icon).toBeTruthy();
     expect(icon?.nextElementSibling?.textContent).toContain('Umschichtung buchen');
   });
 });
 
 /**
- * Spec 001890 and 003290: the bar of a form that takes the place of a detail is the bar of
- * "Antrag bearbeiten", and the glyph of the X ends at the side inset of the icon.
+ * Spec github.com/STUPA-MAKERS/ui-kit:003291: every form head is the kit component
+ * `app-form-head`; no page draws a form head of its own.
  */
-describe('FormBar', () => {
+describe('FormHead', () => {
   const read = (path: string): string => readFileSync(join(__dirname, path), 'utf8');
+  const app = join(__dirname, '../../..');
 
-  it('ends the glyph of the X at the side inset', () => {
-    const bar = read('../_form-bar.scss');
-    expect(bar).toContain('$close-pad: calc((var(--control-height) - 20px) / 2);');
-    expect(bar).toContain('padding-inline: $side calc(#{$side} - #{$close-pad});');
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+    );
+
+  it('is the kit head in the pane forms and in "Antrag bearbeiten"', () => {
+    expect(read('pane-form-head.component.html')).toContain('<app-form-head');
+    expect(read('../../../pages/applications/applications-detail.component.html')).toMatch(
+      /<app-form-head\s+class="ad__editBar"/,
+    );
   });
 
-  it('is the same bar for the pane forms and for "Antrag bearbeiten"', () => {
-    expect(read('pane-form-head.component.scss')).toContain('@include fb.bar(fb.$corner);');
-    const detail = read('../../../pages/applications/applications-detail.component.scss');
-    expect(detail).toContain('@include fb.bar(var(--ad-bar-side, var(--ad-gutter)));');
-    expect(detail).toMatch(/\.ad--split \.ad__editBar \{\s*--ad-gutter: var\(--space-6\);\s*--ad-bar-side: #\{fb\.\$corner\};/);
-  });
-
-  // Spec github.com/STUPA-MAKERS/ui-kit:003290: in a pane the icon stands as far from the side as from the top.
-  it('puts the icon of the bar in the corner of a pane', () => {
-    const bar = read('../_form-bar.scss');
-    expect(bar).toContain('$corner: calc((#{$height} - #{$icon}) / 2);');
-    expect(bar).toContain('min-height: $height;');
-    expect(bar).toContain('gap: var(--space-3);');
+  it('has no copy of the form head bar in the app', () => {
+    const own = files(app)
+      .filter((f) => f.endsWith('.scss'))
+      .filter((f) => /@use '[^']*form-bar'|\.pfh__|fb\.bar\(/.test(readFileSync(f, 'utf8')));
+    expect(own).toEqual([]);
   });
 });

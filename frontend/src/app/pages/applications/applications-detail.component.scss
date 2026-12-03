@@ -1,6 +1,5 @@
 @use 'breakpoints' as bp;
 @use 'meta-chips' as chips;
-@use '../../shared/ui/form-bar' as fb;
 
 :host {
   display: flex;
@@ -206,27 +205,25 @@
   --ad-edit-bar: 60px;
   --ad-gutter: var(--layout-gutter);
 }
-// `--ld-sticky-top` (0 side by side) holds the bar at the top of the pane or of the page.
-// The bar of spec 001890; the X ends as far from the edge as the icon starts (spec github.com/STUPA-MAKERS/ui-kit:003290).
+// The form head of the kit (spec github.com/STUPA-MAKERS/ui-kit:003291). `--ld-sticky-top` (0 side by side) holds it at
+// the top of the pane or of the page. On the page it spans the width and keeps the gutter.
 .ad__editBar {
-  @include fb.bar(var(--ad-bar-side, var(--ad-gutter)));
   position: sticky;
   top: var(--ld-sticky-top, 0px);
   z-index: 3;
-  min-height: var(--ad-edit-bar);
   margin-inline: calc(-1 * var(--ad-gutter));
 }
 .ad--split .ad__editBar {
   --ad-gutter: var(--space-6);
-  --ad-bar-side: #{fb.$corner};
-  background: var(--color-surface-2);
 }
 .ad--edit:not(.ad--split) .ad__editBar {
-  background: var(--color-surface-3);
+  --form-head-side: var(--ad-gutter);
+  --form-head-bg: var(--color-surface-3);
 }
 .ad__editFade {
   position: absolute;
-  inset: 100% 0 auto;
+  // Below the hairline of the head, so it does not cover it.
+  inset: calc(100% + var(--border-width)) 0 auto;
   height: var(--space-5);
   background: linear-gradient(to bottom, var(--ad-edit-ground), transparent);
   pointer-events: none;
@@ -254,15 +251,6 @@
 .ad__edit ::ng-deep :is(input, textarea, select, button, a, [tabindex], [role='alert']) {
   scroll-margin-top: calc(var(--ad-edit-bar) + var(--space-4));
   scroll-margin-bottom: calc(var(--app-bottom-inset, 0px) + var(--space-4));
-}
-.ad__editIcon {
-  @include fb.icon;
-}
-.ad__editBar app-button {
-  flex: none;
-}
-.ad__editText {
-  @include fb.text;
 }
 // Room for the floating "Speichern": 56px and 16px around it.
 .ad__edit {
