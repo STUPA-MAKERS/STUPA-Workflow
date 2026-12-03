@@ -192,6 +192,9 @@ export class CostCentreSelectComponent {
   protected readonly position = signal({ top: 0, left: 0, width: 0, maxHeight: MAX_HEIGHT });
 
   protected readonly listId = computed(() => `${this.id()}-list`);
+  protected readonly searchId = computed(() => `${this.id()}-search`);
+  /** The list is open on a desktop: the field itself is the search, a chip keeps the search row (spec github.com/STUPA-MAKERS/ui-kit:003288). */
+  protected readonly searchInField = computed(() => this.popoverOpen() && this.variant() !== 'chip');
   protected readonly labelId = computed(() => `${this.id()}-label`);
 
   private readonly colors = computed(() => nodeColors([...this.nodes()]));
@@ -526,7 +529,7 @@ export class CostCentreSelectComponent {
    * (`transition-duration: 0.01ms`), so this waits for the input itself (at most 10 frames).
    */
   private focusWhenShown(menu: HTMLElement, frames = 10): void {
-    const input = menu.querySelector<HTMLInputElement>('input');
+    const input = document.getElementById(this.searchId());
     if (!input || !this.open()) return;
     if (getComputedStyle(input).visibility === 'visible' || frames <= 0) {
       input.focus();
