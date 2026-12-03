@@ -4,7 +4,7 @@ title: A settings row is a row of a row group, 56 px high
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -16,7 +16,7 @@ A row that holds one setting (a label and a switch, or a label, a choice and a s
 
 This applies to every switch in Verwaltung that sets one value, on a page, in a side panel and in a dialog:
 
-- Benachrichtigungen, Hilfe & Tickets and Darstellung (the switch "Gravatar-Bilder zeigen" in Profilbilder).
+- Benachrichtigungen, Hilfe and Darstellung (the switch "Gravatar-Bilder zeigen" in Profilbilder).
 - Haushalt: the dialog of a Kostenstelle (Aktiv, Haushaltsplan führen, Ausgaben standardmäßig deckungsfähig) and the dialog of a Haushaltsjahr (Aktiv).
 - Abläufe: the inspector of a state and the inspector of a transition (the views `state-inspector-view` and `transition-inspector-view` of the kit).
 - Gremien: the dialog of a Gremium and the dialog "Vorgaben für neue Gremien".
@@ -24,7 +24,7 @@ This applies to every switch in Verwaltung that sets one value, on a page, in a 
 
 It also applies to Konto > Benachrichtigungen. Switches that follow each other share one row group. A field between two switches (for example the lead time of a delegation) ends the group, and the next switch starts a new one.
 
-A settings row that also holds a choice (Hilfe & Tickets: "Erledigte Tickets anonymisieren" with "nach 12 Monaten") uses the kit anatomy `.rowgroup__setting`: the label (`.rowgroup__label`), the choice and the switch, in this order. The switch must stay at the end edge of the row at every width. When the row is wider than 32rem, the choice sits between the label and the switch on one line. When the row is 32rem or narrower, the label and the switch share the first line, and the choice goes on a second line under the label, from the start edge of the label. The width of the row decides this, not the width of the screen.
+A settings row that also holds a choice (a switch with a time span such as "nach 12 Monaten") uses the kit anatomy `.rowgroup__setting`: the label (`.rowgroup__label`), the choice and the switch, in this order. The switch must stay at the end edge of the row at every width. When the row is wider than 32rem, the choice sits between the label and the switch on one line. When the row is 32rem or narrower, the label and the switch share the first line, and the choice goes on a second line under the label, from the start edge of the label. The width of the row decides this, not the width of the screen.
 
 A switch in the end slot of a record row (Übersetzungen > Sprachen, "Aktiv") is not a settings row, because the record row already is a row of a group.
 

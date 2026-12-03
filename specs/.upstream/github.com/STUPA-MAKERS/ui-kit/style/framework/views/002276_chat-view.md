@@ -4,7 +4,7 @@ title: The chat view takes messages, events and a file port
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-22
+updated: 2026-12-02
 implementation:
   - views/chat/src/chat-view.component.ts
 scope:
@@ -13,7 +13,7 @@ scope:
 
 # The chat view takes messages, events and a file port
 
-`/views/chat` must export `app-chat-view`, a copy of `app-chat` of STUPA-Workflow (application comments, the applicant status sheet, ticket notes, card activity), and these view models:
+`/views/chat` must export `app-chat-view`, a copy of `app-chat` of STUPA-Workflow (application comments, the applicant status sheet, card activity), and these view models:
 
 ```ts
 interface ChatFile { readonly id: string; readonly filename: string; readonly mime: string; readonly size: number;

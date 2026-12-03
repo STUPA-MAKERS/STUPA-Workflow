@@ -80,7 +80,7 @@ describe('AdminTranslationsComponent', () => {
     expect(inst.reference('action.save')).toBe('Save');
   });
 
-  /** (spec github.com/STUPA-MAKERS/ui-kit:000576) and (spec github.com/STUPA-MAKERS/ui-kit:000632): a failed read is a toast with a retry, not a note. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576) and (spec 003279): a failed read is a toast with a retry, not a note. */
   it('names a failed read in a toast with a retry', async () => {
     const api = makeApi({ languages: jest.fn(() => throwError(() => new Error('x'))) });
     const { container } = await setup(api);

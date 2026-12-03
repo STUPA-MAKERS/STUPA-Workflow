@@ -4,7 +4,7 @@ title: A wide list column has no visible title and puts its buttons beside the s
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - shell
@@ -20,7 +20,7 @@ On a phone the title line stays as it is.
 
 Haushalt shows no visible title on any screen wider than a phone, also when it shows only an error or an empty state, and also on a narrow screen where the tree is in a sheet. Its heading stays in the page for a screen reader. On that narrow screen its buttons stand at the end of the line of its chips.
 
-This applies to every list column with a pane header (Anträge, Meine Anträge, Sitzungen, Abstimmungen, Rechnungen, Buchungen, Tickets, Aktivität, Gremien, Aufgaben, Verwaltung, the tree column of Haushalt and of its plan view, and Boards). On Boards the buttons are as high as the board picker at the start of the line. The desktop calendar is no list column; it hides its title too and puts its buttons in its tools row (spec 001771).
+This applies to every list column with a pane header (Anträge, Meine Anträge, Sitzungen, Abstimmungen, Rechnungen, Buchungen, Aktivität, Gremien, Aufgaben, Verwaltung, the tree column of Haushalt and of its plan view, and Boards). On Boards the buttons are as high as the board picker at the start of the line. The desktop calendar is no list column; it hides its title too and puts its buttons in its tools row (spec 001771).
 
 Reason: The title stood 16px right of the search bar and the chips below it, and it repeated the name of the active item of the navigation. Without it, the column starts with the search, and the buttons, which act on the list, stand next to the search and the filters.
 

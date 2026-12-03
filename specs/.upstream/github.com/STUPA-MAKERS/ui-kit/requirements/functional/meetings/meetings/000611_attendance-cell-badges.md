@@ -2,10 +2,9 @@
 id: "000611"
 title: An attendance cell holds its badges
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-20
-implementation: null
+updated: 2026-12-02
 scope:
   - views/meeting
 ---

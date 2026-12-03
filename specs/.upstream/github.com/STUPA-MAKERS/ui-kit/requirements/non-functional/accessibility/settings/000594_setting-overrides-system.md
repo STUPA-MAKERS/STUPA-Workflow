@@ -4,7 +4,7 @@ title: A display setting overrides the system setting
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -16,4 +16,4 @@ Each switch of (spec 000593) that has a system setting must show the state that 
 
 Reason: The system setting is the right default. Some people cannot change it, for example on a shared or a managed computer.
 
-Test: `frontend/vendor/ui-kit/src/lib/display/display-settings.service.spec.ts`.
+Test: `src/lib/display/display-settings.service.spec.ts`.

@@ -4,7 +4,7 @@ title: The accessibility menu holds the display settings
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -18,4 +18,4 @@ The public header must show its controls in this order: the language select, the
 
 Reason: A person who needs one of these settings must find it in one place on every page, also without an account and without a change in the system settings.
 
-Test: `frontend/src/app/features/help/help-menu/help-menu.component.spec.ts`.
+Test: `shell/src/shell-menu/shell-menu.component.spec.ts`.

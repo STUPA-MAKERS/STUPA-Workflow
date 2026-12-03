@@ -85,6 +85,17 @@ async def _note(session: AsyncSession, app: Application, action: str, skip: Skip
         )
 
 
+async def _without_money(session: AsyncSession, app: Application) -> Skip | None:
+    """The quiet cause of an application of a type without money (spec 001033), else None.
+
+    A cost-center action checks it first, so such an application never gets a timeline
+    entry of a skipped action (spec 003287).
+    """
+    if await BudgetTreeService(session).takes_cost_centre(app):
+        return None
+    return Skip("without_money")
+
+
 @dataclass(frozen=True, slots=True)
 class FlowExtrasActionDispatcher:
     """`ActionDispatcher` for the budget and agenda actions.
@@ -211,7 +222,9 @@ class FlowExtrasActionDispatcher:
                     action.application_id,
                 )
                 return
-            outcome = await self._from_applicant_gremium(session, app, parent_ref)
+            outcome = await _without_money(session, app) or await self._from_applicant_gremium(
+                session, app, parent_ref
+            )
             await self._finish(session, app, action.type, outcome)
 
     async def _from_applicant_gremium(
@@ -277,6 +290,10 @@ class FlowExtrasActionDispatcher:
                     action.application_id,
                 )
                 return
+            quiet = await _without_money(session, app)
+            if quiet is not None:
+                await self._finish(session, app, action.type, quiet)
+                return
             raw = app.data.get(str(field)) if isinstance(app.data, dict) else None
             if raw is None or isinstance(raw, (list, dict)) or str(raw) not in mapping:
                 logger.info(
@@ -298,7 +315,7 @@ class FlowExtrasActionDispatcher:
                     "assignBudget: application %s missing — skipped", action.application_id
                 )
                 return
-            outcome = await self._assign_stored(
+            outcome = await _without_money(session, app) or await self._assign_stored(
                 session, app, action.params.get("budgetId"), source="flow"
             )
             await self._finish(session, app, action.type, outcome)
@@ -395,6 +412,8 @@ class FlowExtrasActionDispatcher:
                     node.id,
                 )
                 return
+            if await _without_money(session, app) is not None:
+                return
             if await self._assign_node(session, app, budget_id, source="flow:field") is None:
                 await session.commit()
 
@@ -403,9 +422,10 @@ class FlowExtrasActionDispatcher:
     ) -> Skip | None:
         """Assign the cost center and its current fiscal year, then write the audit.
 
-        The call is idempotent. A retry of the same action (same idempotency key)
-        finds the cost center already set and changes nothing, so it writes no second
-        audit entry.
+        Each caller checks first that the type of the application asks for money
+        (`_without_money`, spec 001033). The call is idempotent. A retry of the same
+        action (same idempotency key) finds the cost center already set and changes
+        nothing, so it writes no second audit entry.
 
         The method locks and re-reads the row. A concurrent state change into a vote state then
         waits for this commit, or this read sees it. The method skips the change while the
@@ -418,8 +438,7 @@ class FlowExtrasActionDispatcher:
 
         Returns:
             None after the assignment. The caller commits. Else the cause: the node is
-            missing, the application is of a type without money (spec 001033), the
-            application sits in a closed fiscal year, the budget has no current fiscal
+            missing, the application sits in a closed fiscal year, the budget has no current fiscal
             year that a booking can take, the cost center has cost centers below it
             (spec 001031) or is income in that year (spec 001030), or the application already has
             this cost center. Nothing changed in that case.
@@ -454,12 +473,6 @@ class FlowExtrasActionDispatcher:
         top = await self._top_level(session, node)
         today = datetime.now(ZoneInfo(get_settings().local_timezone)).date()
         tree = BudgetTreeService(session)
-        if not await tree.takes_cost_centre(app):
-            logger.info(
-                "assignBudget: application %s is of a type without money — skipped",
-                app.id,
-            )
-            return Skip("without_money")
         current = [
             f for f in await tree.choosable_years(top) if f.start_date <= today <= f.end_date
         ]

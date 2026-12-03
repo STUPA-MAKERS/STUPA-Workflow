@@ -4,7 +4,7 @@ title: The display reset lines up with the heading and the switches
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation: null
 scope:
   - src/lib
@@ -16,4 +16,4 @@ The circle-arrow button "Systemeinstellungen verwenden" (spec 000594) must have 
 
 Reason: In "Hoher Kontrast" the button shows yellow (spec 000614). A button that is offset from the heading and sticks out past the switches looks misplaced.
 
-Test: `frontend/src/app/features/help/help-menu/help-menu.styles.spec.ts`.
+Test: Screenshots of the group in the popover and in both sheets, in every display setting.

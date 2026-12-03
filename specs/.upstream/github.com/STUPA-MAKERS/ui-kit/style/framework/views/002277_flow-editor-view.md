@@ -4,7 +4,7 @@ title: The flow editor views take the inspectors, the transition lists and the g
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-28
+updated: 2026-12-02
 implementation:
   - views/flow-editor/src/state-inspector-view.component.ts
   - views/flow-editor/src/group-inspector-view.component.ts
@@ -37,13 +37,13 @@ The library entry `@stupa-makers/ui-kit` must also export the multilingual text 
 
 View models: the flow types of STUPA-Workflow (`StateDef`, `TransitionDef`, `FlowGroup`, `Guard`, `I18nMap`), with the same fields, so the app passes its API objects as they are. The guard helpers (`flow-guard.util`) move with them. The inputs and outputs are those of the app components.
 
-The canvas, the page, the toolbar, the save, the version list and the transition detail stay in the app. The views have no head: the app shows them in its side sheet, which carries the title and the actions ("Status löschen", "Übergang löschen", "Auflösen") beside the close button (app spec 003172). The transition detail uses the kit guard editor and the kit inspector styles.
+The canvas, the page, the toolbar, the save, the version list and the transition detail stay in the app. The views have no head: the app shows them in its side sheet, which carries the title and the actions ("Status löschen", "Übergang löschen", "Auflösen") beside the close button. The transition detail uses the kit guard editor and the kit inspector styles.
 
 App parts: the views know no route, no permission and no server. The app gives the options (states, kinds, Gremien, roles) as inputs and applies each output to its draft.
 
 Texts: the views read their texts through `UI_KIT_INTL` (`admin.flow.*`, `admin.common.label`), so an app can map them to its own catalogue.
 
-Behaviour: every rule of the app components stays (000571).
+Behaviour: every rule of the app components stays.
 
 Reason: The Ablauf editor then needs only data, and another app gets the same inspectors and the same multilingual field.
 

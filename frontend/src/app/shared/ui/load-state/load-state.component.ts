@@ -10,7 +10,7 @@ import {
 
 /**
  * The state of a list page from its two signals: `loading` while the read runs, then `error`
- * after a failed read, else `ok` (spec github.com/STUPA-MAKERS/ui-kit:000632).
+ * after a failed read, else `ok` (spec 003279).
  */
 export function loadStateOf(loading: Signal<boolean>, failed: Signal<boolean>): Signal<LoadState> {
   return computed(() => (loading() ? 'loading' : failed() ? 'error' : 'ok'));

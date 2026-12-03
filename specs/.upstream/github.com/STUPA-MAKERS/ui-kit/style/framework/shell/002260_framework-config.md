@@ -4,7 +4,7 @@ title: provideFramework takes one FrameworkConfig
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-02
 implementation:
   - shell/src/framework/framework.ts
 scope:
@@ -26,8 +26,8 @@ interface FrameworkConfig {
   readonly help?: { readonly items: Signal<readonly Action[]>; readonly wikiUrl?: string };
   readonly publicHead?: { readonly actions: Signal<readonly Action[]> };   // "Anmelden" of the public header
   readonly footer?: { readonly links: readonly { label: string; link: RouteLink }[] };
-  readonly a11yStatement: RouteLink;                       // github.com/STUPA-MAKERS/STUPA-Workflow:000496
-  readonly reportBarrier?: boolean;                        // "Barriere melden" (002292)
+  readonly a11yStatement: RouteLink;                       // the page of the accessibility statement
+  readonly reportBarrier?: Signal<string>;                 // "Barriere melden" (002292)
   readonly languages: readonly ShellLanguage[];
   readonly language: { readonly current: Signal<string>; set(value: string): void };
   readonly texts?: Signal<Record<string, string>>;         // overrides of kit.* (002223)

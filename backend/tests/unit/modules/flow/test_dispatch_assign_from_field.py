@@ -122,6 +122,30 @@ async def test_assign_from_field_runs_once_per_idempotency_key(
     assert len(calls) == 1
 
 
+async def test_assign_from_field_skips_an_antrag_without_money() -> None:
+    """Leave the Antrag without a cost center when its type asks for no money (spec 001033)."""
+    app_id, node_id = uuid4(), uuid4()
+    app = SimpleNamespace(
+        id=app_id,
+        budget_id=None,
+        fiscal_year_id=None,
+        current_state_id=None,
+        data={"ziel": str(node_id)},
+    )
+    node = SimpleNamespace(id=node_id, parent_id=None, active=True, internal=False)
+    session = _Session({app_id: app, node_id: node}, (uuid4(),))
+    session.no_money = {app_id}  # type: ignore[attr-defined]
+    actions = build_dispatched_actions(
+        [{"type": "assignBudgetFromField", "field": "ziel"}],
+        application_id=app_id,
+        transition_id=uuid4(),
+        status_event_id=uuid4(),
+    )
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch(actions)
+    assert app.budget_id is None
+    assert session.committed == 0
+
+
 def test_build_worker_dispatcher_chains_all_handlers() -> None:
     """Chain every handler; without an arq pool the mails stay pending."""
     settings = load_settings()

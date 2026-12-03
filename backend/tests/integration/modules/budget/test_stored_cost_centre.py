@@ -290,3 +290,24 @@ async def test_action_assigns_the_successor(maker: Maker) -> None:
         assert app is not None
         assert (app.budget_id, app.fiscal_year_id) == (t.s1, t.years[B])
         assert (await session.scalars(select(ApplicationBudgetSkip))).all() == []
+
+
+async def test_the_guard_holds_for_the_inactive_cost_centre_of_the_application(
+    maker: Maker,
+) -> None:
+    """(spec 003287): `budgetIs` names the cost centre of the Antrag itself, active or not."""
+    from app.modules.flow.context import _budget_aliases
+
+    t = await _tree(maker)
+    app_id = await _application(maker)
+    async with maker() as session:
+        await session.execute(
+            update(Application)
+            .where(Application.id == app_id)
+            .values(budget_id=t.y, fiscal_year_id=t.years[B])
+        )
+        await session.execute(update(Budget).where(Budget.id == t.y).values(active=False))
+        await session.commit()
+        app = await session.get(Application, app_id)
+        assert app is not None
+        assert await _budget_aliases(session, app) == {str(t.y)}

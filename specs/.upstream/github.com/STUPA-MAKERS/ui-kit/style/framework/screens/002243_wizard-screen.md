@@ -4,7 +4,7 @@ title: The wizard screen has a fixed interface
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-21
+updated: 2026-12-03
 implementation: null
 scope:
   - shell
@@ -13,7 +13,7 @@ scope:
 
 # The wizard screen has a fixed interface
 
-`app-wizard-screen` is a copy of the apply wizard of STUPA-Workflow (001180-001185). It must have this interface:
+`app-wizard-screen` is a copy of the apply wizard of STUPA-Workflow. It must have this interface:
 
 ```ts
 head: ScreenHead
@@ -52,7 +52,7 @@ interface WizardReview {
   readonly key: string;
   readonly label: string;
   readonly title: string;
-  readonly hint?: string;          // the line under its name in the stepper
+  readonly hint?: string;          // the line under its name in the stepper: a configured text, never a hint of the code (000206)
 }
 ```
 

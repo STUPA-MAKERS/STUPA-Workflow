@@ -59,6 +59,14 @@ classDiagram
     +updated_at: DATETIME
     +created_at: DATETIME
   }
+  class ApplicationBudgetSkip {
+    +application_id: CHAR
+    +action: TEXT
+    +reason: TEXT
+    +year: TEXT NULL
+    +created_at: DATETIME
+    +id: CHAR PK
+  }
   class ApplicationDecision {
     +application_id: CHAR
     +approved_amount: NUMERIC NULL
@@ -174,6 +182,7 @@ classDiagram
   Application "*" --> "1" Gremium : gremium_id, NO ACTION
   Application "*" --> "1" Gremium : vote_gremium_id, SET NULL
   Application "*" --> "1" State : current_state_id, NO ACTION
+  ApplicationBudgetSkip "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" StatusEvent : status_event_id, SET NULL
   ApplicationDecision "*" --> "1" Vote : vote_id, SET NULL
@@ -202,6 +211,7 @@ classDiagram
 | --- | --- | --- |
 | `Applicant` | backend/app/modules/applications/models.py | PII of the applicant, split out 1:1 from the application. |
 | `Application` | backend/app/modules/applications/models.py | One application. |
+| `ApplicationBudgetSkip` | backend/app/modules/applications/models.py | A cost-centre action of the Ablauf that assigned nothing (spec 003287). |
 | `ApplicationDecision` | backend/app/modules/applications/models.py | One decision on an application: approval with deviations. |
 | `ApplicationLink` | backend/app/modules/applications/models.py | The Vorgänger of an application (Folgeantrag link). |
 | `ApplicationLinkEvent` | backend/app/modules/applications/models.py | One change of the Vorgänger link, for the history of the application. |

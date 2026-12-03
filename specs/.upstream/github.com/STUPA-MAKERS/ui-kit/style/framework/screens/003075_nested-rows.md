@@ -2,9 +2,9 @@
 id: "003075"
 title: A row of a tree list tells its level
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-11-26
+updated: 2026-12-02
 implementation:
   - src/lib/list-item/list-item.component.ts
 scope:

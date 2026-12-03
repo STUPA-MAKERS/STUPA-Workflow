@@ -199,15 +199,18 @@ async def test_close_only_at_the_end_of_the_window(session: AsyncSession) -> Non
     flow = await seed_vote_flow(session)
     subs = await _members(session, flow.gremium_id, 3)
     voting = VotingService(session)
-    out = await CircularService(voting).create(_body(flow), ADMIN, now=NOW)
+    end = datetime.now(UTC) + timedelta(days=30)
+    out = await CircularService(voting).create(
+        _body(flow, closesAt=end.isoformat()), ADMIN, now=datetime.now(UTC)
+    )
     for sub in subs[:2]:
-        await voting.cast(out.id, voter(sub, flow), "yes", now=NOW)
+        await voting.cast(out.id, voter(sub, flow), "yes", now=datetime.now(UTC))
 
     with pytest.raises(ConflictError) as err:
         await voting.close(out.id, ADMIN)
     assert err.value.code == "circular_window_open"
 
-    closed = await voting.close(out.id, ADMIN, now=END)
+    closed = await voting.close(out.id, ADMIN, now=end)
     assert closed.result == "passed"
     assert closed.branch_fired is False
     read = await voting.get(out.id)

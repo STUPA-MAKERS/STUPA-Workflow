@@ -38,6 +38,10 @@ class _Years:
         """Say the Antrag asks for money unless the fake session names it in `no_money`."""
         return app.id not in getattr(self._session, "no_money", ())
 
+    async def current_year(self, _top: Any) -> Any:
+        """Return the current fiscal year that the fake session names in `current_year`."""
+        return getattr(self._session, "current_year", None)
+
     async def is_income(self, node: Any, _fiscal_year_id: Any) -> bool:
         """Say the node is income when the fake session names it in `income`."""
         return node.id in getattr(self._session, "income", ())

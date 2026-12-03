@@ -441,7 +441,7 @@ describe('GremiumAttendanceComponent', () => {
     });
   });
 
-  describe('emptyMonth (spec github.com/STUPA-MAKERS/ui-kit:000610)', () => {
+  describe('emptyMonth (spec 003276)', () => {
     it('shows a month without a meeting as a narrow column with a dash in every row', async () => {
       const view = await setup();
       restore = view.restore;
@@ -457,7 +457,7 @@ describe('GremiumAttendanceComponent', () => {
     });
   });
 
-  describe('cellBadges (spec github.com/STUPA-MAKERS/ui-kit:000611)', () => {
+  describe('cellBadges (spec 003277)', () => {
     it('puts "nE" and "nV" inside the cell and in the legend, and mutes a cell without a presence', async () => {
       const data = attendance();
       const none = attendance({

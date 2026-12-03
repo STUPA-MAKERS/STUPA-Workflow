@@ -57,7 +57,7 @@ specs/
 | [002281](requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
 | [000131](requirements/functional/applications/applications/000131_comments-button.md) | Comments open from a header button | approved |
 | [001185](requirements/functional/applications/applications/001185_apply-step-spacing.md) | The blocks of step 1 have one even spacing | approved |
-| [001703](requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per Antrag | approved |
+| [001703](requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per element | approved |
 | [002282](requirements/functional/applications/applications/002282_choice-step-groups.md) | A choice step shows its options by group with the group text | approved |
 | [002283](requirements/functional/applications/applications/002283_visibility-switch-labels.md) | The visibility switch of a composer takes its labels from inputs | approved |
 | [000137](requirements/functional/applications/flow/000137_flow-auto-layout.md) | The flow editor lays out automatically | approved |
@@ -71,7 +71,7 @@ specs/
 | [001430](requirements/functional/collaboration/graph/001430_graph-node-look.md) | A node shows the icon and the colour of its kind | approved |
 | [001433](requirements/functional/collaboration/graph/001433_graph-node-drag.md) | A drag moves a node of the graph | approved |
 | [000148](requirements/functional/collaboration/todos/000148_move-sheet.md) | One move sheet | approved |
-| [001074](requirements/functional/collaboration/todos/001074_gremium-person-picker.md) | One search field picks Gremien and persons | approved |
+| [001074](requirements/functional/collaboration/todos/001074_gremium-person-picker.md) | One search field picks groups and persons | approved |
 | [001380](requirements/functional/collaboration/todos/001380_move-sheet-select-rows.md) | The move sheet lists the columns as the select sheet does | approved |
 | [001967](requirements/functional/collaboration/todos/001967_column-menu-corner.md) | The menu of a board column stands in its top right corner | approved |
 | [000146](requirements/functional/finance/budget/000146_legend.md) | The budget legend matches the drawing | approved |
@@ -86,8 +86,8 @@ specs/
 | [000100](requirements/functional/meetings/meetings/000100_agenda-subtitle.md) | An agenda row has a subtitle only for an Antrag | approved |
 | [000101](requirements/functional/meetings/meetings/000101_application-top-row.md) | A TOP with an Antrag shows the Antrag as its first row | approved |
 | [000607](requirements/functional/meetings/meetings/000607_agenda-row-no-drag-handle.md) | An agenda row shows no drag handle | approved |
-| [000610](requirements/functional/meetings/meetings/000610_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | approved |
-| [000611](requirements/functional/meetings/meetings/000611_attendance-cell-badges.md) | An attendance cell holds its badges | approved |
+| [000610](requirements/functional/meetings/meetings/000610_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | removed |
+| [000611](requirements/functional/meetings/meetings/000611_attendance-cell-badges.md) | An attendance cell holds its badges | removed |
 | [001460](requirements/functional/meetings/meetings/001460_votes-in-side-sheet.md) | The vote cards of an item are in a side sheet | approved |
 | [001461](requirements/functional/meetings/meetings/001461_phone-open-vote-replaces-text.md) | On a phone an open vote takes the place of the text | approved |
 | [001800](requirements/functional/meetings/meetings/001800_linked-items-in-side-sheet.md) | The linked rows of an item are in a side sheet | approved |
@@ -147,7 +147,7 @@ specs/
 | [000605](requirements/non-functional/accessibility/settings/000605_very-high-contrast.md) | Very high contrast shows the app in four colours | approved |
 | [000606](requirements/non-functional/accessibility/settings/000606_very-high-contrast-includes-settings.md) | Very high contrast includes the other display settings | approved |
 | [000608](requirements/non-functional/accessibility/settings/000608_display-reset-in-head-row.md) | The display reset lines up with the heading and the switches | approved |
-| [000612](requirements/non-functional/accessibility/settings/000612_attendance-matrix-very-high-contrast.md) | The attendance matrix follows very high contrast | approved |
+| [000612](requirements/non-functional/accessibility/settings/000612_attendance-matrix-very-high-contrast.md) | The attendance matrix follows very high contrast | removed |
 | [000614](requirements/non-functional/accessibility/settings/000614_yellow-means-press.md) | In very high contrast, yellow shows what a person can press | approved |
 | [000615](requirements/non-functional/accessibility/settings/000615_chosen-is-yellow-fill.md) | In very high contrast, the chosen control of a choice is yellow filled | approved |
 | [000616](requirements/non-functional/accessibility/settings/000616_navigation-yellow-text.md) | In very high contrast, the navigation has yellow text and yellow icons | approved |
@@ -278,6 +278,7 @@ specs/
 | [003120](requirements/non-functional/usability/controls/003120_icon-only-button-link.md) | A link with only an icon is drawn as an icon button | approved |
 | [003238](requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
 | [003239](requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
+| [003288](requirements/non-functional/usability/controls/003288_search-in-the-field.md) | A searchable picker searches in its own field | approved |
 | [000192](requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [000193](requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [000194](requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -308,7 +309,7 @@ specs/
 | [000599](requirements/non-functional/usability/layout/000599_glass-head-top-fade.md) | A glass list head fades into the page colour at the top screen edge | replaced |
 | [000601](requirements/non-functional/usability/layout/000601_scrollbar-below-glass-head.md) | The scroll bar of a list column starts below its head | approved |
 | [000602](requirements/non-functional/usability/layout/000602_composer-bottom-gap.md) | The comment input has the same gap below as at its side | approved |
-| [000609](requirements/non-functional/usability/layout/000609_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
+| [000609](requirements/non-functional/usability/layout/000609_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | removed |
 | [000634](requirements/non-functional/usability/layout/000634_admin-record-row.md) | A record row in Verwaltung has one anatomy | approved |
 | [000635](requirements/non-functional/usability/layout/000635_discard-with-save.md) | A page with Speichern offers Verwerfen in its header | approved |
 | [000660](requirements/non-functional/usability/layout/000660_nav-rail-shows-active-item.md) | The navigation rail shows the active item | approved |
@@ -335,7 +336,7 @@ specs/
 | [001770](requirements/non-functional/usability/layout/001770_calendar-day-row-group.md) | The entries of the picked day are a row group without a frame | approved |
 | [001780](requirements/non-functional/usability/layout/001780_calendar-month-segments.md) | Each day of the month grid is a segment of its own | approved |
 | [001890](requirements/non-functional/usability/layout/001890_form-head-bar.md) | A form in place of a detail has the head bar of "Antrag bearbeiten" | approved |
-| [001891](requirements/non-functional/usability/layout/001891_form-head-cancel-inset.md) | The label of "Abbrechen" in a form head ends at the side inset | approved |
+| [001891](requirements/non-functional/usability/layout/001891_form-head-cancel-inset.md) | The label of "Abbrechen" in a form head ends at the side inset | replaced |
 | [001895](requirements/non-functional/usability/layout/001895_scroll-lock-any-close-order.md) | The page scrolls again when the last overlay closes, in any order | approved |
 | [001930](requirements/non-functional/usability/layout/001930_pane-page-rail-stays.md) | A pane page scrolls inside itself, so the rail stays in place | approved |
 | [001931](requirements/non-functional/usability/layout/001931_wide-list-head-solid.md) | The head of a wide list column stays solid, also on a fast scroll | replaced |
@@ -346,6 +347,7 @@ specs/
 | [002420](requirements/non-functional/usability/layout/002420_head-opaque-before-script.md) | A head is opaque before the page notes that content scrolls under it | approved |
 | [003133](requirements/non-functional/usability/layout/003133_rail-short-labels.md) | A rail label never breaks inside a word, and a long one has a short rail name | approved |
 | [003244](requirements/non-functional/usability/layout/003244_dialog-body-round-frame.md) | The body of a dialog scrolls in a round frame | approved |
+| [003290](requirements/non-functional/usability/layout/003290_form-head-icon-corner.md) | The icon of a form head stands as far from the side as from the top | approved |
 | [002219](style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [002200](style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [002201](style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |
@@ -395,7 +397,8 @@ specs/
 | [002795](style/framework/screens/002795_list-screen-scope-tools-body.md) | The list/detail screen has a scope, tools and a body in place of the rows | approved |
 | [002796](style/framework/screens/002796_list-screen-reset.md) | The list/detail screen can reset the search and the filters | approved |
 | [002797](style/framework/screens/002797_columns.md) | A detail body can have two columns | approved |
-| [003075](style/framework/screens/003075_nested-rows.md) | A row of a tree list tells its level | draft |
+| [003075](style/framework/screens/003075_nested-rows.md) | A row of a tree list tells its level | approved |
+| [003291](style/framework/screens/003291_form-head.md) | Every form head is the one component app-form-head | approved |
 | [002260](style/framework/shell/002260_framework-config.md) | provideFramework takes one FrameworkConfig | approved |
 | [002261](style/framework/shell/002261_port-types.md) | The ports have fixed types | approved |
 | [002262](style/framework/shell/002262_route-helpers.md) | The route helpers have fixed signatures | approved |
@@ -438,7 +441,7 @@ specs/
 | [000079](style/frontend/angular/000079_ui-kit-parts.md) | Shared UI parts live in the ui-kit | approved |
 | [000080](style/frontend/angular/000080_standalone-components.md) | Components are standalone with own files | approved |
 | [000395](style/frontend/angular/000395_semantic-tokens.md) | Components use semantic colour tokens | approved |
-| [000632](style/frontend/angular/000632_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
+| [000632](style/frontend/angular/000632_admin-load-state.md) | An admin page shows its load states through app-load-state | removed |
 | [000636](style/frontend/angular/000636_no-unused-class.md) | A component stylesheet has no class without a use | approved |
 | [000637](style/frontend/angular/000637_admin-container-widths.md) | Container queries in Verwaltung use three named widths | approved |
 | [003112](style/frontend/angular/003112_no-template-comments.md) | A template has no comments | approved |

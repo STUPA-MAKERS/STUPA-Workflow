@@ -23,7 +23,7 @@ function block(setting: string): string {
   return CSS.slice(start, end);
 }
 
-describe('rowGroupLook (spec github.com/STUPA-MAKERS/ui-kit:000609)', () => {
+describe('rowGroupLook (spec 003275)', () => {
   it('draws no box, no bar and no cell lines', () => {
     expect(rule(CSS, '.gat__frame')).not.toMatch(/background|border-radius/);
     expect(CSS).not.toMatch(/border-top:/);
@@ -50,7 +50,7 @@ describe('rowGroupLook (spec github.com/STUPA-MAKERS/ui-kit:000609)', () => {
   });
 });
 
-describe('veryHighContrast (spec github.com/STUPA-MAKERS/ui-kit:000612)', () => {
+describe('veryHighContrast (spec 003278)', () => {
   it('paints a cell and the sort button black on yellow with the black edge', () => {
     const fields = block('fields');
     expect(fields).toMatch(/button\.gat__cell,\n {2}\.gat__sortBtn \{[^}]*background: var\(--field-bg\);[^}]*color: var\(--field-text\);[^}]*box-shadow: var\(--field-edge\);/);

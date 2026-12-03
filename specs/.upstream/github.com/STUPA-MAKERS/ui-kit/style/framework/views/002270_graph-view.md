@@ -4,7 +4,7 @@ title: The graph view takes the canvas, the layout and the kind colours
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-02
 implementation:
   - views/graph/src/graph-canvas-view.component.ts
   - views/graph/src/graph-layout.ts
@@ -38,7 +38,7 @@ Behaviour: every rule of the app canvas stays, and:
 
 - The graph builds up node by node (spec 001426) and stands still with reduced motion (spec 001427).
 - A press shows the node and its neighbours (spec 001429); a drag or Alt and an arrow key moves a node (spec 001433).
-- A node shows the icon and the colour of its kind (spec 001430); an element without access is grey (001422).
+- A node shows the icon and the colour of its kind (spec 001430); an element without access is grey.
 - Each node button names its neighbours for a screen reader (spec 001428).
 
 Reason: The graph page then needs only data, and another app gets the same graph.

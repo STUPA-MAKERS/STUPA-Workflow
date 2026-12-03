@@ -2,10 +2,9 @@
 id: "000609"
 title: The attendance matrix looks like a row group
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-20
-implementation: null
+updated: 2026-12-02
 scope:
   - shell
 ---

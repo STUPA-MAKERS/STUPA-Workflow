@@ -42,3 +42,10 @@ def test_the_aliases_are_the_cost_centres_that_lead_to_it() -> None:
 def test_a_vorgaenger_with_its_own_line_in_the_year_is_no_alias() -> None:
     years = [{S: None}, {S1: S, S: None}]
     assert stored_aliases(S1, years) == {S1}
+
+
+def test_two_successors_in_one_year_fail_the_use() -> None:
+    """(spec 003287): a split of the cost centre leaves the choice to a person."""
+    assert resolve_stored(S, [{S: None}, {S1: S, S2: S}]) is None
+    assert resolve_stored(S, [{S: None}, {S1: S, S2: S}, {OTHER: S1}]) is None
+    assert stored_aliases(S1, [{S: None}, {S1: S, S2: S}]) == {S1}
