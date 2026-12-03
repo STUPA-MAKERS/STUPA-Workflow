@@ -464,14 +464,22 @@ def compared_with(lines: Sequence[tuple[UUID, UUID | None]]) -> dict[UUID, UUID 
 YearLines = Mapping[UUID, UUID | None] | None
 
 
-def _successor(lines: Mapping[UUID, UUID | None], current: UUID) -> UUID:
-    """The cost centre of the line that names `current` as its Vorgänger, else `current`."""
-    return next((budget for budget, before in lines.items() if before == current), current)
+def _successor(lines: Mapping[UUID, UUID | None], current: UUID) -> UUID | None:
+    """The cost centre of the line that names `current` as its Vorgänger, else `current`.
+
+    Several such lines (a split) give None: the use fails (spec 003287).
+    """
+    after = [budget for budget, before in lines.items() if before == current]
+    if not after:
+        return current
+    return after[0] if len(after) == 1 else None
 
 
-def _follow(current: UUID, lines: YearLines) -> UUID:
+def _follow(current: UUID | None, lines: YearLines) -> UUID | None:
     """One year of the walk: keep a cost centre the year holds, else take its successor."""
-    return current if lines is None or current in lines else _successor(lines, current)
+    if current is None or lines is None or current in lines:
+        return current
+    return _successor(lines, current)
 
 
 def resolve_stored(stored: UUID, years: Sequence[YearLines]) -> UUID | None:
@@ -482,14 +490,15 @@ def resolve_stored(stored: UUID, years: Sequence[YearLines]) -> UUID | None:
     is used when that year has no plan in force or has a line for it. Else the walk follows
     the Vorgänger (spec 001040) year by year from the oldest year: a year with a line for
     the cost centre keeps it, a year with a line that names it as Vorgänger moves to that
-    line. The cost centre at the end is used when the year of the use has a line for it,
-    else the use fails with `None`. The check whether it is active is the caller's.
+    line, and a year with several such lines ends the walk. The cost centre at the end is
+    used when the year of the use has a line for it, else the use fails with `None`. The
+    check whether it is active is the caller's.
     """
     use = years[-1] if years else None
     if use is None or stored in use:
         return stored
-    end = reduce(_follow, years, stored)
-    return end if end in use else None
+    end: UUID | None = reduce(_follow, years, stored)
+    return end if end is not None and end in use else None
 
 
 def _back(chain: tuple[UUID, ...], lines: YearLines) -> tuple[UUID, ...]:

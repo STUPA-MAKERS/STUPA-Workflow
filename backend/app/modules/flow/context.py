@@ -191,7 +191,8 @@ async def _budget_aliases(session: AsyncSession, app: Application) -> frozenset[
 
     The fiscal year is the one of the application, else the current year of its budget. A
     guard `budgetIs` with a stored cost centre holds when the stored one stands for the
-    assigned cost center in that year, and fails when it does not resolve.
+    assigned cost center in that year, and fails when it does not resolve. The cost center
+    of the application itself always holds, active or not.
     """
     node = await session.get(Budget, app.budget_id) if app.budget_id is not None else None
     if node is None:
@@ -199,9 +200,10 @@ async def _budget_aliases(session: AsyncSession, app: Application) -> frozenset[
     tree = StoredOps(session)
     year_id = app.fiscal_year_id or await tree.current_year(await tree.top_level(node))
     fy = await session.get(FiscalYear, year_id) if year_id is not None else None
+    own = frozenset({str(node.id)})
     if fy is None:
-        return frozenset({str(node.id)}) if node.active else frozenset()
-    return frozenset(str(alias) for alias in await tree.stored_aliases(node.id, fy))
+        return own
+    return own | frozenset(str(alias) for alias in await tree.stored_aliases(node.id, fy))
 
 
 async def build_base_context(

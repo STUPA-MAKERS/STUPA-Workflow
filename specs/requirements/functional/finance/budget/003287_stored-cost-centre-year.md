@@ -33,10 +33,10 @@ A **stored cost centre** is a cost centre that a setting holds and that the plat
 **The cost centre of a use.** In the year of a use, the platform must resolve the stored cost centre S like this:
 
 1. S is used when the year has no plan in force, or when the plan in force of the year has a line for S. S must also be active.
-2. Else the platform follows the Vorgänger (spec 001040) forward: the line of the plan in force of the next year that names S as its Vorgänger, then the line that names that one, up to the year of the use. The cost centre at the end is used.
+2. Else the platform follows the Vorgänger (spec 001040) forward: the line of the plan in force of the next year that names S as its Vorgänger, then the line that names that one, up to the year of the use. The cost centre at the end is used. When more than one line of a year names the same Vorgänger, the use fails.
 3. Else the use fails.
 
-The stored value does not change: each use resolves it again. A resolved cost centre must also pass the rules of the use, for example a leaf (spec 001031) and not income in the year for an expense (spec 001030).
+The stored value does not change: each use resolves it again. A guard "Kostenstelle ist" also holds when its stored cost centre is the cost centre of the application itself, active or not. A resolved cost centre must also pass the rules of the use, for example a leaf (spec 001031) and not income in the year for an expense (spec 001030).
 
 **A failed use is visible.**
 
@@ -57,4 +57,4 @@ These places are /admin/mollie, the Veranstaltung form and the detail of a trans
 
 Reason: Kostenstellen change from year to year. Today a setting keeps an old cost centre without a word, books a December payment into the next year, and the Ablauf skips an assignment with only a line in the server log.
 
-Test: Backend tests of the resolution (as is, one and two Vorgänger steps, no plan in force, inactive, no successor), of the booking year from the payment day (open and closed year), of the failed booking cause, and of the Verlauf entry of a failed action. Component tests of the hint at each setting and of the picker of "Kostenstelle setzen".
+Test: Backend tests of the resolution (as is, one and two Vorgänger steps, no plan in force, inactive, no successor, two successors), of the guard with the inactive cost centre of the application, of the booking year from the payment day (open and closed year), of the failed booking cause, and of the Verlauf entry of a failed action. Component tests of the hint at each setting and of the picker of "Kostenstelle setzen".
