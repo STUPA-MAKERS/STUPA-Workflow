@@ -491,9 +491,8 @@ export class CostCentreSelectComponent {
   }
 
   /**
-   * Open the list. On desktop the search takes the focus one render after the placing,
-   * because the menu is `visibility: hidden` until `placed` renders and a hidden input
-   * takes no focus.
+   * Open the list. On desktop the search takes the focus once it is visible, because the
+   * menu is `visibility: hidden` until `placed` renders and a hidden input takes no focus.
    */
   private show(): void {
     this.opened.emit();
@@ -515,10 +514,25 @@ export class CostCentreSelectComponent {
       this.place(menu);
       this.placed.set(true);
       this.afterRender(() => {
-        menu.querySelector<HTMLInputElement>('input')?.focus();
+        this.focusWhenShown(menu);
         this.reveal();
       });
     });
+  }
+
+  /**
+   * Focus the search of the menu once it is visible. It inherits the visibility of the menu
+   * through a transition, which still runs for a moment with reduced motion
+   * (`transition-duration: 0.01ms`), so this waits for the input itself (at most 10 frames).
+   */
+  private focusWhenShown(menu: HTMLElement, frames = 10): void {
+    const input = menu.querySelector<HTMLInputElement>('input');
+    if (!input || !this.open()) return;
+    if (getComputedStyle(input).visibility === 'visible' || frames <= 0) {
+      input.focus();
+      return;
+    }
+    requestAnimationFrame(() => this.focusWhenShown(menu, frames - 1));
   }
 
   private close(returnFocus: boolean): void {
