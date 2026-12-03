@@ -68,10 +68,14 @@
       }
     </button>
   </div>
-  @if (error()) {
-    <p class="ccs__msg ccs__msg--error" role="alert" [id]="msgId()">{{ error() }}</p>
-  } @else if (hint()) {
-    <p class="ccs__msg ccs__msg--hint" [id]="msgId()">{{ hint() }}</p>
+  @if (error() || hint()) {
+    <div class="ccs__msg">
+      @if (error()) {
+        <app-error-text inset [id]="msgId()">{{ error() }}</app-error-text>
+      } @else {
+        <p class="ccs__hint" [id]="msgId()">{{ hint() }}</p>
+      }
+    </div>
   }
 }
 

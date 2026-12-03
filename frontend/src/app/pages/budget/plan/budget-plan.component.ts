@@ -64,7 +64,7 @@ import { BudgetTreeApi, type BudgetTreeNode, type FiscalYear } from '../budget-t
 import { CostCentreCreateComponent, type CostCentreCreated } from '../cost-centre/cost-centre-create.component';
 import { CostCentreSettingsComponent } from '../cost-centre/cost-centre-settings.component';
 import { CostCentreSelectComponent } from '../cost-centre-select/cost-centre-select.component';
-import { costCentreError, createKey, findNode, levelKey, withDescendants } from '../cost-centre/cost-centre.util';
+import { createKey, deleteErrorText, findNode, levelKey, withDescendants } from '../cost-centre/cost-centre.util';
 import { defaultFiscalYearId } from '../fiscal-year.util';
 import { openInPaperless, paperlessLink } from '@core/api/paperless.service';
 import {
@@ -1371,7 +1371,7 @@ export class BudgetPlanComponent {
       error: (err: unknown) => {
         this.busy.set(false);
         this.toast.show(
-          this.i18n.translate(costCentreError(problemCode(err), 'budget.tree.toast.deleteFailed')),
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
           'error',
         );
       },

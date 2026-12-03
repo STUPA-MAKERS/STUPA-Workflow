@@ -3,7 +3,8 @@ import { of, throwError } from 'rxjs';
 import { SalesApiService, type SyncResult } from '@core/api/sales.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { toastWith } from '../../testing/load-error';
-import { SalesSyncAction, causeKey } from './sales-sync';
+import { de, type Translate } from '@core/i18n/translations';
+import { SalesSyncAction, causeKey, causeText } from './sales-sync';
 
 function setup(api: Partial<Record<keyof SalesApiService, jest.Mock>>) {
   localStorage.setItem('ap.locale', 'de');
@@ -70,5 +71,14 @@ describe('SalesSyncAction', () => {
     action.run('events');
     expect(toast.error).toHaveBeenLastCalledWith('Der Abruf ist fehlgeschlagen.');
     expect(action.running()).toBe(false);
+  });
+
+  /** (spec 003287): a cause can carry the fiscal year after a colon. */
+  it('puts the fiscal year of a cause into its sentence', () => {
+    const t: Translate = (key, params) =>
+      Object.entries(params ?? {}).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, String(v)), de[key] as string);
+    expect(causeText('cost_centre_not_in_year:2027/28', t)).toBe('Die Kostenstelle gilt im Haushaltsjahr 2027/28 nicht');
+    expect(causeText('fiscal_year_missing', t)).toBe(de['sales.cause.noFiscalYear']);
+    expect(causeText(null, t)).toBe(t(causeKey('')));
   });
 });

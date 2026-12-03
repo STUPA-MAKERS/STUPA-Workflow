@@ -1371,6 +1371,34 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
+  /** (spec 003287): a cost-centre action of the Ablauf that assigned nothing. */
+  it('shows a cost-centre action that assigned nothing in the history', async () => {
+    const { http, detectChanges, cmp } = await setup();
+    http.expectOne(url('')).flush(appWire());
+    http.expectOne(url('/versions')).flush([]);
+    http.expectOne(url('/comments')).flush([]);
+    http.expectOne(url('/timeline')).flush([
+      { toStateId: 's1', toState: SUBMITTED, at: '2026-06-05T10:00:00Z' },
+      {
+        toStateId: 's1',
+        toState: SUBMITTED,
+        at: '2026-06-06T10:00:00Z',
+        kind: 'budgetSkipped',
+        budgetSkipped: { action: 'assignBudget', reason: 'not_in_year', year: '2027' },
+      },
+      { toStateId: 's1', toState: SUBMITTED, at: '2026-06-07T10:00:00Z', kind: 'budgetSkipped' },
+    ]);
+    flushForm(http);
+    detectChanges();
+    expect(cmp.historyEntries().map((e) => e.title)).toEqual([
+      'Eingereicht',
+      'Keine Kostenstelle zugewiesen: Die Kostenstelle gilt im Haushaltsjahr 2027 nicht',
+    ]);
+    expect(cmp.historyEntries()[1]).toMatchObject({ icon: 'pie' });
+    flushAttachments(http);
+    http.verify();
+  });
+
   /** (spec 002869): the Bestellungen are rows of "Verknüpft", with "Bestellung anlegen". */
   it('lists the Bestellungen under "Verknüpft" and offers a new one', async () => {
     const list = jest.spyOn(NO_ORDERS.useValue, 'list').mockReturnValue(

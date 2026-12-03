@@ -41,16 +41,11 @@
   color: var(--color-danger);
 }
 .ccs__msg {
+  padding-top: 6px;
+}
+.ccs__hint {
   @include f.message;
-  & {
-    margin-top: 6px;
-  }
-}
-.ccs__msg--hint {
   color: var(--color-text-muted);
-}
-.ccs__msg--error {
-  color: var(--color-danger);
 }
 
 .ccs__trigger {

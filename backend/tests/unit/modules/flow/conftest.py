@@ -27,9 +27,7 @@ class _Years:
 
     async def choosable_years(self, _top: Any) -> list[Any]:
         """Return the fiscal years that the fake session names."""
-        fallback = [
-            SimpleNamespace(id=CURRENT_YEAR_ID, start_date=date.min, end_date=date.max)
-        ]
+        fallback = [SimpleNamespace(id=CURRENT_YEAR_ID, start_date=date.min, end_date=date.max)]
         return list(getattr(self._session, "active_fy", fallback))
 
     async def is_leaf(self, node: Any, fiscal_year_id: Any = None) -> bool:
@@ -49,3 +47,20 @@ class _Years:
 def _choosable_years(monkeypatch: pytest.MonkeyPatch) -> None:
     """Let `assignBudget` read the fiscal years from the fake session."""
     monkeypatch.setattr(extras_mod, "BudgetTreeService", _Years)
+
+
+async def _stored_as_is(self: Any, session: Any, ref: Any) -> Any:
+    """Take the stored cost centre as it is: the fakes hold no plan (spec 003287).
+
+    The resolution through the Vorgänger has its tests on Postgres.
+    """
+    budget_id = extras_mod._parse_budget_uuid("stored cost centre", ref)
+    node = await session.get(extras_mod.Budget, budget_id) if budget_id is not None else None
+    return node if node is not None else extras_mod.Skip("missing")
+
+
+@pytest.fixture(autouse=True)
+def _stored_cost_centres(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the stored cost centres of the actions apply as they are, in the year "2026"."""
+    monkeypatch.setattr(extras_mod.FlowExtrasActionDispatcher, "_stored_now", _stored_as_is)
+    monkeypatch.setattr(extras_mod, "_year_text", lambda _top, _fy: "2026")

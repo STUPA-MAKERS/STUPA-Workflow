@@ -19,6 +19,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import {
   anchorOutOfView,
+  ErrorTextComponent,
   IconComponent,
   type IconName,
   MEDIA,
@@ -118,6 +119,7 @@ export interface CostCentreGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SheetBodyDirective,
+    ErrorTextComponent,
     IconComponent,
     NgTemplateOutlet,
     LayerSheetComponent,

@@ -33,13 +33,17 @@ class _Session:
     """`scalar` and `scalars` read FIFO queues; `get` reads an id store."""
 
     def __init__(
-        self, *, scalars: list[Any] | None = None, scalar_list: list[list[Any]] | None = None,
+        self,
+        *,
+        scalars: list[Any] | None = None,
+        scalar_list: list[list[Any]] | None = None,
         store: dict[UUID, Any] | None = None,
     ) -> None:
         self._scalar = list(scalars or [])
         self._scalars = list(scalar_list or [])
         self.store = store or {}
         self.committed = 0
+        self.added: list[Any] = []
 
     async def scalar(self, _stmt: Any) -> Any:
         return self._scalar.pop(0) if self._scalar else None
@@ -49,6 +53,9 @@ class _Session:
 
     async def get(self, _model: Any, ident: UUID, **_kw: Any) -> Any:
         return self.store.get(ident)
+
+    def add(self, row: Any) -> None:
+        self.added.append(row)
 
     async def commit(self) -> None:
         self.committed += 1
@@ -67,15 +74,24 @@ def _maker(session: _Session) -> Any:
 
 def _action(action_type: str, app_id: UUID, **params: Any) -> DispatchedAction:
     return DispatchedAction(
-        type=action_type, application_id=app_id, transition_id=uuid4(),
-        status_event_id=uuid4(), idempotency_key=f"k:{action_type}", params=params,
+        type=action_type,
+        application_id=app_id,
+        transition_id=uuid4(),
+        status_event_id=uuid4(),
+        idempotency_key=f"k:{action_type}",
+        params=params,
     )
 
 
 def _app(**kw: Any) -> Any:
     base = {
-        "id": uuid4(), "created_by": "sub-1", "budget_id": None, "fiscal_year_id": None,
-        "current_state_id": None, "data": {}, "vote_gremium_id": None,
+        "id": uuid4(),
+        "created_by": "sub-1",
+        "budget_id": None,
+        "fiscal_year_id": None,
+        "current_state_id": None,
+        "data": {},
+        "vote_gremium_id": None,
     }
     base.update(kw)
     return SimpleNamespace(**base)
@@ -101,7 +117,6 @@ def gremien(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(extras_mod, "committee_ids_for_sub", _committees)
     return box
-
 
 
 async def test_add_to_next_session_falls_back_to_the_snapshot(
@@ -144,7 +159,6 @@ async def test_add_to_next_session_empty_gremium_id_skips() -> None:
     assert len(session._scalar) == 1
 
 
-
 async def test_applicant_gremium_one_match_assigns(
     audit: list[dict[str, Any]], gremien: list[str]
 ) -> None:
@@ -171,7 +185,7 @@ async def test_applicant_gremium_zero_or_many_assigns_nothing(
         [_action("assignBudgetFromApplicantGremium", app.id)]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["no_match" if matches == 0 else "several"]
 
 
 async def test_applicant_gremium_within_a_subtree(
@@ -180,12 +194,12 @@ async def test_applicant_gremium_within_a_subtree(
     gremien.append(str(uuid4()))
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app()
-    parent = uuid4()
+    parent = SimpleNamespace(id=uuid4(), parent_id=None, tree_path="VSM-8")
     session = _Session(
-        store={app.id: app, node.id: node}, scalars=["VSM-8"], scalar_list=[[node.id], []]
+        store={app.id: app, node.id: node, parent.id: parent}, scalar_list=[[node.id], []]
     )
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("assignBudgetFromApplicantGremium", app.id, parentId=str(parent))]
+        [_action("assignBudgetFromApplicantGremium", app.id, parentId=str(parent.id))]
     )
     assert app.budget_id == node.id
 
@@ -214,7 +228,6 @@ async def test_applicant_gremium_without_gremien_or_app(gremien: list[str]) -> N
     assert app.budget_id is None
 
 
-
 async def test_map_assigns_the_mapped_node(audit: list[dict[str, Any]]) -> None:
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app(data={"we": "Reutlingen"})
@@ -234,7 +247,7 @@ async def test_map_without_a_match_assigns_nothing(value: object) -> None:
         [_action("assignBudgetFromMap", app.id, field="we", map={"Reutlingen": str(uuid4())})]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["no_map_entry"]
 
 
 async def test_map_guards() -> None:
@@ -249,8 +262,7 @@ async def test_map_guards() -> None:
         ]
     )
     assert app.budget_id is None
-    assert session.committed == 0
-
+    assert [n.reason for n in session.added] == ["missing"]
 
 
 async def test_assign_skipped_in_a_budget_vote_state(audit: list[dict[str, Any]]) -> None:
@@ -301,4 +313,4 @@ async def test_missing_target_node_assigns_nothing(gremien: list[str]) -> None:
         ]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["missing", "missing"]

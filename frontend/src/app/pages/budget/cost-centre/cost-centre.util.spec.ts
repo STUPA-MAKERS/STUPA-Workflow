@@ -1,5 +1,6 @@
 import { node, TOP } from '../plan/budget-plan.fixtures';
-import { NAME_MAX, activeOnly, costCentreError, findNode, keyProblem, pickable, usedIn, withDescendants, withoutIncome } from './cost-centre.util';
+import { de, type Translate } from '@core/i18n/translations';
+import { NAME_MAX, activeOnly, costCentreError, deleteErrorText, findNode, keyProblem, pickable, usedIn, withDescendants, withoutIncome } from './cost-centre.util';
 
 describe('CostCentreUtil', () => {
   it('names the message of a problem code, else the fallback', () => {
@@ -75,5 +76,31 @@ describe('CostCentreUtil', () => {
       node({ id: 'b', active: false }),
     ];
     expect(activeOnly(forest).flatMap(withDescendants).map((n) => n.id)).toEqual(['a', 'a2']);
+  });
+
+  /** (spec 003287): a delete that a setting blocks names each setting. */
+  it('names each setting that holds a cost centre, else the message of the code', () => {
+    const t: Translate = (key, params) =>
+      Object.entries(params ?? {}).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, String(v)), de[key] as string);
+    const err = {
+      error: {
+        code: 'budget_in_settings',
+        errors: [
+          { field: 'mollie.feeBudgetId', msg: '' },
+          { field: 'mollie.unassignedBudgetId', msg: '' },
+          { field: 'pretix.incomeBudgetId', msg: 'Party' },
+          { field: 'flow.transition', msg: 'Bewilligen' },
+          { field: 'other', msg: '' },
+        ],
+      },
+    };
+    expect(deleteErrorText(err, t, 'budget.cc.error.failed')).toBe(
+      'Eine Einstellung nutzt die Kostenstelle: Mollie, Kostenstelle der Gebühren, ' +
+        'Mollie, Kostenstelle ohne Veranstaltung, Veranstaltung Party, Ablauf, Übergang Bewilligen, other. ' +
+        'Ändere zuerst die Einstellung.',
+    );
+    expect(deleteErrorText({ error: { code: 'budget_key_exists' } }, t, 'budget.cc.error.failed')).toBe(
+      de['budget.cc.error.keyExists'],
+    );
   });
 });

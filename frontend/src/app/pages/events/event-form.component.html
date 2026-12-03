@@ -18,6 +18,9 @@
       [allLabel]="'sales.field.none' | t"
       [emptyLabel]="'expenses.field.noCostCentres' | t"
       [nodes]="tree()"
+      [fiscalYears]="stored.years()"
+      [hint]="stored.hint($any(field.value) ?? '').hint"
+      [error]="stored.hint($any(field.value) ?? '').error"
       [value]="$any(field.value) ?? ''"
       (picked)="field.set($event)"
     />

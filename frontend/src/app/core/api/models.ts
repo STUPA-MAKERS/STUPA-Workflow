@@ -1147,6 +1147,7 @@ export interface TimelineEntry {
   readonly outsideDecision?: OutsideDecision | null;
   readonly amountChange?: AmountChange | null;
   readonly order?: TimelineOrderEvent | null;
+  readonly budgetSkipped?: TimelineBudgetSkip | null;
 }
 
 /** Comment, frontend view. `isPublic` comes from `visibility`. */

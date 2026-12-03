@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorStatus, problemCode, problemDetail } from './problem';
+import { errorStatus, problemCode, problemDetail, problemErrors } from './problem';
 
 describe('problem+json readers', () => {
   const http = new HttpErrorResponse({
@@ -30,5 +30,18 @@ describe('problem+json readers', () => {
     expect(problemDetail({ error: {} })).toBe('');
     expect(problemDetail({ error: { detail: '' } })).toBe('');
     expect(errorStatus({ status: 'n/a' })).toBe(0);
+  });
+
+  it('reads the field errors and leaves out an entry without a field', () => {
+    const err = new HttpErrorResponse({
+      status: 409,
+      error: { errors: [{ field: 'a', msg: 'x' }, { field: 'b' }, { msg: 'y' }, 'z'] },
+    });
+    expect(problemErrors(err)).toEqual([
+      { field: 'a', msg: 'x' },
+      { field: 'b', msg: '' },
+    ]);
+    expect(problemErrors({ error: { errors: 'no' } })).toEqual([]);
+    expect(problemErrors(null)).toEqual([]);
   });
 });
