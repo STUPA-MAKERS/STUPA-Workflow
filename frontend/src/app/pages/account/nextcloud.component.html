@@ -1,22 +1,11 @@
-<app-page-header [flush]="true" [title]="'account.nextcloud.title' | t">
-  <app-breadcrumbs crumbs />
-</app-page-header>
-
-@if (actionError(); as e) {
-  <app-note kind="error" icon="alert" role="alert">{{ e }}</app-note>
-}
-
-@switch (listState()) {
-  @case ('error') {
-    <app-note kind="error" icon="alert" role="alert">{{ 'account.nextcloud.error.load' | t }}</app-note>
-  }
-  @case ('loading') {
-    <app-skeleton variant="rows" [count]="2" [label]="'common.loading' | t" />
-  }
-  @case ('empty') {
-    <app-empty-state icon="cloud" rows="2" [heading]="'account.nextcloud.empty' | t" />
-  }
-  @case ('list') {
+<app-settings-screen
+  [head]="{ title: 'account.nextcloud.title' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [notice]="notice()"
+  [empty]="{ icon: 'cloud', heading: 'account.nextcloud.empty' | t }"
+>
+  <ng-template screenGroup="clouds">
     <app-field-group role="list" [attr.aria-label]="'account.nextcloud.clouds' | t">
       @for (a of accounts(); track a.cloudKey) {
         <app-list-item role="listitem" [title]="a.cloudName" [href]="a.cloudUrl">
@@ -48,5 +37,5 @@
         </app-list-item>
       }
     </app-field-group>
-  }
-}
+  </ng-template>
+</app-settings-screen>

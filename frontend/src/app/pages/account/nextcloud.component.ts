@@ -8,19 +8,19 @@ import type { TranslationKey } from '@core/i18n/translations';
 import {
   ButtonComponent,
   ButtonGroupComponent,
-  EmptyStateComponent,
   FieldGroupComponent,
   IconComponent,
   ListItemComponent,
-  NoteComponent,
-  PageHeaderComponent,
-  SkeletonComponent,
   StatusTextComponent,
   ToastService,
 } from '@stupa-makers/ui-kit';
-import { BreadcrumbsComponent } from '../../layout/breadcrumbs.component';
-
-type ListState = 'error' | 'loading' | 'empty' | 'list';
+import {
+  ScreenGroupDirective,
+  SettingsScreenComponent,
+  type SettingsGroup,
+  type SettingsNotice,
+  type SettingsState,
+} from '@stupa-makers/ui-kit/screens';
 
 /**
  * Account page "Nextcloud" (spec 003254): each allowed cloud with `Verbinden`, or with the
@@ -36,16 +36,13 @@ type ListState = 'error' | 'loading' | 'empty' | 'list';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    BreadcrumbsComponent,
     ButtonComponent,
     ButtonGroupComponent,
-    EmptyStateComponent,
     FieldGroupComponent,
     IconComponent,
     ListItemComponent,
-    NoteComponent,
-    PageHeaderComponent,
-      SkeletonComponent,
+    ScreenGroupDirective,
+    SettingsScreenComponent,
     StatusTextComponent,
     TranslatePipe,
   ],
@@ -67,9 +64,23 @@ export class AccountNextcloudComponent {
   /** The key of the cloud whose button runs. */
   readonly busy = signal<string | null>(null);
 
-  readonly listState = computed<ListState>(() =>
-    this.loadError() ? 'error' : this.loading() ? 'loading' : this.accounts().length ? 'list' : 'empty',
+  /** One group without a head; no group while no cloud is allowed, so the screen shows its empty state. */
+  readonly groups = computed<SettingsGroup[]>(() =>
+    this.accounts().length ? [{ key: 'clouds', rows: [] }] : [],
   );
+
+  readonly screenState = computed<SettingsState>(() =>
+    this.loadError()
+      ? { state: 'error', message: this.i18n.translate('account.nextcloud.error.load'), retry: () => this.reload() }
+      : this.loading()
+        ? { state: 'loading', skeleton: { variant: 'rows', count: 2 } }
+        : { state: 'ready' },
+  );
+
+  readonly notice = computed<SettingsNotice | null>(() => {
+    const text = this.actionError();
+    return text ? { kind: 'error', text } : null;
+  });
 
   constructor() {
     this.reload(() => this.readCallback());

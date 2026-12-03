@@ -27,7 +27,7 @@ async function setup(opts: { rows?: NextcloudAccount[]; fail?: boolean } = {}) {
       provideRouter([]),
       provideLocationMock(location),
       { provide: NextcloudService, useValue: api },
-      { provide: ToastService, useValue: { show: jest.fn() } },
+      { provide: ToastService, useValue: { show: jest.fn(() => 1), dismiss: jest.fn() } },
     ],
   });
   return { ...view, api, location };
@@ -80,7 +80,7 @@ describe('AccountNextcloudComponent', () => {
 
   it('shows an error when the list fails', async () => {
     await setup({ fail: true });
-    expect(screen.getByRole('alert')).toHaveTextContent('Die Clouds konnten nicht geladen werden.');
+    expect(screen.getByText('Die Clouds konnten nicht geladen werden.')).toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {
