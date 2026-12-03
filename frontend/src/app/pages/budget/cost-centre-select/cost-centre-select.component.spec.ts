@@ -124,7 +124,8 @@ async function setup(init: (h: Host) => void = () => undefined) {
     await new Promise((r) => setTimeout(r));
     view.fixture.detectChanges();
   };
-  const field = () => screen.getByRole('button', { name: /^Kostenstelle/ });
+  // The field: while the list is open on a desktop it hides behind its search (spec github.com/STUPA-MAKERS/ui-kit:003288).
+  const field = () => document.querySelector<HTMLElement>('button[data-cc-trigger]')!;
   return { view, host: view.fixture.componentInstance, field, tick, user: userEvent.setup() };
 }
 
@@ -274,6 +275,9 @@ describe('CostCentreSelectComponent', () => {
     await tick();
     expect(host.opens).toBe(1);
     expect(field()).toHaveAttribute('aria-expanded', 'true');
+    // (spec github.com/STUPA-MAKERS/ui-kit:003288): the field is the search, the list has no search row.
+    expect(screen.getByRole('combobox', { name: 'Kostenstelle' }).closest('.ccs__box')).not.toBeNull();
+    expect(document.querySelector('.ccs__search')).toBeNull();
     const groups = screen.getAllByRole('group');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'VSM · VS-Mittel',
@@ -308,7 +312,7 @@ describe('CostCentreSelectComponent', () => {
     const { field, tick, user, view } = await setup();
     await user.click(field());
     await tick();
-    const search = screen.getByRole('combobox', { name: 'Kostenstellen durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Kostenstelle' });
     expect(search).toHaveFocus();
     await user.type(search, 'erst');
     const options = screen
@@ -345,7 +349,7 @@ describe('CostCentreSelectComponent', () => {
     field().focus();
     await user.keyboard('{ArrowDown}');
     await tick();
-    const search = screen.getByRole('combobox', { name: 'Kostenstellen durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Kostenstelle' });
     const active = () =>
       document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
     expect(active()).toHaveTextContent('Erstsemesterwoche');

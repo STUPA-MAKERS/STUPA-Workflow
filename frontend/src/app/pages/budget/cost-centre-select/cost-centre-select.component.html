@@ -29,11 +29,17 @@
         <span class="sr-only">{{ 'admin.common.required' | t }}</span>
       }
     </span>
+    @if (searchInField()) {
+      <ng-container [ngTemplateOutlet]="searchInput" />
+    }
     <button
       #trigger
       type="button"
       class="ccs__trigger"
       data-cc-trigger
+      [class.ccs__trigger--searching]="searchInField()"
+      [attr.aria-hidden]="searchInField() ? 'true' : null"
+      [attr.tabindex]="searchInField() ? -1 : null"
       aria-haspopup="listbox"
       [id]="id()"
       [attr.aria-expanded]="open()"
@@ -64,25 +70,12 @@
 }
 
 <ng-template #panel let-inSheet>
-  <div class="ccs__search" [class.ccs__search--sheet]="inSheet">
-    <app-icon name="search" [size]="18" />
-    <input
-      class="ccs__input"
-      type="search"
-      autocomplete="off"
-      role="combobox"
-      data-cc-search
-      aria-autocomplete="list"
-      aria-expanded="true"
-      [attr.aria-label]="'expenses.field.costCentreSearch' | t"
-      [attr.aria-controls]="listId()"
-      [attr.aria-activedescendant]="activeId()"
-      [placeholder]="'expenses.field.costCentreSearch' | t"
-      [value]="query()"
-      (input)="onSearch($any($event.target).value)"
-      (keydown)="onListKey($event)"
-    />
-  </div>
+  @if (inSheet || variant() === 'chip') {
+    <div class="ccs__search" [class.ccs__search--sheet]="inSheet">
+      <app-icon name="search" [size]="18" />
+      <ng-container [ngTemplateOutlet]="searchInput" />
+    </div>
+  }
   @if (groups().length || allChoice()) {
     <div
       class="ccs__list"
@@ -193,3 +186,24 @@
     </ng-template>
   </app-layer-sheet>
 }
+
+<ng-template #searchInput>
+  <input
+    class="ccs__input"
+    [class.ccs__input--field]="searchInField()"
+    type="search"
+    autocomplete="off"
+    role="combobox"
+    data-cc-search
+    aria-autocomplete="list"
+    aria-expanded="true"
+    [id]="searchId()"
+    [attr.aria-label]="searchInField() ? label() : ('expenses.field.costCentreSearch' | t)"
+    [attr.aria-controls]="listId()"
+    [attr.aria-activedescendant]="activeId()"
+    [placeholder]="'expenses.field.costCentreSearch' | t"
+    [value]="query()"
+    (input)="onSearch($any($event.target).value)"
+    (keydown)="onListKey($event)"
+  />
+</ng-template>
