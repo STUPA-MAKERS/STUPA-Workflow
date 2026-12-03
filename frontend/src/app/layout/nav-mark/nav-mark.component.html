@@ -11,7 +11,7 @@
 } @else {
   @switch (mark()) {
     @case ('count') {
-      <span class="sr-only">{{ countText() | t: { count: count() } }}</span>
+      <span class="sr-only">{{ 'shell.nav.tasksOpen' | t: { count: count() } }}</span>
     }
     @case ('live') {
       <span class="sr-only">{{ 'shell.nav.live' | t }}</span>

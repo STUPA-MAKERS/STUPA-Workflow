@@ -50,7 +50,7 @@ describe('TodoLinkPickerComponent', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('keys a target by kind and id', () => {
-    expect(linkKey('ticket', 't-1')).toBe('ticket:t-1');
+    expect(linkKey('order', 'o-1')).toBe('order:o-1');
   });
 
   /** The panel floats at the end of <body>, outside the parent that holds the picker. */
@@ -129,7 +129,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByText('Anträge', { selector: '.lp__group' })).toBeInTheDocument();
     expect(screen.getByText('Sitzungen und TOPs')).toBeInTheDocument();
     expect(screen.getByText('To-Dos', { selector: '.lp__group' })).toBeInTheDocument();
-    expect(screen.queryByText('Tickets', { selector: '.lp__group' })).toBeNull();
+    expect(screen.queryByText('Bestellungen', { selector: '.lp__group' })).toBeNull();
     const app = screen.getByRole('button', { name: /Haushalt 2027/ });
     expect(app).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /Sondersitzung Haushalt/ })).toHaveAttribute('aria-pressed', 'false');
@@ -341,13 +341,13 @@ describe('TodoLinkPickerComponent', () => {
 
   /** Spec 000758: the picker offers no kind of a feature that is off. */
   it('offers no chip for the kinds of a feature that is off', async () => {
-    localStorage.setItem('ap.features.off', JSON.stringify(['tickets', 'budget']));
+    localStorage.setItem('ap.features.off', JSON.stringify(['orders', 'budget']));
     const { open } = await setup();
     localStorage.removeItem('ap.features.off');
     await open();
     const chips = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());
     expect(chips).toContain('Sitzungen');
-    expect(chips).not.toContain('Tickets');
+    expect(chips).not.toContain('Bestellungen');
     expect(chips).not.toContain('Kostenstellen');
     expect(chips).not.toContain('Buchungen');
   });

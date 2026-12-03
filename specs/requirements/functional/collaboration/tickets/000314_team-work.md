@@ -8,7 +8,7 @@ updated: 2026-11-23
 replaced_by:
   - "003283"
 scope:
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # The team works on tickets

@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # An answer on a closed ticket opens it again for 14 days

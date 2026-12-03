@@ -199,7 +199,6 @@ const BACKEND_AUDIT_ACTIONS = [
   'pretix_link',
   'pretix_unlink',
   'mollie_connection',
-  'ticket_mailbox',
   'order_create',
   'order_update',
   'order_status',

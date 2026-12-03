@@ -7,6 +7,8 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 replaces:
   - "000497"
+tests:
+  - "frontend/src/app/features/accessibility/accessibility-statement.component.spec.ts:AccessibilityStatementComponent"
 implementation: null
 scope:
   - frontend/src/app/features/accessibility

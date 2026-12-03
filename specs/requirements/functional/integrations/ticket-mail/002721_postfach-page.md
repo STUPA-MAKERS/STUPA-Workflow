@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/admin/help-tickets
+  - frontend/src/app/pages/admin
 ---
 
 # An admin sets the Postfach on the admin page

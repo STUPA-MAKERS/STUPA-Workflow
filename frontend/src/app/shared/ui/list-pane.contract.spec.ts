@@ -2,7 +2,7 @@
  * One set of rules for the list pane pages (the ui-kit partial `_list-pane.scss`). The rows
  * cut at the edge of their surface, without a fade (spec github.com/STUPA-MAKERS/ui-kit:000193).
  *
- * The lists of applications, bookings, invoices, tasks, votes, tickets, meetings and
+ * The lists of applications, bookings, invoices, tasks, votes, meetings and
  * gremien each had a copy of the column, the chips, the scroll area, the
  * groups and the row menu. jsdom applies no styles, so this spec reads the sources.
  */
@@ -18,7 +18,6 @@ const PAGES: [scss: string, block: string][] = [
   ['pages/invoices/invoices.component.scss', 'inv'],
   ['pages/tasks/tasks.component.scss', 'tasks'],
   ['features/voting/voting-page/voting.component.scss', 'vl'],
-  ['pages/tickets/tickets.component.scss', 'tk'],
   ['features/meetings/meetings-list/meetings-list.component.scss', 'mtl'],
   ['features/gremien/gremien-page/gremien.component.scss', 'grl'],
 ];

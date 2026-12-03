@@ -7,6 +7,9 @@ owner: frederikbeimgraben
 updated: 2026-12-02
 replaces:
   - "000314"
+tests:
+  - "backend/tests/integration/test_migrations.py:test_drop_tickets"
+  - "backend/tests/unit/test_no_tickets.py:test_no_ticket_route_exists"
 implementation: null
 scope:
   - backend/app

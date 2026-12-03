@@ -167,9 +167,9 @@ describe('ActivityComponent', () => {
             entry({
               id: 'e3',
               at: at(9),
-              itemKind: 'ticket',
-              change: 'ticket.status',
-              status: 'new',
+              itemKind: 'meeting',
+              change: 'meeting.status',
+              status: 'planned',
               actor: { kind: 'person', name: null },
             }),
             entry({
@@ -187,7 +187,7 @@ describe('ActivityComponent', () => {
     expect(screen.getByText('Bob Berg · Kommentar: Danke')).toBeInTheDocument();
     expect(screen.getByText('Ohne Titel')).toBeInTheDocument();
     expect(screen.getByText('System · Angaben geändert')).toBeInTheDocument();
-    expect(screen.getByText('Ohne Namen · Status: Neu')).toBeInTheDocument();
+    expect(screen.getByText('Ohne Namen · Status: Geplant')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Flyer drucken/ })[0]).toHaveAttribute(
       'href',
       '/tasks/todo/c1',
@@ -216,11 +216,11 @@ describe('ActivityComponent', () => {
   it('says that nothing happened yet, and that a filter matches nothing', async () => {
     const { cmp, fixture, queries } = await setup([() => of(page([])), () => of(page([]))]);
     expect(screen.getByText('Noch keine Aktivität')).toBeInTheDocument();
-    cmp.setKinds(['ticket']);
+    cmp.setKinds(['meeting']);
     fixture.detectChanges();
     await fixture.whenStable();
     expect(screen.getByText('Keine Aktivität für diese Auswahl')).toBeInTheDocument();
-    expect(queries.at(-1)?.kinds).toEqual(['ticket']);
+    expect(queries.at(-1)?.kinds).toEqual(['meeting']);
   });
 
   /** Spec 001273: the choice of "Von" stays in this browser. */

@@ -28,9 +28,9 @@ describe('ActivityApiService', () => {
   });
 
   it('sends the kinds, the own choice, the cursor and the language', () => {
-    api.list({ kinds: ['todo', 'ticket'], own: true, cursor: 'abc', lang: 'en' }).subscribe();
+    api.list({ kinds: ['todo', 'meeting'], own: true, cursor: 'abc', lang: 'en' }).subscribe();
     const req = http.expectOne((r) => r.url === '/api/activity');
-    expect(req.request.params.getAll('kind')).toEqual(['todo', 'ticket']);
+    expect(req.request.params.getAll('kind')).toEqual(['todo', 'meeting']);
     expect(req.request.params.get('own')).toBe('true');
     expect(req.request.params.get('cursor')).toBe('abc');
     expect(req.request.params.get('lang')).toBe('en');

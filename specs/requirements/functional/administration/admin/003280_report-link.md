@@ -5,6 +5,12 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
+tests:
+  - "backend/tests/unit/modules/admin/test_admin_extra_cov.py:test_put_help_page_writes_a_new_active_version"
+  - "backend/tests/unit/modules/admin/test_admin_extra_cov.py:test_put_help_page_refuses_a_bad_report_address"
+  - "backend/tests/unit/modules/admin/test_admin_router.py:test_help_page_read_and_save_need_admin_site"
+  - "frontend/src/app/features/help/help-menu/help-menu.component.spec.ts:HelpMenuComponent"
+  - "frontend/src/app/pages/admin/help/help.component.spec.ts:HelpComponent"
 implementation: null
 scope:
   - backend/app/modules/site_config

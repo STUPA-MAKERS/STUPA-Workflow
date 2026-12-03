@@ -24,7 +24,7 @@ const SECTIONS: readonly {
   {
     key: 'admin',
     title: 'admin.roles.section.admin',
-    prefixes: ['admin.', 'form.', 'flow.', 'webhook.', 'ticket.'],
+    prefixes: ['admin.', 'form.', 'flow.', 'webhook.'],
   },
   {
     key: 'security',

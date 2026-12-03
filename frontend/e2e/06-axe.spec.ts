@@ -47,8 +47,6 @@ async function createIds(api: APIRequestContext, pub: APIRequestContext): Promis
       data: { gremiumId: gremium, title: 'Axe-Sitzung', date: '2030-01-15', startTime: '18:00' },
     }),
   );
-  await json(await api.post('/api/tickets', { headers, data: { kind: 'bug', title: 'Axe', body: 'Prüfung' } }));
-  const tickets = await json<{ items: { id: string }[] }>(await api.get('/api/tickets'));
   const boards = await json<{ id: string }[]>(await api.get('/api/todos/boards'));
   const card = await json<{ id: string }>(
     await api.post('/api/todos/cards', { headers, data: { boardId: boards[0].id, title: 'Axe-Karte' } }),
@@ -57,7 +55,6 @@ async function createIds(api: APIRequestContext, pub: APIRequestContext): Promis
     application,
     meeting: meeting.id,
     gremium,
-    ticket: tickets.items[0].id,
     board: boards[0].id,
     card: card.id,
     form: art.typeId,

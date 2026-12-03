@@ -86,31 +86,10 @@ export class AuthService {
   readonly inSubstitutePool = computed(
     () => this._principal()?.in_substitute_pool === true,
   );
-  /** The principal reported a ticket: the tab "Tickets" shows its own tickets. A report
-   *  of this session sets it at once (`markReportedTicket`). */
-  readonly hasReportedTickets = computed(
-    () => this._principal()?.has_reported_tickets === true,
-  );
-
-  /**
-   * The principal works on tickets in at least one Bereich: with `ticket.manage`, or with
-   * the gremium permission `ticket.work` in the Gremium of a Bereich. The tab "Tickets"
-   * then shows the work list of the team.
-   */
   /** A member of at least one team, inherent or free (spec 003076): the tab "Teams" shows. */
   readonly inAnyTeam = computed(
     () => this._principal()?.in_any_team === true || this.gremien().length > 0,
   );
-
-  readonly worksOnTickets = computed(
-    () => this.can('ticket.manage') || this._principal()?.works_on_tickets === true,
-  );
-
-  /** A report went out with this session: the tab "Tickets" shows from now on. */
-  markReportedTicket(): void {
-    const p = this._principal();
-    if (p && !p.has_reported_tickets) this._principal.set({ ...p, has_reported_tickets: true });
-  }
 
   /**
    * Loads the principal exactly once and caches the result with `shareReplay`.

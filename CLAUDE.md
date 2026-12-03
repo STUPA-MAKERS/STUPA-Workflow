@@ -90,17 +90,15 @@ Backend domain modules (`backend/app/modules/<module>`):
 - **be-avatars** — Gravatar proxy for person avatars (`/principals/{id}/avatar`), Redis cache,
   admin switch
 - **be-antiabuse** — ALTCHA captcha + rate-limiting + body-cap for public endpoints
-- **be-search** — global search (command palette): one query, nine sources, each behind the
+- **be-search** — global search (command palette): one query, many sources, each behind the
   gate of its own module
-- **be-tickets** — help-menu tickets: one-way public report (ALTCHA when signed out),
-  `ticket.manage` work routes, notes, events, retention cron
 - **be-graph** — the graph page: `GET /api/graph` (elements and relations as nodes and edges,
   paged), permission `graph.view`, read rules through the link resolver
 - **be-paperless** — optional Paperless-ngx integration: connection at `/admin/paperless`
   (`admin.paperless`), the filing cron for protocols, Anträge, attachments and plans, the failed
   list, the backfill, the entry "In Paperless öffnen" (`paperless.use`)
 - **be-todos** — to-do boards (gremium, personal, team): RBAC `todo.write`/`todo.configure`,
-  lexorank moves, ETag, links with per-kind read checks, ticket and agenda coupling, mails
+  lexorank moves, ETag, links with per-kind read checks, agenda coupling, mails
 
 Components:
 - **frontend** — Angular 22 SPA (`frontend/`): core/shared/features/pages, design system, build

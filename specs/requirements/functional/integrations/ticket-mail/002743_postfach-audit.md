@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/admin/help-tickets
+  - frontend/src/app/pages/admin
 ---
 
 # A change of a Postfach is in the audit log

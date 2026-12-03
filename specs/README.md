@@ -413,7 +413,6 @@ specs/
 | [000315](requirements/functional/collaboration/tickets/000315_sender-block.md) | A sender can be blocked | removed |
 | [000316](requirements/functional/collaboration/tickets/000316_ticket-retention.md) | Closed tickets are anonymized after the retention time | removed |
 | [000317](requirements/functional/collaboration/tickets/000317_context-url.md) | A ticket context keeps only platform pages | removed |
-| [001096](requirements/functional/collaboration/tickets/001096_system-entry-name.md) | A system entry names the short name | removed |
 | [002700](requirements/functional/collaboration/tickets/002700_ticket-bereich.md) | Each ticket belongs to one Bereich | removed |
 | [002701](requirements/functional/collaboration/tickets/002701_bereich-plattform.md) | The Bereich Plattform takes the reports of the help menu | removed |
 | [002702](requirements/functional/collaboration/tickets/002702_bereich-gremium.md) | A Bereich belongs to one Gremium or to no Gremium | removed |
@@ -490,6 +489,7 @@ specs/
 | [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
 | [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a Gremium takes more Gremien and persons | approved |
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
+| [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | draft |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
@@ -1297,7 +1297,7 @@ specs/
 | [003208](structures/backend/models/003208_models-site-config.md) | The database models of the module site_config | approved |
 | [003209](structures/backend/models/003209_models-statuses.md) | The database models of the module statuses | approved |
 | [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | approved |
-| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | approved |
+| [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | removed |
 | [003212](structures/backend/models/003212_models-todos.md) | The database models of the module todos | approved |
 | [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
 | [003214](structures/backend/models/003214_models-voting.md) | The database models of the module voting | approved |

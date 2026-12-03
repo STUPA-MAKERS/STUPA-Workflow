@@ -101,7 +101,6 @@ export class TodoBoardPickerComponent {
       { kind: 'personal', label: 'todos.board.personal', boards: of('personal') },
       { kind: 'team', label: 'todos.board.teams', boards: of('team') },
       { kind: 'free', label: 'todos.board.free', boards: of('free') },
-      { kind: 'permission', label: 'todos.board.permission', boards: of('permission') },
     ];
     return all.filter((s) => s.boards.length || (s.kind === 'personal' && this.allId() !== null));
   });
@@ -123,7 +122,6 @@ export class TodoBoardPickerComponent {
   /** The sub line of a board: who sees it. A picker shows no count (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   sub(board: TodoBoardSummary): string | null {
     if (board.kind === 'personal') return this.i18n.translate('todos.board.onlyYou');
-    if (board.kind === 'permission') return this.i18n.translate('todos.board.teamSub');
     return null;
   }
 

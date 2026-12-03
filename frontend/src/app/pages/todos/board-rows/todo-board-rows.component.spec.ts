@@ -46,7 +46,7 @@ function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
   return {
     id: 'b-9',
     name: 'Plattform',
-    kind: 'permission',
+    kind: 'free',
     gremiumId: null,
     canWrite: false,
     columns: [
@@ -54,7 +54,7 @@ function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
       { id: 't-2', name: 'Fertig', position: 1, isDone: true, cardCount: 0 },
     ],
     labels: [],
-    cards: [tile({ id: 'k-9', boardId: 'b-9', columnId: 't-1', title: 'Ticket prüfen', assignees: [ME] })],
+    cards: [tile({ id: 'k-9', boardId: 'b-9', columnId: 't-1', title: 'Fehler prüfen', assignees: [ME] })],
     ...over,
   };
 }
@@ -209,7 +209,7 @@ describe('TodoBoardRowsComponent', () => {
     const readOnly = screen.getByRole('region', { name: /Plattform/ });
     expect(within(readOnly).getByText('Nur lesen')).toBeInTheDocument();
     expect(on.matches).toHaveBeenLastCalledWith(4);
-    fireEvent.click(screen.getByRole('button', { name: 'Ticket prüfen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler prüfen' }));
     expect(on.openCard).toHaveBeenCalledWith('k-9');
   });
 
@@ -347,7 +347,7 @@ describe('TodoBoardRowsComponent', () => {
     const ro = cmp.rows()[1];
     expect(cmp.view()!.canDrag(ro)).toBe(false);
     cmp.view()!.drop(ro, dropEvent('k-9', 't-1', 't-2', 0, 0));
-    await key('Ticket prüfen', ' ');
+    await key('Fehler prüfen', ' ');
     expect(cmp.view()!.kb()).toBeNull();
     expect(api.moveCard).not.toHaveBeenCalled();
     const phone = await setup({ phone: true });
@@ -368,7 +368,7 @@ describe('TodoBoardRowsComponent', () => {
     expect(cmp.view()!.kb()).toBeNull();
     expect(api.moveCard).toHaveBeenCalledWith('k-1', { columnId: 'c-2' });
     expect(on.openCard).not.toHaveBeenCalled();
-    firefoxSpace('Ticket prüfen');
+    firefoxSpace('Fehler prüfen');
     expect(on.openCard).toHaveBeenCalledWith('k-9');
   });
 
@@ -427,7 +427,7 @@ describe('TodoBoardRowsComponent', () => {
     await key('Raum buchen', ' ');
     fireEvent.click(screen.getByRole('button', { name: /Studierendenparlament/ }));
     expect(cmp.view()!.kb()).toBeNull();
-    await key('Ticket prüfen', 'ArrowDown');
+    await key('Fehler prüfen', 'ArrowDown');
   });
 
   it('shows a row as it is when the held card or the column is not in it', async () => {
@@ -869,7 +869,7 @@ describe('TodoBoardRowsComponent', () => {
         expect(req).toMatchObject({ boardId: 'b-1', boardKind: 'team', card: { id: 'k-1' } });
         expect(req.columns.map((c: { name: string }) => c.name)).toEqual(['Offen', 'In Arbeit', 'Wartet', 'Erledigt']);
         expect(on.openCard).not.toHaveBeenCalled();
-        press('Ticket prüfen');
+        press('Fehler prüfen');
         expect(on.menu).toHaveBeenCalledTimes(1);
         expect(on.openCard).toHaveBeenCalledWith('k-9');
       } finally {

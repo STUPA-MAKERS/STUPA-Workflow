@@ -306,7 +306,7 @@ describe('TodoLinkedListComponent actions (spec 000547, 001404, 001408)', () => 
     const { cmp } = await withActions(true, linksOf([], [linkRow({ removable: true })]), { link: jest.fn(fail), unlink: jest.fn(fail) });
     const toast = TestBed.inject(ToastService);
     const error = jest.spyOn(kindSpies(toast), 'error');
-    cmp.pick({ kind: 'ticket', targetId: 't-1', title: 'T-0001', detail: {} });
+    cmp.pick({ kind: 'order', targetId: 'o-1', title: 'B-0001', detail: {} });
     expect(error).toHaveBeenLastCalledWith('Die Verknüpfung ist fehlgeschlagen.');
     cmp.remove(cmp.links()[0]);
     expect(error).toHaveBeenLastCalledWith('Die Verknüpfung konnte nicht entfernt werden.');

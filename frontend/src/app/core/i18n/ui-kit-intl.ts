@@ -393,7 +393,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'todos.linkKind.gremium': 'todos.linkKind.gremium',
   'todos.linkKind.invoice': 'todos.linkKind.invoice',
   'todos.linkKind.meeting': 'todos.linkKind.meeting',
-  'todos.linkKind.ticket': 'todos.linkKind.ticket',
   'todos.linkKind.todo': 'todos.linkKind.todo',
   'todos.linkKind.vote': 'todos.linkKind.vote',
   'todos.list.due': 'todos.list.due',

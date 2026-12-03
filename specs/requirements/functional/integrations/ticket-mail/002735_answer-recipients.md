@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # An answer goes to the sender and to the Cc addresses of the thread

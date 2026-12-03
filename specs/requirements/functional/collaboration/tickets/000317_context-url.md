@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # A ticket context keeps only platform pages

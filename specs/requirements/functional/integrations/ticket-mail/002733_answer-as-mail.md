@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-02
 scope:
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # A public message on a mail ticket goes out as a mail

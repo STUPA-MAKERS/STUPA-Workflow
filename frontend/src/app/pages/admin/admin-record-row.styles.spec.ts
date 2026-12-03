@@ -11,7 +11,6 @@ const LISTS = [
   { name: 'committees/substitute-pool.component', row: 'sp__row', title: 'sp__member' },
   { name: 'committees/gremium-members.component', row: 'gmm__row', title: 'gmm__name' },
   { name: 'cd-variants/cd-variants.component', row: 'cdv__variant', title: 'cdv__name' },
-  { name: 'help-tickets/help-tickets.component', row: 'ht__row', title: 'ht__name' },
 ];
 
 const read = (rel: string): string => readFileSync(join(__dirname, rel), 'utf8');

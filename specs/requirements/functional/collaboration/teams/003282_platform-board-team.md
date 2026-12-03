@@ -5,6 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
+tests:
+  - "backend/tests/integration/test_migrations.py:test_drop_tickets"
 implementation: null
 scope:
   - backend/app/modules/teams
