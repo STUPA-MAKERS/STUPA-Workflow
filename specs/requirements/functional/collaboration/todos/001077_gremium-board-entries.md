@@ -4,7 +4,7 @@ title: A board of a team takes more teams and persons
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_gremium_board_takes_entries_and_every_member_edits"
   - "frontend/src/app/pages/todos/board-settings/todo-board-settings.component.spec.ts:TodoBoardSettingsComponent"

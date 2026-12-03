@@ -2,9 +2,9 @@
 id: "003274"
 title: The phone bottom bar shows four fixed entries
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/layout/nav.service.ts
 scope:

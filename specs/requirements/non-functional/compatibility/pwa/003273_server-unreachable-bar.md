@@ -2,9 +2,9 @@
 id: "003273"
 title: The offline bar shows when the server is unreachable
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - frontend/src/app/core/api/server-reachability.service.ts
 scope:

@@ -2,9 +2,9 @@
 id: "003270"
 title: A bulk action runs each Antrag in its own transaction
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/applications
 scope:

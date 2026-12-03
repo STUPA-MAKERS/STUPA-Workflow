@@ -4,7 +4,7 @@ title: The board of a team stays its own kind
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/models.py
 scope:

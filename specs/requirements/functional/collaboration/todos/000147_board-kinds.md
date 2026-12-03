@@ -4,7 +4,7 @@ title: Boards per team, per person, per permission and free boards
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/boards.py
   - backend/app/modules/todos/access.py

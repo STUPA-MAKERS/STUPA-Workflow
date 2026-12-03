@@ -4,7 +4,7 @@ title: The funding hint is the help of the field
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "frontend/src/app/shared/forms/formly-mapper.spec.ts:toFormlyFields"
 implementation:

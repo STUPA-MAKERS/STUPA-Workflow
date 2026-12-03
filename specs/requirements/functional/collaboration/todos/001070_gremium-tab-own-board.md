@@ -4,7 +4,7 @@ title: The To-Dos tab of a team shows only the board of the team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/service/boards.py
 scope:

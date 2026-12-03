@@ -21,7 +21,7 @@ scope:
 
 # A Gremium with a quorum can let guests only watch
 
-While the setting `guestsWatchWithQuorum` (spec 003282) is on, a meeting of a Gremium with a quorum must allow public participation by QR code only in the mode "nur zuschauen", and the server must refuse the mode "Gäste dürfen abstimmen" for such a meeting. Every other meeting must follow `guestsMayVote` (spec 000904).
+While the setting `guestsWatchWithQuorum` (spec 003285) is on, a meeting of a Gremium with a quorum must allow public participation by QR code only in the mode "nur zuschauen", and the server must refuse the mode "Gäste dürfen abstimmen" for such a meeting. Every other meeting must follow `guestsMayVote` (spec 000904).
 
 Reason: A guest ballot cannot count for a quorum. Whether guests of such a meeting may vote at all is a rule of the statute, so it is a setting.
 

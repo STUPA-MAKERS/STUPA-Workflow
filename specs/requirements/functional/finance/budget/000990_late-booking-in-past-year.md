@@ -4,7 +4,7 @@ title: A past fiscal year that is not closed takes a booking with a date in the 
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/modules/budget/test_budget_tree_rules.py:test_a_past_year_takes_a_late_booking_with_a_date_in_the_year"
   - "backend/tests/integration/modules/budget/test_budget_tree_service.py:test_a_past_open_year_takes_a_booking_with_a_date_in_the_year"

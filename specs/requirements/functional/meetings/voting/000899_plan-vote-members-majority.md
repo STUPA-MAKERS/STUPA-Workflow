@@ -19,7 +19,7 @@ scope:
 
 # The vote on a Haushaltsplan uses the rule of the settings
 
-A vote on a Haushaltsplan or a Nachtrag (spec 000838) must use the rule of the setting `planVoteRule` (spec 003282). The server must set the rule, and the form must not offer a different rule.
+A vote on a Haushaltsplan or a Nachtrag (spec 000838) must use the rule of the setting `planVoteRule` (spec 003285). The server must set the rule, and the form must not offer a different rule.
 
 Reason: A statute asks for a fixed majority for the Haushaltsplan and its Nachträge, for example the "Mehrheit der Mitglieder". The rule is a setting, because each statute names its own.
 

@@ -16,7 +16,7 @@ scope:
 
 # The Gremium page counts the unexcused absences of a term
 
-The attendance view of a Gremium must show for each member the number of closed meetings of the kinds of the setting `attendanceKinds` (spec 003282) of the current term with the status `absent`. A term must start on the first day of the `termStartMonth` of the Gremium (spec 000948).
+The attendance view of a Gremium must show for each member the number of closed meetings of the kinds of the setting `attendanceKinds` (spec 003285) of the current term with the status `absent`. A term must start on the first day of the `termStartMonth` of the Gremium (spec 000948).
 
 Reason: A member loses the Mandat after a fixed number of unexcused absences in one Amtszeit.
 

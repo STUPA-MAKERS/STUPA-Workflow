@@ -2,9 +2,9 @@
 id: "003272"
 title: The API serves the manifest in three colour schemes
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/admin
 scope:

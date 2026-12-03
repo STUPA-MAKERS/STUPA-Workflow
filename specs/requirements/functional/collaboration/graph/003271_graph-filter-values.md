@@ -2,9 +2,9 @@
 id: "003271"
 title: The graph filters have fixed dates and a fresh state
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-03
 implementation:
   - backend/app/modules/graph
   - frontend/src/app/pages/graph
