@@ -194,6 +194,12 @@ class Settings(BaseSettings):
         so this list is the whole guard: an empty list allows no address. The Mollie
         client calls only `api.mollie.com` and needs no list.
 
+    Nextcloud:
+        `nextcloud_clouds` is the JSON list of the Nextcloud instances that a person can
+        link (spec 003252): each entry names `key`, `name`, `url`, `clientId` and
+        `clientSecret` of the OAuth2 client in that Nextcloud. The list is the whole guard:
+        the client calls no other address. An empty list turns the integration off.
+
     Sealed secrets:
         `secrets_key` (base64 of 32 bytes) seals the secrets of the integrations in the
         database (spec 002810), and `secrets_key_old` holds earlier keys
@@ -401,6 +407,7 @@ class Settings(BaseSettings):
 
     paperless_host_allowlist: CsvList = []
     pretix_host_allowlist: CsvList = []
+    nextcloud_clouds: str = ""
 
     secrets_key: str | None = None
     secrets_key_old: CsvList = []

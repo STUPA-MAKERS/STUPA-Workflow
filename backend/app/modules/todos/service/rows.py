@@ -50,6 +50,7 @@ def _link_out(link: CardLink, resolved: Mapping[tuple[str, uuid.UUID], Resolved]
         url=target.url if target.accessible else None,
         detail=target.detail if target.accessible else None,
         granted=target.granted,
+        unavailable=target.unavailable,
     )
 
 

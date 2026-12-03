@@ -54,6 +54,7 @@ class _FakeLinks:
         self.calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
         self.session = _Tx()
         self.paperless_down = False
+        self.nextcloud_down = False
 
     async def of(self, *args: Any) -> LinksOut:
         self.calls.append(("of", args, {}))

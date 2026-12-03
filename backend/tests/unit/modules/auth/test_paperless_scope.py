@@ -12,7 +12,7 @@ def test_the_scope_carries_only_paperless_use() -> None:
     assert oauth.scope_permissions(["paperless:use"]) == frozenset({"paperless.use"})
     assert "paperless:use" in oauth.DEFAULT_SCOPE.split()
     assert "paperless:use" in oauth.parse_scope(None)
-    assert {"paperless:use"} == oauth.OPT_IN_SCOPES
+    assert "paperless:use" in oauth.OPT_IN_SCOPES
     assert oauth.parse_scope("read paperless:use") == ["read", "paperless:use"]
     assert all("admin.paperless" not in perms for perms in oauth.SCOPES.values())
     assert "paperless:use" in oauth.SCOPE_ORDER

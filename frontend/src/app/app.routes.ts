@@ -908,6 +908,13 @@ export const routes: Routes = [
               import('./pages/account/grants.component').then((m) => m.AccountGrantsComponent),
           },
           {
+            path: 'nextcloud',
+            canMatch: [featureMatch('nextcloud')],
+            data: { title: 'account.nextcloud.title' },
+            loadComponent: () =>
+              import('./pages/account/nextcloud.component').then((m) => m.AccountNextcloudComponent),
+          },
+          {
             path: 'calendar',
             redirectTo: '/calendar',
             pathMatch: 'full',

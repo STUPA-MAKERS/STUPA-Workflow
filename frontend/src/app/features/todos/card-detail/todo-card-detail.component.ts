@@ -120,6 +120,7 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
   transfer_to_personal: 'todos.error.transferToPersonal',
   todo_write_required: 'todos.error.readOnly',
   event_link_taken: 'todos.error.eventLinkTaken',
+  nextcloud_unavailable: 'nextcloud.search.unavailable',
 };
 
 /**

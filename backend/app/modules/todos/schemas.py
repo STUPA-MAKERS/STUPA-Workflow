@@ -37,6 +37,7 @@ TodoLinkKind = Literal[
     "budget",
     "todo",
     "paperless",
+    "nextcloud",
 ]
 TodoEventKind = Literal[
     "created",
@@ -121,6 +122,8 @@ class TodoLinkDetail(FrozenCamelModel, frozen=True):
     document_type: str | None = Field(default=None, serialization_alias="documentType")
     order_status: OrderStatus | None = Field(default=None, serialization_alias="orderStatus")
     event_status: str | None = Field(default=None, serialization_alias="eventStatus")
+    content_type: str | None = Field(default=None, serialization_alias="contentType")
+    folder: bool | None = None
 
 
 class TodoLinkOut(FrozenCamelModel, frozen=True):
@@ -135,6 +138,8 @@ class TodoLinkOut(FrozenCamelModel, frozen=True):
     detail: TodoLinkDetail | None = None
     #: Readable only through a card (spec 000487): no url, the card opens a read sheet.
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
 
 
 class TodoViewFact(FrozenCamelModel, frozen=True):
@@ -371,6 +376,8 @@ class LinkRow(FrozenCamelModel, frozen=True):
     url: str | None = None
     detail: TodoLinkDetail | None = None
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
     card: TodoLinkedCard | None = None
     removable: bool = False
     created_at: datetime = Field(serialization_alias="createdAt")

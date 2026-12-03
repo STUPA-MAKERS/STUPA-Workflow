@@ -140,6 +140,9 @@ async def link_targets(
     Below two characters, the kind `todo` lists the newest cards, the kind `paperless`
     the documents that Paperless added last, and any other kind nothing. A Paperless hit
     has `documentNumber`; the kind needs `paperless.use` and gives nothing without it.
+    The kind `nextcloud` searches the files of the linked Nextcloud accounts of the caller
+    by name, or finds one file by a pasted address `<cloud>/f/<fileId>`, and the files
+    changed last below two characters; it needs the scope `nextcloud:use`.
 
     Args:
         q: Search text.

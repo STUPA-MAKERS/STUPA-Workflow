@@ -27,6 +27,7 @@ const ALL_ON: FeatureSwitches = {
   paperless: true,
   pretix: true,
   mollie: true,
+  nextcloud: true,
 };
 
 function makeApi(initial: FeatureSwitches = ALL_ON) {

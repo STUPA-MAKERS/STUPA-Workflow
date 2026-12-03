@@ -9,6 +9,7 @@ import { inject, isDevMode } from '@angular/core';
 import { type Observable, from, of, throwError } from 'rxjs';
 import { delay, mergeMap } from 'rxjs/operators';
 import { USE_MOCK_API } from './api.config';
+import { mockNextcloudBody } from './mock-nextcloud';
 import { mockSalesBody } from './mock-sales';
 import type { Delegation } from './delegations.service';
 import type { MediaImage } from '@shared/markdown/media-api.service';
@@ -1833,6 +1834,9 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
 
   const sales = mockSalesBody(req.method, p);
   if (sales !== undefined) return ok(sales);
+
+  const nextcloud = mockNextcloudBody(req, p);
+  if (nextcloud !== undefined) return ok(nextcloud);
 
   const substitutes = mockSubstitutes(req, p);
   if (substitutes) return substitutes;

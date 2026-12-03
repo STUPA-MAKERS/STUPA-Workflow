@@ -2,7 +2,9 @@ import { provideTestStatuses } from '@core/api/statuses.service';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { TodosApiService, type TodoLinkTarget } from '@core/api/todos.service';
+import { NextcloudService } from '@core/api/nextcloud.service';
 import { PaperlessService } from '@core/api/paperless.service';
+import { signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { asPhone } from '../../../../testing/todo-fixtures';
@@ -15,9 +17,15 @@ const HITS: TodoLinkTarget[] = [
   { kind: 'todo', targetId: 'k-2', title: 'Haushalt Kapitel 3', detail: { boardName: 'StuPa' } },
 ];
 
-const found = (hits: TodoLinkTarget[], paperlessDown = false) => ({ hits, paperlessDown });
+const found = (hits: TodoLinkTarget[], paperlessDown = false, nextcloudDown = false) => ({
+  hits,
+  paperlessDown,
+  nextcloudDown,
+});
 
-async function setup(opts: { fail?: boolean; linked?: string[]; budgetWrite?: boolean; paperless?: boolean } = {}) {
+async function setup(
+  opts: { fail?: boolean; linked?: string[]; budgetWrite?: boolean; paperless?: boolean; nextcloud?: boolean } = {},
+) {
   const linkSearch = jest.fn(() => (opts.fail ? throwError(() => new Error('x')) : of(found(HITS))));
   const picked = jest.fn();
   const view = await render(TodoLinkPickerComponent, {
@@ -27,6 +35,7 @@ async function setup(opts: { fail?: boolean; linked?: string[]; budgetWrite?: bo
       provideTestStatuses(),
       { provide: TodosApiService, useValue: { linkSearch } },
       { provide: PaperlessService, useValue: { linksOn: () => of(opts.paperless ?? false) } },
+      { provide: NextcloudService, useValue: { linked: signal(opts.nextcloud ?? false) } },
       ...(opts.budgetWrite === undefined
         ? []
         : [{ provide: AuthService, useValue: { can: () => opts.budgetWrite } }]),
@@ -236,6 +245,42 @@ describe('TodoLinkPickerComponent', () => {
     type('Haushalt');
     expect(screen.getByRole('button', { name: /Haushalt 2027/ })).toBeInTheDocument();
     expect(screen.getByText('Paperless ist nicht erreichbar')).toBeInTheDocument();
+  });
+
+  it('offers the kind Nextcloud only with a linked account (spec 003259)', async () => {
+    const { open } = await setup();
+    await open();
+    expect(screen.queryByRole('button', { name: 'Nextcloud' })).toBeNull();
+  });
+
+  it('lists the last files of the kind Nextcloud, finds a pasted address and links the hit (spec 003259)', async () => {
+    const file: TodoLinkTarget = {
+      kind: 'nextcloud',
+      targetId: 'n-7',
+      title: 'Plan.pdf',
+      detail: { contentType: 'application/pdf', folder: false },
+    };
+    const { open, type, linkSearch, picked } = await setup({ nextcloud: true });
+    linkSearch.mockReturnValue(of(found([file])));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Nextcloud' }));
+    expect(linkSearch).toHaveBeenLastCalledWith('', 'nextcloud', { kind: 'todo', id: 'k-1' });
+    type('https://cloud.example.org/f/4711');
+    expect(linkSearch).toHaveBeenLastCalledWith('https://cloud.example.org/f/4711', 'nextcloud', {
+      kind: 'todo',
+      id: 'k-1',
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Plan\.pdf/ }));
+    expect(picked).toHaveBeenCalledWith(file);
+  });
+
+  it('keeps the hits of the other kinds and names the outage of a cloud (spec 003259)', async () => {
+    const { open, type, linkSearch } = await setup({ nextcloud: true });
+    linkSearch.mockReturnValue(of(found(HITS, false, true)));
+    await open();
+    type('Haushalt');
+    expect(screen.getByRole('button', { name: /Haushalt 2027/ })).toBeInTheDocument();
+    expect(screen.getByText('Nextcloud ist nicht erreichbar')).toBeInTheDocument();
   });
 
   it('closes with the × and with Escape', async () => {

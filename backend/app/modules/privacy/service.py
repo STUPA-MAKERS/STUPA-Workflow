@@ -32,6 +32,7 @@ from app.modules.files.service import FilesService
 from app.modules.flow.models import State
 from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.push_models import PushSubscription
 from app.modules.orders.privacy import clear_buyer_names, erase_buyer, order_export
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
@@ -138,6 +139,9 @@ class PrincipalService:
         )
         await self.session.execute(
             delete(PushSubscription).where(PushSubscription.principal_id == principal_id)
+        )
+        await self.session.execute(
+            delete(NextcloudAccount).where(NextcloudAccount.principal_id == principal_id)
         )
         await audit_record(
             self.session,
@@ -686,6 +690,7 @@ def build_auskunft_workbook(
     appointment_answers: Sequence[Mapping[str, Any]] = (),
     paperless_documents: Sequence[Mapping[str, Any]] = (),
     orders: Sequence[Mapping[str, Any]] = (),
+    nextcloud_accounts: Sequence[Mapping[str, Any]] = (),
 ) -> bytes:
     """Build the GDPR access request (Art. 15) as `.xlsx` bytes.
 
@@ -697,7 +702,8 @@ def build_auskunft_workbook(
     their files), the Termine that the subject created, the answers of the subject to
     Termine, the Bestellungen that name the subject as the buyer, and the Paperless
     documents that the platform filed for the Anträge of the subject, with the number
-    and the date of the filing (spec 002533).
+    and the date of the filing (spec 002533). The sheet `Nextcloud-Konten` lists the
+    linked Nextcloud accounts, without a token (spec 003262).
     """
     from io import BytesIO
 
@@ -859,6 +865,14 @@ def build_auskunft_workbook(
                 _fmt_dt(d.get("filedAt")),
             ]
             for d in paperless_documents
+        ],
+    )
+    _add_sheet(
+        "Nextcloud-Konten",
+        ["Cloud", "Benutzer in Nextcloud", "Verknüpft am"],
+        [
+            [str(a.get("cloud") or ""), str(a.get("userId") or ""), _fmt_dt(a.get("linkedAt"))]
+            for a in nextcloud_accounts
         ],
     )
 

@@ -130,6 +130,7 @@ from app.modules.meetings.models import (
     ProtocolKeeperPeriod,
 )
 from app.modules.meetings.protocol_models import Protocol
+from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.models import NotificationPreference
 from app.modules.notifications.push_models import PushPreference, PushSubscription
 from app.modules.orders.models import PurchaseOrder
@@ -271,6 +272,7 @@ COMBINED_COLUMNS: tuple[InstrumentedAttribute[Any], ...] = (
     TodoAssignee.principal_id,
     TodoBoardEntry.principal_id,
     TeamMember.principal_id,
+    NextcloudAccount.principal_id,
     CalendarInvitation.principal_id,
     CalendarAnswer.principal_id,
 )
@@ -834,6 +836,17 @@ class PrincipalMergeService:
             tally,
             apply=apply,
         )
+        nca = aliased(NextcloudAccount)
+        await self._combine(
+            "sessions",
+            NextcloudAccount.principal_id,
+            old,
+            new,
+            exists().where(nca.principal_id == new, nca.cloud_key == NextcloudAccount.cloud_key),
+            tally,
+            apply=apply,
+        )
+
         ci = aliased(CalendarInvitation)
         await self._combine(
             "calendar",
