@@ -265,7 +265,15 @@ export class EventFormComponent {
         switchMap((seriesId) => {
           if (picked === NEW_SERIES && seriesId) this.value.update((v) => ({ ...v, seriesId, seriesName: '' }));
           const body = eventBody(value, seriesId);
-          return event ? this.api.update(event.id, event.version, body) : this.api.create(body);
+          if (!event) return this.api.create(body);
+          const { status, ...fields } = body;
+          return this.api
+            .update(event.id, event.version, fields)
+            .pipe(
+              switchMap((saved) =>
+                status && status !== saved.status ? this.api.setStatus(saved.id, status, saved.version) : of(saved),
+              ),
+            );
         }),
         switchMap((saved) => this.savePretix(saved.id, value).pipe(map(() => saved))),
       )
