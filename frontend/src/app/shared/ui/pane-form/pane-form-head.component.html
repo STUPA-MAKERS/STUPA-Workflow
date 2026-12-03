@@ -7,6 +7,11 @@
 </p>
 @if (!docked()) {
   <app-button-group>
-    <app-button variant="text" (click)="closed.emit()">{{ 'action.cancel' | t }}</app-button>
+    <app-button
+      variant="text"
+      [iconOnly]="true"
+      [ariaLabel]="'action.cancel' | t"
+      (click)="closed.emit()"
+    ><app-icon name="x" /></app-button>
   </app-button-group>
 }

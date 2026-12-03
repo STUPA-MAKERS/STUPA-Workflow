@@ -50,7 +50,7 @@ export class PaneFormHeadComponent {
   readonly headingId = input<string | null>(null);
   /** A quiet line below the title (the thing the form edits). Empty shows none. */
   readonly subtitle = input<string | null | undefined>(null);
-  /** "Abbrechen" was pressed. */
+  /** The X ("Abbrechen") was pressed. */
   readonly closed = output<void>();
 
   private readonly nav = inject(ListDetailNav, { optional: true });

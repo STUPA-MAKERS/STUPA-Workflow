@@ -1,12 +1,12 @@
 // The head bar of a form that takes the place of a detail (spec github.com/STUPA-MAKERS/ui-kit:001890): the icon and the
-// title at the start, "Abbrechen" at the end, one line on a surface one step up.
+// title at the start, the X at the end, one line on a surface one step up.
 //
-// `$side` is the inset of the icon from the side edge. The label of "Abbrechen" ends at
-// the same inset from the other edge (spec github.com/STUPA-MAKERS/ui-kit:001891), so the pill of the text button, which
-// has 12px around its label, stands 12px closer to the edge.
+// `$side` is the inset of the icon from the side edge. The glyph of the X ends at the same
+// inset from the other edge (spec github.com/STUPA-MAKERS/ui-kit:003290), so the round
+// button, 40px around a 20px glyph, stands 10px closer to the edge.
 
-// The 12px of a medium text button around its label (`.btn--text.btn--md`).
-$text-button-pad: var(--space-3);
+// The room of a medium icon button around its glyph (`.btn--icon.btn--md`).
+$close-pad: calc((var(--control-height) - 20px) / 2);
 
 // The bar is 60px high and its icon 18px. In a pane the icon stands in the corner, as far
 // from the side as from the top (spec github.com/STUPA-MAKERS/ui-kit:003290).
@@ -17,10 +17,11 @@ $corner: calc((#{$height} - #{$icon}) / 2);
 @mixin bar($side) {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  // 12px between the icon and the title (spec github.com/STUPA-MAKERS/ui-kit:003290).
+  gap: var(--space-3);
   min-height: $height;
   padding-block: var(--space-2);
-  padding-inline: $side calc(#{$side} - #{$text-button-pad});
+  padding-inline: $side calc(#{$side} - #{$close-pad});
   border-bottom: var(--border-width) solid var(--color-border);
 }
 

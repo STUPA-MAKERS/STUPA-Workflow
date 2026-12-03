@@ -65,16 +65,16 @@ describe('PaneFormHeadComponent', () => {
 });
 
 /**
- * Spec 001890 and 001891: the bar of a form that takes the place of a detail is the bar of
- * "Antrag bearbeiten", and the label of "Abbrechen" ends at the side inset of the icon.
+ * Spec 001890 and 003290: the bar of a form that takes the place of a detail is the bar of
+ * "Antrag bearbeiten", and the glyph of the X ends at the side inset of the icon.
  */
 describe('FormBar', () => {
   const read = (path: string): string => readFileSync(join(__dirname, path), 'utf8');
 
-  it('ends the pill of "Abbrechen" the 12px of its label closer to the edge', () => {
+  it('ends the glyph of the X at the side inset', () => {
     const bar = read('../_form-bar.scss');
-    expect(bar).toContain('$text-button-pad: var(--space-3);');
-    expect(bar).toContain('padding-inline: $side calc(#{$side} - #{$text-button-pad});');
+    expect(bar).toContain('$close-pad: calc((var(--control-height) - 20px) / 2);');
+    expect(bar).toContain('padding-inline: $side calc(#{$side} - #{$close-pad});');
   });
 
   it('is the same bar for the pane forms and for "Antrag bearbeiten"', () => {
@@ -89,5 +89,6 @@ describe('FormBar', () => {
     const bar = read('../_form-bar.scss');
     expect(bar).toContain('$corner: calc((#{$height} - #{$icon}) / 2);');
     expect(bar).toContain('min-height: $height;');
+    expect(bar).toContain('gap: var(--space-3);');
   });
 });

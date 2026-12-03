@@ -82,7 +82,12 @@
               </p>
               @if (!phone()) {
                 <app-button-group>
-                  <app-button variant="text" (click)="cancelEdit()">{{ 'action.cancel' | t }}</app-button>
+                  <app-button
+                    variant="text"
+                    [iconOnly]="true"
+                    [ariaLabel]="'action.cancel' | t"
+                    (click)="cancelEdit()"
+                  ><app-icon name="x" /></app-button>
                 </app-button-group>
               }
               <span class="ad__editFade" aria-hidden="true"></span>

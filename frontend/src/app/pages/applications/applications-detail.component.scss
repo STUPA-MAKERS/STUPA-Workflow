@@ -207,7 +207,7 @@
   --ad-gutter: var(--layout-gutter);
 }
 // `--ld-sticky-top` (0 side by side) holds the bar at the top of the pane or of the page.
-// The bar of spec 001890; "Abbrechen" ends as far from the edge as the icon starts (spec github.com/STUPA-MAKERS/ui-kit:001891).
+// The bar of spec 001890; the X ends as far from the edge as the icon starts (spec github.com/STUPA-MAKERS/ui-kit:003290).
 .ad__editBar {
   @include fb.bar(var(--ad-bar-side, var(--ad-gutter)));
   position: sticky;
