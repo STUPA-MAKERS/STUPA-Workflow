@@ -1624,7 +1624,7 @@
   "admin.meetingPeriods.planVoteRule": "Mehrheit für Haushaltspläne und Nachträge",
   "admin.meetingPeriods.circularVoteRule": "Mehrheit im Umlaufverfahren",
   "admin.meetingPeriods.guestsWatchWithQuorum": "Gäste von Gremien mit Quorum schauen nur zu",
-  "admin.meetingPeriods.attendanceKinds": "Sitzungsarten der Anwesenheit",
+  "admin.meetingPeriods.attendanceKinds": "Sitzungsarten",
   "admin.meetingPeriods.attendanceKindsEmpty": "Wähle mindestens eine Sitzungsart.",
   "admin.loginSettings.title": "Anmeldung",
   "admin.loginSettings.web": "Anmeldung im Browser gültig für",

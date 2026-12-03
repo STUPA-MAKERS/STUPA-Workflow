@@ -12,6 +12,16 @@
   min-width: 0;
 }
 
+.mp__kind {
+  display: flex;
+  justify-content: center;
+}
+
+/* The box of the checkbox is 40px high, so the row takes less padding to stay 56px. */
+.rowgroup.rowgroup--settings > .mp__kind {
+  padding-block: var(--space-2);
+}
+
 .mp__legend {
   padding: 0;
   margin-bottom: var(--space-2);

@@ -1624,7 +1624,7 @@
   "admin.meetingPeriods.planVoteRule": "Majority for budget plans and supplements",
   "admin.meetingPeriods.circularVoteRule": "Majority of a circular vote",
   "admin.meetingPeriods.guestsWatchWithQuorum": "Guests of committees with a quorum only watch",
-  "admin.meetingPeriods.attendanceKinds": "Meeting kinds of the attendance",
+  "admin.meetingPeriods.attendanceKinds": "Meeting kinds",
   "admin.meetingPeriods.attendanceKindsEmpty": "Choose at least one meeting kind.",
   "admin.loginSettings.title": "Sign-in",
   "admin.loginSettings.web": "Sign-in in the browser valid for",
