@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { render } from '@testing-library/angular';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { type EventOption, EventsApiService } from '@core/api/events.service';
-import { MOCK_EVENT_SALES, MOCK_PRETIX_EVENTS } from '@core/api/mock-sales';
+import { MOCK_EVENT_SALES, MOCK_PRETIX_DATES, MOCK_PRETIX_EVENTS } from '@core/api/mock-sales';
 import { SalesApiService } from '@core/api/sales.service';
 import { AuthService } from '@core/auth/auth.service';
 import { BudgetTreeApi, type StoredCostCentre } from '../budget/budget-tree.api';
@@ -41,6 +41,7 @@ async function setup(options: Options = {}) {
   const sales = {
     pretixEvents: jest.fn(() => (options.pretix ? of(MOCK_PRETIX_EVENTS) : throwError(() => ({ status: 404 })))),
     eventSales: jest.fn(() => of(MOCK_EVENT_SALES)),
+    pretixDates: jest.fn(() => of(MOCK_PRETIX_DATES)),
     link: jest.fn(() => of({})),
     unlink: jest.fn(() => of(undefined)),
     setIncomeBudget: jest.fn(() => of({})),
@@ -97,6 +98,7 @@ describe('EventFormComponent', () => {
       'seriesName',
       'shopUrl',
       'pretixSlug',
+      'pretixDate',
       'incomeBudgetId',
       'descriptionMd',
     ]);
@@ -236,7 +238,7 @@ describe('EventFormComponent', () => {
       const { fields, cmp } = await setup({ pretix: true });
       const picker = field(fields, 'pretixSlug') as { visible?: boolean; options?: { value: string; label: string }[] };
       expect(picker.visible).toBe(true);
-      expect(picker.options?.map((o) => o.value)).toEqual(['', 'semesterparty-ws26']);
+      expect(picker.options?.map((o) => o.value)).toEqual(['', 'semesterparty-ws26', 'kneipentour']);
       expect(picker.options?.[1].label).toMatch(/^Semesterparty WS 26\/27 · /);
       expect(field(fields, 'incomeBudgetId')?.visible).toBe(false);
       cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26' });
@@ -276,9 +278,35 @@ describe('EventFormComponent', () => {
     it('links a new Event and sets its cost centre after the save', async () => {
       const { cmp, sales, navigate } = await setup({ pretix: true });
       cmp.save({ ...cmp.value(), title: 'Party', pretixSlug: 'semesterparty-ws26', incomeBudgetId: 'inc' });
-      expect(sales.link).toHaveBeenCalledWith('e-9', 'semesterparty-ws26');
+      expect(sales.link).toHaveBeenCalledWith('e-9', 'semesterparty-ws26', null);
       expect(sales.setIncomeBudget).toHaveBeenCalledWith('e-9', 'inc');
       expect(navigate).toHaveBeenCalledWith(['/events', 'e-9'], expect.anything());
+    });
+
+    /** (spec 003083): a series adds the picker of its dates with "Ganze Reihe". */
+    it('offers the dates of a picked series and links one date', async () => {
+      const { fields, cmp, sales, fixture } = await setup({ pretix: true });
+      expect(field(fields, 'pretixDate')?.visible).toBe(false);
+      cmp.onValue({ ...cmp.value(), pretixSlug: 'kneipentour' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const dates = field(fields, 'pretixDate') as { visible?: boolean; options?: { value: string; label: string }[] };
+      expect(dates.visible).toBe(true);
+      expect(sales.pretixDates).toHaveBeenCalledWith('kneipentour');
+      expect(dates.options?.map((o) => o.value)).toEqual(['', '103', '101']);
+      expect(dates.options?.[0].label).toBe('Ganze Reihe');
+      cmp.onValue({ ...cmp.value(), pretixDate: '101' });
+      cmp.save({ ...cmp.value(), title: 'Tour' });
+      expect(sales.link).toHaveBeenCalledWith('e-9', 'kneipentour', 101);
+    });
+
+    it('drops the date when another event is picked', async () => {
+      const { cmp, sales } = await setup({ pretix: true });
+      cmp.onValue({ ...cmp.value(), pretixSlug: 'kneipentour', pretixDate: '101' });
+      cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26' });
+      expect(cmp.value()['pretixDate']).toBe('');
+      cmp.save({ ...cmp.value(), title: 'Party', pretixDate: '101' });
+      expect(sales.link).toHaveBeenCalledWith('e-9', 'semesterparty-ws26', null);
     });
 
     it('fills the saved link of an Event and removes it', async () => {

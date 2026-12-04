@@ -44,6 +44,15 @@ describe('EventSalesComponent', () => {
     expect(screen.getByText(/^Stand: /)).toBeTruthy();
   });
 
+  it('shows the linked date of a series (spec 003083)', async () => {
+    await setup({
+      ...MOCK_EVENT_SALES,
+      link: { ...MOCK_EVENT_SALES.link!, slug: 'kneipentour', name: 'Kneipentour', subeventId: 101, subeventName: 'Kneipentour Januar' },
+    });
+    expect(screen.getByText('Pretix-Termin')).toBeTruthy();
+    expect(screen.getByText('Kneipentour Januar')).toBeTruthy();
+  });
+
   it('stays hidden without a part', async () => {
     const empty = { ...MOCK_EVENT_SALES, link: null, pretix: null, mollie: null, linkable: false };
     const { fixture } = await setup(empty);

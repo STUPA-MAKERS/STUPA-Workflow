@@ -93,19 +93,31 @@ export interface FailedBooking {
   readonly at: IsoDateTime;
 }
 
-/** One event of the pretix organizer; `taken`: another Event links it. */
+/** One event of the pretix organizer; `taken`: an Event links it as a whole; `series`: it has dates. */
 export interface PretixEventOption {
   readonly slug: string;
   readonly name: string;
   readonly dateFrom: string | null;
   readonly taken: boolean;
+  readonly series: boolean;
 }
 
-/** The pretix event of an Event and its field "Einnahmen-Kostenstelle". */
+/** One date of a pretix series; `taken`: an Event links it (spec 003083). */
+export interface PretixDateOption {
+  readonly id: number;
+  readonly name: string;
+  readonly dateFrom: string | null;
+  readonly taken: boolean;
+}
+
+/** The pretix event of an Event, its date and its field "Einnahmen-Kostenstelle". */
 export interface PretixLink {
   readonly slug: string;
   readonly name: string;
   readonly dateFrom: string | null;
+  readonly subeventId: number | null;
+  readonly subeventName: string | null;
+  readonly subeventDate: string | null;
   readonly incomeBudgetId: Uuid | null;
   readonly incomeBudgetName: string | null;
 }
@@ -230,9 +242,20 @@ export class SalesApiService {
     });
   }
 
-  /** 409 `pretix_event_taken` when another Event links the pretix event. */
-  link(eventId: Uuid, slug: string): Observable<PretixLink> {
-    return this.http.put<PretixLink>(`${this.base}/pretix/links/${eventId}`, { slug });
+  /** The dates of a series for the picker "Pretix-Termin", the newest first; needs `pretix.use`. */
+  pretixDates(slug: string): Observable<readonly PretixDateOption[]> {
+    return this.http.get<readonly PretixDateOption[]>(
+      `${this.base}/pretix/events/${encodeURIComponent(slug)}/subevents`,
+      { context: skipLoading() },
+    );
+  }
+
+  /**
+   * Links the pretix event, or one of its dates. 409 `pretix_event_taken` when another Event
+   * links it, the whole series or the date.
+   */
+  link(eventId: Uuid, slug: string, subeventId: number | null = null): Observable<PretixLink> {
+    return this.http.put<PretixLink>(`${this.base}/pretix/links/${eventId}`, { slug, subeventId });
   }
 
   unlink(eventId: Uuid): Observable<void> {
