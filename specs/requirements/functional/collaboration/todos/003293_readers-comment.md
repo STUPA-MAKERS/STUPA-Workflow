@@ -2,7 +2,7 @@
 id: "003293"
 title: Every person with a role on a board writes comments
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
 implementation:
