@@ -699,9 +699,9 @@ specs/
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
-| [003095](requirements/functional/integrations/mollie/003095_assign-to-event.md) | A Mollie payment belongs to the Event of its pretix shop | approved |
+| [003095](requirements/functional/integrations/mollie/003095_assign-to-event.md) | A Mollie payment belongs to the Event of its pretix shop | draft |
 | [003096](requirements/functional/integrations/mollie/003096_money-in-detail.md) | The detail of an Event shows the Mollie money | approved |
-| [003097](requirements/functional/integrations/mollie/003097_book-fees.md) | The Mollie fees are one booking per settlement | approved |
+| [003097](requirements/functional/integrations/mollie/003097_book-fees.md) | The Mollie fees are one booking per settlement | draft |
 | [003098](requirements/functional/integrations/mollie/003098_only-money.md) | The platform keeps only the money data of Mollie | approved |
 | [003099](requirements/functional/integrations/mollie/003099_no-change-in-mollie.md) | The platform changes nothing in Mollie | approved |
 | [003103](requirements/functional/integrations/mollie/003103_book-unassigned.md) | A Mollie payment without an Event is booked without a link | approved |
@@ -755,16 +755,17 @@ specs/
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |
-| [003083](requirements/functional/integrations/pretix/003083_event-link.md) | An Event links one pretix event | approved |
-| [003084](requirements/functional/integrations/pretix/003084_sales-in-detail.md) | The detail of an Event shows the pretix sales | approved |
+| [003083](requirements/functional/integrations/pretix/003083_event-link.md) | An Event links one pretix event or one date of a series | draft |
+| [003084](requirements/functional/integrations/pretix/003084_sales-in-detail.md) | The detail of an Event shows the pretix sales | draft |
 | [003085](requirements/functional/integrations/pretix/003085_refresh-in-worker.md) | The worker reads the pretix sales | approved |
-| [003086](requirements/functional/integrations/pretix/003086_book-orders.md) | Each paid pretix order is booked automatically | approved |
-| [003088](requirements/functional/integrations/pretix/003088_no-personal-data.md) | The platform keeps no personal data of pretix orders | approved |
+| [003086](requirements/functional/integrations/pretix/003086_book-orders.md) | Each paid pretix order is booked automatically | draft |
+| [003088](requirements/functional/integrations/pretix/003088_no-personal-data.md) | The platform keeps no personal data of pretix orders | draft |
 | [003089](requirements/functional/integrations/pretix/003089_no-change-in-pretix.md) | The platform changes nothing in pretix | approved |
 | [003090](requirements/functional/integrations/pretix/003090_audit.md) | The pretix actions write audit entries | approved |
 | [003091](requirements/functional/integrations/pretix/003091_permission-use.md) | One permission gives the link to pretix | approved |
 | [003240](requirements/functional/integrations/pretix/003240_no-test-orders.md) | The platform ignores the test orders of pretix | approved |
 | [003243](requirements/functional/integrations/pretix/003243_booking-texts.md) | An admin sets the texts of the pretix and Mollie bookings | approved |
+| [003296](requirements/functional/integrations/pretix/003296_split-by-dates.md) | An order of several dates is split by the prices of its positions | draft |
 | [002720](requirements/functional/integrations/ticket-mail/002720_postfach-per-bereich.md) | A Bereich has at most one Postfach | removed |
 | [002721](requirements/functional/integrations/ticket-mail/002721_postfach-page.md) | An admin sets the Postfach on the admin page | removed |
 | [002722](requirements/functional/integrations/ticket-mail/002722_postfach-switch.md) | Each Postfach has a switch | removed |
