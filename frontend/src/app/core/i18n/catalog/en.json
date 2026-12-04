@@ -5271,6 +5271,8 @@
   "teams.deleteBody": "The team and its empty board are deleted.",
   "sales.title": "Sales",
   "sales.field.pretixEvent": "Pretix event",
+  "sales.field.pretixDate": "Pretix date",
+  "sales.field.wholeSeries": "Whole series",
   "sales.field.incomeBudget": "Income cost centre",
   "sales.field.none": "None",
   "sales.product.counts": "{paid} paid · {pending} pending · {cancelled} cancelled",

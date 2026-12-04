@@ -41,7 +41,7 @@ FACTORIES = Factories()
 @dataclass
 class _FakeDb:
     commits: int = 0
-    slugs: list[str] = field(default_factory=list[str])
+    slugs: list[Any] = field(default_factory=list[Any])
 
     async def commit(self) -> None:
         self.commits += 1
@@ -54,19 +54,33 @@ class _FakeDb:
 class _Client:
     error: ErrorCode | None = None
     organizer: str = "stupa"
+    date_error: ErrorCode | None = None
 
     async def events(self) -> list[Any]:
         if self.error:
             raise PretixError(self.error)
         return [
-            SimpleNamespace(slug="fest", name="Fest", date_from=date(2027, 3, 12)),
-            SimpleNamespace(slug="ball", name="Ball", date_from=None),
+            SimpleNamespace(slug="fest", name="Fest", date_from=date(2027, 3, 12), series=False),
+            SimpleNamespace(slug="ball", name="Ball", date_from=None, series=True),
         ]
 
     async def event(self, slug: str) -> Any:
         if self.error:
             raise PretixError(self.error)
-        return SimpleNamespace(slug=slug)
+        return SimpleNamespace(slug=slug, series=slug == "ball")
+
+    async def subevents(self, _slug: str) -> list[Any]:
+        if self.error:
+            raise PretixError(self.error)
+        return [
+            SimpleNamespace(id=12, name="Ball Juni", date_from=date(2027, 6, 1)),
+            SimpleNamespace(id=11, name="Ball Mai", date_from=date(2027, 5, 1)),
+        ]
+
+    async def subevent(self, _slug: str, subevent_id: int) -> Any:
+        if self.date_error:
+            raise PretixError(self.date_error)
+        return SimpleNamespace(id=subevent_id, name="Ball Mai", date_from=date(2027, 5, 1))
 
 
 class _Connection:
@@ -123,11 +137,17 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     monkeypatch.setattr(mod, "pretix_connection", SimpleNamespace(ConnectionService=_Connection))
     monkeypatch.setattr(mod, "mollie_connection", SimpleNamespace(ConnectionService=_Connection))
 
-    async def check_free(_db: Any, _id: uuid.UUID, _organizer: str, slug: str) -> None:
+    async def check_free(
+        _db: Any, _id: uuid.UUID, _organizer: str, slug: str, _date: int | None = None
+    ) -> None:
         seen.append(("check_free", slug))
 
-    async def set_link(_db: Any, _event: Any, organizer: str, found: Any, actor: str) -> str:
+    async def set_link(
+        _db: Any, _event: Any, organizer: str, found: Any, actor: str, date: Any = None
+    ) -> str:
         seen.append(("set_link", (organizer, found.slug, actor)))
+        if date is not None:
+            seen.append(("date", date.id))
         return "link"
 
     async def remove_link(_db: Any, event_id: uuid.UUID, actor: str) -> None:
@@ -217,7 +237,61 @@ async def test_a_token_cannot_call_pretix_or_mollie(calls: list[tuple[str, Any]]
 async def test_the_picker_marks_the_taken_events(calls: list[tuple[str, Any]]) -> None:
     db = _Db(slugs=["ball"])
     out = await mod.list_pretix_events(PERSON, db, SETTINGS, FACTORIES)
-    assert [(e.slug, e.taken) for e in out] == [("fest", False), ("ball", True)]
+    assert [(e.slug, e.taken, e.series) for e in out] == [
+        ("fest", False, False),
+        ("ball", True, True),
+    ]
+
+
+async def test_the_date_picker_marks_the_taken_dates(calls: list[tuple[str, Any]]) -> None:
+    db = _Db(slugs=[11])
+    out = await mod.list_pretix_subevents("ball", PERSON, db, SETTINGS, FACTORIES)
+    assert [(d.id, d.name, d.taken) for d in out] == [
+        (12, "Ball Juni", False),
+        (11, "Ball Mai", True),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("client", "error"),
+    [
+        (None, NotFoundError),
+        (_Client(error="not_found"), NotFoundError),
+        (_Client(error="unreachable"), ServiceUnavailableError),
+    ],
+)
+async def test_the_date_picker_fails_without_pretix_or_its_event(
+    calls: list[tuple[str, Any]], client: Any, error: type[Exception]
+) -> None:
+    _Connection.client_value = client
+    with pytest.raises(error):
+        await mod.list_pretix_subevents("ball", PERSON, _Db(), SETTINGS, FACTORIES)
+
+
+async def test_a_link_to_a_date_reads_the_date(calls: list[tuple[str, Any]]) -> None:
+    body = LinkIn.model_validate({"slug": "ball", "subeventId": 11})
+    out = await mod.set_pretix_link(EVENT_ID, body, PERSON, _Db(), SETTINGS, _Events(), FACTORIES)
+    assert out == "out link"
+    assert ("date", 11) in calls
+
+
+@pytest.mark.parametrize(
+    ("slug", "client", "error"),
+    [
+        ("fest", _Client(), NotFoundError),
+        ("ball", _Client(date_error="not_found"), NotFoundError),
+        ("ball", _Client(date_error="unreachable"), ServiceUnavailableError),
+    ],
+)
+async def test_a_link_to_a_date_fails_without_the_date(
+    calls: list[tuple[str, Any]], slug: str, client: Any, error: type[Exception]
+) -> None:
+    _Connection.client_value = client
+    body = LinkIn.model_validate({"slug": slug, "subeventId": 11})
+    db = _Db()
+    with pytest.raises(error):
+        await mod.set_pretix_link(EVENT_ID, body, PERSON, db, SETTINGS, _Events(), FACTORIES)
+    assert db.commits == 0
 
 
 async def test_the_picker_without_pretix(calls: list[tuple[str, Any]]) -> None:
@@ -278,6 +352,7 @@ async def test_a_token_cannot_link(calls: list[tuple[str, Any]]) -> None:
         mod.remove_pretix_link(EVENT_ID, TOKEN, _Db(), _Events()),
         mod.set_income_budget(EVENT_ID, IncomeBudgetIn(), TOKEN, _Db(), _Events()),
         mod.list_pretix_events(TOKEN, _Db(), SETTINGS, FACTORIES),
+        mod.list_pretix_subevents("ball", TOKEN, _Db(), SETTINGS, FACTORIES),
     ):
         with pytest.raises(ForbiddenError):
             await call

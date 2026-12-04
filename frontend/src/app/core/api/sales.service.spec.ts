@@ -59,7 +59,11 @@ describe('SalesApiService', () => {
     svc.pretixEvents().subscribe();
     expect1('GET', '/api/pretix/events');
     svc.link('e-1', 'party').subscribe();
-    expect1('PUT', '/api/pretix/links/e-1', { slug: 'party' });
+    expect1('PUT', '/api/pretix/links/e-1', { slug: 'party', subeventId: null });
+    svc.pretixDates('ball 1').subscribe();
+    expect1('GET', '/api/pretix/events/ball%201/subevents');
+    svc.link('e-1', 'ball', 7).subscribe();
+    expect1('PUT', '/api/pretix/links/e-1', { slug: 'ball', subeventId: 7 });
     svc.setIncomeBudget('e-1', 'b-1').subscribe();
     expect1('PUT', '/api/pretix/links/e-1/income-budget', { budgetId: 'b-1' });
     svc.unlink('e-1').subscribe();

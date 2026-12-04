@@ -74,6 +74,7 @@ class Payment:
         settlement_id: The settlement that paid it out, else None.
         organizer: The pretix organizer of the metadata, else None.
         event: The pretix event of the metadata, else None.
+        order: The code of the pretix order of the metadata, else None (spec 003095).
     """
 
     id: str
@@ -85,6 +86,7 @@ class Payment:
     settlement_id: str | None
     organizer: str | None
     event: str | None
+    order: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +173,7 @@ def payment_of(raw: Mapping[str, object]) -> Payment | None:
         settlement_id=_text(raw.get("settlementId")),
         organizer=_text(values.get("organizer")),
         event=_text(values.get("event")),
+        order=_text(values.get("order")),
     )
 
 

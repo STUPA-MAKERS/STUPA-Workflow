@@ -77,6 +77,8 @@ class MolliePayment(Base):
         fee: The fee of Mollie from the balance transactions, else NULL.
         organizer: The pretix organizer of the metadata (spec 003095).
         event_slug: The pretix event of the metadata (spec 003095).
+        order_code: The code of the pretix order of the metadata, else NULL. It finds the
+            dates of a series that the payment belongs to (spec 003095).
     """
 
     __tablename__ = "mollie_payment"
@@ -91,6 +93,7 @@ class MolliePayment(Base):
     settlement_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     organizer: Mapped[str | None] = mapped_column(Text, nullable=True)
     event_slug: Mapped[str | None] = mapped_column(Text, nullable=True)
+    order_code: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_mollie_payment_event", "organizer", "event_slug"),

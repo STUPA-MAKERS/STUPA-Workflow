@@ -825,9 +825,7 @@ async def test_fees_above_the_costs_are_not_booked(world: World, maker: Maker) -
     assert await _expenses(maker) == []
 
 
-async def test_a_settlement_waits_while_its_fees_are_not_read(
-    world: World, maker: Maker
-) -> None:
+async def test_a_settlement_waits_while_its_fees_are_not_read(world: World, maker: Maker) -> None:
     _parent, _income, fees = await _cost_centres(maker)
     world.mollie.payments = world.mollie.payments[:1]
     world.mollie.refused = frozenset({"/balances/bal_1/transactions"})
@@ -1057,3 +1055,189 @@ async def test_an_old_event_gets_its_orders_booked_once_after_the_field_is_set(
         assert row is not None
         assert row.income_read_at is not None
         assert await active_links(session, ORGANIZER, datetime.now(UTC).date()) == []
+
+
+def _add_series(world: World) -> None:
+    """The series `ball` with the dates 11 (May) and 12 (June) and two orders.
+
+    The order MIX01 buys one ticket of 6.00 for May and one of 4.00 for June, JUN01 one
+    ticket of 4.00 for June (spec 003296). Mollie paid MIX01 with a fee of 0.50.
+    """
+    world.pretix.events.append(
+        {
+            "slug": "ball",
+            "name": "Ball",
+            "date_from": "2027-05-01T19:00:00Z",
+            "public_url": f"{PRETIX_URL}/{ORGANIZER}/ball/",
+            "currency": "EUR",
+            "has_subevents": True,
+        }
+    )
+    world.pretix.subevents["ball"] = [
+        {"id": 11, "name": "Ball Mai", "date_from": "2027-05-01T19:00:00Z"},
+        {"id": 12, "name": "Ball Juni", "date_from": "2027-06-01T19:00:00Z"},
+    ]
+    world.pretix.items["ball"] = [{"id": 5, "name": "Ticket"}]
+    world.pretix.quotas["ball"] = [
+        {"name": "Mai", "available_number": 40, "subevent": 11},
+        {"name": "Juni", "available_number": 50, "subevent": 12},
+    ]
+    world.pretix.orders["ball"] = [
+        {
+            "code": "MIX01",
+            "status": "p",
+            "total": "10.00",
+            "payment_date": "2026-11-20",
+            "positions": [
+                {"item": 5, "price": "6.00", "subevent": 11},
+                {"item": 5, "price": "4.00", "subevent": 12},
+            ],
+            "payments": [{"local_id": 1, "state": "confirmed", "amount": "10.00"}],
+        },
+        {
+            "code": "JUN01",
+            "status": "p",
+            "total": "4.00",
+            "payment_date": "2026-11-21",
+            "positions": [{"item": 5, "price": "4.00", "subevent": 12}],
+            "payments": [{"local_id": 1, "state": "confirmed", "amount": "4.00"}],
+        },
+    ]
+    world.mollie.payments = [
+        {
+            "id": "tr_mix",
+            "mode": "live",
+            "amount": money("10.00"),
+            "status": "paid",
+            "createdAt": "2026-11-20T10:00:00+00:00",
+            "paidAt": "2026-11-20T10:01:00+00:00",
+            "settlementId": "stl_1",
+            "metadata": {"organizer": ORGANIZER, "event": "ball", "order": "MIX01"},
+        }
+    ]
+    world.mollie.refunds = []
+    world.mollie.transactions = [
+        {"type": "payment", "context": {"paymentId": "tr_mix"}, "deductions": money("-0.50")}
+    ]
+
+
+async def test_two_dates_of_a_series_link_two_events_and_split_the_money(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, fees = await _cost_centres(maker)
+    person, team = await _person(maker, "pretix.use", "budget.book")
+    _add_series(world)
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _connect_pretix(client)
+        world.login(person)
+        may, june, whole = (
+            _ok(client.post("/api/events", json={"teamId": str(team), "title": title}), 201)
+            for title in ("Mai", "Juni", "Ganze Reihe")
+        )
+        series = next(e for e in _ok(client.get("/api/pretix/events")) if e["slug"] == "ball")
+        assert series["series"] is True
+
+        link = _ok(
+            client.put(f"/api/pretix/links/{may['id']}", json={"slug": "ball", "subeventId": 11})
+        )
+        assert (link["subeventId"], link["subeventName"]) == (11, "Ball Mai")
+        assert (
+            _ok(client.get(f"/api/events/{may['id']}"))["shopUrl"]
+            == f"{PRETIX_URL}/{ORGANIZER}/ball/11/"
+        )
+        _ok(client.put(f"/api/pretix/links/{june['id']}", json={"slug": "ball", "subeventId": 12}))
+        same = client.put(
+            f"/api/pretix/links/{whole['id']}", json={"slug": "ball", "subeventId": 12}
+        )
+        assert _code(same, 409) == "pretix_event_taken"
+        all_of_it = client.put(f"/api/pretix/links/{whole['id']}", json={"slug": "ball"})
+        assert _code(all_of_it, 409) == "pretix_event_taken"
+        unknown = client.put(
+            f"/api/pretix/links/{whole['id']}", json={"slug": "ball", "subeventId": 99}
+        )
+        assert _code(unknown, 404) == "pretix_subevent_unknown"
+        no_series = client.put(
+            f"/api/pretix/links/{whole['id']}", json={"slug": "party", "subeventId": 11}
+        )
+        assert _code(no_series, 404) == "pretix_subevent_unknown"
+        dates = _ok(client.get("/api/pretix/events/ball/subevents"))
+        assert [(d["id"], d["taken"]) for d in dates] == [(12, True), (11, True)]
+
+        for event in (may, june):
+            _ok(
+                client.put(
+                    f"/api/pretix/links/{event['id']}/income-budget",
+                    json={"budgetId": str(income)},
+                )
+            )
+        world.login(_ADMIN)
+        _ok(client.put("/api/admin/mollie", json={"token": MOLLIE_TOKEN, "feeBudgetId": str(fees)}))
+        world.login(person)
+        first = _ok(client.post("/api/sales-sync", params={"page": "events"}))
+        assert first["failures"] == []
+        await _unthrottle(maker)
+        again = _ok(client.post("/api/sales-sync", params={"page": "events"}))
+        assert again == {"booked": 0, "failures": []}
+
+        may_sales = _ok(client.get(f"/api/events/{may['id']}/sales"))
+        june_sales = _ok(client.get(f"/api/events/{june['id']}/sales"))
+        assert may_sales["pretix"]["products"] == [
+            {"name": "Ticket", "paid": 1, "pending": 0, "cancelled": 0}
+        ]
+        assert may_sales["pretix"]["paidSum"] == "6.00"
+        assert may_sales["pretix"]["quotas"] == [{"name": "Mai", "available": 40}]
+        assert june_sales["pretix"]["paidSum"] == "8.00"
+        assert june_sales["pretix"]["products"][0]["paid"] == 2
+        assert may_sales["mollie"]["paid"] == "6.00"
+        assert may_sales["mollie"]["fees"] == "0.30"
+        assert june_sales["mollie"]["paid"] == "4.00"
+        assert june_sales["mollie"]["fees"] == "0.20"
+
+    expenses = await _expenses(maker)
+    income_rows = sorted((e.reference_number, e.amount) for e in expenses if e.budget_id == income)
+    assert income_rows == [
+        ("JUN01", Decimal("4.00")),
+        ("MIX01", Decimal("4.00")),
+        ("MIX01", Decimal("6.00")),
+    ]
+    fee = next(e for e in expenses if e.budget_id == fees and e.parent_expense_id is None)
+    parts = {e.id: e.amount for e in expenses if e.parent_expense_id == fee.id}
+    assert sorted(parts.values()) == [Decimal("0.10"), Decimal("0.20"), Decimal("0.30")]
+    may_links = await _event_links(maker, may["id"])
+    june_links = await _event_links(maker, june["id"])
+    assert {parts[i] for i in may_links if i in parts} == {Decimal("0.30")}
+    assert {parts[i] for i in june_links if i in parts} == {Decimal("0.20")}
+    assert not may_links & june_links
+
+
+async def test_a_change_from_the_whole_series_to_a_date_books_nothing_twice(
+    world: World, maker: Maker
+) -> None:
+    _parent, income, _fees = await _cost_centres(maker)
+    person, team = await _person(maker, "pretix.use", "budget.book")
+    _add_series(world)
+    world.login(_ADMIN)
+    with TestClient(world.app) as client:
+        _connect_pretix(client)
+        world.login(person)
+        event = _ok(client.post("/api/events", json={"teamId": str(team), "title": "Ball"}), 201)
+        _ok(client.put(f"/api/pretix/links/{event['id']}", json={"slug": "ball"}))
+        _ok(
+            client.put(
+                f"/api/pretix/links/{event['id']}/income-budget", json={"budgetId": str(income)}
+            )
+        )
+        assert _ok(client.post("/api/sales-sync", params={"page": "events"}))["booked"] == 2
+        _ok(client.put(f"/api/pretix/links/{event['id']}", json={"slug": "ball", "subeventId": 11}))
+        _ok(
+            client.put(
+                f"/api/pretix/links/{event['id']}/income-budget", json={"budgetId": str(income)}
+            )
+        )
+        await _unthrottle(maker)
+        assert _ok(client.post("/api/sales-sync", params={"page": "events"})) == {
+            "booked": 0,
+            "failures": [],
+        }
+    assert sorted(e.amount for e in await _expenses(maker)) == [Decimal("4.00"), Decimal("10.00")]

@@ -3,6 +3,7 @@ import type {
   FailedBooking,
   MollieConnection,
   PretixConnection,
+  PretixDateOption,
   PretixEventOption,
   SyncResult,
 } from './sales.service';
@@ -38,8 +39,16 @@ export const MOCK_PRETIX_FAILED: readonly FailedBooking[] = [
 ];
 
 export const MOCK_PRETIX_EVENTS: readonly PretixEventOption[] = [
-  { slug: 'semesterparty-ws26', name: 'Semesterparty WS 26/27', dateFrom: '2026-12-11T20:00:00Z', taken: false },
-  { slug: 'erstiparty-ws26', name: 'Erstiparty WS 26/27', dateFrom: '2026-10-09T20:00:00Z', taken: true },
+  { slug: 'semesterparty-ws26', name: 'Semesterparty WS 26/27', dateFrom: '2026-12-11T20:00:00Z', taken: false, series: false },
+  { slug: 'erstiparty-ws26', name: 'Erstiparty WS 26/27', dateFrom: '2026-10-09T20:00:00Z', taken: true, series: false },
+  { slug: 'kneipentour', name: 'Kneipentour', dateFrom: '2027-01-14T19:00:00Z', taken: false, series: true },
+];
+
+/** The dates of the mock series `kneipentour`, the newest first. */
+export const MOCK_PRETIX_DATES: readonly PretixDateOption[] = [
+  { id: 103, name: 'Kneipentour März', dateFrom: '2027-03-11T19:00:00Z', taken: false },
+  { id: 102, name: 'Kneipentour Februar', dateFrom: '2027-02-11T19:00:00Z', taken: true },
+  { id: 101, name: 'Kneipentour Januar', dateFrom: '2027-01-14T19:00:00Z', taken: false },
 ];
 
 /** The section "Verkauf" of each mock Event. */
@@ -49,6 +58,9 @@ export const MOCK_EVENT_SALES: EventSales = {
     slug: 'semesterparty-ws26',
     name: 'Semesterparty WS 26/27',
     dateFrom: '2026-12-11T20:00:00Z',
+    subeventId: null,
+    subeventName: null,
+    subeventDate: null,
     incomeBudgetId: null,
     incomeBudgetName: '2.4 Veranstaltungen',
   },
@@ -87,6 +99,7 @@ export function mockSalesBody(method: string, p: string): unknown {
   if (get && p.endsWith('/admin/mollie')) return MOCK_MOLLIE;
   if (get && p.endsWith('/admin/mollie/failed-bookings')) return { items: [] };
   if (get && p.endsWith('/pretix/events')) return MOCK_PRETIX_EVENTS;
+  if (get && /\/pretix\/events\/[^/]+\/subevents$/.test(p)) return MOCK_PRETIX_DATES;
   if (get && /\/events\/[^/]+\/sales$/.test(p)) return MOCK_EVENT_SALES;
   if (get && p.endsWith('/sales-sync')) return { pretix: true, mollie: true };
   if (method === 'POST' && /\/admin\/(pretix|mollie)\/test$/.test(p)) return { ok: true, error: null, name: MOCK_MOLLIE.organization };

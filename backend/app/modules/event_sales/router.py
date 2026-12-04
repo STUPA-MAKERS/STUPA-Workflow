@@ -3,7 +3,8 @@
 - `/admin/pretix` (`admin.pretix`) and `/admin/mollie` (`admin.mollie`): the connection,
   the test and the bookings that failed ((spec 003080),
   (spec 003092)).
-- `/pretix/events` lists the events of the organizer for the picker, and
+- `/pretix/events` lists the events of the organizer for the picker,
+  `/pretix/events/{slug}/subevents` the dates of a series for the picker `Pretix-Termin`, and
   `/pretix/links/{event_id}` sets and removes the link of an Event (spec 003083): `pretix.use`
   and the write right of the Event (spec 003091). `/pretix/links/{event_id}/income-budget` sets
   the field `Einnahmen-Kostenstelle`: `budget.book` and the write right (spec 003086).
@@ -23,7 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy import select
 
 from app.deps import DbSession, Principal, SettingsDep, refuse_agent_token, require_principal
@@ -51,7 +52,7 @@ from app.modules.mollie.schemas import ConnectionIn as MollieIn
 from app.modules.mollie.schemas import ConnectionOut as MollieOut
 from app.modules.mollie.schemas import ConnectionTestOut as MollieTestOut
 from app.modules.pretix import connection as pretix_connection
-from app.modules.pretix.client import PretixError
+from app.modules.pretix.client import PretixClient, PretixError, PretixEvent, SubEvent
 from app.modules.pretix.models import PretixEventLink
 from app.modules.pretix.schemas import ConnectionIn as PretixIn
 from app.modules.pretix.schemas import ConnectionOut as PretixOut
@@ -62,6 +63,7 @@ from app.modules.pretix.schemas import (
     LinkIn,
     LinkOut,
     PretixEventOut,
+    SubEventOut,
 )
 from app.modules.site_config.features import Feature, FeatureDisabledError, active_features
 from app.shared.errors import (
@@ -255,15 +257,63 @@ async def list_pretix_events(
     taken = frozenset(
         (
             await db.scalars(
-                select(PretixEventLink.slug).where(PretixEventLink.organizer == client.organizer)
+                select(PretixEventLink.slug).where(
+                    PretixEventLink.organizer == client.organizer,
+                    PretixEventLink.subevent_id.is_(None),
+                )
             )
         ).all()
     )
     return [
         PretixEventOut(
-            slug=item.slug, name=item.name, date_from=item.date_from, taken=item.slug in taken
+            slug=item.slug,
+            name=item.name,
+            date_from=item.date_from,
+            taken=item.slug in taken,
+            series=item.series,
         )
         for item in events
+    ]
+
+
+@pretix_router.get("/events/{slug}/subevents", responses=_ERRORS)
+async def list_pretix_subevents(
+    slug: Annotated[str, Path(min_length=1, max_length=200)],
+    user: PretixUser,
+    db: DbSession,
+    settings: SettingsDep,
+    factories: FactoriesDep,
+) -> list[SubEventOut]:
+    """List the dates of a series for the picker `Pretix-Termin`, the newest first (spec 003083).
+
+    Raises:
+        NotFoundError: The connection is incomplete, or pretix has no such event.
+        ServiceUnavailableError: pretix does not answer (503 `pretix_unavailable`).
+    """
+    refuse_agent_token(user, "An agent token cannot call pretix.")
+    client = await pretix_connection.ConnectionService(db, settings, factories.pretix).client()
+    if client is None:
+        raise NotFoundError("pretix is not connected.", code="pretix_off")
+    try:
+        dates = await client.subevents(slug)
+    except PretixError as exc:
+        if exc.code == "not_found":
+            raise NotFoundError("pretix has no such event.", code="pretix_event_unknown") from exc
+        raise ServiceUnavailableError("pretix does not answer.", code="pretix_unavailable") from exc
+    taken = frozenset(
+        (
+            await db.scalars(
+                select(PretixEventLink.subevent_id).where(
+                    PretixEventLink.organizer == client.organizer,
+                    PretixEventLink.slug == slug,
+                    PretixEventLink.subevent_id.is_not(None),
+                )
+            )
+        ).all()
+    )
+    return [
+        SubEventOut(id=item.id, name=item.name, date_from=item.date_from, taken=item.id in taken)
+        for item in dates
     ]
 
 
@@ -277,13 +327,16 @@ async def set_pretix_link(
     events: EventsDep,
     factories: FactoriesDep,
 ) -> LinkOut:
-    """Link an Event to a pretix event (spec 003083).
+    """Link an Event to a pretix event or one date of a series (spec 003083).
 
-    Without a shop the Event gets the public address of the pretix event.
+    Without a shop the Event gets the public address of the pretix event, of a date with its
+    id added.
 
     Raises:
-        NotFoundError: The caller does not write the Event, or pretix has no such event.
-        ConflictError: Another Event links it (409 `pretix_event_taken`).
+        NotFoundError: The caller does not write the Event, or pretix has no such event
+            or date (404 `pretix_event_unknown`, `pretix_subevent_unknown`).
+        ConflictError: Another Event links it, the whole series or one of its dates (409
+            `pretix_event_taken`).
         ServiceUnavailableError: pretix does not answer (503 `pretix_unavailable`).
     """
     refuse_agent_token(user, "Only a person links a pretix event.")
@@ -291,17 +344,41 @@ async def set_pretix_link(
     client = await pretix_connection.ConnectionService(db, settings, factories.pretix).client()
     if client is None:
         raise NotFoundError("pretix is not connected.", code="pretix_off")
-    await links.check_free(db, event_id, client.organizer, data.slug)
+    await links.check_free(db, event_id, client.organizer, data.slug, data.subevent_id)
     try:
         found = await client.event(data.slug)
     except PretixError as exc:
         if exc.code == "not_found":
             raise NotFoundError("pretix has no such event.", code="pretix_event_unknown") from exc
         raise ServiceUnavailableError("pretix does not answer.", code="pretix_unavailable") from exc
-    await links.check_free(db, event_id, client.organizer, found.slug)
-    out = await link_out(db, await links.set_link(db, event, client.organizer, found, user.sub))
+    date = await _date(client, found, data.subevent_id)
+    out = await link_out(
+        db, await links.set_link(db, event, client.organizer, found, user.sub, date)
+    )
     await db.commit()
     return out
+
+
+async def _date(
+    client: PretixClient, found: PretixEvent, subevent_id: int | None
+) -> SubEvent | None:
+    """Read the date of a series that the link names, else None for the whole event.
+
+    Raises:
+        NotFoundError: The event is no series, or has no such date (404
+            `pretix_subevent_unknown`).
+        ServiceUnavailableError: pretix does not answer (503 `pretix_unavailable`).
+    """
+    if subevent_id is None:
+        return None
+    if not found.series:
+        raise NotFoundError("The pretix event has no dates.", code="pretix_subevent_unknown")
+    try:
+        return await client.subevent(found.slug, subevent_id)
+    except PretixError as exc:
+        if exc.code == "not_found":
+            raise NotFoundError("pretix has no such date.", code="pretix_subevent_unknown") from exc
+        raise ServiceUnavailableError("pretix does not answer.", code="pretix_unavailable") from exc
 
 
 @pretix_router.delete(

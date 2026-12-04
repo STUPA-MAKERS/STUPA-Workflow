@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { type Observable, catchError, map, of, switchMap } from 'rxjs';
+import { type Observable, catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import {
   type EventDetail,
   type EventOption,
   EventsApiService,
 } from '@core/api/events.service';
-import { type PretixEventOption, SalesApiService } from '@core/api/sales.service';
+import { type PretixDateOption, type PretixEventOption, SalesApiService } from '@core/api/sales.service';
 import { StatusCatalog } from '@core/api/statuses.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -19,7 +19,15 @@ import { FormScreenComponent, FormSlotDirective, type FormValue } from '@stupa-m
 import { BudgetTreeApi, type BudgetTreeNode } from '../budget/budget-tree.api';
 import { CostCentreSelectComponent } from '../budget/cost-centre-select/cost-centre-select.component';
 import { storedCostCentres } from '../budget/stored-cost-centre/stored-cost-centres';
-import { NO_PRETIX, type PretixChoice, pretixOptions, pretixSteps, pretixValue } from './event-pretix-link';
+import {
+  NO_PRETIX,
+  type PretixChoice,
+  pretixChoice,
+  pretixDateOptions,
+  pretixOptions,
+  pretixSteps,
+  pretixValue,
+} from './event-pretix-link';
 import { NEW_SERIES, eventBody, eventFormValue, followUpValue } from './events.util';
 import { EventsRefresh } from './events-refresh';
 
@@ -44,7 +52,8 @@ const FIELD_ERROR: Readonly<Record<string, readonly [string, TranslationKey]>> =
  * the team and the series, and no dates and no status.
  *
  * While the pretix events can be read, which needs `pretix.use` and a connection (spec 003083), the
- * form has the picker "Pretix-Veranstaltung"; with a picked event and `budget.book` it has the
+ * form has the picker "Pretix-Veranstaltung"; a picked series adds the picker "Pretix-Termin" with
+ * "Ganze Reihe" and each of its dates. With a picked event and `budget.book` it has the
  * field "Einnahmen-Kostenstelle" (spec 003086), the shared cost centre picker (spec 000138) in
  * a slot field of the form (spec github.com/STUPA-MAKERS/ui-kit:002255). The save of the Event sets them after it.
  */
@@ -77,6 +86,13 @@ export class EventFormComponent {
   );
   /** The link as it is saved. */
   private readonly pretix = signal<PretixChoice>(NO_PRETIX);
+  /** The picked pretix event, when it is a series. */
+  private readonly pickedSeries = computed(() => {
+    const slug = String(this.value()['pretixSlug'] ?? '');
+    return this.pretixEvents()?.find((e) => e.slug === slug && e.series)?.slug ?? '';
+  });
+  /** The dates of the picked series, for the picker "Pretix-Termin". */
+  private readonly pretixDates = signal<readonly PretixDateOption[]>([]);
 
   /** The Event to change, or null for a new one. */
   protected readonly event = signal<EventDetail | null>(null);
@@ -162,6 +178,16 @@ export class EventFormComponent {
               ),
             },
             {
+              key: 'pretixDate',
+              kind: 'select',
+              label: t('sales.field.pretixDate'),
+              search: true,
+              visible: !!this.pickedSeries(),
+              options: pretixDateOptions(this.pretixDates(), this.pretix().subeventId, t('sales.field.wholeSeries'), (d) =>
+                dayMonthYear(d, this.i18n.formatLocale()),
+              ),
+            },
+            {
               key: 'incomeBudgetId',
               kind: 'slot',
               label: t('sales.field.incomeBudget'),
@@ -186,6 +212,13 @@ export class EventFormComponent {
     this.api.series().subscribe({ next: (list) => this.series.set(list), error: () => undefined });
     this.sales.pretixEvents().subscribe({ next: (list) => this.pretixEvents.set(list), error: () => undefined });
     this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
+    toObservable(this.pickedSeries)
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((slug) => (slug ? this.sales.pretixDates(slug).pipe(catchError(() => of([]))) : of([]))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((dates) => this.pretixDates.set(dates));
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const id = params.get('id');
       const from = this.route.snapshot.queryParamMap.get('from');
@@ -219,7 +252,12 @@ export class EventFormComponent {
   private loadLink(id: string): void {
     this.sales.eventSales(id).subscribe({
       next: (sales) => {
-        const choice = { slug: sales.link?.slug ?? '', incomeBudgetId: sales.link?.incomeBudgetId ?? '' };
+        const link = sales.link;
+        const choice: PretixChoice = {
+          slug: link?.slug ?? '',
+          subeventId: link?.subeventId ? String(link.subeventId) : '',
+          incomeBudgetId: link?.incomeBudgetId ?? '',
+        };
         this.pretix.set(choice);
         this.value.update((v) => ({ ...v, ...pretixValue(choice) }));
       },
@@ -245,9 +283,11 @@ export class EventFormComponent {
     });
   }
 
+  /** A new pretix event clears the picked date. */
   protected onValue(next: FormValue): void {
     this.errors.set({});
-    this.value.set(next);
+    const moved = next['pretixSlug'] !== this.value()['pretixSlug'];
+    this.value.set(moved ? { ...next, pretixDate: '' } : next);
   }
 
   protected save(value: FormValue): void {
@@ -300,7 +340,9 @@ export class EventFormComponent {
    */
   private savePretix(id: string, value: FormValue): Observable<unknown> {
     if (this.pretixEvents() === null) return of(null);
-    const after = { slug: String(value['pretixSlug'] ?? ''), incomeBudgetId: String(value['incomeBudgetId'] ?? '') };
+    const picked = pretixChoice(value);
+    const series = this.pretixEvents()?.some((e) => e.slug === picked.slug && e.series) ?? false;
+    const after = series ? picked : { ...picked, subeventId: '' };
     return pretixSteps(this.sales, id, this.pretix(), after, this.mayBook()).pipe(
       catchError((err: { error?: { code?: string } | null }) => {
         const taken = err.error?.code === 'pretix_event_taken';
