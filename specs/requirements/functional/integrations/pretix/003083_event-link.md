@@ -2,12 +2,13 @@
 id: "003083"
 title: An Event links one pretix event or one date of a series
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
 implementation:
   - backend/app/modules/event_sales/links.py
   - backend/app/modules/event_sales/router.py
+  - backend/app/modules/pretix/client.py
   - frontend/src/app/pages/events/event-form.component.ts
   - frontend/src/app/pages/events/event-pretix-link.ts
 scope:

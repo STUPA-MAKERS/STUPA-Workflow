@@ -6,7 +6,10 @@ new payment and refund while the part `Einnahmen buchen` is on and the Event has
 field `Einnahmen-Kostenstelle` (spec 003086). A failed read keeps the last sales and their time.
 Without a part that is on, the run calls pretix not at all (spec 003082). Only the links of
 the organizer of the connection count (spec 003083), only an event in euro is booked
-(spec 003241), and the texts come from the admin templates (spec 003243).
+(spec 003241), and the texts come from the admin templates (spec 003243). A link to a date
+of a series reads only the orders with a position of the date, its quotas and its shares,
+and keeps the weights of the dates of each order for the Mollie payments ((spec 003296),
+003095).
 
 No function here commits. The worker and the router own the transaction.
 """
@@ -24,10 +27,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.event_sales.booking import CURRENCY, NO_ACTOR, Entry, book
 from app.modules.event_sales.outcome import Failure, Outcome, joined
 from app.modules.events.models import Event
-from app.modules.pretix.client import PretixClient, PretixError
+from app.modules.pretix.client import Order, PretixClient, PretixError
 from app.modules.pretix.connection import part_on
-from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
-from app.modules.pretix.rules import Candidate, candidates, sales_of
+from app.modules.pretix.models import (
+    PretixBooking,
+    PretixEventLink,
+    PretixOrderDates,
+    PretixSettings,
+)
+from app.modules.pretix.rules import Candidate, Rank, base_key, candidates, sales_of
+from app.modules.pretix.shares import weights_json, weights_of
 from app.modules.statuses.service import in_phase
 from app.shared.booking_texts import Values, render
 
@@ -79,12 +88,28 @@ async def link_actor(session: AsyncSession, link: PretixEventLink) -> uuid.UUID 
 
 
 async def _done(session: AsyncSession, slug: str) -> frozenset[tuple[str, str]]:
+    """The keys of the booked payments and refunds of a pretix event."""
     rows = await session.execute(
         select(PretixBooking.source, PretixBooking.source_key).where(
             PretixBooking.slug == slug, PretixBooking.state == "booked"
         )
     )
     return frozenset((source, key) for source, key in rows.all())
+
+
+def _is_done(done: frozenset[tuple[str, str]], item: Candidate) -> bool:
+    """Tell whether the payment or refund is booked, also under the other kind of link.
+
+    A share of a date is booked when the whole payment is, and the whole payment when a
+    share of any date is, so a change between the whole series and its dates books nothing
+    twice (spec 003086).
+    """
+    if (item.source, item.key) in done:
+        return True
+    base = base_key(item.key)
+    if base != item.key:
+        return (item.source, base) in done
+    return any(source == item.source and base_key(key) == base for source, key in done)
 
 
 async def _record(
@@ -117,7 +142,7 @@ def _entry(
         reference=candidate.code,
         code=candidate.code,
         id=candidate.key,
-        event=link.name or link.slug,
+        event=link.subevent_name or link.name or link.slug,
     )
     return Entry(
         author="Pretix",
@@ -171,12 +196,43 @@ async def _book(
     if budget is None:
         return Outcome()
     done = await _done(session, link.slug)
-    open_ones = [item for item in wanted if (item.source, item.key) not in done]
+    open_ones = [item for item in wanted if not _is_done(done, item)]
     if not open_ones:
         return Outcome()
     actor = await link_actor(session, link)
     booking = (budget, row, euro)
     return joined([await _book_one(session, link, item, actor, booking) for item in open_ones])
+
+
+async def _rank(client: PretixClient, link: PretixEventLink) -> Rank | None:
+    """The place of each date of the series, the earliest first, for a link to a date."""
+    if link.subevent_id is None:
+        return None
+    dates = await client.subevents(link.slug)
+    return {item.id: place for place, item in enumerate(reversed(dates))}
+
+
+async def _keep_dates(
+    session: AsyncSession, link: PretixEventLink, orders: Sequence[Order], rank: Rank | None
+) -> None:
+    """Keep the weights of the dates of each order of a linked date (spec 003296)."""
+    if link.subevent_id is None:
+        return
+    for order in orders:
+        weights = weights_json(weights_of(order.positions, rank))
+        await session.execute(
+            pg_insert(PretixOrderDates)
+            .values(
+                id=uuid.uuid4(),
+                organizer=link.organizer,
+                slug=link.slug,
+                code=order.code,
+                weights=weights,
+            )
+            .on_conflict_do_update(
+                constraint="uq_pretix_order_dates_code", set_={"weights": weights}
+            )
+        )
 
 
 async def sync_link(
@@ -186,21 +242,30 @@ async def sync_link(
     link: PretixEventLink,
     now: datetime,
 ) -> Outcome:
-    """Read the orders of one linked pretix event; store its sales and book its orders."""
+    """Read the orders of one linked pretix event or date; store its sales, book its orders."""
     show = part_on(row, "sales")
     income = part_on(row, "income") and link.income_budget_id is not None
     if not show and not income:
         return Outcome()
+    date = link.subevent_id
     try:
-        orders = await client.orders(link.slug)
+        orders = await client.orders(link.slug, date)
+        rank = await _rank(client, link)
         currency = (await client.event(link.slug)).currency if income else None
         sales = (
-            sales_of(await client.products(link.slug), await client.quotas(link.slug), orders)
+            sales_of(
+                await client.products(link.slug),
+                await client.quotas(link.slug, date),
+                orders,
+                date,
+                rank,
+            )
             if show
             else None
         )
     except PretixError as exc:
         return Outcome(failures=(Failure("pretix", "read", link.slug, exc.code),))
+    await _keep_dates(session, link, orders, rank)
     if sales is not None:
         await session.execute(
             update(PretixEventLink)
@@ -209,7 +274,7 @@ async def sync_link(
         )
     if not income:
         return Outcome()
-    outcome = await _book(session, link, candidates(orders), row, currency == CURRENCY)
+    outcome = await _book(session, link, candidates(orders, date, rank), row, currency == CURRENCY)
     if not outcome.failures:
         await session.execute(
             update(PretixEventLink).where(PretixEventLink.id == link.id).values(income_read_at=now)

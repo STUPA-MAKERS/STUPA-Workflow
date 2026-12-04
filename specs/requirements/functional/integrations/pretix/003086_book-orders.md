@@ -2,7 +2,7 @@
 id: "003086"
 title: Each paid pretix order is booked automatically
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
 implementation:

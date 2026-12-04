@@ -2,11 +2,13 @@
 id: "003095"
 title: A Mollie payment belongs to the Event of its pretix shop
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
 implementation:
   - backend/app/modules/event_sales/mollie_sync.py
+  - backend/app/modules/event_sales/sales.py
+  - backend/app/modules/mollie/client.py
 scope:
   - backend/app/
   - frontend/src/app/

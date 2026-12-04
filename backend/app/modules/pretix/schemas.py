@@ -61,19 +61,34 @@ class ConnectionTestOut(FrozenCamelModel, frozen=True):
 class PretixEventOut(FrozenCamelModel, frozen=True):
     """One event of the organizer for the picker `Pretix-Veranstaltung` (spec 003083).
 
-    ``taken`` tells that another Event links it.
+    ``taken`` tells that an Event links it as a whole. ``series`` tells that it has dates,
+    which the picker `Pretix-Termin` lists.
     """
 
     slug: str
     name: str
     date_from: date | None = Field(default=None, serialization_alias="dateFrom")
     taken: bool = False
+    series: bool = False
+
+
+class SubEventOut(FrozenCamelModel, frozen=True):
+    """One date of a series for the picker `Pretix-Termin` (spec 003083).
+
+    ``taken`` tells that an Event links this date.
+    """
+
+    id: int
+    name: str
+    date_from: date | None = Field(default=None, serialization_alias="dateFrom")
+    taken: bool = False
 
 
 class LinkIn(FrozenStrictCamelModel, frozen=True):
-    """The pretix event that an Event links."""
+    """The pretix event that an Event links, and its date; without a date the whole event."""
 
     slug: str = Field(min_length=1, max_length=200)
+    subevent_id: int | None = Field(default=None, alias="subeventId", ge=1)
 
 
 class IncomeBudgetIn(FrozenStrictCamelModel, frozen=True):
@@ -83,11 +98,14 @@ class IncomeBudgetIn(FrozenStrictCamelModel, frozen=True):
 
 
 class LinkOut(FrozenCamelModel, frozen=True):
-    """The pretix event of an Event and its field `Einnahmen-Kostenstelle`."""
+    """The pretix event of an Event, its date and its field `Einnahmen-Kostenstelle`."""
 
     slug: str
     name: str
     date_from: date | None = Field(default=None, serialization_alias="dateFrom")
+    subevent_id: int | None = Field(default=None, serialization_alias="subeventId")
+    subevent_name: str | None = Field(default=None, serialization_alias="subeventName")
+    subevent_date: date | None = Field(default=None, serialization_alias="subeventDate")
     income_budget_id: UUID | None = Field(default=None, serialization_alias="incomeBudgetId")
     income_budget_name: str | None = Field(default=None, serialization_alias="incomeBudgetName")
 

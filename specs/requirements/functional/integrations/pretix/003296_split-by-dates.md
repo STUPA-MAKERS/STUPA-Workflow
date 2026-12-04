@@ -2,10 +2,15 @@
 id: "003296"
 title: An order of several dates is split by the prices of its positions
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
-implementation: null
+implementation:
+  - backend/app/modules/event_sales/mollie_sync.py
+  - backend/app/modules/event_sales/pretix_sync.py
+  - backend/app/modules/event_sales/sales.py
+  - backend/app/modules/pretix/rules.py
+  - backend/app/modules/pretix/shares.py
 scope:
   - backend/app/
 ---

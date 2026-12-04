@@ -16,7 +16,9 @@ pretix books its order (spec 003086): one that no Event of the organizer of the 
 links waits with the cause `pretix_event_unlinked` on the admin page and is left out of
 the result of a run (spec 003104). A chargeback of a payment of an Event is
 no booking here either, because pretix records it as an external refund of the order
-(spec 003242). A payment belongs to an Event only by its pretix metadata (spec 003095).
+(spec 003242). A payment belongs to an Event only by its pretix metadata (spec 003095): to
+the Event of the whole pretix event, or with the share of each date (spec 003296) to the
+Events of the dates of its order, which the pretix read keeps.
 Only an amount in euro becomes a booking (spec 003241). The texts come from the admin
 templates (spec 003243).
 
@@ -27,7 +29,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -56,7 +58,8 @@ from app.modules.mollie.models import (
     MollieSettlement,
 )
 from app.modules.pretix.connection import part_on
-from app.modules.pretix.models import PretixEventLink, PretixSettings
+from app.modules.pretix.models import PretixEventLink, PretixOrderDates, PretixSettings
+from app.modules.pretix.shares import Weights, split, weights_from
 from app.shared.booking_texts import Values, render
 
 #: The payment statuses that never change again.
@@ -85,9 +88,15 @@ def _ids(rows: Iterable[Row]) -> frozenset[str]:
 
 
 async def _final_payments(session: AsyncSession) -> frozenset[str]:
+    """The payments that a read need not read again.
+
+    A payment of a pretix shop without a kept order code is read again once, so it gets the
+    code of its order (spec 003095); a payment whose metadata has no code keeps `""`.
+    """
     rows = await session.scalars(
         select(MolliePayment.id).where(
-            (MolliePayment.settlement_id.is_not(None)) | MolliePayment.status.in_(FINAL_PAYMENT)
+            (MolliePayment.settlement_id.is_not(None)) | MolliePayment.status.in_(FINAL_PAYMENT),
+            MolliePayment.organizer.is_(None) | MolliePayment.order_code.is_not(None),
         )
     )
     return frozenset(rows.all())
@@ -138,6 +147,7 @@ async def _store_payments(session: AsyncSession, payments: Sequence[Payment]) ->
             "settlement_id": payment.settlement_id,
             "organizer": payment.organizer,
             "event_slug": payment.event,
+            "order_code": (payment.order or "") if payment.organizer else None,
         }
         await session.execute(
             pg_insert(MolliePayment)
@@ -254,16 +264,51 @@ async def read_mollie(session: AsyncSession, client: MollieClient, now: datetime
 
 @dataclass(frozen=True, slots=True)
 class Links:
-    """The links of the Events to the pretix events of the connection, by slug."""
+    """The links of the Events to the pretix events of the connection, by slug.
+
+    Attributes:
+        organizer: The organizer of the connection.
+        by_slug: The links of each pretix event: one for the whole event, or one per date.
+        dates: The weights of the dates of each kept order, by slug and code (spec 003296).
+    """
 
     organizer: str | None
-    by_slug: Mapping[str, PretixEventLink]
+    by_slug: Mapping[str, Sequence[PretixEventLink]]
+    dates: Mapping[tuple[str, str], Weights] = field(default_factory=dict[tuple[str, str], Weights])
 
-    def of(self, organizer: str | None, slug: str | None) -> PretixEventLink | None:
-        """Return the link of a payment by its metadata, else None (spec 003095)."""
-        if not self.mine(organizer) or slug is None:
-            return None
-        return self.by_slug.get(slug)
+    def shares(
+        self, payment: MolliePayment, amount: Decimal
+    ) -> tuple[tuple[PretixEventLink, Decimal], ...]:
+        """Return each Event link of a payment with its share of the amount (spec 003095).
+
+        The link of the whole pretix event takes the whole amount. The links of the dates
+        take the shares of the dates of the order; a date without a link takes nothing.
+        """
+        if not self.mine(payment.organizer) or payment.event_slug is None:
+            return ()
+        rows = self.by_slug.get(payment.event_slug, ())
+        whole = next((row for row in rows if row.subevent_id is None), None)
+        if whole is not None:
+            return ((whole, amount),)
+        weights = self.dates.get((payment.event_slug, payment.order_code or ""))
+        if not weights:
+            return ()
+        split_up = split(amount, weights)
+        return tuple(
+            (row, split_up[row.subevent_id])
+            for row in rows
+            if row.subevent_id is not None and row.subevent_id in split_up
+        )
+
+    def belongs(self, payment: MolliePayment) -> bool:
+        """Tell whether a payment belongs to at least one Event (spec 003095)."""
+        if not self.mine(payment.organizer) or payment.event_slug is None:
+            return False
+        rows = self.by_slug.get(payment.event_slug, ())
+        if any(row.subevent_id is None for row in rows):
+            return True
+        weights = dict(self.dates.get((payment.event_slug, payment.order_code or ""), ()))
+        return any(weights.get(row.subevent_id or 0, Decimal(0)) > 0 for row in rows)
 
     def mine(self, organizer: str | None) -> bool:
         """Tell whether the metadata names the organizer of the connection (spec 003103)."""
@@ -271,9 +316,29 @@ class Links:
 
 
 async def links_of(session: AsyncSession, pretix: PretixSettings) -> Links:
-    """Read the links of the Events to the pretix events of the connection."""
+    """Read the links of the Events to the pretix events of the connection and the dates."""
     rows = await current_links(session, pretix.organizer)
-    return Links(organizer=pretix.organizer, by_slug={row.slug: row for row in rows})
+    by_slug: dict[str, list[PretixEventLink]] = {}
+    for row in rows:
+        by_slug.setdefault(row.slug, []).append(row)
+    dated = {row.slug for row in rows if row.subevent_id is not None}
+    kept = (
+        (
+            await session.scalars(
+                select(PretixOrderDates).where(
+                    PretixOrderDates.organizer == pretix.organizer,
+                    PretixOrderDates.slug.in_(dated),
+                )
+            )
+        ).all()
+        if dated
+        else ()
+    )
+    return Links(
+        organizer=pretix.organizer,
+        by_slug=by_slug,
+        dates={(item.slug, item.code): weights_from(item.weights) for item in kept},
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -351,13 +416,9 @@ async def _book_unassigned(
     payments = (
         await session.scalars(select(MolliePayment).where(MolliePayment.paid_at.is_not(None)))
     ).all()
-    linked = [item.id for item in payments if links.of(item.organizer, item.event_slug)]
+    linked = [item.id for item in payments if links.belongs(item)]
     await _forget_failures(session, "payment", linked)
-    unlinked = [
-        item
-        for item in payments
-        if from_pretix(item) and links.of(item.organizer, item.event_slug) is None
-    ]
+    unlinked = [item for item in payments if from_pretix(item) and not links.belongs(item)]
     loose = {item.id: item for item in payments if not from_pretix(item)}
     done_payments = await _booked(session, "payment")
     for item in unlinked:
@@ -430,9 +491,11 @@ async def _parts(
         )
     ).all()
     pairs = [
-        (link, item.fee)
+        (link, share)
         for item in payments
-        if (link := links.of(item.organizer, item.event_slug)) is not None and item.fee
+        if item.fee
+        for link, share in links.shares(item, item.fee)
+        if share
     ]
     event_links = {link.event_id: link for link, _fee in pairs}
     shares = {
@@ -456,7 +519,10 @@ async def _parts(
     events = tuple(
         Part(
             amount=fee,
-            text=render(texts.fees, Values(reference=reference, event=link.name or link.slug)),
+            text=render(
+                texts.fees,
+                Values(reference=reference, event=link.subevent_name or link.name or link.slug),
+            ),
             event=(event_id, actor),
         )
         for event_id, (link, fee) in shares.items()

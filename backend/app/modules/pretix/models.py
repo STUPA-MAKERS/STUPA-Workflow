@@ -60,7 +60,7 @@ class PretixSettings(Base):
 
 
 class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
-    """The link of one Event to one pretix event (spec 003083).
+    """The link of one Event to one pretix event or one date of a series (spec 003083).
 
     Attributes:
         event_id: The Event. Each Event links at most one pretix event.
@@ -68,9 +68,14 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
             connection names a different organizer, the platform does not read, show or
             book the link (spec 003083).
         slug: The short name of the pretix event. Each pretix event of an organizer
-            belongs to at most one Event.
+            belongs to at most one Event, or each of its dates to at most one Event.
         name: The name of the pretix event at the moment of the link.
         date_from: The first day of the pretix event.
+        subevent_id: The date of the series, else NULL for the whole pretix event. A
+            series belongs either as a whole or date by date to Events; `set_link` checks it
+            under a lock, because no unique key can.
+        subevent_name: The name of the date at the moment of the link, else NULL.
+        subevent_date: The first day of the date, else NULL.
         income_budget_id: The field `Einnahmen-Kostenstelle` (spec 003086), else NULL. The
             first run after it is set books every paid order, also the older ones.
         income_read_at: The moment of the newest read that booked every order with the
@@ -92,6 +97,9 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
     slug: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text, server_default="")
     date_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    subevent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    subevent_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    subevent_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     income_budget_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("budget.id", ondelete="SET NULL"), nullable=True
     )
@@ -104,7 +112,41 @@ class PretixEventLink(UUIDPkMixin, CreatedAtMixin, Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("organizer", "slug", name="uq_pretix_event_link_organizer_slug"),
+        UniqueConstraint(
+            "organizer",
+            "slug",
+            "subevent_id",
+            name="uq_pretix_event_link_organizer_slug_date",
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
+
+
+class PretixOrderDates(UUIDPkMixin, Base):
+    """The weights of the dates of one order of a series (spec 003296).
+
+    The read of a linked date keeps them, so a Mollie payment finds its dates by the code of
+    its order (spec 003095). A row holds no personal value (spec 003088).
+
+    Attributes:
+        organizer: The organizer of the order.
+        slug: The pretix event of the order.
+        code: The code of the order.
+        weights: A list of `[date id, weight]`, the earliest date first.
+    """
+
+    __tablename__ = "pretix_order_dates"
+
+    organizer: Mapped[str] = mapped_column(Text)
+    slug: Mapped[str] = mapped_column(Text)
+    code: Mapped[str] = mapped_column(Text)
+    weights: Mapped[list[list[str | int]]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("organizer", "slug", "code", name="uq_pretix_order_dates_code"),
     )
 
 

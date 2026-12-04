@@ -30,8 +30,9 @@ from app.modules.event_sales.schemas import (
 )
 from app.modules.mollie.models import MollieMove, MolliePayment, MollieSettings, MollieSettlement
 from app.modules.pretix.connection import connected, part_on
-from app.modules.pretix.models import PretixEventLink, PretixSettings
+from app.modules.pretix.models import PretixEventLink, PretixOrderDates, PretixSettings
 from app.modules.pretix.schemas import LinkOut
+from app.modules.pretix.shares import Weights, share_of, weights_from
 
 #: The permission of the link to a pretix event (spec 003091).
 PRETIX_USE = "pretix.use"
@@ -84,13 +85,32 @@ def _sum(values: Iterable[Decimal]) -> Decimal:
 
 
 @dataclass(frozen=True, slots=True)
+class _Pay:
+    """The part of one payment that belongs to the Event."""
+
+    amount: Decimal
+    fee: Decimal | None
+    settlement_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class _Move:
+    """The part of one refund or chargeback that belongs to the Event."""
+
+    kind: str
+    amount: Decimal
+    status: str
+    settlement_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class _Money:
-    payments: Sequence[MolliePayment]
-    moves: Sequence[MollieMove]
+    payments: Sequence[_Pay]
+    moves: Sequence[_Move]
     settlements: Sequence[MollieSettlement]
 
 
-def _counted(move: MollieMove) -> bool:
+def _counted(move: _Move) -> bool:
     return move.kind == "chargeback" or move.status == REFUNDED
 
 
@@ -123,9 +143,31 @@ def mollie_money(money: _Money, read_at: datetime | None) -> MollieMoneyOut | No
     )
 
 
-async def event_money(session: AsyncSession, organizer: str, slug: str) -> _Money:
-    """Read the paid payments of a pretix event, their moves and their settlements."""
-    payments = (
+async def _weights(
+    session: AsyncSession, organizer: str, slug: str, codes: Iterable[str | None]
+) -> dict[str, Weights]:
+    wanted = tuple(code for code in codes if code)
+    if not wanted:
+        return {}
+    rows = await session.scalars(
+        select(PretixOrderDates).where(
+            PretixOrderDates.organizer == organizer,
+            PretixOrderDates.slug == slug,
+            PretixOrderDates.code.in_(wanted),
+        )
+    )
+    return {row.code: weights_from(row.weights) for row in rows.all()}
+
+
+async def event_money(
+    session: AsyncSession, organizer: str, slug: str, subevent: int | None = None
+) -> _Money:
+    """Read the paid payments of a pretix event, their moves and their settlements.
+
+    For a date of a series each amount is the share of the date (spec 003095, 003296); a
+    payment without a position of the date is left out.
+    """
+    rows = (
         await session.scalars(
             select(MolliePayment).where(
                 MolliePayment.organizer == organizer,
@@ -134,11 +176,47 @@ async def event_money(session: AsyncSession, organizer: str, slug: str) -> _Mone
             )
         )
     ).all()
-    ids = tuple(item.id for item in payments)
-    moves = (
-        (await session.scalars(select(MollieMove).where(MollieMove.payment_id.in_(ids)))).all()
-        if ids
+    weights = (
+        await _weights(session, organizer, slug, (row.order_code for row in rows))
+        if subevent is not None
+        else {}
+    )
+
+    def part(amount: Decimal, row: MolliePayment) -> Decimal:
+        if subevent is None:
+            return amount
+        return share_of(amount, weights.get(row.order_code or "", ()), subevent)
+
+    mine = [
+        row
+        for row in rows
+        if subevent is None
+        or dict(weights.get(row.order_code or "", ())).get(subevent, Decimal(0)) > 0
+    ]
+    payments = tuple(
+        _Pay(
+            amount=part(row.amount, row),
+            fee=part(row.fee, row) if row.fee is not None else None,
+            settlement_id=row.settlement_id,
+        )
+        for row in mine
+    )
+    by_id = {row.id: row for row in mine}
+    raw_moves = (
+        (
+            await session.scalars(select(MollieMove).where(MollieMove.payment_id.in_(tuple(by_id))))
+        ).all()
+        if by_id
         else ()
+    )
+    moves = tuple(
+        _Move(
+            kind=move.kind,
+            amount=part(move.amount, by_id[move.payment_id]),
+            status=move.status,
+            settlement_id=move.settlement_id,
+        )
+        for move in raw_moves
     )
     settlement_ids = frozenset(
         value
@@ -170,6 +248,9 @@ async def link_out(session: AsyncSession, link: PretixEventLink) -> LinkOut:
         slug=link.slug,
         name=link.name,
         date_from=link.date_from,
+        subevent_id=link.subevent_id,
+        subevent_name=link.subevent_name,
+        subevent_date=link.subevent_date,
         income_budget_id=link.income_budget_id,
         income_budget_name=name,
     )
@@ -205,7 +286,10 @@ async def event_sales(
     )
     organizer = context.pretix.organizer
     money = (
-        mollie_money(await event_money(session, organizer, link.slug), context.mollie.read_ok_at)
+        mollie_money(
+            await event_money(session, organizer, link.slug, link.subevent_id),
+            context.mollie.read_ok_at,
+        )
         if link is not None and organizer and context.mollie_on and context.mollie.token
         else None
     )

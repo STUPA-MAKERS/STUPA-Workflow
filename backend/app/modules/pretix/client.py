@@ -8,9 +8,11 @@ list counts only with its path and its query, which the client calls at the stor
 (spec 003100), because pretix can name its public address there and not the internal one.
 
 The client reads only the values that the platform keeps (spec 003088):
-of an event its slug, name, dates, currency and public address; of a product its id and
-name; of a quota its name and free places; of an order its code, status, sum, dates, the
-products of its positions, and the amounts and dates of its payments and refunds. The client
+of an event its slug, name, dates, currency, public address and whether it is a series; of
+a date of a series its id, name and start; of a product its id and name; of a quota its
+name and free places; of an order its code, status, sum, dates, of each position its
+product, price, date and cancel state (spec 003296), and the amounts and dates of its
+payments and refunds. The client
 reads only the orders that are not in test mode (spec 003240). It never reads a
 name, an email address, an address or an answer of an order into a value of its own.
 
@@ -30,6 +32,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 
+from app.modules.pretix.shares import Position
 from app.shared.ssrf import host_allowed
 
 #: The causes of a failed call. `blocked`: the host is not in the allowlist.
@@ -82,13 +85,23 @@ def address_allowed(url: str, allowlist: Sequence[str]) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class PretixEvent:
-    """One event of the organizer: slug, name, first day, public address and currency."""
+    """One event of the organizer: slug, name, first day, public address, currency, series."""
 
     slug: str
     name: str
     date_from: date | None = None
     public_url: str | None = None
     currency: str | None = None
+    series: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SubEvent:
+    """One date of a series: its id, name and first day (spec 003083)."""
+
+    id: int
+    name: str
+    date_from: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,7 +138,7 @@ class Order:
         status: One of `OrderStatus`.
         total: The sum of the order.
         payment_date: The day pretix took the payment, else None.
-        products: The product id of each position.
+        positions: The positions, the cancelled ones too.
         payments: The payments that took money (`PAID_STATES`).
         refunds: The finished refunds (`REFUNDED_STATES`).
     """
@@ -134,9 +147,14 @@ class Order:
     status: OrderStatus
     total: Decimal
     payment_date: date | None
-    products: tuple[int, ...]
+    positions: tuple[Position, ...]
     payments: tuple[Money, ...]
     refunds: tuple[Money, ...]
+
+    @property
+    def products(self) -> tuple[int, ...]:
+        """The product id of each position that is not cancelled."""
+        return tuple(item.item for item in self.positions if not item.canceled)
 
 
 def _text(value: object) -> str:
@@ -185,6 +203,29 @@ def event_of(raw: Mapping[str, object]) -> PretixEvent | None:
         date_from=_day(raw.get("date_from")),
         public_url=public if isinstance(public, str) and public else None,
         currency=currency if isinstance(currency, str) and currency else None,
+        series=raw.get("has_subevents") is True,
+    )
+
+
+def subevent_of(raw: Mapping[str, object]) -> SubEvent | None:
+    """Read one date of a series, or None without an id."""
+    found = _int(raw.get("id"))
+    if found is None:
+        return None
+    return SubEvent(
+        id=found, name=_text(raw.get("name")) or str(found), date_from=_day(raw.get("date_from"))
+    )
+
+
+def _position(row: Mapping[str, object]) -> Position | None:
+    item = _int(row.get("item"))
+    if item is None:
+        return None
+    return Position(
+        item=item,
+        price=_amount(row.get("price")),
+        subevent=_int(row.get("subevent")),
+        canceled=row.get("canceled") is True,
     )
 
 
@@ -210,8 +251,9 @@ def order_of(raw: Mapping[str, object]) -> Order | None:
     The list asks pretix for the orders outside test mode, and each row is checked again,
     so a pretix that ignores the filter adds no test order (spec 003240).
 
-    Only the code, the status, the sum, the payment day, the products of the positions
-    and the money are read; every other value of the order stays out.
+    Only the code, the status, the sum, the payment day, the product, price, date and
+    cancel state of each position and the money are read; every other value of the order
+    stays out.
     """
     code = raw.get("code")
     status = raw.get("status")
@@ -225,10 +267,10 @@ def order_of(raw: Mapping[str, object]) -> Order | None:
         status=status,
         total=_amount(raw.get("total")),
         payment_date=_day(raw.get("payment_date")),
-        products=tuple(
+        positions=tuple(
             item
             for row in (positions if isinstance(positions, list) else [])
-            if isinstance(row, dict) and (item := _int(row.get("item"))) is not None
+            if isinstance(row, dict) and (item := _position(row)) is not None
         ),
         payments=_money(raw.get("payments"), PAID_STATES, "payment_date"),
         refunds=_money(raw.get("refunds"), REFUNDED_STATES, "execution_date"),
@@ -348,6 +390,30 @@ class PretixClient:
             raise PretixError("format")
         return found
 
+    async def subevents(self, slug: str) -> tuple[SubEvent, ...]:
+        """Return each date of a series, the newest first (spec 003083)."""
+        rows = await self._list(f"/events/{quote(slug, safe='')}/subevents/")
+        found = [item for row in rows if (item := subevent_of(row)) is not None]
+        return tuple(
+            sorted(
+                found, key=lambda item: (item.date_from is not None, item.date_from), reverse=True
+            )
+        )
+
+    async def subevent(self, slug: str, subevent_id: int) -> SubEvent:
+        """Return one date of a series.
+
+        Raises:
+            PretixError: `not_found` for an unknown date, or another failure.
+        """
+        body = await self._get(
+            f"{self._root()}/events/{quote(slug, safe='')}/subevents/{subevent_id}/"
+        )
+        found = subevent_of(body) if isinstance(body, dict) else None
+        if found is None:
+            raise PretixError("format")
+        return found
+
     async def products(self, slug: str) -> tuple[Product, ...]:
         """Return the products of an event."""
         rows = await self._list(f"/events/{quote(slug, safe='')}/items/")
@@ -357,17 +423,25 @@ class PretixClient:
             if (item_id := _int(row.get("id"))) is not None
         )
 
-    async def quotas(self, slug: str) -> tuple[Quota, ...]:
-        """Return the quotas of an event with their free places."""
-        rows = await self._list(
-            f"/events/{quote(slug, safe='')}/quotas/", {"with_availability": "true"}
-        )
+    async def quotas(self, slug: str, subevent: int | None = None) -> tuple[Quota, ...]:
+        """Return the quotas of an event with their free places, of one date if given."""
+        params = {"with_availability": "true"}
+        if subevent is not None:
+            params["subevent"] = str(subevent)
+        rows = await self._list(f"/events/{quote(slug, safe='')}/quotas/", params)
         return tuple(
             Quota(name=_text(row.get("name")), available=_int(row.get("available_number")))
             for row in rows
         )
 
-    async def orders(self, slug: str) -> tuple[Order, ...]:
-        """Return each order of an event that is not in test mode, without personal values."""
-        rows = await self._list(f"/events/{quote(slug, safe='')}/orders/", {"testmode": "false"})
+    async def orders(self, slug: str, subevent: int | None = None) -> tuple[Order, ...]:
+        """Return each order of an event that is not in test mode, without personal values.
+
+        The positions hold the cancelled ones too (spec 003296). With a date, only the orders
+        with a position of that date come.
+        """
+        params = {"testmode": "false", "include_canceled_positions": "true"}
+        if subevent is not None:
+            params["subevent"] = str(subevent)
+        rows = await self._list(f"/events/{quote(slug, safe='')}/orders/", params)
         return tuple(order for row in rows if (order := order_of(row)) is not None)
