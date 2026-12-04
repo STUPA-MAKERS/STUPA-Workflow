@@ -151,7 +151,7 @@
           </app-side-sheet>
         } @else {
           <div class="cd__cols">
-            <section class="cd__col cd__col--chat" [class.cd__col--readonly]="!canWrite()" [attr.aria-label]="'todos.card.activity' | t">
+            <section class="cd__col cd__col--chat" [class.cd__col--readonly]="!canComment()" [attr.aria-label]="'todos.card.activity' | t">
               <ng-container *ngTemplateOutlet="activity" />
             </section>
             <div class="cd__col cd__col--details">
@@ -193,7 +193,7 @@
         [(open)]="moveOpen"
         [columns]="moveColumns()"
         [current]="card.columnId"
-        [canTransfer]="true"
+        [canTransfer]="canWrite()"
         (moved)="moveTo($event)"
         (transfer)="transferOpen.set(true)"
       />
@@ -216,8 +216,8 @@
     [draftKey]="'todo.' + cardId()"
     [messages]="messages()"
     [events]="events()"
-    [canPost]="canWrite()"
-    [canAttach]="canWrite()"
+    [canPost]="canComment()"
+    [canAttach]="canComment()"
     [mentionables]="mentionables()"
     placeholder="todos.card.commentPlaceholder"
     (send)="sendComment($event)"
@@ -234,7 +234,7 @@
     <div class="cd__field">
       <dt>{{ 'todos.card.column' | t }}</dt>
       <dd>
-        @if (canWrite()) {
+        @if (canEdit()) {
           <app-filter-select
             [label]="'todos.card.column' | t"
             [options]="columnOptions()"
@@ -277,18 +277,18 @@
         }
       </dd>
     </div>
-    @if (canWrite() || card.dueDate) {
+    @if (canEdit() || card.dueDate) {
       <div class="cd__field">
         <dt>{{ 'todos.card.due' | t }}</dt>
         <dd class="cd__chips">
-          <app-todo-due-chip-view [value]="card.dueDate" [disabled]="!canWrite()" (changed)="setDue($event)" />
+          <app-todo-due-chip-view [value]="card.dueDate" [disabled]="!canEdit()" (changed)="setDue($event)" />
           @if (dueRelative()) {
             <span class="cd__muted">{{ dueRelative() }}</span>
           }
         </dd>
       </div>
     }
-    @if (canWrite() || card.labels.length) {
+    @if (canEdit() || card.labels.length) {
       <div class="cd__field" data-testid="cd-labels">
         <dt>{{ 'todos.card.labels' | t }}</dt>
         <dd class="cd__chips">
@@ -297,7 +297,7 @@
               class="cd__label"
               [attr.data-color]="label.color"
               removeSize="sm"
-              [removable]="canWrite()"
+              [removable]="canEdit()"
               [removeLabel]="'todos.card.removeLabel' | t: { name: label.name }"
               (remove)="removeLabel(label.id)"
             >
@@ -305,7 +305,7 @@
               {{ label.name }}
             </app-chip>
           }
-          @if (canWrite()) {
+          @if (canEdit()) {
             <app-filter-select
               class="cd__addLabel"
               icon="plus"
@@ -322,9 +322,9 @@
     }
   </dl>
 
-  @if (canWrite() || card.links.length) {
+  @if (canEdit() || card.links.length) {
     <app-section class="cd__sec" [heading]="'todos.card.links' | t">
-      @if (canWrite()) {
+      @if (canEdit()) {
         <app-button-group ngProjectAs="[sectionAction]">
           <app-button
             sectionAction
@@ -367,7 +367,7 @@
               @if (link.url || link.granted) {
                 <app-icon class="cd__linkChev" name="right" [size]="16" />
               }
-              @if (canWrite()) {
+              @if (canEdit()) {
                 <app-button-group>
                   <app-button
                     class="cd__linkX"
@@ -393,9 +393,9 @@
 
 
 
-  @if (canWrite() || card.descriptionMd) {
+  @if (canEdit() || card.descriptionMd) {
     <app-section class="cd__sec" [heading]="'todos.card.description' | t">
-      @if (canWrite() && !editingDesc()) {
+      @if (canEdit() && !editingDesc()) {
         <app-button-group ngProjectAs="[sectionAction]">
           <app-button
             sectionAction
@@ -452,7 +452,7 @@
 
   }
 
-  @if (canWrite() || items().length) {
+  @if (canEdit() || items().length) {
     <app-section class="cd__sec" [heading]="'todos.card.checklist' | t">
       @if (items().length) {
         <span sectionAction class="cd__progress">
@@ -482,7 +482,7 @@
           {{ (showDone() ? 'todos.card.hideDone' : 'todos.card.showDone') | t: { n: doneItems().length } }}
         </button>
       }
-      @if (canWrite()) {
+      @if (canEdit()) {
         @if (addingItem()) {
           <form class="cd__itemForm cd__itemForm--add" (submit)="$event.preventDefault(); addItem()">
             <input
@@ -538,25 +538,27 @@
         role="checkbox"
         [attr.data-item]="item.id"
         [attr.aria-checked]="item.done"
-        [disabled]="!canWrite()"
+        [disabled]="!canEdit()"
         (click)="toggleItem(item)"
       >
         <app-icon [name]="item.done ? 'check' : 'box'" [size]="17" />
         <span class="cd__itemText">{{ item.text }}</span>
       </button>
-      @if (canWrite()) {
+      @if (canEdit()) {
         <span class="cd__itemActions">
           <app-button-group>
-            <app-button
-              variant="text"
-              size="sm"
-              [iconOnly]="true"
-              [attr.data-to-card]="item.id"
-              [ariaLabel]="'todos.card.itemToCard' | t: { text: item.text }"
-              (click)="makeCard(item)"
-            >
-              <app-icon name="kanban" />
-            </app-button>
+            @if (canWrite()) {
+              <app-button
+                variant="text"
+                size="sm"
+                [iconOnly]="true"
+                [attr.data-to-card]="item.id"
+                [ariaLabel]="'todos.card.itemToCard' | t: { text: item.text }"
+                (click)="makeCard(item)"
+              >
+                <app-icon name="kanban" />
+              </app-button>
+            }
             <app-button
               variant="text"
               size="sm"

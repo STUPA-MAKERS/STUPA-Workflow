@@ -165,6 +165,8 @@ export interface TodoCardTile {
   readonly version: number;
   readonly createdAt: IsoDateTime;
   readonly updatedAt: IsoDateTime;
+  /** The caller changes the fields and the column of the card (spec 003294). */
+  readonly canEdit: boolean;
 }
 
 export interface TodoBoard {
@@ -231,6 +233,8 @@ export interface TodoCardDetail extends TodoCardTile {
   readonly boardName: string;
   readonly boardKind: TodoBoardKind;
   readonly canWrite: boolean;
+  /** A role on the board, `Lesen` included, writes comments (spec 003293). */
+  readonly canComment: boolean;
   readonly columns: readonly {
     readonly id: Uuid;
     readonly name: string;

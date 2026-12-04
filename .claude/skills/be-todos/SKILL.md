@@ -111,12 +111,16 @@ done (`completed_at`).
   reaches the team and free boards (`global_reach`), never a personal board.
 - An unreadable board, card or sub-resource is 404, never 403. A card write on a board
   that the caller reads but cannot write is 403 `todo_write_required` (`_card(...,
-  write=True)` / `_board(..., write=True)`, after the read check): create, patch, move,
-  transfer (both boards), archive/restore, assignees, card labels, checklist, links,
-  comments (create, edit, delete, files), `card_for_agenda`; `completeTodos` moves only
-  the cards that the actor writes. Configure without the right is 403
+  write=True)` / `_board(..., write=True)`, after the read check): create, transfer (both
+  boards), archive/restore, assignees, `card_for_agenda`; `completeTodos` moves only
+  the cards that the actor writes. `_card(..., edit=True)` (patch, move, card labels,
+  checklist; links through `LinkRights`) also lets a role `read` change a card that names
+  it as assignee (`can_edit_card`) (spec 003294). `_card(..., comment=True)` (comments:
+  create, edit, delete, files) needs only a role on the board, not `todo.read_all`
+  (`can_comment`) (spec 003293). Configure without the right is 403
   `todo_configure_required`. `canWrite` of `TodoBoardSummary`, `TodoBoardOut`,
-  `TodoCardDetail` and `TodoAssignedBoard` is `can_write`.
+  `TodoCardDetail` and `TodoAssignedBoard` is `can_write`; `canEdit` of a tile is
+  `editable_cards`, `canComment` of `TodoCardDetail` is `can_comment`.
 - Token scope: the native rights need `todo.write` in the scope (`todos:write`);
   `todo.all` (`todos:write`) and `todo.read_all` (`read`) go through `Principal.has`. A
   token whose scope holds none of `todo.write`, `todo.all`, `todo.read_all`
@@ -128,8 +132,8 @@ done (`completed_at`).
   to `vorstand` and `manager`; the forced `member` role of a new gremium has
   `vote.cast` and `todo.write`.
 - Assignees and mentions must be members (422 `assignee_not_allowed`,
-  `mention_not_member`): active gremium members whose role holds `todo.write`, the owner,
-  or the members of the team.
+  `mention_not_member`): every person with a role on the board, `read` included
+  (spec 003292): the owner, the members of the team, the persons and teams of the entries.
 
 **API surface** (`/api/todos`): `GET /boards` (first call creates the personal board;
 order personal, gremium by name, team), `GET|PATCH /boards/{id}` (GET has a weak ETag over

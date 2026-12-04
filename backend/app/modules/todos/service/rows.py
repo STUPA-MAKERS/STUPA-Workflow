@@ -136,6 +136,7 @@ def _tile(card: TodoCard, facts: _Facts) -> TodoCardTile:
         version=card.version,
         created_at=card.created_at,
         updated_at=card.updated_at,
+        can_edit=card.id in facts.editable,
     )
 
 
@@ -203,6 +204,7 @@ class _DetailParts:
     columns: Mapping[uuid.UUID, Sequence[TodoColumn]]
     board_labels: Mapping[uuid.UUID, Sequence[TodoLabel]]
     writable: Mapping[uuid.UUID, bool]
+    commentable: Mapping[uuid.UUID, bool]
     items: Mapping[uuid.UUID, Sequence[TodoCheckItem]]
     events: Mapping[uuid.UUID, Sequence[TodoEvent]]
     comments: Mapping[uuid.UUID, Sequence[TodoComment]]
@@ -222,6 +224,7 @@ class _DetailParts:
             board_name=board.name,
             board_kind=board.kind,  # pyright: ignore[reportArgumentType]
             can_write=self.writable[board.id],
+            can_comment=self.commentable[board.id],
             columns=tuple(
                 TodoColumnRef(id=c.id, name=c.name, is_done=c.is_done)
                 for c in self.columns[board.id]

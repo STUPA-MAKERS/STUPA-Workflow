@@ -61,7 +61,7 @@ class CardPartOps(DetailOps):
         self, card_id: uuid.UUID, label_id: uuid.UUID, principal: Principal
     ) -> TodoCardDetail:
         """Put a label of the board on the card (422 ``label_not_on_board`` otherwise)."""
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         label = await self.session.get(TodoLabel, label_id)
         if label is None or label.board_id != board.id:
             raise _invalid("The label is not on this board.", "label_not_on_board", "labelId")
@@ -80,7 +80,7 @@ class CardPartOps(DetailOps):
         self, card_id: uuid.UUID, label_id: uuid.UUID, principal: Principal
     ) -> TodoCardDetail:
         """Take a label off the card."""
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         await self.session.execute(
             delete(TodoCardLabel).where(
                 TodoCardLabel.card_id == card.id, TodoCardLabel.label_id == label_id
@@ -95,7 +95,7 @@ class CardPartOps(DetailOps):
     ) -> TodoCardDetail:
         """Append a checklist item."""
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         last = await self.session.scalar(
             select(func.max(TodoCheckItem.position)).where(TodoCheckItem.card_id == card.id)
         )
@@ -129,7 +129,7 @@ class CardPartOps(DetailOps):
     ) -> TodoCardDetail:
         """Rename, tick or untick, or move a checklist item."""
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         item = await self._check_item(card, item_id)
         if payload.text is not None:
             value = payload.text.strip() or payload.text
@@ -163,7 +163,7 @@ class CardPartOps(DetailOps):
     ) -> TodoCardDetail:
         """Delete a checklist item."""
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         item = await self._check_item(card, item_id)
         await self.session.delete(item)
         self._event(card, "checklist", actor, {"action": "removed", "text": item.text})

@@ -317,7 +317,7 @@
     [(open)]="tileMenuOpen"
     [columns]="tileColumns()"
     [current]="tileMenu()?.card?.columnId ?? null"
-    [canTransfer]="true"
+    [canTransfer]="tileCanTransfer()"
     (moved)="onTileMove($event)"
     (transfer)="tileTransferOpen.set(true)"
     (dismissed)="tileMenu.set(null)"

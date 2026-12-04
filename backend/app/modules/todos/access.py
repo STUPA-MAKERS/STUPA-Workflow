@@ -26,8 +26,8 @@ Every path obeys the OAuth scope cap. The own roles (membership, entry, owner) n
 ``todo.all`` (``todos:write``) and ``todo.read_all`` (``read``) go through
 ``Principal.has``. A token whose scope holds none of the three reads no board.
 
-Assignees and mentions must be members of the board: the persons with ``edit`` or
-``manage`` (spec 001065).
+Assignees and mentions must be members of the board: the persons with a role on it,
+``read`` included (spec 003292). Each of them comments (spec 003293).
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ from app.modules.teams.members import (
     member_ids_stmt,
     member_team_ids,
 )
-from app.modules.todos.models import TodoBoard, TodoBoardEntry
+from app.modules.todos.models import TodoAssignee, TodoBoard, TodoBoardEntry
 from app.modules.todos.schemas import TodoMember
 
 TODO_WRITE = "todo.write"
@@ -299,6 +299,49 @@ class BoardAccess:
             return True
         return await self.role(board, principal) >= READ
 
+    async def editable_cards(
+        self,
+        board: TodoBoard,
+        assignees: Mapping[uuid.UUID, AbstractSet[uuid.UUID]],
+        principal: Principal,
+    ) -> frozenset[uuid.UUID]:
+        """The cards of ``assignees`` (card id → its assignees) that the principal edits.
+
+        A write on the board edits each of them. A role ``read`` edits the cards that
+        name the principal as assignee (spec 003294); ``todo.read_all`` edits none.
+        """
+        if await self.can_write(board, principal):
+            return frozenset(assignees)
+        if await self.role(board, principal) < READ:
+            return frozenset()
+        me = await self.me(principal)
+        return frozenset(card for card, people in assignees.items() if me in people)
+
+    async def can_edit_card(
+        self, board: TodoBoard, card_id: uuid.UUID, principal: Principal
+    ) -> bool:
+        """Tell if the principal edits the card: a write, or an own assignment (spec 003294)."""
+        if await self.can_write(board, principal):
+            return True
+        me = await self.me(principal)
+        if me is None or await self.role(board, principal) < READ:
+            return False
+        row = await self.session.scalar(
+            select(TodoAssignee.card_id).where(
+                TodoAssignee.card_id == card_id, TodoAssignee.principal_id == me
+            )
+        )
+        return row is not None
+
+    async def can_comment(self, board: TodoBoard, principal: Principal) -> bool:
+        """Tell if the principal comments on the cards: a write, or an own role (spec 003293).
+
+        ``todo.read_all`` alone reads but never comments.
+        """
+        if await self.can_write(board, principal):
+            return True
+        return await self.role(board, principal) >= READ
+
     async def can_configure(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal edits the name, the columns, the labels and the entries.
 
@@ -365,14 +408,12 @@ class BoardAccess:
     async def _entry_member_rows(
         self, board_id: uuid.UUID, own_teams: tuple[uuid.UUID, ...]
     ) -> Sequence[MemberRow]:
-        """The persons with ``edit`` or ``manage``: own team members and entries."""
-        editors = ("edit", "manage")
+        """The persons with a role: own team members and entries (spec 003292)."""
         entry_teams = (
             await self.session.scalars(
                 select(TodoBoardEntry.team_id).where(
                     TodoBoardEntry.board_id == board_id,
                     TodoBoardEntry.team_id.is_not(None),
-                    TodoBoardEntry.role.in_(editors),
                 )
             )
         ).all()
@@ -380,7 +421,6 @@ class BoardAccess:
         persons = select(TodoBoardEntry.principal_id).where(
             TodoBoardEntry.board_id == board_id,
             TodoBoardEntry.principal_id.is_not(None),
-            TodoBoardEntry.role.in_(editors),
         )
         in_team = (PrincipalRow.id.in_(member_ids_stmt(teams)),) if teams else ()
         return (

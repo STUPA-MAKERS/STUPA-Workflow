@@ -10,7 +10,8 @@ so a service test scripts only the queries of the method itself.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from collections.abc import Set as AbstractSet
 from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
 
@@ -143,6 +144,7 @@ class FakeAccess:
         configure: bool = True,
         members: Iterable[uuid.UUID] = (ME, OTHER),
         scope: ReadScope | None = None,
+        own_cards: Iterable[uuid.UUID] = (),
     ) -> None:
         self._me = me
         self.read = read
@@ -150,6 +152,8 @@ class FakeAccess:
         self.configure = configure
         self.member_set = set(members)
         self._scope = scope or ReadScope(owner_id=me)
+        #: The cards that an assignment lets a reader edit (spec 003294).
+        self.own_cards = set(own_cards)
 
     async def me(self, _principal: Principal) -> uuid.UUID | None:
         return self._me
@@ -162,6 +166,26 @@ class FakeAccess:
         if self.write is None:
             return await self.can_read(board, principal)
         return self.write
+
+    async def can_comment(self, board: TodoBoard, principal: Principal) -> bool:
+        """A comment needs a role: the fake takes the read answer (spec 003293)."""
+        return await self.can_read(board, principal)
+
+    async def can_edit_card(
+        self, board: TodoBoard, card_id: uuid.UUID, principal: Principal
+    ) -> bool:
+        """A write, or a card of ``own_cards`` (spec 003294)."""
+        return await self.can_write(board, principal) or card_id in self.own_cards
+
+    async def editable_cards(
+        self,
+        board: TodoBoard,
+        assignees: Mapping[uuid.UUID, AbstractSet[uuid.UUID]],
+        principal: Principal,
+    ) -> frozenset[uuid.UUID]:
+        if await self.can_write(board, principal):
+            return frozenset(assignees)
+        return frozenset(card for card in assignees if card in self.own_cards)
 
     async def can_configure(self, _board: TodoBoard, _principal: Principal) -> bool:
         return self.configure

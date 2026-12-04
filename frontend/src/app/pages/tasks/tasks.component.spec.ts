@@ -71,6 +71,7 @@ function todo(id: string, extra: Partial<TodoMineItem> = {}): TodoMineItem {
     version: 1,
     createdAt: '2026-09-01T10:00:00Z',
     updatedAt: '2026-09-01T10:00:00Z',
+    canEdit: true,
     boardName: 'Studierendenparlament',
     boardKind: 'team',
     columnName: 'Offen',
