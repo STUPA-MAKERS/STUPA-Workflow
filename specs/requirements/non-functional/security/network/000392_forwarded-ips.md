@@ -15,8 +15,7 @@ scope:
 
 # Forwarded headers come only from the proxy
 
-`FORWARDED_ALLOW_IPS` must be the exact IP address of the direct upstream, never a whole
-private range or `*`.
+`FORWARDED_ALLOW_IPS` must be the exact IP address of the direct upstream, never a whole private range or `*`.
 
 Reason: A wider range lets an internal host fake `X-Forwarded-For`, which bypasses rate limits.
 

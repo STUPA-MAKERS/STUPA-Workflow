@@ -30,14 +30,18 @@ except Exception:
 # caps the gremium rights: `meetings:write` lets session.manage, protocol.write and
 # protocol.finalize through, `votes:write` lets vote.manage through, `todos:write` lets
 # todo.write, todo.configure and todo.all through, `read` lets todo.read_all through,
-# `tickets:write` lets ticket.manage and ticket.work through, `committees:write` lets info.write and
-# members.notify through (the Info tab of a Gremium and the message to its members). The
-# set mirrors the platform's `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
+# `committees:write` lets info.write and members.notify through (the Info tab of a
+# Gremium and the message to its members). The set mirrors the platform's
+# `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
 # The opt-in scope `paperless:use` (the Paperless links and the address of a filed
-# document) is not in the default: add it to ANTRAGSPLATTFORM_SCOPE by name.
+# document) is in the default too: the consent page shows it only to a holder of
+# paperless.use and starts it unticked, so the person ticks it on purpose. The opt-in
+# scope `nextcloud:use` (links with Nextcloud files, read with the Nextcloud account of
+# the person) is in the default as well, and starts unticked for each person.
 DEFAULT_SCOPE = (
     "read applications:write votes:write budget:write meetings:write "
-    "tickets:write todos:write committees:write forms:write flows:write admin:write"
+    "todos:write committees:write paperless:use nextcloud:use forms:write flows:write "
+    "admin:write"
 )
 
 

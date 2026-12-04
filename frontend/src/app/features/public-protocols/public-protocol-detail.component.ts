@@ -24,6 +24,7 @@ import { dayMonthYear, weekdayDate } from '@shared/date-format';
 import { voteRulesParts } from '../meetings/meetings-display.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { langAttr } from '@shared/forms/i18n-text';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /**
  * One public protocol (`/protocols/:id`, no login): the public version of a final
@@ -67,6 +68,7 @@ export class PublicProtocolDetailComponent {
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
   protected readonly error = signal(false);
+  protected readonly view = detailStateOf(this.loading, this.notFound, this.error, this.protocol);
   /** The images of the protocol stream through its public route, so no login is needed. */
   protected readonly imageSrc = computed(() => {
     const id = this.protocol()?.id;
@@ -112,7 +114,7 @@ export class PublicProtocolDetailComponent {
     return this.api.pdfUrl(p.id);
   }
 
-  /** The PDF opens in the file viewer (spec 001080); a click with a modifier keeps the link. */
+  /** The PDF opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080); a click with a modifier keeps the link. */
   protected openPdf(event: MouseEvent, p: PublicProtocolDetail): void {
     this.files.click(event, { name: `${p.title}.pdf`, url: this.pdfUrl(p), kind: 'pdf' });
   }

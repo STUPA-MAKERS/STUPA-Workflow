@@ -1,8 +1,8 @@
-"""The feature switches in the worker (§F/administration/admin/000757).
+"""The feature switches in the worker (spec 000757).
 
 A job of a feature that is off does not send a mail, does not fetch and does not change a
 record. The retention jobs do not ask: the duties of data protection do not depend on a
-switch (§F/administration/admin/000759).
+switch (spec 000759).
 """
 
 from __future__ import annotations

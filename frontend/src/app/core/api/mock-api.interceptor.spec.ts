@@ -907,7 +907,7 @@ describe('mockApiInterceptor', () => {
        * only, and an approved row went through "Bewilligen". A row without an amount has no cost
        * positions.
        */
-      /** § 001660-001663: the demo preview and the change of the Antragsart. */
+      /** (spec 001660, 001661, 001662, 001663): the demo preview and the change of the Antragsart. */
       it('previews and changes the Antragsart of a demo row', async () => {
         type Field = { key: string };
         type Preview = {
@@ -1081,7 +1081,7 @@ describe('mockApiInterceptor', () => {
       expect(s.delegatedByName).toBeTruthy();
     });
 
-    /** §F/meetings/voting/000932: the own cast counts for the represented member too. */
+    /** (spec 000932): the own cast counts for the represented member too. */
     it('POST /votes/{id}/ballot keeps the ballots and refuses a second one', async () => {
       const cast = (body: unknown, id = 'vote-ballots') =>
         firstValueFrom(
@@ -1360,7 +1360,7 @@ describe('mockApiInterceptor', () => {
 
     it('GET …/attendance → roster', async () => {
       const roster = await get<unknown[]>('/api/meetings/m1/attendance');
-      expect(roster.length).toBe(9);
+      expect(roster.length).toBe(10);
     });
 
     it('GET …/agenda/assignable → filtered list (both seeded applications are taken)', async () => {
@@ -1415,7 +1415,7 @@ describe('mockApiInterceptor', () => {
       expect(reordered[0].position).toBe(0);
     });
 
-    it('PUT …/agenda/{id}/duration sets and clears the minutes, and an add takes them (§ 001140)', async () => {
+    it('PUT …/agenda/{id}/duration sets and clears the minutes, and an add takes them (spec 001140)', async () => {
       type Row = { id: string; estimatedMinutes?: number | null };
       const added = await firstValueFrom(
         http.post<Row[]>('/api/meetings/m1/agenda', { title: 'TOP Dauer', estimatedMinutes: 25 }),
@@ -2204,11 +2204,12 @@ describe('mockApiInterceptor', () => {
         );
         expect(protocol.status).toBe('draft');
         await firstValueFrom(http.patch(`/api/protocols/${protocol.id}`, { markdown: '# A' }));
-        const final = await firstValueFrom(
-          http.post<{ status: string; publicPdfUrl: string | null }>(
-            `/api/protocols/${protocol.id}/finalize`,
-            null,
-          ),
+        const rendering = await firstValueFrom(
+          http.post<{ status: string }>(`/api/protocols/${protocol.id}/finalize`, null),
+        );
+        expect(rendering.status).toBe('rendering');
+        const final = await get<{ status: string; publicPdfUrl: string | null }>(
+          `/api/meetings/${draft}/protocol`,
         );
         expect(final.status).toBe('final');
         expect(final.publicPdfUrl).toBeTruthy();
@@ -2221,7 +2222,7 @@ describe('mockApiInterceptor', () => {
         expect(other.status).toBe('final');
         expect(other.pdfUrl).toBeTruthy();
         const roster = await get<unknown[]>(`/api/meetings/${draft}/attendance`);
-        expect(roster.length).toBe(9);
+        expect(roster.length).toBe(10);
       });
     });
 

@@ -8,15 +8,19 @@ The tests cover three areas.
 3. `convert_builtin_cd_logos`: the lock, the conversion of every vendored row
    with the same slot and position, the rename of the seed name, one audit
    entry per variant, the idempotent second run and the storage errors.
+4. The built-in graphics of the PDF branding become uploads in the same run
+   (spec 000891, 000892).
 """
 
 from __future__ import annotations
 
 import hashlib
+import uuid
 from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy.sql.dml import Update
 
 from app.modules.admin import cd_builtin
 from app.modules.admin.cd_builtin import (
@@ -28,9 +32,11 @@ from app.modules.admin.cd_builtin import (
 )
 from app.modules.admin.cd_builtin.convert import BuiltinConversion, convert_builtin_cd_logos
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX
+from app.modules.admin.service.pdf_branding import PDF_ASSET_PREFIX
 from app.modules.audit.models import AuditEntry
 from app.modules.files.storage import StorageError
 from app.modules.site_config.cd_logos import VENDORED_LOGO_NAMES, sniff_cd_logo
+from app.modules.site_config.models import PdfAsset
 from app.shared.errors import ServiceUnavailableError
 from tests._support.files_fakes import FailingStorage, FakeStorage
 from tests.unit.modules.admin.test_cd_variants import (
@@ -200,3 +206,47 @@ async def test_second_run_finds_nothing_to_do() -> None:
     """Idempotent: the converted rows no longer match the vendored filter."""
     session = _session([], [], 0)
     assert (await convert_builtin_cd_logos(session, FakeStorage())).logos == 0  # type: ignore[arg-type]
+
+
+async def test_conversion_turns_the_builtin_pdf_graphics_into_uploads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rule: (spec 000891), (spec 000892). An older installation keeps its graphics.
+
+    The built-in STUPA logo and Skyline become uploads; the row names no built-in graphic.
+    """
+    logo = PdfAsset(id=uuid.uuid4(), slot="logo", builtin="STUPA")
+    footer = PdfAsset(id=uuid.uuid4(), slot="footer", builtin="Skyline")
+    storage = FakeStorage()
+    results = [res(), res(), res(footer, logo)]
+    for _ in range(2):
+        results.append(res())
+        results.extend(audit_results())
+    session = FakeSession(results, scalars=[True])
+    statements: list[Any] = []
+    execute = session.execute
+
+    async def record(stmt: Any) -> Any:
+        statements.append(stmt)
+        return await execute(stmt)
+
+    monkeypatch.setattr(session, "execute", record)
+
+    result = await convert_builtin_cd_logos(session, storage)  # type: ignore[arg-type]
+
+    assert result == BuiltinConversion(pdf_assets=2)
+    assert session.committed == 1
+    updates = {
+        values["id_1"]: values
+        for values in (stmt.compile().params for stmt in statements if isinstance(stmt, Update))
+    }
+    for row, name in ((logo, "STUPA"), (footer, "Skyline")):
+        values = updates[row.id]
+        assert values["builtin"] is None
+        assert values["file_name"] == f"{name}.svg"
+        assert values["object_key"].startswith(f"{PDF_ASSET_PREFIX}{row.slot}/")
+        stored, mime = storage.objects[values["object_key"]]
+        assert mime == BUILTIN_LOGO_MIME
+        assert values["mime"] == BUILTIN_LOGO_MIME and values["size"] == len(stored)
+    reasons = [entry.data["reason"] for entry in _audits(session)]
+    assert reasons == ["builtin_pdf_asset_converted"] * 2

@@ -16,21 +16,27 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import (
     DEFAULT_ABSENCE_LIMIT,
+    DEFAULT_ATTENDANCE_KINDS,
     DEFAULT_CIRCULAR_MIN_DAYS,
+    DEFAULT_CIRCULAR_VOTE_RULE,
     DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES,
     DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE,
     DEFAULT_GREMIUM_QUORUM_PERCENT,
     DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT,
+    DEFAULT_GUESTS_WATCH_WITH_QUORUM,
     DEFAULT_INVITE_DAYS_EXTRAORDINARY,
     DEFAULT_INVITE_DAYS_ORDINARY,
     DEFAULT_LATE_EXCUSE_DAYS,
     DEFAULT_OPEN_LEAD_MINUTES,
+    DEFAULT_PLAN_VOTE_RULE,
     DEFAULT_TERM_START_MONTH,
     Meeting,
     MeetingSettings,
@@ -83,6 +89,10 @@ def _defaults() -> MeetingSettings:
         absence_limit=DEFAULT_ABSENCE_LIMIT,
         circular_min_days=DEFAULT_CIRCULAR_MIN_DAYS,
         term_start_month=DEFAULT_TERM_START_MONTH,
+        plan_vote_rule=DEFAULT_PLAN_VOTE_RULE,
+        circular_vote_rule=DEFAULT_CIRCULAR_VOTE_RULE,
+        guests_watch_with_quorum=DEFAULT_GUESTS_WATCH_WITH_QUORUM,
+        attendance_kinds=list(DEFAULT_ATTENDANCE_KINDS),
     )
 
 
@@ -222,6 +232,8 @@ class MeetingSettingsService:
         row = await self.get()
         before = periods(row)
         _write_fields(row, PERIOD_FIELDS, values, actor)
+        if values.get("guestsWatchWithQuorum") and not before.get("guestsWatchWithQuorum"):
+            await _quorum_guests_only_watch(self.session)
         await audit_record(
             self.session,
             actor=actor,
@@ -237,3 +249,19 @@ class MeetingSettingsService:
             },
         )
         return row
+
+
+async def _quorum_guests_only_watch(session: AsyncSession) -> None:
+    """Set the open meetings of the Gremien with a quorum to the guest mode ``watch``.
+
+    The setting ``guestsWatchWithQuorum`` went on, so their guests only watch (spec 000905).
+    """
+    await session.execute(
+        update(Meeting)
+        .where(
+            Meeting.gremium_id.in_(select(Gremium.id).where(Gremium.quorum_percent.is_not(None))),
+            Meeting.status != "closed",
+            Meeting.guests_mode == "vote",
+        )
+        .values(guests_mode="watch")
+    )

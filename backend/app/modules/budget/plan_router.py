@@ -168,7 +168,7 @@ async def export_plan_xlsx(
 ) -> Response:
     """Return a version of a Haushaltsplan as `.xlsx`, for each reader of the plan.
 
-    Rule: §F/finance/budget/000875.
+    Rule: (spec 000875).
     """
     export = await _export_of(service, principal, version_id, "xlsx")
     rows = plan_export.sheet_rows(export)
@@ -205,7 +205,7 @@ async def export_plan_pdf(
 
     The PDF carries the export logo of the branding.
 
-    Rules: §F/finance/budget/000875, §F/administration/admin/000891.
+    Rules: (spec 000875), (spec 000891).
 
     Raises:
         BadRequestError: `render_failed` (400) when the render service refuses the plan.
@@ -348,7 +348,7 @@ async def set_plan_state(
     """Bring a version into force, or move a version in progress back to draft.
 
     After the commit the route asks for a Paperless filing run
-    (§F/integrations/paperless/002523).
+    (spec 002523).
     """
     out = await service.set_plan_state(version_id, payload)
     await service.session.commit()

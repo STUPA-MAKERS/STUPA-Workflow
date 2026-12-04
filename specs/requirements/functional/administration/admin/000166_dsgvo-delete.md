@@ -5,6 +5,8 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-06
+replaces:
+  - "000422"
 implementation:
   - frontend/src/app/pages/admin/users/users.component.ts
   - frontend/src/app/pages/admin/privacy/privacy.component.ts
@@ -16,5 +18,4 @@ scope:
 
 # A privacy erasure starts from Benutzer
 
-Verwaltung → Benutzer must have the row action "Konto löschen (DSGVO)". The privacy page must
-have a person picker with name and e-mail search.
+Verwaltung → Benutzer must have the row action "Konto löschen (DSGVO)". The privacy page must have a person picker with name and e-mail search.

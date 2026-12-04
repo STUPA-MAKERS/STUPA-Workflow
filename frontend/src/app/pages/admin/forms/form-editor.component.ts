@@ -105,7 +105,7 @@ export class FormEditorComponent {
   protected readonly description = signal<I18nMap>({ de: '', en: '' });
   /** "With budget": the application may select a pot (application_type.has_budget). */
   protected readonly hasBudget = signal(false);
-  /** The signature rows of the Antrag PDF, in order; empty gives none (specs 003005, 003009). */
+  /** The signature rows of the Antrag PDF, in order; empty gives none (spec 003005, 003009). */
   protected readonly signatureRows = signal<readonly SignatureRow[]>([]);
   /** "Anhang Pflicht": an Antrag of this type needs a file (spec 001732). */
   protected readonly attachmentRequired = signal(false);
@@ -129,9 +129,7 @@ export class FormEditorComponent {
   protected readonly togglingActive = signal(false);
   protected readonly preview = signal(false);
 
-  /** The group whose cards show in the middle column. */
-  protected readonly activeGroup = signal(0);
-  /** The selected question: outlined card, highlighted outline row. */
+  /** The selected question: its card has an outline. */
   protected readonly selected = signal<QuestionPos | null>(null);
 
   /** The version of the form beside its title ("v7"), or nothing before the first save. */
@@ -231,7 +229,6 @@ export class FormEditorComponent {
         this.groups.set(
           groupsFromFields(draft.fields.map((f) => ({ ...f, label: { ...f.label } }))),
         );
-        this.activeGroup.set(0);
         this.selected.set(this.groups()[0]?.fields.length ? { gi: 0, qi: 0 } : null);
         const d = draft.description ?? {};
         this.description.set({ de: '', en: '', ...d });
@@ -246,7 +243,7 @@ export class FormEditorComponent {
     });
   }
 
-  /** "Verwerfen": read the stored form and type again (§ui-kit:000635). */
+  /** "Verwerfen": read the stored form and type again (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discard(): void {
     const id = this.typeId();
     if (id) this.load(id);

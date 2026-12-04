@@ -16,5 +16,4 @@ scope:
 
 # Live data shows only aggregates
 
-The beamer and the tally events must show only counts, never a voter. While a vote is open,
-they must show only the participation.
+The beamer and the tally events must show only counts, never a voter. While a vote is open, they must show only the participation.

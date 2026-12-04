@@ -22,25 +22,16 @@ scope:
 
 # The form does not offer an internal Kostenstelle
 
-A form field of the type `budget_select` must not offer a Kostenstelle that is Intern (003011).
-This applies to the public form, to the form of an Antrag on behalf of an applicant and to the
-edit of an Antrag.
+A form field of the type `budget_select` must not offer a Kostenstelle that is Intern (spec 003011).
+This applies to the public form, to the form of an Antrag on behalf of an applicant and to the edit of an Antrag.
 
-- The server must refuse an answer that names an Intern Kostenstelle with 422
-  `cost_centre_internal`, when the Antrag is created and when an edit changes that field.
-- An older answer that names a Kostenstelle that became Intern later must stay, stay readable
-  and must not block the edit of another field.
-- The flow action that assigns the Kostenstelle of a form field (`assignBudgetFromField`) must
-  do nothing when the Kostenstelle is Intern.
+- The server must refuse an answer that names an Intern Kostenstelle with 422 `cost_centre_internal`, when the Antrag is created and when an edit changes that field.
+- An older answer that names a Kostenstelle that became Intern later must stay, stay readable and must not block the edit of another field.
+- The flow action that assigns the Kostenstelle of a form field (`assignBudgetFromField`) must do nothing when the Kostenstelle is Intern.
 
-Every other place must still offer an Intern Kostenstelle: the dialog that assigns a
-Kostenstelle to an Antrag, the bookings and transfers, the filters, the plan, and the pickers
-of the flow editor.
+Every other place must still offer an Intern Kostenstelle: the dialog that assigns a Kostenstelle to an Antrag, the bookings and transfers, the filters, the plan, and the pickers of the flow editor.
 
-Reason: An Intern Kostenstelle is for the internal work of the Gremien. An applicant must not
-choose it, but a member who works on an Antrag must still be able to assign it.
+Reason: An Intern Kostenstelle is for the internal work of the Gremien. An applicant must not choose it, but a member who works on an Antrag must still be able to assign it.
 
-Test: Integration tests: the options of the field leave out an Intern Kostenstelle and every
-node below it, a create with one is refused with 422 `cost_centre_internal`, an edit of another
-field of an Antrag with an older Intern answer is taken. Unit test: `assignBudgetFromField`
+Test: Integration tests: the options of the field leave out an Intern Kostenstelle and every node below it, a create with one is refused with 422 `cost_centre_internal`, an edit of another field of an Antrag with an older Intern answer is taken. Unit test: `assignBudgetFromField`
 skips an Intern Kostenstelle.

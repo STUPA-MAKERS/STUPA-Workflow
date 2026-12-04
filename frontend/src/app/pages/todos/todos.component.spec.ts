@@ -79,7 +79,7 @@ async function start(url: string, opts: Opts = {}) {
     ),
     transferCard: jest.fn(opts.transfer ?? (() => of(detail({ id: 'p-1', boardId: 'b-1', columnId: 'c-2', title: 'Privat' })))),
     members: jest.fn(() => of(MEMBERS)),
-    mine: jest.fn((): Observable<TodoMine> => of({ items: [{ ...tile({ id: 'k-1' }), boardName: '', boardKind: 'gremium', columnName: '', labels: [] }], dueSoonCount: 0 })),
+    mine: jest.fn((): Observable<TodoMine> => of({ items: [{ ...tile({ id: 'k-1' }), boardName: '', boardKind: 'team', columnName: '', labels: [] }], dueSoonCount: 0 })),
     moveCard: jest.fn(() => of(tile({ id: 'k-1', columnId: 'c-2', title: 'Raum buchen' }))),
     createCard: jest.fn(() => of(detail({ id: 'k-9', columnId: 'c-1', title: 'Neu' }))),
     card: jest.fn(opts.cardRead ?? (() => of(detail()))),
@@ -89,7 +89,7 @@ async function start(url: string, opts: Opts = {}) {
     archive: jest.fn(() => of({ items: [], total: 0, limit: 50, offset: 0 })),
     archivedBoards: jest.fn(() => of([])),
     entries: jest.fn(() => of([])),
-    entryOptions: jest.fn(() => of({ gremien: [], persons: [] })),
+    entryOptions: jest.fn(() => of({ teams: [], persons: [] })),
   };
   const toast = toastMock();
   TestBed.configureTestingModule({
@@ -211,7 +211,7 @@ describe('TodosComponent', () => {
     expect(router.url).toBe('/todos/b-2');
   });
 
-  /** § 001061, 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
+  /** (spec 001061), 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
   it('opens a new free board, drops an archived one and reads the boards after a restore', async () => {
     const { cmp, router, api, settle } = await start('/todos/b-2');
     cmp.onBoardCreated(board({ id: 'b-9', name: 'Ersti-Woche' }));
@@ -360,7 +360,7 @@ describe('TodosComponent', () => {
   it('reads "me" again after a change of a card and keeps a done card of mine', async () => {
     const { cmp, api } = await start('/todos/b-1');
     const mineOf = (...ids: string[]): Observable<TodoMine> =>
-      of({ items: ids.map((id) => ({ ...tile({ id }), boardName: '', boardKind: 'gremium' as const, columnName: '', labels: [] })), dueSoonCount: 0 });
+      of({ items: ids.map((id) => ({ ...tile({ id }), boardName: '', boardKind: 'team' as const, columnName: '', labels: [] })), dueSoonCount: 0 });
     cmp.onCardChanged(detail({ id: 'k-2', title: 'Haushalt Kapitel 3' }));
     expect(api.mine).not.toHaveBeenCalled();
     cmp.setAssignee('me');
@@ -1567,7 +1567,7 @@ describe('TodosComponent', () => {
         expect(screen.getByRole('list', { name: 'Meine To-Dos' })).toHaveTextContent('Privat');
         expect(root.querySelector('.td__body')).toHaveClass('td__body--rows');
         expect(root.querySelector('.td__body')).toHaveClass('td__body--fab');
-        // The body runs under the head of the column, without a fade (spec 000527).
+        // The body runs under the head of the column, without a fade (spec github.com/STUPA-MAKERS/ui-kit:002010).
         expect(root.querySelector('.td__body')).not.toHaveAttribute('appScrollFade');
         expect(root.querySelector('.td')).toHaveClass('ld-pane');
         expect(root.querySelector('.td__bar')).toHaveClass('ld-pane__filters');
@@ -1614,7 +1614,7 @@ describe('TodosComponent', () => {
         await settle();
         expect(api.moveCard).toHaveBeenCalledWith('p-1', { columnId: 'c-2', beforeId: 'p-2' });
         expect(cmp.tileMenuOpen()).toBe(false);
-        cmp.onTileMenu({ card: other().cards[0], boardId: 'b-1', boardKind: 'gremium', columns: cols });
+        cmp.onTileMenu({ card: other().cards[0], boardId: 'b-1', boardKind: 'team', columns: cols });
         cmp.onTileMove({ columnId: 'c-3', position: 'bottom' });
         expect(api.moveCard).toHaveBeenLastCalledWith('k-5', { columnId: 'c-3' });
         expect(harness.routeNativeElement).toBeTruthy();
@@ -1725,7 +1725,7 @@ describe('TodosComponent', () => {
           rows: [other()],
           transfer: () => throwError(() => refused),
         });
-        cmp.onTileMenu({ card: other().cards[0], boardId: 'b-1', boardKind: 'gremium', columns: personal().columns });
+        cmp.onTileMenu({ card: other().cards[0], boardId: 'b-1', boardKind: 'team', columns: personal().columns });
         cmp.tileTransferOpen.set(true);
         const reads = api.pollBoard.mock.calls.length;
         const rowReads = api.pollMineBoards.mock.calls.length;
@@ -1743,7 +1743,7 @@ describe('TodosComponent', () => {
         const rows = [other()];
         const moved = detail({ id: 'k-5', boardId: 'b-2', columnId: 'c-1', title: 'Plakat drucken' });
         const { cmp, api, toast, settle } = await start(`/todos/${ALL_BOARDS}`, { all: rows, transfer: () => of(moved) });
-        cmp.onTileMenu({ card: rows[0].cards[0], boardId: 'b-1', boardKind: 'gremium', columns: rows[0].columns });
+        cmp.onTileMenu({ card: rows[0].cards[0], boardId: 'b-1', boardKind: 'team', columns: rows[0].columns });
         const lists = api.boards.mock.calls.length;
         cmp.transferTile({ boardId: 'b-2', columnId: 'c-1', boardName: 'Fachschaft Informatik' });
         await settle();
@@ -1751,7 +1751,7 @@ describe('TodosComponent', () => {
         expect(toast.success).toHaveBeenCalled();
         expect(cmp.tileMenu()).toBeNull();
         api.transferCard.mockImplementationOnce(() => throwError(() => new Error('x')));
-        cmp.onTileMenu({ card: rows[0].cards[0], boardId: 'b-1', boardKind: 'gremium', columns: rows[0].columns });
+        cmp.onTileMenu({ card: rows[0].cards[0], boardId: 'b-1', boardKind: 'team', columns: rows[0].columns });
         cmp.transferTile({ boardId: 'b-2', columnId: 'c-1', boardName: 'Fachschaft Informatik' });
         await settle();
         expect(toast.error).toHaveBeenCalledWith('Die Karte konnte nicht verschoben werden.');
@@ -1760,7 +1760,7 @@ describe('TodosComponent', () => {
       /**
        * The board is a pane page: on the phone it pulls the foot gap of the main column back, so
        * the pages reach the bottom bar. A page does not fade: it runs under the head and
-       * the tab line, and the bottom bar cuts it (spec 000527).
+       * the tab line, and the bottom bar cuts it (spec github.com/STUPA-MAKERS/ui-kit:002010).
        */
       it('keeps the tab board for a gremium board and its list view', async () => {
         const { cmp, harness } = await start('/todos/b-1');
@@ -1785,6 +1785,6 @@ describe('TodosComponent', () => {
     expect(cmp.lead()).toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-todo-board-view')).not.toBeNull();
     expect(harness.routeNativeElement!.querySelector('app-todo-move-sheet-view')).toBeNull();
-    expect(harness.routeNativeElement!.querySelector('.bv__scroll')).toHaveAttribute('appScrollFade', 'y');
+    expect(harness.routeNativeElement!.querySelector('.bv__scroll')).not.toHaveAttribute('appScrollFade');
   });
 });

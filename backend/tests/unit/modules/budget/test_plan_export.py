@@ -98,9 +98,9 @@ def _export(number: int = 0, state: PlanState = "draft", prev: str | None = "202
 
 
 def test_the_rows_follow_the_tree_and_the_sides() -> None:
-    """Rule: §F/finance/budget/000875. A cost center without a line is not in the file.
+    """Rule: (spec 000875). A cost center without a line is not in the file.
 
-    A line without a line of the year before shows no Ist (001041).
+    A line without a line of the year before shows no Ist (spec 001041).
     """
     export = _export()
     assert [g.group for g in export.groups] == ["income", "expense", "none"]
@@ -122,7 +122,7 @@ def test_the_rows_follow_the_tree_and_the_sides() -> None:
 def test_a_predecessor_takes_the_figures_of_the_year_before() -> None:
     """A line with a Vorgänger shows its Ansatz and its Ist; the line of that cost center none.
 
-    Rule: §F/finance/budget/001040.
+    Rule: (spec 001040).
     """
     lines = (
         _Line(_GRANTS.id, D("60"), side="expense"),
@@ -145,7 +145,7 @@ def test_a_predecessor_takes_the_figures_of_the_year_before() -> None:
 def test_a_predecessor_outside_the_tree_has_no_ist() -> None:
     """A Vorgänger that is no node of the tree shows an Ist of zero.
 
-    Rule: §F/finance/budget/001040.
+    Rule: (spec 001040).
     """
     gone = uuid.uuid4()
     export = build_export(
@@ -163,7 +163,7 @@ def test_a_predecessor_outside_the_tree_has_no_ist() -> None:
 def test_a_row_without_its_own_match_sums_the_rows_below() -> None:
     """A new Titel takes the Ansatz and the Ist of the year before of its rows below.
 
-    Rule: §F/finance/budget/001041.
+    Rule: (spec 001041).
     """
     old_a = _Node("Alt A", "VS-7-1", by_fiscal_year=(_Figures(_PREV, expended=D("3")),))
     old_b = _Node("Alt B", "VS-7-2", by_fiscal_year=(_Figures(_PREV, expended=D("4")),))
@@ -199,7 +199,7 @@ def test_a_row_without_its_own_match_sums_the_rows_below() -> None:
 def test_a_value_set_by_hand_wins_and_the_rows_above_sum_it() -> None:
     """A line sets the Ansatz or the Ist of the year before by hand, one by one.
 
-    Rule: §F/finance/budget/001042.
+    Rule: (spec 001042).
     """
     lines = (
         _Line(_GRANTS.id, D("60"), side="expense"),
@@ -225,7 +225,7 @@ def test_a_plan_without_lines_has_no_group_and_a_balance_of_zero() -> None:
 def test_the_ist_needs_a_plan_in_the_year_before() -> None:
     """A year before without a plan in force gives neither its Ansatz nor its Ist.
 
-    Rule: §F/finance/budget/000889.
+    Rule: (spec 000889).
     """
     export = _export()
     bare = replace(export, head=replace(export.head, prev_decided=False))
@@ -328,7 +328,7 @@ def test_the_head_names_the_version_and_its_state() -> None:
 
 
 def test_a_version_in_progress_shows_its_open_step() -> None:
-    """Rule: §F/finance/budget/000875. The open step stands in place of the state."""
+    """Rule: (spec 000875). The open step stands in place of the state."""
     waits = replace(_head(0, "in_progress"), step="Genehmigung Rektorat")
     assert (waits.state_label, waits.mark) == ("Genehmigung Rektorat", "Genehmigung Rektorat")
     assert ("Stand", "Genehmigung Rektorat") in plan_export.head_lines(waits)
@@ -373,7 +373,7 @@ def test_the_pdf_request_holds_the_table_as_text() -> None:
 
 
 def test_the_pdf_marks_a_line_with_lines_below_as_grey() -> None:
-    """Rule: §F/finance/budget/000968. Only a line with a line below is not a leaf; no brackets."""
+    """Rule: (spec 000968). Only a line with a line below is not a leaf; no brackets."""
     export = _export()
     expense = export.groups[1]
     assert [(r.key, r.leaf) for r in expense.rows] == [("VS-8", False), ("VS-8-9", True)]
@@ -401,7 +401,7 @@ def test_the_pdf_marks_a_line_with_lines_below_as_grey() -> None:
 
 
 def test_the_workbook_holds_the_head_and_the_amounts_as_numbers() -> None:
-    """Rule: §F/finance/budget/000875. A text that starts a formula is made safe."""
+    """Rule: (spec 000875). A text that starts a formula is made safe."""
     export = _export()
     rows = plan_export.sheet_rows(export)
     data = build_table_workbook(

@@ -174,7 +174,7 @@ describe('VotePanelViewComponent', () => {
     expect(screen.queryByText(/Zwischenstand/)).not.toBeInTheDocument();
   });
 
-  /** Only the status and the rules remain, as two chips with no dot between them (spec 001306). */
+  /** Only the status and the rules remain, as two chips with no dot between them (spec github.com/STUPA-MAKERS/ui-kit:001306). */
   it('shows no meeting line and no link for a motion without both', async () => {
     await setup({
       context: { meeting: null, position: null },
@@ -288,7 +288,7 @@ describe('VotePanelViewComponent', () => {
     expect(fixture.nativeElement).toHaveClass('vpn--phone');
     const title = screen.getByRole('heading', { level: 1 });
     expect(title).toHaveTextContent('Soll der Antrag gefördert werden?');
-    // §ui-kit:000674: the title sits in the sheet bar, which hands it to the detail bar.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000674): the title sits in the sheet bar, which hands it to the detail bar.
     expect(title.closest('app-sheet-bar')).not.toBeNull();
     const meta = fixture.nativeElement.querySelector('.vpn__meta') as HTMLElement;
     expect(meta).toHaveClass('sheet-line');
@@ -395,7 +395,7 @@ describe('VotePanelViewComponent', () => {
     });
   });
 
-  describe('Umlaufverfahren (§000914, §000915)', () => {
+  describe('Umlaufverfahren (spec 000914, 000915)', () => {
     const circular = (over: Partial<Vote> = {}) =>
       vote({
         kind: 'circular',

@@ -1,11 +1,11 @@
 """The webhook fields of an Antrag and the emit of its events.
 
 `emit_application_event` hands an event of an Antrag to the webhooks
-(§F/integrations/webhooks/002410). The field values come from `application_fields`, which
-reads them in the transaction of the event (§F/integrations/webhooks/002417). The keys
+(spec 002410). The field values come from `application_fields`, which
+reads them in the transaction of the event (spec 002417). The keys
 follow the catalog in `app.modules.webhooks.catalog`. A personal field of an anonymized
 Antrag is `None`, because the anonymization empties the applicant row
-(§F/integrations/webhooks/002413).
+(spec 002413).
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ async def emit_transition_event(
 
     The ORM row of the Antrag still holds the old state, because the flow moves it with a
     guarded `UPDATE`. So `status` and `toStatus` come from `to_state`. The filter of the
-    target status reads the key of `to_state` (§F/integrations/webhooks/002414).
+    target status reads the key of `to_state` (spec 002414).
 
     Returns:
         The number of new deliveries.

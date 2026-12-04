@@ -15,8 +15,13 @@ Alembic does not run this conversion, because a migration has no object
 storage. The arq worker runs it at each start (`worker.cd_builtin`). A new
 install gets vendored rows from the seed, and the same job converts them.
 
-A later release drops the column ``vendored_name``. This module does
-not do that.
+The same run turns a built-in graphic of the PDF branding (a ``pdf_asset`` row with
+``builtin``, the STUPA logo or the Skyline) into an upload under the prefix of the
+PDF branding, so an installation that had the built-in graphic keeps it as its upload
+(spec 000891, 000892). A new installation has no such row.
+
+A later release drops the columns ``vendored_name`` and ``pdf_asset.builtin``. This
+module does not do that.
 """
 
 from __future__ import annotations
@@ -26,13 +31,14 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.modules.admin.cd_builtin import BUILTIN_LOGO_MIME, builtin_logo_bytes
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX
+from app.modules.admin.service.pdf_branding import PDF_ASSET_PREFIX
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.site_config.models import CdVariant, CdVariantLogo, PdfAsset
 from app.shared.errors import ServiceUnavailableError
 
 if TYPE_CHECKING:
@@ -61,12 +67,14 @@ class BuiltinConversion:
         logos: How many rows became uploads.
         variants: How many variants got an audit entry.
         renamed: How many variants changed their name from ``StuPa`` to ``STUPA``.
+        pdf_assets: How many built-in graphics of the PDF branding became uploads.
     """
 
     skipped: bool = False
     logos: int = 0
     variants: int = 0
     renamed: int = 0
+    pdf_assets: int = 0
 
 
 async def convert_builtin_cd_logos(
@@ -101,7 +109,15 @@ async def convert_builtin_cd_logos(
             select(CdVariant).where(CdVariant.name == SEED_NAME).with_for_update()
         )
     ).all()
-    if not rows and not seed_named:
+    pdf_rows = (
+        await session.scalars(
+            select(PdfAsset)
+            .where(PdfAsset.builtin.is_not(None))
+            .order_by(PdfAsset.slot)
+            .with_for_update()
+        )
+    ).all()
+    if not rows and not seed_named and not pdf_rows:
         return BuiltinConversion()
 
     results = [(row.variant_id, await _convert_row(row, storage)) for row in rows]
@@ -124,11 +140,13 @@ async def convert_builtin_cd_logos(
             target_id=str(variant_id),
             data=_audit_data(variant_id, converted, renamed),
         )
+    pdf_done = [row for row in pdf_rows if await _convert_pdf_asset(session, row, storage)]
     await session.commit()
     return BuiltinConversion(
         logos=sum(len(items) for items in converted.values()),
         variants=len({*converted, *renamed}),
         renamed=len(renamed),
+        pdf_assets=len(pdf_done),
     )
 
 
@@ -158,6 +176,50 @@ async def _convert_row(row: CdVariantLogo, storage: ObjectStorage | None) -> dic
     row.size = len(data)
     row.vendored_name = None
     return {"logoId": str(row.id), "slot": row.slot, "vendoredName": name}
+
+
+async def _convert_pdf_asset(
+    session: AsyncSession, row: PdfAsset, storage: ObjectStorage | None
+) -> bool:
+    """Upload the bundled file of a built-in PDF graphic and turn the row into an upload.
+
+    Returns:
+        ``True`` when the row became an upload, ``False`` when the manifest does not hold
+        its name and the row stays as it is.
+
+    Raises:
+        ServiceUnavailableError: The row needs a conversion, but the object storage is off.
+    """
+    name = row.builtin or ""
+    bundled = builtin_logo_bytes(name)
+    if bundled is None:
+        logger.warning("pdf asset %s: no bundled file for %r, row stays built-in", row.slot, name)
+        return False
+    if storage is None:
+        raise ServiceUnavailableError("Object storage unavailable.")
+    entry, data = bundled
+    object_key = f"{PDF_ASSET_PREFIX}{row.slot}/{uuid.uuid4().hex}/{entry.file_name}"
+    await storage.put(object_key, data, BUILTIN_LOGO_MIME)
+    await session.execute(
+        update(PdfAsset)
+        .where(PdfAsset.id == row.id)
+        .values(
+            object_key=object_key,
+            file_name=entry.file_name,
+            mime=BUILTIN_LOGO_MIME,
+            size=len(data),
+            builtin=None,
+        )
+    )
+    await audit_record(
+        session,
+        actor=SYSTEM_ACTOR,
+        action=AuditAction.CONFIG_CHANGE,
+        target_type="pdf_asset",
+        target_id=str(row.id),
+        data={"reason": "builtin_pdf_asset_converted", "slot": row.slot, "builtin": name},
+    )
+    return True
 
 
 def _audit_data(

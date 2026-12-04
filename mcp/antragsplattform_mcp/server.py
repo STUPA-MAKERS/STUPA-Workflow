@@ -109,11 +109,10 @@ TYPICAL FLOWS:
 - To-do card parts: subtasks are the checklist of a card — `todo_checklist_add`,
   `todo_checklist_update(card_id, item_id, done=True)` ticks one, `todo_checklist_remove`;
   `todo_card_create` takes `checklist` too. `todo_card_assignee_add/_remove`,
-  `todo_card_label_add/_remove`, `todo_card_event_set` (an Event with its Reihe from
-  `todo_series`), `todo_card_archive`/`_restore`. Board setup (`manage`): `todo_column_*`,
-  `todo_label_*`, `todo_board_update`.
+  `todo_card_label_add/_remove`, `todo_card_archive`/`_restore`. Board setup
+  (`manage`): `todo_column_*`, `todo_label_*`, `todo_board_update`.
 - Links between any two elements (Antrag, Sitzung, TOP, Abstimmung, Termin, Gremium,
-  Rechnung, Buchung, Kostenstelle, Ticket, Karte): `link_targets` finds an end,
+  Rechnung, Buchung, Kostenstelle, Karte, Veranstaltung): `link_targets` finds an end,
   `link_add(a, b)`, `link_list(kind, target_id)`, `link_remove(link_id)`, `link_view`
   (the other end of a card link). A link has no direction; the caller reads both ends
   and changes at least one (403 `link_forbidden`).
@@ -127,20 +126,19 @@ TYPICAL FLOWS:
   and `export_orders_xlsx`.
   Only a person creates a Bestellung, for an approved Antrag of a type with money. A
   write needs `order.manage`.
+- Veranstaltungen (Events) belong to a team, and a member of the team reads and writes
+  them: `event_list` (segment, team, series, search), `event_get`, `event_teams`,
+  `event_create`, `event_update` (needs `version`), `event_set_status`, `event_delete`,
+  `event_series`/`event_series_create` (the Reihen), `event_refs` and
+  `export_events_xlsx`. The money comes from links: `link_add` an Antrag, a Buchung or
+  an invoice to the kind `event`; each of them links at most one Event.
 - Gremien and Kalender: `gremien_overview`, `gremium_members`, `gremium_decisions`,
-  `gremium_attendance`, `get_gremium_info`/`set_gremium_info`; `calendar_entries`,
-  `create_appointment` (a Termin with invitations), `answer_appointment`.
+  `gremium_attendance`, `get_gremium_info`/`set_gremium_info`, `get_team_info`/
+  `set_team_info`; `calendar_entries`, `create_appointment` (a Termin with invitations),
+  `answer_appointment`.
 - Votes without a meeting: `create_gremium_vote` (a poll, or `kind: "circular"` for an
   Umlaufverfahren), `list_votes`.
-- Tickets (help menu reports, `ticket.manage` and scope `tickets:write`): `tickets_list` →
-  `tickets_get` → `tickets_note` (internal) or `tickets_update` (status, assignee, kind).
-  `tickets_block_sender(ticket_id)` / `tickets_unblock_sender(ticket_id)` block the reporter
-  ("Absender sperren": later reports get a number and are dropped);
-  `tickets_blocked_senders` lists the blocks, `tickets_delete_blocked_sender(block_id)`
-  lifts one whose ticket is gone or anonymized. As a reporter: `tickets_report`
-  (Bereiche: `tickets_report_areas`), `tickets_mine`, `tickets_mine_note`. The team
-  writes a ticket by hand with `tickets_create_manual`.
-- Chat files: `tickets_note`, `todo_comment` and `comment_application` take
+- Chat files: `todo_comment` and `comment_application` take
   `file_paths` (local files, at most 5, same types and 10 MB cap as `upload_attachment`;
   the body may then be empty). The tool uploads each file as a draft and binds it to the
   message. The message lists `attachments` with `scanState`; `download_attachment` fetches

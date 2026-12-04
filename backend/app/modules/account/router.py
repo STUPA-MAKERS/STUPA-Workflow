@@ -1,8 +1,8 @@
 """The route `/auth/me`: the signed-in person with the facts that the app shell needs.
 
 The route keeps the prefix `/auth`. It is in the module `account` and not in `auth`,
-because it asks other modules which tabs a person can see (tickets, substitute pools,
-cost centers), and `auth` must import no higher module (§S/backend/python/000649).
+because it asks other modules which tabs a person can see (substitute pools,
+cost centers), and `auth` must import no higher module (spec 000649).
 """
 
 from __future__ import annotations
@@ -99,8 +99,7 @@ async def me(
         },
         has_scoped_budget_view=await _has_scoped_budget_view(db, principal.sub),
         in_substitute_pool=await _in_substitute_pool(db, principal.sub),
-        has_reported_tickets=await _has_reported_tickets(db, principal.sub),
-        works_on_tickets=await _works_on_tickets(db, principal),
+        in_any_team=await _in_any_team(db, principal),
     )
 
 
@@ -114,7 +113,7 @@ async def my_profile(
     """Return the profile page: the stored facts and the SSO claims about the person.
 
     The claims come from the `id_token` of the session cookie, and only when that session
-    belongs to the principal of the request (§F/administration/accounts/001120). An OAuth
+    belongs to the principal of the request (spec 001120). An OAuth
     bearer request has no such token and gets the stored fields as claims.
     """
     row = (
@@ -160,18 +159,11 @@ async def _own_session_id_token(
     return session_row.id_token
 
 
-async def _works_on_tickets(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal works in at least one Bereich (the work list of "Tickets")."""
-    from app.modules.tickets.access import works_on_tickets
+async def _in_any_team(db: DbSession, principal: Principal) -> bool:
+    """Tell if the principal is a member of at least one team (spec 003076)."""
+    from app.modules.teams.members import member_team_ids
 
-    return await works_on_tickets(db, principal)
-
-
-async def _has_reported_tickets(db: DbSession, sub: str) -> bool:
-    """Tell if `sub` reported a ticket that is not anonymized (the tab "Tickets")."""
-    from app.modules.tickets.service import has_reported_tickets
-
-    return await has_reported_tickets(db, sub)
+    return bool(await member_team_ids(db, principal))
 
 
 async def _in_substitute_pool(db: DbSession, sub: str) -> bool:

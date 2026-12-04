@@ -66,7 +66,7 @@ class Principal(UUIDPkMixin, Base):
     #: Personal iCal feed token that the user can rotate. The subscription URL carries it
     #: in plaintext. It exposes the titles and times of the meetings of the own Gremien,
     #: and a rotation revokes the old URL. The column rests sealed
-    #: (§NF/security/integrity/002810), so the feed finds the person by
+    #: (spec 002810), so the feed finds the person by
     #: `calendar_token_hash`, the sha256 of the token, which `_hash_calendar_token` keeps
     #: in step with each write.
     calendar_token: Mapped[str | None] = mapped_column(

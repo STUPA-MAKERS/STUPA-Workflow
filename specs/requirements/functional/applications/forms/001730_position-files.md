@@ -14,9 +14,7 @@ scope:
 
 # A position takes files in the form
 
-Each position of a `positions` field must have an upload for files in the form. A file must
-be stored as an attachment of the Antrag with a reference to its position. The Antrag detail
-must show the files of a position below the position and in the attachments list.
+Each position of a `positions` field must have an upload for files in the form. A file must be stored as an attachment of the Antrag with a reference to its position. The Antrag detail must show the files of a position below the position and in the attachments list.
 
 Reason: Prod data holds 30 of 62 submitted Anträge with money and without a file. The applicant did not see where the offers go.
 

@@ -145,7 +145,7 @@ describe('VoteOpenDialogComponent', () => {
     expect(await runAxe(document.body)).toHaveNoViolations();
   });
 
-  /** §F/meetings/voting/000897: five rules, and the form starts with the simple majority. */
+  /** (spec 000897): five rules, and the form starts with the simple majority. */
   it('offers the five majority rules and starts with the simple majority', async () => {
     const { cmp } = await setup();
     expect(cmp.majorityRule()).toBe('simple');
@@ -158,15 +158,15 @@ describe('VoteOpenDialogComponent', () => {
     ]);
   });
 
-  /** §F/meetings/voting/000899: the plan item offers no rule and sends the members majority. */
-  it('fixes the majority of the members on the item of a Haushaltsplan', async () => {
+  /** (spec 000899): the plan item offers no rule, because the server sets the rule of the settings. */
+  it('offers no rule on the item of a Haushaltsplan', async () => {
     const { cmp } = await setup({ ...FREE_TOP, planVersionId: 'pv-1' });
     expect(cmp.planItem()).toBe(true);
-    expect(cmp.majorityRule()).toBe('members_majority');
-    expect(screen.getByText('Ein Haushaltsplan braucht die Mehrheit der Mitglieder.')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Mehrheitsregel' })).toBeNull();
+    expect(screen.queryByText(/Haushaltsplan braucht/)).toBeNull();
   });
 
-  /** §F/meetings/voting/000898: a members rule locks the guest ballots. */
+  /** (spec 000898): a members rule locks the guest ballots. */
   it('locks the guest ballots for a members rule', async () => {
     const { cmp } = await setup();
     cmp.setRule('members_two_thirds');
@@ -248,7 +248,7 @@ describe('VoteOpenDialogComponent', () => {
       );
     });
 
-    /** §F/finance/budget/000838: guests never vote on a Haushaltsplan. */
+    /** (spec 000838): guests never vote on a Haushaltsplan. */
     it('keeps guests out of the item of a Haushaltsplan, and offers only a decision', async () => {
       const { http, submit } = await open(PUBLIC, { ...FREE_TOP, planVersionId: 'pv-1' });
       expect(screen.queryByRole('radiogroup', { name: 'Art der Abstimmung' })).toBeNull();

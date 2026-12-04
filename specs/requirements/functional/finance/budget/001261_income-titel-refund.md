@@ -18,14 +18,8 @@ scope:
 
 # An expense booking on an income Titel is a Rückzahlung
 
-A booking of the kind `expense` on a node that is income in the fiscal year of the
-booking must count as a Rückzahlung: it lowers the Ist of the node (001260) and does not count
-as "Ausgegeben". The list "Anträge und Buchungen" of the Haushalt page must name such a
-booking "Rückzahlung" instead of "Ausgabe".
+A booking of the kind `expense` on a node that is income in the fiscal year of the booking must count as a Rückzahlung: it lowers the Ist of the node (spec 001260) and does not count as "Ausgegeben". The list "Anträge und Buchungen" of the Haushalt page must name such a booking "Rückzahlung" instead of "Ausgabe".
 
-Reason: Money that goes back out of an income Titel (a refund of a fee, a returned
-deposit) is an Absetzung from the income, not an expense of the Haushalt.
+Reason: Money that goes back out of an income Titel (a refund of a fee, a returned deposit) is an Absetzung from the income, not an expense of the Haushalt.
 
-Test: The backend test books an income and a Rückzahlung on an income Titel and reads the
-net Ist. The list test reads the label of an expense on an income cost centre in its year
-and in another year.
+Test: The backend test books an income and a Rückzahlung on an income Titel and reads the net Ist. The list test reads the label of an expense on an income cost centre in its year and in another year.

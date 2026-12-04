@@ -14,7 +14,6 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.auth.principal import Principal
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.livevote.service import MeetingService
-from app.modules.tickets.service import TicketService
 from app.modules.todos import links as links_mod
 from app.modules.todos.links import HIDDEN, PER_KIND, VOTE_STATUSES, LinkResolver, card_url
 from app.modules.voting import listing as vote_listing
@@ -26,14 +25,14 @@ APP = uuid.UUID(int=31)
 APP2 = uuid.UUID(int=32)
 MEETING = uuid.UUID(int=41)
 ITEM = uuid.UUID(int=51)
-TICKET = uuid.UUID(int=61)
+DOC = uuid.UUID(int=61)
 STATE = uuid.UUID(int=71)
 VOTE = uuid.UUID(int=81)
 INVOICE = uuid.UUID(int=91)
 EXPENSE = uuid.UUID(int=101)
 G2 = uuid.UUID(int=22)
 USER = Principal(sub="u")
-READER = Principal(sub="r", permissions={"application.read", "ticket.manage"})
+READER = Principal(sub="r", permissions={"application.read"})
 BOOKER = Principal(sub="b", permissions={"budget.view"})
 #: The real grant query, saved before the autouse fixture replaces it.
 REAL_GRANTED = LinkResolver.granted
@@ -79,6 +78,7 @@ def empty_new_kinds(
 
     monkeypatch.setattr(LinkResolver, "_appointment_candidates", _no_ids)
     monkeypatch.setattr(LinkResolver, "_order_candidates", _no_ids)
+    monkeypatch.setattr(LinkResolver, "_event_candidates", _no_ids)
 
     monkeypatch.setattr(vote_listing, "list_votes", _none)
     monkeypatch.setattr(BudgetTreeService, "list_invoices_paged", _none)
@@ -119,8 +119,8 @@ def test_card_url() -> None:
 
 async def test_resolve_skips_empty_kinds_and_hides_missing_targets() -> None:
     resolver = LinkResolver(ScriptedSession(scalars=[[]]), FakeAccess())  # type: ignore[arg-type]
-    out = await resolver.resolve([("ticket", TICKET)], READER)
-    assert out == {("ticket", TICKET): HIDDEN}
+    out = await resolver.resolve([("paperless", DOC)], READER)
+    assert out == {("paperless", DOC): HIDDEN}
     assert await resolver.resolve([], READER) == {}
 
 
@@ -218,16 +218,6 @@ async def test_free_agenda_items_need_no_title_lookup(meeting_scope: dict[str, A
     assert len(session.statements) == 2
 
 
-async def test_tickets_need_ticket_manage() -> None:
-    ticket = SimpleNamespace(id=TICKET, title="Fehler", number="AAAA0004", status="new")
-    session = ScriptedSession(scalars=[[ticket]])
-    resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    out = await resolver.resolve([("ticket", TICKET)], READER)
-    detail = out[("ticket", TICKET)].detail
-    assert detail is not None and detail.number == "T-AAAA0004" and detail.status == "new"
-    assert not (await resolver.resolve([("ticket", TICKET)], USER))[("ticket", TICKET)].accessible
-
-
 async def test_todos_follow_the_board_rule() -> None:
     b = board(name="StuPa")
     col = column(b.id, "Erledigt", is_done=True)
@@ -249,18 +239,12 @@ async def test_search_every_kind(
         seen["apps"] = kw
         return SimpleNamespace(items=[SimpleNamespace(id=APP)])
 
-    async def _tickets(_self: Any, **kw: Any) -> Any:
-        seen["tickets"] = kw
-        return SimpleNamespace(items=[SimpleNamespace(id=TICKET)])
-
     monkeypatch.setattr(ApplicationsService, "list_applications", _apps)
-    monkeypatch.setattr(TicketService, "list", _tickets)
     b = board()
     col = column(b.id)
     c = card(b, col, title="Plakat drucken")
-    ticket = SimpleNamespace(id=TICKET, title="Fehler", number="AAAA0004", status="new")
     session = ScriptedSession(
-        scalars=[[_app(APP)], [MEETING], [_meeting()], [ITEM], [ticket], [c.id]],
+        scalars=[[_app(APP)], [MEETING], [_meeting()], [ITEM], [c.id]],
         execute=[
             [(STATE, {})],
             [(SimpleNamespace(id=ITEM, application_id=None, title="TOP"), _meeting())],
@@ -270,10 +254,9 @@ async def test_search_every_kind(
     )
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
     hits = await resolver.search(" pla ", "all", READER, exclude_card_id=uuid.uuid4())
-    assert [h.kind for h in hits] == ["application", "meeting", "agenda_item", "ticket", "todo"]
+    assert [h.kind for h in hits] == ["application", "meeting", "agenda_item", "todo"]
     assert seen["apps"]["q"] == "pla" and seen["apps"]["owner_sub"] is None
     assert seen["apps"]["limit"] == PER_KIND
-    assert seen["tickets"] == {"q": "pla", "limit": PER_KIND, "areas": None}
     todo_sql = str(session.statements[-2])
     assert "todo_card.id !=" in todo_sql
 
@@ -293,7 +276,6 @@ async def test_search_without_rights(
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
     assert await resolver.search("xy", "application", USER) == []
     assert seen["owner_sub"] == "u" and seen["hide_pii_in_search"] is True
-    assert await resolver.search("xy", "ticket", USER) == []
     assert await resolver.search("xy", "meeting", USER) == []
     assert "gremium_id IN" not in str(session.statements[-1])
     assert await resolver.search("xy", "agenda_item", USER) == []
@@ -490,11 +472,10 @@ async def test_a_card_reader_reads_a_linked_booking_without_budget_read(
     assert session.statements == []
 
 
-async def test_a_ticket_and_a_gremium_get_no_grant() -> None:
-    """Spec 000487: a ticket link gives no access, and a gremium link neither."""
+async def test_a_gremium_gets_no_grant() -> None:
+    """Spec 000487: a gremium link gives no access."""
     session = ScriptedSession()
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    assert await REAL_GRANTED(resolver, "ticket", {TICKET}, USER) == set()
     assert await REAL_GRANTED(resolver, "gremium", {G1}, USER) == set()
     assert session.statements == []
 

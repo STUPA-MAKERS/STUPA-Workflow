@@ -19,7 +19,7 @@ const BODY: AppointmentInput = {
   description: null,
   forAll: false,
   public: false,
-  gremiumIds: ['g-1'],
+  teamIds: ['g-1'],
   principalIds: [],
 };
 
@@ -86,13 +86,13 @@ describe('CalendarApiService', () => {
     expect(http.expectOne('/api/calendar/external/x-1').request.method).toBe('GET');
   });
 
-  /** § 000729: the routes of the admin page. */
+  /** (spec 000729): the routes of the admin page. */
   it('lists, creates, changes, fetches and deletes an external calendar', () => {
     const admin = TestBed.inject(ExternalCalendarsApiService);
     const body: ExternalCalendarInput = {
       name: 'Hochschule',
       url: 'https://example.org/a.ics',
-      gremiumId: null,
+      teamId: null,
       intervalMinutes: 60,
     };
     admin.list().subscribe();

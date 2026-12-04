@@ -17,18 +17,8 @@ scope:
 
 # The delete of a Gremium takes the lock of each tree that names it
 
-The delete of a Gremium must first take the lock of the tree (000842) of each Kostenstelle
-that names the Gremium as its view Gremium or as its deciding Gremium, and only then the
-lock of the Gremium. The delete must wait for a write in such a tree, and must then clear
-the field on each of those Kostenstellen. A delete of a Gremium and a write in a tree at the
-same moment must never answer 500.
+The delete of a Gremium must first take the lock of the tree (spec 000842) of each Kostenstelle that names the Gremium as its view Gremium or as its deciding Gremium, and only then the lock of the Gremium. The delete must wait for a write in such a tree, and must then clear the field on each of those Kostenstellen. A delete of a Gremium and a write in a tree at the same moment must never answer 500.
 
-Reason: The delete clears the fields through the database, so it writes in those trees. A
-write in a tree takes the lock of the tree first and reads the Gremium second (000842). A
-delete that takes the two locks in the other order stops that write and is stopped by it,
-and the database then ends one of the two requests with an error.
+Reason: The delete clears the fields through the database, so it writes in those trees. A write in a tree takes the lock of the tree first and reads the Gremium second (spec 000842). A delete that takes the two locks in the other order stops that write and is stopped by it, and the database then ends one of the two requests with an error.
 
-Test: The integration test holds the lock of a tree in one session and starts the delete of
-a Gremium that a Kostenstelle of that tree names in a second session. It reads that the
-delete waits, and after the first session ends, that the Gremium is gone and the field is
-empty.
+Test: The integration test holds the lock of a tree in one session and starts the delete of a Gremium that a Kostenstelle of that tree names in a second session. It reads that the delete waits, and after the first session ends, that the Gremium is gone and the field is empty.

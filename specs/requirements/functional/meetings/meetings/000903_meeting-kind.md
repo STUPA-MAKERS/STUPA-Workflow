@@ -21,12 +21,8 @@ scope:
 
 # A meeting has a kind
 
-A meeting must have one of the kinds `ordinary` ("Ordentliche Sitzung"), `extraordinary`
-("Außerordentliche Sitzung"), `repeat` ("Wiederholungssitzung") or `constituent`
-("Konstituierende Sitzung"). A new meeting must start as `ordinary`. The kind must change only
-while the meeting is `planned`.
+A meeting must have one of the kinds `ordinary` ("Ordentliche Sitzung"), `extraordinary` ("Außerordentliche Sitzung"), `repeat` ("Wiederholungssitzung") or `constituent` ("Konstituierende Sitzung"). A new meeting must start as `ordinary`. The kind must change only while the meeting is `planned`.
 
-Reason: The quorum, the invitation period and the count of absences depend on the kind of the
-meeting.
+Reason: The quorum, the invitation period and the count of absences depend on the kind of the meeting.
 
 Test: An integration test that changes the kind of a live meeting and gets 409.

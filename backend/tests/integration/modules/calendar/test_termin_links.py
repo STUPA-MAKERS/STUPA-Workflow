@@ -1,4 +1,4 @@
-"""Integration: a card links a Termin (§F/collaboration/todos/000735).
+"""Integration: a card links a Termin (spec 000735).
 
 The link picker finds only the Termine that the person reads. A person who reads the
 card but not the Termin reads its title, its start, its end and its place, and never

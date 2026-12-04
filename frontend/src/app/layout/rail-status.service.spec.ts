@@ -37,7 +37,6 @@ const STATUS = '/api/navigation/status';
 
 const marks = (over: Partial<NavigationStatus> = {}): NavigationStatus => ({
   tasks: 3,
-  tickets: null,
   live: false,
   activity: false,
   ...over,
@@ -98,9 +97,8 @@ describe('RailStatusService', () => {
     jest.advanceTimersByTime(RAIL_STATUS_DEBOUNCE_MS);
     const read = env.http.expectOne(STATUS);
     expect(read.request.context.get(SKIP_LOADING)).toBe(true);
-    read.flush(marks({ tasks: 4, tickets: 2, live: true, activity: true }));
+    read.flush(marks({ tasks: 4, live: true, activity: true }));
     expect(env.svc.taskCount()).toBe(4);
-    expect(env.svc.ticketCount()).toBe(2);
     expect(env.svc.live()).toBe(true);
     expect(env.svc.activityNew()).toBe(true);
     env.http.verify();
@@ -162,12 +160,11 @@ describe('RailStatusService', () => {
 
   it('clears the marks on a failed read and at sign-out', () => {
     const env = setup();
-    signIn(env, marks({ tasks: 3, tickets: 1, live: true, activity: true }));
+    signIn(env, marks({ tasks: 3, live: true, activity: true }));
     env.svc.refresh();
     jest.advanceTimersByTime(RAIL_STATUS_DEBOUNCE_MS);
     env.http.expectOne(STATUS).flush(null, { status: 500, statusText: 'x' });
     expect(env.svc.taskCount()).toBeNull();
-    expect(env.svc.ticketCount()).toBeNull();
     expect(env.svc.live()).toBe(false);
 
     env.svc.refresh();

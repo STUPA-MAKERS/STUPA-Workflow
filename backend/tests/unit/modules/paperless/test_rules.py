@@ -1,7 +1,7 @@
 """The pure rules of the Paperless integration (no database).
 
-§ NF/security/network/002515 no OAuth scope carries a Paperless permission. § 002523 the
-wait between two tries grows. § 002512 a part without a connection or with its switch
+(spec 002515) no OAuth scope carries a Paperless permission. (spec 002523) the
+wait between two tries grows. (spec 002512) a part without a connection or with its switch
 off is off.
 """
 
@@ -32,7 +32,7 @@ def _settings(**values: object) -> PaperlessSettings:
 
 
 def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
-    """§F/integrations/mcp/002920: `paperless:use` alone carries `paperless.use`."""
+    """(spec 002920): `paperless:use` alone carries it; the default asks for it."""
     assert {"admin.paperless", "paperless.use"} <= set(PERMISSION_CATALOGUE)
     carriers = {
         name for name, scope in oauth.SCOPES.items() if scope & {"admin.paperless", "paperless.use"}
@@ -48,7 +48,7 @@ def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
         roles=["admin"],
         scope_permissions=oauth.scope_permissions(list(oauth.SCOPES)),
     )
-    assert not default.has("paperless.use")
+    assert default.has("paperless.use")
     assert not everything.has("admin.paperless")
     assert everything.has("paperless.use")
 
@@ -65,7 +65,7 @@ def test_a_part_is_on_only_with_its_switch_and_a_connection() -> None:
     assert part_since(on, "protocols") == _SINCE
     assert part_since(on, "applications") is None
     assert part_since(on, "plans") is None
-    assert open_kinds(on) == ("protocol", "protocol_public", "ticket_file")
+    assert open_kinds(on) == ("protocol", "protocol_public")
 
     without_token = _settings(token=None, file_protocols=True, protocols_since=_SINCE)
     assert part_since(without_token, "protocols") is None
@@ -85,7 +85,6 @@ def test_a_part_is_on_only_with_its_switch_and_a_connection() -> None:
         "application",
         "attachment",
         "plan",
-        "ticket_file",
     )
 
 

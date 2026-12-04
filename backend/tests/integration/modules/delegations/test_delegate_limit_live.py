@@ -1,14 +1,14 @@
 """The delegate limit, the one cast for all ballots, and elections.
 
 * A delegate holds at most `delegation_max_per_delegate` delegations in one meeting
-  (§F/meetings/delegations/000909). One delegation more answers 409 `delegate_limit`.
+  (spec 000909). One delegation more answers 409 `delegate_limit`.
 * One cast of the delegate writes the own ballot and one ballot for each represented
-  member (§F/meetings/voting/000932). The represented cast answers 409 `vote_as_unit`
+  member (spec 000932). The represented cast answers 409 `vote_as_unit`
   while the own ballot is open.
 * The turnout of a running vote counts the persons who cast, not the ballots
-  (§F/meetings/voting/000933).
+  (spec 000933).
 * An election takes no delegation ballot without the gremium switch
-  (§F/meetings/delegations/000910).
+  (spec 000910).
 """
 
 from __future__ import annotations
@@ -116,7 +116,7 @@ def _cast(client: TestClient, vote_id: uuid.UUID, choice: Any, *, proxy: bool = 
 async def test_one_delegation_more_than_the_limit_conflicts(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/000909: the limit of a new Gremium is 2."""
+    """(spec 000909): the limit of a new Gremium is 2."""
     w = await _world(maker)
     with TestClient(api) as client:
         first = _delegate(client, api, w, "Anna", "Dora")
@@ -139,7 +139,7 @@ async def test_one_delegation_more_than_the_limit_conflicts(
 async def test_the_dialog_does_not_offer_a_person_at_the_limit(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/000909: Dora holds 2 of 2 delegations and is no choice."""
+    """(spec 000909): Dora holds 2 of 2 delegations and is no choice."""
     w = await _world(maker)
     with TestClient(api) as client:
         act(api, w.subs["Cem"])
@@ -158,9 +158,9 @@ async def test_the_dialog_does_not_offer_a_person_at_the_limit(
 async def test_one_cast_writes_the_own_and_each_represented_ballot(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/voting/000932: Dora casts once for herself, Anna and Ben.
+    """(spec 000932): Dora casts once for herself, Anna and Ben.
 
-    §F/meetings/voting/000933: the three ballots count as one person in the turnout.
+    (spec 000933): the three ballots count as one person in the turnout.
     """
     w = await _world(maker)
     with TestClient(api) as client:
@@ -195,7 +195,7 @@ async def test_a_delegation_ends_with_the_membership(
 ) -> None:
     """Anna leaves the Gremium after her delegation: Dora casts the own ballot only.
 
-    Rule: §F/meetings/voting/000932.
+    Rule: (spec 000932).
     """
     w = await _world(maker)
     with TestClient(api) as client:
@@ -248,7 +248,7 @@ async def test_an_external_delegate_casts_for_every_represented_member(
 async def test_an_election_takes_no_delegation_ballot(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/000910: the switch of the Gremium allows the ballot."""
+    """(spec 000910): the switch of the Gremium allows the ballot."""
     w = await _world(maker)
     with TestClient(api) as client:
         assert _delegate(client, api, w, "Anna", "Dora").status_code == 201
@@ -282,7 +282,7 @@ async def test_an_election_takes_no_delegation_ballot(
 async def test_a_pool_substitute_of_the_lead_votes_in_an_election(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/meetings/delegations/000938: a substitution from the pool is no transfer."""
+    """(spec 000938): a substitution from the pool is no transfer."""
     w = await _world(maker)
     with TestClient(api) as client:
         assert _delegate(client, api, w, "Anna", "Dora").status_code == 201

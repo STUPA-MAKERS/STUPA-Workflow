@@ -15,7 +15,6 @@ scope:
 
 # A signal update returns a new value
 
-A `computed()` body must be a pure expression. The function of `.update()` must return a new
-value. Code must not copy a value and then mutate the copy.
+A `computed()` body must be a pure expression. The function of `.update()` must return a new value. Code must not copy a value and then mutate the copy.
 
 Reason: Angular compares by reference, so an in-place change does not render.

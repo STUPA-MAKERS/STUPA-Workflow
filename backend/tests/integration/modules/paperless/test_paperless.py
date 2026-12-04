@@ -1,14 +1,15 @@
 """The Paperless integration on a real Postgres, against a fake Paperless instance.
 
-§ F/integrations/paperless/002511 the admin page saves the connection. § 002512 a part
-whose switch is off files nothing. § 002516-002518, 002535 a final protocol, a decided
-Antrag with its clean attachments and a plan in force are filed. § 002519 each document
-carries its data and the link. § 002520 a file is filed once. § 002521 a replaced
-document gets the tag `Ersetzt`. § 002523, 002526 a job that fails eight times shows in
-the failed list and starts again. § 002524, 002525 the entry `In Paperless öffnen`.
-§ 002530 the backfill. § 002531 the audit entries. § NF/security/network/002514 the
-host allowlist. § 002515 no read returns the token. § 002527-002529, 002534 the insert:
-the search and the copy. § 002813 a new address needs the token again. § 002844 the
+(spec 002511) the admin page saves the connection. (spec 002512) a part
+whose switch is off files nothing. (spec 002516, 003110, 002518), 002535 a final protocol, a decided
+Antrag with its clean attachments and a plan in force are filed. (spec 002519) each document
+carries its data and the link. (spec 002520) a file is filed once. (spec 002521) a replaced
+document gets the tag `Ersetzt`. (spec 002523), 002526 a job that fails eight times shows in
+the failed list and starts again. (spec 002524), 002525 the entry `In Paperless öffnen`.
+(spec 002530) the backfill. (spec 002531) the audit entries. (spec 002514) the
+host allowlist. (spec 002515) no read returns the token. (spec 002527, 002528, 002529), 002534 the
+insert:
+the search and the copy. (spec 002813) a new address needs the token again. (spec 002844) the
 links name the address for links, the calls go to the address.
 """
 
@@ -175,13 +176,18 @@ async def _protocol(
         return protocol.id, meeting.id
 
 
-async def _decided(maker: Maker) -> uuid.UUID:
-    """Write a confirmed Antrag and move it to an approved state. Return its id."""
+async def _decided(maker: Maker, *, end: bool = True) -> uuid.UUID:
+    """Write a confirmed Antrag and move it to an approved state. Return its id.
+
+    With ``end`` the state is an end state (spec 003110).
+    """
     seed = await seed_guest_flow(maker)
     app_id = await create_guest_application(maker, seed)
     async with maker() as session:
         await session.execute(
-            update(State).where(State.id == seed.locked_state_id).values(is_approved=True)
+            update(State)
+            .where(State.id == seed.locked_state_id)
+            .values(is_approved=True, is_terminal=end)
         )
         session.add(
             StatusEvent(
@@ -384,7 +390,7 @@ def test_a_new_address_needs_the_token_again(
     monkeypatch: pytest.MonkeyPatch,
     fake: FakePaperless,
 ) -> None:
-    """§ F/integrations/paperless/002813: the stored token does not follow a new address."""
+    """(spec 002813): the stored token does not follow a new address."""
     moved = f"{BASE_URL}/dms"
     with _client(migrated, settings, monkeypatch, fake, _ADMIN) as client:
         assert client.put("/api/admin/paperless", json=_BODY).status_code == 200
@@ -411,7 +417,7 @@ def test_the_address_for_links_changes_without_the_token(
     monkeypatch: pytest.MonkeyPatch,
     fake: FakePaperless,
 ) -> None:
-    """§ 002844: no call goes to the address for links, so 002813 does not apply to it."""
+    """(spec 002844): no call goes to the address for links, so 002813 does not apply to it."""
     with _client(migrated, settings, monkeypatch, fake, _ADMIN) as client:
         assert client.put("/api/admin/paperless", json=_BODY).status_code == 200
         saved = client.put(
@@ -437,7 +443,10 @@ def test_the_address_for_links_needs_http_or_https(
     fake: FakePaperless,
     value: str,
 ) -> None:
-    """§ 002844: the address for links is outside the allowlist, but it must be a web address."""
+    """: the address for links is outside the allowlist, but it must be a web address.
+
+    Specs: (spec 002844).
+    """
     with _client(migrated, settings, monkeypatch, fake, _ADMIN) as client:
         assert client.put("/api/admin/paperless", json=_BODY).status_code == 200
         refused = client.put("/api/admin/paperless", json={**_BODY, "publicUrl": value})
@@ -501,7 +510,7 @@ async def test_while_the_feature_is_off_the_worker_calls_nothing(
     storage: MemoryStorage,
     fake: FakePaperless,
 ) -> None:
-    """§F/integrations/paperless/002762: the connection stays, the files wait."""
+    """(spec 002762): the connection stays, the files wait."""
     await _connect(maker, settings, protocols=True)
     await _protocol(maker, storage)
     await _feature(maker, on=False)
@@ -657,6 +666,77 @@ async def test_a_decided_antrag_is_filed_with_its_clean_attachments(
     assert all((entry.url or "").startswith(f"{BASE_URL}/documents/") for entry in listed[app_id])
 
 
+async def test_an_antrag_is_filed_only_in_an_end_state(
+    maker: Maker,
+    settings: Settings,
+    ctx: dict[str, Any],
+    storage: MemoryStorage,
+    fake: FakePaperless,
+) -> None:
+    await _connect(maker, settings, applications=True)
+    app_id = await _decided(maker, end=False)
+    await _attachment(maker, storage, app_id, "angebot.pdf")
+
+    # An approved state without the flag `Endzustand` files nothing.
+    assert await _run(ctx) == 0
+    assert await _filings(maker) == []
+    assert fake.uploads == []
+
+    async with maker() as session:
+        approved = await session.scalar(
+            select(Application.current_state_id).where(Application.id == app_id)
+        )
+        end = State(
+            flow_version_id=(
+                await session.scalar(select(State.flow_version_id).where(State.id == approved))
+            ),
+            key=f"done-{uuid.uuid4().hex[:6]}",
+            is_terminal=True,
+        )
+        session.add(end)
+        await session.flush()
+        session.add(
+            StatusEvent(
+                application_id=app_id,
+                from_state_id=approved,
+                to_state_id=end.id,
+                actor="lead-sub",
+                at=_EVENT + timedelta(minutes=5),
+            )
+        )
+        await session.execute(
+            update(Application).where(Application.id == app_id).values(current_state_id=end.id)
+        )
+        await session.commit()
+
+    assert await _run(ctx, start=2) == 2
+    rows = await _filings(maker)
+    assert [(row.kind, row.source_at) for row in rows] == [
+        ("application", _EVENT + timedelta(minutes=5)),
+        ("attachment", _EVENT + timedelta(minutes=5)),
+    ]
+    assert len(fake.uploads) == 2
+
+
+async def test_a_failed_task_read_does_not_upload_again(
+    maker: Maker,
+    settings: Settings,
+    ctx: dict[str, Any],
+    storage: MemoryStorage,
+    fake: FakePaperless,
+) -> None:
+    await _connect(maker, settings, applications=True)
+    await _decided(maker)
+    fake.task_status = 403
+
+    assert await _run(ctx, MAX_TRIES + 1) == 0
+    rows = await _filings(maker)
+    assert {(row.kind, row.state, row.last_error) for row in rows} == {
+        ("application", "failed", "unauthorized")
+    }
+    assert len(fake.uploads) == 1
+
+
 async def test_a_plan_in_force_is_filed(
     maker: Maker,
     settings: Settings,
@@ -800,7 +880,7 @@ async def test_the_entry_opens_the_document_only_with_the_permission(
         other = client.get(f"/api/paperless/documents/application/{protocol_id}")
         assert other.json() == {"url": None, "documentId": None}
 
-    # With the part off the entry has no address (§ 002512).
+    # With the part off the entry has no address (spec 002512).
     await _connect(maker, settings, protocols=False)
     with _client(migrated, settings, monkeypatch, fake, _USER) as client:
         assert client.get(path).json() == {"url": None, "documentId": None}
@@ -815,7 +895,7 @@ async def test_the_entry_names_the_address_for_links_and_the_calls_go_to_the_ser
     fake: FakePaperless,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§ 002844: the browser link names the public name, the API calls the address."""
+    """(spec 002844): the browser link names the public name, the API calls the address."""
     await _connect(maker, settings, protocols=True, public_url=_PUBLIC)
     protocol_id, _meeting = await _protocol(maker, storage)
 
@@ -850,7 +930,7 @@ def test_the_search_needs_the_permission_and_the_switch(
     monkeypatch: pytest.MonkeyPatch,
     fake: FakePaperless,
 ) -> None:
-    """§ 002524 the search needs `paperless.use`; § 002512 it is off with its switch."""
+    """(spec 002524) the search needs `paperless.use`; (spec 002512) it is off with its switch."""
     _archive(fake, 41, "Angebot Beamer", b"")
     _archive(fake, 42, "Bescheid", b"")
     body = {**_BODY, "insertEnabled": False}
@@ -889,7 +969,7 @@ def test_the_search_tells_an_outage(
     monkeypatch: pytest.MonkeyPatch,
     fake: FakePaperless,
 ) -> None:
-    """§ 002529: a Paperless that fails answers 503 `paperless_unavailable`."""
+    """(spec 002529): a Paperless that fails answers 503 `paperless_unavailable`."""
     with _client(migrated, settings, monkeypatch, fake, _ADMIN) as client:
         assert (
             client.put("/api/admin/paperless", json={**_BODY, "insertEnabled": True}).status_code
@@ -910,7 +990,10 @@ async def test_an_insert_copies_the_document_as_an_embedded_pdf(
     fake: FakePaperless,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """§ 002528 the copy is a stored PDF with the document number; § 002531 the audit entry."""
+    """The copy is a stored PDF with the document number; the audit entry.
+
+    Specs: (spec 002528), (spec 002531).
+    """
     _protocol_id, meeting_id = await _protocol(maker, storage)
     pdf = make_pdf(2)
     _archive(fake, 41, "Angebot Beamer", pdf)
@@ -926,7 +1009,7 @@ async def test_an_insert_copies_the_document_as_an_embedded_pdf(
         api.dependency_overrides[get_media_service] = _media
         return client
 
-    # With the part off there is no copy (§ 002512).
+    # With the part off there is no copy (spec 002512).
     await _connect(maker, settings, insert=False)
     with _with_media(_ADMIN) as client:
         assert client.post(path, json={"documentId": 41}).status_code == 404

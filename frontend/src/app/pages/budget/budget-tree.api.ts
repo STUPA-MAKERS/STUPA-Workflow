@@ -24,9 +24,9 @@ export interface BudgetAllocationView {
   readonly requested: string;
   readonly available: string;
   /** Ist of the income side: income minus Rückzahlungen below an income Titel of the plan
-   *  in force (001261). It never counts in `available` (001262). */
+   *  in force (spec 001261). It never counts in `available` (spec 001262). */
   readonly incomeActual?: string;
-  /** Ansatz of the line in the plan version in force, `null` without a line (001260). */
+  /** Ansatz of the line in the plan version in force, `null` without a line (spec 001260). */
   readonly planned?: string | null;
 }
 
@@ -480,6 +480,27 @@ export interface FiscalYearCloseCheck {
   readonly draftSupplement: boolean;
 }
 
+/**
+ * A stored cost centre of a setting in the fiscal year of today (spec 003287): used as it is,
+ * through its successor, not at all, or without a fiscal year that holds today.
+ */
+export interface StoredCostCentre {
+  readonly budgetId: Uuid;
+  readonly state: 'asIs' | 'successor' | 'none' | 'noYear';
+  readonly fiscalYearId?: Uuid | null;
+  /** The fiscal year as text: `YYYY` or `YYYY/YY`. */
+  readonly year?: string | null;
+  readonly successorId?: Uuid | null;
+  readonly successorKey?: string | null;
+  readonly successorName?: string | null;
+}
+
+/** The hints of the stored cost centres and the fiscal year of today of each budget. */
+export interface StoredCostCentres {
+  readonly years: readonly { readonly budgetId: Uuid; readonly fiscalYearId: Uuid }[];
+  readonly items: readonly StoredCostCentre[];
+}
+
 export interface BudgetYear {
   readonly budgetId: Uuid;
   readonly budgetName: string;
@@ -579,6 +600,14 @@ export class BudgetTreeApi {
 
   deleteNode(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/budgets/${id}`);
+  }
+
+  /** How stored cost centres of a setting apply in the fiscal year of today (spec 003287). */
+  storedCostCentres(ids: readonly Uuid[]): Observable<StoredCostCentres> {
+    return this.http.get<StoredCostCentres>(`${this.base}/stored-cost-centres`, {
+      context: skipLoading(),
+      params: new HttpParams({ fromObject: { id: [...ids] } }),
+    });
   }
 
   /**
@@ -760,7 +789,7 @@ export class BudgetTreeApi {
     form.append('file', file);
     return this.http.post<InvoiceFileResult>(`${this.base}/invoices/file`, form);
   }
-  /** The route of the original document, for the file viewer (spec 001080). */
+  /** The route of the original document, for the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). */
   invoiceFileUrl(id: Uuid): string {
     return `${this.base}/invoices/${id}/file`;
   }

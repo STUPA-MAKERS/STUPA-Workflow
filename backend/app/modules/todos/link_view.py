@@ -16,8 +16,7 @@ facts of one target:
 * todo — the board, the column, the description and the checklist, without its links,
   because the access does not continue to the links of a linked card.
 
-A ticket and a gremium have no sheet: a ticket holds the report of a person outside the
-team, and the gremium page has its own gate.
+A gremium has no sheet: the gremium page has its own gate.
 """
 
 from __future__ import annotations

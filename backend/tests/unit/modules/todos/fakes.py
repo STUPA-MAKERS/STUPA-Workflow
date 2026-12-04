@@ -24,7 +24,6 @@ from app.modules.todos.models import (
     Link,
     TodoBoard,
     TodoCard,
-    TodoCardEvent,
     TodoColumn,
     TodoComment,
     TodoEvent,
@@ -124,8 +123,6 @@ class ScriptedSession:
 
     async def scalars(self, stmt: Any) -> Rows:
         self.statements.append(stmt)
-        if _selects(stmt, TodoCardEvent):
-            return Rows([o for o in self.store.values() if isinstance(o, TodoCardEvent)])
         return Rows(self.scalars_q.pop(0))
 
     async def execute(self, stmt: Any, *_a: Any) -> Rows:
@@ -181,9 +178,14 @@ class FakeAccess:
     async def member_ids(self, _board: TodoBoard) -> set[uuid.UUID]:
         return set(self.member_set)
 
+    async def gremium_of(self, board: TodoBoard) -> uuid.UUID | None:
+        """The fake takes the id of the own team of a team board as its Gremium."""
+        return board.team_id if board.kind == "team" else None
+
     async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The own gremium of a gremium board; the fake has no entries."""
-        return {board.gremium_id} if board.kind == "gremium" and board.gremium_id else set()
+        """The Gremium of the own team of a team board; the fake has no entries."""
+        gremium = await self.gremium_of(board)
+        return {gremium} if gremium else set()
 
 
 class FakeLinks:
@@ -232,10 +234,9 @@ def board(**kw: Any) -> TodoBoard:
     base: dict[str, Any] = {
         "id": uuid.uuid4(),
         "name": "Board",
-        "kind": "gremium",
-        "gremium_id": uuid.uuid4(),
+        "kind": "team",
+        "team_id": uuid.uuid4(),
         "owner_id": None,
-        "permission": None,
         "archive_after_days": 30,
         "archived_at": None,
         "created_at": NOW,
@@ -297,7 +298,7 @@ class EdgeRow(NamedTuple):
 
 
 def link(card_id: uuid.UUID, **target: uuid.UUID) -> EdgeRow:
-    """A link of the card as ``link_store.edges`` reads it, e.g. ``link(c, ticket_id=t)``."""
+    """A link of the card as ``link_store.edges`` reads it, e.g. ``link(c, application_id=a)``."""
     ((column, target_id),) = target.items()
     return EdgeRow(uuid.uuid4(), "todo", card_id, _KIND_OF[column], target_id, ME, NOW)
 

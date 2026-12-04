@@ -152,7 +152,7 @@ describe('AdminGremienComponent', () => {
     expect(nav).toHaveBeenCalledWith(['/admin/committees', 'g-2', 'members']);
   });
 
-  /** §002692: "Stellvertretungen" follows "Mitglieder" and needs admin.delegations. */
+  /** (spec 002692): "Stellvertretungen" follows "Mitglieder" and needs admin.delegations. */
   it('opens the substitutes page from the ⋮ menu of a row', async () => {
     const { fixture } = await setup({ perms: ['admin.gremien', 'admin.delegations'] });
     const nav = jest.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
@@ -170,7 +170,7 @@ describe('AdminGremienComponent', () => {
     expect(screen.queryByRole('menuitem', { name: 'Stellvertretungen' })).toBeNull();
   });
 
-  /** §002690, §002691: the search of Benutzer filters by name and slug. */
+  /** (spec 002690), (spec 002691): the search of Benutzer filters by name and slug. */
   it('searches the gremien by name and slug', async () => {
     const { fixture } = await setup();
     const pill = screen.getByRole('searchbox', { name: 'Gremien durchsuchen' });
@@ -216,7 +216,7 @@ describe('AdminGremienComponent', () => {
     ).toBeInTheDocument();
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('opens the defaults for new Gremien from the header and saves them', async () => {
     const { api, toast } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Vorgaben' }));
@@ -232,7 +232,7 @@ describe('AdminGremienComponent', () => {
     expect(toast.success).toHaveBeenCalledWith('Vorgaben gespeichert.');
   });
 
-  /** §F/meetings/voting/000902 */
+  /** (spec 000902) */
   it('shows the repeat quorum of a Gremium that has one', async () => {
     const list = clone(GREMIEN);
     const api = makeApi({
@@ -400,7 +400,7 @@ describe('AdminGremienComponent', () => {
       { status: 409, error: { code: 'gremium_has_budget' } },
       'Dem Gremium gehört ein Haushalt. Lösche zuerst den Haushalt.',
     ],
-  ])('§F/finance/budget/000844: names the reason of a refused delete (%o)', async (err, message) => {
+  ])('(spec 000844): names the reason of a refused delete (%o)', async (err, message) => {
     const api = makeApi({ deleteGremium: jest.fn(() => throwError(() => err)) });
     const { toast } = await setup({ api });
     await pick('AStA', 'Löschen');
@@ -485,7 +485,7 @@ describe('AdminGremienComponent', () => {
   });
 });
 
-/** The page behind a real route, so `?open=` reaches it through the ActivatedRoute (002601). */
+/** The page behind a real route, so `?open=` reaches it through the ActivatedRoute (spec 002601). */
 describe('AdminGremienComponent ?open=', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 

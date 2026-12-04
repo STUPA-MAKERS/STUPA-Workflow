@@ -37,7 +37,7 @@ export interface Delegation {
   readonly direction: 'outgoing' | 'incoming' | null;
 }
 
-/** Body for POST /delegations. Every delegation carries the vote (002900). */
+/** Body for POST /delegations. Every delegation carries the vote (spec 002900). */
 export interface DelegationInput {
   readonly meetingId: Uuid;
   readonly delegateId: Uuid;

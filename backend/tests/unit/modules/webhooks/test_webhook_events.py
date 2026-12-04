@@ -47,9 +47,9 @@ def _hook(
 
 
 def test_catalog_matches_the_event_names() -> None:
-    """The catalog holds exactly the events of the spec. §F/integrations/webhooks/002411."""
+    """The catalog holds exactly the events of the spec. (spec 002411)."""
     assert tuple(EVENTS) == get_args(WebhookEventName)
-    assert len(EVENTS) == 18
+    assert len(EVENTS) == 19
     for spec in EVENTS.values():
         assert spec.id_keys
         assert len(spec.field_keys) == len(spec.fields)
@@ -72,7 +72,7 @@ def test_subscribed_fields() -> None:
 
 
 def test_build_body_keeps_ids_and_drops_unknown_keys() -> None:
-    """The body holds the event, the IDs and the chosen fields. §F/integrations/webhooks/002412."""
+    """The body holds the event, the IDs and the chosen fields. (spec 002412)."""
     app_id = uuid.uuid4()
     event = WebhookEvent(
         name="application.transition",
@@ -135,9 +135,9 @@ async def test_emit_without_fields_skips_the_read(active_webhooks: ActiveWebhook
 
 
 async def test_emit_one_delivery_per_subscriber(active_webhooks: ActiveWebhooks) -> None:
-    """Only the subscribing webhooks get a delivery. §F/integrations/webhooks/002410."""
-    first = _hook([{"event": "ticket.created", "fields": ["title"]}])
-    second = _hook([{"event": "ticket.created", "fields": ["number", "title"]}])
+    """Only the subscribing webhooks get a delivery. (spec 002410)."""
+    first = _hook([{"event": "order.created", "fields": ["title"]}])
+    second = _hook([{"event": "order.created", "fields": ["number", "title"]}])
     other = _hook([{"event": "invoice.created", "fields": []}])
     active_webhooks.hooks = [first, second, other]
     session = FakeSession()
@@ -145,17 +145,17 @@ async def test_emit_one_delivery_per_subscriber(active_webhooks: ActiveWebhooks)
 
     async def fields() -> Mapping[str, Any]:
         reads.append(True)
-        return {"title": "T", "number": "T-0001"}
+        return {"title": "T", "number": "B-0001"}
 
     n = await emit_event(
         session,  # type: ignore[arg-type]
-        WebhookEvent(name="ticket.created", ids={"ticketId": uuid.uuid4()}, fields=fields),
+        WebhookEvent(name="order.created", ids={"orderId": uuid.uuid4()}, fields=fields),
     )
     assert n == 2
     assert reads == [True]
     assert [d.webhook_id for d in session.added] == [first.id, second.id]
     assert session.added[0].payload["data"] == {"title": "T"}
-    assert session.added[1].payload["data"] == {"number": "T-0001", "title": "T"}
+    assert session.added[1].payload["data"] == {"number": "B-0001", "title": "T"}
 
 
 async def test_emit_default_fields_give_none(active_webhooks: ActiveWebhooks) -> None:
@@ -190,7 +190,7 @@ async def test_filters(
     event_kw: dict[str, Any],
     passes: bool,
 ) -> None:
-    """Gremium, Antragsart and target status filter an event. §F/integrations/webhooks/002414."""
+    """Gremium, Antragsart and target status filter an event. (spec 002414)."""
     active_webhooks.hooks = [
         _hook([{"event": "application.transition", "fields": []}], **hook_filter)
     ]

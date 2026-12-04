@@ -4,7 +4,7 @@ title: Recording a decision made outside the platform needs its own permission
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-03
 implementation:
   - backend/migrations/versions/c5e19a7d3b42_decisions_outside_and_amend.py
   - backend/app/modules/flow/router.py
@@ -16,10 +16,7 @@ scope:
 
 # Recording a decision made outside the platform needs its own permission
 
-The permission `application.record_decision` must exist in the permission catalogue. A
-migration must give it to the roles `finanzreferent` and `haushaltsbeauftragte` when these
-roles exist. The button `Beschluss erfassen` (`Record decision`) must show only on an Antrag in
-a vote state and only to a person with this permission.
+The permission `application.record_decision` must exist in the permission catalogue. A new installation must give it to no role; an admin gives it to a role. An installation keeps the roles that an earlier migration gave it. The button `Beschluss erfassen` (`Record decision`) must show only on an Antrag in a vote state and only to a person with this permission.
 
 Reason: The Finanzreferat and the Haushaltsbeauftragte record the decisions of the Gremien. `application.force_status` is too wide for this job, because it skips the flow.
 

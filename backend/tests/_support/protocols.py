@@ -1,8 +1,9 @@
 """Validate the output of the code against the schema file of a protocol spec.
 
-§S/specs/protocols/000961: a test of a JSON format builds the format with the code and checks
+(spec github.com/frederikbeimgraben/spezi:000031): a test of a JSON format builds the format with
+the code and checks
 it with `assert_matches_schema`. The schema file lies beside the spec in `specs/protocols/`
-and has the spec number as the start of its name (§S/specs/protocols/000958).
+and has the spec number as the start of its name (spec github.com/frederikbeimgraben/spezi:000028).
 """
 
 from __future__ import annotations

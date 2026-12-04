@@ -1,7 +1,7 @@
 """Embedded PDFs: store the Sitzung of each PDF.
 
 The upgrade adds `markdown_document.meeting_id` with its index. The read of an embedded
-PDF needs the read right of its Sitzung (§NF/security/files/000979), so each row that
+PDF needs the read right of its Sitzung (spec 000979), so each row that
 exists gets the Sitzung of the text that refers to it:
 
 - the PDF of a Haushaltsplan from `meeting_agenda_item.plan_document_id`,

@@ -422,7 +422,10 @@ def test_poll_footer_comes_from_the_number_of_answers() -> None:
 
 
 def test_blackout_bar_and_internal_mark() -> None:
-    """§000687 and §ui-kit:000689: `%%%%` is a black bar, `%%Name%%` is plain text."""
+    """`%%%%` is a black bar, `%%Name%%` is plain text.
+
+    Specs: (spec 000687, github.com/STUPA-MAKERS/ui-kit:000689).
+    """
     (block,) = conv("Es spricht %%%% und %%Lena Hoffmann%%.")
     inline = block["c"]
     assert {"t": "bar"} in inline  # pyright: ignore[reportOperatorIssue]
@@ -438,7 +441,7 @@ def test_blackout_keeps_shortcodes_beside_a_mark() -> None:
 
 
 def test_time_note_keeps_inline_markdown_and_the_blackout() -> None:
-    """§000872: `> [!anmerkung HH:MM] text` is a time note with a two-digit hour."""
+    """(spec 000872): `> [!anmerkung HH:MM] text` is a time note with a two-digit hour."""
     (note,) = conv("> [!anmerkung 8:05] %%%% verlässt **die** Sitzung")
     assert note["t"] == "timenote"
     assert note["time"] == "08:05"
@@ -449,7 +452,7 @@ def test_time_note_keeps_inline_markdown_and_the_blackout() -> None:
 
 
 def test_time_note_without_text_and_a_bad_time() -> None:
-    """§000871: an empty note holds the time only; a bad time keeps the quote."""
+    """(spec 000871): an empty note holds the time only; a bad time keeps the quote."""
     empty, heading, bad, other = conv(
         "> [!anmerkung 18:42]\n\n# TOP\n\n> [!anmerkung 25:00] x\n\n> [!anmerkung] y"
     )
@@ -460,7 +463,7 @@ def test_time_note_without_text_and_a_bad_time() -> None:
 
 
 def test_field_rows_form_one_table_and_keep_block_markdown() -> None:
-    """§000881: a field row keeps the block Markdown of its value; rows in a row join."""
+    """(spec 000881): a field row keeps the block Markdown of its value; rows in a row join."""
     md = (
         "> [!feld] Titel *kurz*\n>\n> Eins\n\n"
         "> [!feld] Beschreibung\n>\n> Text **fett**.\n>\n> - a\n> - b\n\n"
@@ -487,7 +490,7 @@ def test_field_rows_inside_a_quote_form_a_table_there() -> None:
 
 
 def test_a_section_heading_in_front_of_field_rows_is_the_title_of_the_table() -> None:
-    """§000881: the section name prints on the band of its table, not as a heading."""
+    """(spec 000881): the section name prints on the band of its table, not as a heading."""
     blocks = conv(
         "# Antrag\n\n> [!feld] A\n>\n> x\n\n# Ohne Zeilen\n\nText\n\n"
         "## Klein\n\n> [!feld] B\n>\n> y\n"
@@ -498,7 +501,7 @@ def test_a_section_heading_in_front_of_field_rows_is_the_title_of_the_table() ->
 
 
 def test_a_signature_row_is_a_field_row_with_its_signer() -> None:
-    """§000888: a signature row joins the field table and names the signer."""
+    """(spec 000888): a signature row joins the field table and names the signer."""
     blocks = conv(
         "# Unterschriften\n\n"
         "> [!unterschrift] Sachlich richtig\n>\n> Finanzreferent:in\n\n"
@@ -512,7 +515,10 @@ def test_a_signature_row_is_a_field_row_with_its_signer() -> None:
 
 
 def test_blackout_block_keeps_its_content_in_the_internal_variant() -> None:
-    """§000965 §ui-kit:000689: the fence lines go, the content prints as normal Markdown."""
+    """The fence lines go, and the content prints as normal Markdown.
+
+    Specs: (spec 000965, github.com/STUPA-MAKERS/ui-kit:000689).
+    """
     blocks = conv("Vorher.\n%%\nGeheim %%Anna%%\n\n- Punkt\n%%\nDanach.")
     assert [b["t"] for b in blocks] == ["par", "par", "list", "par"]
     assert texts(blocks[1]) == "Geheim Anna"
@@ -520,7 +526,7 @@ def test_blackout_block_keeps_its_content_in_the_internal_variant() -> None:
 
 
 def test_empty_blackout_block_is_one_full_bar() -> None:
-    """§000967: the empty block of the public variant is the paragraph of one block bar."""
+    """(spec 000967): the empty block of the public variant is the paragraph of one block bar."""
     blocks = conv("Vorher.\n%%\n%%\nDanach.")
     assert blocks[1] == {"t": "par", "c": [{"t": "blockbar"}]}
     assert texts(blocks[0]) == "Vorher."
@@ -528,6 +534,6 @@ def test_empty_blackout_block_is_one_full_bar() -> None:
 
 
 def test_blackout_fence_in_code_stays_code() -> None:
-    """§000965: a `%%` line in a code block is code, not a fence."""
+    """(spec 000965): a `%%` line in a code block is code, not a fence."""
     (code,) = conv("```\n%%\n```")
     assert code["t"] == "codeblock"

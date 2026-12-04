@@ -66,6 +66,7 @@ from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear, In
 from app.modules.calendar.models import Appointment as CalendarAppointment
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
 from app.modules.gremien.models import (
     DelegationSubstitute,
@@ -85,9 +86,10 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.models import NotificationPreference
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessFiling
+from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
-from app.modules.tickets.models import Ticket, TicketEvent, TicketNote, TicketSenderBlock
+from app.modules.teams.models import Team, TeamInfo
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
@@ -278,9 +280,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
     and decides on a guest. A third person delegates to it in meeting A, and it delegates
     its seat in meeting B. It casts two ballots (each a marker and an anonymous
     choice), sits in the substitute pool, books, invoices and closes a fiscal
-    year. It reports, works on, notes and blocks in a ticket and is blocked itself. Its
-    personal to-do board holds a card that it created, holds, comments on (with a mention
-    of itself), changes and links to the ticket. It also has config, roles, privacy
+    year. Its personal to-do board holds a card that it created, holds, comments on (with
+    a mention of itself), changes and links to the application. It also has config, roles, privacy
     requests, backups and stored audit checks. Its own assignment goes; the one it
     granted to a third person is rewritten to the new account. Its one audit entry must
     stay as it is.
@@ -443,26 +444,6 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             ]
         )
 
-        ticket = Ticket(
-            kind="bug",
-            title="Fehler",
-            body="Es geht nicht",
-            reporter_principal_id=old.id,
-            assignee_id=old.id,
-        )
-        session.add(ticket)
-        await session.flush()
-        session.add_all(
-            [
-                TicketNote(ticket_id=ticket.id, author_id=old.id, body="Notiz"),
-                TicketEvent(ticket_id=ticket.id, actor_id=old.id, kind="created"),
-                TicketSenderBlock(
-                    email="spam@example.org", created_by=old.id, source_ticket_id=ticket.id
-                ),
-                TicketSenderBlock(principal_id=old.id),
-            ]
-        )
-
         board = TodoBoard(name="Meine To-Dos", kind="personal", owner_id=old.id)
         session.add(board)
         await session.flush()
@@ -477,19 +458,37 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         session.add(card)
         await session.flush()
         order_id = uuid.uuid4()
+        team = Team(name=f"Team {tag}")
+        session.add(team)
+        await session.flush()
+        event_id = uuid.uuid4()
+        session.add(
+            Event(
+                id=event_id,
+                team_id=team.id,
+                status="planned",
+                title=f"Fest {tag}",
+                created_by=old.id,
+            )
+        )
+        await session.flush()
         session.add_all(
             [
+                PretixEventLink(
+                    event_id=event_id, organizer="stupa", slug=f"fest-{tag}", created_by=old.id
+                ),
                 TodoAssignee(card_id=card.id, principal_id=old.id),
                 TodoComment(
                     card_id=card.id, author_id=old.id, body="Merken", mentions=[str(old.id)]
                 ),
                 TodoEvent(card_id=card.id, actor_id=old.id, kind="created"),
-                Link.between(("todo", card.id), ("ticket", ticket.id), old.id),
+                Link.between(("todo", card.id), ("application", app_id), old.id),
                 TodoEventSeries(name=f"Reihe {tag}", created_by=old.id),
                 PurchaseOrder(
                     id=order_id,
                     application_id=app_id,
                     title=f"Bestellung {tag}",
+                    status="planned",
                     created_by=old.sub,
                     buyer_id=old.id,
                 ),
@@ -508,6 +507,9 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         role = await _role(session, "member")
         admin_id = await _admin_actor(session)
         await session.execute(delete(PdfAsset).where(PdfAsset.slot == "footer"))
+        info_team = Team(name=f"merge-{tag}")
+        session.add(info_team)
+        await session.flush()
         session.add_all(
             [
                 SiteConfigVersion(version=secrets.randbelow(10**8) + 10**6, created_by=old.sub),
@@ -517,6 +519,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ),
                 FormVersion(application_type_id=seed.type_id, version=99, created_by=old.id),
                 GremiumInfo(gremium_id=seed.gremium_id, updated_by=old.id),
+                TeamInfo(team_id=info_team.id, updated_by=old.id),
                 RoleAssignment(principal_id=old.id, role_id=role.id, granted_by="bootstrap"),
                 RoleAssignment(
                     principal_id=other.id,
@@ -623,8 +626,7 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
     """Rewrite every sub and id column of the old account to the new one.
 
     Before the merge every column has a row of the old account, and the preview writes
-    nothing. The tickets count reporter, assignee, note, event, the blocking person and
-    the blocked account; the to-dos count card, comment, event, link, assignee, mention
+    nothing. The to-dos count card, comment, event, link, assignee, mention
     and personal board. Rights never move, so the role assignments of the old account are
     gone. The erasure request stays on the old account, because it is the proof. The old
     row keeps its name for the admin list. The audit log keeps the old rows and gets one
@@ -657,8 +659,7 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
     assert after["sessions"] == {"rewritten": 0, "combined": 0, "removed": 3}
     assert after["memberships"]["removed"] == 1
     assert after["calendar"]["removed"] == 1
-    assert after["tickets"] == {"rewritten": 6, "combined": 0, "removed": 0}
-    assert after["todos"] == {"rewritten": 8, "combined": 0, "removed": 0}
+    assert after["todos"] == {"rewritten": 10, "combined": 0, "removed": 0}
 
     async with maker() as session:
         for column in SUB_REFS:
@@ -675,7 +676,6 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
         ):
             assert await _count(session, column, w.old_id) == 0, str(column)
         assert await _count(session, NotificationPreference.principal_id, w.new_id) == 1
-        assert await _count(session, TicketSenderBlock.principal_id, w.new_id) == 1
         assert await _count(session, RoleAssignment.principal_id, w.new_id) == 0
         assert await _count(session, RoleAssignment.principal_id, w.old_id) == 0
         assert await _count(session, MeetingAttendance.principal_id, w.new_id) == 1

@@ -16,7 +16,7 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-dialog) + 1);
-  /* The scrim of the global search (spec 001977). */
+  /* The scrim of the global search (spec github.com/STUPA-MAKERS/ui-kit:001977). */
   background: color-mix(in srgb, var(--color-scrim) 60%, transparent);
 }
 .lp--pop {
@@ -29,7 +29,7 @@
   max-height: calc(100dvh - 96px - var(--space-6));
   padding: var(--space-3) var(--space-3) 0;
   overflow: hidden;
-  /* The panel of the global search (spec 001977): concentric with the search pill inset
+  /* The panel of the global search (spec github.com/STUPA-MAKERS/ui-kit:001977): concentric with the search pill inset
      in it, the radius of the pill plus its inset, and the same frosted glass. */
   border-radius: calc(var(--control-height-lg) / 2 + var(--space-3));
   color: var(--color-text);
@@ -123,7 +123,7 @@
 .lp__chips {
   display: flex;
   flex-wrap: wrap;
-  /* Centred like the key hints of the global search (spec 001977). */
+  /* Centred like the key hints of the global search (spec github.com/STUPA-MAKERS/ui-kit:001977). */
   justify-content: center;
   gap: var(--space-2);
   padding-inline: var(--space-1);

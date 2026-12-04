@@ -16,13 +16,8 @@ scope:
 
 # A plan shows the Änderung only against an Ansatz
 
-The tables and the detail of a line must show the Änderung only when the plan has an
-Ansatz to compare against: the version before a Nachtrag, or the plan in force of the year
-before (000889). Without one, the column "Änderung" and the figure "Änderung" must not
-show.
+The tables and the detail of a line must show the Änderung only when the plan has an Ansatz to compare against: the version before a Nachtrag, or the plan in force of the year before (spec 000889). Without one, the column "Änderung" and the figure "Änderung" must not show.
 
-Reason: Without an Ansatz to compare against, every row of the column shows "–", and the
-column takes the width of a name.
+Reason: Without an Ansatz to compare against, every row of the column shows "–", and the column takes the width of a name.
 
-Test: The component test reads the columns and the figures of a plan in the first year and
-of a plan with a year before without a plan in force.
+Test: The component test reads the columns and the figures of a plan in the first year and of a plan with a year before without a plan in force.

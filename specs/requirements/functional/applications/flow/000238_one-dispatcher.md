@@ -21,5 +21,4 @@ scope:
 
 # Every fire path runs the full action chain
 
-The manual route, the vote close, the live vote routes and the worker must use the same
-action dispatcher. Use only the dependency `get_action_dispatcher`.
+The manual route, the vote close, the live vote routes and the worker must use the same action dispatcher. Use only the dependency `get_action_dispatcher`.

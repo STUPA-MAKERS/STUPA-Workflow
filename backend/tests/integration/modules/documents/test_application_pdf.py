@@ -1,8 +1,8 @@
 """The PDF export of an Antrag on a real Postgres.
 
-§ F/applications/applications/000880 a reader of the Antrag downloads it, a stranger gets
-the gate of the detail page. § 000882 the PDF of an observer has no ``isPII`` answer and
-no applicant e-mail. § 000883 the download name is ``Antrag_<Titel>_<Datum>.pdf``.
+(spec 000880) a reader of the Antrag downloads it, a stranger gets
+the gate of the detail page. (spec 000882) the PDF of an observer has no ``isPII`` answer and
+no applicant e-mail. (spec 000883) the download name is ``Antrag_<Titel>_<Datum>.pdf``.
 """
 
 from __future__ import annotations
@@ -153,7 +153,10 @@ async def test_a_reader_downloads_the_antrag_with_every_field(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000880 + § 000883: the PDF streams with its name; the reader sees the PII field."""
+    """+: the PDF streams with its name; the reader sees the PII field.
+
+    Specs: (spec 000880), (spec 000883).
+    """
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     reader = _client(migrated, settings, monkeypatch, typst, _READER)
@@ -179,7 +182,7 @@ async def test_the_decision_names_only_the_gremium_of_its_vote(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000881: no Gremium in the head; the Beschluss names the Gremium of its vote."""
+    """(spec 000881): no Gremium in the head; the Beschluss names the Gremium of its vote."""
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     reader = _client(migrated, settings, monkeypatch, typst, _READER)
@@ -219,7 +222,7 @@ async def test_a_vote_without_a_decision_row_still_gives_the_beschluss(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000881: the newest closed vote is the decision when no decision row exists."""
+    """(spec 000881): the newest closed vote is the decision when no decision row exists."""
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     reader = _client(migrated, settings, monkeypatch, typst, _READER)
@@ -268,7 +271,7 @@ async def test_the_rows_of_the_antragsart_add_the_signature_section(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 003009: no signature section with an empty list, the rows of the type with one."""
+    """(spec 003009): no signature section with an empty list, the rows of the type with one."""
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     reader = _client(migrated, settings, monkeypatch, typst, _READER)
@@ -297,7 +300,7 @@ async def test_a_stranger_gets_the_gate_of_the_detail_page(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000880: without read access there is no PDF and no render."""
+    """(spec 000880): without read access there is no PDF and no render."""
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     stranger = _client(migrated, settings, monkeypatch, typst, _STRANGER)
@@ -314,7 +317,7 @@ async def test_an_observer_gets_no_pii_and_no_applicant_mail(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """§ 000882: the observer PDF follows the observer view."""
+    """(spec 000882): the observer PDF follows the observer view."""
     app_id = await _create(maker, seed)
     typst = FakeTypst()
     owner = _client(migrated, settings, monkeypatch, typst, _OWNER)

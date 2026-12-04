@@ -38,12 +38,12 @@ export const RAIL_STATUS_POLL_MS = 60_000;
 const OWN_WRITES = ['/api/activity/seen'];
 
 /**
- * The marks of the navigation: the number of open tasks and of new tickets, and the dots
- * for a running meeting and for a waiting event (spec 002001).
+ * The marks of the navigation: the number of open tasks, and the dots for a running meeting
+ * and for a waiting event (spec 002001).
  *
- * One read, `GET /navigation/status`, gives all four. The server applies the gate of each
+ * One read, `GET /navigation/status`, gives all three. The server applies the gate of each
  * module: the tasks are the applications to act on plus my open To-Dos (the two groups of
- * the "Aufgaben" page), the tickets need `ticket.manage`, the live dot needs a meeting
+ * the "Aufgaben" page), the live dot needs a meeting
  * that the meetings timeline shows, and a feature that is off gives an empty mark. A
  * failed read clears the counts and the dots. The read skips the loading bar: a mark in
  * the rail must never cover the page.
@@ -64,14 +64,11 @@ export class RailStatusService {
   private readonly document = inject(DOCUMENT);
 
   private readonly _taskCount = signal<number | null>(null);
-  private readonly _ticketCount = signal<number | null>(null);
   private readonly _live = signal(false);
   private readonly _activityNew = signal(false);
 
   /** Open tasks, or `null` before the first answer and after a failed one. */
   readonly taskCount = this._taskCount.asReadonly();
-  /** New tickets, or `null` without `ticket.manage`, before the first answer and after a failed one. */
-  readonly ticketCount = this._ticketCount.asReadonly();
   /** A meeting the principal can see runs now. */
   readonly live = this._live.asReadonly();
   /** An event of another person waits on the activity page (a dot, never a number). */
@@ -107,9 +104,8 @@ export class RailStatusService {
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(({ tasks, tickets, live, activity }) => {
+      .subscribe(({ tasks, live, activity }) => {
         this._taskCount.set(tasks);
-        this._ticketCount.set(tickets);
         this._live.set(live);
         this._activityNew.set(activity);
       });
@@ -141,7 +137,6 @@ export class RailStatusService {
 
   private clear(): void {
     this._taskCount.set(null);
-    this._ticketCount.set(null);
     this._live.set(false);
     this._activityNew.set(false);
   }

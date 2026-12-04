@@ -2,17 +2,13 @@
 id: "000317"
 title: A ticket context keeps only platform pages
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/tickets/schemas.py
+updated: 2026-12-02
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # A ticket context keeps only platform pages
 
-The context URL of a ticket must keep only a page of the platform. Any other URL must be
-dropped.
+The context URL of a ticket must keep only a page of the platform. Any other URL must be dropped.

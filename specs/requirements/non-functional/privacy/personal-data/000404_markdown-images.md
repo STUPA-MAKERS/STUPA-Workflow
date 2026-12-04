@@ -15,5 +15,4 @@ scope:
 
 # Markdown images are outside erasure and export
 
-An uploaded Markdown image has no uploader. The erasure, the anonymization and the data export
-must not touch it.
+An uploaded Markdown image has no uploader. The erasure, the anonymization and the data export must not touch it.

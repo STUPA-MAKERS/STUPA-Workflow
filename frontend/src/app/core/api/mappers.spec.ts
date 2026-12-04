@@ -247,7 +247,19 @@ describe('mapTimelineEvent', () => {
       outsideDecision: null,
       amountChange: null,
       order: null,
+      budgetSkipped: null,
     });
+  });
+
+  it('carries the cause of a cost-centre action that assigned nothing', () => {
+    const skip = { action: 'assignBudget', reason: 'not_in_year', year: '2027' };
+    const wire: TimelineEventOutWire = {
+      toStateId: 's1',
+      at: '2026-06-05T10:00:00Z',
+      kind: 'budgetSkipped',
+      budgetSkipped: skip,
+    };
+    expect(mapTimelineEvent(wire, 'de')).toMatchObject({ kind: 'budgetSkipped', budgetSkipped: skip });
   });
 
   it('carries the vote of a branch event and the deleted flag', () => {

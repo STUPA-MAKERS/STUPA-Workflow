@@ -27,7 +27,7 @@ import { delegationLeadOf, delegationMaxOf, percentOrNull } from '../gremium-dia
 
 /**
  * "Vorgaben für neue Gremien": the values that the form of a new Gremium starts with
- * (§ 000906): the quorum, the quorum of a Wiederholungssitzung, the guest ballot, the
+ * (spec 000906): the quorum, the quorum of a Wiederholungssitzung, the guest ballot, the
  * vote delegation, its lead time and the most delegations per person. A save changes no Gremium that exists.
  */
 @Component({

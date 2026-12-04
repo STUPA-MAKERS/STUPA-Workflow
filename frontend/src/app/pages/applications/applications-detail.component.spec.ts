@@ -1,3 +1,4 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -107,6 +108,7 @@ async function setup(
 ) {
   const view = await render(ApplicationsDetailComponent, {
     providers: [
+      provideTestStatuses(),
       NO_LINKED_TODOS,
       NO_ORDERS,
       provideRouter([]),
@@ -135,7 +137,7 @@ const url =
   (r: { url: string }) =>
     r.url === `/api/applications/${id}${suffix}`;
 
-/** Flush the effective-form request used for data-field labels; the type asks for money (001033). */
+/** Flush the effective-form request used for data-field labels; the type asks for money (spec 001033). */
 function flushForm(http: HttpTestingController, id = 'app-1') {
   http
     .expectOne((r) => r.url === `/api/applications/${id}/form`)
@@ -223,7 +225,7 @@ describe('ApplicationsDetailComponent', () => {
   });
   afterEach(() => paperless.mockRestore());
 
-  /** § F/integrations/paperless/002525 */
+  /** (spec 002525) */
   it('offers "In Paperless öffnen" only for a filed Antrag', async () => {
     const ids = (c: { menuSections(): readonly { items: readonly { id: string }[] }[] }) =>
       c.menuSections().flatMap((sec) => sec.items.map((i) => i.id));
@@ -511,6 +513,7 @@ describe('ApplicationsDetailComponent', () => {
   it('draws the tabs while it loads in one column', async () => {
     const view = await render(ApplicationsDetailComponent, {
       providers: [
+        provideTestStatuses(),
         NO_LINKED_TODOS,
         NO_ORDERS,
         provideRouter([]),
@@ -614,7 +617,7 @@ describe('ApplicationsDetailComponent', () => {
     req.flush([]);
     detectChanges();
     expect(cmp.transitionsLoading()).toBe(false);
-    // Only "Neue Fassung" (001720) stays: the state allows edits and is not the start.
+    // Only "Neue Fassung" (spec 001720) stays: the state allows edits and is not the start.
     expect(container.querySelectorAll('.ad__head .ad__transitionGroup app-button')).toHaveLength(1);
     expect(container.querySelector('[data-testid="new-version"]')).not.toBeNull();
     flushAttachments(http);
@@ -1308,7 +1311,7 @@ describe('ApplicationsDetailComponent', () => {
     expect(linked.link).toEqual({ label: 'Zur Abstimmung', route: ['/voting', 'v1'] });
     expect(linked.body).toBeNull();
     expect(deleted.link).toBeNull();
-    expect(deleted.body).toBe('Abstimmung gelöscht (mit Sitzung)');
+    expect(deleted.body).toBe('Abstimmung gelöscht');
     flushAttachments(http);
     http.verify();
   });
@@ -1342,7 +1345,7 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
-  /** §F/finance/orders/002866: the events of the Bestellungen in the history. */
+  /** (spec 002866): the events of the Bestellungen in the history. */
   it('shows the events of the Bestellungen in the history', async () => {
     const { http, detectChanges, cmp } = await setup();
     http.expectOne(url('')).flush(appWire());
@@ -1368,7 +1371,35 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
-  /** §F/finance/orders/002869: the Bestellungen are rows of "Verknüpft", with "Bestellung anlegen". */
+  /** (spec 003287): a cost-centre action of the Ablauf that assigned nothing. */
+  it('shows a cost-centre action that assigned nothing in the history', async () => {
+    const { http, detectChanges, cmp } = await setup();
+    http.expectOne(url('')).flush(appWire());
+    http.expectOne(url('/versions')).flush([]);
+    http.expectOne(url('/comments')).flush([]);
+    http.expectOne(url('/timeline')).flush([
+      { toStateId: 's1', toState: SUBMITTED, at: '2026-06-05T10:00:00Z' },
+      {
+        toStateId: 's1',
+        toState: SUBMITTED,
+        at: '2026-06-06T10:00:00Z',
+        kind: 'budgetSkipped',
+        budgetSkipped: { action: 'assignBudget', reason: 'not_in_year', year: '2027' },
+      },
+      { toStateId: 's1', toState: SUBMITTED, at: '2026-06-07T10:00:00Z', kind: 'budgetSkipped' },
+    ]);
+    flushForm(http);
+    detectChanges();
+    expect(cmp.historyEntries().map((e) => e.title)).toEqual([
+      'Eingereicht',
+      'Keine Kostenstelle zugewiesen: Die Kostenstelle gilt im Haushaltsjahr 2027 nicht',
+    ]);
+    expect(cmp.historyEntries()[1]).toMatchObject({ icon: 'pie' });
+    flushAttachments(http);
+    http.verify();
+  });
+
+  /** (spec 002869): the Bestellungen are rows of "Verknüpft", with "Bestellung anlegen". */
   it('lists the Bestellungen under "Verknüpft" and offers a new one', async () => {
     const list = jest.spyOn(NO_ORDERS.useValue, 'list').mockReturnValue(
       of({
@@ -1400,7 +1431,7 @@ describe('ApplicationsDetailComponent', () => {
     list.mockRestore();
   });
 
-  /** §F/finance/orders/002869: the applicant view has no prices, so its rows are no links. */
+  /** (spec 002869): the applicant view has no prices, so its rows are no links. */
   it('shows the Bestellungen of the applicant view without a link and without a create', async () => {
     const list = jest
       .spyOn(NO_ORDERS.useValue, 'list')
@@ -1414,7 +1445,7 @@ describe('ApplicationsDetailComponent', () => {
     list.mockRestore();
   });
 
-  /** §F/finance/orders/003013: while `Bestellungen` is off the Antrag reads and shows none. */
+  /** (spec 003013): while `Bestellungen` is off the Antrag reads and shows none. */
   it('reads no Bestellungen while the feature is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['orders']));
     const list = jest.spyOn(NO_ORDERS.useValue, 'list');
@@ -1745,7 +1776,7 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
-  /** § 001663: a version that changed the Antragsart names both types and the old labels. */
+  /** (spec 001663): a version that changed the Antragsart names both types and the old labels. */
   it('shows a change of the Antragsart with both types and the old field labels', async () => {
     const fields: FormFieldDef[] = [{ key: 'title', type: 'text', label: { de: 'Titel' } }];
     const { http, cmp } = await setupWithFields(fields, {}, {}, [
@@ -2448,6 +2479,7 @@ describe('ApplicationsDetailComponent', () => {
   it('outlines the detail layout while it loads, never a bare sentence', async () => {
     const view = await render(ApplicationsDetailComponent, {
       providers: [
+        provideTestStatuses(),
         NO_LINKED_TODOS,
         NO_ORDERS,
         provideRouter([]),

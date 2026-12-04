@@ -41,7 +41,7 @@
       [href]="branding.wikiUrl()"
       target="_blank"
       rel="noopener"
-      (click)="onWiki()"
+      (click)="onLink()"
     >
       <app-icon name="book" [size]="19" />
       <span class="hm__text">
@@ -50,11 +50,17 @@
       </span>
       <app-icon class="hm__ext" name="ext" [size]="16" />
     </a>
-    @if (canReport()) {
-      <button type="button" class="hm__item" (click)="report()">
+    @if (branding.reportUrl(); as href) {
+      <a
+        class="hm__item"
+        [href]="href"
+        [attr.target]="reportInNewTab() ? '_blank' : null"
+        [attr.rel]="reportInNewTab() ? 'noopener' : null"
+        (click)="onLink()"
+      >
         <app-icon name="chat" [size]="19" />
         <span class="hm__text">{{ 'help.report' | t }}</span>
-      </button>
+      </a>
     }
   }
 </ng-template>
@@ -110,15 +116,13 @@
       </div>
     }
     @if (sheetOpen()) {
-      <div #layer class="hm__layer" popover="manual">
-        <app-side-sheet side="bottom" [heading]="title() | t" [(open)]="sheetOpen">
-          <ng-template sheetBody>
-            <div class="hm hm--sheet hm--inSheet" role="group">
-              <ng-container [ngTemplateOutlet]="entries" />
-            </div>
-          </ng-template>
-        </app-side-sheet>
-      </div>
+      <app-layer-sheet [heading]="title() | t" [(open)]="sheetOpen">
+        <ng-template sheetBody>
+          <div class="hm hm--sheet hm--inSheet" role="group">
+            <ng-container [ngTemplateOutlet]="entries" />
+          </div>
+        </ng-template>
+      </app-layer-sheet>
     }
   }
 }

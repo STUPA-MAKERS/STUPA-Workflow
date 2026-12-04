@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiClient } from '@core/api/api-client.service';
 import {
@@ -9,6 +9,7 @@ import {
   OrdersApiService,
   type PendingApplication,
 } from '@core/api/orders.service';
+import { StatusCatalog } from '@core/api/statuses.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -24,9 +25,10 @@ import {
   ToastService,
   downloadBlob,
 } from '@stupa-makers/ui-kit';
-import { ListDetailScreenComponent } from '@stupa-makers/ui-kit/screens';
+import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
+import { type BulkCalls, BulkActionsComponent, bulkActions } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { BudgetTreeApi, flattenBudgetOptions } from '../budget/budget-tree.api';
-import { ORDER_KIND_LABEL, ORDER_STATUS_KIND, ORDER_STATUS_LABEL, shownPrice } from './orders.util';
+import { ORDER_KIND_LABEL, shownPrice } from './orders.util';
 import { OrdersRefresh } from './orders-refresh';
 
 /** How many rows one read of the list brings. */
@@ -68,13 +70,14 @@ export function orderQuery(query: ListQuery): OrderQuery {
  * Kostenstelle, Gremium, kind and the own purchases, and the search reads the number, the
  * Bezeichnung, the Händler and the Bestellnummer. The search and the chips live in the
  * URL. A row opens its Bestellung in the pane; a row of "Ohne Bestellung" opens its Antrag
- * and has the action "Bestellung anlegen" for a person with `order.manage`.
+ * and has the action "Bestellung anlegen" for a person with `order.manage`. That person
+ * also selects several Bestellungen to set one status or to delete them (spec 003284).
  */
 @Component({
   selector: 'app-orders-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent],
+  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
   templateUrl: './orders-page.component.html',
 })
 export class OrdersPageComponent {
@@ -84,6 +87,7 @@ export class OrdersPageComponent {
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
+  private readonly statuses = inject(StatusCatalog);
 
   protected readonly canManage = computed(() => this.auth.can('order.manage'));
   /** `finance.export`: the XLSX file of the list (spec 002886). */
@@ -192,7 +196,19 @@ export class OrdersPageComponent {
     this.load();
   }
 
-  protected onAction(key: string): void {
+  /** The multiple selection for a person with `order.manage` (spec 003284). */
+  protected readonly selection = computed<ScreenSelection | null>(() =>
+    this.canManage() ? { actions: bulkActions((key) => this.i18n.translate(key)) } : null,
+  );
+  private readonly bulk = viewChild.required(BulkActionsComponent);
+  protected readonly bulkCalls: BulkCalls = {
+    setStatus: (id, status) =>
+      this.api.setStatus(id, status, this.orders().find((o) => o.id === id)?.version ?? 1),
+    remove: (id) => this.api.remove(id),
+  };
+
+  protected onAction({ key, ids }: ScreenAction): void {
+    if (this.bulk().open(key, ids, this.orders().length)) return;
     if (key !== 'export') return;
     const segment = this.segment();
     this.api
@@ -209,7 +225,7 @@ export class OrdersPageComponent {
   }
 
   /** Read the segment with the filter; `offset` above 0 adds the next rows. */
-  private load(offset = 0): void {
+  protected load(offset = 0): void {
     this.seq += 1;
     const seq = this.seq;
     const segment = this.segment();
@@ -271,8 +287,8 @@ export class OrdersPageComponent {
       title: order.title,
       meta: [order.applicationTitle, order.supplier].filter((part): part is string => !!part),
       status: {
-        label: this.i18n.translate(ORDER_STATUS_LABEL[order.status]),
-        kind: ORDER_STATUS_KIND[order.status],
+        label: this.statuses.label('order', order.status),
+        kind: this.statuses.tone('order', order.status),
       },
       trailing: this.money(price.amount) || undefined,
       link: { commands: ['/orders', order.id] },
@@ -286,6 +302,7 @@ export class OrdersPageComponent {
       meta: application.gremiumName ? [application.gremiumName] : [],
       trailing: this.money(application.approvedAmount) || undefined,
       link: { commands: ['/applications', application.id] },
+      selectable: false,
       actions: this.canManage()
         ? [
             {

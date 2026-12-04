@@ -1,11 +1,12 @@
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
 import { NEVER, Subject, of, throwError } from 'rxjs';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ToastService } from '@stupa-makers/ui-kit';
 import type { FlowGraph, Guard } from '../admin.models';
 import { AdminApiService } from '../admin-api.service';
 import { BudgetTreeApi } from '../../budget/budget-tree.api';
+import { storedApi } from '../../../../testing/stored-cost-centres';
 import { FlowEditorComponent } from './flow-editor.component';
 import {
   FLOW_LAYOUTER,
@@ -95,7 +96,7 @@ async function setup(over: Overrides = {}) {
     listRoles,
     listConfigRevisions,
   };
-  const budgetApi = { tree: over.tree ?? jest.fn(() => of([])) };
+  const budgetApi = { tree: over.tree ?? jest.fn(() => of([])), storedCostCentres: storedApi() };
   const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
   const view = await render(FlowEditorComponent, {
     providers: [
@@ -175,7 +176,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(screen.queryByText('Der Flow hat keine Status.')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Wird geladen …');
-    expect(document.querySelector('.fe__canvas--loading')).not.toBeNull();
+    expect(document.querySelector('.fc__canvas--loading')).not.toBeNull();
   });
 
   /** A deployment with no flow yet is a real finding, and the admin has to see it. */
@@ -204,7 +205,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(graph.layout?.positions).toBeDefined();
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" reads the stored flow again and hides with "Speichern"', async () => {
     const { fixture, createGlobalFlowVersion } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -234,12 +235,116 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
+  it('opens the inspector in the side sheet for a selection and closes it with Escape (spec 003172)', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    buildValid(c);
+    c.selection.set(null);
+    fixture.detectChanges();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    c.selection.set({ kind: 'state', key: 'a' });
+    fixture.detectChanges();
+    const sheet = screen.getByRole('dialog', { name: 'Status bearbeiten' });
+    expect(within(sheet).getByRole('button', { name: 'Status löschen' })).toBeTruthy();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(c.sheetOpen()).toBe(false);
+    c.toggleVersions();
+    fixture.detectChanges();
+    expect(c.sheetHeading()).toBe('Versionen');
+    expect(c.sheetActions()).toEqual([]);
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Versionen' })).getByRole('button', { name: 'Schließen' }));
+    expect(c.sheetOpen()).toBe(false);
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    c.selection.set({ kind: 'state', key: 'a' });
+    handled.preventDefault();
+    document.dispatchEvent(handled);
+    fixture.detectChanges();
+    expect(c.sheetOpen()).toBe(true);
+  });
+
+  it('puts the delete and the dissolve into the head of the side sheet (spec 003172)', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    buildValid(c);
+    c.selection.set({ kind: 'transition', index: 0 });
+    expect(c.sheetHeading()).toBe('Übergang bearbeiten');
+    expect(c.sheetActions().map((a: { key: string }) => a.key)).toEqual(['remove']);
+    const before = c.graph().transitions.length;
+    c.onSheetAction('remove');
+    expect(c.graph().transitions.length).toBe(before - 1);
+    c.selection.set({ kind: 'state', key: 'a' });
+    c.onSheetAction('remove');
+    expect(c.graph().states.some((s: { key: string }) => s.key === 'a')).toBe(false);
+    c.selection.set(null);
+    c.currentGroupId.set('none');
+    expect(c.sheetHeading()).toBe('Gruppe');
+    expect(c.sheetActions()).toEqual([]);
+    const dissolve = jest.spyOn(c, 'dissolveCurrentGroup');
+    c.onSheetAction('dissolve');
+    expect(dissolve).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the inspector of an open group until the reader closes it', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    c.currentGroupId.set('g1');
+    expect(c.sheetOpen()).toBe(true);
+    c.closeSheet();
+    expect(c.sheetOpen()).toBe(false);
+    c.navigateTo('g1');
+    expect(c.sheetOpen()).toBe(true);
+  });
+
+  it('pans a selected state into view beside the sheet, and leaves a visible one alone (spec 003137)', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    buildValid(c);
+    c.canvasSize.set({ w: 800, h: 400 });
+    c.view.set({ x: 0, y: 0, w: 800, h: 400 });
+    c.nodes = () => [
+      { key: 'a', x: 50, y: 50, w: 100, h: 50 },
+      { key: 'b', x: 700, y: 100, w: 100, h: 50 },
+    ];
+    c.edges = () => [{ index: 0, mx: 1000, my: 900 }];
+    const box = c.canvasWrap().nativeElement as HTMLElement;
+    jest.spyOn(box, 'getBoundingClientRect').mockReturnValue({ right: 1000 } as DOMRect);
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
+    c.reveal({ kind: 'state', key: 'a' });
+    expect(c.view()).toEqual({ x: 0, y: 0, w: 800, h: 400 });
+    c.reveal({ kind: 'state', key: 'b' });
+    // The sheet starts at 1200 - 640 = 560 px and covers 1000 - 560 + 16 = 456 px of the canvas.
+    expect(c.view().x).toBe(700 + 100 + 24 - (800 - 456));
+    expect(c.view().y).toBe(0);
+    c.reveal({ kind: 'transition', index: 0 });
+    expect(c.view().y).toBe(900 + 16 + 24 - 400);
+    c.reveal({ kind: 'state', key: 'none' });
+    c.canvasSize.set({ w: 0, h: 0 });
+    c.reveal({ kind: 'state', key: 'a' });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  });
+
+  it('starts the layouter before the flow answers (spec 003136)', async () => {
+    const layouter = jest.fn(() => new Promise<LevelLayout>(() => undefined));
+    const elk = await import('./flow-elk');
+    const warm = jest.spyOn(elk, 'warmLayouter').mockImplementation(() => undefined);
+    const flow = new Subject<FlowGraph | null>();
+    await setup({ layouter, getGlobalFlow: jest.fn(() => flow) });
+    expect(warm).toHaveBeenCalled();
+    warm.mockRestore();
+  });
+
   it('renders one canvas node per state', async () => {
     const { container, fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     buildValid(fixture.componentInstance as any);
     fixture.detectChanges();
-    expect(container.querySelectorAll('.fe__node-text')).toHaveLength(2);
+    expect(container.querySelectorAll('.fc__node-text')).toHaveLength(2);
   });
 
   /** The guard editor renders in the pane below the graph. */
@@ -518,7 +623,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const getGlobalFlow = jest.fn(() => throwError(() => new Error('boom')));
     await setup({ getGlobalFlow });
     expect(loadErrorToast()).toBeTruthy();
-    expect(document.querySelector('.fe__canvasSkel')).toBeNull();
+    expect(document.querySelector('app-skeleton')).toBeNull();
     retryLoadError();
     expect(getGlobalFlow).toHaveBeenCalledTimes(2);
   });
@@ -695,7 +800,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.branchesFor(key)).toEqual([]);
   });
 
-  /** § 000571: the switches "Bewilligt" and "Abgelehnt" sit on a normal state only. */
+  /** (spec 000571): the switches "Bewilligt" and "Abgelehnt" sit on a normal state only. */
   it('sets the outcome of a state with its switches', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -790,7 +895,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.branchesFor(key)).toEqual(['pass', 'fail']);
   });
 
-  /** §F/finance/orders/002931 */
+  /** (spec 002931) */
   it('sets the status of a Bestellung that offers a transition and clears it', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1191,7 +1296,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.moveGuardDown('v', JSON.stringify({ roleIs: 'x' }));
     expect(c.guardGroupsFor('v').map((gp: { value: string }) => gp.value)).toEqual(['y', 'x']);
     const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.length).toBeGreaterThanOrEqual(4);
+    expect(node.dots.length).toBeGreaterThanOrEqual(2);
+    expect(c.canvasGateways()[0].dots.map((d: { id: string }) => d.id).sort()).toEqual(['fail', 'pass']);
   });
 
   it('shows the server error detail when saving fails', async () => {
@@ -1837,7 +1943,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const eds = c.edges();
     expect(eds.length).toBe(3);
     const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.length).toBeGreaterThanOrEqual(3);
+    expect(node.dots.length).toBeGreaterThanOrEqual(1);
+    expect(c.canvasGateways()[0].dots).toHaveLength(2);
   });
 
   /** A state selection that points at a missing key leaves selectedState undefined too. */
@@ -2241,9 +2348,9 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       transitions: [],
     }));
     fixture.detectChanges();
-    const node = c.nodes().find((n: { key: string }) => n.key === 'v');
-    expect(node.dots.some((d: { branch: string | null }) => d.branch === 'pass')).toBe(true);
-    expect(node.dots.some((d: { branch: string | null }) => d.branch === 'fail')).toBe(true);
+    const gateway = c.canvasGateways().find((g: { key: string }) => g.key === 'v');
+    expect(gateway.dots.some((d: { branch: string | null }) => d.branch === 'pass')).toBe(true);
+    expect(gateway.dots.some((d: { branch: string | null }) => d.branch === 'fail')).toBe(true);
   });
 
   /**
@@ -2905,17 +3012,21 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       ],
     };
 
-    /** The legend explains the dot and the dashed line. */
-    it('tags terminal states, names the kind above a state and marks an automatic edge', async () => {
+    /** The legend names the start, the end, the gateway and the automatic transition. */
+    it('bpmn: draws a start event, an end event per terminal state and a gateway per vote state (spec 003173)', async () => {
       const { container } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
-      const tags = [...container.querySelectorAll('.fe__node-tag')].map((t) => t.textContent?.trim());
-      expect(tags).toEqual(['Endzustand', 'Endzustand']);
-      expect(container.querySelector('.fe__node-kind')?.textContent?.trim()).toBe('Abstimmung (Gremium)');
-      expect(container.querySelectorAll('.fe__node-initial-dot')).toHaveLength(1);
-      expect(container.querySelectorAll('.fe__edge--auto')).toHaveLength(1);
-      expect(container.querySelectorAll('.fe__bolt')).toHaveLength(1);
-      expect(screen.getByText('Initial', { selector: '.fe__legendItem' })).toBeInTheDocument();
-      expect(screen.getByText('Automatisch', { selector: '.fe__legendItem' })).toBeInTheDocument();
+      expect(container.querySelectorAll('.fc__event:not(.fc__event--end)')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__event--end')).toHaveLength(2);
+      expect(container.querySelectorAll('.fc__gateway')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__gateway-g .fc__connector')).toHaveLength(2);
+      expect(container.querySelectorAll('.fc__vote-mark')).toHaveLength(1);
+      expect(container.querySelectorAll('.fc__edge--fixed')).toHaveLength(4);
+      expect(container.querySelectorAll('.fc__node-tag')).toHaveLength(0);
+      expect(container.querySelector('.fc__node-kind')?.textContent?.trim()).toBe('Abstimmung (Gremium)');
+      expect(container.querySelectorAll('.fc__edge-label .fc__bolt')).toHaveLength(1);
+      for (const t of ['Start', 'Ende', 'Entscheidung', 'Automatisch']) {
+        expect(screen.getByText(t, { selector: '.fc__legendItem' })).toBeInTheDocument();
+      }
     });
 
     /** A second start state and a vote without its gremium give two findings. */
@@ -2996,7 +3107,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       const c = fixture.componentInstance as any;
       const b = c.contentBounds();
       const tongue = (side: string): HTMLButtonElement =>
-        fixture.nativeElement.querySelector(`.fe__tongue[data-side="${side}"]`);
+        fixture.nativeElement.querySelector(`.fc__tongue[data-side="${side}"]`);
       fixture.detectChanges();
       for (const side of ['left', 'right', 'up', 'down']) expect(tongue(side).disabled).toBe(true);
       c.canvasSize.set({ w: b.w + 400, h: b.h + 200 });
@@ -3013,7 +3124,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       expect(tongue('left').disabled).toBe(true);
       expect(tongue('left').getAttribute('aria-hidden')).toBe('true');
       expect(tongue('right').disabled).toBe(false);
-      expect(tongue('right')).toHaveClass('fe__tongue--on');
+      expect(tongue('right')).toHaveClass('fc__tongue--on');
       expect(tongue('right')).toHaveAccessibleName('Nach rechts verschieben');
 
       c.pan('down');
@@ -3061,10 +3172,10 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       const { fixture } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const c = fixture.componentInstance as any;
-      expect(screen.queryByText(/Version 12 aktiv/)).toBeNull();
+      expect(screen.queryByText('v12')).toBeNull();
       c.currentVersion.set(12);
       fixture.detectChanges();
-      expect(screen.getByText('Version 12 aktiv')).toBeInTheDocument();
+      expect(screen.getByText('v12')).toBeInTheDocument();
 
       c.selectEdge(0);
       fixture.detectChanges();
@@ -3097,7 +3208,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       fixture.detectChanges();
       expect(screen.getByRole('heading', { name: 'Eingehend' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Ausgehend' })).toBeInTheDocument();
-      screen.getByRole('button', { name: /^Automatisch:/ }).click();
+      const bolt = screen.getByRole('img', { name: 'Automatisch' });
+      within(bolt.closest('[role="listitem"]') as HTMLElement).getByRole('button').click();
       expect(c.selection()).toEqual({ kind: 'transition', index: 0 });
     });
   });
@@ -3150,11 +3262,12 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       const { c } = await laidOut(layouter);
       expect(layouter).toHaveBeenCalled();
       const input = layouter.mock.calls.at(-1)![0] as LayoutInput;
-      expect(input.boxes.map((b) => b.id)).toEqual(['state:a', 'state:b']);
-      expect(input.links.map((l) => l.port)).toEqual(['out', JSON.stringify({ roleIs: 'x' }), JSON.stringify({ roleIs: 'y' })]);
+      expect(input.boxes.map((b) => b.id)).toEqual(['start', 'state:a', 'state:b']);
+      expect(input.links.map((l) => l.port)).toEqual(['out', JSON.stringify({ roleIs: 'x' }), JSON.stringify({ roleIs: 'y' }), 'out']);
+      expect(input.links.at(-1)).toMatchObject({ index: -1, src: 'start', dst: 'state:a', tight: true });
       expect(c.layoutPending()).toBe(false);
       const nodes = c.nodes();
-      expect(nodes.map((n: { x: number }) => n.x)).toEqual([0, 300]);
+      expect(nodes.map((n: { x: number }) => n.x)).toEqual([300, 600]);
       const edges = c.edges();
       expect(edges.map((e: { d: string }) => e.d)).toEqual(['M 0 0 L 9 9', 'M 1 0 L 9 9', 'M 2 0 L 9 9']);
       expect(edges[0]).toMatchObject({ label: '3 Übergänge', labeled: true, mx: 5, my: 6, automatic: false, color: null });
@@ -3175,7 +3288,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       hold = true;
       c.setStateLabel('b', { de: 'Ein viel längerer Name' });
       fixture.detectChanges();
-      expect(c.nodes()[1].x).toBe(300);
+      expect(c.nodes()[1].x).toBe(600);
       expect(c.edges()).toEqual([]);
       release();
       await fixture.whenStable();
@@ -3244,7 +3357,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     it('hides the canvas until the first layout answers', async () => {
       const { c, fixture } = await laidOut(jest.fn(() => new Promise<LevelLayout>(() => undefined)));
       expect(c.layoutPending()).toBe(true);
-      expect(fixture.nativeElement.querySelector('.fe__canvas')).toHaveClass('fe__canvas--loading');
+      expect(fixture.nativeElement.querySelector('.fc__canvas')).toHaveClass('fc__canvas--loading');
     });
 
     /**
@@ -3269,11 +3382,11 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
         edges: c.edges().filter((e: { dim: boolean }) => e.dim).map((e: { index: number }) => e.index),
       });
       expect(dim()).toEqual({ nodes: [], edges: [] });
-      fixture.nativeElement.querySelector('.fe__node-g').dispatchEvent(new Event('pointerenter'));
+      fixture.nativeElement.querySelector('.fc__node-g').dispatchEvent(new Event('pointerenter'));
       expect(c.hoverKey()).toBe('a');
       expect(dim()).toEqual({ nodes: ['c'], edges: [1] });
       expect(c.edges().map((e: { index: number }) => e.index)).toEqual([1, 0]);
-      fixture.nativeElement.querySelector('.fe__node-g').dispatchEvent(new Event('pointerleave'));
+      fixture.nativeElement.querySelector('.fc__node-g').dispatchEvent(new Event('pointerleave'));
       expect(c.hoverKey()).toBeNull();
       c.selection.set({ kind: 'state', key: 'c' });
       expect(dim()).toEqual({ nodes: ['a'], edges: [0] });
@@ -3289,7 +3402,7 @@ describe('FlowEditorDragAlternative', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   /** A transition needs no drag: the state inspector adds one, and the inspector opens on it. */
-  it('adds a transition from the state inspector without a drag (000515)', async () => {
+  it('adds a transition from the state inspector without a drag (spec github.com/STUPA-MAKERS/ui-kit:000515)', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;

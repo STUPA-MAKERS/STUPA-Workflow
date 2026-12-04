@@ -1,4 +1,4 @@
-"""Integration: the public calendar (specs 000730-000734).
+"""Integration: the public calendar (spec 000730, 000731, 000732, 000733, 000734).
 
 Covers the switch "Öffentlich" of a Termin, the reads without a session, the meetings
 of a Gremium with public protocols, the public feed and its cache, and noindex.
@@ -23,7 +23,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from tests.integration.modules.calendar.conftest import CalendarApi
-from tests.integration.modules.todos.conftest import add_gremium, add_person
+from tests.integration.modules.todos.conftest import add_gremium, add_person, team_of
 
 pytestmark = pytest.mark.integration
 
@@ -99,13 +99,14 @@ async def _meeting(
 
 
 async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000730: only ``calendar.publish`` sets the switch.
+    """(spec 000730): only ``calendar.publish`` sets the switch.
 
     A read without a session gives no creator, no invitation and no answer.
     """
     anna, anna_id = await add_person(maker, "Anna")
     bert, _ = await add_person(maker, "Bert")
     gremium_id, _ = await add_gremium(maker, "AStA")
+    team_id = await team_of(maker, gremium_id)
     with TestClient(api.app) as client:
         api.login(anna)
         _ok(client.post("/api/calendar/appointments", json={**TERMIN, "public": True}), 403)
@@ -119,7 +120,7 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
                     "public": True,
                     "place": "Aula",
                     "description": "Offen für alle.",
-                    "gremiumIds": [str(gremium_id)],
+                    "teamIds": [str(team_id)],
                     "principalIds": [str(anna_id)],
                 },
             ),
@@ -155,7 +156,7 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
 async def test_public_meetings_and_no_other_kind(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/meetings/calendar/000731, 000732: the meetings of a Gremium with public protocols.
+    """(spec 000731), 000732: the meetings of a Gremium with public protocols.
 
     A meeting shows its open TOPs. No card, no Event and no external entry is public.
     """
@@ -231,7 +232,7 @@ async def test_public_meetings_and_no_other_kind(
 
 
 async def test_public_search(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000731: the search finds public entries by title and place."""
+    """(spec 000731): the search finds public entries by title and place."""
     anna, _ = await add_person(maker, "Anna")
     gremium_id, _ = await add_gremium(maker, "StuPa")
     await _meeting(maker, gremium_id, "Wahlsitzung", public=True)
@@ -255,7 +256,7 @@ async def test_public_search(api: CalendarApi, maker: async_sessionmaker[AsyncSe
 
 
 async def test_public_feed(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """§F/meetings/calendar/000733, 000734: the feed without a token.
+    """(spec 000733), 000734: the feed without a token.
 
     It holds the public entries, no organiser and no attendee, comes from the cache,
     and sends noindex.

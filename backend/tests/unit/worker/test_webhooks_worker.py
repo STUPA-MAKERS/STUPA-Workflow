@@ -112,7 +112,7 @@ class _Pool:
 
 
 async def test_enqueue_pending_hands_rows_to_the_queue() -> None:
-    """The cron enqueues each new pending delivery. §F/integrations/webhooks/002417."""
+    """The cron enqueues each new pending delivery. (spec 002417)."""
     from worker.webhook import enqueue_pending_webhooks
 
     ids = [uuid.uuid4()]

@@ -81,7 +81,7 @@ async def test_update_role_keeps_protocol_finalize() -> None:
 
 
 def test_the_finance_export_key_replaces_the_budget_export_key() -> None:
-    """§ 003016: the catalogue and the scopes know `finance.export` only."""
+    """(spec 003016): the catalogue and the scopes know `finance.export` only."""
     from app.modules.auth.oauth import SCOPES
 
     assert "finance.export" in PERMISSION_CATALOGUE

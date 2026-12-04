@@ -1,7 +1,8 @@
 """The reads of the graph: the relations, the ids of each kind and the date of a node.
 
 A relation is a link of the table ``link`` or a relation that the data model holds
-(spec 001424). The date of an element is what the filter "Zeitraum" uses (spec 001425).
+(spec 001424). The date of an element is what the filter "Zeitraum" uses
+(spec github.com/STUPA-MAKERS/ui-kit:001425).
 The reads apply no read rule: the service resolves every element for the reader before it
 shows one.
 """
@@ -19,12 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.applications.models import Application, ApplicationLink
 from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.models import Appointment, Invitation
+from app.modules.events.models import Event
 from app.modules.graph.build import Ref, Relation
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
-from app.modules.tickets.models import Ticket
+from app.modules.teams.models import Team
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
 
@@ -60,7 +63,13 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("agenda_item", "todo", select(item.id, item.todo_id)),
         ("invoice", "expense", select(BudgetExpense.invoice_id, BudgetExpense.id)),
         ("expense", "budget", select(BudgetExpense.id, BudgetExpense.budget_id)),
-        ("appointment", "gremium", select(Invitation.appointment_id, Invitation.gremium_id)),
+        (
+            "appointment",
+            "gremium",
+            select(Invitation.appointment_id, Team.gremium_id)
+            .join(Team, Team.id == Invitation.team_id)
+            .where(Team.gremium_id.is_not(None)),
+        ),
     )
 
 
@@ -106,15 +115,16 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "invoice": select(Invoice.id),
         "expense": select(BudgetExpense.id),
         "order": select(PurchaseOrder.id),
+        "event": select(Event.id),
         "budget": select(Budget.id),
-        "ticket": select(Ticket.id),
         "todo": select(TodoCard.id).where(TodoCard.archived_at.is_(None)),
         "paperless": select(PaperlessDocument.id),
+        "nextcloud": select(NextcloudFile.id),
     }
 
 
 async def all_refs(session: AsyncSession, kinds: Collection[str]) -> frozenset[Ref]:
-    """Every element of ``kinds``: the nodes without a relation (specs 001423, 001434)."""
+    """Every element of ``kinds``: the nodes without a relation (spec 001423, 001434)."""
     found = [
         (kind, (await session.scalars(stmt)).all())
         for kind, stmt in _id_reads().items()
@@ -126,9 +136,10 @@ async def all_refs(session: AsyncSession, kinds: Collection[str]) -> frozenset[R
 def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
     """The read ``(id, date, fallback date)`` of the elements of one kind.
 
-    The date of a node (spec 001425): the date of a meeting and of its TOPs, the start of
+    The date of a node (spec github.com/STUPA-MAKERS/ui-kit:001425): the date of a meeting and of
+    its TOPs, the start of
     a Termin, the invoice date of an invoice and of a Buchung, the order date of a
-    Bestellung, the due date of a card,
+    Bestellung, the start of an Event, the due date of a card,
     the date of a Paperless document, and else the creation. A Gremium and a cost centre
     have no date.
     """
@@ -167,10 +178,10 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(
                 PurchaseOrder.id, PurchaseOrder.ordered_on, PurchaseOrder.created_at
             ).where(PurchaseOrder.id.in_(wanted))
+        case "event":
+            return select(Event.id, Event.starts_on, Event.created_at).where(Event.id.in_(wanted))
         case "budget":
             return select(Budget.id, none, none).where(Budget.id.in_(wanted))
-        case "ticket":
-            return select(Ticket.id, Ticket.created_at, none).where(Ticket.id.in_(wanted))
         case "todo":
             return select(TodoCard.id, TodoCard.due_date, TodoCard.created_at).where(
                 TodoCard.id.in_(wanted)
@@ -179,6 +190,10 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(
                 PaperlessDocument.id, PaperlessDocument.created, PaperlessDocument.stored_at
             ).where(PaperlessDocument.id.in_(wanted))
+        case "nextcloud":
+            return select(NextcloudFile.id, none, NextcloudFile.stored_at).where(
+                NextcloudFile.id.in_(wanted)
+            )
         case _:
             raise ValueError(f"unknown kind: {kind}")
 

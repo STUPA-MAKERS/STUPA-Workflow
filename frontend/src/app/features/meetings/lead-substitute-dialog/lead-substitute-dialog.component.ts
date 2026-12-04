@@ -19,14 +19,12 @@ import type { Attendance, Uuid } from '@core/api/models';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  AvatarComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   SearchPillComponent,
   SkeletonComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { personLabel } from '@shared/person-label.util';
@@ -43,7 +41,7 @@ const SEARCH_ABOVE = 5;
  * personal entries for the member and the gremium-wide entries
  * (`GET /delegations/meetings/{id}/recipients?delegatorId=`). The server leaves out the
  * lead and the member. A pick plus "Vertretung eintragen" sends `POST /delegations` with
- * `delegatorId`. The vote always goes with it (002900). The search stays on top; only the list below it scrolls (002902).
+ * `delegatorId`. The vote always goes with it (spec 002900). The search stays on top; only the list below it scrolls (spec 002902).
  *
  * The ui-kit dialog is a centered dialog on a desktop and a bottom sheet on a phone. The
  * server checks every rule again (live, lead, missing, pool, no chains).
@@ -57,12 +55,10 @@ const SEARCH_ABOVE = 5;
     LoadErrorComponent,
     EmptyStateComponent,
     SkeletonComponent,
-    TruncatedDirective,
     SearchPillComponent,
     TranslatePipe,
-    AvatarComponent,
       DialogComponent,
-    IconComponent,
+    PickRowComponent,
     ],
   templateUrl: './lead-substitute-dialog.component.html',
   styleUrl: './lead-substitute-dialog.component.scss',
@@ -110,6 +106,16 @@ export class LeadSubstituteDialogComponent {
 
   protected readonly canSubmit = computed(
     () => this.selected() !== '' && this.allowed() && !this.busy(),
+  );
+
+  protected readonly poolState = computed<'loading' | 'list' | 'error' | 'empty'>(() =>
+    this.pool() === null
+      ? 'loading'
+      : this.shown().length
+      ? 'list'
+      : this.failed()
+      ? 'error'
+      : 'empty',
   );
 
   constructor() {

@@ -19,9 +19,7 @@ scope:
 
 # The admin page lists the filings that failed
 
-The admin page `Paperless` must list each filing whose job failed for the last time, with the
-element, the time and the error. Each row must have the action `Erneut versuchen`, which starts
-the job again.
+The admin page `Paperless` must list each filing whose job failed for the last time, with the element, the time and the error. Each row must have the action `Erneut versuchen`, which starts the job again.
 
 Reason: A filing that fails for good must not get lost without a sign.
 

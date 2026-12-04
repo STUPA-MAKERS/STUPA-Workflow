@@ -1,0 +1,9 @@
+<app-confirm-dialog
+  [open]="vote() !== null"
+  [title]="'voting.delete.title' | t"
+  [body]="body()"
+  [confirmLabel]="'voting.delete.action' | t"
+  [busy]="busy()"
+  (confirm)="confirm.emit()"
+  (cancel)="cancel.emit()"
+/>

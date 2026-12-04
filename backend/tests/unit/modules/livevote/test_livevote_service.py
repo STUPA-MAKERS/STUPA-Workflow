@@ -596,7 +596,7 @@ async def test_service_delete_unfinalized_is_audited(
 
 @pytest.mark.asyncio
 async def test_service_patch_closed_session_keeps_its_protocol_writer() -> None:
-    """§F/meetings/meetings/000982: the protocol writer closes with the meeting."""
+    """(spec 000982): the protocol writer closes with the meeting."""
     meeting = _meeting(status="closed")
     svc = MeetingService(_FakeSession(existing=meeting))  # type: ignore[arg-type]
     with pytest.raises(ConflictError) as ei:

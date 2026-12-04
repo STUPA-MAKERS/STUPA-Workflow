@@ -15,7 +15,6 @@ scope:
 
 # No automatic exit from a vote state
 
-An automatic transition must not leave a vote state, except through a vote branch. The
-validator refuses such a graph, and `auto_advance` never fires out of a vote state.
+An automatic transition must not leave a vote state, except through a vote branch. The validator refuses such a graph, and `auto_advance` never fires out of a vote state.
 
 Reason: Else the platform could approve an Antrag without a vote.

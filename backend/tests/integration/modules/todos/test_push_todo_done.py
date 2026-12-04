@@ -1,6 +1,6 @@
 """Integration: the push button "Erledigt" of a to-do (real Postgres).
 
-§F/collaboration/notifications/002509: the button acts through the signed token as the
+(spec 002509): the button acts through the signed token as the
 person it names, with the rights that person has now, and allows nothing else.
 """
 

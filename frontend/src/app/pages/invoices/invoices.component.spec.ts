@@ -359,7 +359,7 @@ describe('InvoicesComponent', () => {
     req.flush(page([]));
   });
 
-  it('asks each segment with its status and booked filter, and shows no counts (spec 000560)', async () => {
+  it('asks each segment with its status and booked filter, and shows no counts (spec github.com/STUPA-MAKERS/ui-kit:000560)', async () => {
     const { c, http } = await setup();
     const cases: [string, Record<string, string | null>][] = [
       ['inbox', { status: 'open', booked: 'false' }],
@@ -856,7 +856,7 @@ describe('InvoicesComponent', () => {
   });
 
   /** Every optional field stays blank, and there is no importToken. */
-  /** §F/finance/orders/002876 */
+  /** (spec 002876) */
   it('opens the form from a Bestellung and makes the new invoice its invoice', async () => {
     const { c, http, toast, orders } = await setup({ queryParams: { new: 'invoice', order: 'o-1' } });
     const success = jest.spyOn(kindSpies(toast), 'success');
@@ -879,7 +879,7 @@ describe('InvoicesComponent', () => {
     lastInvoicesReq(http).flush(page([inv({ id: 'new' })]));
   });
 
-  /** §F/finance/orders/002876: an import without ZUGFeRD keeps the Bestellung too. */
+  /** (spec 002876): an import without ZUGFeRD keeps the Bestellung too. */
   it('keeps the Bestellung over a manual import and says when the link fails', async () => {
     const { c, http, toast, orders } = await setup({ queryParams: { new: 'invoice', order: 'o-1' } });
     const error = jest.spyOn(kindSpies(toast), 'error');
@@ -1255,7 +1255,7 @@ describe('InvoicesComponent', () => {
     expect(c.saving()).toBe(false);
   });
 
-  it('openFile opens the receipt in the file viewer (001080)', async () => {
+  it('openFile opens the receipt in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080)', async () => {
     const { c } = await setup();
     const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
     c.openFile(inv({ id: 'f1', fileName: 'rechnung.pdf' }));
@@ -1439,6 +1439,19 @@ describe('InvoicesComponent (list/detail)', () => {
     expect(screen.getByText('Keine Rechnung geöffnet')).toBeInTheDocument();
   });
 
+  it('puts the invoices without an invoice date under "Ohne Rechnungsdatum", not their entry month (spec 003021)', async () => {
+    setViewport('min-width: 1200px');
+    const { container } = await setup({
+      initial: [
+        inv({ issueDate: '2026-03-16' }),
+        inv({ id: 'i-2', issueDate: '2026-02-09' }),
+        inv({ id: 'i-3', issueDate: null, createdAt: '2026-11-25T10:00:00Z' }),
+      ],
+    });
+    const months = [...container.querySelectorAll('app-list-group h2')].map((h) => h.textContent?.trim());
+    expect(months).toEqual(['März 2026', 'Februar 2026', 'Ohne Rechnungsdatum']);
+  });
+
   it('names a row without supplier and number, and shows the empty sheet of an empty list', async () => {
     setViewport('min-width: 1200px');
     const { c, container, fixture, http } = await setup({ initial: [] });
@@ -1576,7 +1589,7 @@ describe('InvoicesComponent (list/detail)', () => {
     navigate.mockRestore();
   });
 
-  /** §F/finance/invoices/003015: `invoice.manage` keeps the invoices and books nothing. */
+  /** (spec 003015): `invoice.manage` keeps the invoices and books nothing. */
   it('gives a person with invoice.manage the invoice actions without "Buchung anlegen"', async () => {
     const { c } = await setup({ only: ['invoice.manage'] });
     expect(c.canManage()).toBe(true);

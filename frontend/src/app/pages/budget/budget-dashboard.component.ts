@@ -25,7 +25,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   SearchPillComponent,
   SegmentedComponent,
   type Seg,
@@ -41,6 +40,7 @@ import {
   StatusTextComponent,
   DialogBodyDirective,
   SheetBodyDirective,
+  TreeRowSkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { AuthService } from '@core/auth/auth.service';
 import { exportDownload } from '@shared/download.util';
@@ -61,7 +61,7 @@ import { nodeColors, resolveNodeColors } from './budget-color.util';
 import { defaultFiscalYearId } from './fiscal-year.util';
 import { CostCentreCreateComponent, type CostCentreCreated } from './cost-centre/cost-centre-create.component';
 import { CostCentreSettingsComponent } from './cost-centre/cost-centre-settings.component';
-import { activeOnly, costCentreError, createKey, levelKey } from './cost-centre/cost-centre.util';
+import { activeOnly, costCentreError, createKey, deleteErrorText, levelKey } from './cost-centre/cost-centre.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { BudgetPlanApi, type BudgetPlan } from './plan/budget-plan.api';
 import { amountProblem, inForce, memberIds, yearMembers } from './plan/budget-plan.util';
@@ -85,9 +85,9 @@ export interface Figures {
   /** bound + expended. */
   readonly committed: number;
   readonly available: number;
-  /** Ist of the income side: income minus Rückzahlungen (001261). */
+  /** Ist of the income side: income minus Rückzahlungen (spec 001261). */
   readonly incomeActual: number;
-  /** Ansatz of the line in the plan in force, `null` without a line (001260). */
+  /** Ansatz of the line in the plan in force, `null` without a line (spec 001260). */
   readonly planned: number | null;
 }
 
@@ -119,14 +119,14 @@ interface TreeRow {
   readonly segments: readonly Seg[];
   readonly total: number | null;
   readonly percent: number | null;
-  /** The node is on the income side: the bar shows the reached part (001263). */
+  /** The node is on the income side: the bar shows the reached part (spec 001263). */
   readonly income: boolean;
 }
 
 /** One row of "Auslastung" or of "Einnahmen". */
 interface UsageRow {
   readonly node: BudgetTreeNode;
-  /** The node is on the income side in the year (001264). */
+  /** The node is on the income side in the year (spec 001264). */
   readonly income: boolean;
   readonly color: string;
   readonly figures: Figures;
@@ -182,6 +182,7 @@ export const APPS_SHOWN = 5;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TreeRowSkeletonComponent,
     SheetBodyDirective,
     DialogBodyDirective,
     TodoLinkedListComponent,
@@ -216,7 +217,6 @@ export const APPS_SHOWN = 5;
     SkeletonComponent,
     BudgetPieComponent,
     BudgetSunburstComponent,
-    ScrollFadeDirective,
   ],
   templateUrl: './budget-dashboard.component.html',
   styleUrl: './budget-dashboard.component.scss',
@@ -506,7 +506,7 @@ export class BudgetDashboardComponent {
     return ks ? this.figuresOf(ks) : ZERO;
   });
 
-  /** The selected cost centre is on the income side in the selected year (001260). */
+  /** The selected cost centre is on the income side in the selected year (spec 001260). */
   readonly selectedIsIncome = computed(() => {
     const ks = this.selectedKs();
     return !!ks && isIncome(ks, this.selectedFyId());
@@ -514,8 +514,8 @@ export class BudgetDashboardComponent {
 
   /**
    * The tiles of the sheet. An income node shows Ansatz, Ist and the Mehr- or
-   * Mindereinnahmen (001260). Another node shows the six figures, and a node above an
-   * income Titel adds its Ist as "Einnahmen (Ist)" (001262).
+   * Mindereinnahmen (spec 001260). Another node shows the six figures, and a node above an
+   * income Titel adds its Ist as "Einnahmen (Ist)" (spec 001262).
    */
   readonly figureList = computed<readonly FigureTile[]>(() => {
     const f = this.figures();
@@ -649,7 +649,7 @@ export class BudgetDashboardComponent {
 
   /** The rows of "Auslastung": the nodes on the expense side. */
   readonly expenseRows = computed(() => this.usageRows().filter((r) => !r.income));
-  /** The rows of "Einnahmen": the nodes on the income side (001264). */
+  /** The rows of "Einnahmen": the nodes on the income side (spec 001264). */
   readonly incomeRows = computed(() => this.usageRows().filter((r) => r.income));
 
   /** The screen-reader text of a utilisation bar, or of the reached part of an income. */
@@ -772,6 +772,28 @@ export class BudgetDashboardComponent {
    * query-string-only change; otherwise the URL named one cost centre and the page went on showing
    * another.
    */
+  protected readonly previewState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
+    this.apps() === null
+      ? 'loading'
+      : !this.previewItems().length && this.appsError()
+      ? 'error'
+      : !this.previewItems().length
+      ? 'empty'
+      : 'list',
+  );
+
+  protected readonly pageState = computed<'error' | 'loading' | 'noFiscalYear' | 'empty' | 'ready'>(() =>
+    this.error()
+      ? 'error'
+      : this.showSkeleton()
+      ? 'loading'
+      : this.emptyReason() === 'noFiscalYear'
+      ? 'noFiscalYear'
+      : this.emptyReason()
+      ? 'empty'
+      : 'ready',
+  );
+
   constructor() {
     this.api.changed.pipe(takeUntilDestroyed()).subscribe(() => this.refreshTree());
     pageItemTitle(() => {
@@ -1052,7 +1074,7 @@ export class BudgetDashboardComponent {
       },
       error: (err: unknown) =>
         this.toast.show(
-          this.i18n.translate(costCentreError(problemCode(err), 'budget.tree.toast.deleteFailed')),
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
           'error',
         ),
     });
@@ -1159,7 +1181,7 @@ export class BudgetDashboardComponent {
     this.syncUrl();
   }
 
-  /** "Anträge ansehen": the Anträge of the cost centre and its subtree (§ 001873). */
+  /** "Anträge ansehen": the Anträge of the cost centre and its subtree (spec 001873). */
   openApplications(): void {
     void this.router.navigate(['/applications'], { queryParams: { budget: this.selectedKsId() } });
   }
@@ -1190,7 +1212,7 @@ export class BudgetDashboardComponent {
     return [{ items }, ...this.structureItems()];
   }
 
-  /** The ⋮ menu of the head on a wide screen: the same actions, the export among them (spec 001812). */
+  /** The ⋮ menu of the head on a wide screen: the same actions, the export among them (spec github.com/STUPA-MAKERS/ui-kit:001812). */
   moreSections(): RowMenuSection[] {
     return this.actionSections().filter((section) => section.items.length);
   }
@@ -1203,7 +1225,7 @@ export class BudgetDashboardComponent {
 
   /**
    * "Buchungen ansehen": the bookings of the cost centre and its subtree in the selected
-   * Haushaltsjahr (§ 001872).
+   * Haushaltsjahr (spec 001872).
    */
   openBookings(): void {
     void this.router.navigate(['/expenses'], {
@@ -1241,7 +1263,7 @@ function toFigures(a: BudgetAllocationView): Figures {
 }
 
 /** The node is on the income side in the fiscal year: its Titel is income in the plan in
- *  force (000853, 001030). */
+ *  force (spec 000853, 001030). */
 export function isIncome(node: BudgetTreeNode, fiscalYearId: string): boolean {
   return !!fiscalYearId && !!node.incomeIn?.includes(fiscalYearId);
 }
@@ -1251,7 +1273,7 @@ function hasIncomeBelow(node: BudgetTreeNode, fiscalYearId: string): boolean {
   return node.children.some((c) => isIncome(c, fiscalYearId) || hasIncomeBelow(c, fiscalYearId));
 }
 
-/** The reached part of an income Ansatz in percent, `null` without an Ansatz (001263). */
+/** The reached part of an income Ansatz in percent, `null` without an Ansatz (spec 001263). */
 export function reached(f: Figures): number | null {
   const planned = f.planned ?? 0;
   return planned > 0 ? Math.round((f.incomeActual / planned) * 100) : null;

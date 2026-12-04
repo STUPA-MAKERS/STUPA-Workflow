@@ -20,7 +20,6 @@ import {
   type ListRow,
   type LoadState as ScreenLoadState,
   MoveButtonsComponent,
-  NoteComponent,
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
@@ -54,7 +53,7 @@ import {
   type FiscalYearCloseCheck,
 } from '../../budget/budget-tree.api';
 import { ColourFieldComponent, isColour } from '../../budget/cost-centre/colour-field.component';
-import { costCentreError, keyProblem, NAME_MAX } from '../../budget/cost-centre/cost-centre.util';
+import { costCentreError, deleteErrorText, keyProblem, NAME_MAX } from '../../budget/cost-centre/cost-centre.util';
 import { BudgetPlanApi } from '../../budget/plan/budget-plan.api';
 import { AdminApiService } from '../admin-api.service';
 import {
@@ -131,7 +130,6 @@ const STEP_NAME_MAX = 120;
     ListItemComponent,
     LoadStateComponent,
     MoveButtonsComponent,
-    NoteComponent,
     RecordsScreenComponent,
     ScreenRecordDirective,
     ScreenSearchDirective,
@@ -160,10 +158,10 @@ export class AdminBudgetsComponent {
   readonly budgets = signal<readonly BudgetTreeNode[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal(false);
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly search = listSearch();
   /**
-   * The rows of the records screen (§ui-kit:002257): one row per budget with the name, then
+   * The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257): one row per budget with the name, then
    * the key, the start of the fiscal year and "mit/ohne Haushaltsplan".
    */
   protected readonly rows = computed<ScreenLoadState<readonly ListRow[]>>(() => {
@@ -208,8 +206,8 @@ export class AdminBudgetsComponent {
   /** The person pressed "Speichern": the fields now show what is missing. */
   readonly showErrors = signal(false);
   /**
-   * The save of a new Stichtag asks first: the note names what the change moves, and the
-   * second press on the button saves.
+   * The save of a new Stichtag asks first in the confirmation dialog, which names what the
+   * change moves (spec 000992).
    */
   readonly stichtagAsked = signal(false);
   /** The form holds another Stichtag than the budget. */
@@ -506,8 +504,8 @@ export class AdminBudgetsComponent {
    * brings the first such field into view. The order of the save is: the plan switch when it
    * changed, then the settings of the budget, then the steps when they changed. A request
    * goes out only after the one before it succeeded. The deciding Gremium goes out only on a
-   * change, because each sent field is audited. A new Stichtag saves only with the second
-   * press, after the note that says which fiscal years it moves.
+   * change, because each sent field is audited. A new Stichtag saves only after the confirm
+   * in the dialog that says which fiscal years it moves.
    */
   saveEdit(): void {
     const node = this.editNode();
@@ -522,6 +520,15 @@ export class AdminBudgetsComponent {
       this.stichtagAsked.set(true);
       return;
     }
+    this.saveRest(node, form);
+  }
+
+  /** The confirm of the new Stichtag in the dialog: the save goes out. */
+  confirmStichtag(): void {
+    const node = this.editNode();
+    const form = this.form();
+    this.stichtagAsked.set(false);
+    if (!node || !form || this.busy()) return;
     this.saveRest(node, form);
   }
 
@@ -598,7 +605,11 @@ export class AdminBudgetsComponent {
       },
       error: (err: unknown) => {
         this.deleteTarget.set(null);
-        this.fail(err, 'budget.tree.toast.deleteFailed');
+        this.busy.set(false);
+        this.toast.show(
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
+          'error',
+        );
       },
     });
   }

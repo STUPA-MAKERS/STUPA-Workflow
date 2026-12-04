@@ -17,7 +17,7 @@ import { GremiumInfoDialogComponent } from '../gremium-info-dialog/gremium-info-
 import { infoEmpty, infoUrlShown } from '../gremien.util';
 
 /**
- * The sub-tab "Info" of a gremium (specs 001010-001015): the Markdown text and the
+ * The sub-tab "Info" of a gremium (spec 001010, 001011, 001012, 001013, 001014, 001015): the Markdown text and the
  * labelled links (wikis, chat groups), for everyone who sees the gremium.
  *
  * A holder of `info.write` gets "Info bearbeiten", which opens the editor. An empty Info
@@ -48,6 +48,8 @@ export class GremiumInfoComponent {
   private readonly i18n = inject(I18nService);
 
   readonly gremiumId = input.required<string>();
+  /** A free team (spec 003077): the editor saves to the team. */
+  readonly teamId = input<string | null>(null);
   readonly gremiumName = input('');
   /** `undefined` while it loads, `null` after a load error. */
   readonly info = input<GremiumInfo | null | undefined>(undefined);

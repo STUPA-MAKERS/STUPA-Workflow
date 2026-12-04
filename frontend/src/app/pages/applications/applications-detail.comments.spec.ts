@@ -432,7 +432,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     ctx.http.expectNone(url('/mentionable'));
   });
 
-  /** Both kinds exist, and the internal comment carries its mark (001690). */
+  /** Both kinds exist, and the internal comment carries its mark (spec 001690). */
   it('starts each comment of a member as internal', async () => {
     const { http, type, detectChanges } = await loaded();
     const group = screen.getByRole('radiogroup', { name: 'Sichtbarkeit' });

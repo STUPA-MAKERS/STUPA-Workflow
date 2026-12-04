@@ -22,7 +22,7 @@ import type {
   MeetingPeriods,
   MeetingSettings,
   FeatureSwitches,
-  HelpTicketsSettings,
+  HelpSettings,
   PaperlessConnection,
   PaperlessFailedFiling,
   LoginSettings,
@@ -78,6 +78,8 @@ export const MOCK_PERMISSIONS: readonly string[] = [
   'application.export',
   'webhook.manage',
   'admin.calendars',
+  'admin.order_statuses',
+  'admin.event_statuses',
   'audit.read',
   'audit.verify',
   'audit.revert',
@@ -98,7 +100,6 @@ export const MOCK_PERMISSIONS: readonly string[] = [
   'privacy.manage',
   'backup.manage',
   'mcp.use',
-  'ticket.manage',
 ];
 
 /**
@@ -808,70 +809,6 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
       },
     ],
   },
-  {
-    name: 'ticket.created',
-    group: 'tickets',
-    idKeys: ['ticketId'],
-    fields: [
-      { key: 'number', personal: false, example: 'T-7K3QX9MD' },
-      { key: 'title', personal: false, example: 'Upload hängt' },
-      {
-        key: 'area',
-        personal: false,
-        example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Plattform' },
-      },
-      {
-        key: 'url',
-        personal: false,
-        example: 'https://example.org/tickets/3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f',
-      },
-      { key: 'kind', personal: false, example: 'problem' },
-      { key: 'source', personal: false, example: 'mail' },
-      { key: 'body', personal: true, example: 'Beim Hochladen passiert nichts.' },
-      { key: 'reporterEmail', personal: true, example: 'erika@example.org' },
-    ],
-  },
-  {
-    name: 'ticket.message',
-    group: 'tickets',
-    idKeys: ['ticketId'],
-    fields: [
-      { key: 'number', personal: false, example: 'T-7K3QX9MD' },
-      { key: 'title', personal: false, example: 'Upload hängt' },
-      {
-        key: 'area',
-        personal: false,
-        example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Plattform' },
-      },
-      {
-        key: 'url',
-        personal: false,
-        example: 'https://example.org/tickets/3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f',
-      },
-      { key: 'body', personal: true, example: 'Es geht wieder nicht.' },
-    ],
-  },
-  {
-    name: 'ticket.status',
-    group: 'tickets',
-    idKeys: ['ticketId'],
-    fields: [
-      { key: 'number', personal: false, example: 'T-7K3QX9MD' },
-      { key: 'title', personal: false, example: 'Upload hängt' },
-      {
-        key: 'area',
-        personal: false,
-        example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Plattform' },
-      },
-      {
-        key: 'url',
-        personal: false,
-        example: 'https://example.org/tickets/3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f',
-      },
-      { key: 'fromStatus', personal: false, example: 'in_progress' },
-      { key: 'toStatus', personal: false, example: 'done' },
-    ],
-  },
 ];
 
 /** The delivery state of the mock webhooks: one of each state. */
@@ -901,13 +838,16 @@ export const MOCK_MEETING_PERIODS: MeetingPeriods = {
   absenceLimit: 3,
   circularMinDays: 3,
   termStartMonth: 10,
+  planVoteRule: 'members_majority',
+  circularVoteRule: 'members_majority',
+  guestsWatchWithQuorum: true,
+  attendanceKinds: ['ordinary'],
 };
 
-/** The settings of the page "Hilfe & Tickets", as the backend defaults them. */
-export const MOCK_HELP_TICKETS: HelpTicketsSettings = {
-  wikiUrl: 'https://wiki.reutlingen.university/books/antragsplattform',
-  publicEnabled: true,
-  retentionMonths: 12,
+/** The settings of the page "Hilfe" of the mock. */
+export const MOCK_HELP: HelpSettings = {
+  wikiUrl: 'https://wiki.example.org/books/antragsplattform',
+  reportUrl: 'https://forms.example.org/problem',
 };
 
 /** The Paperless connection of the mock: connected, with the protocols filed. */
@@ -953,11 +893,14 @@ export const MOCK_FEATURES: FeatureSwitches = {
   budget: true,
   invoices: true,
   orders: true,
-  tickets: true,
+  events: true,
   graph: true,
   public: true,
   push: true,
   paperless: true,
+  pretix: true,
+  mollie: true,
+  nextcloud: true,
 };
 
 /** The SSO login lifetimes of the mock: the defaults of the server. */

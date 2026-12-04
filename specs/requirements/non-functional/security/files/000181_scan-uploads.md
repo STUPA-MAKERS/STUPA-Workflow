@@ -17,5 +17,4 @@ scope:
 
 # Uploaded files are scanned
 
-Every uploaded file must pass the ClamAV scan before a user can download it. This includes
-images and logos.
+Every uploaded file must pass the ClamAV scan before a user can download it. This includes images and logos.

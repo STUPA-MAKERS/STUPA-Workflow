@@ -1,12 +1,12 @@
 """Integration: the feature switches end to end (real Postgres).
 
-§F/administration/admin/000756: the switches and their default.
-§F/administration/admin/000757: a feature that is off is closed on the server.
-§F/administration/admin/000758: the search and the public config follow the switches.
-§F/administration/admin/000759: a switch keeps the data.
-§F/administration/admin/000760: `Rechnungen` needs `Budget`.
-§F/administration/admin/000761: a feature in use cannot go off.
-§F/administration/admin/000762: the page needs ``admin.features``, and a save is a
+(spec 000756): the switches and their default.
+(spec 000757): a feature that is off is closed on the server.
+(spec 000758): the search and the public config follow the switches.
+(spec 000759): a switch keeps the data.
+(spec 000760): `Rechnungen` needs `Budget`.
+(spec 000761): a feature in use cannot go off.
+(spec 000762): the page needs ``admin.features``, and a save is a
 version with an audit entry that a revert sets back.
 """
 
@@ -26,7 +26,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.site_config.features import Feature
 from app.modules.site_config.models import SiteConfigVersion
 from tests._support.guest_apps import seed_guest_flow
-from tests.integration.modules.tickets.conftest import ADMIN, Api, add_principal
+from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
 
@@ -62,23 +62,33 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
         ("GET", "/api/expenses"),
     ),
     Feature.INVOICES: (("GET", "/api/invoices"), ("POST", "/api/invoices/parse")),
-    #: §F/finance/orders/003013. The Bestellungen of an invoice close with `Rechnungen` too.
+    #: (spec 003013). The Bestellungen of an invoice close with `Rechnungen` too.
     Feature.ORDERS: (
         ("GET", "/api/orders"),
         ("GET", "/api/orders/pending-applications"),
         ("GET", f"/api/applications/{uuid.uuid4()}/orders"),
     ),
-    Feature.TICKETS: (("GET", "/api/tickets"), ("POST", "/api/tickets")),
+    #: (spec 003022).
+    Feature.EVENTS: (
+        ("GET", "/api/events"),
+        ("POST", "/api/events"),
+        ("GET", "/api/events/refs"),
+    ),
     Feature.GRAPH: (("GET", "/api/graph"),),
     Feature.PUSH: (("GET", "/api/push/key"), ("GET", "/api/push/devices")),
-    #: §F/integrations/paperless/002762. The copy route is a route of `Sitzungen` too.
+    #: (spec 002762). The copy route is a route of `Sitzungen` too.
     Feature.PAPERLESS: (
         ("GET", "/api/paperless/insert"),
         ("GET", "/api/admin/paperless"),
         ("POST", f"/api/meetings/{uuid.uuid4()}/documents/paperless"),
     ),
+    #: (spec 003081) and (spec 003093).
+    Feature.PRETIX: (("GET", "/api/pretix/events"), ("GET", "/api/admin/pretix")),
+    Feature.MOLLIE: (("GET", "/api/admin/mollie"), ("GET", "/api/admin/mollie/failed-bookings")),
+    #: (spec 003253).
+    Feature.NEXTCLOUD: (("GET", "/api/nextcloud/accounts"),),
     #: Each public page also needs the feature of its records, so these routes close with
-    #: `Sitzungen` and with `Kalender` too (§F/administration/admin/000756).
+    #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (
         ("GET", "/api/public/protocols"),
         ("GET", "/api/public/decisions"),
@@ -92,6 +102,7 @@ CLOSED_WITH: dict[Feature, int] = {
     Feature.BUDGET: len(ROUTES[Feature.INVOICES]) + len(ROUTES[Feature.ORDERS]),
     Feature.MEETINGS: 3,
     Feature.CALENDAR: 1,
+    Feature.EVENTS: len(ROUTES[Feature.PRETIX]) + len(ROUTES[Feature.MOLLIE]),
 }
 
 
@@ -190,7 +201,7 @@ async def test_invoices_go_off_with_budget_and_return_to_their_state(
 async def test_orders_go_off_with_budget_and_with_their_own_switch(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """§F/finance/orders/003013."""
+    """(spec 003013)."""
     await _admin(api, maker)
     by_invoice = f"/api/invoices/{uuid.uuid4()}/orders"
     with TestClient(api.app) as client:
@@ -212,8 +223,10 @@ async def test_a_switch_keeps_the_records_and_the_search_follows_it(
 ) -> None:
     await _admin(api, maker)
     with TestClient(api.app) as client:
+        boards = client.get("/api/todos/boards").json()
+        personal = next(b["id"] for b in boards if b["kind"] == "personal")
         created = client.post(
-            "/api/tickets", json={"kind": "bug", "title": "Schalterprobe", "body": "Text."}
+            "/api/todos/cards", json={"boardId": personal, "title": "Schalterprobe"}
         )
         assert created.status_code == 201, created.text
 
@@ -227,15 +240,14 @@ async def test_a_switch_keeps_the_records_and_the_search_follows_it(
             assert found.status_code == 200, found.text
             return [target["kind"] for target in found.json()]
 
-        assert hits() == ["ticket"]
-        assert link_targets() == ["ticket"]
-        _save(client, tickets=False)
+        assert hits() == ["todo"]
+        assert link_targets() == ["todo"]
+        _save(client, todos=False)
         assert hits() == []
-        assert link_targets() == []
         _save(client)
-        assert hits() == ["ticket"]
-        listed = client.get("/api/tickets").json()
-    assert [item["title"] for item in listed["items"]] == ["Schalterprobe"]
+        assert hits() == ["todo"]
+        card = client.get(f"/api/todos/cards/{created.json()['id']}").json()
+    assert card["title"] == "Schalterprobe"
 
 
 async def test_a_save_writes_a_version_and_an_audit_entry_that_a_revert_sets_back(

@@ -61,15 +61,15 @@ export class VersionHistoryComponent {
   readonly restored = output<void>();
   /**
    * Emits the number of the current version after each load, or `null` when no version
-   * is current. The flow editor shows it under its title ("Version 12 aktiv").
+   * is current. The flow editor shows it as a chip beside its title ("v12").
    */
   readonly current = output<number | null>();
 
   protected readonly revisions = signal<ConfigRevision[]>([]);
   protected readonly loading = signal(false);
-  /** The read of the versions failed (§ui-kit:000576). */
+  /** The read of the versions failed (spec github.com/STUPA-MAKERS/ui-kit:000576). */
   protected readonly loadError = signal(false);
-  /** The versions as the list state of the record section (002258). */
+  /** The versions as the list state of the record section (spec github.com/STUPA-MAKERS/ui-kit:002258). */
   protected readonly rows = computed<ListState<readonly ListRow[]>>(() => {
     const t = (k: 'admin.config.history.loadFailed' | 'admin.config.history.empty'): string => this.i18n.translate(k);
     if (this.loading()) return { state: 'loading' };

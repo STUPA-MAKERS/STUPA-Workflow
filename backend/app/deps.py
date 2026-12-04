@@ -52,7 +52,7 @@ def get_email_session_resolver() -> EmailSessionResolver:
     """Return the lookup of the e-mail sessions. `create_app` overrides this dependency.
 
     The module `applications` owns the lookup, and this file must import no module
-    above `auth` (§S/backend/python/000649). So the app wires the lookup in, and an
+    above `auth` (spec 000649). So the app wires the lookup in, and an
     app without it fails loudly at the first e-mail session.
     """
     raise RuntimeError("The e-mail session resolver is not configured.")
@@ -217,7 +217,7 @@ def refuse_agent_token(principal: Principal, detail: str) -> None:
 
     Call it after the permission check, so a token without the permission still gets
     the plain 403 of the missing permission. A route that only a person in the browser
-    may use calls it, whatever the scope says (§F/integrations/mcp/002921).
+    may use calls it, whatever the scope says (spec 002921).
     """
     if principal.scope_permissions is not None:
         raise ForbiddenError(detail, code="cookie_session_required")

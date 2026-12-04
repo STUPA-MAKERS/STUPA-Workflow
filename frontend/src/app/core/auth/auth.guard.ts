@@ -24,8 +24,7 @@ import { AuthService } from './auth.service';
  * also scopes and authorizes. A member of a gremium with an assigned cost center sees the budget
  * tab without global budget.* permissions; the server returns only the assigned subtrees. A
  * delegation recipient can be an external user with no permission and no gremium, so some routes
- * let any authenticated user through; the server returns the content or a 403. A reporter reads the
- * own tickets without `ticket.manage`.
+ * let any authenticated user through; the server returns the content or a 403.
  */
 export const authGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
@@ -57,6 +56,9 @@ export const authGuard: CanActivateFn = (route, state) => {
         if (allowCommittee && auth.gremien().length > 0) {
           return true;
         }
+        if (route.data['allowTeamMember'] === true && auth.inAnyTeam()) {
+          return true;
+        }
         if (
           route.data['allowScopedBudgetView'] === true &&
           auth.hasScopedBudgetView()
@@ -64,12 +66,6 @@ export const authGuard: CanActivateFn = (route, state) => {
           return true;
         }
         if (route.data['allowAuthenticated'] === true) {
-          return true;
-        }
-        if (
-          route.data['allowReporter'] === true &&
-          (auth.hasReportedTickets() || auth.worksOnTickets())
-        ) {
           return true;
         }
         toast.show(i18n.translate('rbac.forbidden'), 'error');

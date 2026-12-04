@@ -10,6 +10,7 @@ from app.modules.protocol.markdown import (
     build_protocol_document,
     build_vote_snippet,
     demote_headings,
+    drop_vote_block,
     protocol_variant_for,
     sanitize_user_markdown,
     votes_in_body,
@@ -61,7 +62,7 @@ def test_document_without_optional_fields() -> None:
 def test_header_names_the_kind_the_place_and_the_form() -> None:
     """The header data of the render call carry the kind, the place and the form.
 
-    §F/meetings/protocols/000908. A meeting without a place has no place line.
+    (spec 000908). A meeting without a place has no place line.
     """
     md = build_protocol_document(_doc(kind="repeat", location="Raum 9-108", form="hybrid"))
     head = md.split("---")[1]
@@ -147,7 +148,7 @@ def test_frontmatter_has_signatures_and_quorum_dataline() -> None:
 
 
 def test_signature_lines_come_from_the_gremium() -> None:
-    """§003007: the configured lines in order, and no block for an empty list."""
+    """(spec 003007): the configured lines in order, and no block for an empty list."""
     assert "unterschriften:" not in build_protocol_document(_doc())
 
 
@@ -371,3 +372,16 @@ def test_sanitizer_is_linear_on_adversarial_open_brackets() -> None:
     out = sanitize_user_markdown(adversarial)
     assert time.perf_counter() - start < 1.0
     assert out == adversarial
+
+
+def test_drop_vote_block_removes_the_callout_of_the_vote_only() -> None:
+    """The block of the vote goes, the text and a plain quote stay (spec 003142)."""
+    snippet = "> **Beschlussfrage**\n> Ja: 3"
+    body = f"Vorher.\n\n{snippet}\n\n> Ein Zitat.\n\nNachher."
+    assert drop_vote_block(body, [snippet], 0) == "Vorher.\n\n> Ein Zitat.\n\nNachher."
+
+
+def test_drop_vote_block_keeps_a_text_without_the_callout() -> None:
+    """A vote without a block in the text changes nothing."""
+    body = "Vorher.\n\n> Ein Zitat.\n\nNachher."
+    assert drop_vote_block(body, ["> **Beschlussfrage**\n> Ja: 3"], 0) == body

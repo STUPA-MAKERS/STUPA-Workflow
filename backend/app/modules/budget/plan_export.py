@@ -1,4 +1,4 @@
-"""The export of one version of a Haushaltsplan, without a database (§F/finance/budget/000875).
+"""The export of one version of a Haushaltsplan, without a database (spec 000875).
 
 `build_export` turns the lines of a version into the rows that the XLSX file and the PDF
 print: the Titel and their cost centers in tree order, grouped by side, with the sums
@@ -206,7 +206,7 @@ class PlanExport:
 
 @dataclass(frozen=True, slots=True)
 class _YearBefore:
-    """What a row compares with in the year before (001040)."""
+    """What a row compares with in the year before (spec 001040)."""
 
     #: The lines of the version in force of the year before, by cost center.
     lines: Mapping[UUID, _Line]
@@ -227,7 +227,7 @@ def _actual(
 ) -> Decimal | None:
     """Return the booked amount of the year before: the income for the income side.
 
-    Below an income Titel of a plan in force the income is `income_actual` (001261),
+    Below an income Titel of a plan in force the income is `income_actual` (spec 001261),
     elsewhere it is `income`, so the sum of both is the Ist of either case.
     """
     if prev_fiscal_year_id is None or side is None:
@@ -276,7 +276,7 @@ def _computed_year_before(
     below: Sequence[tuple[Side | None, ExportRow]],
     depth: int,
 ) -> tuple[Decimal | None, Decimal | None]:
-    """Return the computed Ansatz and Ist of the year before of a row (001040, 001041).
+    """Return the computed Ansatz and Ist of the year before of a row (spec 001040, 001041).
 
     A row compares with its Vorgänger or its own cost center. A row with rows below
     whose match has no line in the plan of the year before sums the rows directly
@@ -359,7 +359,7 @@ def build_export(
 
     A cost center without a line is not in the file. A group without a line is left
     out, so a decided plan has no group "Ohne Seite". A line with a Vorgänger shows the
-    Ansatz and the Ist of the Vorgänger as the figures of the year before (001040).
+    Ansatz and the Ist of the Vorgänger as the figures of the year before (spec 001040).
     """
     by_id = {line.budget_id: line for line in lines}
     base_by_id = {line.budget_id: line for line in base}

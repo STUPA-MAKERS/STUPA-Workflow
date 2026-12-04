@@ -51,7 +51,6 @@ import {
   type RowMenuItem,
   type RowMenuSection,
   type RowSwipeAction,
-  ScrollFadeDirective,
   SearchPillComponent,
   SelectionBarComponent,
   SideSheetComponent,
@@ -97,6 +96,7 @@ import { formatMoney } from '@shared/format-money';
 import { TodosApiService } from '@core/api/todos.service';
 import { prefetchDetails } from '@core/cache/detail-prefetch';
 import { PullRefreshDirective } from '@shared/ui/pull-refresh/pull-refresh.directive';
+import { SalesSyncAction } from '@shared/sales-sync';
 import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pull-refresh/refresh-menu';
 import { RowChevronComponent } from '../../shared/ui/row-chevron/row-chevron.component';
 
@@ -172,7 +172,6 @@ const SORTS: readonly {
     NgTemplateOutlet,
     RangeChipComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     SearchPillComponent,
     SelectionBarComponent,
     SideSheetComponent,
@@ -283,7 +282,7 @@ export class ExpensesComponent implements OnDestroy {
   readonly fiscalYearId = this.list.fiscalYearId;
   /**
    * The Haushaltsjahr chip shows with a cost centre, because a fiscal year belongs to one top
-   * cost centre (§ 001874). Its options are the years of that top cost centre.
+   * cost centre (spec 001874). Its options are the years of that top cost centre.
    */
   readonly showYearChip = computed(() => !!this.budgetId());
   readonly yearOptions = computed<FilterSelectOption[]>(() => {
@@ -367,7 +366,7 @@ export class ExpensesComponent implements OnDestroy {
   /** The value of the "Art" chip: "transfer" while the transfers show, else the kind. */
   readonly kindValue = computed(() => (this.tab() === 'transfers' ? 'transfer' : this.kind()));
 
-  /** The search placeholder with the number of bookings (§ui-kit:000661). */
+  /** The search placeholder with the number of bookings (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -397,9 +396,13 @@ export class ExpensesComponent implements OnDestroy {
     ];
   });
 
-  /** The page actions in the ⋮ menu of the header: the transfer and the export (spec 001812).
+  /** The action "Daten abrufen" of pretix and Mollie (spec 003104). */
+  private readonly sync = inject(SalesSyncAction);
+
+  /** The page actions in the ⋮ menu of the header: the transfer, the export (spec github.com/STUPA-MAKERS/ui-kit:001812)
+   *  and "Daten abrufen" while pretix or Mollie is configured (spec 003104).
    *  On a phone the sort and "Mehrere auswählen" join them; a wider screen has a button for
-   *  each (spec 001811). */
+   *  each (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   readonly headerMenu = computed<RowMenuSection[]>(() => {
     const manage = this.canManage();
     const bookings = this.tab() === 'bookings';
@@ -418,9 +421,15 @@ export class ExpensesComponent implements OnDestroy {
       label: this.i18n.translate('expenses.exportAction'),
       icon: 'download',
     };
+    const fetchItem: RowMenuItem = {
+      id: 'fetch',
+      label: this.i18n.translate('sales.sync.action'),
+      icon: 'reload',
+    };
     const items: RowMenuItem[] = [
       ...(manage ? [transfer] : []),
       ...(this.canExport() && bookings ? [exportItem] : []),
+      ...(manage && bookings && this.sync.available() ? [fetchItem] : []),
     ];
     if (!this.phone()) return items.length ? [{ items }] : [];
     return [
@@ -436,6 +445,7 @@ export class ExpensesComponent implements OnDestroy {
     if (item.id === 'transfer') this.openTransfer();
     else if (item.id === 'select') this.startSelecting();
     else if (item.id === 'export') this.onExport();
+    else if (item.id === 'fetch') this.sync.run('bookings', () => this.refreshList());
     else if (item.id.includes(':')) {
       const [field, order] = item.id.split(':') as [ExpenseSortField, 'asc' | 'desc'];
       this.list.sortField.set(field);
@@ -519,25 +529,32 @@ export class ExpensesComponent implements OnDestroy {
     return !!this.selectedId();
   });
 
-  /** The list groups by month while it sorts by a date. */
+  /**
+   * The list groups by month while it sorts by a date. A row without the sorted date comes
+   * last from the server and goes to the group "Ohne Rechnungsdatum" or "Ohne Zahlungsdatum",
+   * never to the month of its entry (spec 003021).
+   */
   readonly groups = computed(() => {
     const field = this.sortField();
     const shown = this.items();
-    const date = (e: Expense): string | null =>
-      field === 'invoiceDate'
-        ? e.invoiceDate
-        : field === 'createdAt'
-          ? e.createdAt
-          : (e.paymentDate ?? e.createdAt);
     if (field === 'amount') {
       return shown.length ? [{ key: 'all', label: '', items: shown }] : [];
     }
-    return groupByMonth(shown, date, this.i18n.formatLocale(), { utc: true });
+    const locale = this.i18n.formatLocale();
+    if (field === 'createdAt') return groupByMonth(shown, (e) => e.createdAt, locale, { utc: true });
+    const byInvoice = field === 'invoiceDate';
+    const undated = byInvoice ? 'expenses.group.noInvoiceDate' : 'expenses.group.noPaymentDate';
+    return groupByMonth(shown, (e: Expense) => (byInvoice ? e.invoiceDate : e.paymentDate), locale, {
+      utc: true,
+      undatedLabel: this.i18n.translate(undated),
+    });
   });
 
+  /** The transfers by the month of their payment date, the date they sort by (spec 003021). */
   readonly transferGroups = computed(() =>
-    groupByMonth(this.transferItems(), (t) => t.paymentDate ?? t.createdAt, this.i18n.formatLocale(), {
+    groupByMonth(this.transferItems(), (t) => t.paymentDate, this.i18n.formatLocale(), {
       utc: true,
+      undatedLabel: this.i18n.translate('expenses.group.noPaymentDate'),
     }),
   );
 
@@ -550,6 +567,7 @@ export class ExpensesComponent implements OnDestroy {
    * refresh can move the open booking out of the filter; it then loads by its id.
    */
   constructor() {
+    if (this.canManage()) this.sync.load();
     prefetchDetails({
       items: this.items,
       key: (e) => e.id,
@@ -1116,7 +1134,7 @@ export class ExpensesComponent implements OnDestroy {
     this.selecting.set(true);
   }
 
-  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec 001811). */
+  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   toggleSelecting(): void {
     if (this.selecting()) this.stopSelecting();
     else this.startSelecting();

@@ -1,7 +1,7 @@
 """Link targets of a card: resolve them per viewer, and search them for the picker.
 
 A card links to an application, a meeting, an agenda item, a vote, a Termin, a gremium,
-an invoice, a booking, a cost centre, a ticket or another card. Each kind has the read rule
+an invoice, a booking, a cost centre or another card. Each kind has the read rule
 of its own module:
 
 * application — the application read access (``resolve_app_read``), confirmed only;
@@ -18,22 +18,27 @@ of its own module:
 * order (a Bestellung) — the member read of its Antrag (F/finance/orders/002863): the
   creator and an observer of the Antrag get the short view of the orders routes only, so
   they do not link a Bestellung;
+* event (a Veranstaltung) — a member of its team (F/collaboration/events/003026,
+  ``events.access.event_team_ids``);
 * budget (a cost centre) — every reader of the card sees its name and path key (spec
   000552); the url to the cost centre page and the link picker follow the gate of the
   budget pages (``has_budget_read``), so only a budget reader links one;
-* ticket — the work right in the Bereich of the ticket (``ticket.manage``, or
-  ``ticket.work`` in its Gremium);
 * todo — the board read rule (``BoardAccess``);
-* paperless (a Paperless document) — ``paperless.use`` (§F/integrations/paperless/002764).
+* paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
-  to Paperless (002765). The url is the address of the document in Paperless.
+  to Paperless (spec 002765). The url is the address of the document in Paperless.
+* nextcloud (a Nextcloud file) — the cloud itself, asked with the token of the reader
+  (spec 003257). The name and the type come from that answer, the url is the address of
+  the file in Nextcloud (spec 003260). A cloud that does not answer gives
+  ``unavailable``.
 
 A card also gives read access to its links (spec 000487): a target that the viewer
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
 that the viewer reads links it. A granted target has no url, the card opens it in a
 read-only sheet (``link_view``). The grant stops after one step: it comes only from
-cards that the viewer reads by the board rule, never from a granted card. A ticket, a
-gremium and a Paperless document give no grant. A granted Termin gives its title, its
+cards that the viewer reads by the board rule, never from a granted card. A
+gremium, an Event and a Paperless document give no grant: an Event is for the members
+of its team only (spec 003026). A granted Termin gives its title, its
 start, its end and its place only, never its description, its invitations or its
 answers. The link picker and
 the link check of ``POST .../links`` use the rule of the kind only, so a person links
@@ -69,9 +74,14 @@ from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.appointments import readable as appointment_readable
 from app.modules.calendar.models import Appointment
+from app.modules.events.access import event_team_ids
+from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
+from app.modules.nextcloud.files import LINK_KIND as NEXTCLOUD
+from app.modules.nextcloud.files import FileLinks, FileView
 from app.modules.orders.access import reads_all, reads_free
 from app.modules.orders.listing import OrderFilter, OrderListing
 from app.modules.orders.models import PurchaseOrder
@@ -88,9 +98,6 @@ from app.modules.paperless.links import (
     links_part_on,
 )
 from app.modules.site_config.features import Feature, active_features
-from app.modules.tickets.access import area_scope, works_anywhere
-from app.modules.tickets.models import Ticket
-from app.modules.tickets.service import format_number
 from app.modules.todos import link_store
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.grouping import grouped
@@ -108,7 +115,7 @@ from app.shared.search import dialect_of, escape_like, trigram_rank
 
 #: The most hits of one kind in the link picker.
 PER_KIND = 5
-#: The newest cards that ``recent_cards`` offers before a search term (spec 000548).
+#: The newest cards that ``recent_cards`` offers before a search term (spec 001408).
 RECENT_CARDS = 20
 #: The shortest search term.
 MIN_TERM = 2
@@ -116,11 +123,17 @@ MIN_TERM = 2
 VOTE_STATUSES = ("open", "draft", "closed", "cancelled")
 
 LinkRef = tuple[str, uuid.UUID]
-#: The kinds that a card opens to its readers (spec 000487): every kind but the ticket,
-#: which holds the report of a person outside the team, the gremium, and the cost centre,
+#: The kinds that a card opens to its readers (spec 000487): every kind but the gremium
+#: and the cost centre,
 #: which every reader of the card sees anyway, and the Paperless document, which needs
-#: its permission (§F/integrations/paperless/002764).
-GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {"ticket", "gremium", "budget", PAPERLESS}
+#: its permission (spec 002764).
+GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
+    "gremium",
+    "budget",
+    "event",
+    PAPERLESS,
+    NEXTCLOUD,
+}
 #: The feature that a link kind belongs to; a kind without an entry has no switch.
 LINK_FEATURE: dict[str, Feature] = {
     "meeting": Feature.MEETINGS,
@@ -129,10 +142,11 @@ LINK_FEATURE: dict[str, Feature] = {
     "appointment": Feature.CALENDAR,
     "invoice": Feature.INVOICES,
     "order": Feature.ORDERS,
+    "event": Feature.EVENTS,
     "expense": Feature.BUDGET,
     "budget": Feature.BUDGET,
-    "ticket": Feature.TICKETS,
     PAPERLESS: Feature.PAPERLESS,
+    NEXTCLOUD: Feature.NEXTCLOUD,
 }
 #: No id passes the gate of its kind without the rule.
 NONE: frozenset[uuid.UUID] = frozenset()
@@ -147,6 +161,8 @@ class Resolved:
     url: str | None = None
     detail: TodoLinkDetail | None = None
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
 
 
 HIDDEN = Resolved(accessible=False)
@@ -242,7 +258,25 @@ def _order_target(order: PurchaseOrder) -> Resolved:
             amount=_money(order_price(order.actual_amount, order.planned_amount)),
             counterparty=order.supplier,
             date=_iso(order.ordered_on),
-            order_status=order.status,  # type: ignore[arg-type]
+            order_status=order.status,
+        ),
+    )
+
+
+def _event_target(event: Event) -> Resolved:
+    """An Event; it opens in the pane of the page "Veranstaltungen" (spec 003027)."""
+    return Resolved(
+        accessible=True,
+        title=event.title,
+        url=f"/events?id={event.id}",
+        detail=TodoLinkDetail(
+            number=format_event_number(event.number),
+            date=_iso(event.starts_on),
+            end_date=_iso(event.ends_on),
+            start_time=_iso(event.start_time),
+            end_time=_iso(event.end_time),
+            place=event.place,
+            event_status=event.status,
         ),
     )
 
@@ -257,13 +291,34 @@ def card_url(card_id: uuid.UUID) -> str:
 
 
 def _document_target(doc: StoredDocument) -> Resolved:
-    """A Paperless document with its stored values (002765)."""
+    """A Paperless document with its stored values (spec 002765)."""
     return Resolved(
         accessible=True,
         title=doc.title,
         url=doc.url,
         detail=TodoLinkDetail(date=doc.created, document_type=doc.document_type),
     )
+
+
+def _file_target(view: FileView) -> Resolved:
+    """A Nextcloud file as the reader sees it (spec 003257)."""
+    match view.state:
+        case "ok":
+            return Resolved(
+                accessible=True,
+                title=view.name or "",
+                url=view.url,
+                detail=TodoLinkDetail(content_type=view.content_type, folder=view.folder),
+            )
+        case "down":
+            return Resolved(accessible=False, unavailable=True)
+        case "none":
+            return HIDDEN
+
+
+def nextcloud_unavailable() -> ServiceUnavailableError:
+    """The error of a link change or a link search while a Nextcloud does not answer."""
+    return ServiceUnavailableError("Nextcloud does not answer.", code="nextcloud_unavailable")
 
 
 def paperless_unavailable() -> ServiceUnavailableError:
@@ -275,13 +330,16 @@ async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     """Return the link kinds whose feature is on, in the order of the link picker.
 
     The kind of the Paperless documents also needs its own switch
-    (§F/integrations/paperless/002767).
+    (spec 002767), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
+    (spec 003252).
     """
     on = await active_features(session)
     kinds = tuple(k for k in LINK_KINDS if k not in LINK_FEATURE or LINK_FEATURE[k] in on)
-    if PAPERLESS in kinds and not await links_part_on(session):
-        return tuple(k for k in kinds if k != PAPERLESS)
-    return kinds
+    off = {
+        *((PAPERLESS,) if PAPERLESS in kinds and not await links_part_on(session) else ()),
+        *((NEXTCLOUD,) if not nextcloud_clouds() else ()),
+    }
+    return tuple(k for k in kinds if k not in off)
 
 
 class LinkResolver:
@@ -293,8 +351,11 @@ class LinkResolver:
         self.access = access
         self._meeting_scope: tuple[set[uuid.UUID] | None, set[uuid.UUID]] | None = None
         self._gremium_scope: tuple[set[uuid.UUID] | None] | None = None
-        #: Paperless did not answer the newest search over all kinds (002766).
+        self._event_teams: dict[str, frozenset[uuid.UUID]] = {}
+        #: Paperless did not answer the newest search over all kinds (spec 002766).
         self.paperless_down: bool = False
+        #: A Nextcloud did not answer the newest search over all kinds (spec 003259).
+        self.nextcloud_down: bool = False
 
     async def _meetings_scope(
         self, principal: Principal
@@ -390,7 +451,7 @@ class LinkResolver:
         """Run the handler of each kind; ``opened`` ids pass the gate of their kind.
 
         A target of a feature that is off is not accessible
-        (§F/administration/admin/000758).
+        (spec 000758).
         """
         handlers = {
             "application": self._applications,
@@ -402,10 +463,11 @@ class LinkResolver:
             "invoice": self._invoices,
             "expense": self._expenses,
             "order": self._orders,
+            "event": self._events,
             "budget": self._budgets,
-            "ticket": self._tickets,
             "todo": self._todos,
             PAPERLESS: self._paperless,
+            NEXTCLOUD: self._nextcloud,
         }
         found = {
             kind: await handlers[kind](
@@ -433,7 +495,7 @@ class LinkResolver:
         return resolved[(kind, target_id)].accessible
 
     async def prepare(self, refs: Iterable[LinkRef], principal: Principal) -> None:
-        """Store the Paperless documents of new links, with their values of now (002765).
+        """Store the Paperless documents of new links, with their values of now (spec 002765).
 
         A ref of another kind, a document that Paperless does not have and a person
         without ``paperless.use`` change nothing: the read rule then refuses the link.
@@ -441,6 +503,10 @@ class LinkResolver:
         Raises:
             ServiceUnavailableError: ``paperless_unavailable`` (HTTP 503).
         """
+        files = FileLinks.on(self.session)
+        for kind, target_id in refs:
+            if kind == NEXTCLOUD:
+                await files.store(target_id)
         wanted = [target_id for kind, target_id in refs if kind == PAPERLESS]
         if not wanted or not principal.has(PAPERLESS_USE):
             return
@@ -465,10 +531,46 @@ class LinkResolver:
         stored = await DocumentLinks(self.session).stored(ids)
         return {target_id: _document_target(doc) for target_id, doc in stored.items()}
 
+    async def _nextcloud(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve Nextcloud files with the token of the reader (spec 003257)."""
+        views = await FileLinks.on(self.session).see(principal, ids)
+        return {target_id: _file_target(view) for target_id, view in views.items()}
+
+    async def _nextcloud_targets(
+        self, term: str, principal: Principal, *, strict: bool
+    ) -> list[TodoLinkTarget]:
+        """The files of the clouds of the person as link targets (spec 003259).
+
+        With ``strict`` an outage of each cloud is an error. Without it the hits of the
+        other clouds stay and ``nextcloud_down`` tells the outage.
+
+        Raises:
+            ServiceUnavailableError: ``nextcloud_unavailable`` with ``strict`` when no cloud
+                answered (HTTP 503).
+        """
+        found = await FileLinks.on(self.session).search(principal, term)
+        if found.down and strict and not found.hits:
+            raise nextcloud_unavailable()
+        self.nextcloud_down = found.down
+        return [
+            TodoLinkTarget(
+                kind=NEXTCLOUD,
+                target_id=ref,
+                title=hit.name,
+                detail=TodoLinkDetail(content_type=hit.content_type, folder=hit.folder),
+            )
+            for ref, _cloud, hit in found.hits
+        ]
+
     async def _paperless_targets(
         self, term: str, principal: Principal, limit: int, *, strict: bool
     ) -> list[TodoLinkTarget]:
-        """The hits of Paperless as link targets (002766).
+        """The hits of Paperless as link targets (spec 002766).
 
         With ``strict`` an outage is an error. Without it the answer is empty and
         ``paperless_down`` tells the outage, so the other kinds keep their hits.
@@ -791,6 +893,27 @@ class LinkResolver:
         ]
         return {order.id: _order_target(order) for order in readable}
 
+    async def teams_of(self, principal: Principal) -> frozenset[uuid.UUID]:
+        """The teams whose Events the principal reads, cached per request (spec 003026)."""
+        if principal.sub not in self._event_teams:
+            self._event_teams[principal.sub] = await event_team_ids(self.session, principal)
+        return self._event_teams[principal.sub]
+
+    async def _events(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve the Events of the teams of the principal."""
+        teams = await self.teams_of(principal)
+        events = (await self.session.scalars(select(Event).where(Event.id.in_(ids)))).all()
+        return {
+            event.id: _event_target(event)
+            for event in events
+            if event.id in open_ids or event.team_id in teams
+        }
+
     async def _reads_as_member(self, application_id: uuid.UUID, principal: Principal) -> bool:
         """Tell whether the principal reads the Antrag in the member view."""
         try:
@@ -824,29 +947,6 @@ class LinkResolver:
                 detail=TodoLinkDetail(cost_centre=path_key),
             )
             for bid, name, path_key in rows
-        }
-
-    async def _tickets(
-        self,
-        ids: AbstractSet[uuid.UUID],
-        principal: Principal,
-        open_ids: frozenset[uuid.UUID] = NONE,
-    ) -> dict[uuid.UUID, Resolved]:
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return {}
-        in_scope = () if areas is None else (Ticket.area_id.in_(areas),)
-        tickets = list(
-            (await self.session.scalars(select(Ticket).where(Ticket.id.in_(ids), *in_scope))).all()
-        )
-        return {
-            t.id: Resolved(
-                accessible=True,
-                title=t.title,
-                url=f"/tickets/{t.id}",
-                detail=TodoLinkDetail(number=format_number(t.number), status=t.status),  # type: ignore[arg-type]
-            )
-            for t in tickets
         }
 
     async def _todos(
@@ -889,14 +989,18 @@ class LinkResolver:
         A term below ``MIN_TERM`` characters finds the newest cards for the kind ``todo``
         (``recent_cards``), the newest documents for the kind ``paperless`` and nothing
         for any other kind. A kind of a feature that is off finds nothing
-        (§F/administration/admin/000758). The kind ``paperless`` asks Paperless, with at
-        most 20 hits (§F/integrations/paperless/002766).
+        (spec 000758). The kind ``paperless`` asks Paperless, with at
+        most 20 hits (spec 002766).
 
         Raises:
             ServiceUnavailableError: ``paperless_unavailable`` for the kind ``paperless``
                 while Paperless does not answer (HTTP 503).
         """
         term = q.strip()
+        if kind == NEXTCLOUD:
+            if NEXTCLOUD not in await link_kinds_on(self.session):
+                return []
+            return await self._nextcloud_targets(term, principal, strict=True)
         if kind == PAPERLESS:
             if PAPERLESS not in await link_kinds_on(self.session):
                 return []
@@ -920,6 +1024,9 @@ class LinkResolver:
         """The readable targets of one kind that match ``term``, in candidate order."""
         if kind == PAPERLESS:
             return await self._paperless_targets(term, principal, PER_KIND, strict=False)
+        if kind == NEXTCLOUD:
+            found = await self._nextcloud_targets(term, principal, strict=False)
+            return found[:PER_KIND]
         ids = await self._candidates(kind, term, principal, exclude_card_id)
         return await self._as_targets(kind, ids, principal)
 
@@ -966,10 +1073,10 @@ class LinkResolver:
                 return await self._expense_candidates(term, principal)
             case "order":
                 return await self._order_candidates(term, principal)
+            case "event":
+                return await self._event_candidates(pattern, principal)
             case "budget":
                 return await self._budget_candidates(pattern, principal)
-            case "ticket":
-                return await self._ticket_candidates(term, principal)
             case _:
                 return await self._todo_candidates(pattern, principal, exclude_card_id)
 
@@ -1090,6 +1197,26 @@ class LinkResolver:
         )
         return [row.id for row in rows]
 
+    async def _event_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
+        """The Events of the teams of the principal by number, name or place."""
+        teams = await self.teams_of(principal)
+        if not teams:
+            return []
+        stmt = (
+            select(Event.id)
+            .where(
+                Event.team_id.in_(list(teams)),
+                or_(
+                    Event.title.ilike(pattern, escape="\\"),
+                    Event.place.ilike(pattern, escape="\\"),
+                    func.concat("V-", Event.number).ilike(pattern, escape="\\"),
+                ),
+            )
+            .order_by(Event.starts_on.desc().nulls_last(), Event.id)
+            .limit(PER_KIND)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
     async def _budget_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
         """Cost centres by name or path key, behind the gate of the budget pages."""
         if not has_budget_read(principal):
@@ -1106,16 +1233,6 @@ class LinkResolver:
             .limit(PER_KIND)
         )
         return list((await self.session.scalars(stmt)).all())
-
-    async def _ticket_candidates(self, term: str, principal: Principal) -> list[uuid.UUID]:
-        """Reuses ``TicketService.list`` with the Bereiche of the viewer, like ``GET /tickets``."""
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return []
-        from app.modules.tickets.service import TicketService
-
-        page = await TicketService(self.session).list(q=term, limit=PER_KIND, areas=areas)
-        return [t.id for t in page.items]
 
     async def recent_cards(self, principal: Principal) -> list[TodoLinkTarget]:
         """The newest readable open cards, ``RECENT_CARDS`` at most, as link targets."""

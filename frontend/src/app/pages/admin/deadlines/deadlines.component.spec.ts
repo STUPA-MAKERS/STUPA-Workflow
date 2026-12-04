@@ -19,6 +19,10 @@ function makeApi() {
         absenceLimit: 3,
         circularMinDays: 3,
         termStartMonth: 10,
+        planVoteRule: 'members_majority',
+        circularVoteRule: 'members_majority',
+        guestsWatchWithQuorum: true,
+        attendanceKinds: ['ordinary'],
       }),
     ),
     putMeetingPeriods: jest.fn((b: object) => of(b)),
@@ -50,7 +54,7 @@ describe('AdminDeadlinesComponent', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" sets the fields back and hides with "Speichern"', async () => {
     const { api, fixture } = await setup();
     const hours = screen.getByLabelText<HTMLInputElement>('Unbestätigte Anträge verwerfen nach');

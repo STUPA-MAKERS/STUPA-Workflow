@@ -1,4 +1,6 @@
-"""Known names of a Sitzung for the blackout in the protocol editor (specs 000969, 000970).
+"""Known names of a Sitzung for the blackout in the protocol editor.
+
+Specs: (spec github.com/STUPA-MAKERS/ui-kit:000969, 000970).
 
 The editor puts the blackout marker around a known name right after a keeper types
 it. A known name is a pair of a first name and a last name. The pairs come from

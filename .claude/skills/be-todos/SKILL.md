@@ -1,6 +1,6 @@
 ---
 name: be-todos
-description: To-do boards (Kanban) — gremium boards, the personal board "Meine To-Dos" and team boards behind a permission (todo_board/todo_column/todo_card and the assignee, label, checklist, comment, event and link tables). Covers the RBAC (gremium permissions todo.write/todo.configure, OAuth scope todos:write), lexorank moves with board locks, the optimistic lock (version, 409 card_version_conflict), the ETag/304 board read, link targets with per-kind read checks and "kein Zugriff" redaction, links between any two elements (table link, /api/links, LinkService, LinkRights), agenda items from a card (agenda_item.todo_id), the ticket coupling (todo_done event, completeTodos), the mails todo_assigned/todo_mentioned/todo_due, the archive cron, the live board pings (WS /api/ws/todos, GET cards/{id}/tile), the search source, privacy and the account merge. Use when working on backend/app/modules/todos, TodoService, BoardAccess, LinkResolver, worker/todos.py or the to-do parts of tickets, livevote, search, privacy or the merge.
+description: To-do boards (Kanban) — gremium boards, the personal board "Meine To-Dos" and team and free boards (todo_board/todo_column/todo_card and the assignee, label, checklist, comment, event and link tables; an Event (Veranstaltung) is no card, see be-events). Covers the RBAC (gremium permissions todo.write/todo.configure, OAuth scope todos:write), lexorank moves with board locks, the optimistic lock (version, 409 card_version_conflict), the ETag/304 board read, link targets with per-kind read checks and "kein Zugriff" redaction, links between any two elements (table link, /api/links, LinkService, LinkRights), agenda items from a card (agenda_item.todo_id), the mails todo_assigned/todo_mentioned/todo_due, the archive cron, the live board pings (WS /api/ws/todos, GET cards/{id}/tile), the search source, privacy and the account merge. Use when working on backend/app/modules/todos, TodoService, BoardAccess, LinkResolver, worker/todos.py or the to-do parts of livevote, search, privacy or the merge.
 ---
 
 # To-dos — `backend/app/modules/todos`
@@ -8,7 +8,7 @@ description: To-do boards (Kanban) — gremium boards, the personal board "Meine
 **Does:** Kanban boards for the work of a gremium, of one person and of a team. A card has
 a title, a Markdown description, a due date, assignees, labels, a checklist, comments
 with @-mentions, a timeline of events and links to an application, a meeting, an agenda
-item, a vote, a gremium, an invoice, a booking, a ticket or another card. Every board has exactly one done column; a card in it is
+item, a vote, a gremium, an invoice, a booking or another card. Every board has exactly one done column; a card in it is
 done (`completed_at`).
 
 **Key files:**
@@ -27,13 +27,16 @@ done (`completed_at`).
   `LINK_KINDS` is also the picker order: application, meeting, agenda_item, vote,
   appointment (a Termin, `calendar_appointment`; read rule `calendar.appointments.readable`,
   a granted Termin gives title, start, end and place only), gremium, invoice, expense
-  (`budget_expense`), budget (the cost centre), ticket, todo, paperless (a Paperless
+  (`budget_expense`), budget (the cost centre), todo, order, event (an Event of
+  the module `events`; read and change rule: a member of its team), paperless (a Paperless
   document, row `paperless_document`, migration `b9e2c47f1a36`; `LinkResolver.prepare`
   stores the document before a new link, see be-paperless).
   Migration `527854b79d68` adds `vote_id`, `gremium_id`, `invoice_id`, `expense_id`;
   `b3b70dda7d08` adds `budget_id`; `d85b3e6a1f47` adds `appointment_id`.
-  `TodoCardEvent` has `start_time`/`end_time` (migration `c7d21f9a4e63`): a time needs its
-  day (`event_time_without_date`), and the end of one day is not before its start. Constants
+  A card carries no event data: the table `todo_card_event` is gone (migration
+  `7c4e2a9d1b85` made each event card an `event` row, (spec 003031)), and
+  `CardCreate` refuses an `event` field with 422. `TodoEventSeries` stays here as the
+  table of the series of the Events. Constants
   `DEFAULT_COLUMNS`, `PERSONAL_BOARD_NAME`, `TEAM_BOARD_NAME`/`TEAM_BOARD_PERMISSION`.
 - `access.py` — `BoardAccess` (per-request cache): `can_read` (write or `todo.read_all`),
   `can_write`, `can_configure`, `scope()` → `ReadScope.condition()` for the cross-board
@@ -46,8 +49,8 @@ done (`completed_at`).
   `base.TodoServiceBase` (access, locks, `_card`, `_event`, `_touch`, `_facts`, `_mail`):
   `boards.py`, `columns.py` (columns and labels), `details.py` (card reads), `cards.py`
   (create, patch, move, transfer, complete, archive, `card_for_agenda`,
-  `link_agenda_item`), `card_parts.py` (assignees, labels, checklist), `card_events.py`
-  (Event, follow-up, series), `comments.py`, `reads.py` (`mine`, board rows, linked,
+  `link_agenda_item`), `card_parts.py` (assignees, labels, checklist), `comments.py`,
+  `reads.py` (`mine`, board rows, linked,
   search), `calendar_reads.py`; pure helpers in `common.py`, `ranks.py` (lexorank),
   `rows.py` (serialization). A test that monkeypatches a name patches the submodule that
   uses it (e.g. `service.comments.bind_drafts`). Mails go to
@@ -65,7 +68,7 @@ done (`completed_at`).
   expense `budget.access.has_budget_read` (`budget.view`/`.structure`/`.book`, the gate
   of `GET /invoices` and `/expenses`); budget (cost centre): every card reader sees the
   name and path key, the url `/budget?costCentre={id}` and a new link need `has_budget_read`
-  (spec 000552), and it is no grant kind; ticket `ticket.manage`; todo the board rule.
+  (spec 000552), and it is no grant kind; todo the board rule.
   Titles and urls: vote = question, else the application title when the viewer can read that application (`/voting/{id}`, detail
   `meetingTitle`, `date`, `voteStatus`, `voteResult`); gremium = name (`/committees/{id}`);
   invoice = number, else supplier (`/invoices?id={id}`, detail `number`,
@@ -78,7 +81,6 @@ done (`completed_at`).
 - `lexorank.py` — `between(low, high)` (a loop, no recursion), `spread(n)`; `RankError`, `MAX_LENGTH`.
 - `boards.py` — `add_default_columns`, `ensure_gremium_board` (no commit),
   `ensure_personal_board` (insert … on conflict do nothing, commits).
-- `hooks.py` — `TicketTodoBridge`, the `TicketTodoHooks` of the ticket service.
 - `live.py` — the board pings: `board_channel(id)` → `todo-board:{id}`, `CHANNEL_PATTERN`,
   `BoardPings` (the collector of one request), `publish_pings`, `todo_broker(app.state)`.
 - `socket.py` — `WS /api/ws/todos` (`ws_router`, `TodoLiveConnection`).
@@ -98,20 +100,15 @@ done (`completed_at`).
 - gremium board: write with `todo.write` in the gremium, configure with
   `todo.configure` (name, archive days, columns, labels); the admin bypass covers both.
 - personal board: the owner only, also no admin bypass and no global key.
-- team board: the holders of `board.permission` (global permission), read, write and
-  configure.
+- team board: the members of its team (be-events, `teams`); the board "Plattform" became a
+  team board (spec 003282) in the migration `fb614779595e`.
 - Global keys (`PERMISSION_CATALOGUE`, migration `199cc9a409f2` grants both to the role
   `admin`): `todo.all` writes the cards of every gremium and team board, `todo.read_all`
   only reads them. Neither reaches a personal board, neither configures
   (`can_configure` asks the native right only), and neither makes a member:
   `members()`/`member_ids` stay as they are, so a holder is not assignable, not
-  mentionable and gets no `todo_due`. Read = write or `todo.read_all`. Through a
-  global key a team board also needs its own permission in the token scope
-  (`global_reach`: `scope_allows(board.permission)`), in `can_read`, `can_write` and
-  `ReadScope` (a token then gets `team_permissions`, not `all_teams`), because the team
-  permission guards the board. A cookie session lets everything through, so only a
-  narrow token changes: an admin `read` token does not see the team board "Plattform"
-  (`ticket.manage`, 404, not listed).
+  mentionable and gets no `todo_due`. Read = write or `todo.read_all`. A global key
+  reaches the team and free boards (`global_reach`), never a personal board.
 - An unreadable board, card or sub-resource is 404, never 403. A card write on a board
   that the caller reads but cannot write is 403 `todo_write_required` (`_card(...,
   write=True)` / `_board(..., write=True)`, after the read check): create, patch, move,
@@ -125,14 +122,14 @@ done (`completed_at`).
   token whose scope holds none of `todo.write`, `todo.all`, `todo.read_all`
   (`token_reads`) gets 403 on `GET /boards`, `GET /mine` and `GET /mine/boards`, `[]` on
   the link picker, `linked` and the search, 404 elsewhere. A `read` token of an admin
-  reads every gremium board and the team boards whose permission is in its scope,
+  reads every gremium, team and free board,
   and writes none.
 - Defaults: the migration grants `todo.write` to every gremium role and `todo.configure`
   to `vorstand` and `manager`; the forced `member` role of a new gremium has
   `vote.cast` and `todo.write`.
 - Assignees and mentions must be members (422 `assignee_not_allowed`,
   `mention_not_member`): active gremium members whose role holds `todo.write`, the owner,
-  or the permission holders.
+  or the members of the team.
 
 **API surface** (`/api/todos`): `GET /boards` (first call creates the personal board;
 order personal, gremium by name, team), `GET|PATCH /boards/{id}` (GET has a weak ETag over
@@ -223,27 +220,22 @@ answers `TodoCardDetail`; 404 for a target board that the caller cannot read, 40
   `uq_link_ends`, which `_commit_new` maps to the same 409.
 - The board also comes before a meeting: `card_for_agenda` locks the board and the card
   before `add_todo_in_tx` locks the meeting, because a card create locks the board and
-  then inserts a meeting link (a key share on the meeting row). `TicketTodoBridge.complete`
-  takes the boards in id order, so two `completeTodos` closes on the same boards wait
-  instead of deadlocking.
+  then inserts a meeting link (a key share on the meeting row). 
 - A write that changes a card sets `card.updated_at` itself. The column has
   `onupdate=now()`: without the explicit value SQLAlchemy expires the attribute and the
   response after the commit loads it outside the greenlet (`MissingGreenlet`).
 - `version` guards title, description and due date only; moves and sub-resources do not
   bump it. A `moved` event is written only on a column change.
-- Entry into the done column sets `completed_at` and writes `todo_done` (payload
-  `cardId`, `cardTitle`, `boardId`) into every linked ticket; leaving it clears
+- Entry into the done column sets `completed_at` and leaving it clears
   `completed_at`. The same holds for the column paths: `PATCH` with `isDone` and
   `DELETE …?moveTo=<done>` (which also writes a `moved` event per card); both change
-  archived cards too, but an archived card gets only `completed_at`, never a `todo_done`
-  (it was not finished). A restore into the done column sets a new `completed_at`, so the
-  archive cron does not archive the card again at once. The ticket detail shows `cardTitle` only to a reader of the board.
+  archived cards too. A restore into the done column sets a new `completed_at`, so the
+  archive cron does not archive the card again at once.
 - A link target that the viewer cannot read has `accessible: false` and no title, url or
   detail (the frontend shows "kein Zugriff"). Event payloads of `linked`/`unlinked` get
   the title the same way.
 
-**Coupling:** ticket PATCH `completeTodos` moves the open linked cards that the actor can
-write into done (`TicketTodoBridge.complete`). `POST /meetings/{id}/agenda` with `todoId`
+**Coupling:** `POST /meetings/{id}/agenda` with `todoId`
 checks the card (404, 422 `todo_archived` / `todo_wrong_board`: only a card of the board of
 the meeting gremium), adds an item with the card title (409 `todo_already_on_agenda`) and
 links the card to the item.
@@ -261,9 +253,8 @@ read rule stays in force (a tile is per viewer, `primaryLink` is redacted).
   `card_removed` in the same request.
 - Publish after the commit: `router.get_live_todo_service` wraps `get_todo_service`, and its
   exit runs after the response (the commit of `get_session` runs first), so a refused
-  write sends nothing. `publish_pings` logs and swallows a broker fault. The ticket coupling
-  (`TicketTodoBridge.complete`, `broker=`) and the agenda add with `todoId`
-  (`livevote/router.add_agenda_item`) publish after their own commit. The archive cron sends
+  write sends nothing. `publish_pings` logs and swallows a broker fault. The agenda add with `todoId`
+  (`livevote/router.add_agenda_item`) publishes after its own commit. The archive cron sends
   no pings (the poll covers it).
 - `GET /api/todos/cards/{id}/tile` → `TodoCardTile` (the tile of the board read, for this
   viewer). 404 when unreadable or archived.
@@ -313,13 +304,12 @@ personal board or folds it into the target's board.
 - Select-then-insert writes (`add_assignee`, `add_card_label`, `add_link`, `add_label`) take
   the board lock first, so a parallel identical request waits and then sees the row
   (no-op or 409) instead of a unique violation (500).
-- The migration `59ccfd0a0856_todos` is idempotent and backfills a board per gremium and
-  the team board "Plattform" (`ticket.manage`). Integration tests truncate `principal`
+- The migration `59ccfd0a0856_todos` is idempotent and backfills a board per gremium. Integration tests truncate `principal`
   CASCADE, which empties every todo table: a test creates its own boards.
 - Unit tests use `tests/unit/modules/todos/fakes.py` (`ScriptedSession`, `FakeAccess`,
   `FakeLinks`); `conftest.py` stubs `person_refs`.
 
-**Related:** be-tickets, be-livevote, be-notifications, be-search, be-privacy, be-admin,
+**Related:** be-livevote, be-notifications, be-search, be-privacy, be-admin,
 be-auth, frontend
 
 ## Links (`/api/links`, specs 001400-001409)
@@ -330,15 +320,15 @@ be-auth, frontend
 - `link_rights.py`: `LinkRights.can_change(kind, id, principal)`, the change right of
   each kind (spec 001404). A change needs read on both ends and change on one.
   A cost centre end also needs `budget.book` or `budget.structure` (`LinkRights.may_touch`,
-  spec 001410): no search hit, no remove, no `canLink` on a cost centre without it.
+  spec (spec 001410)): no search hit, no remove, no `canLink` on a cost centre without it.
 - `link_service.py`: `of` (the list, 404 when the element is unreadable; a linked Event
   first, then `LINK_KINDS` order, newest first; only a card end resolves with grants,
-  spec 001405), `add`, `remove`, `view` (needs a readable card end), `targets` (search
+  spec (spec 001405)), `add`, `remove`, `view` (needs a readable card end), `targets` (search
   without the excluded element and its links).
 - `links_router.py`: `GET /links?kind&id`, `POST /links` (`{a, b}`), `DELETE
   /links/{id}`, `GET /links/targets` (`q`, `kind`, `excludeKind`, `excludeId`), `GET
   /links/{id}/view`. A card end writes the card events `linked`/`unlinked` and touches
-  the board (`TodoService.note_link`); `check_new_link` keeps an Antrag, Buchung or
-  invoice to one Event.
+  the board (`TodoService.note_link`); `events.facts.check_one_event` keeps an Antrag,
+  Buchung or invoice to one Event (409 `event_link_taken`).
 - A card still takes `links` in `POST /cards`; the card detail lists its links as before.
 

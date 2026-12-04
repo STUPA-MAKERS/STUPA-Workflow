@@ -18,12 +18,9 @@ scope:
 
 # Antragsarten without a group stand last under Weitere Anträge
 
-The step "Antragsart wählen" must show the Antragsarten without a group after the last group, as
-one block with the heading "Weitere Anträge" (English "Other applications"). When the step shows
-no group, it must show all Antragsarten as one list without a heading, as before.
+The step "Antragsart wählen" must show the Antragsarten without a group after the last group, as one block with the heading "Weitere Anträge" (English "Other applications"). When the step shows no group, it must show all Antragsarten as one list without a heading, as before.
 
 Reason: Next to named groups, a block without a heading looks like a part of the group above it.
 Without groups the step looks as it did before.
 
-Test: The wizard tests check the heading and the position of the types without a group, and the
-list without groups.
+Test: The wizard tests check the heading and the position of the types without a group, and the list without groups.

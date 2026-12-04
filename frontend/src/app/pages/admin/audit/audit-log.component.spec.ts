@@ -125,6 +125,7 @@ async function setup(opts: SetupOpts = {}) {
 const BACKEND_AUDIT_ACTIONS = [
   'login',
   'status_change',
+  'team_info_update',
   'vote_cast',
   'config_change',
   'config_activation',
@@ -170,6 +171,7 @@ const BACKEND_AUDIT_ACTIONS = [
   'protocol_finalize',
   'protocol_publication',
   'protocol_draft_mail',
+  'protocol_send',
   'protocol_approval',
   'protocol_reopen',
   'protokollant_handover',
@@ -193,7 +195,10 @@ const BACKEND_AUDIT_ACTIONS = [
   'paperless_connection',
   'paperless_filed',
   'paperless_inserted',
-  'ticket_mailbox',
+  'pretix_connection',
+  'pretix_link',
+  'pretix_unlink',
+  'mollie_connection',
   'order_create',
   'order_update',
   'order_status',
@@ -358,7 +363,7 @@ describe('AuditLogComponent', () => {
     expect((cmp as unknown as { actors(): AuditActor[] }).actors()).toEqual([]);
   });
 
-  /** §002693: the search goes to the server with the action keys whose label holds it. */
+  /** (spec 002693): the search goes to the server with the action keys whose label holds it. */
   it('searches on the server with q and the matching action labels', async () => {
     const { cmp, listAuditLog } = await setup();
     listAuditLog.mockClear();

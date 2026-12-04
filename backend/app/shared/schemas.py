@@ -1,4 +1,4 @@
-"""Shared frozen Pydantic bases (§ S/shared/functional/000087).
+"""Shared frozen Pydantic bases (spec 000087).
 
 Every API model is immutable. The class keyword `frozen=True` (not `model_config`) is what
 basedpyright reads, so a write to a field of a model is a type error. basedpyright also

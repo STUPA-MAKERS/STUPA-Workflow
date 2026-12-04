@@ -17,7 +17,7 @@ const ENTRY: ExternalEntry = {
 describe('ExternalEntryComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 000714: title, time and the name of the calendar; no place line without a place. */
+  /** (spec 000714): title, time and the name of the calendar; no place line without a place. */
   it('shows the span and the calendar of an all-day entry', async () => {
     await render(ExternalEntryComponent, { inputs: { open: true, entry: ENTRY } });
     const dialog = await screen.findByRole('dialog', { name: 'Vorlesungsfreie Zeit' });

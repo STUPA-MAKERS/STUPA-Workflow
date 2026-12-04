@@ -161,6 +161,7 @@ export function mapTimelineEvent(wire: TimelineEventOutWire, lang: string): Time
     outsideDecision: wire.outsideDecision ?? null,
     amountChange: wire.amountChange ?? null,
     order: wire.order ?? null,
+    budgetSkipped: wire.budgetSkipped ?? null,
   };
 }
 
@@ -386,6 +387,7 @@ export function mapProtocol(wire: ProtocolOutWire): Protocol {
     pdfUrl: wire.pdfUrl ?? null,
     publicPdfUrl: wire.publicPdfUrl ?? null,
     sentAt: wire.sentAt ?? null,
+    isSent: wire.isSent ?? false,
     publicWithheld: wire.publicWithheld ?? false,
     gremiumProtocolsPublic: wire.gremiumProtocolsPublic ?? false,
     approvedAt: wire.approvedAt ?? null,

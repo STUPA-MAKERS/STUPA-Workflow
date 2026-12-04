@@ -33,6 +33,7 @@ from app.modules.livevote.service.handover import HandoverOps
 from app.modules.livevote.webhook_fields import emit_meeting_event
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.periods import statute_rules
 from app.modules.meetings.present import fix_counts, present_count
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -225,7 +226,7 @@ class LifecycleOps(HandoverOps):
         is terminal, and a meeting that does not take place is deleted, not closed. A closed
         meeting keeps its protokollant, its kind and its guest settings. Its title, date,
         times, place and form stay open until the protocol is final
-        (§F/meetings/meetings/000982), because the keeper finds an error in them when the
+        (spec 000982), because the keeper finds an error in them when the
         keeper writes the protocol. The open window
         reads the stored planning before this patch changes it, so a date change in the same
         patch cannot move the window.
@@ -619,15 +620,18 @@ class LifecycleOps(HandoverOps):
     async def _assert_guests_vote_allowed(self, gremium_id: UUID) -> None:
         """Refuse the guest mode ``vote`` where the Gremium gives guests no ballot.
 
-        A Gremium with a quorum (STUPA, AStA) decides by its members only, so its
-        guests only watch. A Gremium without a quorum follows its switch
-        ``guests_may_vote``.
+        While the setting ``guestsWatchWithQuorum`` is on, the guests of a Gremium with
+        a quorum only watch (spec 000905). Every other Gremium follows its switch
+        ``guests_may_vote`` (spec 000904).
 
         Raises:
             ValidationProblem: ``guests_vote_needs_no_quorum`` or ``guests_vote_off``.
         """
         row = await self.session.get(Gremium, gremium_id)
-        if getattr(row, "quorum_percent", None) is not None:
+        if (
+            getattr(row, "quorum_percent", None) is not None
+            and (await statute_rules(self.session)).guests_watch_with_quorum
+        ):
             raise ValidationProblem(
                 "Guests only watch in a gremium with a quorum.",
                 code="guests_vote_needs_no_quorum",
@@ -707,7 +711,7 @@ class LifecycleOps(HandoverOps):
         """Refuse a patch of a closed meeting that is no correction of its head data.
 
         The title, the date, the times, the place and the form of a closed meeting stay
-        open until the protocol is final (§F/meetings/meetings/000982). A protocol in
+        open until the protocol is final (spec 000982). A protocol in
         its render counts as final.
 
         Raises:
@@ -857,7 +861,7 @@ class LifecycleOps(HandoverOps):
         The session flushes at once, because a Gremium delete that follows must not cascade
         over a meeting row that the session still has to delete.
 
-        A protocol that this meeting approved loses its mark (§F/meetings/protocols/000924):
+        A protocol that this meeting approved loses its mark (spec 000924):
         without the meeting the mark names nothing. The import is local, because
         ``protocol`` depends on ``livevote``.
         """

@@ -126,7 +126,7 @@ describe('ChatOutbox', () => {
   it('takes no other 422 for a long body', () => {
     const v = (errors: unknown) => ({ status: 422, error: { code: 'validation_error', errors } });
     expect(sendErrorKey({ status: 422 }, 'chat.failed')).toBe('chat.failed');
-    expect(sendErrorKey({ status: 422, error: { code: 'ticket_closed' } }, 'chat.failed')).toBe('chat.failed');
+    expect(sendErrorKey({ status: 422, error: { code: 'card_archived' } }, 'chat.failed')).toBe('chat.failed');
     expect(sendErrorKey(v([{ field: 'body', msg: 'Value error, A message needs a text or at least one file.' }]), 'chat.failed')).toBe('chat.failed');
     expect(sendErrorKey(v([{ field: 'body.draftToken', msg: 'Field required' }]), 'chat.failed')).toBe('chat.failed');
     expect(sendErrorKey(v([null, { field: 1, msg: 'at most' }, { field: 'body.body', msg: 3 }]), 'chat.failed')).toBe('chat.failed');
@@ -242,16 +242,15 @@ describe('ChatOutbox', () => {
     expect(sent[1].attachmentIds).toEqual([]);
 
     box.send({ body: 'ohne' });
-    answers[2].error({ status: 422, error: { code: 'ticket_anonymized' } });
+    answers[2].error({ status: 422, error: { code: 'application_anonymized' } });
     box.send({ body: '', attachmentIds: ['c'], draftToken: null });
-    answers[3].error({ status: 422, error: { code: 'ticket_anonymized' } });
+    answers[3].error({ status: 422, error: { code: 'application_anonymized' } });
     expect(drop).toHaveBeenCalledTimes(1);
   });
 
   it('knows the refusals of an anonymized thread', () => {
     expect(filesRefused({ status: 422, error: { code: 'application_anonymized' } })).toBe(true);
-    expect(filesRefused({ status: 422, error: { code: 'ticket_anonymized' } })).toBe(true);
-    expect(filesRefused({ status: 409, error: { code: 'ticket_anonymized' } })).toBe(false);
+    expect(filesRefused({ status: 409, error: { code: 'application_anonymized' } })).toBe(false);
     expect(filesRefused({ status: 422 })).toBe(false);
     expect(filesRefused(null)).toBe(false);
   });

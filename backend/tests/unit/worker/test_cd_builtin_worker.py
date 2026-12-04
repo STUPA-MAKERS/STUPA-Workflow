@@ -43,10 +43,10 @@ def _fake_convert(result: BuiltinConversion | Exception) -> Any:
 
 
 async def test_job_reports_the_conversion(monkeypatch: pytest.MonkeyPatch) -> None:
-    convert = _fake_convert(BuiltinConversion(logos=9, variants=5, renamed=1))
+    convert = _fake_convert(BuiltinConversion(logos=9, variants=5, renamed=1, pdf_assets=2))
     monkeypatch.setattr(cd_builtin, "convert_builtin_cd_logos", convert)
     out = await migrate_builtin_cd_logos(_ctx())
-    assert out == "converted 9 logos in 5 variants, renamed 1"
+    assert out == "converted 9 logos in 5 variants, renamed 1, 2 PDF graphics"
     assert convert.calls == ["storage"]
 
 

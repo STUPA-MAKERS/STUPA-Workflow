@@ -34,7 +34,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   ToastService,
 } from '@stupa-makers/ui-kit';
 import { problemDetail } from '@core/api/problem';
@@ -48,14 +47,12 @@ import { VotingPageService, visibleTicks } from './voting-page/voting-page.servi
 import { BEAMER_FROM_PARAM } from './beamer-link.util';
 import { TodoLinkedListComponent } from '../todos/linked-list/todo-linked-list.component';
 import { applicationLink, meetingLink, provideVotingApi } from './voting-api.provider';
+import {
+  DeleteVoteDialogComponent,
+  deleteConflictKey,
+} from './delete-vote-dialog/delete-vote-dialog.component';
 
 type Phase = 'loading' | 'error' | 'ready';
-
-/** 409 codes of `DELETE /votes/{id}`, mapped to their explanation. */
-const DELETE_CONFLICT_KEYS: Record<string, TranslationKey> = {
-  vote_meeting_bound: 'voting.delete.conflict.meetingBound',
-  vote_not_deletable: 'voting.delete.conflict.notDeletable',
-};
 
 const NOT_CAST: MyBallot = { cast: false, choice: null };
 
@@ -82,7 +79,7 @@ const NOT_CAST: MyBallot = { cast: false, choice: null };
  *   the beamer for a person who may run the meeting. A vote without a meeting links its
  *   application, and a draft of it can be deleted.
  * - A phone uses the detail bar of the list/detail layout like every other detail
- *   (§ui-kit:000674): the back arrow, the menu and, after a scroll, the title. The meeting line
+ *   (spec github.com/STUPA-MAKERS/ui-kit:000674): the back arrow, the menu and, after a scroll, the title. The meeting line
  *   stands in the status line below the title. The button bar of the ballot is pinned at
  *   the bottom.
  * - The route reuses the component from one vote to the next, so the pane loads again
@@ -98,13 +95,13 @@ const NOT_CAST: MyBallot = { cast: false, choice: null };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmDialogComponent,
+    DeleteVoteDialogComponent,
     RouterLink,
     ButtonComponent,
     ButtonGroupComponent,
     EmptyStateComponent,
     IconComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     TodoLinkedListComponent,
     TranslatePipe,
     VotePanelViewComponent,
@@ -133,7 +130,7 @@ export class VoteCastComponent implements OnDestroy {
   readonly split = computed(() => this.page?.split() ?? false);
   readonly phase = signal<Phase>('loading');
   /** The vote as `GET /votes/{id}` gave it. */
-  private readonly loaded = signal<Vote | null>(null);
+  protected readonly loaded = signal<Vote | null>(null);
   readonly context = signal<VoteContext>(NO_CONTEXT);
   /** The person may not cast an own ballot (server flag, a 403, a handed-over right). */
   readonly notEligible = signal(false);
@@ -175,8 +172,8 @@ export class VoteCastComponent implements OnDestroy {
   });
 
   /**
-   * The confirmation to delete a standalone vote. The route accepts the delete only while
-   * the vote is a draft or cancelled (§F/meetings/voting/000029). It refuses a
+   * The confirmation to delete a standalone vote. The route accepts a draft, a cancelled
+   * and a closed vote (spec 003140); an open vote still runs. It refuses a
    * meeting-bound vote, because that one goes through its meeting.
    */
   readonly confirmDelete = signal(false);
@@ -185,7 +182,7 @@ export class VoteCastComponent implements OnDestroy {
     const vote = this.loaded();
     return (
       !!vote &&
-      (vote.status === 'draft' || vote.status === 'cancelled') &&
+      vote.status !== 'open' &&
       !vote.meetingId &&
       vote.canManage === true
     );
@@ -249,7 +246,7 @@ export class VoteCastComponent implements OnDestroy {
   });
   /**
    * An eligible member can object to an open Umlaufverfahren; this cancels it. The action
-   * is a button, not a menu item (§F/meetings/voting/000947).
+   * is a button, not a menu item (spec 000947).
    */
   readonly canObject = computed(() => {
     const vote = this.loaded();
@@ -312,7 +309,7 @@ export class VoteCastComponent implements OnDestroy {
   }
 
   /**
-   * The live connection is lost and the client tries again (§ui-kit:000678). Not while the
+   * The live connection is lost and the client tries again (spec github.com/STUPA-MAKERS/ui-kit:000678). Not while the
    * server or the network is away: then the bar "Server nicht erreichbar" says so.
    */
   readonly connectionLost = computed(
@@ -513,8 +510,7 @@ export class VoteCastComponent implements OnDestroy {
         this.deleting.set(false);
         this.confirmDelete.set(false);
         if (err.status === 409) {
-          const key = DELETE_CONFLICT_KEYS[err.error?.code ?? ''] ?? 'voting.delete.conflict.other';
-          this.toast.show(this.i18n.translate(key), 'error');
+          this.toast.show(this.i18n.translate(deleteConflictKey(err.error?.code)), 'error');
           this.reload();
           return;
         }
@@ -623,7 +619,7 @@ export class VoteCastComponent implements OnDestroy {
   }
 
   /**
-   * Read out that the shown vote opened or closed (spec 000518). The change comes over the
+   * Read out that the shown vote opened or closed (spec github.com/STUPA-MAKERS/ui-kit:000518). The change comes over the
    * live channel or the poll, without an action of the reader, so a screen reader would
    * not notice it. The text names the vote and its TOP, and the result on a close.
    */

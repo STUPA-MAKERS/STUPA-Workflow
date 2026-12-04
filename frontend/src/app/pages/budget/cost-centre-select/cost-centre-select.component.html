@@ -21,7 +21,7 @@
     }
   </button>
 } @else {
-  <div class="ccs__box" [class.ccs__box--open]="open()" [class.ccs__box--invalid]="invalid()">
+  <div class="ccs__box" [class.ccs__box--open]="open()" [class.ccs__box--invalid]="invalid() || !!error()">
     <span class="ccs__label" [id]="labelId()" [attr.lang]="textLang()"
       >{{ label() }}
       @if (required()) {
@@ -29,17 +29,24 @@
         <span class="sr-only">{{ 'admin.common.required' | t }}</span>
       }
     </span>
+    @if (searchInField()) {
+      <ng-container [ngTemplateOutlet]="searchInput" />
+    }
     <button
       #trigger
       type="button"
       class="ccs__trigger"
       data-cc-trigger
+      [class.ccs__trigger--searching]="searchInField()"
+      [attr.aria-hidden]="searchInField() ? 'true' : null"
+      [attr.tabindex]="searchInField() ? -1 : null"
       aria-haspopup="listbox"
       [id]="id()"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="open() ? listId() : null"
       [attr.aria-labelledby]="labelId() + ' ' + id() + '-value'"
-      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="error() || hint() ? msgId() : null"
+      [attr.aria-invalid]="invalid() || error() ? 'true' : null"
       (click)="toggle()"
       (keydown)="onTriggerKey($event)"
     >
@@ -61,32 +68,27 @@
       }
     </button>
   </div>
+  @if (error() || hint()) {
+    <div class="ccs__msg">
+      @if (error()) {
+        <app-error-text [inset]="true" [id]="msgId()">{{ error() }}</app-error-text>
+      } @else {
+        <p class="ccs__hint" [id]="msgId()">{{ hint() }}</p>
+      }
+    </div>
+  }
 }
 
 <ng-template #panel let-inSheet>
-  <div class="ccs__search" [class.ccs__search--sheet]="inSheet">
-    <app-icon name="search" [size]="18" />
-    <input
-      class="ccs__input"
-      type="search"
-      autocomplete="off"
-      role="combobox"
-      data-cc-search
-      aria-autocomplete="list"
-      aria-expanded="true"
-      [attr.aria-label]="'expenses.field.costCentreSearch' | t"
-      [attr.aria-controls]="listId()"
-      [attr.aria-activedescendant]="activeId()"
-      [placeholder]="'expenses.field.costCentreSearch' | t"
-      [value]="query()"
-      (input)="onSearch($any($event.target).value)"
-      (keydown)="onListKey($event)"
-    />
-  </div>
+  @if (inSheet || variant() === 'chip') {
+    <div class="ccs__search" [class.ccs__search--sheet]="inSheet">
+      <app-icon name="search" [size]="18" />
+      <ng-container [ngTemplateOutlet]="searchInput" />
+    </div>
+  }
   @if (groups().length || allChoice()) {
     <div
       class="ccs__list"
-      appScrollFade="y"
       [class.ccs__list--sheet]="inSheet"
       role="listbox"
       [id]="listId()"
@@ -183,17 +185,35 @@
 }
 
 @if (sheetMounted()) {
-  <div #layer class="ccs__layer" popover="manual">
-    <app-side-sheet
-      side="bottom"
-      [contentScrolls]="true"
-      [heading]="label()"
-      [open]="sheetOpen()"
-      (openChange)="onSheetOpen($event)"
-    >
-      <ng-template sheetBody>
-        <ng-container [ngTemplateOutlet]="panel" [ngTemplateOutletContext]="{ $implicit: true }" />
-      </ng-template>
-    </app-side-sheet>
-  </div>
+  <app-layer-sheet
+    [contentScrolls]="true"
+    [heading]="label()"
+    [open]="sheetOpen()"
+    (openChange)="onSheetOpen($event)"
+  >
+    <ng-template sheetBody>
+      <ng-container [ngTemplateOutlet]="panel" [ngTemplateOutletContext]="{ $implicit: true }" />
+    </ng-template>
+  </app-layer-sheet>
 }
+
+<ng-template #searchInput>
+  <input
+    class="ccs__input"
+    [class.ccs__input--field]="searchInField()"
+    type="search"
+    autocomplete="off"
+    role="combobox"
+    data-cc-search
+    aria-autocomplete="list"
+    aria-expanded="true"
+    [id]="searchId()"
+    [attr.aria-label]="searchInField() ? label() : ('expenses.field.costCentreSearch' | t)"
+    [attr.aria-controls]="listId()"
+    [attr.aria-activedescendant]="activeId()"
+    [placeholder]="'expenses.field.costCentreSearch' | t"
+    [value]="query()"
+    (input)="onSearch($any($event.target).value)"
+    (keydown)="onListKey($event)"
+  />
+</ng-template>

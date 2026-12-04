@@ -16,6 +16,4 @@ scope:
 
 # Login lifetime is an admin setting
 
-A login must last `web_session_days` in a browser tab (default 90) and `pwa_session_days` in
-the installed app (default 180). Each successful check at the IdP must move the end to now plus
-this lifetime.
+A login must last `web_session_days` in a browser tab (default 90) and `pwa_session_days` in the installed app (default 180). Each successful check at the IdP must move the end to now plus this lifetime.

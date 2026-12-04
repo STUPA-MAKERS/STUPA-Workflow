@@ -14,5 +14,4 @@ scope:
 
 # A delegation ballot is a ballot of its own
 
-An own ballot and each delegation ballot must be separate ballots with separate voters. Each
-delegation ballot must write a `delegation_use` audit entry.
+An own ballot and each delegation ballot must be separate ballots with separate voters. Each delegation ballot must write a `delegation_use` audit entry.

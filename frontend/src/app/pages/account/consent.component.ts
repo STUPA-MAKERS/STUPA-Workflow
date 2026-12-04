@@ -22,7 +22,8 @@ import { scopeDesc, scopeLabel } from './scope-labels';
  *
  * The page names the client (`clientId`) and lists EVERY scope that the client asks for, with its
  * label and description. A scope the person holds starts ticked. A scope the person does not hold
- * starts unticked and says so: the agent does not get it. A ticked box thus never promises a right
+ * starts unticked and says so: the agent does not get it. An opt-in scope (`optIn`, the scope
+ * `paperless:use` of spec 002920) starts unticked even when held, so the person gives it on purpose. A ticked box thus never promises a right
  * the agent does not get. The lifetimes come from the server, "never" included (a token that only a
  * revoke ends), the default one starts chosen.
  *
@@ -61,17 +62,29 @@ export class OAuthConsentComponent {
   readonly error = signal<string | null>(null);
   readonly submitting = signal(false);
 
-  /** Selected scopes, keyed by scope key. A held scope starts on, an unheld one off. */
+  /** Selected scopes, keyed by scope key. A held scope starts on, an unheld or opt-in one off. */
   readonly selected = signal<Record<string, boolean>>({});
   readonly lifetime = signal<string>('30d');
 
   readonly anySelected = computed(() => Object.values(this.selected()).some(Boolean));
 
+  protected readonly pageState = computed<'loading' | 'error' | 'ready' | null>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.req()
+      ? 'error'
+      : this.req()
+      ? 'ready'
+      : null,
+  );
+
   constructor() {
     this.api.consentRequest().subscribe({
       next: (r) => {
         this.req.set(r);
-        this.selected.set(Object.fromEntries(r.requestedScopes.map((s) => [s.key, s.held])));
+        this.selected.set(
+          Object.fromEntries(r.requestedScopes.map((s) => [s.key, s.held && !s.optIn])),
+        );
         this.lifetime.set(r.defaultLifetime);
         this.loading.set(false);
       },

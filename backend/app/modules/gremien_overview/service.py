@@ -17,7 +17,7 @@ Counting rules of the attendance (``attendance``):
 * ``member`` tells whether the principal holds a membership in the gremium. A
   membership has no term, so the value is the same in each month of a row, and a
   former member with records shows as no member.
-* A pool substitute has an own row with ``pool`` (§F/meetings/meetings/001310): every
+* A pool substitute has an own row with ``pool`` (spec 001310): every
   principal with a pool entry in the gremium and every principal with a pool seat
   (``meeting_delegation.via_pool``) in the range. Its cells count the pool seats. A
   pool substitute who is no member gets no member row, unless the range holds a
@@ -482,7 +482,7 @@ class GremienService:
         every gremium. Four queries for any number of gremien: the own roles, the
         gremien, the member counts and the next meetings, plus one for the logos.
         No row names a next meeting while `Sitzungen` is off
-        (§F/administration/admin/000757).
+        (spec 000757).
         """
         now = datetime.now(UTC)
         own = await self._own_roles(principal)
@@ -717,7 +717,7 @@ class GremienService:
 
         ``term`` is a day of the term whose unexcused absences the rows count; without
         it they count the current term. With ``term`` and without a range the matrix
-        holds the twelve months of this term (§F/meetings/meetings/000941).
+        holds the twelve months of this term (spec 000941).
         """
         now = datetime.now(UTC)
         start_month = await gremium_term_month(self.session, gremium_id)
@@ -919,7 +919,7 @@ class GremienService:
         """Return the closed meetings of one month with the state of one member.
 
         The own ``absent`` rows carry the end of the late-excuse window while it is open.
-        With ``pool`` the states are those of the pool row (§F/meetings/meetings/001310):
+        With ``pool`` the states are those of the pool row (spec 001310):
         ``seat`` with the name of the represented member, or ``no_seat``.
 
         Raises:

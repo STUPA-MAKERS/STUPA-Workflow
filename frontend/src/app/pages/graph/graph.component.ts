@@ -1,3 +1,4 @@
+import { StatusCatalog } from '@core/api/statuses.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -24,6 +25,7 @@ import {
   type GraphNode,
   type GraphRelations,
 } from '@core/api/graph.service';
+import { NextcloudService } from '@core/api/nextcloud.service';
 import { PaperlessService } from '@core/api/paperless.service';
 import { FeatureService } from '@core/features/feature.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -47,7 +49,7 @@ import {
   mediaQuery,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
-import { LINK_ICON, LINK_KIND_LABEL, linkSub } from '../../features/todos/todos.util';
+import { LINK_ICON, LINK_KIND_LABEL, linkSub, type StatusName } from '../../features/todos/todos.util';
 import { LinkToDirective, isExternalUrl } from '../../shared/link-to.directive';
 import { type CanvasNode, GraphCanvasViewComponent } from '@stupa-makers/ui-kit/views/graph';
 import {
@@ -136,14 +138,18 @@ export class GraphComponent {
   private readonly api = inject(GraphApiService);
   private readonly renderer = inject(Renderer2);
   private readonly i18n = inject(I18nService);
+  private readonly statuses = inject(StatusCatalog);
+  private readonly statusName: StatusName = (kind, key) => this.statuses.label(kind, key);
   private readonly features = inject(FeatureService);
-  /** The links to Paperless are on for this person (§F/integrations/paperless/002768). */
+  /** The links to Paperless are on for this person (spec 002768). */
   private readonly paperlessOn = toSignal(inject(PaperlessService).linksOn(), { initialValue: false });
+  /** A cloud is allowed (spec 003264). */
+  private readonly nextcloudOn = inject(NextcloudService).configured;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly t: Translate = (key, params) => this.i18n.translate(key, params);
 
-  /** The day of the fresh filters (spec 001425): the day on which the page opened. */
+  /** The day of the fresh filters (spec github.com/STUPA-MAKERS/ui-kit:001425): the day on which the page opened. */
   private readonly today = localDay(new Date());
   readonly filters = signal<GraphFilters>(filtersOf(this.route.snapshot.queryParamMap, this.today));
   /** The text of the search field; it reaches the filters after a pause. */
@@ -156,7 +162,7 @@ export class GraphComponent {
   /** True while a later step loads. */
   readonly growing = signal(false);
   readonly error = signal(false);
-  /** The nodes up to which the page loads by itself (spec 001426). */
+  /** The nodes up to which the page loads by itself (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   readonly limit = signal(AUTO_NODES);
   readonly selected = signal<string | null>(null);
 
@@ -167,7 +173,7 @@ export class GraphComponent {
   readonly kinds = computed<readonly GraphKind[]>(() =>
     GRAPH_KINDS.filter((k) => {
       const feature = KIND_FEATURE[k];
-      const shown = k !== 'paperless' || this.paperlessOn();
+      const shown = (k !== 'paperless' || this.paperlessOn()) && (k !== 'nextcloud' || this.nextcloudOn());
       return shown && (feature === undefined || this.features.isOn(feature));
     }),
   );
@@ -176,11 +182,11 @@ export class GraphComponent {
   readonly relationOptions = computed(() =>
     GRAPH_RELATIONS.map((r) => ({ value: r, label: this.i18n.translate(`graph.relations.${r}` as TranslationKey) })),
   );
-  /** The chip text (spec 000663): the name, then name and value. */
+  /** The chip text (spec github.com/STUPA-MAKERS/ui-kit:000663): the name, then name and value. */
   readonly relationsText = computed(() => {
     const name = this.i18n.translate('graph.filter.relations');
     const relations = this.filters().relations;
-    // The default of a fresh page (spec 001425) is no choice: the chip shows only its name.
+    // The default of a fresh page (spec github.com/STUPA-MAKERS/ui-kit:001425) is no choice: the chip shows only its name.
     if (relations === 'links') return name;
     return `${name}: ${this.i18n.translate(`graph.relations.${relations}` as TranslationKey)}`;
   });
@@ -226,12 +232,22 @@ export class GraphComponent {
     computation: (row, before) => row ?? before?.value ?? null,
   });
 
-  /** The label of the drawing for a screen reader (spec 001428). */
+  /** The label of the drawing for a screen reader (spec github.com/STUPA-MAKERS/ui-kit:001428). */
   readonly canvasLabel = computed(() =>
     this.i18n.translate('graph.canvas.label', {
       nodes: this.graph().nodes.length,
       lines: this.graph().lines.length,
     }),
+  );
+
+  protected readonly canvasState = computed<'loading' | 'error' | 'empty' | 'ready'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error()
+      ? 'error'
+      : this.empty()
+      ? 'empty'
+      : 'ready',
   );
 
   constructor() {
@@ -319,7 +335,7 @@ export class GraphComponent {
     this.load(this.filters());
   }
 
-  /** "Mehr laden": the next 300 nodes (spec 001426). */
+  /** "Mehr laden": the next 300 nodes (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   loadMore(): void {
     const cursor = this.cursor();
     if (cursor === null || this.growing() || this.loading()) return;
@@ -340,7 +356,7 @@ export class GraphComponent {
     if (!sameFilters(next, this.filters())) this.filters.set(next);
   }
 
-  /** The neighbours of a node as one line of text (spec 001428); empty without one. */
+  /** The neighbours of a node as one line of text (spec github.com/STUPA-MAKERS/ui-kit:001428); empty without one. */
   private nearText(keys: readonly string[] | undefined, rows: ReadonlyMap<string, GraphRow>): string {
     const names = (keys ?? []).flatMap((key) => {
       const row = rows.get(key);
@@ -367,7 +383,7 @@ export class GraphComponent {
 
   /** The line of facts of the chosen element: its kind and its state. */
   facts(row: GraphRow): string {
-    return linkSub(row.node, this.i18n.locale(), this.i18n.uiLocale(), this.t);
+    return linkSub(row.node, this.i18n.locale(), this.i18n.uiLocale(), this.t, this.statusName);
   }
 
   /** The date of the chosen element, unless the line of facts already has it. */
@@ -375,7 +391,7 @@ export class GraphComponent {
     return row.date !== null && !this.facts(row).includes(row.date) ? row.date : null;
   }
 
-  /** Start the build-up again (spec 001426). */
+  /** Start the build-up again (spec github.com/STUPA-MAKERS/ui-kit:001426). */
   private load(filters: GraphFilters): void {
     this.request?.unsubscribe();
     this.graph.set(EMPTY_GRAPH);

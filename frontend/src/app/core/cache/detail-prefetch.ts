@@ -48,7 +48,7 @@ export interface DetailPrefetch<T> {
 }
 
 /**
- * Read the details of a row ahead when the person shows that they will open it (002000).
+ * Read the details of a row ahead when the person shows that they will open it (spec 002000).
  *
  * Call it in the injection context of the list. A sign of intent is a pointer that moves
  * onto the link of a row (mouse), a press on it (finger, pen or mouse) or the focus on it.

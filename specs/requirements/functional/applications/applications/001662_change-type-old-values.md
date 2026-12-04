@@ -20,9 +20,7 @@ scope:
 
 # Values the new form does not have stay readable
 
-A change of the Antragsart (001660) must not delete a value. A value whose field the new form
-does not have must stay in the old data version. The version view (000375) must show the old
-version with all of its values.
+A change of the Antragsart (spec 001660) must not delete a value. A value whose field the new form does not have must stay in the old data version. The version view (spec 000375) must show the old version with all of its values.
 
 Reason: The reviewer must still be able to read what the applicant entered in the old form.
 

@@ -8,8 +8,7 @@ import {
   input,
   signal,
   untracked,
-  viewChild,
-} from '@angular/core';
+  viewChild, computed } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ApiClient } from '@core/api/api-client.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -24,7 +23,7 @@ import {
   mediaQuery,
   placeBelow,
   showInTopLayer,
-  SideSheetComponent,
+  LayerSheetComponent,
   SkeletonComponent,
   watchAnchoredPopover,
   ErrorTextComponent,
@@ -81,7 +80,7 @@ let nextId = 0;
     ButtonGroupComponent,
     CopyButtonComponent,
     IconComponent,
-    SideSheetComponent,
+    LayerSheetComponent,
     SkeletonComponent,
   ],
   templateUrl: './calendar-subscribe.component.html',
@@ -112,9 +111,8 @@ export class CalendarSubscribeComponent {
   private anchor: HTMLElement | null = null;
 
   private readonly pop = viewChild<ElementRef<HTMLElement>>('pop');
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** The element that is in the top layer now (popover or sheet), else null. */
+  /** The popover that is in the top layer now, else null. The sheet goes there by itself. */
   private shownEl: HTMLElement | null = null;
   private observer: ResizeObserver | null = null;
   private readonly copyButton = viewChild(CopyButtonComponent);
@@ -124,6 +122,18 @@ export class CalendarSubscribeComponent {
    * each render that changes the open state, the mode or the element, the new element goes into the
    * top layer and is placed before the browser paints it.
    */
+  protected readonly feedState = computed<'fixed' | 'loading' | 'feed' | 'error' | 'idle'>(() =>
+    this.fixedUrl()
+      ? 'fixed'
+      : this.loading()
+      ? 'loading'
+      : this.url()
+      ? 'feed'
+      : this.error()
+      ? 'error'
+      : 'idle',
+  );
+
   constructor() {
     watchAnchoredPopover({
       isOpen: () => this.isOpen() && !this.phone(),
@@ -135,9 +145,8 @@ export class CalendarSubscribeComponent {
 
     afterRenderEffect(() => {
       const open = this.isOpen();
-      const phone = this.phone();
-      const el = (phone ? this.layer() : this.pop())?.nativeElement ?? null;
-      untracked(() => this.reveal(open, phone, el));
+      const el = this.phone() ? null : (this.pop()?.nativeElement ?? null);
+      untracked(() => this.reveal(open, el));
     });
   }
 
@@ -158,10 +167,10 @@ export class CalendarSubscribeComponent {
   }
 
   /**
-   * Put the sheet (phone) or the popover into the top layer, once per element. The
-   * popover is placed before it shows (`cs--placed`), then it gets the focus.
+   * Put the popover into the top layer, once per element. It is placed before it shows
+   * (`cs--placed`), then it gets the focus.
    */
-  private reveal(open: boolean, phone: boolean, el: HTMLElement | null): void {
+  private reveal(open: boolean, el: HTMLElement | null): void {
     if (!open || !el) {
       this.shownEl = null;
       this.unobserve();
@@ -171,11 +180,10 @@ export class CalendarSubscribeComponent {
     this.shownEl = el;
     this.unobserve();
     showInTopLayer(el);
-    if (phone) return;
     this.place();
     el.classList.add('cs--placed');
     // Chrome drops a focus() in the same task that shows the popover and removes the
-    // hidden state, so the focus waits for the next frame (spec 000513).
+    // hidden state, so the focus waits for the next frame (spec github.com/STUPA-MAKERS/ui-kit:000513).
     requestAnimationFrame(() => {
       if (this.shownEl === el) el.focus();
     });

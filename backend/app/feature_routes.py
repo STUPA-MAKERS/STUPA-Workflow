@@ -1,4 +1,4 @@
-"""The routes of each feature and the gate that closes them (§F/administration/admin/000757).
+"""The routes of each feature and the gate that closes them (spec 000757).
 
 A route of a feature that is off answers 404 ``feature_disabled`` for every person and
 every token, before the permission check of the route, so an admin gets the 404 too. The
@@ -73,13 +73,17 @@ ROUTE_PATTERNS: Final[tuple[tuple[Feature, re.Pattern[str]], ...]] = tuple(
         (Feature.ORDERS, r"/orders"),
         (Feature.ORDERS, rf"{_APPLICATION}/orders"),
         (Feature.ORDERS, r"/invoices/\{invoice_id\}/orders"),
-        (Feature.TICKETS, r"/tickets"),
+        (Feature.EVENTS, r"/events"),
         (Feature.GRAPH, r"/graph"),
         (Feature.PUSH, r"/push"),
         (Feature.PAPERLESS, r"/paperless"),
+        (Feature.NEXTCLOUD, r"/nextcloud"),
+        (Feature.PRETIX, r"/pretix"),
+        (Feature.PRETIX, r"/admin/pretix"),
+        (Feature.MOLLIE, r"/mollie"),
+        (Feature.MOLLIE, r"/admin/mollie"),
         (Feature.PAPERLESS, r"/admin/paperless"),
         (Feature.PAPERLESS, r"/meetings/\{meeting_id\}/documents/paperless"),
-        (Feature.PAPERLESS, r"/tickets/\{ticket_id\}/files/\{attachment_id\}/paperless"),
     )
 )
 

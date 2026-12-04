@@ -26,7 +26,7 @@ export type GremiumMeetingStatus = 'planned' | 'live' | 'closed';
 export type GremiumProtocolStatus = 'draft' | 'rendering' | 'final';
 /**
  * The state of one person in one closed meeting. `seat` and `noSeat` are the states of a
- * pool substitute (§ 001310): a pool seat taken, or none.
+ * pool substitute (spec 001310): a pool seat taken, or none.
  */
 export type GremiumAttendanceState =
   | 'present'
@@ -97,7 +97,7 @@ export interface GremiumMeeting {
   /** The members of the meeting window, plus the people with a record. */
   readonly memberCount: number;
   readonly protocolStatus: GremiumProtocolStatus | null;
-  /** The final protocol has the mark "genehmigt" (§ 000924). */
+  /** The final protocol has the mark "genehmigt" (spec 000924). */
   readonly protocolApproved?: boolean;
 }
 
@@ -126,11 +126,11 @@ export interface GremiumAttendanceRow {
   readonly roleKey: string | null;
   readonly roleName: LocalizedText | null;
   readonly isSelf: boolean;
-  /** The unexcused absences of the chosen term (§ 000920, § 000941). */
+  /** The unexcused absences of the chosen term (spec 000920, 000941). */
   readonly unexcused: number;
   /** One cell per month of `months`, in the same order. */
   readonly cells: readonly GremiumAttendanceCell[];
-  /** The row of a pool substitute: the cells count pool seats (§ 001310). */
+  /** The row of a pool substitute: the cells count pool seats (spec 001310). */
   readonly pool?: boolean;
 }
 
@@ -157,7 +157,7 @@ export interface GremiumMemberMeeting {
   readonly status: GremiumAttendanceState;
   /** The person who received the vote, for `delegated`; the represented member, for `seat`. */
   readonly delegateName: string | null;
-  /** The end of the late-excuse window, only on an own `absent` row while it is open (§ 000922). */
+  /** The end of the late-excuse window, only on an own `absent` row while it is open (spec 000922). */
   readonly lateExcuseUntil?: string | null;
 }
 
@@ -223,7 +223,7 @@ export interface GremiumInfoLink {
   readonly url: string;
 }
 
-/** The Info tab of a gremium (specs 001010-001015). An unsaved Info has version 0. */
+/** The Info tab of a gremium (spec 001010, 001011, 001012, 001013, 001014, 001015). An unsaved Info has version 0. */
 export interface GremiumInfo {
   readonly bodyMd: string;
   readonly links: readonly GremiumInfoLink[];
@@ -241,7 +241,7 @@ export interface GremiumInfoSave {
   readonly version: number;
 }
 
-/** A message to the members (specs 001850-001854): a subject and a plain text. */
+/** A message to the members (spec 001850, 001851, 001852, 001853, 001854): a subject and a plain text. */
 export interface GremiumNotify {
   readonly subject: string;
   readonly message: string;
@@ -285,7 +285,7 @@ export class GremienApiService {
   /**
    * The months `from` to `to` (`YYYY-MM`). Without them the server gives the last six.
    * `term` is a day (`YYYY-MM-DD`) of the term that `unexcused` counts; with it and
-   * without a range the server gives the months of this term (§ 000941).
+   * without a range the server gives the months of this term (spec 000941).
    */
   attendance(
     gremiumId: Uuid,
@@ -305,7 +305,7 @@ export class GremienApiService {
   /**
    * GET /committees/{id}/attendance/export.xlsx — one row per person with the number of
    * closed ordinary meetings with `present`, for the days `from` to `to` (`YYYY-MM-DD`).
-   * Needs `session.manage` in the Gremium (§ 000923).
+   * Needs `session.manage` in the Gremium (spec 000923).
    */
   attendanceExport(gremiumId: Uuid, from: string, to: string): Observable<Blob> {
     return this.http.get(`${this.base}/committees/${gremiumId}/attendance/export.xlsx`, {

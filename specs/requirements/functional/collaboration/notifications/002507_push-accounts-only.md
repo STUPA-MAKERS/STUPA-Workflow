@@ -17,8 +17,7 @@ scope:
 
 # Only accounts get push
 
-Push must be available only to principals with an account. An applicant with a magic link must
-get no push and no push controls.
+Push must be available only to principals with an account. An applicant with a magic link must get no push and no push controls.
 
 Reason: Applicants rarely install the PWA, and iOS has no push without installation.
 

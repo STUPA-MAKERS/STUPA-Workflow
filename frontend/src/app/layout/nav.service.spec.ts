@@ -39,7 +39,7 @@ describe('NavService', () => {
   });
 
   it('shows a plain member only the personal areas', () => {
-    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', ...PUBLIC]);
+    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'events', ...PUBLIC]);
   });
 
   it('opens the budget areas with a global budget right', () => {
@@ -53,16 +53,12 @@ describe('NavService', () => {
       'expenses',
       'invoices',
       'orders',
+      'events',
       ...PUBLIC,
     ]);
   });
 
-  it('opens the tickets with ticket.manage, after the Bestellungen', () => {
-    expect(keysFor({ ...BASE, permissions: ['ticket.manage'] })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'tickets', ...PUBLIC, 'admin']);
-    expect(NAV_ITEMS.findIndex((i) => i.key === 'tickets')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'orders') + 1);
-  });
-
-  /** §F/finance/orders/002883: "Bestellungen" needs `order.manage` or a read permission of the Haushalt. */
+  /** (spec 002883): "Bestellungen" needs `order.manage` or a read permission of the Haushalt. */
   it.each([
     [['order.manage'], true],
     [['budget.view'], true],
@@ -83,18 +79,24 @@ describe('NavService', () => {
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
-  /** § F/collaboration/graph/001420 and 001421: the entry "Graph" needs `graph.view`. */
-  it('opens the graph with graph.view, after the tickets', () => {
-    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'graph', 'protocols', 'decisions', 'publicCalendar']);
-    const item = NAV_ITEMS.find((i) => i.key === 'graph');
-    expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['graph.view'], place: 'main' });
-    expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'tickets') + 1);
-    const route = routes.flatMap((r) => [r, ...(r.children ?? [])]).find((r) => r.path === 'graph');
-    expect(route?.data).toMatchObject({ title: 'nav.graph', permission: 'graph.view' });
+  /** (spec 003027): the entry "Veranstaltungen" right after "Bestellungen". */
+  it('puts the Veranstaltungen after the Bestellungen, with the routes of the list, the form and the detail', () => {
+    const item = NAV_ITEMS.find((i) => i.key === 'events');
+    expect(item).toMatchObject({ path: '/events', labelKey: 'nav.events', feature: 'events', permissions: [], place: 'main' });
+    expect(NAV_ITEMS.findIndex((i) => i.key === 'events')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'orders') + 1);
+    const route = routes.flatMap((r) => [r, ...(r.children ?? [])]).find((r) => r.path === 'events');
+    expect(route?.data).toMatchObject({ title: 'nav.events' });
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
-  it('opens the tickets to a reporter without ticket.manage', () => {
-    expect(keysFor({ ...BASE, has_reported_tickets: true })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'tickets', ...PUBLIC]);
+  /** (spec 001420) and 001421: the entry "Graph" needs `graph.view`. */
+  it('opens the graph with graph.view, after the Veranstaltungen', () => {
+    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'events', 'graph', 'protocols', 'decisions', 'publicCalendar']);
+    const item = NAV_ITEMS.find((i) => i.key === 'graph');
+    expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['graph.view'], place: 'main' });
+    expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
+    const route = routes.flatMap((r) => [r, ...(r.children ?? [])]).find((r) => r.path === 'graph');
+    expect(route?.data).toMatchObject({ title: 'nav.graph', permission: 'graph.view' });
   });
 
   it('shows the To-Dos to every session, after the tasks', () => {
@@ -103,7 +105,7 @@ describe('NavService', () => {
     expect(NAV_ITEMS.findIndex((i) => i.key === 'todos')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'tasks') + 1);
   });
 
-  /** § 000710: a person without a Gremium sees the Kalender too. */
+  /** (spec 000710): a person without a Gremium sees the Kalender too. */
   it('shows the Kalender to every session, after the Boards', () => {
     const calendar = NAV_ITEMS.find((i) => i.key === 'calendar');
     expect(calendar).toMatchObject({ path: '/calendar', labelKey: 'nav.calendar', icon: 'cal', permissions: [] });
@@ -130,11 +132,11 @@ describe('NavService', () => {
     expect(keysFor({ ...BASE, permissions: ['budget.structure'] })).toContain('admin');
   });
 
-  it('opens "Hilfe & Tickets" with ticket.manage alone, for the blocked senders', () => {
+  it('opens "Hilfe" with admin.site (spec 003280)', () => {
     const admin = routes[0].children?.find((r) => r.path === 'admin');
-    const page = admin?.children?.find((r) => r.path === 'help-tickets');
-    expect(page?.data?.['permission']).toEqual(['admin.site', 'ticket.manage']);
-    expect(ADMIN_PAGES.find((p) => p.link === 'help-tickets')?.permissions).toEqual(['admin.site', 'ticket.manage']);
+    const page = admin?.children?.find((r) => r.path === 'help');
+    expect(page?.data?.['permission']).toEqual('admin.site');
+    expect(ADMIN_PAGES.find((p) => p.link === 'help')?.permissions).toEqual(['admin.site']);
   });
 
   it('opens meetings for protocol.write in a gremium, without the voting area', () => {
@@ -155,7 +157,20 @@ describe('NavService', () => {
     expect(keys).not.toContain('meetings');
   });
 
-  /** § F/public/public-pages/001303: the public pages form the group "Öffentlich". */
+  /** Spec 003076: the tab Teams also opens for a member of a free team and for team.create. */
+  it('opens the teams for a member of a free team', () => {
+    expect(keysFor({ ...BASE, in_any_team: true })).toContain('gremien');
+  });
+
+  it('opens the teams with team.create', () => {
+    expect(keysFor({ ...BASE, permissions: ['team.create'] })).toContain('gremien');
+  });
+
+  it('keeps the teams from a person in no team and without the rights', () => {
+    expect(keysFor(BASE)).not.toContain('gremien');
+  });
+
+  /** (spec 001303): the public pages form the group "Öffentlich". */
   it('groups the public pages as "Öffentlich" after the other main entries', () => {
     const grouped = NAV_ITEMS.filter((i) => i.group === 'public');
     expect(grouped.map((i) => [i.key, i.path])).toEqual([
@@ -181,7 +196,7 @@ describe('NavService', () => {
   describe('with features off', () => {
     afterEach(() => localStorage.clear());
 
-    const ALL = { ...BASE, roles: ['admin'], permissions: ['budget.book', 'ticket.manage', 'vote.manage', 'session.manage', 'graph.view'] };
+    const ALL = { ...BASE, roles: ['admin'], permissions: ['budget.book', 'vote.manage', 'session.manage', 'graph.view'] };
 
     it.each([
       ['activity', ['activity']],
@@ -192,7 +207,7 @@ describe('NavService', () => {
       ['budget', ['budget', 'expenses']],
       ['invoices', ['invoices']],
       ['orders', ['orders']],
-      ['tickets', ['tickets']],
+      ['events', ['events']],
       ['graph', ['graph']],
       ['public', ['protocols', 'decisions', 'publicCalendar']],
     ])('hides the entries of %s', (feature, hidden) => {

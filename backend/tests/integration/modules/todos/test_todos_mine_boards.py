@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
 from app.modules.gremien.models import GremiumMembership
+from app.modules.teams.models import TeamMember
 from app.modules.todos.models import TodoAssignee
 from tests.integration.modules.todos.conftest import (
     Api,
@@ -53,18 +54,18 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     there. A move through the normal route reorders the row on the source board. The other
     person sees only their own cards. The ETag follows the viewer, so my tag does not match
     the rows of another person. Without the membership, the AStA board is gone, although the
-    card still names me. Without the permission, the team board is gone too.
+    card still names me. Without the team membership, the board Plattform is gone too.
     """
     stupa, stupa_board = await add_gremium(maker, "StuPa")
     asta, asta_board = await add_gremium(maker, "AStA")
     _fsi, fsi_board = await add_gremium(maker, "FSI")
-    team_board = await add_team_board(maker, "ticket.manage")
     me, me_id = await add_person(maker, "Mara")
+    team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")
     for gid in (stupa, asta):
         await add_member(maker, gid, me_id, "todo.write")
         await add_member(maker, gid, other_id, "todo.write")
-    viewer = Principal(sub=me.sub, email=me.email, permissions={"ticket.manage"})
+    viewer = Principal(sub=me.sub, email=me.email)
     with TestClient(api.app) as client:
         api.login(viewer)
         assert _ok(client.get(ROWS)) == []
@@ -81,25 +82,25 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
         gone = _card(client, str(stupa_board), "Weg", assigneeIds=[str(me_id)])
         _ok(client.delete(f"/api/todos/cards/{gone['id']}"), 204)
         asta_card = _card(client, str(asta_board), "Haushalt", assigneeIds=[str(me_id)])
-        ticket = _card(client, str(team_board), "Ticket")
+        platform = _card(client, str(team_board), "Plattform-Karte")
         async with maker() as session:
-            session.add(TodoAssignee(card_id=uuid.UUID(ticket["id"]), principal_id=me_id))
+            session.add(TodoAssignee(card_id=uuid.UUID(platform["id"]), principal_id=me_id))
             await session.commit()
 
         rows = _ok(client.get(ROWS))
         assert [(b["name"], b["kind"]) for b in rows] == [
-            ("AStA", "gremium"),
-            ("StuPa", "gremium"),
+            ("AStA", "team"),
             ("Plattform", "team"),
+            ("StuPa", "team"),
         ]
-        st = rows[1]
+        st = rows[2]
         assert st["id"] == str(stupa_board) and st["canWrite"] is True
         assert [c["id"] for c in st["columns"]] == [c["id"] for c in columns]
         assert [c["title"] for c in st["cards"]] == ["Plakat", "Raum", "Fertig"]
         counts = {c["name"]: c["cardCount"] for c in st["columns"]}
         assert counts == {"Offen": 2, "In Arbeit": 0, "Wartet": 0, "Erledigt": 1}
         assert [c["id"] for c in rows[0]["cards"]] == [asta_card["id"]]
-        assert [c["title"] for c in rows[2]["cards"]] == ["Ticket"]
+        assert [c["title"] for c in rows[1]["cards"]] == ["Plattform-Karte"]
 
         _ok(
             client.post(
@@ -107,7 +108,7 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
                 json={"columnId": columns[0]["id"], "beforeId": first["id"]},
             )
         )
-        st = _ok(client.get(ROWS))[1]
+        st = _ok(client.get(ROWS))[2]
         assert [c["title"] for c in st["cards"]] == ["Raum", "Plakat", "Fertig"]
 
         etag = client.get(ROWS).headers["ETag"]
@@ -125,6 +126,7 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
                 GremiumMembership.gremium_id == asta, GremiumMembership.principal_id == me_id
             )
         )
+        await session.execute(delete(TeamMember).where(TeamMember.principal_id == me_id))
         await session.commit()
     with TestClient(api.app) as client:
         api.login(me)

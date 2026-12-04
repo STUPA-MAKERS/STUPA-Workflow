@@ -16,6 +16,4 @@ scope:
 
 # Task reminders follow the admin setting
 
-A task reminder must go out after `task_reminder_after_days` in one state and must repeat every
-`task_reminder_repeat_days`. 0 means once per stay in the state. A state change must restart
-the count.
+A task reminder must go out after `task_reminder_after_days` in one state and must repeat every `task_reminder_repeat_days`. 0 means once per stay in the state. A state change must restart the count.

@@ -139,7 +139,7 @@ describe('NewPollDialogComponent', () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  describe('Umlaufverfahren (§000914)', () => {
+  describe('Umlaufverfahren (spec 000914)', () => {
     it('takes the Gremium, the question and the end only', async () => {
       const { cmp, fixture } = await setup();
       cmp.setKind('other');
@@ -149,7 +149,7 @@ describe('NewPollDialogComponent', () => {
       fixture.detectChanges();
       expect(screen.getByLabelText('Beschlussfrage')).toBeInTheDocument();
       expect(screen.queryByRole('radio', { name: 'Terminumfrage' })).toBeNull();
-      expect(screen.getByRole('note')).toHaveTextContent('mindestens 5 Tage');
+      expect(screen.queryByRole('note')).toBeNull();
       cmp.setKind('poll');
       expect(cmp.circular()).toBe(false);
     });

@@ -31,7 +31,6 @@ from app.modules.notifications.texts import (
     polls,
     privacy,
     tasks,
-    tickets,
     todos,
 )
 
@@ -328,41 +327,6 @@ TEMPLATE_CATALOGUE: tuple[MailTemplateSpec, ...] = (
         },
     ),
     MailTemplateSpec(
-        tickets.TICKET_CREATED_KEY,
-        tickets.TICKET_CREATED_KEY,
-        tickets.TICKET_CREATED_SUBJECT,
-        tickets.TICKET_CREATED_BODY,
-        tickets.TICKET_CREATED_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
-        tickets.TICKET_RECEIVED_KEY,
-        tickets.TICKET_RECEIVED_KEY,
-        tickets.TICKET_RECEIVED_SUBJECT,
-        tickets.TICKET_RECEIVED_BODY,
-        tickets.TICKET_RECEIVED_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
-        tickets.TICKET_ASSIGNED_KEY,
-        tickets.TICKET_ASSIGNED_KEY,
-        tickets.TICKET_ASSIGNED_SUBJECT,
-        tickets.TICKET_ASSIGNED_BODY,
-        tickets.TICKET_ASSIGNED_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
-        tickets.TICKET_ANSWER_KEY,
-        tickets.TICKET_ANSWER_KEY,
-        tickets.TICKET_ANSWER_SUBJECT,
-        tickets.TICKET_ANSWER_BODY,
-        tickets.TICKET_ANSWER_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
-        tickets.TICKET_MESSAGE_KEY,
-        tickets.TICKET_MESSAGE_KEY,
-        tickets.TICKET_MESSAGE_SUBJECT,
-        tickets.TICKET_MESSAGE_BODY,
-        tickets.TICKET_MESSAGE_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
         drafts.DRAFT_REMINDER_KEY,
         drafts.DRAFT_REMINDER_KEY,
         drafts.DRAFT_REMINDER_SUBJECT,
@@ -431,13 +395,6 @@ TEMPLATE_CATALOGUE: tuple[MailTemplateSpec, ...] = (
         todos.TODO_BOARD_ADDED_SUBJECT,
         todos.TODO_BOARD_ADDED_BODY,
         todos.TODO_BOARD_ADDED_PLACEHOLDERS,
-    ),
-    MailTemplateSpec(
-        mentions.TICKET_MENTIONED_KEY,
-        mentions.MENTION_KIND,
-        mentions.TICKET_MENTIONED_SUBJECT,
-        mentions.TICKET_MENTIONED_BODY,
-        mentions.TICKET_MENTIONED_PLACEHOLDERS,
     ),
     MailTemplateSpec(
         calendar.APPOINTMENT_INVITED_KEY,

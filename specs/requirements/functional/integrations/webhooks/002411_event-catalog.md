@@ -4,11 +4,11 @@ title: The webhook events come from a fixed catalog
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-02
 tests:
   - "backend/tests/unit/modules/webhooks/test_webhook_events.py:test_catalog_matches_the_event_names"
 protocols:
-  - "P/integrations/webhooks/000963"
+  - "000963"
 implementation:
   - backend/app/modules/webhooks/catalog.py
   - backend/app/modules/admin/schemas.py
@@ -21,8 +21,7 @@ scope:
 
 # The webhook events come from a fixed catalog
 
-A webhook must subscribe only to the events in this table. The API must refuse an unknown event
-name with `422`.
+A webhook must subscribe only to the events in this table. The API must refuse an unknown event name with `422`.
 
 | Event | Group | Occurs when |
 | --- | --- | --- |
@@ -41,13 +40,13 @@ name with `422`.
 | `invoice.created` | Haushalt | An invoice is created or imported. |
 | `order.created` | Haushalt | A person creates a Bestellung. |
 | `order.status_changed` | Haushalt | The status of a Bestellung changes. |
-| `ticket.created` | Tickets | A ticket is new: from the help menu, a mail or the team. |
-| `ticket.message` | Tickets | The sender of a ticket writes one more message. |
-| `ticket.status` | Tickets | The status of a ticket changes. |
+| `event.created` | Veranstaltungen | A person creates a Veranstaltung. |
+| `event.updated` | Veranstaltungen | A person changes the fields of a Veranstaltung. |
+| `event.status_changed` | Veranstaltungen | The status of a Veranstaltung changes. |
+| `event.deleted` | Veranstaltungen | A person deletes a Veranstaltung. |
 
-The ID keys and the fields of each event are in P/integrations/webhooks/000963.
+The ID keys and the fields of each event are in (spec 000963).
 
-Reason: A fixed catalog gives the receiver a stable contract and lets the server validate the
-config. Internal admin and config events stay out, because they are in the audit log.
+Reason: A fixed catalog gives the receiver a stable contract and lets the server validate the config. Internal admin and config events stay out, because they are in the audit log.
 
 Test: A unit test sends an unknown event name to the create route and expects `422`.

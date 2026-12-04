@@ -1,13 +1,13 @@
 import { Directive, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 
-/** Tell if an address leaves the app: a Paperless document (§002765). */
+/** Tell if an address leaves the app: a Paperless document (spec 002765). */
 export function isExternalUrl(url: string | null | undefined): url is string {
   return !!url && /^https?:\/\//.test(url);
 }
 
 /**
- * A link to the address of a linked element (§002765).
+ * A link to the address of a linked element (spec 002765).
  *
  * An address of the app ("/meetings/m-1?item=a-1") opens through the router. An address that
  * leaves the app opens in a new tab.

@@ -75,7 +75,7 @@ printf '%%PDF-fake' > "$last"
 
 
 def test_compile_enforces_pdf_ua_1(tmp_path: Path) -> None:
-    """The compile asks typst for PDF/UA-1 (§ NF/accessibility/documents/000524)."""
+    """The compile asks typst for PDF/UA-1 (spec 000524)."""
     script = r"""
 for a in "$@"; do last="$a"; done
 case " $* " in *" --pdf-standard ua-1 "*) ;; *) exit 9 ;; esac

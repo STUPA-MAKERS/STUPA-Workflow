@@ -91,7 +91,7 @@ export class AdminOAuthGrantsComponent {
   readonly offset = signal(0);
   readonly loading = signal(true);
   readonly loadError = signal(false);
-  /** The rows of the records screen (§ui-kit:002257); a load error keeps what showed before. */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257); a load error keeps what showed before. */
   readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     const rows = this.grants().map((g) => ({ id: g.id, title: g.clientId }));
     if (this.loading()) return rows.length ? { state: 'loading', previous: rows } : { state: 'loading' };
@@ -107,7 +107,7 @@ export class AdminOAuthGrantsComponent {
       : { state: 'empty', icon: 'key', heading: this.i18n.translate('admin.oauthGrants.empty') };
   });
 
-  /** The text in the search pill (§002690). The server searches it as `q` (§002691). */
+  /** The text in the search pill (spec 002690). The server searches it as `q` (spec 002691). */
   readonly searchText = signal('');
   /** The search of the last load. */
   private readonly query = signal('');

@@ -50,6 +50,7 @@ from app.settings import Settings, get_settings, load_settings
 from app.shared.altcha import AltchaVerifier, InMemoryReplayGuard, create_challenge, solve_challenge
 from app.shared.antiabuse import get_altcha_verifier, get_rate_limiter
 from app.shared.ratelimit import InMemoryRateLimiter
+from tests._support.statute import set_statute_rules
 
 pytestmark = pytest.mark.integration
 
@@ -382,7 +383,7 @@ async def test_join_admit_and_guest_view_without_non_public_content(
 async def test_guest_view_blacks_out_marked_names(
     maker: async_sessionmaker[AsyncSession], ctx: Ctx
 ) -> None:
-    """§000687: the guest view holds the bar, never a marked name."""
+    """(spec 000687): the guest view holds the bar, never a marked name."""
     s = await seed(maker)
     async with maker() as session:
         await session.execute(
@@ -973,12 +974,33 @@ async def test_altcha_csrf_and_rate_limits(
     c.app.dependency_overrides.clear()
 
 
+async def test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off(
+    maker: async_sessionmaker[AsyncSession], ctx: Ctx
+) -> None:
+    """Rule: (spec 000905), (spec 003285). Off, the Gremium follows its switch."""
+    s = await seed(maker, status="planned", public_join=False, quorum_percent=50)
+    async with maker() as session:
+        await set_statute_rules(session, guests_watch_with_quorum=False)
+    try:
+        with TestClient(ctx.app) as lead:
+            resp = lead.patch(
+                f"/api/meetings/{s.meeting_id}", json={"publicJoin": True, "guestsMode": "vote"}
+            )
+            defaults = lead.get(f"/api/committees/{s.gremium_id}/meeting-defaults").json()
+    finally:
+        async with maker() as session:
+            await set_statute_rules(session, guests_watch_with_quorum=True)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["guestsMode"] == "vote" and resp.json()["guestsVoteAllowed"] is True
+    assert defaults["guestsVoteAllowed"] is True
+
+
 async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
     maker: async_sessionmaker[AsyncSession], ctx: Ctx
 ) -> None:
     """Switch public participation on for a Gremium with a quorum.
 
-    §F/meetings/meetings/000905: the meeting is public in the mode "nur zuschauen", and
+    (spec 000905): the meeting is public in the mode "nur zuschauen", and
     the mode "Gäste dürfen abstimmen" gives 422.
     """
     s = await seed(maker, status="planned", public_join=False, quorum_percent=50)
@@ -1025,7 +1047,7 @@ async def test_guest_mode_follows_the_switch_of_the_gremium(
 ) -> None:
     """Set the guest mode of a meeting.
 
-    §F/meetings/meetings/000904: with the switch off the mode "Gäste dürfen abstimmen"
+    (spec 000904): with the switch off the mode "Gäste dürfen abstimmen"
     gives 422 `guests_vote_off` and a new meeting starts in "nur zuschauen". With the
     switch on a new meeting starts with guest ballots.
     """
@@ -1057,10 +1079,10 @@ async def test_meeting_kind_place_and_form(
 ) -> None:
     """Create a meeting with a place and a form, and change the kind of a live meeting.
 
-    §F/meetings/meetings/000903: a new meeting is `ordinary`, and the kind changes only
-    while the meeting is planned (409). §F/meetings/meetings/000940: a repeat meeting
+    (spec 000903): a new meeting is `ordinary`, and the kind changes only
+    while the meeting is planned (409). (spec 000940): a repeat meeting
     names an earlier meeting of the Gremium as its first meeting (422), and another
-    kind stores none. §F/meetings/meetings/000907: the place and the
+    kind stores none. (spec 000907): the place and the
     form are stored, a new meeting is `presence`, a place over 200 characters gives 422.
     """
     s = await seed(maker, status="live", public_join=False)

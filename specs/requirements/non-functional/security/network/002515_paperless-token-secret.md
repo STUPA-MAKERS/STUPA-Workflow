@@ -17,8 +17,7 @@ scope:
 
 # The Paperless token never leaves the server
 
-The API must not return the token of the Paperless connection. A log line, an audit entry and
-an error text must not contain it. The read of the connection must tell only if a token is set.
+The API must not return the token of the Paperless connection. A log line, an audit entry and an error text must not contain it. The read of the connection must tell only if a token is set.
 
 Reason: The token gives access to each document that the account of the platform reads.
 

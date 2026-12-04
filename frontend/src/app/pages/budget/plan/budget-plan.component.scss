@@ -59,8 +59,9 @@
   font-weight: var(--fw-semibold);
   color: var(--color-text-muted);
 }
-.tn {
-  min-height: 2.5rem;
+// The plan tree is denser than the tree of the overview.
+:host {
+  --tree-row-min-height: 2.5rem;
 }
 .bp__figNote {
   margin: 0;
@@ -142,14 +143,14 @@
   height: 2rem;
   border-radius: 50%;
 }
-.bp__skRoot {
-  width: 60%;
+.bp__skAmt {
+  width: 4.5em;
 }
 .bp__skNote {
   width: 8em;
 }
 
-/* The plan tree (001130): the rows are `app-plan-tree-row-view` of the kit, which draws the
+/* The plan tree (spec 001130): the rows are `app-plan-tree-row-view` of the kit, which draws the
    lines of the levels. The first line belongs to the Titel: in the list beside the plan a Titel
    has depth 1 below the top-level row, on a phone 0 (`--bp-g0`). */
 .tn {

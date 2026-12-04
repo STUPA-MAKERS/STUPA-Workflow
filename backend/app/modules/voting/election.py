@@ -13,8 +13,8 @@ and the reveal rule. The differences live here:
   pending, audits ``vote_lot_drawn`` and refuses a second draw.
 * The next Wahlgang: ``POST /votes/{id}/next-round`` creates the draft of the second
   or the third Wahlgang of a ``members_majority`` election without a majority, on the
-  same agenda item (§F/meetings/voting/000971). A stored result can still hold a
-  runoff of the time before the lot decided every tie (§F/meetings/voting/000027).
+  same agenda item (spec 000971). A stored result can still hold a
+  runoff of the time before the lot decided every tie (spec 000027).
 """
 
 from __future__ import annotations
@@ -152,7 +152,7 @@ async def release_runoff_link(session: AsyncSession, vote: Vote) -> None:
     """Clear the link of the parent election to a runoff that goes away (no commit).
 
     A cancel or a delete of a runoff calls this. Only results stored before the lot
-    decided every election tie hold a runoff (§F/meetings/voting/000027). The parent
+    decided every election tie hold a runoff (spec 000027). The parent
     then shows the runoff as pending again. The method locks the parent row and clears
     the link only while it still names this runoff.
     """

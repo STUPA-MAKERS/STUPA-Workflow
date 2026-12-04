@@ -18,7 +18,7 @@ export interface PositionOffer {
 
 /** One cost position with its offers. */
 export interface CostPosition {
-  /** The stable id of the position; its files name it (spec 001730). Older answers have none. */
+  /** The stable id of the position; its files name it (spec 002932). Older answers have none. */
   readonly id?: string;
   readonly label: string;
   readonly offers: readonly PositionOffer[];

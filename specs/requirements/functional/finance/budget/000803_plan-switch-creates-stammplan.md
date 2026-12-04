@@ -21,13 +21,8 @@ scope:
 
 # A new fiscal year of a Haushalt with the plan switch gets its draft at once
 
-A fiscal year that a person creates for a Haushalt with the plan switch on (000814) must get
-its Haushaltsplan with one version in `draft` at once (000854). The draft must copy the
-lines, the Ansätze, the Vermerke and the sides of the version in force of the latest fiscal
-year before it that has one (000837). Without such a year the draft must hold a line for
-each node with an Ansatz of 0 € and no side.
+A fiscal year that a person creates for a Haushalt with the plan switch on (spec 000814) must get its Haushaltsplan with one version in `draft` at once (spec 000854). The draft must copy the lines, the Ansätze, the Vermerke and the sides of the version in force of the latest fiscal year before it that has one (spec 000837). Without such a year the draft must hold a line for each node with an Ansatz of 0 € and no side.
 
-Reason: A current year needs the plan for a Nachtrag. The plan of a year starts from the
-plan of the year before.
+Reason: A current year needs the plan for a Nachtrag. The plan of a year starts from the plan of the year before.
 
 Test: The backend tests create a year before and after a plan in force and read the draft.

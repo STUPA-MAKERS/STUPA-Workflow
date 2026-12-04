@@ -71,6 +71,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Waits with real timers until the router reached the url. */
+async function navigated(view: { router: { url: string } }, url: string): Promise<void> {
+  for (let i = 0; i < 50 && view.router.url !== url; i++) await new Promise((r) => setTimeout(r, 10));
+}
+
 async function setup(
   opts: { media?: string[]; view?: string; url?: string; now?: () => Date; public?: boolean } = {},
 ) {
@@ -174,7 +179,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.container.querySelectorAll('.cal__more')).toHaveLength(1);
   });
 
-  /** §ui-kit:000726: an entry over several days is one bar across its days. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000726): an entry over several days is one bar across its days. */
   it('draws a three-day Termin as one bar across its days', async () => {
     const view = await setup();
     load(view);
@@ -186,7 +191,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(screen.getByRole('button', { name: 'Mittwoch, 18. November 2026, 1 Eintrag' })).toBeInTheDocument();
   });
 
-  it('shows the entries of the picked day as the rows of one row group without a day label (001770)', async () => {
+  it('shows the entries of the picked day as the rows of one row group without a day label (spec github.com/STUPA-MAKERS/ui-kit:001770)', async () => {
     const view = await setup();
     load(view);
     expect(panel()).toHaveAccessibleName('Mi, 11.11.2026 · Heute');
@@ -207,8 +212,8 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.http.match(() => true).length).toBe(0);
   });
 
-  /** § 000714: a card entry opens the card, a meeting entry opens the meeting. */
-  it('opens the card of a card entry and the page of a meeting', async () => {
+  /** (spec 000714): a card entry opens the card, a meeting entry opens the meeting. */
+  it('opens the card of a card entry, the page of a meeting and the page of an Event', async () => {
     const view = await setup();
     load(view);
     await userEvent.click(within(panel()).getByRole('button', { name: /Angebot einholen/ }));
@@ -219,7 +224,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.router.url).toBe('/meetings/m-35');
     view.cmp.openEntry(EVENT);
     await view.fixture.whenStable();
-    expect(view.router.url).toBe('/todos?card=e-1');
+    expect(view.router.url).toBe('/events?id=e-1');
   });
 
   it('opens a Termin in the dialog and keeps its answer in the card', async () => {
@@ -240,7 +245,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.router.url).toBe('/calendar');
   });
 
-  /** § 000714: an external entry opens read-only, with the name of its calendar. */
+  /** (spec 000714): an external entry opens read-only, with the name of its calendar. */
   it('opens an external entry in a read-only dialog', async () => {
     const view = await setup();
     const extern = calendarEntry('x-1', { kind: 'external', title: 'Senatssitzung', source: 'Senatstermine' });
@@ -350,7 +355,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.http.match(() => true).length).toBe(0);
   });
 
-  /** § 000713: a picked Gremium hides the entries without a Gremium. */
+  /** (spec 000713): a picked Gremium hides the entries without a Gremium. */
   it('hides a private Termin when a Gremium is picked', async () => {
     const view = await setup();
     load(view);
@@ -412,7 +417,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(screen.getByRole('button', { name: /Art/ })).toBeInTheDocument();
   });
 
-  /** §ui-kit:000728: the week view, kept per browser. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000728): the week view, kept per browser. */
   it('switches to the week view, keeps it and reads the week', async () => {
     const view = await setup();
     load(view);
@@ -443,7 +448,7 @@ describe('CalendarComponent (desktop)', () => {
     reload(view);
   });
 
-  /** § 000737: an Event is a block at its time and counts to the kind Termin. */
+  /** (spec 003033): an Event is a block at its time and counts to the kind Termin. */
   it('shows a timed Event as a block in the week view, also with the filter Termin', async () => {
     const view = await setup({ view: 'week' });
     load(view);
@@ -456,7 +461,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.cmp.kindOptions().map((o) => o.value)).not.toContain('event');
   });
 
-  it('puts Heute, Kalender-Abo and Termin anlegen in one group at the end of the tools row (001771)', async () => {
+  it('puts Heute, Kalender-Abo and Termin anlegen in one group at the end of the tools row (spec github.com/STUPA-MAKERS/ui-kit:001771)', async () => {
     const view = await setup();
     load(view);
     const group = screen.getByRole('toolbar').querySelector('.cal__nav app-button-group.cal__actions') as HTMLElement;
@@ -481,7 +486,7 @@ describe('CalendarComponent (desktop)', () => {
     const req = view.http.expectOne('/api/calendar/appointments');
     expect(req.request.body).toMatchObject({ title: 'Neu', startsOn: '2026-11-14', endsOn: '2026-11-14' });
     req.flush(
-      appointment({ id: 'a-9', title: 'Neu', startsOn: '2026-11-14', endsOn: '2026-11-14', startTime: null, endTime: null, gremien: [] }),
+      appointment({ id: 'a-9', title: 'Neu', startsOn: '2026-11-14', endsOn: '2026-11-14', startTime: null, endTime: null, teams: [] }),
     );
     view.fixture.detectChanges();
     expect(view.cmp.formOpen()).toBe(false);
@@ -593,7 +598,7 @@ describe('CalendarComponent (search)', () => {
     return req;
   }
 
-  /** § 000727: the search asks the server, and a hit shows its month and picks its day. */
+  /** (spec 000727): the search asks the server, and a hit shows its month and picks its day. */
   it('lists the hits of every month and jumps to the month and the day of a hit', async () => {
     const view = await setup();
     load(view);
@@ -668,8 +673,7 @@ describe('CalendarComponent (search)', () => {
     expect(rows[1]).toHaveTextContent('Di, 17.11.2026');
     view.cmp.jump(MEETING);
     jest.useRealTimers();
-    await view.fixture.whenStable();
-    expect(view.router.url).toBe('/meetings/m-35');
+    await navigated(view, '/meetings/m-35');
     expect(view.cmp.query()).toBe('');
     jest.useFakeTimers();
     type(view, 'nichts');
@@ -679,7 +683,7 @@ describe('CalendarComponent (search)', () => {
 });
 
 describe('CalendarComponent (phone)', () => {
-  /** §ui-kit:000726: the days with entries from today on, an entry over days at each of its days. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000726): the days with entries from today on, an entry over days at each of its days. */
   it('lists the days with entries from today on, a three-day Termin at each of its days', async () => {
     const view = await setup({ media: [MEDIA.phone], view: 'week' });
     expect(view.container.querySelector('app-skeleton')).not.toBeNull();
@@ -770,7 +774,7 @@ describe('CalendarComponent (phone)', () => {
   });
 });
 
-/** § 000730-000734: the public calendar reads the public routes only and shows no person. */
+/** (spec 000730, 000731, 000732, 000733, 000734): the public calendar reads the public routes only and shows no person. */
 describe('CalendarComponent (public)', () => {
   const PUBLIC_MEETING = { ...MEETING, gremiumIds: [], mine: false };
   const PUBLIC_TERMIN = calendarEntry('a-7', { title: 'Vollversammlung', startTime: '14:00:00', endTime: '16:00:00', place: 'Aula' });

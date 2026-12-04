@@ -34,7 +34,7 @@ describe('closeOnBack', () => {
     return fixture;
   }
 
-  it('§NF/usability/controls/000931: an open dialog is an entry in the history, and "back" closes it', async () => {
+  it('(spec 000931): an open dialog is an entry in the history, and "back" closes it', async () => {
     const fixture = setup();
     const before = window.history.length;
     fixture.componentInstance.open.set(true);
@@ -47,7 +47,7 @@ describe('closeOnBack', () => {
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
-  it('§NF/usability/controls/000931: a close by a button takes the entry away and calls nothing', async () => {
+  it('(spec 000931): a close by a button takes the entry away and calls nothing', async () => {
     const fixture = setup();
     const push = jest.spyOn(window.history, 'pushState');
     fixture.componentInstance.open.set(true);
@@ -61,7 +61,7 @@ describe('closeOnBack', () => {
     push.mockRestore();
   });
 
-  it('§NF/usability/controls/000931: a step back without an open dialog closes nothing', async () => {
+  it('(spec 000931): a step back without an open dialog closes nothing', async () => {
     const fixture = setup();
     window.history.pushState(null, '');
     const pop = popped();
@@ -70,7 +70,7 @@ describe('closeOnBack', () => {
     expect(fixture.componentInstance.closes()).toBe(0);
   });
 
-  it('§NF/usability/controls/000931: a page that went stops listening', async () => {
+  it('(spec 000931): a page that went stops listening', async () => {
     const fixture = setup();
     fixture.componentInstance.open.set(true);
     fixture.detectChanges();
@@ -81,7 +81,7 @@ describe('closeOnBack', () => {
     expect(fixture.componentInstance.closes()).toBe(0);
   });
 
-  it('§NF/usability/controls/000931: does nothing without a window', () => {
+  it('(spec 000931): does nothing without a window', () => {
     const doc = { defaultView: null } as unknown as Document;
     const open = signal(true);
     const close = jest.fn();

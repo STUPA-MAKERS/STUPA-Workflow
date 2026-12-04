@@ -15,5 +15,4 @@ scope:
 
 # A flow save moves Anträge by state key
 
-A save of the flow must keep every Antrag in the state with the same key. An Antrag in a
-removed state must go to the initial state.
+A save of the flow must keep every Antrag in the state with the same key. An Antrag in a removed state must go to the initial state.

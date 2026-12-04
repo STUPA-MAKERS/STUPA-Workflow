@@ -36,7 +36,7 @@ import {
 } from '@stupa-makers/ui-kit';
 import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 import { AdminApiService } from '../admin-api.service';
-import type { AdminPrincipal, ErasureRequest, PaperlessDocument, TicketMailCount } from '../admin.models';
+import type { AdminPrincipal, ErasureRequest, PaperlessDocument } from '../admin.models';
 import { personLabel } from '@shared/person-label.util';
 
 /** The picker shows this many hits. A longer list means: type more. */
@@ -48,7 +48,7 @@ const PERSON_HITS = 6;
  * - Erasure requests (Art. 17): status as coloured text, subject, e-mail, date. An open
  *   request is rejected (with an optional reason) or executed; executing erases data and
  *   is the danger action. Both ask for a confirmation.
- * - Paperless (§F/administration/privacy/002532): after an erasure with filed documents a
+ * - Paperless (spec 002532): after an erasure with filed documents a
  *   dialog lists them with number and link, because they stay in Paperless. An executed
  *   request with documents opens the same list from its ⋮ menu.
  * - Access export (Art. 15): every record of an e-mail address as XLSX.
@@ -172,26 +172,6 @@ export class PrivacyComponent {
     else if (item.id === 'paperless') this.showPaperless(row.paperlessDocuments);
   }
 
-  /**
-   * The mails of the erased address per Postfach that the open dialog lists; `null`: no
-   * dialog (§F/administration/privacy/002747).
-   */
-  protected readonly ticketMails = signal<readonly TicketMailCount[] | null>(null);
-
-  protected readonly mailColumns = computed<ColumnDef[]>(() => [
-    { key: 'mailbox', label: this.i18n.translate('admin.privacy.mails.col.mailbox'), card: 'title' },
-    { key: 'count', label: this.i18n.translate('admin.privacy.mails.col.count'), width: '6rem', align: 'end' },
-  ]);
-
-  /** Show what stays outside the platform after an erasure: the documents, then the mails. */
-  private showRemains(done: {
-    readonly paperlessDocuments?: readonly PaperlessDocument[];
-    readonly ticketMails?: readonly TicketMailCount[];
-  }): void {
-    this.showPaperless(done.paperlessDocuments);
-    this.ticketMails.set(done.ticketMails?.length ? done.ticketMails : null);
-  }
-
   /** Open the list of the Paperless documents; without a document there is no dialog. */
   private showPaperless(documents: readonly PaperlessDocument[] | undefined): void {
     this.paperlessDocuments.set(documents?.length ? documents : null);
@@ -269,7 +249,7 @@ export class PrivacyComponent {
       next: (done) => {
         this.confirmExecute.set(null);
         this.toast.show(this.i18n.translate('admin.privacy.executed'), 'success');
-        this.showRemains(done);
+        this.showPaperless(done.paperlessDocuments);
         this.reload();
       },
       error: () => this.toast.show(this.i18n.translate('admin.common.saveFailed'), 'error'),
@@ -319,7 +299,7 @@ export class PrivacyComponent {
         this.confirmPrincipal.set(false);
         this.person.set(null);
         this.toast.show(this.i18n.translate('admin.privacy.principalErased'), 'success');
-        this.showRemains(done);
+        this.showPaperless(done.paperlessDocuments);
       },
       error: () => {
         this.confirmPrincipal.set(false);
@@ -328,7 +308,7 @@ export class PrivacyComponent {
     });
   }
 
-  /** "Verwerfen": the retention goes back to the stored value (§ui-kit:000635). */
+  /** "Verwerfen": the retention goes back to the stored value (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discardRetention(): void {
     this.retentionMonths.set(this.savedRetention());
   }

@@ -1,4 +1,6 @@
-"""Integration: the graph page (specs 001420-001432) on a real Postgres.
+"""Integration: the graph page on a real Postgres.
+
+Specs: (spec 001420, 001421, 001422, 001423, 001424, 001431, 001432).
 
 The world of each test is the one of ``_money``: an Antrag with a vote, a meeting of a
 Gremium with a TOP and its vote, and three Buchungen on one cost centre. The read rules
@@ -24,9 +26,14 @@ from app.modules.graph.schemas import GraphPage
 from app.modules.graph.service import GraphService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.site_config.features import Feature
-from app.modules.tickets.models import Ticket
 from app.modules.todos.models import Link, TodoCard, TodoColumn
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import (
+    Api,
+    add_gremium,
+    add_member,
+    add_person,
+    team_of,
+)
 from tests.integration.modules.todos.test_todos_events import _money
 
 pytestmark = pytest.mark.integration
@@ -223,10 +230,10 @@ async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     assert (await _page(maker, stranger, Filters(no_access=True, single=True))).nodes == ()
 
 
-async def test_a_termin_a_ticket_and_a_card_take_their_dates(
+async def test_a_termin_an_invoice_and_a_card_take_their_dates(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """Spec 001425: the start of a Termin, the due date of a card, the creation of a ticket."""
+    """Spec 001425: the start of a Termin, the due date of a card, the date of an invoice."""
     admin, admin_id = await _admin(maker)
     gremium_id, board_id = await add_gremium(maker, "Kultur")
     other_id, _other_board = await add_gremium(maker, "Sport")
@@ -238,13 +245,13 @@ async def test_a_termin_a_ticket_and_a_card_take_their_dates(
             ends_on=date(2020, 7, 1),
             creator_id=admin_id,
         )
-        ticket = Ticket(kind="bug", title="Fehler", body="x", reporter_principal_id=admin_id)
-        session.add_all([termin, ticket])
+        invoice = Invoice(number="R-9", issue_date=date(2020, 6, 1), gross_amount=Decimal("10.00"))
+        session.add_all([termin, invoice])
         await session.flush()
         session.add_all(
             [
-                Invitation(appointment_id=termin.id, gremium_id=gremium_id),
-                Invitation(appointment_id=termin.id, gremium_id=other_id),
+                Invitation(appointment_id=termin.id, team_id=await team_of(maker, gremium_id)),
+                Invitation(appointment_id=termin.id, team_id=await team_of(maker, other_id)),
                 Invitation(appointment_id=termin.id, principal_id=admin_id),
             ]
         )
@@ -253,9 +260,9 @@ async def test_a_termin_a_ticket_and_a_card_take_their_dates(
         stored.due_date = date(2020, 7, 3)
         await session.commit()
         termin_ref: Ref = ("appointment", termin.id)
-        ticket_ref: Ref = ("ticket", ticket.id)
+        invoice_ref: Ref = ("invoice", invoice.id)
     await _link(maker, card, termin_ref, admin_id)
-    await _link(maker, card, ticket_ref, admin_id)
+    await _link(maker, card, invoice_ref, admin_id)
 
     page = await _page(maker, admin)
 
@@ -263,13 +270,13 @@ async def test_a_termin_a_ticket_and_a_card_take_their_dates(
     assert set(by_ref) == {
         card,
         termin_ref,
-        ticket_ref,
+        invoice_ref,
         ("gremium", gremium_id),
         ("gremium", other_id),
     }
     assert by_ref[termin_ref].date == date(2020, 7, 1)
     assert by_ref[card].date == date(2020, 7, 3)
-    assert by_ref[ticket_ref].date is not None
+    assert by_ref[invoice_ref].date is not None
     assert (frozenset((termin_ref, ("gremium", other_id))), "builtin") in _lines(page)
 
     july = await _page(maker, admin, Filters(start=date(2020, 7, 2), end=date(2020, 7, 31)))
@@ -281,9 +288,9 @@ async def test_a_termin_a_ticket_and_a_card_take_their_dates(
     # Spec 001434: a neighbour shows also when it does not pass the filters.
     assert _refs(await _page(maker, admin, Filters(q="sommer"))) == {termin_ref}
     two = await _page(maker, admin, Filters(q="sommer", depth=2))
-    assert _refs(two) == _refs(found) | {ticket_ref}
-    by_kind = await _page(maker, admin, Filters(kinds=frozenset({"ticket"}), depth=1))
-    assert _refs(by_kind) == {ticket_ref, card}
+    assert _refs(two) == _refs(found) | {invoice_ref}
+    by_kind = await _page(maker, admin, Filters(kinds=frozenset({"invoice"}), depth=1))
+    assert _refs(by_kind) == {invoice_ref, card}
 
 
 async def test_a_kind_of_a_feature_that_is_off_is_no_node(

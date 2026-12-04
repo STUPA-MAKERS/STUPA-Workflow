@@ -7,7 +7,7 @@ sent" from ``null`` through ``model_fields_set``.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date, datetime, time
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -17,11 +17,11 @@ from app.modules.auth.people import PersonRef
 from app.modules.files.schemas import MessageAttachmentOut, MessageFilesIn
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-TodoBoardKind = Literal["gremium", "personal", "team", "free"]
+TodoBoardKind = Literal["team", "personal", "free"]
 #: The role of a member entry (spec 001062).
 TodoEntryRole = Literal["read", "edit", "manage"]
 #: The target of a member entry.
-TodoEntryKind = Literal["gremium", "person"]
+TodoEntryKind = Literal["team", "person"]
 TodoLabelColor = Literal["green", "blue", "violet", "amber", "red", "gray"]
 TodoLinkKind = Literal[
     "application",
@@ -33,10 +33,11 @@ TodoLinkKind = Literal[
     "invoice",
     "expense",
     "order",
+    "event",
     "budget",
-    "ticket",
     "todo",
     "paperless",
+    "nextcloud",
 ]
 TodoEventKind = Literal[
     "created",
@@ -50,11 +51,11 @@ TodoEventKind = Literal[
     "archived",
     "restored",
 ]
-TicketStatus = Literal["new", "in_progress", "waiting", "done", "rejected"]
 VoteStatus = Literal["draft", "open", "closed", "cancelled"]
 VoteResult = Literal["passed", "rejected", "tie", "elected", "runoff"]
 InvoiceStatus = Literal["open", "paid"]
-OrderStatus = Literal["planned", "ordered", "delivered", "cancelled"]
+#: The key of a status of the list of the Bestellungen (F/administration/admin/003035).
+OrderStatus = str
 BookingKind = Literal["expense", "income"]
 
 
@@ -64,6 +65,9 @@ class TodoBoardSummary(FrozenCamelModel, frozen=True):
     id: UUID
     name: str
     kind: TodoBoardKind
+    #: The own team of a team board (spec 003067), else null.
+    team_id: UUID | None = Field(default=None, serialization_alias="teamId")
+    #: The Gremium of the own team when that team is inherent, else null.
     gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     can_configure: bool = Field(default=False, serialization_alias="canConfigure")
@@ -101,7 +105,6 @@ class TodoLinkDetail(FrozenCamelModel, frozen=True):
     meeting_title: str | None = Field(default=None, serialization_alias="meetingTitle")
     position: int | None = None
     number: str | None = None
-    status: TicketStatus | None = None
     board_name: str | None = Field(default=None, serialization_alias="boardName")
     column_name: str | None = Field(default=None, serialization_alias="columnName")
     is_done: bool | None = Field(default=None, serialization_alias="isDone")
@@ -118,6 +121,9 @@ class TodoLinkDetail(FrozenCamelModel, frozen=True):
     place: str | None = None
     document_type: str | None = Field(default=None, serialization_alias="documentType")
     order_status: OrderStatus | None = Field(default=None, serialization_alias="orderStatus")
+    event_status: str | None = Field(default=None, serialization_alias="eventStatus")
+    content_type: str | None = Field(default=None, serialization_alias="contentType")
+    folder: bool | None = None
 
 
 class TodoLinkOut(FrozenCamelModel, frozen=True):
@@ -132,6 +138,8 @@ class TodoLinkOut(FrozenCamelModel, frozen=True):
     detail: TodoLinkDetail | None = None
     #: Readable only through a card (spec 000487): no url, the card opens a read sheet.
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
 
 
 class TodoViewFact(FrozenCamelModel, frozen=True):
@@ -176,88 +184,8 @@ class ChecklistCount(FrozenCamelModel, frozen=True):
     total: int = 0
 
 
-class TodoEventBrief(FrozenCamelModel, frozen=True):
-    """The event data of a card: start, end, place, participants and series."""
-
-    starts_on: date | None = Field(default=None, serialization_alias="startsOn")
-    ends_on: date | None = Field(default=None, serialization_alias="endsOn")
-    start_time: time | None = Field(default=None, serialization_alias="startTime")
-    end_time: time | None = Field(default=None, serialization_alias="endTime")
-    place: str | None = None
-    participants: int | None = None
-    series_id: UUID | None = Field(default=None, serialization_alias="seriesId")
-    series_name: str | None = Field(default=None, serialization_alias="seriesName")
-
-
-class TodoEventTotals(FrozenCamelModel, frozen=True):
-    """The money of an Event as decimal strings with two places (spec 000479)."""
-
-    requested: str = "0.00"
-    approved: str = "0.00"
-    expenses: str = "0.00"
-    income: str = "0.00"
-    balance: str = "0.00"
-
-
-class TodoEventDecision(FrozenCamelModel, frozen=True):
-    """A decision of an Event: the valid decision of an Antrag or a closed vote."""
-
-    kind: Literal["decision", "vote"]
-    target_id: UUID | None = Field(default=None, serialization_alias="targetId")
-    title: str
-    decided_at: datetime | None = Field(default=None, serialization_alias="decidedAt")
-    meeting_title: str | None = Field(default=None, serialization_alias="meetingTitle")
-    result: str | None = None
-    amount: str | None = None
-    conditions: list[str] = Field(default_factory=list)
-
-
-class TodoEventEdition(FrozenCamelModel, frozen=True):
-    """Another Event of the series that the viewer reads."""
-
-    id: UUID
-    board_id: UUID = Field(serialization_alias="boardId")
-    board_name: str = Field(serialization_alias="boardName")
-    title: str
-    starts_on: date | None = Field(default=None, serialization_alias="startsOn")
-    ends_on: date | None = Field(default=None, serialization_alias="endsOn")
-    start_time: time | None = Field(default=None, serialization_alias="startTime")
-    end_time: time | None = Field(default=None, serialization_alias="endTime")
-    archived: bool = False
-    totals: TodoEventTotals = Field(default_factory=TodoEventTotals)
-
-
-class TodoEventFacts(FrozenCamelModel, frozen=True):
-    """What an Event gathers: its totals, decisions and the other Events of its series."""
-
-    totals: TodoEventTotals = Field(default_factory=TodoEventTotals)
-    decisions: tuple[TodoEventDecision, ...] = Field(default_factory=tuple)
-    editions: list[TodoEventEdition] = Field(default_factory=list)
-    hidden_editions: int = Field(default=0, serialization_alias="hiddenEditions")
-
-
-class TodoEventSeriesOut(FrozenCamelModel, frozen=True):
-    """A series of Events (``Reihe``)."""
-
-    id: UUID
-    name: str
-
-
-class TodoEventRef(FrozenCamelModel, frozen=True):
-    """An Event that the caller can write: an option of the ``Veranstaltung`` picker."""
-
-    id: UUID
-    board_id: UUID = Field(serialization_alias="boardId")
-    board_name: str = Field(serialization_alias="boardName")
-    title: str
-    starts_on: date | None = Field(default=None, serialization_alias="startsOn")
-    ends_on: date | None = Field(default=None, serialization_alias="endsOn")
-    start_time: time | None = Field(default=None, serialization_alias="startTime")
-    end_time: time | None = Field(default=None, serialization_alias="endTime")
-
-
 class TodoCardTile(FrozenCamelModel, frozen=True):
-    """A card as a tile on the board; ``event`` is set for an Event."""
+    """A card as a tile on the board."""
 
     id: UUID
     board_id: UUID = Field(serialization_alias="boardId")
@@ -272,7 +200,6 @@ class TodoCardTile(FrozenCamelModel, frozen=True):
     comment_count: int = Field(default=0, serialization_alias="commentCount")
     primary_link: TodoLinkOut | None = Field(default=None, serialization_alias="primaryLink")
     link_count: int = Field(default=0, serialization_alias="linkCount")
-    event: TodoEventBrief | None = None
     version: int = 1
     created_at: datetime = Field(serialization_alias="createdAt")
     updated_at: datetime = Field(serialization_alias="updatedAt")
@@ -284,6 +211,9 @@ class TodoBoardOut(FrozenCamelModel, frozen=True):
     id: UUID
     name: str
     kind: TodoBoardKind
+    #: The own team of a team board (spec 003067), else null.
+    team_id: UUID | None = Field(default=None, serialization_alias="teamId")
+    #: The Gremium of the own team when that team is inherent, else null.
     gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     archive_after_days: int | None = Field(default=None, serialization_alias="archiveAfterDays")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
@@ -366,7 +296,6 @@ class TodoCardDetail(TodoCardTile, frozen=True):
     events: tuple[TodoEventOut, ...] = Field(default_factory=tuple)
     comments: tuple[TodoCommentOut, ...] = Field(default_factory=tuple)
     archived_at: datetime | None = Field(default=None, serialization_alias="archivedAt")
-    event_facts: TodoEventFacts | None = Field(default=None, serialization_alias="eventFacts")
 
 
 class TodoMineItem(TodoCardTile, frozen=True):
@@ -399,6 +328,9 @@ class TodoAssignedBoard(FrozenCamelModel, frozen=True):
     id: UUID
     name: str
     kind: TodoBoardKind
+    #: The own team of a team board (spec 003067), else null.
+    team_id: UUID | None = Field(default=None, serialization_alias="teamId")
+    #: The Gremium of the own team when that team is inherent, else null.
     gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     columns: tuple[TodoColumnOut, ...] = Field(default_factory=tuple)
@@ -426,16 +358,14 @@ class TodoLinkedCard(FrozenCamelModel, frozen=True):
     is_done: bool = Field(serialization_alias="isDone")
     due_date: date | None = Field(default=None, serialization_alias="dueDate")
     assignees: tuple[PersonRef, ...] = Field(default_factory=tuple)
-    event: TodoEventBrief | None = None
-    balance: str | None = None
 
 
 class LinkRow(FrozenCamelModel, frozen=True):
     """A link of an element as its reader sees it (``GET /api/links``, spec 001407).
 
     ``accessible`` is false when the reader cannot read the other end. ``granted`` is set
-    on the links of a card only (spec 001405). ``card`` carries the board, the column and
-    the Event of a linked card. ``removable`` tells if the reader may remove the link.
+    on the links of a card only (spec 001405). ``card`` carries the board and the column of
+    a linked card. ``removable`` tells if the reader may remove the link.
     """
 
     id: UUID
@@ -446,6 +376,8 @@ class LinkRow(FrozenCamelModel, frozen=True):
     url: str | None = None
     detail: TodoLinkDetail | None = None
     granted: bool = False
+    #: The system of the end does not answer now (spec 003257).
+    unavailable: bool = False
     card: TodoLinkedCard | None = None
     removable: bool = False
     created_at: datetime = Field(serialization_alias="createdAt")
@@ -466,9 +398,9 @@ class BoardPatch(FrozenStrictCamelModel, frozen=True):
 
 
 class EntryIn(FrozenStrictCamelModel, frozen=True):
-    """A new member entry: exactly one of ``gremiumId`` and ``principalId``."""
+    """A new member entry: exactly one of ``teamId`` and ``principalId`` (spec 003068)."""
 
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     principal_id: UUID | None = Field(default=None, alias="principalId")
     role: TodoEntryRole = "edit"
 
@@ -492,8 +424,9 @@ class BoardCreate(FrozenStrictCamelModel, frozen=True):
 class TodoBoardEntryOut(FrozenCamelModel, frozen=True):
     """A member entry of a board.
 
-    ``fixed`` marks the own gremium of a gremium board: it has no row (``id`` null) and
-    cannot be changed or removed (spec 001077). ``name`` is the gremium or the person.
+    ``fixed`` marks the own team of a team board: it has no row (``id`` null) and cannot
+    be changed or removed (spec 001077). ``name`` is the team or the person.
+    ``gremiumId`` is the Gremium of an inherent team, else null.
     """
 
     id: UUID | None = None
@@ -502,15 +435,22 @@ class TodoBoardEntryOut(FrozenCamelModel, frozen=True):
     name: str
     role: TodoEntryRole
     fixed: bool = False
-    #: The square logo of a gremium entry (``/api/committees/{id}/logo``), else null.
+    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
+    #: The square logo of an inherent team (``/api/committees/{id}/logo``), else null.
     logo_url: str | None = Field(default=None, serialization_alias="logoUrl")
 
 
-class EntryGremiumOption(FrozenCamelModel, frozen=True):
-    """A gremium that the shared picker offers, with its logo path or null."""
+class EntryTeamOption(FrozenCamelModel, frozen=True):
+    """A team that the shared picker offers (spec 003071).
+
+    ``gremiumId`` and ``logoUrl`` belong to an inherent team, ``parentName`` to a
+    sub-team.
+    """
 
     id: UUID
     name: str
+    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
+    parent_name: str | None = Field(default=None, serialization_alias="parentName")
     logo_url: str | None = Field(default=None, serialization_alias="logoUrl")
 
 
@@ -522,14 +462,14 @@ class EntryPersonOption(FrozenCamelModel, frozen=True):
 
 
 class EntryOptionsOut(FrozenCamelModel, frozen=True):
-    """The hits of the shared picker of gremien and persons (spec 001074).
+    """The hits of the shared picker of teams and persons (spec 003071).
 
-    ``gremien`` holds every gremium whose name holds the query (all of them for an
-    empty query); ``persons`` the active persons whose name holds it, from two
-    characters on and at most ten.
+    ``teams`` holds every team whose name holds the query (all of them for an empty
+    query); ``persons`` the active persons whose name holds it, from two characters on
+    and at most ten.
     """
 
-    gremien: list[EntryGremiumOption]
+    teams: list[EntryTeamOption]
     persons: list[EntryPersonOption]
 
 
@@ -587,24 +527,6 @@ class LinkCreate(FrozenStrictCamelModel, frozen=True):
     b: LinkEndIn
 
 
-class EventIn(FrozenStrictCamelModel, frozen=True):
-    """The event data of a card (spec 000478)."""
-
-    starts_on: date | None = Field(default=None, alias="startsOn")
-    ends_on: date | None = Field(default=None, alias="endsOn")
-    start_time: time | None = Field(default=None, alias="startTime")
-    end_time: time | None = Field(default=None, alias="endTime")
-    place: str | None = Field(default=None, max_length=200)
-    participants: int | None = Field(default=None, ge=0, le=1_000_000)
-    series_id: UUID | None = Field(default=None, alias="seriesId")
-
-
-class SeriesCreate(FrozenStrictCamelModel, frozen=True):
-    """A new series."""
-
-    name: str = Field(min_length=1, max_length=200)
-
-
 class CardCreate(FrozenStrictCamelModel, frozen=True):
     """A new card."""
 
@@ -621,7 +543,6 @@ class CardCreate(FrozenStrictCamelModel, frozen=True):
     checklist: tuple[Annotated[str, Field(min_length=1, max_length=500)], ...] = Field(
         default_factory=tuple, max_length=100
     )
-    event: EventIn | None = None
 
 
 class CardPatch(FrozenStrictCamelModel, frozen=True):

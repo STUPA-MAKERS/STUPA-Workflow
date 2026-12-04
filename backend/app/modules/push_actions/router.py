@@ -75,7 +75,7 @@ async def _todo_done(
 async def run_push_action(
     token: str, request: Request, db: DbSession, settings: SettingsDep
 ) -> Response:
-    """Run the action that the signed token of a push button names (002509)."""
+    """Run the action that the signed token of a push button names (spec 002509)."""
     try:
         claim = read_action(settings.session_secret, token)
     except PushTokenError as exc:

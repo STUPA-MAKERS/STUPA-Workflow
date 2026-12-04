@@ -111,7 +111,7 @@ describe('BrandingEditorComponent', () => {
     expect(screen.queryByRole('textbox', { name: 'Voller Name (Browser-Tab)' })).toBeNull();
     expect(screen.queryByText('Vorschau', { selector: 'summary *' })).toBeNull();
     expect(container.querySelector('details')).toBeNull();
-    // §ui-kit:000672: the language picker stands in the page head.
+    // (spec github.com/STUPA-MAKERS/ui-kit:000672): the language picker stands in the page head.
     expect(container.querySelector('app-page-header app-content-lang-switch')).not.toBeNull();
     expect(container.querySelectorAll('app-content-lang-switch')).toHaveLength(1);
   });
@@ -162,7 +162,7 @@ describe('BrandingEditorComponent', () => {
     }
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" sets the fields back and hides with "Speichern"', async () => {
     const { api, fixture } = await setupWithStub({});
     const field = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Kurzname (PWA)' });
@@ -482,13 +482,11 @@ describe('BrandingEditorComponent', () => {
     expect(c.draft().logos.wordmark.mime).toBe('image/png');
   });
 
-  it('shows the default, uploads, resets and empties the PDF branding (specs 000891, 000892, 001005)', async () => {
-    const builtin = { builtin: true, fileName: null, mime: null, size: null };
-    const upload = { builtin: false, fileName: 'logo.svg', mime: 'image/svg+xml', size: 3 };
+  it('shows no built-in graphic, uploads and empties the PDF branding (spec 000891, 000892)', async () => {
+    const upload = { fileName: 'logo.svg', mime: 'image/svg+xml', size: 3 };
     const api = {
-      getPdfAsset: jest.fn(() => of(builtin)),
+      getPdfAsset: jest.fn(() => of(null)),
       uploadPdfAsset: jest.fn(() => of(upload)),
-      resetPdfAsset: jest.fn(() => of(builtin)),
       deletePdfAsset: jest.fn(() => of(undefined)),
     };
     const { toast, container, fixture } = await setupWithStub(api);
@@ -496,10 +494,10 @@ describe('BrandingEditorComponent', () => {
     expect(api.getPdfAsset).toHaveBeenCalledWith('footer');
     expect(screen.getByText('PDF-Logo')).toBeInTheDocument();
     expect(screen.getByText('PDF-Footer-Grafik')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Standard wiederherstellen: PDF-Logo' })).toBeNull();
-    const paper = (): (string | null)[] =>
-      Array.from(container.querySelectorAll<HTMLImageElement>('.br__thumb--paper img')).map((i) => i.getAttribute('src'));
-    expect(paper()).toEqual(['assets/logos/pdf-stupa.svg', 'assets/logos/pdf-skyline.svg']);
+    expect(screen.getByText('Kein Logo')).toBeInTheDocument();
+    expect(screen.getByText('Keine Grafik')).toBeInTheDocument();
+    expect(screen.queryByText('Standard wiederherstellen')).toBeNull();
+    expect(container.querySelector('img[src^="assets/logos/pdf-"]')).toBeNull();
     const input = container.querySelectorAll<HTMLInputElement>('input[type="file"]')[3];
     expect(input.accept).toBe('image/png,image/jpeg,image/webp,image/svg+xml,application/pdf');
     await userEvent.upload(input, new File(['x'], 'logo.ico', { type: 'image/x-icon' }), { applyAccept: false });
@@ -510,22 +508,17 @@ describe('BrandingEditorComponent', () => {
     expect(api.uploadPdfAsset).toHaveBeenCalledWith('logo', expect.any(File));
     expect(screen.getByText(/logo\.svg/)).toBeInTheDocument();
     expect(container.querySelector('.br__logos img[src^="data:image/svg"]')).toBeNull();
-    expect(paper()).toEqual(['assets/logos/pdf-skyline.svg']);
-    await userEvent.click(screen.getByRole('button', { name: 'Standard wiederherstellen: PDF-Logo' }));
-    expect(api.resetPdfAsset).toHaveBeenCalledWith('logo');
-    await userEvent.click(screen.getByRole('button', { name: 'Entfernen: PDF-Footer-Grafik' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Entfernen: PDF-Logo' }));
     fixture.detectChanges();
-    expect(api.deletePdfAsset).toHaveBeenCalledWith('footer');
-    expect(screen.getByText('Keine Grafik')).toBeInTheDocument();
-    expect(paper()).toEqual(['assets/logos/pdf-stupa.svg']);
-    expect(screen.getByRole('button', { name: 'Auswählen: PDF-Footer-Grafik' })).toBeInTheDocument();
+    expect(api.deletePdfAsset).toHaveBeenCalledWith('logo');
+    expect(screen.getByText('Kein Logo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Auswählen: PDF-Logo' })).toBeInTheDocument();
   });
 
   it('drops a file on a PDF branding row and keeps going when the read fails', async () => {
     const api = {
       getPdfAsset: jest.fn(() => throwError(() => new Error('x'))),
       uploadPdfAsset: jest.fn(() => throwError(() => new Error('x'))),
-      resetPdfAsset: jest.fn(() => throwError(() => new Error('x'))),
       deletePdfAsset: jest.fn(() => throwError(() => new Error('x'))),
     };
     const { toast, fixture } = await setupWithStub(api);
@@ -541,7 +534,6 @@ describe('BrandingEditorComponent', () => {
     expect(api.uploadPdfAsset).not.toHaveBeenCalled();
     c.onPdfAssetSelected('logo', []);
     c.onPdfAssetSelected('logo', [new File(['%PDF'], 'a.pdf', { type: 'application/pdf' })]);
-    c.resetPdfAsset('logo');
     c.removePdfAsset('footer');
     expect(toast.error).toHaveBeenCalledWith('Speichern fehlgeschlagen.');
   });

@@ -38,7 +38,7 @@ describe('GraphApiService', () => {
     req.flush({ nodes: [], edges: [], nextCursor: null });
   });
 
-  /** § F/collaboration/graph/001431: the query of `GET /api/graph`. */
+  /** (spec 001431): the query of `GET /api/graph`. */
   it('sends every filter, both switches and the cursor', () => {
     api
       .page(
@@ -69,8 +69,9 @@ describe('GraphApiService', () => {
     req.flush({ nodes: [], edges: [], nextCursor: null });
   });
 
-  it('lists the thirteen kinds and the three choices of the relations', () => {
-    expect(GRAPH_KINDS).toHaveLength(13);
+  it('lists the fourteen kinds, the last Nextcloud (spec 003264), and the three choices of the relations', () => {
+    expect(GRAPH_KINDS).toHaveLength(14);
+    expect(GRAPH_KINDS.at(-1)).toBe('nextcloud');
     expect(GRAPH_RELATIONS).toEqual(['all', 'links', 'builtin']);
   });
 });

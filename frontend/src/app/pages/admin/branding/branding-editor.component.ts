@@ -125,15 +125,7 @@ export class BrandingEditorComponent {
   protected readonly logoSlots: readonly LogoSlot[] = ['wordmark', 'imagemark', 'favicon'];
   protected readonly pdfAccept = PDF_ASSET_ACCEPT_MIME.join(',');
   protected readonly pdfSlots: readonly PdfSlot[] = ['logo', 'footer'];
-  /**
-   * The built-in graphics of the render service, copied to the assets (spec 001005): the row
-   * of a slot that holds the default shows its graphic, as the logo rows above do.
-   */
-  protected readonly pdfDefault: Readonly<Record<PdfSlot, string>> = {
-    logo: 'assets/logos/pdf-stupa.svg',
-    footer: 'assets/logos/pdf-skyline.svg',
-  };
-  /** The PDF branding (specs 000891, 000892). It saves at once, not with the draft. */
+  /** The PDF branding (spec 000891, 000892). It saves at once, not with the draft. */
   protected readonly pdfAssets = signal<Record<PdfSlot, PdfAsset | null>>({ logo: null, footer: null });
   /** The PDF slot that a file is dragged over. */
   protected readonly pdfDrop = signal<PdfSlot | null>(null);
@@ -226,7 +218,7 @@ export class BrandingEditorComponent {
     this.saved = JSON.stringify(branding);
   }
 
-  /** "Verwerfen": every field goes back to the stored value (§ui-kit:000635). */
+  /** "Verwerfen": every field goes back to the stored value (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discard(): void {
     this.draft.set(JSON.parse(this.saved) as Branding);
     this.markSaved(this.editRev());
@@ -445,10 +437,6 @@ export class BrandingEditorComponent {
       return;
     }
     this.savePdfAsset(slot, this.api.uploadPdfAsset(slot, file));
-  }
-
-  protected resetPdfAsset(slot: PdfSlot): void {
-    this.savePdfAsset(slot, this.api.resetPdfAsset(slot));
   }
 
   protected removePdfAsset(slot: PdfSlot): void {

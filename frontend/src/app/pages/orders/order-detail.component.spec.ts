@@ -1,3 +1,4 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { BehaviorSubject, type Observable, Subject, of, throwError } from 'rxjs';
@@ -9,7 +10,7 @@ import { ToastService } from '@stupa-makers/ui-kit';
 import { NO_ORDER_LIST, order } from '../../../testing/order-fixtures';
 import { NO_LINKED_TODOS } from '../../../testing/todo-fixtures';
 import { BudgetTreeApi } from '../budget/budget-tree.api';
-import { OrderDetailComponent, nextStatus } from './order-detail.component';
+import { OrderDetailComponent } from './order-detail.component';
 import { OrdersRefresh } from './orders-refresh';
 
 const APPLICATION = {
@@ -70,6 +71,7 @@ async function setup(options: Options = {}) {
   const paramMap = new BehaviorSubject(convertToParamMap({ id: first.id }));
   const view = await render(OrderDetailComponent, {
     providers: [
+      provideTestStatuses(),
       provideRouter([]),
       NO_LINKED_TODOS,
       { provide: OrdersApiService, useValue: api },
@@ -105,11 +107,7 @@ describe('OrderDetailComponent', () => {
     jest.useRealTimers();
   });
 
-  it('names the status that follows in the work of a purchase', () => {
-    expect((['planned', 'ordered', 'delivered', 'cancelled'] as const).map(nextStatus)).toEqual(['ordered', 'delivered', null, null]);
-  });
-
-  /** §F/finance/orders/002936: head, fields, positions, sum and the built-in rows of "Verknüpft". */
+  /** (spec 002936): head, fields, positions, sum and the built-in rows of "Verknüpft". */
   it('shows the Bestellung with its difference, its positions, the sum and the linked rows', async () => {
     const first = order({
       positionIds: ['p-1', 'gone'],
@@ -130,9 +128,9 @@ describe('OrderDetailComponent', () => {
     expect(cmp.head()).toMatchObject({
       title: 'Beamer',
       kicker: 'B-7K3QX9MD',
-      status: { label: 'Geplant', kind: 'neutral' },
       back: null,
     });
+    expect(cmp.head().status).toBeUndefined();
     expect(cmp.head().meta.map((m: { label: string }) => m.label)).toEqual([
       'Auslage',
       'Rechnung bezahlt',
@@ -169,7 +167,8 @@ describe('OrderDetailComponent', () => {
     expect(api.list).not.toHaveBeenCalled();
     expect(client.getApplication).not.toHaveBeenCalled();
     expect(cmp.canManage()).toBe(false);
-    expect(cmp.step()).toBeNull();
+    expect(cmp.head().status).toEqual({ label: 'Geplant', kind: 'neutral' });
+    expect(screen.queryByTestId('od-status')).toBeNull();
     expect(cmp.actions()).toEqual([]);
     expect(cmp.covered()).toEqual([]);
     expect(cmp.sumLine()).toBe('');
@@ -182,7 +181,7 @@ describe('OrderDetailComponent', () => {
     expect(client.fireTransition).not.toHaveBeenCalled();
   });
 
-  /** §F/finance/orders/003014: a Bestellung without an Antrag shows the bookings that name it. */
+  /** (spec 003014): a Bestellung without an Antrag shows the bookings that name it. */
   it('lists the bookings of a Bestellung without an Antrag', async () => {
     const { cmp, api } = await setup({ first: order({ applicationId: null, applicationTitle: null }) });
     expect(api.list).not.toHaveBeenCalled();
@@ -200,7 +199,7 @@ describe('OrderDetailComponent', () => {
     expect(cmp.sumLine()).toMatch(/^212,50\s€$/);
     expect(cmp.linked()[0].title).toBe('Ohne Titel');
     expect(api.bookings).not.toHaveBeenCalled();
-    expect(screen.getByTestId('od-step')).toHaveTextContent('Als bestellt markieren');
+    expect(screen.getByTestId('od-status')).toBeInTheDocument();
   });
 
   it('leaves the parts of the Antrag out when their reads fail, and hides the sum of the applicant view', async () => {
@@ -213,6 +212,7 @@ describe('OrderDetailComponent', () => {
     paramMap.next(convertToParamMap({ id: 'o-2' }));
     expect(cmp.sumLine()).toBe('');
     expect(cmp.canManage()).toBe(false);
+    expect(cmp.head().status).toEqual({ label: 'Geplant', kind: 'neutral' });
     expect(cmp.linked()).toHaveLength(1);
   });
 
@@ -253,11 +253,17 @@ describe('OrderDetailComponent', () => {
     expect(cmp.linked()).toHaveLength(3);
   });
 
-  /** §F/finance/orders/002870: the next status is the main button, the rest is in the menu. */
-  it('offers the next status as the main button and every other action in the menu', async () => {
+  /** (spec 002870): the field "Status" holds every status, the menu the other actions. */
+  it('offers every status in the field "Status" and the other actions in the menu', async () => {
     const { cmp, keys } = await setup();
-    expect(cmp.step()).toEqual({ status: 'ordered', label: 'Als bestellt markieren' });
-    expect(keys()).toEqual(['delivered', 'invoiceLink', 'invoiceNew', 'booking', 'edit', 'cancelled', 'delete']);
+    expect(cmp.statusOptions()).toEqual([
+      { value: 'planned', label: 'Geplant' },
+      { value: 'ordered', label: 'Bestellt' },
+      { value: 'delivered', label: 'Geliefert' },
+      { value: 'cancelled', label: 'Storniert' },
+    ]);
+    expect(cmp.statusPick()).toBe('planned');
+    expect(keys()).toEqual(['invoiceLink', 'invoiceNew', 'booking', 'edit', 'delete']);
     const byKey = Object.fromEntries(cmp.actions().map((a: { key: string }) => [a.key, a]));
     expect(byKey['edit']).toMatchObject({ priority: 'head', route: { commands: ['/orders', 'o-1', 'edit'] } });
     expect(byKey['invoiceNew'].route).toEqual({ commands: ['/invoices'], query: { new: 'invoice', order: 'o-1' } });
@@ -268,19 +274,27 @@ describe('OrderDetailComponent', () => {
     cmp.onAction('invoiceNew');
   });
 
-  it('fits the menu to the status, the invoice and the rights', async () => {
+  it('fits the menu to the invoice and the rights', async () => {
     const delivered = await setup({ first: order({ status: 'delivered', invoiceId: 'i-1' }), permissions: ['order.manage'] });
-    expect(delivered.cmp.step()).toBeNull();
-    expect(delivered.keys()).toEqual(['ordered', 'invoiceUnlink', 'edit', 'cancelled', 'delete']);
+    expect(delivered.keys()).toEqual(['invoiceUnlink', 'edit', 'delete']);
   });
 
-  it('offers no cancel for a cancelled Bestellung', async () => {
-    const { keys, cmp } = await setup({ first: order({ status: 'cancelled' }), permissions: ['order.manage', 'budget.view'] });
-    expect(cmp.step()).toBeNull();
-    expect(keys()).toEqual(['ordered', 'delivered', 'invoiceLink', 'edit', 'delete']);
+  it('offers the invoice link for a reader of the budget', async () => {
+    const cancelled = await setup({ first: order({ status: 'cancelled' }), permissions: ['order.manage', 'budget.view'] });
+    expect(cancelled.keys()).toEqual(['invoiceLink', 'edit', 'delete']);
   });
 
-  /** §F/finance/orders/002931: after "Bestellt" the detail offers the marked transitions; nothing fires by itself. */
+  it('saves a pick of the field "Status" and ignores the current status', async () => {
+    const { cmp, api } = await setup();
+    cmp.pickStatus('planned');
+    expect(api.setStatus).not.toHaveBeenCalled();
+    cmp.statusPick.set('ordered');
+    cmp.pickStatus('ordered');
+    expect(api.setStatus).toHaveBeenCalledWith('o-1', 'ordered', 1);
+    expect(cmp.statusPick()).toBe('ordered');
+  });
+
+  /** (spec 002931): after "Bestellt" the detail offers the marked transitions; nothing fires by itself. */
   it('sets the next status and offers the transition of the Antrag without firing it', async () => {
     const { cmp, api, client, touched, toast } = await setup();
     cmp.setStatus('ordered');
@@ -303,7 +317,7 @@ describe('OrderDetailComponent', () => {
   it('fires the offered transition on a press and says how it went', async () => {
     const { cmp, client, toast, navigate } = await setup({ first: order({ status: 'ordered', version: undefined }) });
     client.transitions.mockReturnValue(of([transition(), transition({ id: 't-2', label: 'Zur Sitzung', addsToAgenda: true }), transition({ id: 't-3', label: 'Entscheiden', allowsDecision: true })]));
-    cmp.onAction('delivered');
+    cmp.pickStatus('delivered');
     expect(client.transitions).toHaveBeenCalledWith('a-1', { orderStatus: 'delivered' });
     expect(cmp.offerActions().map((a: { kind?: string }) => a.kind)).toEqual([undefined, 'main', undefined, undefined]);
     cmp.onOffer('t-1');
@@ -322,12 +336,13 @@ describe('OrderDetailComponent', () => {
     expect(client.fireTransition).toHaveBeenCalledTimes(2);
   });
 
-  it('offers nothing after a cancel, without an Antrag or when the flow does not answer', async () => {
+  it('asks the flow after each status, and offers nothing without an Antrag or when the flow does not answer', async () => {
     const { cmp, api, client } = await setup();
-    cmp.onAction('cancelled');
+    cmp.pickStatus('cancelled');
     expect(api.setStatus).toHaveBeenCalledWith('o-1', 'cancelled', 1);
-    expect(client.transitions).not.toHaveBeenCalled();
+    expect(client.transitions).toHaveBeenCalledWith('a-1', { orderStatus: 'cancelled' });
     client.transitions.mockReturnValue(throwError(() => ({ status: 500 })));
+    cmp.offered.set([]);
     cmp.setStatus('ordered');
     expect(cmp.offered()).toEqual([]);
     api.setStatus.mockReturnValueOnce(of(order({ applicationId: undefined, status: 'delivered' })));
@@ -336,15 +351,22 @@ describe('OrderDetailComponent', () => {
     expect(client.transitions).not.toHaveBeenCalled();
   });
 
-  /** §F/finance/orders/002881: a cancel of a Bestellung with bookings asks first. */
+  /** (spec 002881): a cancel of a Bestellung with bookings asks first. */
   it('asks before the cancel of a Bestellung with bookings', async () => {
     const { cmp, api } = await setup({ first: order({ bookedAmount: '40.00' }) });
-    cmp.onAction('cancelled');
-    expect(cmp.cancelling()).toBe(true);
+    cmp.statusPick.set('cancelled');
+    cmp.pickStatus('cancelled');
+    expect(cmp.cancelling()?.key).toBe('cancelled');
+    cmp.keepStatus();
+    expect(cmp.cancelling()).toBeNull();
+    expect(cmp.statusPick()).toBe('planned');
+    cmp.pickStatus('cancelled');
+    expect(cmp.cancelTitle()).toBe('Status „Storniert“ setzen?');
+    expect(cmp.cancelLabel()).toBe('Als „Storniert“ markieren');
     expect(cmp.cancelBody()).toMatch(/^Für „Beamer“ sind 40,00\s€ verbucht\. Die Buchungen bleiben bestehen\.$/);
     expect(api.setStatus).not.toHaveBeenCalled();
     cmp.confirmCancel();
-    expect(cmp.cancelling()).toBe(false);
+    expect(cmp.cancelling()).toBeNull();
     expect(api.setStatus).toHaveBeenCalledWith('o-1', 'cancelled', 1);
   });
 
@@ -355,8 +377,10 @@ describe('OrderDetailComponent', () => {
     cmp.setStatus('ordered');
     cmp.setStatus('ordered');
     expect(api.setStatus).toHaveBeenCalledTimes(1);
+    cmp.statusPick.set('ordered');
     slow.error({ error: null });
     expect(cmp.busy()).toBe(false);
+    expect(cmp.statusPick()).toBe('planned');
     expect(toast).toHaveBeenCalledWith('Die Bestellung konnte nicht gespeichert werden.', 'error');
     expect(api.get).toHaveBeenCalledTimes(1);
     api.setStatus.mockReturnValueOnce(conflict());
@@ -365,7 +389,7 @@ describe('OrderDetailComponent', () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
-  /** §F/finance/orders/002873: the pick of an invoice, and the removal of the link. */
+  /** (spec 002873): the pick of an invoice, and the removal of the link. */
   it('links an invoice from the search and takes the link away again', async () => {
     jest.useFakeTimers();
     const { cmp, api, budget, touched } = await setup();

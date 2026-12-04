@@ -1,6 +1,6 @@
 ---
 name: be-orders
-description: Bestellungen (orders) of an Antrag — one purchase at one supplier for an approved Antrag of a type with money (purchase_order, purchase_order_event, number B-7K3QX9MD). Covers the kinds Bestellung/Auslage, the statuses planned/ordered/delivered/cancelled, the positions of the Kostenaufstellung by their fixed id, the buyer (account or typed name), the sum against the approved amount (warns, never blocks), the optimistic lock (version, 409 order_version_conflict), the right order.manage, the applicant view, the files of a Bestellung, the audit actions order_* with their revert, the timeline entries of the Antrag, privacy and the account merge, the MCP tools order_* and the frontend page "Bestellungen" (/orders: list, detail and form in the pane). Use when working on backend/app/modules/orders or frontend/src/app/pages/orders.
+description: Bestellungen (orders) of an Antrag — one purchase at one supplier for an approved Antrag of a type with money (purchase_order, purchase_order_event, number B-7K3QX9MD). Covers the kinds Bestellung/Auslage, the status of the configured list `order` (module `statuses`: phases open/done/void, pages Bestellzustände/Veranstaltungszustände), the positions of the Kostenaufstellung by their fixed id, the buyer (account or typed name), the sum against the approved amount (warns, never blocks), the optimistic lock (version, 409 order_version_conflict), the right order.manage, the applicant view, the files of a Bestellung, the audit actions order_* with their revert, the timeline entries of the Antrag, privacy and the account merge, the MCP tools order_* and the frontend page "Bestellungen" (/orders: list, detail and form in the pane). Use when working on backend/app/modules/orders or frontend/src/app/pages/orders.
 ---
 
 # Bestellungen — `backend/app/modules/orders`
@@ -20,12 +20,16 @@ the flag `is_approved` of the current state, "with money" is `has_budget` of the
   `created_by`) and `ApplicationOrderEvent` (`purchase_order_event`: the events that the
   timeline of the Antrag shows; it outlives the Bestellung, so a delete stays in the story).
 - `rules.py` — pure rules: `url_valid` (http/https only), `buyer_missing` (an Auslage needs a
-  buyer), `status_dates` (a status sets its date when it is empty), `price` (real, else
-  planned), `orders_sum` (without cancelled), `over_by`.
+  buyer), `status_dates` (a status with `sets_date` sets that date when it is empty), `price`
+  (real, else planned), `orders_sum` (without the phase `void`), `segment_of` (by phase), `over_by`.
+- Statuses: the keys come from the list `order` of `app/modules/statuses` (`status_def`,
+  F/administration/admin/003035-003040). Code reads only the phase (`StatusReader`,
+  `in_phase`), never a key. Admin pages `/admin/order-statuses` (`admin.order_statuses`) and `/admin/event-statuses` (`admin.event_statuses`); frontend
+  `StatusCatalog` (`core/api/statuses.service.ts`) names and colors a key.
 - `numbers.py` — the number `B-` plus eight random characters.
 - `service.py` — `OrderService`: list, create, update, set status, delete. It checks the
   approved state and the type with money on create, the positions against the answers of the
-  Antrag (unknown id, id of another Bestellung that is not cancelled), the version, and
+  Antrag (unknown id, id of another Bestellung whose status is not in the phase `void`), the version, and
   writes the audit entry and the timeline event. It does not commit. `buyer_names` gives the
   display name of the buyer accounts.
 - `privacy.py` — `erase_buyer`, `clear_buyer_names`, `order_export`.
@@ -125,7 +129,7 @@ page of its own; the Antrag detail has no section and no dialog for it.
   `rules.price_from_invoice` fills an empty real price with the gross amount when no other
   Bestellung names the invoice. The delete of an invoice clears the reference (FK
   `SET NULL`). `GET /api/invoices/{id}/orders` lists the Bestellungen of an invoice; every row
-  has its values, because a reader of the invoices reads every Bestellung (002863).
+  has its values, because a reader of the invoices reads every Bestellung (spec 002863).
 - A booking names a Bestellung with `budget_expense.order_id` (`orderId` of
   `POST /api/expenses`). `budget` is a layer below `orders`, so
   `budget/tree/expenses.py` reads the table `purchase_order` through the metadata and
@@ -157,7 +161,7 @@ page of its own; the Antrag detail has no section and no dialog for it.
 **Related:** `be-applications`, `be-files`, `be-budget`, `be-audit`, `be-privacy`, `mcp`,
 `frontend`.
 
-**Feature switch** (§F/finance/orders/003013): `Feature.ORDERS` (`orders`, needs `budget`) in
+**Feature switch** (spec 003013): `Feature.ORDERS` (`orders`, needs `budget`) in
 `site_config/features.py`; `feature_routes.py` closes `/orders`, the Bestellungen of an Antrag and
 of an invoice with 404 `feature_disabled`; the link kind and the search source follow it
 (`LINK_FEATURE`, `SOURCE_FEATURE`). Frontend: `featureMatch('orders')`, the nav entry, the
@@ -169,14 +173,14 @@ Antrag detail and `invoice-orders` read nothing while it is off.
 Antrag (`order.manage`), for a purchase from the time before the platform. It has no positions
 (422 `positions_need_application`), no approved amount, no sum, no comments and no timeline
 entry, because all of these come from the Antrag. `orders/access.py` holds the read rules by
-permission (002863): `reads_all` (`budget.view`/`.structure`/`.book`, the read permissions of
+permission (spec 002863): `reads_all` (`budget.view`/`.structure`/`.book`, the read permissions of
 the bookings and the invoices) reads every Bestellung, with and without an Antrag, in the
 detail, the list, the files, the links and the search; `reads_free` (these or `order.manage`,
 the permissions of the page) reads a Bestellung without an Antrag. Every other read goes
-through the Antrag. `GET /api/orders/export.xlsx` needs `finance.export` (002886). `OrderListing._free_filters`
+through the Antrag. `GET /api/orders/export.xlsx` needs `finance.export` (spec 002886). `OrderListing._free_filters`
 finds it by the Kostenstelle and the Haushaltsjahr of its bookings; the Gremium filter leaves it
 out. `GET /api/orders?withoutApplication=true` lists only these. The Antrag of a Bestellung
 never changes after the create. A booking sets and removes its Bestellung at the create and at
-the change (`ExpenseUpdate.order_id`, spec 002878): both name the same Antrag, or both name none.
+the change (`ExpenseUpdate.order_id`, spec (spec 002878)): both name the same Antrag, or both name none.
 Frontend: the first field of the form offers "Ohne Antrag" (`NO_APPLICATION`), and the edit form
 of a booking has the field "Bestellung" (`ExpenseDialogsState.loadEditOrders`).

@@ -20,7 +20,7 @@ class ErasureRequestOut(FrozenCamelModel, frozen=True):
 
     ``paperlessDocuments`` lists the documents that the platform filed in Paperless for
     the data of the request. They stay there after the erasure
-    (§F/administration/privacy/002532).
+    (spec 002532).
     """
 
     id: UUID
@@ -37,30 +37,14 @@ class ErasureRequestOut(FrozenCamelModel, frozen=True):
     paperless_documents: tuple[FiledDocumentOut, ...] = Field(
         default=(), alias="paperlessDocuments"
     )
-    ticket_mails: tuple[TicketMailCountOut, ...] = Field(default=(), alias="ticketMails")
-
-
-class TicketMailCountOut(FrozenCamelModel, frozen=True):
-    """The mails of an erased address in one Postfach that stay on the mail server.
-
-    ``mailbox`` is the address of the Postfach; null for a Postfach that is removed.
-    ``count`` is the number of mails that the platform imported or sent (002747).
-    """
-
-    mailbox: str | None = None
-    count: int
 
 
 class PrincipalErasureOut(FrozenCamelModel, frozen=True):
-    """What stays in Paperless and on the mail servers after the erasure of an account.
-
-    §F/administration/privacy/002532, 002747
-    """
+    """What stays in Paperless after the erasure of an account (spec 002532)."""
 
     paperless_documents: tuple[FiledDocumentOut, ...] = Field(
         default=(), alias="paperlessDocuments"
     )
-    ticket_mails: tuple[TicketMailCountOut, ...] = Field(default=(), alias="ticketMails")
 
 
 class ErasureRejectBody(FrozenCamelModel, frozen=True):
@@ -82,7 +66,7 @@ class PrivacySettingsUpdate(FrozenCamelModel, frozen=True):
 
 
 class EmailErasureBody(FrozenCamelModel, frozen=True):
-    """The address whose applications and ticket reports go."""
+    """The address whose applications go."""
 
     email: str = Field(min_length=1)
 
@@ -92,13 +76,11 @@ class EmailErasureOut(FrozenCamelModel, frozen=True):
 
     ``principalId`` names an account under the address. Its erasure is a separate
     step, because it deactivates the account. ``paperlessDocuments`` lists the documents
-    of the anonymized Anträge that stay in Paperless (002532).
+    of the anonymized Anträge that stay in Paperless (spec 002532).
     """
 
     applications: int
-    tickets: int
     principal_id: UUID | None = Field(default=None, alias="principalId")
     paperless_documents: tuple[FiledDocumentOut, ...] = Field(
         default=(), alias="paperlessDocuments"
     )
-    ticket_mails: tuple[TicketMailCountOut, ...] = Field(default=(), alias="ticketMails")

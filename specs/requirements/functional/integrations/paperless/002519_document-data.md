@@ -26,10 +26,8 @@ The platform must give each document that it files these data:
 - one tag with the name of the Gremium, when the element has a Gremium,
 - the custom field `Plattform` with the URL of the element in the platform.
 
-The platform must create a document type, a tag or the custom field that Paperless does not
-have.
+The platform must create a document type, a tag or the custom field that Paperless does not have.
 
-Reason: A person in Paperless must find a document by its kind and its Gremium, and must reach
-its element in the platform with one click.
+Reason: A person in Paperless must find a document by its kind and its Gremium, and must reach its element in the platform with one click.
 
 Test: A unit test of the filing job expects these data in the request to Paperless.

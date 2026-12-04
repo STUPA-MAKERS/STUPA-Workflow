@@ -17,5 +17,4 @@ scope:
 
 # A person controls their mail kinds
 
-Each person must be able to switch each mail kind on or off. The magic-link mail must not be
-switchable. A mail to an address without an account must never be filtered.
+Each person must be able to switch each mail kind on or off. The magic-link mail must not be switchable. A mail to an address without an account must never be filtered.

@@ -18,7 +18,7 @@ scope:
 
 # The Gremien list shows its skeleton until the logos have loaded
 
-The Gremien list must give the Gremium logos as the images of its rows (ui-kit:002288).
+The Gremien list must give the Gremium logos as the images of its rows (spec github.com/STUPA-MAKERS/ui-kit:002288).
 
 Reason: The logos are the images that make the Gremien list flicker.
 

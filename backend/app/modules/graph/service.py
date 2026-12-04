@@ -1,4 +1,4 @@
-"""The graph of one reader (specs 001420-001426, 001432).
+"""The graph of one reader (spec 001420, 001421, 001422, 001423, 001424, 001432).
 
 The service reads every relation and resolves every element of a relation for the
 reader with the link resolver, so a node shows only by the read rule of its kind or
@@ -23,6 +23,7 @@ from app.modules.budget.access import has_budget_read
 from app.modules.graph import relations as reads
 from app.modules.graph.build import Filters, Node, Ref, Relation, page_of, shown
 from app.modules.graph.schemas import GraphEdge, GraphNode, GraphPage, GraphRef
+from app.modules.nextcloud.files import LINK_KIND as NEXTCLOUD
 from app.modules.paperless.links import LINK_KIND as PAPERLESS
 from app.modules.paperless.links import PAPERLESS_USE
 from app.modules.todos.access import BoardAccess
@@ -121,7 +122,8 @@ class GraphService:
         A kind of a feature that is off is no kind of the graph (spec 001432). The kind
         of the Paperless documents is no kind for a person without ``paperless.use``, so
         that person gets neither the node nor its lines
-        (§F/integrations/paperless/002768).
+        (spec 002768). A Nextcloud file that the reader does not see is no node, and its
+        lines do not show (spec 003264).
 
         Raises:
             ValidationProblem: The cursor is not a count.
@@ -157,6 +159,7 @@ class GraphService:
                 opened=opened,
             )
             for ref, found in resolved.items()
+            if ref[0] != NEXTCLOUD or found.accessible
         }
         nodes, lines = shown(candidates, relations, replace(filters, kinds=kinds))
         page_nodes, page_lines, following = page_of(nodes, lines, offset)

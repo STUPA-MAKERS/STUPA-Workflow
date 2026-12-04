@@ -37,10 +37,11 @@ Configure it in your MCP client. Set the platform URL with `ANTRAGSPLATTFORM_URL
 - `ANTRAGSPLATTFORM_URL` (required) — the platform base URL.
 - `ANTRAGSPLATTFORM_SCOPE` (optional) — space-separated OAuth scopes. The default is the
   full curated set (`read applications:write votes:write budget:write meetings:write
-  tickets:write todos:write committees:write forms:write flows:write admin:write`). Narrow it to limit what the agent can do.
+  todos:write committees:write paperless:use forms:write flows:write
+  admin:write`). Narrow it to limit what the agent can do.
   The scope `paperless:use` (links with Paperless documents and the address of a filed
-  document) is not in the default: add it by name, and the consent page offers it only to a
-  person with the permission `paperless.use`.
+  document) is an opt-in scope: the consent page offers it only to a person with the
+  permission `paperless.use`, and it starts unticked, so tick it to give it to the agent.
 
 The platform must have OIDC configured. It must also register the public client id of
 this server (`antragsplattform-mcp`, set with `OAUTH_MCP_CLIENT_ID`). The platform accepts
@@ -55,8 +56,7 @@ clients.
 | `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`application.create_on_behalf`) |
 | `votes:write` | create / open / close / cancel / manage votes through the gremium right `vote.manage` (NEVER cast a ballot — only a human may do that. `vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
 | `budget:write` | book expenses, manage cost centers, invoices (`invoice.manage`) & Bestellungen |
-| `todos:write` | read and write the to-do boards through the gremium rights `todo.write` and `todo.configure` (or the personal board, or a team board's permission), and every gremium and team board through the global `todo.all` (cards only, never the configuration) |
-| `tickets:write` | read and work on the tickets (`ticket.manage`) |
+| `todos:write` | read and write the to-do boards through the gremium rights `todo.write` and `todo.configure` (or the personal board), and every gremium and team board through the global `todo.all` (cards only, never the configuration) |
 | `meetings:write` | the gremium rights `session.manage` (meetings & agendas, and every vote of the gremium: the votes of its meetings and the application votes that no meeting holds), `protocol.write` (minutes) and `protocol.finalize` (finalize & send the minutes) |
 
 The meeting and vote rights are gremium rights. No global permission grants them. The
@@ -90,7 +90,7 @@ Invoices: `list_invoices`, `get_invoice`, `create_invoice`, `update_invoice`,
 Attachments: `list_attachments`, `upload_attachment` (a local file, at most 10 MB, needs
 `application.manage`), `download_attachment` (to a local file, after a clean virus scan),
 `delete_attachment`. `download_attachment` also fetches the files of chat messages.
-Chat files: `tickets_note`, `todo_comment` and `comment_application` take `file_paths`
+Chat files: `todo_comment` and `comment_application` take `file_paths`
 (at most 5 local files per message). The tool uploads each one as a draft
 (`POST /apply/attachments`) and binds the drafts to the new message.
 Meetings: `list_meetings`, `get_meeting`, `create_meeting`, `update_meeting`, `delete_meeting`,
@@ -108,7 +108,7 @@ neighbors), `todo_comment`, `todo_board_create` (a free board), `todo_board_entr
 `todo_board_entry_add`, `todo_board_entry_update`, `todo_board_entry_remove`,
 `todo_board_archive`, `todo_board_restore`, `todo_board_delete`, the checklist (subtasks)
 `todo_checklist_add`, `todo_checklist_update`, `todo_checklist_remove`, the card parts
-(`todo_card_assignee_*`, `todo_card_label_*`, `todo_card_event_set`,
+(`todo_card_assignee_*`, `todo_card_label_*`,
 `todo_card_archive`, `todo_card_restore`) and the board setup (`todo_column_*`,
 `todo_label_*`, `todo_board_update`).
 Links between any two elements (spec 001409): `link_list`, `link_add`, `link_remove`,
@@ -117,23 +117,24 @@ Bestellungen of an Antrag (writes need `order.manage`): `order_list`, `order_get
 `order_create`, `order_update`, `order_set_status`, `order_delete`, `order_set_invoice`,
 `invoice_orders`, `order_attachments`, `order_attachment_upload`, `order_attachment_delete`,
 `order_list_all`, `order_pending_applications`, `order_bookings`, `export_orders_xlsx`.
+Veranstaltungen of the teams of the caller (a write needs the scope `todos:write`):
+`event_list`, `event_get`, `event_teams`, `event_create`, `event_update`,
+`event_set_status`, `event_delete`, `event_refs`, `event_series`, `event_series_create`,
+`export_events_xlsx`. The money of an Event comes from its links (`link_add` with kind
+`event`).
 Gremien and Kalender: `gremien_overview`, `gremium_members`, `gremium_decisions`,
-`gremium_attendance`, `get_gremium_info`, `set_gremium_info`, `notify_gremium_members`,
+`gremium_attendance`, `get_gremium_info`, `set_gremium_info`, `get_team_info`, `set_team_info`, `notify_gremium_members`,
 `calendar_entries`, `create_appointment`, `answer_appointment`.
 Search and profile: `search`, `get_profile`.
 Activity: `list_activity`, `get_activity_status`, `get_navigation_status`, `mark_activity_seen`.
 
 Graph: `graph_read` (the elements of the caller and their relations, one page per call; needs `graph.view`).
-Tickets: `tickets_list`, `tickets_get`, `tickets_note`, `tickets_update`,
-`tickets_block_sender`, `tickets_unblock_sender`, `tickets_blocked_senders`,
-`tickets_delete_blocked_sender` (need `ticket.manage`); as a reporter `tickets_report`,
-`tickets_mine`, `tickets_mine_note`.
 Audit: `list_audit`, `verify_audit_chain` (live), `get_latest_audit_verification` (stored).
 
 The list above is not complete. The server has about 400 tools in the modules of
 `antragsplattform_mcp/tools/`, also for flow and form editing, protocols, delegations,
 budget structure, downloads to a local file and the admin pages. Every API route that a
-page of the app uses has a tool, except the closed exclusion list of spec 001201;
+page of the app uses has a tool, except the closed exclusion list of spec (spec 001201);
 `tests/test_route_parity.py` checks it. `.claude/skills/mcp/SKILL.md` maps each tool group to
 its backend route.
 

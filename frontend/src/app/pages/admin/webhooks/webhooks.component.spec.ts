@@ -140,7 +140,7 @@ describe('WebhooksComponent', () => {
 
     await userEvent.clear(url);
     await userEvent.type(url, 'https://hook.test');
-    // §NF/usability/controls/002582: the save also needs a name.
+    // (spec 002582): the save also needs a name.
     expect(save).toBeDisabled();
     await userEvent.type(screen.getByRole('textbox', { name: /^Name/ }), 'Hook');
 
@@ -421,7 +421,7 @@ describe('WebhooksComponent', () => {
     expect(screen.getAllByRole('button', { name: /^Zustellstatus/ })).toHaveLength(2);
   });
 
-  /** §ui-kit:000576 and §ui-kit:S/frontend/angular/000632: a failed read is a toast with a retry. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576) and (spec 003279): a failed read is a toast with a retry. */
   it('names a failed read in a toast with a retry, and in the face under it', async () => {
     const { fixture, api } = await setup([], { listError: true });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -437,7 +437,7 @@ describe('WebhooksComponent', () => {
     await setup(HOOKS, { can: false });
     expect(screen.queryByRole('button', { name: 'Webhook anlegen' })).toBeNull();
   });
-  /** §F/integrations/webhooks/002410, 002412, 002413: a new subscription starts without personal fields. */
+  /** (spec 002410), 002412, 002413: a new subscription starts without personal fields. */
   it('subscribes to an event with its fields that are not personal', async () => {
     const { c } = await setup();
     c.openAdd();
@@ -467,7 +467,7 @@ describe('WebhooksComponent', () => {
     expect(c.previews()).toEqual([]);
   });
 
-  /** §F/integrations/webhooks/002411, 002414: the dialog lists the catalog and the filter choices. */
+  /** (spec 002411), 002414: the dialog lists the catalog and the filter choices. */
   it('renders the events by group, the personal mark and the filters', async () => {
     const { c, fixture } = await setup();
     c.openAdd();
@@ -482,7 +482,7 @@ describe('WebhooksComponent', () => {
     expect(screen.getAllByText('personenbezogen').length).toBeGreaterThan(0);
   });
 
-  /** §NF/usability/controls/002581: a filter select names its chosen values. */
+  /** (spec 002581): a filter select names its chosen values. */
   it('names the chosen values in the text of a filter', async () => {
     const { c, fixture } = await setup();
     c.openAdd();
@@ -501,7 +501,7 @@ describe('WebhooksComponent', () => {
     expect(c.stateOptions()).toEqual([]);
   });
 
-  /** §F/integrations/webhooks/002415: the preview shows the body of each subscribed event. */
+  /** (spec 002415): the preview shows the body of each subscribed event. */
   it('previews the body of each subscribed event', async () => {
     const { c } = await setup();
     c.openAdd();
@@ -526,7 +526,7 @@ describe('WebhooksComponent', () => {
     expect(withSubscription(subs, 'vote.closed', null)).toEqual([]);
   });
 
-  /** §F/integrations/webhooks/002416: the ⋮ menu sends a test delivery. */
+  /** (spec 002416): the ⋮ menu sends a test delivery. */
   it('sends a test delivery from the menu and reads the status again later', async () => {
     jest.useFakeTimers();
     try {

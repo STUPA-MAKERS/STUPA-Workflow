@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
+from functools import reduce
 from typing import Any, Literal, assert_never
 from uuid import UUID
 
@@ -105,6 +106,36 @@ def vote_decides_next(steps: Sequence[Mapping[str, Any]], vote_id: str) -> bool:
     """Say if `vote_id` is the vote of the next step that is not passed."""
     index = next_step(steps)
     return index is not None and steps[index].get("voteId") == vote_id
+
+
+def passed_step_of_vote(steps: Sequence[Mapping[str, Any]], vote_id: str) -> int | None:
+    """Return the index of the passed step that `vote_id` decided, or `None`."""
+    return next(
+        (
+            i
+            for i, step in enumerate(steps)
+            if step.get("voteId") == vote_id and step.get("passedAt") is not None
+        ),
+        None,
+    )
+
+
+def is_last_passed(steps: Sequence[Mapping[str, Any]], index: int) -> bool:
+    """Say if the step at `index` is the last passed step: no step after it passed."""
+    return all(step.get("passedAt") is None for step in steps[index + 1 :])
+
+
+def with_step_reopened(steps: Sequence[Mapping[str, Any]], index: int) -> list[dict[str, Any]]:
+    """Return `steps` with the step at `index` open again and without its vote.
+
+    The step keeps `requestedAt`, so it waits for its Gremium again (`waiting_gremium`).
+    """
+    return [
+        {k: v for k, v in step.items() if k != "voteId"} | {"passedAt": None}
+        if i == index
+        else dict(step)
+        for i, step in enumerate(steps)
+    ]
 
 
 #: The step name of an agenda item that reads a draft, without a decision.
@@ -290,9 +321,9 @@ def sides_of(
 def is_below_path(path: str, titel_paths: Iterable[str]) -> bool:
     """Tell if a tree path is one of `titel_paths` or lies below one of them.
 
-    The side of a Kostenstelle is the side of its Titel (000853), so a Kostenstelle is
+    The side of a Kostenstelle is the side of its Titel (spec 000853), so a Kostenstelle is
     income in a version when its path lies at or below the path of an income Titel
-    (001030). A path segment is alphanumeric, so the separator ends a prefix exactly.
+    (spec 001030). A path segment is alphanumeric, so the separator ends a prefix exactly.
     """
     return any(path == titel or path.startswith(titel + _SEP) for titel in titel_paths)
 
@@ -333,7 +364,7 @@ def with_plan_fields(
     `planned_in` holds, for a top-level node, the fiscal years with a version in
     force, and for a node below it the fiscal years whose version in force has a line
     for the node. `income_in` holds the fiscal years whose version in force puts the
-    node on the income side (001030).
+    node on the income side (spec 001030).
     """
     return [
         {
@@ -411,7 +442,7 @@ def key_taken(
 
 
 def compared_with(lines: Sequence[tuple[UUID, UUID | None]]) -> dict[UUID, UUID | None]:
-    """Return the cost center of the year before that each line compares with (001040).
+    """Return the cost center of the year before that each line compares with (spec 001040).
 
     `lines` holds `(budget_id, predecessor_id)` of the lines of a version. A line with a
     Vorgänger compares with it. A line without one compares with its own cost center,
@@ -426,3 +457,61 @@ def compared_with(lines: Sequence[tuple[UUID, UUID | None]]) -> dict[UUID, UUID 
         else (None if budget_id in taken else budget_id)
         for budget_id, predecessor in lines
     }
+
+
+#: The lines of the plan in force of one fiscal year, as `{cost centre: Vorgänger}`; `None`
+#: for a year without a plan in force.
+YearLines = Mapping[UUID, UUID | None] | None
+
+
+def _successor(lines: Mapping[UUID, UUID | None], current: UUID) -> UUID | None:
+    """The cost centre of the line that names `current` as its Vorgänger, else `current`.
+
+    Several such lines (a split) give None: the use fails (spec 003287).
+    """
+    after = [budget for budget, before in lines.items() if before == current]
+    if not after:
+        return current
+    return after[0] if len(after) == 1 else None
+
+
+def _follow(current: UUID | None, lines: YearLines) -> UUID | None:
+    """One year of the walk: keep a cost centre the year holds, else take its successor."""
+    if current is None or lines is None or current in lines:
+        return current
+    return _successor(lines, current)
+
+
+def resolve_stored(stored: UUID, years: Sequence[YearLines]) -> UUID | None:
+    """The cost centre that a stored cost centre stands for in a fiscal year (spec 003287).
+
+    `years` holds the lines of the plans in force of the fiscal years of the budget in
+    their order, up to the year of the use, which is the last one. The stored cost centre
+    is used when that year has no plan in force or has a line for it. Else the walk follows
+    the Vorgänger (spec 001040) year by year from the oldest year: a year with a line for
+    the cost centre keeps it, a year with a line that names it as Vorgänger moves to that
+    line, and a year with several such lines ends the walk. The cost centre at the end is
+    used when the year of the use has a line for it, else the use fails with `None`. The
+    check whether it is active is the caller's.
+    """
+    use = years[-1] if years else None
+    if use is None or stored in use:
+        return stored
+    end: UUID | None = reduce(_follow, years, stored)
+    return end if end is not None and end in use else None
+
+
+def _back(chain: tuple[UUID, ...], lines: YearLines) -> tuple[UUID, ...]:
+    """One year of the walk back: add the Vorgänger of the newest cost centre of the chain."""
+    before = lines.get(chain[-1]) if lines is not None else None
+    return (*chain, before) if before is not None else chain
+
+
+def stored_aliases(budget: UUID, years: Sequence[YearLines]) -> frozenset[UUID]:
+    """The stored cost centres that stand for `budget` in the last year of `years`.
+
+    The candidates are `budget` and its Vorgänger, year by year back (spec 001040). A
+    candidate counts when `resolve_stored` leads it to `budget` (spec 003287).
+    """
+    candidates = reduce(_back, reversed(years), (budget,))
+    return frozenset(c for c in candidates if resolve_stored(c, years) == budget)

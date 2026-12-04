@@ -5,7 +5,7 @@ import type { KnownName } from '@stupa-makers/ui-kit/markdown-editor';
 
 /**
  * The known names of a meeting for the automatic blackout in the protocol editor
- * (000969, 000970). The list loads once per meeting, at the first call, and the call
+ * (spec github.com/STUPA-MAKERS/ui-kit:000969, 000970). The list loads once per meeting, at the first call, and the call
  * gives an empty list until it is there.
  */
 @Injectable({ providedIn: 'root' })

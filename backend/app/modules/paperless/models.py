@@ -22,10 +22,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base, CreatedAtMixin, UUIDPkMixin
 from app.shared.sealed import Sealed
 
-#: The kinds of a filing. `protocol_public` is the public PDF of a protocol,
-#: `attachment` is one attachment of an Antrag, and `ticket_file` is one file of a
-#: ticket that a person files (§F/integrations/ticket-mail/002742).
-FILING_KINDS = ("protocol", "protocol_public", "application", "attachment", "plan", "ticket_file")
+#: The kinds of a filing. `protocol_public` is the public PDF of a protocol and
+#: `attachment` is one attachment of an Antrag.
+FILING_KINDS = ("protocol", "protocol_public", "application", "attachment", "plan")
 
 #: The states of a filing. `pending` waits for the upload, `uploaded` waits until
 #: Paperless has read the file, `filed` has a document number, and `failed` got no
@@ -41,16 +40,16 @@ class PaperlessSettings(Base):
             calls the API only on this address.
         public_url: The address for links, or NULL. Each browser link to Paperless names
             it, or ``base_url`` when it is NULL. The server never calls it
-            (§F/integrations/paperless/002844).
+            (spec 002844).
         token: The token of the account of the platform. No read of the API returns it
-            (§NF/security/network/002515).
+            (spec 002515).
         file_protocols: The switch `Protokolle ablegen`. Each switch starts off
-            (§F/integrations/paperless/002512).
+            (spec 002512).
         protocols_since: The moment the switch went on. An event before it is filed
             only by the action `Bestehende Dokumente ablegen`.
         insert_enabled: The switch `Aus Paperless einfügen`.
         link_enabled: The switch `Paperless-Dokumente verknüpfen`
-            (§F/integrations/paperless/002767).
+            (spec 002767).
     """
 
     __tablename__ = "paperless_settings"
@@ -78,15 +77,15 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
 
     The row is the job: the worker takes each row whose ``due_at`` is over. The unique
     key keeps one row per file, so a second event or a retry never makes a second
-    document (§F/integrations/paperless/002520).
+    document (spec 002520).
 
     The row has no foreign key to its element. It stays after the element is gone,
     because the document stays in Paperless and an erasure must name it
-    (§F/administration/privacy/002532).
+    (spec 002532).
 
     Attributes:
         kind: One of `FILING_KINDS`.
-        element_id: The protocol, the Antrag, the Haushaltsplan or the ticket that the
+        element_id: The protocol, the Antrag or the Haushaltsplan that the
             file belongs to. The page of the element links to the document.
         source_id: The record that names the file: the protocol, the status event of
             the decision, the attachment, or the plan version.
@@ -132,8 +131,7 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('protocol','protocol_public','application','attachment','plan',"
-            "'ticket_file')",
+            "kind IN ('protocol','protocol_public','application','attachment','plan')",
             name="kind",
         ),
         CheckConstraint("state IN ('pending','uploaded','filed','failed')", name="state"),
@@ -149,12 +147,12 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
 
 
 class PaperlessDocument(UUIDPkMixin, Base):
-    """A Paperless document that a link names (§F/integrations/paperless/002763).
+    """A Paperless document that a link names (spec 002763).
 
     The row is the end of each link to the document, so the platform stores a document
     once. The id comes from the number of the document (`links.document_ref`). The row
     keeps the title, the type and the date from the moment of the newest link, and no
-    page calls Paperless to show them (§F/integrations/paperless/002765).
+    page calls Paperless to show them (spec 002765).
 
     Attributes:
         document_id: The number of the document in Paperless.

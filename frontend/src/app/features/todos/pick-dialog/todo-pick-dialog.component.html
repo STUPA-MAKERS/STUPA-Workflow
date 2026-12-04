@@ -33,31 +33,19 @@
             @if (list.length) {
               <div
                 class="pd__list rowgroup rowgroup--bg3"
-                appScrollFade="y"
                 role="radiogroup"
                 [attr.aria-label]="listLabel()"
               >
                 @for (r of list; track r.id) {
-                  @let on = pick() === r.id;
-                  <label class="pd__row" [class.pd__row--on]="on" data-testid="pick-row">
-                    <input
-                      class="pd__radio"
-                      type="radio"
-                      name="todo-pick"
-                      [value]="r.id"
-                      [checked]="on"
-                      (change)="pick.set(r.id)"
-                    />
-                    <span class="pd__text">
-                      <span class="pd__title ell">{{ r.title }}</span>
-                      @if (r.sub) {
-                        <span class="pd__sub ell">{{ r.sub }}</span>
-                      }
-                    </span>
-                    @if (on) {
-                      <app-icon class="pd__check" name="check" [size]="18" />
-                    }
-                  </label>
+                  <app-pick-row
+                    name="todo-pick"
+                    data-testid="pick-row"
+                    [value]="r.id"
+                    [label]="r.title"
+                    [sub]="r.sub"
+                    [checked]="pick() === r.id"
+                    (chosen)="pick.set(r.id)"
+                  />
                 }
               </div>
             } @else {

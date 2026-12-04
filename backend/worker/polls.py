@@ -2,7 +2,7 @@
 
 ``process_poll_reminders`` runs inside the deadline cron (``worker/deadlines.py``), so
 every minute. A poll or an Umlaufverfahren of a Gremium (``kind`` ``poll`` or
-``circular``, no meeting; §F/meetings/voting/000944) is due when it is
+``circular``, no meeting; (spec 000944)) is due when it is
 open, has no reminder yet (``reminded_at`` NULL), ends within the next 24 h, and runs
 at least 24 h from its open to its end. A shorter poll gets no reminder. The step
 sends ``poll_reminder`` or ``circular_reminder`` to the eligible members without an

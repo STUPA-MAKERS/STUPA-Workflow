@@ -355,7 +355,7 @@ async def test_save_writes_a_new_active_version(
 ) -> None:
     """A save writes a new active version.
 
-    Queue: ``_latest``, ``_active`` (the source of help and tickets), the update that
+    Queue: ``_latest``, ``_active`` (the source of help and the switches), the update that
     deactivates the old version, and ``_active`` of the final read.
     """
     active = _scv(5, active=True, branding=Branding(appName="Alt").model_dump(by_alias=True))
@@ -446,7 +446,10 @@ async def test_manifest_dark_scheme_takes_the_dark_bar_colours() -> None:
 
 
 async def test_manifest_contrast_scheme_takes_black_bars() -> None:
-    """The bars of "Hoher Kontrast" are black like its page (spec 000221)."""
+    """The bars of "Hoher Kontrast" are black like its page.
+
+    Specs: (spec github.com/STUPA-MAKERS/ui-kit:000221).
+    """
     active = _scv(1, active=True, branding=Branding().model_dump(by_alias=True))
     db = fake_session(result(active))
     man = await SiteConfigService(db).manifest("contrast")
@@ -488,7 +491,7 @@ def test_module_constants_consistency() -> None:
         assert all(p in GREMIUM_PERMISSIONS for p in perms)
 
 
-def test_public_branding_hides_the_help_and_ticket_settings() -> None:
+def test_public_branding_hides_the_help_settings() -> None:
     from app.modules.site_config.branding import HelpSettings, PublicBranding
 
     with pytest.raises(ValueError, match="https://"):
@@ -496,24 +499,32 @@ def test_public_branding_hides_the_help_and_ticket_settings() -> None:
     assert HelpSettings(wikiUrl="  http://wiki.example.org  ").wiki_url == (
         "http://wiki.example.org"
     )
+    for bad in ("javascript:alert(1)", "ftp://x", "tel:123"):
+        with pytest.raises(ValueError):
+            HelpSettings(reportUrl=bad)
+    assert HelpSettings(reportUrl=" mailto:it@example.org ").report_url == "mailto:it@example.org"
     dumped = PublicBranding().model_dump(by_alias=True)
     assert "help" not in dumped
-    assert "tickets" not in dumped
     full = Branding().model_dump(by_alias=True)
     assert full["help"]["wikiUrl"].startswith("https://wiki.reutlingen.university/")
-    assert full["tickets"] == {"publicEnabled": True, "notifyNew": True, "retentionMonths": 12}
+    assert full["help"]["reportUrl"] == ""
+    assert "tickets" not in full
 
 
-async def test_public_names_the_wiki_and_the_public_switch() -> None:
+def test_an_old_tickets_key_is_dropped() -> None:
+    old = Branding.model_validate({"tickets": {"publicEnabled": False}})
+    assert "tickets" not in old.model_dump(by_alias=True)
+
+
+async def test_public_names_the_wiki_and_the_report_address() -> None:
     branding = Branding.model_validate(
-        {"tickets": {"publicEnabled": False}, "help": {"wikiUrl": "https://w.example.org"}}
+        {"help": {"wikiUrl": "https://w.example.org", "reportUrl": "https://r.example.org"}}
     )
     active = _scv(2, active=True, branding=branding.model_dump(by_alias=True))
     out = (await SiteConfigService(fake_session(result(active))).public()).model_dump(by_alias=True)
-    assert out["help"] == {"wikiUrl": "https://w.example.org"}
-    assert out["tickets"] == {"publicEnabled": False}
+    assert out["help"] == {"wikiUrl": "https://w.example.org", "reportUrl": "https://r.example.org"}
+    assert "tickets" not in out
     assert "help" not in out["branding"]
-    assert "tickets" not in out["branding"]
 
 
 async def test_active_branding_reads_the_active_row_or_the_defaults() -> None:
@@ -521,17 +532,16 @@ async def test_active_branding_reads_the_active_row_or_the_defaults() -> None:
 
     active = _scv(1, active=True, branding=Branding(appName="A").model_dump(by_alias=True))
     assert (await active_branding(fake_session(result(active)))).app_name == "A"
-    assert (await active_branding(fake_session(result()))).tickets.retention_months == 12
+    assert (await active_branding(fake_session(result()))).help.report_url == ""
 
 
-async def test_help_tickets_reads_the_active_settings() -> None:
-    branding = Branding.model_validate({"tickets": {"retentionMonths": None, "notifyNew": False}})
+async def test_help_page_reads_the_active_settings() -> None:
+    branding = Branding.model_validate({"help": {"reportUrl": "mailto:it@example.org"}})
     active = _scv(1, active=True, branding=branding.model_dump(by_alias=True))
-    out = await SiteConfigService(fake_session(result(active))).help_tickets()
+    out = await SiteConfigService(fake_session(result(active))).help_page()
     assert out.model_dump(by_alias=True) == {
         "wikiUrl": "https://wiki.reutlingen.university/books/antragsplattform",
-        "publicEnabled": True,
-        "retentionMonths": None,
+        "reportUrl": "mailto:it@example.org",
     }
 
 
@@ -553,49 +563,52 @@ def revisions(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
 
 
 def _settings(**kw: object):
-    from app.modules.admin.schemas import HelpTicketsSettings
+    from app.modules.admin.schemas import HelpPageSettings
 
-    return HelpTicketsSettings.model_validate(
-        {
-            "wikiUrl": "https://w.example.org",
-            "publicEnabled": False,
-            "retentionMonths": 6,
-            **kw,
-        }
+    return HelpPageSettings.model_validate(
+        {"wikiUrl": "https://w.example.org", "reportUrl": "https://r.example.org", **kw}
     )
 
 
-async def test_put_help_tickets_writes_a_new_active_version(
+async def test_put_help_page_writes_a_new_active_version(
     revisions: list[dict[str, object]],
 ) -> None:
     active = _scv(4, active=True, branding=Branding(appName="Keep").model_dump(by_alias=True))
     db = fake_session(result(active), result(active), result())
-    out = await SiteConfigService(db).put_help_tickets(_settings(), "admin")
-    assert out.retention_months == 6
+    out = await SiteConfigService(db).put_help_page(_settings(), "admin")
+    assert out.report_url == "https://r.example.org"
     (row,) = [o for o in db.added if isinstance(o, SiteConfigVersion)]
     assert (row.version, row.active) == (5, True)
     assert row.branding["appName"] == "Keep"
-    assert row.branding["tickets"]["publicEnabled"] is False
+    assert row.branding["help"]["reportUrl"] == "https://r.example.org"
     assert db.committed == 1
     (rev,) = revisions
-    assert rev["extra_data"] == {"siteConfigVersion": 5, "section": "helpTickets"}
+    assert rev["extra_data"] == {"siteConfigVersion": 5, "section": "help"}
 
 
-async def test_put_help_tickets_on_an_empty_database(
+async def test_put_help_page_on_an_empty_database(
     revisions: list[dict[str, object]],
 ) -> None:
     db = fake_session(result(), result(), result())
-    await SiteConfigService(db).put_help_tickets(_settings(), "admin")
+    await SiteConfigService(db).put_help_page(_settings(), "admin")
     (row,) = [o for o in db.added if isinstance(o, SiteConfigVersion)]
     assert row.version == 1
 
 
-def test_help_tickets_settings_validate_url_and_months() -> None:
+def test_help_page_settings_validate_the_wiki_url() -> None:
     with pytest.raises(ValueError):
         _settings(wikiUrl="ftp://x")
     with pytest.raises(ValueError):
-        _settings(retentionMonths=0)
-    with pytest.raises(ValueError):
-        _settings(retentionMonths=121)
-    with pytest.raises(ValueError):
         _settings(extra=1)
+
+
+async def test_put_help_page_refuses_a_bad_report_address(
+    revisions: list[dict[str, object]],
+) -> None:
+    from app.shared.errors import ValidationProblem
+
+    db = fake_session(result(), result(), result())
+    with pytest.raises(ValidationProblem) as err:
+        await SiteConfigService(db).put_help_page(_settings(reportUrl="javascript:x"), "admin")
+    assert err.value.code == "help_report_url_invalid"
+    assert db.added == []

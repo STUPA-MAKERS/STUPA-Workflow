@@ -23,7 +23,8 @@ from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.budget.decision import effective_decision_gremium
-from app.modules.budget.tree_models import BudgetAllocation, BudgetExpense
+from app.modules.budget.tree.stored import StoredOps
+from app.modules.budget.tree_models import Budget, BudgetAllocation, BudgetExpense, FiscalYear
 from app.modules.files.models import Attachment
 from app.modules.flow.models import State
 from app.modules.forms.models import FormField
@@ -185,6 +186,26 @@ async def _field_types(session: AsyncSession, app: Application) -> dict[str, str
     return {**{key: _compare_type(ftype) for key, ftype in rows}, "amount": "currency"}
 
 
+async def _budget_aliases(session: AsyncSession, app: Application) -> frozenset[str]:
+    """The stored cost centres that stand for the cost center of the application (spec 003287).
+
+    The fiscal year is the one of the application, else the current year of its budget. A
+    guard `budgetIs` with a stored cost centre holds when the stored one stands for the
+    assigned cost center in that year, and fails when it does not resolve. The cost center
+    of the application itself always holds, active or not.
+    """
+    node = await session.get(Budget, app.budget_id) if app.budget_id is not None else None
+    if node is None:
+        return frozenset()
+    tree = StoredOps(session)
+    year_id = app.fiscal_year_id or await tree.current_year(await tree.top_level(node))
+    fy = await session.get(FiscalYear, year_id) if year_id is not None else None
+    own = frozenset({str(node.id)})
+    if fy is None:
+        return own
+    return own | frozenset(str(alias) for alias in await tree.stored_aliases(node.id, fy))
+
+
 async def build_base_context(
     session: AsyncSession,
     app: Application,
@@ -220,6 +241,7 @@ async def build_base_context(
         budget_has_decision_gremium=(
             await effective_decision_gremium(session, app.budget_id) is not None
         ),
+        budget_aliases=await _budget_aliases(session, app),
     )
 
 

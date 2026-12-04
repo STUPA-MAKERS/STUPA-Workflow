@@ -16,6 +16,10 @@ const STORED: MeetingPeriods = {
   absenceLimit: 3,
   circularMinDays: 3,
   termStartMonth: 10,
+  planVoteRule: 'members_majority',
+  circularVoteRule: 'members_majority',
+  guestsWatchWithQuorum: true,
+  attendanceKinds: ['ordinary'],
 };
 
 function makeApi() {
@@ -45,7 +49,7 @@ async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] }
 
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label);
 
-/** § 000917 */
+/** (spec 000917) */
 describe('MeetingPeriodsSettingsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
@@ -66,6 +70,32 @@ describe('MeetingPeriodsSettingsComponent', () => {
     expect(api.putMeetingPeriods).toHaveBeenCalledWith({ ...STORED, inviteDaysOrdinary: 10 });
     expect(toast.success).toHaveBeenCalled();
     expect(c.dirty()).toBe(false);
+  });
+
+  /** (spec 003285) */
+  it('edits the rules of the statute and refuses an empty list of meeting kinds', async () => {
+    const { api, c } = await setup();
+    expect(screen.getByRole('combobox', { name: 'Mehrheit für Haushaltspläne und Nachträge' })).toHaveTextContent(
+      'Mehrheit der Mitglieder',
+    );
+    expect(screen.getByRole('switch', { name: 'Gäste von Gremien mit Quorum schauen nur zu' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Ordentliche Sitzung' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Außerordentliche Sitzung' })).not.toBeChecked();
+    await pickOption(screen.getByRole('combobox', { name: 'Mehrheit im Umlaufverfahren' }), 'Zweidrittelmehrheit der Mitglieder');
+    await userEvent.click(screen.getByRole('switch', { name: 'Gäste von Gremien mit Quorum schauen nur zu' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Außerordentliche Sitzung' }));
+    expect(c.dirty()).toBe(true);
+    c.save();
+    expect(api.putMeetingPeriods).toHaveBeenCalledWith({
+      ...STORED,
+      circularVoteRule: 'members_two_thirds',
+      guestsWatchWithQuorum: false,
+      attendanceKinds: ['ordinary', 'extraordinary'],
+    });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ordentliche Sitzung' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Außerordentliche Sitzung' }));
+    expect(screen.getByText('Wähle mindestens eine Sitzungsart.')).toBeInTheDocument();
+    expect(c.valid()).toBe(false);
   });
 
   it('refuses a value outside the bounds of its field', async () => {

@@ -12,7 +12,7 @@ describe('AdminBudgetsUtil', () => {
     expect(cutoffLabel({ fiscalStartDay: 15, fiscalStartMonth: 10 })).toBe('15.10.');
   });
 
-  it('§F/finance/budget/000827: moves a step one place and leaves the ends alone', () => {
+  it('(spec 000827): moves a step one place and leaves the ends alone', () => {
     const steps = [
       { name: 'a', gremiumId: '' },
       { name: 'b', gremiumId: 'g' },
@@ -24,14 +24,14 @@ describe('AdminBudgetsUtil', () => {
     expect(movedStep(steps, 2, 1)).toBe(steps);
   });
 
-  it('§F/finance/budget/000827: sends trimmed names and null for no Gremium', () => {
+  it('(spec 000827): sends trimmed names and null for no Gremium', () => {
     expect(stepsToSave([{ name: ' Beschluss ', gremiumId: 'g' }, { name: 'Genehmigung', gremiumId: '' }])).toEqual([
       { name: 'Beschluss', gremiumId: 'g' },
       { name: 'Genehmigung', gremiumId: null },
     ]);
   });
 
-  it('§F/finance/budget/000836: names the reason of a refused fiscal-year write by its code, else the fallback', () => {
+  it('(spec 000836): names the reason of a refused fiscal-year write by its code, else the fallback', () => {
     const fallback = 'budget.tree.fyBlocked.generic';
     expect(fyBlockerKey('fiscal_year_has_bookings', fallback)).toBe('budget.tree.fyBlocked.bookings');
     expect(fyBlockerKey('fiscal_year_has_allocations', fallback)).toBe('budget.tree.fyBlocked.allocations');

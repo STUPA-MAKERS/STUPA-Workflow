@@ -16,12 +16,8 @@ scope:
 
 # A pool substitute votes in an election
 
-A pool substitute that the lead entered for a member (000420) must be able to cast the ballot
-of this member in an election. The refusal of a delegation ballot (000910) must apply only to
-a delegation that is no pool substitution.
+A pool substitute that the lead entered for a member (spec 000420) must be able to cast the ballot of this member in an election. The refusal of a delegation ballot (spec 000910) must apply only to a delegation that is no pool substitution.
 
-Reason: A substitute from the pool holds the seat of the member. A pool substitute that takes
-a free seat (000113) votes in an election, and the entry by the lead must not differ.
+Reason: A substitute from the pool holds the seat of the member. A pool substitute that takes a free seat (spec 000113) votes in an election, and the entry by the lead must not differ.
 
-Test: An integration test that casts the ballot of a lead-entered pool substitute in an
-election.
+Test: An integration test that casts the ballot of a lead-entered pool substitute in an election.

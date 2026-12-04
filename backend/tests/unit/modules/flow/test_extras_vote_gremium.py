@@ -18,7 +18,9 @@ import pytest
 
 from app.modules.flow import extras_dispatcher as extras_mod
 from app.modules.flow.dispatch import DispatchedAction
-from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher
+from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher, Skip
+
+_REAL_STORED_NOW = FlowExtrasActionDispatcher._stored_now
 
 
 class _Result:
@@ -33,13 +35,17 @@ class _Session:
     """`scalar` and `scalars` read FIFO queues; `get` reads an id store."""
 
     def __init__(
-        self, *, scalars: list[Any] | None = None, scalar_list: list[list[Any]] | None = None,
+        self,
+        *,
+        scalars: list[Any] | None = None,
+        scalar_list: list[list[Any]] | None = None,
         store: dict[UUID, Any] | None = None,
     ) -> None:
         self._scalar = list(scalars or [])
         self._scalars = list(scalar_list or [])
         self.store = store or {}
         self.committed = 0
+        self.added: list[Any] = []
 
     async def scalar(self, _stmt: Any) -> Any:
         return self._scalar.pop(0) if self._scalar else None
@@ -49,6 +55,9 @@ class _Session:
 
     async def get(self, _model: Any, ident: UUID, **_kw: Any) -> Any:
         return self.store.get(ident)
+
+    def add(self, row: Any) -> None:
+        self.added.append(row)
 
     async def commit(self) -> None:
         self.committed += 1
@@ -67,15 +76,24 @@ def _maker(session: _Session) -> Any:
 
 def _action(action_type: str, app_id: UUID, **params: Any) -> DispatchedAction:
     return DispatchedAction(
-        type=action_type, application_id=app_id, transition_id=uuid4(),
-        status_event_id=uuid4(), idempotency_key=f"k:{action_type}", params=params,
+        type=action_type,
+        application_id=app_id,
+        transition_id=uuid4(),
+        status_event_id=uuid4(),
+        idempotency_key=f"k:{action_type}",
+        params=params,
     )
 
 
 def _app(**kw: Any) -> Any:
     base = {
-        "id": uuid4(), "created_by": "sub-1", "budget_id": None, "fiscal_year_id": None,
-        "current_state_id": None, "data": {}, "vote_gremium_id": None,
+        "id": uuid4(),
+        "created_by": "sub-1",
+        "budget_id": None,
+        "fiscal_year_id": None,
+        "current_state_id": None,
+        "data": {},
+        "vote_gremium_id": None,
     }
     base.update(kw)
     return SimpleNamespace(**base)
@@ -101,7 +119,6 @@ def gremien(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(extras_mod, "committee_ids_for_sub", _committees)
     return box
-
 
 
 async def test_add_to_next_session_falls_back_to_the_snapshot(
@@ -144,7 +161,6 @@ async def test_add_to_next_session_empty_gremium_id_skips() -> None:
     assert len(session._scalar) == 1
 
 
-
 async def test_applicant_gremium_one_match_assigns(
     audit: list[dict[str, Any]], gremien: list[str]
 ) -> None:
@@ -171,7 +187,7 @@ async def test_applicant_gremium_zero_or_many_assigns_nothing(
         [_action("assignBudgetFromApplicantGremium", app.id)]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["no_match" if matches == 0 else "several"]
 
 
 async def test_applicant_gremium_within_a_subtree(
@@ -180,12 +196,12 @@ async def test_applicant_gremium_within_a_subtree(
     gremien.append(str(uuid4()))
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app()
-    parent = uuid4()
+    parent = SimpleNamespace(id=uuid4(), parent_id=None, tree_path="VSM-8")
     session = _Session(
-        store={app.id: app, node.id: node}, scalars=["VSM-8"], scalar_list=[[node.id], []]
+        store={app.id: app, node.id: node, parent.id: parent}, scalar_list=[[node.id], []]
     )
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("assignBudgetFromApplicantGremium", app.id, parentId=str(parent))]
+        [_action("assignBudgetFromApplicantGremium", app.id, parentId=str(parent.id))]
     )
     assert app.budget_id == node.id
 
@@ -214,7 +230,6 @@ async def test_applicant_gremium_without_gremien_or_app(gremien: list[str]) -> N
     assert app.budget_id is None
 
 
-
 async def test_map_assigns_the_mapped_node(audit: list[dict[str, Any]]) -> None:
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app(data={"we": "Reutlingen"})
@@ -234,7 +249,7 @@ async def test_map_without_a_match_assigns_nothing(value: object) -> None:
         [_action("assignBudgetFromMap", app.id, field="we", map={"Reutlingen": str(uuid4())})]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["no_map_entry"]
 
 
 async def test_map_guards() -> None:
@@ -249,8 +264,7 @@ async def test_map_guards() -> None:
         ]
     )
     assert app.budget_id is None
-    assert session.committed == 0
-
+    assert [n.reason for n in session.added] == ["missing"]
 
 
 async def test_assign_skipped_in_a_budget_vote_state(audit: list[dict[str, Any]]) -> None:
@@ -301,4 +315,36 @@ async def test_missing_target_node_assigns_nothing(gremien: list[str]) -> None:
         ]
     )
     assert app.budget_id is None
+    assert [n.reason for n in session.added] == ["missing", "missing"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "params"),
+    [
+        ("assignBudgetFromApplicantGremium", {}),
+        ("assignBudgetFromMap", {"field": "we", "map": {"Tübingen": str(uuid4())}}),
+        ("assignBudget", {"budgetId": str(uuid4())}),
+    ],
+)
+async def test_an_antrag_without_money_gets_no_skip_entry(
+    gremien: list[str], kind: str, params: dict[str, Any]
+) -> None:
+    """Rule: (spec 001033), (spec 003287). A type without money writes no timeline entry."""
+    app = _app(data={"we": "Reutlingen"})
+    session = _Session(store={app.id: app})
+    session.no_money = {app.id}  # type: ignore[attr-defined]
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action(kind, app.id, **params)])
+    assert app.budget_id is None
+    assert session.added == []
     assert session.committed == 0
+
+
+async def test_a_stored_cost_centre_without_a_node_or_a_year_does_not_resolve() -> None:
+    """Rule: (spec 003287). A gone cost centre or a top without a current year is a cause."""
+    node = SimpleNamespace(id=uuid4(), parent_id=None)
+    session = _Session(store={node.id: node})
+    dispatcher = FlowExtrasActionDispatcher(_maker(session))
+    gone = await _REAL_STORED_NOW(dispatcher, session, str(uuid4()))  # type: ignore[arg-type]
+    no_year = await _REAL_STORED_NOW(dispatcher, session, str(node.id))  # type: ignore[arg-type]
+    assert gone == Skip("missing")
+    assert no_year == Skip("no_current_year")

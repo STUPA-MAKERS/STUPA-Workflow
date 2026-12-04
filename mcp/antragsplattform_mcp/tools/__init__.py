@@ -14,6 +14,7 @@ from . import (
     budget,
     budget_plan,
     committees,
+    events,
     finance,
     flow_forms,
     links,
@@ -21,7 +22,6 @@ from . import (
     orders,
     session,
     settings,
-    tickets,
     todos,
 )
 
@@ -33,8 +33,8 @@ _GROUPS = (
     committees,
     todos,
     links,
-    tickets,
     orders,
+    events,
     budget,
     budget_plan,
     finance,

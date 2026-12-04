@@ -1,4 +1,4 @@
-"""Admin routes of the site config, the PDF assets, Hilfe & Tickets and the feature switches."""
+"""Admin routes of the site config, the PDF assets, the help page and the feature switches."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from app.modules.admin.router.deps import (
     _enforce_cd_logo_body,
     _errors,
 )
-from app.modules.admin.schemas import HelpTicketsSettings, PdfAssetOut, SiteConfigOut
+from app.modules.admin.schemas import HelpPageSettings, PdfAssetOut, SiteConfigOut
 from app.modules.files.pdf_branding import PdfSlot
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.cd_logos import sniff_cd_logo
@@ -90,21 +90,6 @@ async def put_pdf_asset(
     return out
 
 
-@router.post(
-    "/pdf-assets/{slot}/default",
-    response_model=PdfAssetOut,
-    responses=_errors(401, 403, 422),
-)
-async def reset_pdf_asset(
-    slot: PdfSlot, service: PdfBrandingServiceDep, principal: SiteAdmin
-) -> PdfAssetOut:
-    """Set the built-in graphic of the slot again: the STUPA logo or the Skyline."""
-    out, old_key = await service.reset(slot, principal.sub)
-    await service.session.commit()
-    await service.remove_object(old_key)
-    return out
-
-
 @router.delete("/pdf-assets/{slot}", status_code=204, responses=_errors(401, 403, 404, 422))
 async def delete_pdf_asset(
     slot: PdfSlot, service: PdfBrandingServiceDep, principal: SiteAdmin
@@ -143,30 +128,30 @@ async def get_pdf_asset_file(
 
 
 @router.get(
-    "/help-tickets",
-    response_model=HelpTicketsSettings,
+    "/help",
+    response_model=HelpPageSettings,
     dependencies=[_SITE],
     responses=_errors(401, 403),
 )
-async def get_help_tickets(service: SiteServiceDep) -> HelpTicketsSettings:
-    """Read the help and ticket settings of the active branding."""
-    return await service.help_tickets()
+async def get_help_page(service: SiteServiceDep) -> HelpPageSettings:
+    """Read the help settings of the active branding."""
+    return await service.help_page()
 
 
 @router.put(
-    "/help-tickets",
-    response_model=HelpTicketsSettings,
+    "/help",
+    response_model=HelpPageSettings,
     responses=_errors(401, 403, 422),
 )
-async def put_help_tickets(
-    payload: HelpTicketsSettings, service: SiteServiceDep, principal: SiteAdmin
-) -> HelpTicketsSettings:
-    """Save the help and ticket settings as a new active site-config version.
+async def put_help_page(
+    payload: HelpPageSettings, service: SiteServiceDep, principal: SiteAdmin
+) -> HelpPageSettings:
+    """Save the help settings as a new active site-config version.
 
-    A ``wikiUrl`` that is not http(s) or a ``retentionMonths`` out of 1..120 gives
-    422. An open branding draft keeps its other changes and takes the new values.
+    A ``wikiUrl`` that is not http(s) gives 422, a ``reportUrl`` that is not empty,
+    http(s) or ``mailto:`` gives 422 ``help_report_url_invalid`` (spec 003280).
     """
-    return await service.put_help_tickets(payload, principal.sub)
+    return await service.put_help_page(payload, principal.sub)
 
 
 @router.get(

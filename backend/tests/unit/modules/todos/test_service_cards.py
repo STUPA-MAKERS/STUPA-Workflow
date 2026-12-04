@@ -10,7 +10,6 @@ import pytest
 
 from app.modules.auth.people import PersonRef
 from app.modules.files.schemas import MessageAttachmentOut
-from app.modules.tickets.models import TicketEvent
 from app.modules.todos.lexorank import MAX_LENGTH
 from app.modules.todos.links import Resolved
 from app.modules.todos.models import (
@@ -55,12 +54,7 @@ from tests.unit.modules.todos.fakes import (
 OUT = object()
 
 
-def _ticket_link(card_id: uuid.UUID | None = None) -> Any:
-    """The link of a card to ``TICKET`` as the ticket query of a done card reads it."""
-    return link(card_id or uuid.uuid4(), ticket_id=TICKET)
-
-
-TICKET = uuid.UUID(int=61)
+TARGET = uuid.UUID(int=61)
 APP = uuid.UUID(int=31)
 NOW_UTC = datetime(2026, 10, 2, tzinfo=UTC)
 
@@ -171,12 +165,12 @@ async def test_card_detail_resolves_people_links_events_and_comments(
     lab, unused = label(b.id, "Wichtig"), label(b.id, "Später", "blue")
     c = card(b, first, description_md="**x**")
     app_link = link(c.id, application_id=APP)
-    ticket_link = link(c.id, ticket_id=TICKET)
+    meeting_link = link(c.id, meeting_id=TARGET)
     item = TodoCheckItem(id=uuid.uuid4(), card_id=c.id, text="A", done=True, position=0)
     events = [
         event(c.id, "assigned", {"principalId": str(OTHER), "added": True}),
         event(c.id, "linked", {"linkKind": "application", "targetId": str(APP)}),
-        event(c.id, "unlinked", {"linkKind": "ticket", "targetId": str(TICKET)}),
+        event(c.id, "unlinked", {"linkKind": "meeting", "targetId": str(TARGET)}),
         event(c.id, "linked", {"linkKind": "nope"}),
         event(c.id, "archived", {}, actor=None),
     ]
@@ -191,7 +185,7 @@ async def test_card_detail_resolves_people_links_events_and_comments(
             [(c.id, OTHER)],
             [(c.id, 1, 1)],
             [(c.id, 2)],
-            [app_link, ticket_link],
+            [app_link, meeting_link],
         ],
         scalars=[
             [first, done],
@@ -249,7 +243,7 @@ async def test_create_validates_column_assignees_labels_and_links() -> None:
         await service.create(_create(b, labelIds=[str(uuid.uuid4())]), USER)
     assert exc.value.code == "label_not_on_board"
     with pytest.raises(ValidationProblem) as exc:
-        await service.create(_create(b, links=[{"kind": "ticket", "targetId": str(TICKET)}]), USER)
+        await service.create(_create(b, links=[{"kind": "meeting", "targetId": str(TARGET)}]), USER)
     assert exc.value.code == "link_target_not_found"
 
 
@@ -260,7 +254,7 @@ async def test_create_in_the_first_column_with_everything() -> None:
     last = card(b, first, rank="m")
     session = ScriptedSession(scalars=[[first, other], [lab], [last]])
     session.put(b)
-    links = FakeLinks(readable=[("ticket", TICKET)])
+    links = FakeLinks(readable=[("meeting", TARGET)])
     service = _svc(session, links)
     _stub(service)
     payload = _create(
@@ -269,7 +263,7 @@ async def test_create_in_the_first_column_with_everything() -> None:
         descriptionMd="d",
         assigneeIds=[str(ME), str(OTHER), str(OTHER)],
         labelIds=[str(lab.id)],
-        links=[{"kind": "ticket", "targetId": str(TICKET)}],
+        links=[{"kind": "meeting", "targetId": str(TARGET)}],
     )
     assert await service.create(payload, USER) is OUT
     (new,) = [o for o in session.added if isinstance(o, TodoCard)]
@@ -278,7 +272,7 @@ async def test_create_in_the_first_column_with_everything() -> None:
     assert len([o for o in session.added if isinstance(o, TodoAssignee)]) == 2
     assert len([o for o in session.added if isinstance(o, TodoCardLabel)]) == 1
     (new_link,) = [o for o in session.added if isinstance(o, Link)]
-    assert new_link.has_end(("ticket", TICKET)) and new_link.has_end(("todo", new.id))
+    assert new_link.has_end(("meeting", TARGET)) and new_link.has_end(("todo", new.id))
     assert [e.kind for e in _events(session)] == ["created"]
     assert service.outbox == [TodoMail("assigned", new.id, (OTHER,), ME, None)]
 
@@ -299,18 +293,16 @@ async def test_create_takes_the_checklist_of_a_duplicate_as_open_items() -> None
     ]
 
 
-async def test_create_in_the_done_column_completes_and_tells_the_tickets() -> None:
+async def test_create_in_the_done_column_completes() -> None:
     b = board()
     done = column(b.id, "Erledigt", is_done=True)
-    session = ScriptedSession(scalars=[[done], []], execute=[[], [_ticket_link()]])
+    session = ScriptedSession(scalars=[[done], []])
     session.put(b)
     service = _svc(session)
     _stub(service)
     await service.create(_create(b, columnId=str(done.id), title="x"), USER)
     (new,) = [o for o in session.added if isinstance(o, TodoCard)]
     assert new.completed_at is not None and new.rank == "i"
-    (ticket_event,) = [o for o in session.added if isinstance(o, TicketEvent)]
-    assert ticket_event.kind == "todo_done" and ticket_event.payload["cardTitle"] == "x"
     assert service.outbox == []
 
 
@@ -411,7 +403,6 @@ async def test_move_into_done_and_back() -> None:
     session, b, col, c, service = _setup()
     done = column(b.id, "Erledigt", 1, is_done=True)
     session.scalars_q[:] = [[col, done], []]
-    session.execute_q[:] = [[], [_ticket_link(c.id)]]
     await service.move(c.id, _move(done), USER)
     assert c.column_id == done.id and c.completed_at is not None
     assert session.refreshed == [c]
@@ -420,7 +411,6 @@ async def test_move_into_done_and_back() -> None:
     assert (
         moved.payload["fromColumnName"] == "Offen" and moved.payload["toColumnName"] == "Erledigt"
     )
-    assert any(isinstance(o, TicketEvent) for o in session.added)
     session.scalars_q[:] = [[col, done], []]
     await service.move(c.id, _move(col), USER)
     assert c.column_id == col.id and c.completed_at is None
@@ -460,7 +450,6 @@ async def test_complete_skips_a_card_archived_before_the_lock() -> None:
     assert await service.complete(c, b, ME) is False
     assert c.column_id == col.id and c.completed_at is None
     assert _events(session) == []
-    assert not any(isinstance(o, TicketEvent) for o in session.added)
 
 
 def _transfer(b: Any, col: Any = None) -> CardTransfer:
@@ -536,7 +525,6 @@ async def test_transfer_into_the_done_column_maps_labels_and_assignees() -> None
     match = label(t.id, "eilig")
     tail = card(t, done, rank="k")
     session.scalars_q[:] = [[_first, done], [urgent, later], [match], [ME, OTHER], [tail]]
-    session.execute_q[:] = [[], [], [], [], [_ticket_link(c.id)]]
     await service.transfer(c.id, _transfer(t, done), USER)
     assert (c.board_id, c.column_id) == (t.id, done.id)
     assert c.rank > "k" and c.completed_at is not None and c.version == 1
@@ -557,8 +545,6 @@ async def test_transfer_into_the_done_column_maps_labels_and_assignees() -> None
         "droppedLabels": ["Später"],
         "droppedAssignees": 1,
     }
-    (ticket,) = [o for o in session.added if isinstance(o, TicketEvent)]
-    assert ticket.payload["boardId"] == str(t.id)
     assert min(b.updated_at, t.updated_at, c.updated_at) > NOW_UTC
     assert session.committed == 1
 
@@ -575,7 +561,6 @@ async def test_transfer_keeps_a_done_card_done_and_opens_it_elsewhere() -> None:
     session.scalars_q[:] = [[first, done], [], [], [ME], []]
     await service.transfer(c.id, _transfer(t, done), USER)
     assert c.completed_at == since
-    assert not any(isinstance(o, TicketEvent) for o in session.added)
     deletes = [str(s) for s in session.statements if str(s).startswith("DELETE")]
     assert len(deletes) == 1
     other = board(name="Drei")
@@ -591,12 +576,12 @@ async def test_transfer_keeps_a_done_card_done_and_opens_it_elsewhere() -> None:
 async def test_a_shared_card_never_moves_into_a_personal_board() -> None:
     """Refuse a transfer from a gremium or team board into a personal board."""
     session, b, _col, c, service = _setup()
-    personal, _first, _done = _target(session, kind="personal", gremium_id=None, owner_id=ME)
+    personal, _first, _done = _target(session, kind="personal", team_id=None, owner_id=ME)
     with pytest.raises(ForbiddenError) as exc:
         await service.transfer(c.id, _transfer(personal), USER)
     assert exc.value.code == "transfer_to_personal"
     assert c.board_id == b.id and session.committed == 0
-    b.kind, b.gremium_id, b.permission = "team", None, "ticket.manage"
+    b.kind, b.team_id = "free", None
     with pytest.raises(ForbiddenError):
         await service.transfer(c.id, _transfer(personal), USER)
 
@@ -607,7 +592,7 @@ async def test_a_card_of_my_personal_board_takes_me_as_assignee() -> None:
     Nobody is added when the actor is not a member of the target or an assignee exists.
     """
     session, b, _col, c, service = _setup()
-    b.kind, b.gremium_id, b.owner_id = "personal", None, ME
+    b.kind, b.team_id, b.owner_id = "personal", None, ME
     t, first, _done = _target(session)
     session.scalars_q[:] = [[first], [], [], [], []]
     await service.transfer(c.id, _transfer(t), USER)
@@ -616,7 +601,7 @@ async def test_a_card_of_my_personal_board_takes_me_as_assignee() -> None:
     assert [e.kind for e in _events(session)] == ["moved", "assigned"]
     assert service.outbox == []
     for members, assignees in (({OTHER}, []), ({ME, OTHER}, [OTHER])):
-        back = board(kind="personal", gremium_id=None, owner_id=ME)
+        back = board(kind="personal", team_id=None, owner_id=ME)
         session.put(back)
         c.board_id = back.id
         service.access.member_set = members  # type: ignore[attr-defined]
@@ -827,21 +812,21 @@ async def test_checklist() -> None:
 
 
 async def test_a_link_between_two_cards_shows_on_both() -> None:
-    """§ 001401: card B shows its links without direction; an unreadable card stays out."""
+    """(spec 001401): card B shows its links without direction; an unreadable card stays out."""
     b = board()
     col = column(b.id)
     a_card, b_card = card(b, col), card(b, col)
     hidden = uuid.uuid4()
     to_a = edge(link(b_card.id, todo_id=a_card.id))
     to_hidden = edge(link(b_card.id, todo_id=hidden))
-    ticket_link = edge(link(b_card.id, ticket_id=TICKET))
+    meeting_link = edge(link(b_card.id, meeting_id=TARGET))
     session = ScriptedSession()
     session.put(b, col, a_card, b_card)
     readable = Resolved(True, "Karte A", f"/todos?card={a_card.id}")
     service = _svc(session, FakeLinks(resolved={("todo", a_card.id): readable}))
-    links, resolved = await service._card_links({b_card.id}, [ticket_link, to_a, to_hidden], USER)
+    links, resolved = await service._card_links({b_card.id}, [meeting_link, to_a, to_hidden], USER)
     assert [(ln.kind, ln.target_id) for ln in links[b_card.id]] == [
-        ("ticket", TICKET),
+        ("meeting", TARGET),
         ("todo", a_card.id),
     ]
     assert links[b_card.id][1].id == to_a.id
@@ -849,17 +834,17 @@ async def test_a_link_between_two_cards_shows_on_both() -> None:
 
 
 async def test_a_card_reads_a_link_from_either_end() -> None:
-    """§ 001401: a stored link shows on the card whatever the order of its ends."""
+    """(spec 001401): a stored link shows on the card whatever the order of its ends."""
     session, _b, col, c, service = _setup()
     other = card(_b, col)
     first = link_row(("todo", other.id), ("todo", c.id))
-    second = link_row(("todo", c.id), ("ticket", TICKET))
-    foreign = link_row(("todo", other.id), ("ticket", TICKET))
+    second = link_row(("todo", c.id), ("meeting", TARGET))
+    foreign = link_row(("todo", other.id), ("meeting", TARGET))
     session.put(other, first, second, foreign)
     found = await service._card_link(c, first.id)
     assert (found.kind, found.target_id) == ("todo", other.id)
     found = await service._card_link(c, second.id)
-    assert (found.kind, found.target_id) == ("ticket", TICKET)
+    assert (found.kind, found.target_id) == ("meeting", TARGET)
     with pytest.raises(NotFoundError):
         await service._card_link(c, foreign.id)
     with pytest.raises(NotFoundError):
@@ -868,10 +853,10 @@ async def test_a_card_reads_a_link_from_either_end() -> None:
 
 async def test_note_link_writes_the_card_event() -> None:
     session, b, _col, c, service = _setup()
-    service.note_link(c, b, ("ticket", TICKET), ME, added=True)
-    service.note_link(c, b, ("ticket", TICKET), ME, added=False)
+    service.note_link(c, b, ("meeting", TARGET), ME, added=True)
+    service.note_link(c, b, ("meeting", TARGET), ME, added=False)
     assert [e.kind for e in _events(session)] == ["linked", "unlinked"]
-    assert _events(session)[1].payload == {"linkKind": "ticket", "targetId": str(TICKET)}
+    assert _events(session)[1].payload == {"linkKind": "meeting", "targetId": str(TARGET)}
 
 
 async def test_comments(people: dict[uuid.UUID, PersonRef]) -> None:
@@ -977,9 +962,10 @@ def test_small_helpers() -> None:
     assert todo_common._uuid_of(str(ME)) == ME
     assert todo_common._uuid_of("nope") is None
     assert todo_common._uuid_of(5) is None
-    ref = todo_common._ref_of({"linkKind": "ticket", "targetId": str(TICKET)})
-    assert ref == ("ticket", TICKET)
-    assert todo_common._ref_of({"linkKind": "ticket"}) is None
+    ref = todo_common._ref_of({"linkKind": "meeting", "targetId": str(TARGET)})
+    assert ref == ("meeting", TARGET)
+    assert todo_common._ref_of({"linkKind": "meeting"}) is None
+    assert todo_common._ref_of({"linkKind": "ticket", "targetId": str(TARGET)}) is None
     assert todo_common._excerpt(" a\n b ") == "a b"
     assert todo_common.berlin_today(todo_common._now()) is not None
     assert todo_common._iso_date(None) is None

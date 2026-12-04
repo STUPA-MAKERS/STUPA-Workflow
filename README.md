@@ -133,20 +133,20 @@ secrets in `deploy/.env` only, which `.gitignore` blocks. Never commit a secret.
 The specs hold the rules for branches, pull requests, releases and migrations. This
 section only links to them:
 
-- [S/shared/git/000224](specs/style/shared/git/000224_target-development.md): An app pull request targets development
-- [S/shared/git/000423](specs/style/shared/git/000423_one-pr-per-package.md): One branch and one pull request per package
-- [S/shared/git/000424](specs/style/shared/git/000424_sync-main.md): Sync main into development first
-- [S/shared/git/000054](specs/style/shared/git/000054_merge-go.md): A merge needs the go of the owner
-- [S/shared/git/000052](specs/style/shared/git/000052_no-auto-merge.md): A pull request is never set to auto-merge
-- [S/shared/git/000056](specs/style/shared/git/000056_ui-kit-flow.md): ui-kit changes go to ui-kit development first
-- [S/shared/git/000436](specs/style/shared/git/000436_release-flow.md): A release goes from development to main by pull request
-- [S/shared/git/000053](specs/style/shared/git/000053_release-tags.md): Only the owner tags a release
-- [S/shared/git/000057](specs/style/shared/git/000057_release-notes.md): Release notes list migrations and steps
-- [S/shared/git/000434](specs/style/shared/git/000434_environments.md): Dev follows development, production follows tags
-- [S/shared/git/000390](specs/style/shared/git/000390_typst-pin.md): The typst version is pinned in two places
-- [S/backend/database/000068](specs/style/backend/database/000068_hash-revision.md): A migration has a hash ID
-- [S/backend/database/000069](specs/style/backend/database/000069_one-head.md): Alembic has one head
-- [S/backend/database/000071](specs/style/backend/database/000071_data-revision.md): A data change has its own revision
+- [(spec github.com/STUPA-MAKERS/ui-kit:000224)](specs/style/shared/git/000224_target-development.md): An app pull request targets development
+- [(spec github.com/STUPA-MAKERS/ui-kit:000423)](specs/style/shared/git/000423_one-pr-per-package.md): One branch and one pull request per package
+- [(spec github.com/STUPA-MAKERS/ui-kit:000424)](specs/style/shared/git/000424_sync-main.md): Sync main into development first
+- [(spec github.com/STUPA-MAKERS/ui-kit:000054)](specs/style/shared/git/000054_merge-go.md): A merge needs the go of the owner
+- [(spec github.com/STUPA-MAKERS/ui-kit:000052)](specs/style/shared/git/000052_no-auto-merge.md): A pull request is never set to auto-merge
+- [(spec github.com/STUPA-MAKERS/ui-kit:000056)](specs/style/shared/git/000056_ui-kit-flow.md): ui-kit changes go to ui-kit development first
+- [(spec github.com/STUPA-MAKERS/ui-kit:000436)](specs/style/shared/git/000436_release-flow.md): A release goes from development to main by pull request
+- [(spec github.com/STUPA-MAKERS/ui-kit:000053)](specs/style/shared/git/000053_release-tags.md): Only the owner tags a release
+- [(spec 000057)](specs/style/shared/git/000057_release-notes.md): Release notes list migrations and steps
+- [(spec 000434)](specs/style/shared/git/000434_environments.md): Dev follows development, production follows tags
+- [(spec 000390)](specs/style/shared/git/000390_typst-pin.md): The typst version is pinned in two places
+- [(spec 000068)](specs/style/backend/database/000068_hash-revision.md): A migration has a hash ID
+- [(spec 000069)](specs/style/backend/database/000069_one-head.md): Alembic has one head
+- [(spec 000071)](specs/style/backend/database/000071_data-revision.md): A data change has its own revision
 
 ## Security (short)
 

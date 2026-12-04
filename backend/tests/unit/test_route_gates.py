@@ -38,6 +38,7 @@ from app.deps import require_any_permission, require_applicant, require_group, r
 from tests.unit.test_public_routes import _is_auth, _routes
 
 _LIVE = "MeetingService.assert_can_read"
+_EVENT_TEAM = "events.access.event_team_ids (team member, spec 003026)"
 _MEETING_WRITE = "MeetingOut.can_write (PermissionOps.can_write)"
 _MEETING_MANAGE = "PermissionOps.can_manage (policy.has_gremium_permission session.manage)"
 _MEETING_VOTES = "MeetingOut.can_manage_votes (PermissionOps.can_manage_votes)"
@@ -47,12 +48,6 @@ _TODO_READ = "BoardAccess.can_read"
 _TODO_WRITE = "BoardAccess.can_write"
 _TODO_CONFIGURE = "BoardAccess.can_configure"
 _TODO_SCOPE = "BoardAccess.scope"
-_TICKET_WORK = (
-    "tickets.router.require_worker (access.area_scope: ticket.manage, or ticket.work in "
-    "the Gremium of the Bereich) + TicketService._get (the Bereich of the ticket)"
-)
-_REPORTER = "TicketService._reporter_ticket (own ticket)"
-_REPORTER_NOTE = "TicketService._reporter_note (own ticket, own note)"
 _GREMIUM_VIEW = "gremien.access.require_gremium (policy.can_view_gremium)"
 _DELEGATION_VIEW = "DelegationService._assert_can_view_gremium"
 _POOL_MANAGE = "DelegationService._require_pool_manage"
@@ -62,11 +57,16 @@ _BUDGET_NODE = "budget.tree_router._require_node_view"
 _SELF = "self: the data of the caller only"
 _TERMIN_READ = "calendar.rules.can_read (AppointmentService._readable_row)"
 _TERMIN_EDIT = "calendar.rules.can_edit"
+_STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of the list)"
+
+_TEAM_MANAGE = "TeamService (managed_team_ids: team.manage or a manager row, spec 003066)"
 
 OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/admin/config-revisions/{revision_id}/restore"): (
         "config_revision.router._require_restore_perm (permission of the entity type)"
     ),
+    ("GET", "/api/admin/statuses/{kind}"): _STATUS_LIST,
+    ("PUT", "/api/admin/statuses/{kind}"): _STATUS_LIST,
     ("GET", "/api/applications"): "applications.access.principal_reads_all + read_scope_for",
     ("GET", "/api/applications/tasks"): "ApplicationService.list_tasks (read_scope_for)",
     ("POST", "/api/applications/{application_id}/votes"): (
@@ -76,12 +76,11 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
         "orders.router._readable (resolve_app_read) and no applicant view"
     ),
     ("GET", "/api/activity"): "ActivityService sources (resolve_app_read, BoardAccess.can_read, "
-    "tickets.access.area_scope or own report, MeetingRules.assert_can_read)",
+    "MeetingRules.assert_can_read)",
     ("GET", "/api/activity/status"): "ActivityService sources, as GET /api/activity",
     ("POST", "/api/activity/seen"): _SELF,
     ("GET", "/api/navigation/status"): "the gate of each mark: list_tasks, TodoService.mine, "
-    "tickets.access.area_scope, MeetingService.any_live (timeline visibility), "
-    "ActivityService.has_new",
+    "MeetingService.any_live (timeline visibility), ActivityService.has_new",
     ("GET", "/api/auth/me"): _SELF,
     ("GET", "/api/auth/me/profile"): _SELF,
     ("GET", "/api/budget-plan-versions/{version_id}/plan"): _BUDGET_NODE,
@@ -213,6 +212,10 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/oauth/consent-request"): _SELF,
     ("POST", "/api/oauth/consent"): "self: oauth_router.consent (mcp.use after the deny path)",
     ("GET", "/api/oauth/finish"): _SELF,
+    ("GET", "/api/nextcloud/accounts"): _SELF,
+    ("POST", "/api/nextcloud/accounts/{cloud_key}/connect"): _SELF,
+    ("GET", "/api/nextcloud/callback"): "self: accounts.read_state (state of the caller)",
+    ("DELETE", "/api/nextcloud/accounts/{cloud_key}"): _SELF,
     ("GET", "/api/oauth/grants"): _SELF,
     ("DELETE", "/api/oauth/grants"): _SELF,
     ("DELETE", "/api/oauth/grants/{grant_id}"): "oauth_router.revoke_grant (own grant)",
@@ -228,31 +231,19 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("PUT", "/api/protocols/{protocol_id}/approval"): "ProtocolService.authorize_finalize",
     ("DELETE", "/api/protocols/{protocol_id}/approval"): "ProtocolService.authorize_finalize",
     ("POST", "/api/protocols/{protocol_id}/reopen"): "ProtocolService.authorize_finalize",
+    ("POST", "/api/protocols/{protocol_id}/send"): "ProtocolService.authorize_finalize",
     ("GET", "/api/protocols/{protocol_id}/pdf"): _PROTOCOL_READ,
     ("GET", "/api/protocols/{protocol_id}/pdf/public"): _PROTOCOL_READ,
     ("POST", "/api/protocols/{protocol_id}/votes"): _PROTOCOL_WRITE,
-    ("GET", "/api/tickets"): _TICKET_WORK,
-    ("GET", "/api/tickets/counts"): _TICKET_WORK,
-    ("GET", "/api/tickets/assignees"): _TICKET_WORK,
-    ("GET", "/api/tickets/areas"): _TICKET_WORK,
-    ("GET", "/api/tickets/report-areas"): (
-        "TicketAreaService.choices (any session: Plattform and the Bereiche with in_app)"
-    ),
-    ("POST", "/api/tickets/manual"): (
-        "tickets.router.require_worker + TicketService.create_manual (works_in the Bereich)"
-    ),
-    ("GET", "/api/tickets/{ticket_id}"): _TICKET_WORK,
-    ("PATCH", "/api/tickets/{ticket_id}"): _TICKET_WORK,
-    ("POST", "/api/tickets/{ticket_id}/notes"): _TICKET_WORK,
-    ("PATCH", "/api/tickets/{ticket_id}/notes/{note_id}"): _TICKET_WORK,
-    ("DELETE", "/api/tickets/{ticket_id}/notes/{note_id}"): _TICKET_WORK,
-    ("GET", "/api/tickets/{ticket_id}/mails/{mail_id}/source"): _TICKET_WORK,
-    ("POST", "/api/tickets/{ticket_id}/mails/{mail_id}/resend"): _TICKET_WORK,
-    ("GET", "/api/tickets/mine"): "TicketService.reporter_list (own tickets)",
-    ("GET", "/api/tickets/mine/{ticket_id}"): _REPORTER,
-    ("POST", "/api/tickets/mine/{ticket_id}/notes"): _REPORTER,
-    ("PATCH", "/api/tickets/mine/{ticket_id}/notes/{note_id}"): _REPORTER_NOTE,
-    ("DELETE", "/api/tickets/mine/{ticket_id}/notes/{note_id}"): _REPORTER_NOTE,
+    ("GET", "/api/teams"): "TeamService.listing (every team by name; isMember, canManage)",
+    ("POST", "/api/teams"): "TeamService.create (team.create, or a manager of the parent)",
+    ("GET", "/api/teams/{team_id}"): "TeamService.detail (members for a member or manager)",
+    ("PATCH", "/api/teams/{team_id}"): _TEAM_MANAGE,
+    ("DELETE", "/api/teams/{team_id}"): _TEAM_MANAGE,
+    ("GET", "/api/teams/{team_id}/info"): "TeamInfoService.read_info (member or manager, 003077)",
+    ("PUT", "/api/teams/{team_id}/info"): _TEAM_MANAGE,
+    ("PUT", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
+    ("DELETE", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
     ("GET", "/api/todos/all/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards/{board_id}"): _TODO_READ,
@@ -279,9 +270,6 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/todos/cards/{card_id}/comments"): _TODO_WRITE,
     ("PATCH", "/api/todos/cards/{card_id}/comments/{comment_id}"): _TODO_WRITE,
     ("DELETE", "/api/todos/cards/{card_id}/comments/{comment_id}"): _TODO_WRITE,
-    ("PUT", "/api/todos/cards/{card_id}/event"): _TODO_WRITE,
-    ("DELETE", "/api/todos/cards/{card_id}/event"): _TODO_WRITE,
-    ("POST", "/api/todos/cards/{card_id}/follow-up"): _TODO_WRITE,
     ("POST", "/api/todos/cards/{card_id}/labels"): _TODO_WRITE,
     ("DELETE", "/api/todos/cards/{card_id}/labels/{label_id}"): _TODO_WRITE,
     ("POST", "/api/todos/cards/{card_id}/move"): _TODO_WRITE,
@@ -299,16 +287,30 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("PATCH", "/api/todos/boards/{board_id}/entries/{entry_id}"): _TODO_CONFIGURE,
     ("DELETE", "/api/todos/boards/{board_id}/entries/{entry_id}"): _TODO_CONFIGURE,
     ("GET", "/api/todos/entry-options"): "master data: gremien and person names for the picker",
-    ("GET", "/api/todos/events"): "TodoService.writable_events (BoardAccess.can_write)",
     ("GET", "/api/links"): "LinkService.of (LinkResolver.readable per kind, spec 001407)",
     ("POST", "/api/links"): "LinkService.add (LinkRights.can_change, spec 001404)",
     ("DELETE", "/api/links/{link_id}"): "LinkService.remove (LinkRights.can_change, spec 001404)",
     ("GET", "/api/links/targets"): "todos.access.token_reads + LinkResolver.search",
-    ("GET", "/api/links/{link_id}/view"): "BoardAccess.can_read + LinkResolver grant (000487)",
+    ("GET", "/api/links/{link_id}/view"): "BoardAccess.can_read + LinkResolver grant (spec 000487)",
     ("GET", "/api/todos/mine"): _TODO_SCOPE,
     ("GET", "/api/todos/mine/boards"): _TODO_SCOPE,
-    ("GET", "/api/todos/series"): "any member; names of series only (spec 000483)",
-    ("POST", "/api/todos/series"): "TodoService.create_series (writes a shared board)",
+    ("GET", "/api/events"): _EVENT_TEAM,
+    ("POST", "/api/events"): _EVENT_TEAM,
+    ("GET", "/api/events/teams"): _EVENT_TEAM,
+    ("GET", "/api/events/refs"): _EVENT_TEAM,
+    ("GET", "/api/events/{event_id}/sales"): _EVENT_TEAM,
+    ("POST", "/api/events/{event_id}/sales/refresh"): _EVENT_TEAM,
+    ("GET", "/api/sales-sync"): "self: tells which integrations are on, no object (spec 003104)",
+    ("POST", "/api/sales-sync"): (
+        "event_sales.router.run_sync (budget.book for the page bookings, a team of an Event "
+        "for the page events, spec 003104)"
+    ),
+    ("GET", "/api/events/series"): "any member; names of series only (spec 000483)",
+    ("POST", "/api/events/series"): "EventService.create_series (member of a team, spec 000483)",
+    ("GET", "/api/events/{event_id}"): _EVENT_TEAM,
+    ("PATCH", "/api/events/{event_id}"): _EVENT_TEAM,
+    ("DELETE", "/api/events/{event_id}"): _EVENT_TEAM,
+    ("POST", "/api/events/{event_id}/status"): _EVENT_TEAM,
     ("GET", "/api/votes"): "voting.listing.read_scope",
     ("POST", "/api/votes"): (
         "PollService.can_create (policy.has_gremium_permission vote.manage), also for "

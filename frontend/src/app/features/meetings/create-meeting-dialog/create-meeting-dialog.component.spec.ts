@@ -302,7 +302,7 @@ describe('CreateMeetingDialogComponent', () => {
     expect(cmp.title()).toBe('Studierendenparlament meeting on 10 November 2026');
   });
 
-  /** § 000918 */
+  /** (spec 000918) */
   describe('late invitation', () => {
     const inDays = (n: number): string => {
       const d = new Date();
@@ -342,7 +342,7 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   describe('public participation', () => {
-    /** §F/meetings/meetings/000904, §F/meetings/meetings/000905 */
+    /** (spec 000904), (spec 000905) */
     it('lets guests only watch where the Gremium gives them no ballot', async () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture } = await setup();
@@ -381,7 +381,7 @@ describe('CreateMeetingDialogComponent', () => {
       expect(toasts).toContain('In diesem Gremium dürfen Gäste nicht abstimmen.');
     });
 
-    /** §F/meetings/meetings/000903, §F/meetings/meetings/000907 */
+    /** (spec 000903), (spec 000907) */
     it('sends the kind, the place and the form, and refuses a place that is too long', async () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture } = await setup();
@@ -417,7 +417,7 @@ describe('CreateMeetingDialogComponent', () => {
       expect(req.request.body).not.toHaveProperty('repeatOfId');
     });
 
-    /** §F/meetings/meetings/000940 */
+    /** (spec 000940) */
     it('asks a repeat meeting for its first meeting and sends it', async () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture, toasts } = await setup();

@@ -4,7 +4,7 @@ title: A Gremium can decide by Umlaufverfahren
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-14
+updated: 2026-12-03
 implementation:
   - backend/app/modules/voting/circular.py
   - frontend/src/app/features/voting/new-poll-dialog/new-poll-dialog.component.ts
@@ -15,11 +15,8 @@ scope:
 
 # A Gremium can decide by Umlaufverfahren
 
-A vote without a meeting must be able to have the kind "Umlaufverfahren" (`circular`). Such a
-vote must be a motion with the rule `members_majority`. Its cast window must be at least
-`circularMinDays` days (000917). It must take no ballot of a delegation and no guest ballot.
+A vote without a meeting must be able to have the kind "Umlaufverfahren" (`circular`). Such a vote must be a motion with the rule of the setting `circularVoteRule` (spec 003285). Its cast window must be at least `circularMinDays` days (spec 000917). It must take no ballot of a delegation and no guest ballot.
 
-Reason: The Organisationssatzung and the Geschäftsordnung allow an urgent Beschluss outside a
-Sitzung under these conditions.
+Reason: A statute allows an urgent Beschluss outside a Sitzung under such conditions, and it names the majority. The majority is a setting, because each statute names its own.
 
 Test: An integration test that creates a circular vote with a short window and gets 422.

@@ -1,5 +1,4 @@
 {
-  "backend/app/modules/todos/hooks.py": 2,
   "backend/app/modules/todos/lexorank.py": 6,
   "backend/app/modules/todos/links.py": 1,
   "backend/app/modules/todos/merge.py": 2,
@@ -7,9 +6,8 @@
   "backend/app/modules/todos/schemas.py": 1,
   "backend/app/modules/todos/service/base.py": 5,
   "backend/app/modules/todos/service/boards.py": 2,
-  "backend/app/modules/todos/service/card_events.py": 1,
   "backend/app/modules/todos/service/card_parts.py": 2,
-  "backend/app/modules/todos/service/cards.py": 21,
+  "backend/app/modules/todos/service/cards.py": 20,
   "backend/app/modules/todos/service/columns.py": 10,
   "backend/app/modules/todos/service/comments.py": 4,
   "backend/app/modules/todos/service/ranks.py": 1,

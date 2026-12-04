@@ -10,9 +10,9 @@ member of another Gremium, an inactive and an erased account drop out.
 The comment service refuses a mention outside the set and any mention without
 ``may_mention`` (422 ``mention_not_member``), removes duplicates, reports the added
 mentions, keeps them on an edit without a list and hides them in the applicant view.
-The account merge rewrites the stored ids of the comments and the ticket notes. The
-mention mails reach the new mentions without the actor and without an opt-out, one
-mail per person, with the link to the comment or the note.
+The account merge rewrites the stored ids of the comments. The mention mails reach the
+new mentions without the actor and without an opt-out, one mail per person, with the
+link to the comment.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import Engine, select
@@ -44,8 +43,6 @@ from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting
 from app.modules.notifications.mail import MailMessage, compute_idempotency_key
 from app.modules.notifications.models import NotificationPreference
-from app.modules.tickets.mention_mails import send_ticket_mentions
-from app.modules.tickets.models import Ticket, TicketNote
 from app.modules.todos.merge import rewrite_mentions
 from app.modules.voting.models import Vote
 from app.settings import load_settings
@@ -317,7 +314,7 @@ async def test_the_comment_checks_stores_and_hides_the_mentions(session: AsyncSe
     assert applicant_view[0].mentions == []
 
 
-async def test_the_merge_rewrites_the_mentions_of_comments_and_notes(
+async def test_the_merge_rewrites_the_mentions_of_comments(
     session: AsyncSession,
 ) -> None:
     w = await _seed(session)
@@ -332,19 +329,11 @@ async def test_the_merge_rewrites_the_mentions_of_comments_and_notes(
             mentions=[str(old), str(new)],
         )
     )
-    ticket = Ticket(kind="bug", title="t", body="b", reporter_email="r@example.org")
-    session.add(ticket)
-    await session.flush()
-    session.add(TicketNote(ticket_id=ticket.id, author_id=w.ids["reader"], body="n",
-                           mentions=[str(old)]))
     await session.commit()
     assert await rewrite_mentions(session, old, new, apply=False, table="comment") == 1
-    assert await rewrite_mentions(session, old, new, apply=False, table="ticket_note") == 1
     assert await rewrite_mentions(session, old, new, apply=True, table="comment") == 1
-    assert await rewrite_mentions(session, old, new, apply=True, table="ticket_note") == 1
     await session.commit()
     assert (await session.scalars(select(Comment.mentions))).all() == [[str(new)]]
-    assert (await session.scalars(select(TicketNote.mentions))).all() == [[str(new)]]
 
 
 class _Queue:
@@ -403,36 +392,6 @@ async def test_the_mention_mail_reaches_the_new_mentions_only(session: AsyncSess
     )
 
 
-async def test_the_ticket_mention_mail_links_the_note(session: AsyncSession) -> None:
-    w = await _seed(session)
-    ticket = Ticket(kind="bug", title="Knopf", body="b", reporter_email="r@example.org")
-    session.add(ticket)
-    await session.flush()
-    note = TicketNote(
-        ticket_id=ticket.id,
-        author_id=w.ids["reader"],
-        body="",
-        mentions=[str(w.ids["vote"]), str(w.ids["reader"])],
-    )
-    session.add(note)
-    await session.commit()
-    queue = _Queue()
-    sent = await send_ticket_mentions(
-        session,
-        queue=queue,
-        settings=load_settings(),
-        note_id=note.id,
-        recipients=[w.ids["vote"], w.ids["reader"]],
-    )
-    assert sent == 1
-    (msg,) = queue.messages
-    assert msg.subject.startswith("Rita Reader hat Sie erwähnt: T-")
-    assert f"/tickets/{ticket.id}#note-{note.id}" in msg.text
-    assert msg.idempotency_key == compute_idempotency_key(
-        "ticket_mentioned", str(note.id), str(w.ids["vote"])
-    )
-
-
 async def test_the_mention_mails_skip_what_they_cannot_send(session: AsyncSession) -> None:
     """Skip the mails that cannot go; an edited applicant comment names the applicant."""
     w = await _seed(session)
@@ -446,20 +405,7 @@ async def test_the_mention_mails_skip_what_they_cannot_send(session: AsyncSessio
         visibility="public",
         mentions=[str(w.ids["vote"])],
     )
-    ticket = Ticket(kind="bug", title="Knopf", body="b", reporter_email="r@example.org")
-    session.add_all([comment, ticket])
-    await session.flush()
-    gone = TicketNote(
-        ticket_id=ticket.id,
-        author_id=w.ids["reader"],
-        body="x",
-        mentions=[str(w.ids["vote"])],
-        deleted_at=datetime.now(UTC),
-    )
-    lonely = TicketNote(
-        ticket_id=ticket.id, author_id=w.ids["reader"], body="x", mentions=[str(w.ids["reader"])]
-    )
-    session.add_all([gone, lonely])
+    session.add(comment)
     await session.commit()
     assert (
         await send_comment_mentions(
@@ -473,22 +419,6 @@ async def test_the_mention_mails_skip_what_they_cannot_send(session: AsyncSessio
         == 1
     )
     assert "Antragsteller:in" in (queue.messages[0].html or "")
-    for note_id, ids in (
-        (gone.id, [w.ids["vote"]]),
-        (lonely.id, [w.ids["reader"]]),
-        (lonely.id, []),
-        (uuid.uuid4(), [w.ids["vote"]]),
-    ):
-        assert (
-            await send_ticket_mentions(
-                session,
-                queue=queue,
-                settings=settings,
-                note_id=note_id,
-                recipients=ids,
-            )
-            == 0
-        )
     assert (
         await send_comment_mentions(
             session,

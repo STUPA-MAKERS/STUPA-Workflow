@@ -13,8 +13,8 @@ pages. The rules here follow the pytex protocol variant (`protocol-stupa`,
   key replaces them. An entry is a vendored logo name or the file name of an
   uploaded asset.
 * A `footer_graphic` config key names the graphic at the foot of each page: a
-  vendored name or an asset. An empty value means no graphic. Without the key
-  the page carries the Skyline.
+  vendored name or an asset. An empty value or a missing key means no graphic: the
+  service adds none of its own (spec 000892).
 * A `watermark` config key names a text that lies across every page, for example
   "Entwurf" on the draft of a protocol. Without the key, or with an empty value, the
   pages have none. On an Anlage page the text follows the watermark of the Anlage.
@@ -322,8 +322,8 @@ def _logo(entry: str, assets: Collection[str]) -> dict[str, str]:
 def _footer_graphic(
     options: Mapping[str, object], assets: Collection[str]
 ) -> dict[str, str] | None:
-    """Return the footer graphic of each page: the key, else the Skyline; empty is none."""
-    match options.get("footer_graphic", "Skyline"):
+    """Return the footer graphic of each page: the key; empty or missing is none."""
+    match options.get("footer_graphic"):
         case str() as name if name:
             return _logo(name, assets)
         case None | "":

@@ -18,10 +18,8 @@ scope:
 
 # A final protocol is filed in Paperless
 
-When a protocol becomes final, the platform must file its internal PDF in Paperless. When the
-protocol has a public PDF, the platform must file that PDF as a second document.
+When a protocol becomes final, the platform must file its internal PDF in Paperless. When the protocol has a public PDF, the platform must file that PDF as a second document.
 
-Reason: Each file that the platform generates belongs in the archive, without an action of a
-person.
+Reason: Each file that the platform generates belongs in the archive, without an action of a person.
 
 Test: A unit test finalizes a protocol and expects one job for each PDF.

@@ -81,7 +81,7 @@ describe('calendar.util', () => {
   });
 
   describe('kinds and filters', () => {
-    /** § 000737: the Kalender has no kind "Veranstaltung". */
+    /** (spec 003033): the Kalender has no kind "Veranstaltung". */
     it('counts an Event to the Termine', () => {
       expect(filterKind('event')).toBe('appointment');
       expect(filterKind('card')).toBe('card');
@@ -96,7 +96,7 @@ describe('calendar.util', () => {
       ]);
     });
 
-    /** § 000713: an entry without a Gremium shows only when no Gremium is picked. */
+    /** (spec 000713): an entry without a Gremium shows only when no Gremium is picked. */
     it('filters by kind and by Gremium', () => {
       const list = [
         entry('private'),
@@ -115,7 +115,7 @@ describe('calendar.util', () => {
     it('opens a meeting and a card on their page, and a Termin in the dialog', () => {
       expect(entryLink(entry('m', { kind: 'meeting' }))).toEqual({ commands: ['/meetings', 'm'] });
       expect(entryLink(entry('c', { kind: 'card' }))).toEqual({ commands: ['/todos'], queryParams: { card: 'c' } });
-      expect(entryLink(entry('e', { kind: 'event' }))).toEqual({ commands: ['/todos'], queryParams: { card: 'e' } });
+      expect(entryLink(entry('e', { kind: 'event' }))).toEqual({ commands: ['/events'], queryParams: { id: 'e' } });
       expect(entryLink(entry('a'))).toBeNull();
       expect(entryLink(entry('x', { kind: 'external' }))).toBeNull();
     });
@@ -131,7 +131,7 @@ describe('calendar.util', () => {
       expect(singleDay([span, one], '2026-11-11').map((e) => e.id)).toEqual(['one']);
     });
 
-    /** §ui-kit:000726: an entry over several days is one bar in the grid and one row at each day. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000726): an entry over several days is one bar in the grid and one row at each day. */
     it('makes one bar of a three-day entry and a row at each of its days', () => {
       const bars = weekBars([span, one], WEEK);
       expect(bars).toEqual([{ entry: span, from: 2, to: 5, lane: 0, openStart: false, openEnd: false }]);
@@ -194,7 +194,7 @@ describe('calendar.util', () => {
       expect(hoursOf('08:15')).toBe(8.25);
     });
 
-    /** §ui-kit:000728: an all-day entry and a due card are above the hours. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000728): an all-day entry and a due card are above the hours. */
     it('puts untimed entries above the hours', () => {
       const card = entry('card', { kind: 'card' });
       const days = entry('days', { startsOn: '2026-11-10', endsOn: '2026-11-12' });
@@ -202,7 +202,7 @@ describe('calendar.util', () => {
       expect(dayBlocks([timed, card, days], '2026-11-11', 8, 21).map((b) => b.entry.id)).toEqual(['timed']);
     });
 
-    /** §ui-kit:000744: a timed entry over several days is a block on each of its days. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000744): a timed entry over several days is a block on each of its days. */
     it('cuts a timed entry over several days into one block per day', () => {
       const span = entry('span', {
         startsOn: '2026-11-10',
@@ -258,7 +258,7 @@ describe('calendar.util', () => {
       ]);
     });
 
-    /** §ui-kit:000745: a block that starts 45 minutes later lies on the earlier block. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000745): a block that starts 45 minutes later lies on the earlier block. */
     it('lays a later entry on the earlier one', () => {
       const other = entry('other', { startTime: '14:45:00', endTime: '15:15:00' });
       const [first, second] = dayBlocks([other, timed], '2026-11-11', 8, 21);
@@ -292,7 +292,7 @@ describe('calendar.util', () => {
       ]);
     });
 
-    /** §ui-kit:000746: the view opens at 08:00, or at the first entry of the week when that is earlier. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000746): the view opens at 08:00, or at the first entry of the week when that is earlier. */
     it('opens the week at 08:00 or at an earlier entry of the week', () => {
       const week = ['2026-11-10', '2026-11-11'];
       expect(openHour([], week)).toBe(8);
@@ -350,7 +350,11 @@ describe('calendar.util', () => {
         endTime: null,
         place: 'Tübingen',
       };
-      expect(entryOf(a, [{ id: 'g-1', name: 'StuPa' }], 'accept')).toEqual(
+      const teams = [
+        { id: 't-1', name: 'StuPa', gremiumId: 'g-1' },
+        { id: 't-2', name: 'Erstiwoche', gremiumId: null },
+      ];
+      expect(entryOf(a, teams, 'accept')).toEqual(
         entry('a-1', {
           title: 'Klausur',
           startsOn: '2026-11-17',
@@ -397,7 +401,7 @@ describe('calendar.util', () => {
         description: null,
         forAll: false,
         public: false,
-        gremiumIds: ['g-1'],
+        teamIds: ['g-1'],
         principalIds: ['p-1'],
       });
       expect(

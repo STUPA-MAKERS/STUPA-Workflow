@@ -17,9 +17,7 @@ scope:
 
 # The vote form offers five majority rules
 
-The form of a motion must offer the rules "Einfache Mehrheit", "Absolute Mehrheit der Stimmen",
-"Zweidrittelmehrheit der Stimmen", "Mehrheit der Mitglieder" and "Zweidrittelmehrheit der
-Mitglieder". The form must start with "Einfache Mehrheit".
+The form of a motion must offer the rules "Einfache Mehrheit", "Absolute Mehrheit der Stimmen", "Zweidrittelmehrheit der Stimmen", "Mehrheit der Mitglieder" and "Zweidrittelmehrheit der Mitglieder". The form must start with "Einfache Mehrheit".
 
 Reason: The person who opens the vote knows which majority the Satzung asks for.
 

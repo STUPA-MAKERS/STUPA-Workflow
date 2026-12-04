@@ -1,8 +1,8 @@
 """Umlaufverfahren: a decision of a Gremium outside a meeting.
 
 A circular vote is a ``vote`` row with ``kind = 'circular'``, without a meeting and
-without an application (§F/meetings/voting/000914). ``vote.config`` holds a
-``VoteConfig``: Ja / Nein / Enthaltung, the rule ``members_majority``, no quorum and
+without an application (spec 000914). ``vote.config`` holds a
+``VoteConfig``: Ja / Nein / Enthaltung, the rule of ``circularVoteRule``, no quorum and
 no guest ballot. It shares the life cycle of a motion, the ballot tables and the
 reveal rule. The differences live here:
 
@@ -11,7 +11,7 @@ reveal rule. The differences live here:
   manual close before it answers 409 ``circular_window_open``.
 * The objection: each eligible member can object while the vote is open. The first
   objection cancels the vote with the reason ``objection``
-  (§F/meetings/voting/000915).
+  (spec 000915).
 * No delegation ballot: a delegation belongs to a meeting, and a circular vote has
   none.
 """
@@ -27,10 +27,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
-from app.modules.meetings.models import DEFAULT_CIRCULAR_MIN_DAYS, MeetingSettings
+from app.modules.meetings.models import (
+    DEFAULT_CIRCULAR_MIN_DAYS,
+    DEFAULT_CIRCULAR_VOTE_RULE,
+    MeetingSettings,
+)
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import CircularCreate, VoteCreateInternal, VoteOut
-from app.shared.config_schemas import VoteConfig
+from app.shared.config_schemas import MajorityRule, VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
 
 if TYPE_CHECKING:
@@ -58,11 +62,11 @@ def circular_fields(vote: Vote) -> dict[str, Any]:
     return {"kind": CIRCULAR} if is_circular(vote) else {}
 
 
-def circular_config() -> VoteConfig:
-    """Return the fixed rules of a circular vote."""
+def circular_config(rule: MajorityRule = DEFAULT_CIRCULAR_VOTE_RULE) -> VoteConfig:
+    """Return the rules of a circular vote, with the rule of ``circularVoteRule`` (spec 000914)."""
     return VoteConfig(
         options=["yes", "no", "abstain"],
-        majorityRule="members_majority",
+        majorityRule=rule,
         secret=True,
         tieBreak="rejected",
         guestsVote=False,
@@ -136,6 +140,7 @@ class CircularService:
             ValidationProblem: The Gremium does not exist (``eligible_group_invalid``)
                 or the window is too short (``circular_window_too_short``) (422).
         """
+        from app.modules.meetings.periods import statute_rules
         from app.modules.meetings.rules import MeetingRules
         from app.modules.voting.poll import PollService
 
@@ -150,7 +155,7 @@ class CircularService:
             raise ForbiddenError("not allowed to start an Umlaufverfahren in this gremium")
         await self._check_window(payload.closes_at, now)
         internal = VoteCreateInternal(
-            config=circular_config(),
+            config=circular_config((await statute_rules(self.session)).circular_vote_rule),
             eligibleGroup=gremium_id,
             question=payload.question,
             eligibleCount=await MeetingRules(self.session).vote_eligible_count(gremium_id),

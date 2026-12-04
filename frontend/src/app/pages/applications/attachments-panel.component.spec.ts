@@ -12,7 +12,7 @@ const APP_ID = 'app-1';
 
 /**
  * An attachment on the wire. The default type is one that the viewer cannot show, so its
- * row keeps the download button (001080); a preview test passes `application/pdf`.
+ * row keeps the download button (spec github.com/STUPA-MAKERS/ui-kit:001080); a preview test passes `application/pdf`.
  */
 function wire(over: Partial<AttachmentOutWire> = {}): AttachmentOutWire {
   return {
@@ -524,7 +524,7 @@ describe('AttachmentsPanelComponent', () => {
     cmp.toggleSelect('b', true);
     expect(cmp.selectedCount()).toBe(2);
 
-    // A long press (or the context menu key) toggles the row like its checkbox (001810).
+    // A long press (or the context menu key) toggles the row like its checkbox (spec github.com/STUPA-MAKERS/ui-kit:001810).
     detectChanges();
     const row = screen.getByText('a.pdf').closest('li')!;
     fireEvent.contextMenu(row);

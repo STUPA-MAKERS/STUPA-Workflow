@@ -44,7 +44,8 @@ interface PickerSection {
 /**
  * The board chip of the to-dos page ("Board: Studierendenparlament") and its
  * list: Persönlich (with the meta-board "Alle" under "Meine To-Dos" when `allId` is set),
- * Gremien, Weitere Boards (the free boards, spec 001067) and Team, without counts. Below
+ * Teams (spec 003130), Weitere Boards (the free boards, spec 001067) and Nach Berechtigung,
+ * without counts. Below
  * them the actions "Neues Board" (with `canCreate`, spec 001061) and "Archivierte Boards"
  * (with `hasArchived`, spec 001068). Desktop: a list under the chip; Escape and a click
  * outside close it. Phone: the bottom sheet.
@@ -92,15 +93,14 @@ export class TodoBoardPickerComponent {
     if (!name) return this.i18n.translate('todos.board.pick');
     return this.compact() ? name : this.i18n.translate('todos.board.chip', { name });
   });
-  readonly chipIcon = computed<IconName>(() => (this.onAll() ? ALL_ICON : BOARD_ICON[this.currentBoard()?.kind ?? 'gremium']));
+  readonly chipIcon = computed<IconName>(() => (this.onAll() ? ALL_ICON : BOARD_ICON[this.currentBoard()?.kind ?? 'team']));
   readonly allIcon = ALL_ICON;
   readonly sections = computed<PickerSection[]>(() => {
     const of = (kind: TodoBoardKind) => this.boards().filter((b) => b.kind === kind);
     const all: PickerSection[] = [
       { kind: 'personal', label: 'todos.board.personal', boards: of('personal') },
-      { kind: 'gremium', label: 'todos.board.gremien', boards: of('gremium') },
+      { kind: 'team', label: 'todos.board.teams', boards: of('team') },
       { kind: 'free', label: 'todos.board.free', boards: of('free') },
-      { kind: 'team', label: 'todos.board.team', boards: of('team') },
     ];
     return all.filter((s) => s.boards.length || (s.kind === 'personal' && this.allId() !== null));
   });
@@ -119,10 +119,9 @@ export class TodoBoardPickerComponent {
     return BOARD_ICON[kind];
   }
 
-  /** The sub line of a board: who sees it. A picker shows no count (spec 000560). */
+  /** The sub line of a board: who sees it. A picker shows no count (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   sub(board: TodoBoardSummary): string | null {
     if (board.kind === 'personal') return this.i18n.translate('todos.board.onlyYou');
-    if (board.kind === 'team') return this.i18n.translate('todos.board.teamSub');
     return null;
   }
 

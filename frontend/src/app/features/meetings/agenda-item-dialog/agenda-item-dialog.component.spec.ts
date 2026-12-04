@@ -131,7 +131,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByLabelText(/Titel/)).toBeInTheDocument();
   });
 
-  /** §F/finance/budget/000876: the plans have their own kind, in a Gremium that decides a plan. */
+  /** (spec 000876): the plans have their own kind, in a Gremium that decides a plan. */
   it('lists a waiting Haushaltsplan under its own kind and puts it on the agenda', async () => {
     const { http, fixture, added } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({
@@ -165,7 +165,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalled();
   });
 
-  /** §F/finance/budget/000876: a draft is a row for a reading, and the row says so. */
+  /** (spec 000876): a draft is a row for a reading, and the row says so. */
   it('lists a draft of a Haushaltsplan for a reading', async () => {
     const { http, fixture, added } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({
@@ -195,7 +195,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalled();
   });
 
-  /** §F/finance/budget/000876: the kind shows also when no plan is due, and says so. */
+  /** (spec 000876): the kind shows also when no plan is due, and says so. */
   it('says that no Haushaltsplan is due, and that none matches a search', async () => {
     const { http, fixture } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({ decides: true, plans: [] });
@@ -218,7 +218,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByText('Kein Haushaltsplan passt zu „xyz“')).toBeInTheDocument();
   });
 
-  /** §F/finance/budget/000876: a Gremium that decides no plan has no kind "Haushalt". */
+  /** (spec 000876): a Gremium that decides no plan has no kind "Haushalt". */
   it('hides the kind Haushalt in a Gremium that decides no plan', async () => {
     const { http, fixture, cmp } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({ decides: false, plans: [] });
@@ -254,7 +254,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(added).toHaveBeenCalledWith([]);
   });
 
-  /** §000861: a free-text item takes a description; the kind Antrag shows no field. */
+  /** (spec 000861): a free-text item takes a description; the kind Antrag shows no field. */
   it('freetextDescription: sends the description of a free-text item', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -272,7 +272,7 @@ describe('AgendaItemDialogComponent', () => {
     req.flush([]);
   });
 
-  /** §001140: every kind shows the field "Dauer"; a value goes with the add. */
+  /** (spec 001140): every kind shows the field "Dauer"; a value goes with the add. */
   it('topDuration: sends the estimated duration of a new item', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -287,7 +287,7 @@ describe('AgendaItemDialogComponent', () => {
     req.flush([]);
   });
 
-  /** §001140: a duration outside 1 to 480 keeps the add off. */
+  /** (spec 001140): a duration outside 1 to 480 keeps the add off. */
   it('topDuration: refuses a duration outside 1 to 480', async () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
@@ -444,11 +444,11 @@ describe('AgendaItemDialogComponent', () => {
     const { http, fixture } = await setup();
     flushApps(http, fixture);
     const row = screen.getByRole('radio', { name: /Sommerkino/ }).closest('label') as HTMLElement;
-    expect(row.querySelector('.aid__sub')).toHaveTextContent('Auf Tagesordnung');
+    expect(row.querySelector('.pr__sub')).toHaveTextContent('Auf Tagesordnung');
     const bare = screen.getByRole('radio', { name: /Erste-Hilfe/ }).closest('label') as HTMLElement;
-    expect(bare.querySelector('.aid__sub')).toBeNull();
+    expect(bare.querySelector('.pr__sub')).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Erste-Hilfe/ }));
-    expect(bare).toHaveClass('aid__row--on');
+    expect(bare).toHaveClass('pr--on');
   });
   describe('kind To-Do', () => {
     const AGENDA_TODO = [{ id: 't-1', applicationId: null, todoId: 'k-5', title: 'Schon da', position: 0 }] as AgendaItem[];
@@ -505,7 +505,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(within(screen.getByRole('radiogroup', { name: 'Offene To-Dos' })).getAllByRole('radio')).toHaveLength(3);
       const group = screen.getByRole('radiogroup', { name: /Offene To-Dos/ });
       const radios = within(group).getAllByRole('radio');
-      expect(radios.map((r) => r.closest('label')?.querySelector('.aid__title')?.textContent)).toEqual([
+      expect(radios.map((r) => r.closest('label')?.querySelector('.pr__title')?.textContent)).toEqual([
         'Kassenprüfer anfragen',
         'Haushaltsplan 2027: Entwurf Kapitel 3',
         'Wahlordnung lesen',
@@ -518,7 +518,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(screen.getByRole('searchbox', { name: 'To-Do suchen' })).toBeInTheDocument();
     });
 
-    it('shows the cards as select-sheet tiles with a check after the chosen one (001790)', async () => {
+    it('shows the cards as select-sheet tiles with a check after the chosen one (spec github.com/STUPA-MAKERS/ui-kit:001790)', async () => {
       const { http, fixture } = await todoSetup();
       flushBoard(http, fixture);
       const group = screen.getByRole('radiogroup', { name: 'Offene To-Dos' });
@@ -526,8 +526,8 @@ describe('AgendaItemDialogComponent', () => {
       const radios = within(group).getAllByRole('radio');
       await userEvent.click(radios[1]);
       const rows = radios.map((r) => r.closest('label'));
-      expect(rows.map((r) => r?.querySelector('.aid__check') !== null)).toEqual([false, true, false]);
-      expect(rows[1]?.classList).toContain('aid__row--on');
+      expect(rows.map((r) => r?.querySelector('.pr__check') !== null)).toEqual([false, true, false]);
+      expect(rows[1]?.classList).toContain('pr--on');
       expect(group.querySelector('.aid__mark')).toBeNull();
     });
 
@@ -537,7 +537,7 @@ describe('AgendaItemDialogComponent', () => {
       flushBoard(http, fixture);
       expect(submitButton()).toBeDisabled();
       await userEvent.click(screen.getByRole('radio', { name: /Wahlordnung/ }));
-      expect(screen.getByRole('radio', { name: /Wahlordnung/ }).closest('label')).toHaveClass('aid__row--on');
+      expect(screen.getByRole('radio', { name: /Wahlordnung/ }).closest('label')).toHaveClass('pr--on');
       await userEvent.click(screen.getByRole('switch', { name: 'Nicht öffentlich (NÖ)' }));
       await userEvent.click(submitButton());
       const req = http.expectOne('/api/meetings/m-1/agenda');

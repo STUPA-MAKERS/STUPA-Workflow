@@ -499,7 +499,7 @@ async def test_assign_budget_sets_fiscal_year() -> None:
 async def test_assign_budget_refuses_an_antrag_without_money() -> None:
     """A type without `has_budget` takes no Kostenstelle (422).
 
-    Rule: §F/finance/budget/001033. The fake session serves the application and the flag
+    Rule: (spec 001033). The fake session serves the application and the flag
     of its type.
     """
     app = _app()

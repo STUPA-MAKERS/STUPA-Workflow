@@ -44,37 +44,18 @@
             } @else if (shown().length) {
               <div
                 class="aid__list rowgroup rowgroup--bg3"
-                appScrollFade="y"
                 role="radiogroup"
                 [attr.aria-label]="listText().label | t"
               >
                 @for (a of shown(); track a.id) {
-                  @let on = pick() === a.id;
-                  <label class="aid__row" [class.aid__row--on]="on">
-                    <input
-                      class="aid__radio"
-                      type="radio"
-                      name="aid-pick"
-                      [value]="a.id"
-                      [checked]="on"
-                      (change)="pick.set(a.id)"
-                    />
-                    <span class="aid__text">
-                      <span
-                        class="aid__title ell"
-                        [appTruncated]="a.title"
-                        #cut="appTruncated"
-                        [attr.title]="cut.truncated() ? a.title : null"
-                        >{{ a.title }}</span
-                      >
-                      @if (a.sub) {
-                        <span class="aid__sub ell">{{ a.sub }}</span>
-                      }
-                    </span>
-                    @if (on) {
-                      <app-icon class="aid__check" name="check" [size]="18" />
-                    }
-                  </label>
+                  <app-pick-row
+                    name="aid-pick"
+                    [value]="a.id"
+                    [label]="a.title"
+                    [sub]="a.sub"
+                    [checked]="pick() === a.id"
+                    (chosen)="pick.set(a.id)"
+                  />
                 }
               </div>
             } @else {
@@ -95,35 +76,18 @@
             } @else if (shownTodos().length) {
               <div
                 class="aid__list rowgroup rowgroup--bg3"
-                appScrollFade="y"
                 role="radiogroup"
                 [attr.aria-label]="'meetings.agenda.openTodosLabel' | t"
               >
                 @for (c of shownTodos(); track c.id) {
-                  @let on = todoPick() === c.id;
-                  <label class="aid__row" [class.aid__row--on]="on">
-                    <input
-                      class="aid__radio"
-                      type="radio"
-                      name="aid-todo"
-                      [value]="c.id"
-                      [checked]="on"
-                      (change)="todoPick.set(c.id)"
-                    />
-                    <span class="aid__text">
-                      <span
-                        class="aid__title ell"
-                        [appTruncated]="c.title"
-                        #cut2="appTruncated"
-                        [attr.title]="cut2.truncated() ? c.title : null"
-                        >{{ c.title }}</span
-                      >
-                      <span class="aid__sub ell">{{ c.sub }}</span>
-                    </span>
-                    @if (on) {
-                      <app-icon class="aid__check" name="check" [size]="18" />
-                    }
-                  </label>
+                  <app-pick-row
+                    name="aid-todo"
+                    [value]="c.id"
+                    [label]="c.title"
+                    [sub]="c.sub"
+                    [checked]="todoPick() === c.id"
+                    (chosen)="todoPick.set(c.id)"
+                  />
                 }
               </div>
             } @else {

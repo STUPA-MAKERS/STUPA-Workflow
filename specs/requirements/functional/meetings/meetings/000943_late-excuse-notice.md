@@ -20,11 +20,8 @@ scope:
 
 # A late excuse sends a mail to the lead
 
-When a member hands in a late excuse (000922), the platform must send the mail `late_excuse`
-to the persons with `session.manage` in the Gremium. The mail must name the member, the
-meeting and the reason. The excuse must apply at once and must not wait for an answer.
+When a member hands in a late excuse (spec 000922), the platform must send the mail `late_excuse` to the persons with `session.manage` in the Gremium. The mail must name the member, the meeting and the reason. The excuse must apply at once and must not wait for an answer.
 
-Reason: A late excuse changes the count of the unexcused absences (000920). The Vorsitz must
-know of this change.
+Reason: A late excuse changes the count of the unexcused absences (spec 000920). The Vorsitz must know of this change.
 
 Test: An integration test that hands in a late excuse and reads the queued mail.

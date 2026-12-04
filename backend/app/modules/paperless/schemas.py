@@ -10,9 +10,7 @@ from pydantic import Field, model_validator
 
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-FilingKind = Literal[
-    "protocol", "protocol_public", "application", "attachment", "plan", "ticket_file"
-]
+FilingKind = Literal["protocol", "protocol_public", "application", "attachment", "plan"]
 
 #: The kinds of element whose page links to its document.
 ElementKind = Literal["protocol", "application", "plan"]
@@ -23,7 +21,7 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
 
     ``token`` is write-only. Without it the stored token stays. ``clearToken`` removes
     the stored token. ``publicUrl`` is the address for links; empty means the links use
-    ``baseUrl`` (§F/integrations/paperless/002844).
+    ``baseUrl`` (spec 002844).
     """
 
     base_url: str | None = Field(default=None, alias="baseUrl", max_length=2000)
@@ -44,7 +42,7 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
 
 
 class ConnectionOut(FrozenCamelModel, frozen=True):
-    """The connection without its token (§NF/security/network/002515).
+    """The connection without its token (spec 002515).
 
     ``tokenSet`` tells only whether a token is stored. ``allowedHosts`` are the hosts
     of the deploy setting, so the page can say which address the server accepts.
@@ -96,7 +94,7 @@ class ElementDocumentOut(FrozenCamelModel, frozen=True):
 
 
 class FiledDocumentOut(FrozenCamelModel, frozen=True):
-    """A filed document as an erasure lists it (§F/administration/privacy/002532)."""
+    """A filed document as an erasure lists it (spec 002532)."""
 
     document_id: int = Field(serialization_alias="documentId")
     title: str
@@ -105,10 +103,10 @@ class FiledDocumentOut(FrozenCamelModel, frozen=True):
 
 
 class InsertStateOut(FrozenCamelModel, frozen=True):
-    """Whether the parts that a person with `paperless.use` uses are on (002512).
+    """Whether the parts that a person with `paperless.use` uses are on (spec 002512).
 
     ``enabled`` is the part `Aus Paperless einfügen`, ``linkEnabled`` the part
-    `Paperless-Dokumente verknüpfen` (§F/integrations/paperless/002767).
+    `Paperless-Dokumente verknüpfen` (spec 002767).
     """
 
     enabled: bool
@@ -116,7 +114,7 @@ class InsertStateOut(FrozenCamelModel, frozen=True):
 
 
 class DocumentHitOut(FrozenCamelModel, frozen=True):
-    """One hit of the Paperless search (§F/integrations/paperless/002534)."""
+    """One hit of the Paperless search (spec 002534)."""
 
     document_id: int = Field(serialization_alias="documentId")
     title: str

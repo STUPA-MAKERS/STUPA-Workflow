@@ -1,3 +1,4 @@
+import { StatusCatalog } from '@core/api/statuses.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -29,10 +30,6 @@ import {
   type TodoCardPatch,
   type TodoCheckItem,
   type TodoComment,
-  type TodoEventDecision,
-  type TodoEventEdition,
-  type TodoEventIn,
-  type TodoEventSeries,
   type LinkEnd,
   type TodoLink,
   type TodoLinkTarget,
@@ -65,7 +62,6 @@ import {
   mediaQuery,
   NoteComponent,
   RowMenuComponent,
-  ScrollFadeDirective,
   type RowMenuItem,
   type RowMenuSection,
   SegBarComponent,
@@ -74,10 +70,8 @@ import {
   SheetBarTitleDirective,
   SideSheetComponent,
   SkeletonComponent,
-  TimeInputComponent,
   ToastService,
   SectionComponent,
-  ConfirmDialogComponent,
   FactsComponent,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
@@ -96,20 +90,19 @@ import { TodoTransferDialogComponent, type TodoTransferTarget } from '../transfe
 import {
   LINK_ICON,
   LINK_KIND_LABEL,
-  eventDays,
   eventText,
   linkSub,
+  type StatusName,
   linkTitle,
   relativeDays,
   sheetMove,
 } from '../todos.util';
-import { dayMonthYear, isoDay, weekdayDate } from '@shared/date-format';
-import { formatMoney, moneyNumber } from '@shared/format-money';
+import { isoDay, weekdayDate } from '@shared/date-format';
 import { personName } from '@shared/person-label.util';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /** The value of the "Neue Reihe …" option of "Reihe". */
-const NEW_SERIES = '__new';
 
 /** The error codes of the card routes and their texts. */
 const ERROR_TEXT: Record<string, TranslationKey> = {
@@ -127,8 +120,7 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
   transfer_to_personal: 'todos.error.transferToPersonal',
   todo_write_required: 'todos.error.readOnly',
   event_link_taken: 'todos.error.eventLinkTaken',
-  event_dates_invalid: 'todos.error.eventDates',
-  series_exists: 'todos.error.seriesExists',
+  nextcloud_unavailable: 'nextcloud.search.unavailable',
 };
 
 /**
@@ -167,7 +159,6 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
     SheetBodyDirective,
     FactsComponent,
     LoadErrorComponent,
-    ConfirmDialogComponent,
     SectionComponent,
     ChipComponent,
     FormsModule,
@@ -188,13 +179,11 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
     TodoLinkViewComponent,
     NoteComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     SegBarComponent,
     SheetBarComponent,
     SheetBarTitleDirective,
     SideSheetComponent,
     SkeletonComponent,
-    TimeInputComponent,
     TodoDueChipViewComponent,
     TodoLinkPickerComponent,
     TodoMoveSheetViewComponent,
@@ -212,6 +201,8 @@ export class TodoCardDetailComponent {
   private readonly files = inject(ApiClient);
   private readonly apiBase = inject(API_BASE_URL);
   private readonly i18n = inject(I18nService);
+  private readonly statuses = inject(StatusCatalog);
+  private readonly statusName: StatusName = (kind, key) => this.statuses.label(kind, key);
   private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -255,6 +246,7 @@ export class TodoCardDetailComponent {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly error = signal(false);
+  readonly view = detailStateOf(this.loading, this.notFound, this.error, this.card);
   readonly members = signal<readonly TodoMember[]>([]);
   /** Phone: the sheet with the activity (the comments and the events) is open. */
   readonly activityOpen = signal(false);
@@ -294,7 +286,6 @@ export class TodoCardDetailComponent {
       this.editingDesc() ||
       this.addingItem() ||
       this.editingItem() !== null ||
-      this.eventEdit() !== null ||
       this.transferOpen() ||
       this.busy(),
   );
@@ -347,12 +338,12 @@ export class TodoCardDetailComponent {
   }
 
   /**
-   * The board whose Gremien can take the card as a TOP (spec 000553, 001069): a Gremium
+   * The board whose Gremien can take the card as a TOP (spec 000553, 001069): a team
    * board or a free board, a card the person writes, not archived and not on an agenda yet.
    */
   private readonly agendaBoard = computed(() => {
     const c = this.card();
-    if (!c || (c.boardKind !== 'gremium' && c.boardKind !== 'free') || !c.canWrite || c.archivedAt) return null;
+    if (!c || (c.boardKind !== 'team' && c.boardKind !== 'free') || !c.canWrite || c.archivedAt) return null;
     return c.links.some((l) => l.kind === 'agenda_item') ? null : c.boardId;
   });
   /**
@@ -414,7 +405,7 @@ export class TodoCardDetailComponent {
 
   duplicate(): void {
     const c = this.card();
-    if (!c || c.event) return;
+    if (!c) return;
     this.copy.set({
       boardId: c.boardId,
       descriptionMd: c.descriptionMd ?? '',
@@ -447,7 +438,7 @@ export class TodoCardDetailComponent {
 
   /**
    * The item is a card now and leaves the checklist. The new card links this card, and
-   * "Verknüpft" of each card shows that one link (spec 000573).
+   * "Verknüpft" of each card shows that one link (spec 001401).
    */
   onItemCard(): void {
     const item = this.itemCard();
@@ -602,8 +593,7 @@ export class TodoCardDetailComponent {
           { id: 'rename', label: this.t('todos.card.rename'), icon: 'edit' },
           { id: 'transfer', label: this.t('todos.card.transfer'), icon: 'arrow' },
           ...(this.agendaMeetings().length ? [{ id: 'agenda', label: this.t('todos.card.agenda'), icon: 'list' as const }] : []),
-          ...(c.event ? [] : [{ id: 'duplicate', label: this.t('todos.card.duplicate'), icon: 'copy' as const }]),
-          ...this.eventItems(c),
+          { id: 'duplicate', label: this.t('todos.card.duplicate'), icon: 'copy' as const },
         ],
       },
       { items: [{ id: 'archive', label: this.t('todos.card.archive'), icon: 'archive', danger: true }] },
@@ -648,7 +638,7 @@ export class TodoCardDetailComponent {
   }
 
   linkSub(link: TodoLink): string {
-    return linkSub(link, this.i18n.formatLocale(), this.i18n.uiLocale(), this.t);
+    return linkSub(link, this.i18n.formatLocale(), this.i18n.uiLocale(), this.t, this.statusName);
   }
 
   /** Read the card again (after a refusal, or from outside). */
@@ -1081,189 +1071,6 @@ export class TodoCardDetailComponent {
     this.write(this.api.removeLink(c.id, link.id));
   }
 
-  /** The confirmation before a to-do becomes an Event (it cannot be undone). */
-  readonly makeEventAsk = signal(false);
-  /** The event field in inline edit: place, participants or a new series. */
-  readonly eventEdit = signal<'place' | 'participants' | 'series' | 'startTime' | 'endTime' | null>(null);
-  readonly draft = signal('');
-  readonly series = signal<readonly TodoEventSeries[]>([]);
-  private seriesLoaded = false;
-
-  /** The options of "Reihe": none, the series by name, and "Neue Reihe …". */
-  readonly seriesOptions = computed<FilterSelectOption[]>(() => {
-    const own = this.card()?.event;
-    const ownSeries = own?.seriesId ? { id: own.seriesId, name: own.seriesName ?? '' } : null;
-    const series = this.series();
-    const missing = ownSeries !== null && !series.some((s) => s.id === ownSeries.id);
-    const list = missing ? [ownSeries, ...series] : series;
-    return [
-      { value: '', label: this.t('todos.eventCard.noSeries') },
-      ...list.map((s) => ({ value: s.id, label: s.name })),
-      { value: NEW_SERIES, label: this.t('todos.eventCard.newSeries') },
-    ];
-  });
-
-  /** "Zur Veranstaltung umwandeln" on a to-do of a shared board, "Folgeveranstaltung anlegen" on an Event. */
-  private eventItems(c: TodoCardDetail): RowMenuItem[] {
-    if (c.event) return [{ id: 'followUp', label: this.t('todos.eventCard.followUp'), icon: 'copy' }];
-    if (c.boardKind === 'personal') return [];
-    return [{ id: 'makeEvent', label: this.t('todos.eventCard.makeEvent'), icon: 'cal' }];
-  }
-
-  /** The event data with one field changed; the rest stays as it is. */
-  setEvent(change: TodoEventIn): void {
-    const c = this.card();
-    if (!c?.event) return;
-    const next = { ...c.event, ...change };
-    this.write(
-      this.api.setEvent(c.id, {
-        startsOn: next.startsOn,
-        endsOn: next.endsOn,
-        startTime: next.startsOn ? next.startTime : null,
-        endTime: next.endsOn ? next.endTime : null,
-        place: next.place,
-        participants: next.participants,
-        seriesId: next.seriesId,
-      }),
-    );
-  }
-
-  /** Show the time field of the start or of the end. */
-  editEventTime(field: 'startTime' | 'endTime'): void {
-    this.eventEdit.set(field);
-    this.focusSoon('.cd__evTime input');
-  }
-
-  /** Save the time in edit (`HH:MM`, or empty for none); an unchanged value only closes the field. */
-  saveEventTime(field: 'startTime' | 'endTime', value: string): void {
-    const e = this.card()?.event;
-    this.eventEdit.set(null);
-    if (!e) return;
-    const time = value ? `${value}:00` : null;
-    if (time !== e[field]) this.setEvent({ [field]: time });
-  }
-
-  /** The to-do becomes an Event, after the confirmation. */
-  makeEvent(): void {
-    const c = this.card();
-    this.makeEventAsk.set(false);
-    if (!c || c.event) return;
-    this.write(this.api.setEvent(c.id, {}));
-  }
-
-  /** "Folgeveranstaltung anlegen": the new card opens on its board. */
-  followUp(): void {
-    const c = this.card();
-    if (!c) return;
-    const current = this.current();
-    this.busy.set(true);
-    this.api.followUp(c.id).subscribe({
-      next: (card) => {
-        if (!current()) return;
-        this.busy.set(false);
-        this.toast.show(this.t('todos.eventCard.followUpDone'), 'success');
-        void this.router.navigate(['/todos', card.boardId], { queryParams: { card: card.id } });
-      },
-      error: (err: unknown) => {
-        if (current()) this.fail(err, true);
-      },
-    });
-  }
-
-  editEventText(field: 'place' | 'participants'): void {
-    const e = this.card()?.event;
-    if (!e) return;
-    const value = field === 'place' ? e.place : e.participants;
-    this.draft.set(value === null ? '' : String(value));
-    this.eventEdit.set(field);
-    this.focusSoon('.cd__evInput');
-  }
-
-  /** Save the field in edit; an unchanged value only closes the editor. */
-  saveEventText(): void {
-    const field = this.eventEdit();
-    const e = this.card()?.event;
-    if (!field || !e) return;
-    this.eventEdit.set(null);
-    const text = this.draft().trim();
-    if (field === 'place') {
-      if ((e.place ?? '') !== text) this.setEvent({ place: text || null });
-    } else if (field === 'participants') {
-      const n = text === '' ? null : Math.max(0, Math.floor(Number(text)));
-      if (n !== e.participants && (n === null || Number.isFinite(n))) this.setEvent({ participants: n });
-    } else if (text) {
-      this.api.createSeries(text).subscribe({
-        next: (made) => {
-          this.series.update((list) => [...list, made]);
-          this.setEvent({ seriesId: made.id });
-        },
-        error: (err: unknown) => this.fail(err, false),
-      });
-    }
-  }
-
-  loadSeries(): void {
-    if (this.seriesLoaded) return;
-    this.seriesLoaded = true;
-    this.api.series().subscribe({
-      next: (list) => this.series.set(list),
-      error: () => (this.seriesLoaded = false),
-    });
-  }
-
-  pickSeries(value: string): void {
-    if (value === NEW_SERIES) {
-      this.draft.set('');
-      this.eventEdit.set('series');
-      this.focusSoon('.cd__evInput');
-      return;
-    }
-    if (value !== (this.card()?.event?.seriesId ?? '')) this.setEvent({ seriesId: value || null });
-  }
-
-  /** An amount of the totals as money; `signed` puts + or − in front. */
-  euro(value: string, signed = false): string {
-    return formatMoney(value, this.i18n.formatLocale(), { signed });
-  }
-
-  negative(value: string): boolean {
-    return (moneyNumber(value) ?? 0) < 0;
-  }
-
-  decisionUrl(d: TodoEventDecision): string {
-    return d.kind === 'vote' ? `/voting/${d.targetId}` : `/applications/${d.targetId}`;
-  }
-
-  /** "Title: angenommen". */
-  decisionTitle(d: TodoEventDecision): string {
-    const key = `vote.result.${d.result}` as TranslationKey;
-    const result = d.result ? this.t(key) : '';
-    return result ? `${d.title}: ${result}` : d.title;
-  }
-
-  /** "StuPa 3 · 01.11.2026 · 500,00 € · Auflage: …". */
-  decisionSub(d: TodoEventDecision): string {
-    const locale = this.i18n.formatLocale();
-    const parts = [
-      d.meetingTitle,
-      d.decidedAt ? dayMonthYear(d.decidedAt, locale) : null,
-      d.amount ? formatMoney(d.amount, locale) : null,
-      ...d.conditions.map((text) => this.t('todos.eventCard.condition', { text })),
-    ];
-    return parts.filter(Boolean).join(' · ');
-  }
-
-  /** "20.11.2026 · AStA · Saldo +312,00 €". */
-  editionSub(e: TodoEventEdition): string {
-    const parts = [
-      eventDays(e.startsOn, e.endsOn, this.i18n.formatLocale()),
-      e.boardName,
-      e.archived ? this.t('todos.eventCard.archived') : null,
-      this.t('todos.eventCard.balanceText', { amount: this.euro(e.totals.balance, true) }),
-    ];
-    return parts.filter(Boolean).join(' · ');
-  }
-
   onMenu(item: RowMenuItem): void {
     switch (item.id) {
       case 'openInBoard':
@@ -1280,10 +1087,6 @@ export class TodoCardDetailComponent {
         return this.archive();
       case 'restore':
         return this.restore();
-      case 'makeEvent':
-        return this.makeEventAsk.set(true);
-      case 'followUp':
-        return this.followUp();
       case 'agenda':
         return this.agendaOpen.set(true);
       case 'duplicate':

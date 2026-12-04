@@ -18,12 +18,8 @@ scope:
 
 # A plan version is balanced before the decision
 
-The sum of the income Ansätze must equal the sum of the expense Ansätze when a version
-leaves `draft`. The sums use the direct children of the top-level Kostenstelle, each with the side of its line
-in that version (000853). An unequal
-version must answer 422 `plan_not_balanced`.
+The sum of the income Ansätze must equal the sum of the expense Ansätze when a version leaves `draft`. The sums use the direct children of the top-level Kostenstelle, each with the side of its line in that version (spec 000853). An unequal version must answer 422 `plan_not_balanced`.
 
 Reason: LHO § 106 tells the Studierendenschaft to balance income and expenses in the plan.
 
-Test: The tests pass the first step of an unbalanced version and get 422, and sum the two sides
-of example lines.
+Test: The tests pass the first step of an unbalanced version and get 422, and sum the two sides of example lines.

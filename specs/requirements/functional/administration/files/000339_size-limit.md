@@ -15,5 +15,4 @@ scope:
 
 # An attachment is at most 10 MiB
 
-An attachment must be at most 10 MiB. The server must check the size while it reads the stream,
-and it must find the real MIME type from the bytes.
+An attachment must be at most 10 MiB. The server must check the size while it reads the stream, and it must find the real MIME type from the bytes.

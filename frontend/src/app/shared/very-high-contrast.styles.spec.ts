@@ -25,14 +25,14 @@ function sources(dir: string): string[] {
   });
 }
 
-describe('veryHighContrastApp (§ui-kit:000614)', () => {
+describe('veryHighContrastApp (spec github.com/STUPA-MAKERS/ui-kit:000614)', () => {
   it('the global stylesheet loads the rules, inside the setting', () => {
     expect(GLOBAL).toContain("@use './app/shared/ui/very-high-contrast';");
     expect(RULES).toMatch(/@include d\.on\(veryHigh\) \{/);
   });
 });
 
-describe('surfaceEdges (§ui-kit:000605)', () => {
+describe('surfaceEdges (spec github.com/STUPA-MAKERS/ui-kit:000605)', () => {
   it('draws the white edge around the calendar grid and the pane of the start page and the audit chain check', () => {
     expect(RULES).toMatch(/\.dash--wide \.dash__today, \.al__verify,[^{]*\.wz__sheet,[^{]*\.fe__panel,[^{]*\.br__list,[^{]*\.pos__card, \.pos__total, \.pv__total \{\s*border: var\(--vh-edge\) !important;/);
     expect(RULES).toMatch(/\.cal__grid::after \{[^}]*border: var\(--vh-edge\);/);
@@ -42,7 +42,7 @@ describe('surfaceEdges (§ui-kit:000605)', () => {
     expect(RULES).toMatch(/\.pos__card, \.pos__total, \.pv__total \{\s*border: var\(--vh-edge\) !important;/);
   });
 
-  it('draws no edge around the day column of the calendar, a plain row group (001770)', () => {
+  it('draws no edge around the day column of the calendar, a plain row group (spec github.com/STUPA-MAKERS/ui-kit:001770)', () => {
     expect(RULES).not.toMatch(/\.cal__panel/);
   });
 
@@ -71,7 +71,7 @@ describe('surfaceEdges (§ui-kit:000605)', () => {
   });
 });
 
-describe('boardPicker (§ui-kit:000617)', () => {
+describe('boardPicker (spec github.com/STUPA-MAKERS/ui-kit:000617)', () => {
   it('draws the picker as a menu: white edge, yellow rows, the open board filled', () => {
     expect(RULES).toMatch(
       /\.bp__pop \{\s*border: var\(--vh-edge\) !important;[^}]*--pop-edge: none !important;/,
@@ -88,7 +88,7 @@ describe('boardPicker (§ui-kit:000617)', () => {
   });
 });
 
-describe('protocolBand (§ui-kit:000605, §ui-kit:000614)', () => {
+describe('protocolBand (spec github.com/STUPA-MAKERS/ui-kit:000605, github.com/STUPA-MAKERS/ui-kit:000614)', () => {
   it('gives the band of the protocol white ink on its black surface, the edge, and filled buttons of one height', () => {
     expect(RULES).toMatch(/\n {2}\.pb \{\s*@include vh\.ink\(var\(--vh-fg\)\);\s*border: var\(--vh-edge\);/);
     const filled = selectorsOf('  .pb__pdf,', 'fill');
@@ -97,13 +97,13 @@ describe('protocolBand (§ui-kit:000605, §ui-kit:000614)', () => {
   });
 });
 
-describe('menuRows (§ui-kit:000617)', () => {
+describe('menuRows (spec github.com/STUPA-MAKERS/ui-kit:000617)', () => {
   it('gives the rows of the help menu yellow text', () => {
     expect(selectorsOf('  .hm__item {', 'text')).toContain('.hm__item');
   });
 });
 
-describe('choiceCards (§ui-kit:000618)', () => {
+describe('choiceCards (spec github.com/STUPA-MAKERS/ui-kit:000618)', () => {
   it('gives a vote option, an option for a represented person and a type card the yellow edge', () => {
     const edge = selectorsOf('  .choice,', 'edge');
     for (const card of ['.choice', '.pchoice', '.wz__type']) expect(edge).toContain(card);
@@ -122,7 +122,7 @@ describe('choiceCards (§ui-kit:000618)', () => {
   });
 });
 
-describe('rowsAndFills (§ui-kit:000619, §ui-kit:000621)', () => {
+describe('rowsAndFills (spec github.com/STUPA-MAKERS/ui-kit:000619, github.com/STUPA-MAKERS/ui-kit:000621)', () => {
   it('gives a day of the calendar a yellow number', () => {
     expect(RULES).toMatch(/\.cal__num:not\(\.cal__num--today\) \{\s*color: var\(--vh-hi\) !important;/);
   });
@@ -132,7 +132,7 @@ describe('rowsAndFills (§ui-kit:000619, §ui-kit:000621)', () => {
   });
 });
 
-describe('copyBoxes (§ui-kit:000739)', () => {
+describe('copyBoxes (spec github.com/STUPA-MAKERS/ui-kit:000739)', () => {
   it('fills the address of a calendar subscription and the boxes of the MCP setup', () => {
     const fill = selectorsOf('  .cs__url,', 'fill');
     expect(fill).toContain('.gr__cmd');
@@ -140,14 +140,14 @@ describe('copyBoxes (§ui-kit:000739)', () => {
   });
 });
 
-describe('permissionChips (§ui-kit:000615, §ui-kit:000620)', () => {
+describe('permissionChips (spec github.com/STUPA-MAKERS/ui-kit:000615, github.com/STUPA-MAKERS/ui-kit:000620)', () => {
   it('fills a granted permission and gives the others the edge', () => {
     expect(selectorsOf('  .rm__chip--on {', 'fill')).toContain('.rm__chip--on');
     expect(selectorsOf('  .rm__chip:not(', 'edge')).toContain('.rm__chip:not(.rm__chip--on, .rm__chip--off)');
   });
 });
 
-describe('scriptsReadMotionSetting (§ui-kit:000623)', () => {
+describe('scriptsReadMotionSetting (spec github.com/STUPA-MAKERS/ui-kit:000623)', () => {
   const files = sources(APP);
 
   it('no script of the app reads the system motion setting itself', () => {

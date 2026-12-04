@@ -1,5 +1,5 @@
 /**
- * Every route of the app for the axe sweep (§ui-kit:NF/accessibility/conformance/000491).
+ * Every route of the app for the axe sweep (spec github.com/STUPA-MAKERS/ui-kit:000491).
  *
  * `path` is the route path as `app.routes.ts` writes it, so the jest contract
  * `src/app/axe-routes.contract.spec.ts` can prove that each route is here. A `:param` takes
@@ -11,7 +11,6 @@ export interface Ids {
   application: string;
   meeting: string;
   gremium: string;
-  ticket: string;
   board: string;
   card: string;
   form: string;
@@ -58,8 +57,9 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('graph'),
   fixed('calendar'),
   { path: 'meetings/:id', url: (ids) => `/meetings/${ids.meeting}` },
-  fixed('committees'),
-  { path: 'committees/:id', url: (ids) => `/committees/${ids.gremium}` },
+  fixed('teams'),
+  // An old link to a Gremium opens its inherent team (spec 003072).
+  { path: 'teams/:id', url: (ids) => `/committees/${ids.gremium}` },
   fixed('budget'),
   fixed('budget/plan'),
   fixed('expenses'),
@@ -68,8 +68,10 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('orders/new'),
   { path: 'orders/:id/edit', url: () => `/orders/${MISSING}/edit` },
   { path: 'orders/:id', url: () => `/orders/${MISSING}` },
-  fixed('tickets'),
-  { path: 'tickets/:id', url: (ids) => `/tickets/${ids.ticket}` },
+  fixed('events'),
+  fixed('events/new'),
+  { path: 'events/:id/edit', url: () => `/events/${MISSING}/edit` },
+  { path: 'events/:id', url: () => `/events/${MISSING}` },
   fixed('todos'),
   { path: 'todos/:boardId', url: (ids) => `/todos/${ids.board}` },
   fixed('admin'),
@@ -94,13 +96,17 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/cd-variants'),
   fixed('admin/calendars'),
   fixed('admin/webhooks'),
-  fixed('admin/help-tickets'),
+  fixed('admin/help'),
   fixed('admin/paperless'),
+  fixed('admin/pretix'),
+  fixed('admin/mollie'),
   fixed('admin/features'),
   fixed('admin/oauth-grants'),
   fixed('admin/audit'),
   fixed('admin/delegations'),
   fixed('admin/deadlines'),
+  fixed('admin/order-statuses'),
+  fixed('admin/event-statuses'),
   fixed('admin/forced-status'),
   fixed('admin/notifications'),
   { path: 'oauth/consent', url: () => '/oauth/consent?client_id=missing' },
@@ -108,6 +114,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('account/profile'),
   fixed('account/notifications'),
   fixed('account/grants'),
+  fixed('account/nextcloud'),
   fixed('forbidden'),
   { path: '**', url: () => '/gibt-es-nicht', public: true },
 ];

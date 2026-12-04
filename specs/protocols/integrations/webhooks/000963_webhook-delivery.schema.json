@@ -27,9 +27,10 @@
         "invoice.created",
         "order.created",
         "order.status_changed",
-        "ticket.created",
-        "ticket.message",
-        "ticket.status",
+        "event.created",
+        "event.updated",
+        "event.status_changed",
+        "event.deleted",
         "webhook.test"
       ]
     },
@@ -92,8 +93,8 @@
       "type": "string",
       "format": "uuid"
     },
-    "ticketId": {
-      "description": "The ID of the ticket.",
+    "eventId": {
+      "description": "The ID of the Veranstaltung.",
       "type": "string",
       "format": "uuid"
     },
@@ -313,16 +314,17 @@
         "properties": {
           "event": {
             "enum": [
-              "ticket.created",
-              "ticket.message",
-              "ticket.status"
+              "event.created",
+              "event.updated",
+              "event.status_changed",
+              "event.deleted"
             ]
           }
         }
       },
       "then": {
         "required": [
-          "ticketId"
+          "eventId"
         ]
       }
     },

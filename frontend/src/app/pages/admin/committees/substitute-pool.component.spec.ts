@@ -306,7 +306,7 @@ describe('SubstitutePoolComponent', () => {
     expect(await screen.findByRole('button', { name: /Kim/ })).toBeInTheDocument();
   });
 
-  /** §002690, §002691: the search of Benutzer filters by member and substitute. */
+  /** (spec 002690), (spec 002691): the search of Benutzer filters by member and substitute. */
   it('searches the entries by member and substitute', async () => {
     const { fixture } = await setup();
     const pill = screen.getByRole('searchbox', { name: 'Stellvertretungen durchsuchen' });

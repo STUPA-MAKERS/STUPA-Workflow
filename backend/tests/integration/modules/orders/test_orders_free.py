@@ -1,9 +1,9 @@
 """Bestellungen without an Antrag on a real Postgres.
 
-§ F/finance/orders/003014 a Bestellung can have no Antrag: no positions, no sum and no
-timeline entry. § 002863 the persons with ``order.manage`` or ``budget.view`` read it.
-§ 002885 the filters read the Kostenstelle and the Haushaltsjahr of its bookings.
-§ 002878 a booking gets and loses its Bestellung at the create and at the change.
+(spec 003014) a Bestellung can have no Antrag: no positions, no sum and no
+timeline entry. (spec 002863) the persons with ``order.manage`` or ``budget.view`` read it.
+(spec 002885) the filters read the Kostenstelle and the Haushaltsjahr of its bookings.
+(spec 002878) a booking gets and loses its Bestellung at the create and at the change.
 """
 
 from __future__ import annotations
@@ -75,7 +75,10 @@ async def test_a_bestellung_without_an_antrag(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 003014 + § 002863: the create, the read rule, the changes, the files, the delete."""
+    """+: the create, the read rule, the changes, the files, the delete.
+
+    Specs: (spec 003014), (spec 002863).
+    """
     storage = MemoryStorage()
     api = _client(migrated, settings, monkeypatch, _OWNER, storage=storage)
     app_id = await _antrag(maker, seed)
@@ -146,7 +149,7 @@ async def test_the_page_finds_it_by_its_bookings(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """§ 002885 + § 002878: the filters over the bookings, the Bestellung of a booking."""
+    """(spec 002885) + (spec 002878): the filters over the bookings, the Bestellung of a booking."""
     api = _client(migrated, settings, monkeypatch, _FINANCE)
     app_id = await _antrag(maker, seed)
     budget_id, year_id = await _centre(maker)

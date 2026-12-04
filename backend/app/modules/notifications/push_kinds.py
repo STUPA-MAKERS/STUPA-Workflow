@@ -1,10 +1,10 @@
 """The push side of the notification kinds: the defaults and the push titles.
 
 Push uses the kinds of `kinds.NOTIFICATION_KINDS`, each with its own switch
-(§F/collaboration/notifications/002501). After a person switches push on, only the
-urgent kinds are on (002502): too many pushes make people switch push off entirely.
+(spec 002501). After a person switches push on, only the
+urgent kinds are on (spec 002502): too many pushes make people switch push off entirely.
 
-The title of a push names its kind (002503); the one short line under it is the subject
+The title of a push names its kind (spec 002503); the one short line under it is the subject
 of the mail of the same event.
 """
 
@@ -38,10 +38,6 @@ PUSH_TITLES: Mapping[str, Mapping[str, str]] = {
     "delegation": {"de": "Vertretung", "en": "Delegation"},
     "protocol": {"de": "Protokoll", "en": "Minutes"},
     "privacy": {"de": "Datenschutz", "en": "Privacy"},
-    "ticket_created": {"de": "Neues Ticket", "en": "New ticket"},
-    "ticket_message": {"de": "Neue Nachricht", "en": "New message"},
-    "ticket_answer": {"de": "Neue Antwort", "en": "New answer"},
-    "ticket_assigned": {"de": "Ticket zugewiesen", "en": "Ticket assigned"},
     "todo_assigned": {"de": "To-Do zugewiesen", "en": "To-do assigned"},
     "todo_mentioned": {"de": "Neue Erwähnung", "en": "New mention"},
     "todo_due": {"de": "To-Do fällig", "en": "To-do due"},

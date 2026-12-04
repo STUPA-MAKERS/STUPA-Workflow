@@ -21,20 +21,8 @@ scope:
 
 # A plan line of an expense holds the Vermerke
 
-A plan line of an expense Kostenstelle must hold the Vermerke "übertragbar" and
-"deckungsfähig" as yes or no and a gesperrt amount from 0 € to the Ansatz, else 422
-`plan_blocked_above_amount`. A line of an income Kostenstelle must not hold a Vermerk, else
-422 `plan_marks_income`. When the line of a Titel gets the side income in a draft (000853),
-the platform must take the Vermerke and the gesperrt amount off the lines of that Titel and
-of each Kostenstelle below it in that draft. A version that left `draft` keeps its sides
-and its Vermerke. The plan page must show the lines as the answer of the change gives
-them, so it shows no Vermerk that the platform took off, and the open line must stay open.
+A plan line of an expense Kostenstelle must hold the Vermerke "übertragbar" and "deckungsfähig" as yes or no and a gesperrt amount from 0 € to the Ansatz, else 422 `plan_blocked_above_amount`. A line of an income Kostenstelle must not hold a Vermerk, else 422 `plan_marks_income`. When the line of a Titel gets the side income in a draft (spec 000853), the platform must take the Vermerke and the gesperrt amount off the lines of that Titel and of each Kostenstelle below it in that draft. A version that left `draft` keeps its sides and its Vermerke. The plan page must show the lines as the answer of the change gives them, so it shows no Vermerk that the platform took off, and the open line must stay open.
 
-Reason: A decided version is a record, so a side must not make its Vermerke wrong. LHO § 19,
-§ 20 and § 22 name these Vermerke as a part of the plan. The plan shows them before the
-platform applies them.
+Reason: A decided version is a record, so a side must not make its Vermerke wrong. LHO § 19, § 20 and § 22 name these Vermerke as a part of the plan. The plan shows them before the platform applies them.
 
-Test: The test sets the Vermerke of an expense line and of an income line, and a gesperrt
-amount above the Ansatz, and sets the side of a Titel with Vermerke to income, in a draft
-and in a decided version. The page test changes the side of an open line and reads the
-Vermerke.
+Test: The test sets the Vermerke of an expense line and of an income line, and a gesperrt amount above the Ansatz, and sets the side of a Titel with Vermerke to income, in a draft and in a decided version. The page test changes the side of an open line and reads the Vermerke.

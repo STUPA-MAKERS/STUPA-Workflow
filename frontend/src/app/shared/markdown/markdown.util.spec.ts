@@ -166,7 +166,7 @@ describe('markdownToSafeHtml', () => {
     expect(markdownToSafeHtml('> [!FOO] bar')).toBe('<blockquote><p>[!FOO] bar</p></blockquote>');
   });
 
-  it('renders an embedded PDF as a file badge, or as its name without badges (000863)', () => {
+  it('renders an embedded PDF as a file badge, or as its name without badges (spec github.com/STUPA-MAKERS/ui-kit:000863)', () => {
     const id = '0b8f3c3e-4d6a-4f43-9a1e-2f0c1d2e3f40';
     const src = `Siehe [Angebot \\[neu\\].pdf](/api/media/documents/${id}).`;
     const docs = {
@@ -183,7 +183,7 @@ describe('markdownToSafeHtml', () => {
     expect(documentIdsIn(`[a](/api/media/documents/${id}) [b](/api/media/documents/${id})`)).toEqual([id]);
   });
 
-  it('renders a time note as one line with its time (000872)', () => {
+  it('renders a time note as one line with its time (spec 000872)', () => {
     expect(markdownToSafeHtml('> [!anmerkung 8:05] **Anna** geht')).toBe(
       '<p class="mdv__time-note">08:05 Uhr · <strong>Anna</strong> geht</p>',
     );
@@ -250,8 +250,8 @@ describe('markdownToSafeHtml', () => {
     });
 
     it('renders a link inside a table cell', () => {
-      const html = markdownToSafeHtml('| A |\n| --- |\n| [T-1](/tickets/1) |');
-      expect(html).toContain('<td><a href="/tickets/1">T-1</a></td>');
+      const html = markdownToSafeHtml('| A |\n| --- |\n| [B-1](/orders/1) |');
+      expect(html).toContain('<td><a href="/orders/1">B-1</a></td>');
     });
 
     it('autolinks bare URLs, but not inside code or links', () => {
@@ -320,12 +320,12 @@ describe('markdownToSafeHtml', () => {
 describe('blackout marks', () => {
   const blackout = { mark: 'Wird öffentlich geschwärzt', bar: 'geschwärzt' };
 
-  it('shows a marked name with the outline class and the tooltip (000689)', () => {
+  it('shows a marked name with the outline class and the tooltip (spec github.com/STUPA-MAKERS/ui-kit:000689)', () => {
     const html = markdownToSafeHtml('Es spricht %%Lena Hoffmann%%.', { blackout });
     expect(html).toContain('<span class="md-blackout" title="Wird öffentlich geschwärzt">Lena Hoffmann</span>');
   });
 
-  it('draws the empty marker as a bar with a text for a screen reader (000687)', () => {
+  it('draws the empty marker as a bar with a text for a screen reader (spec 000687)', () => {
     const html = markdownToSafeHtml('Es spricht %%%% und %%%%.', { blackout });
     expect(html.match(/<span class="md-bar" role="img" aria-label="geschwärzt"><\/span>/g)).toHaveLength(2);
     expect(html).not.toContain('%%');
@@ -337,7 +337,7 @@ describe('blackout marks', () => {
   });
 });
 
-describe('hasOpenBlackout (000686)', () => {
+describe('hasOpenBlackout (spec 000686)', () => {
   it.each([
     ['%%Lena', true],
     ['%%Lena%% und %%Rest', true],
@@ -351,7 +351,7 @@ describe('hasOpenBlackout (000686)', () => {
 });
 
 
-describe('blackout blocks (000965, 000967)', () => {
+describe('blackout blocks (spec 000965, 000967)', () => {
   const blackout = { mark: 'Wird öffentlich geschwärzt', bar: 'geschwärzt', block: 'Abschnitt geschwärzt' };
   const doc = '[Brief.pdf](/api/media/documents/0b9d1d3e-7a39-4b3f-9a4e-3c1f2a5b6c7d)';
 
@@ -380,7 +380,7 @@ describe('blackout blocks (000965, 000967)', () => {
   });
 });
 
-describe('blackout blocks, edge cases (000686, 000967)', () => {
+describe('blackout blocks, edge cases (spec 000686, 000967)', () => {
   it('renders an open block as text', () => {
     const html = markdownToSafeHtml('Vorher.\n%%\nOffen', { blackout: { mark: 'm', bar: 'b' } });
     expect(html).toContain('<p>%%</p>');

@@ -39,9 +39,12 @@ export const ADMIN_AREA_PERMISSIONS = [
   'privacy.manage',
   'webhook.manage',
   'admin.calendars',
+  'admin.order_statuses',
+  'admin.event_statuses',
   'admin.features',
   'admin.paperless',
-  'ticket.manage',
+  'admin.pretix',
+  'admin.mollie',
   'audit.read',
   'backup.manage',
   'budget.structure',
@@ -64,7 +67,7 @@ export type NavKey =
   | 'expenses'
   | 'invoices'
   | 'orders'
-  | 'tickets'
+  | 'events'
   | 'protocols'
   | 'decisions'
   | 'publicCalendar'
@@ -75,6 +78,8 @@ export interface NavItem {
   readonly key: NavKey;
   readonly path: string;
   readonly labelKey: TranslationKey;
+  /** The short label of the rail for a label too wide for one line there (ui-kit 003133). */
+  readonly railLabelKey?: TranslationKey;
   readonly icon: IconName;
   /** Visible when the principal has at least one of these permissions (empty = any session). */
   readonly permissions: readonly string[];
@@ -82,10 +87,10 @@ export interface NavItem {
   readonly gremiumPermissions?: readonly string[];
   /** Also visible to a member of any gremium. */
   readonly inAnyCommittee?: boolean;
+  /** Shows for a member of at least one team, inherent or free (spec 003076). */
+  readonly inAnyTeam?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
-  /** Also visible to a principal who reported a ticket. */
-  readonly reportedTickets?: boolean;
   /** Match the active route exactly. */
   readonly exact?: boolean;
   /**
@@ -104,10 +109,10 @@ export interface NavItem {
  * (app.routes.ts), so an entry never leads to /forbidden.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
-  /** The start page: the events of the own items (specs 001270, 001300); every session has it. */
+  /** The start page: the events of the own items (spec 001270, 001300); every session has it. */
   { key: 'activity', path: '/activity', labelKey: 'nav.activity', icon: 'history', permissions: [], feature: 'activity', place: 'main' },
   /** Without `application.read` these pages show only the applications and tasks of the user. */
-  { key: 'applications', path: '/applications', labelKey: 'nav.applications', icon: 'file', permissions: [], place: 'main' },
+  { key: 'applications', path: '/applications', labelKey: 'nav.applications', railLabelKey: 'nav.rail.applications', icon: 'file', permissions: [], place: 'main' },
   { key: 'tasks', path: '/tasks', labelKey: 'nav.tasks', icon: 'tasks', permissions: [], place: 'main' },
   /** Every session has at least the personal board. */
   { key: 'todos', path: '/todos', labelKey: 'nav.todos', icon: 'circleok', permissions: [], feature: 'todos', place: 'main' },
@@ -129,18 +134,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     key: 'gremien',
-    path: '/committees',
+    path: '/teams',
     labelKey: 'nav.gremien',
-    icon: 'landmark',
-    /** A member sees the own gremien; `gremium.view_all` (and the admin) sees every one. */
-    permissions: ['gremium.view_all'],
-    inAnyCommittee: true,
+    icon: 'network',
+    /**
+     * A member of any team sees the own teams; `team.create` may add one; `gremium.view_all`
+     * (and the admin) sees every one (spec 003076).
+     */
+    permissions: ['gremium.view_all', 'team.create'],
+    inAnyTeam: true,
     place: 'main',
   },
   {
     key: 'voting',
     path: '/voting',
     labelKey: 'nav.voting',
+    railLabelKey: 'nav.rail.voting',
     icon: 'vote',
     permissions: [],
     gremiumPermissions: VOTING_GREMIUM_PERMISSIONS,
@@ -159,10 +168,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     place: 'main',
   },
   { key: 'expenses', path: '/expenses', labelKey: 'nav.expenses', icon: 'swap', permissions: BUDGET_PERMISSIONS, feature: 'budget', place: 'main' },
-  { key: 'invoices', path: '/invoices', labelKey: 'nav.invoices', icon: 'receipt', permissions: BUDGET_PERMISSIONS, feature: 'invoices', place: 'main' },
-  { key: 'orders', path: '/orders', labelKey: 'nav.orders', icon: 'package', permissions: ORDER_PERMISSIONS, feature: 'orders', place: 'main' },
-  { key: 'tickets', path: '/tickets', labelKey: 'nav.tickets', icon: 'ticket', permissions: ['ticket.manage'], reportedTickets: true, feature: 'tickets', place: 'main' },
-  /** The graph of the elements and their relations (specs 001420, 001421). */
+  { key: 'invoices', path: '/invoices', labelKey: 'nav.invoices', railLabelKey: 'nav.rail.invoices', icon: 'receipt', permissions: BUDGET_PERMISSIONS, feature: 'invoices', place: 'main' },
+  { key: 'orders', path: '/orders', labelKey: 'nav.orders', railLabelKey: 'nav.rail.orders', icon: 'package', permissions: ORDER_PERMISSIONS, feature: 'orders', place: 'main' },
+  /** The Events of the teams of the person (spec 003027); the API answers each person. */
+  { key: 'events', path: '/events', labelKey: 'nav.events', railLabelKey: 'nav.rail.events', icon: 'mappin', permissions: [], feature: 'events', place: 'main' },
+  /** The graph of the elements and their relations (spec 001420, 001421). */
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
   /**
    * The public pages, for a signed-in person (spec 001303): the public start page `/` holds
@@ -173,7 +183,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'protocols', path: '/protocols', labelKey: 'nav.public.protocols', icon: 'file', permissions: [], feature: ['meetings', 'public'], place: 'main', group: 'public' },
   { key: 'decisions', path: '/decisions', labelKey: 'nav.public.decisions', icon: 'vote', permissions: [], feature: ['meetings', 'public'], place: 'main', group: 'public' },
   { key: 'publicCalendar', path: '/public-calendar', labelKey: 'nav.public.calendar', icon: 'cal', permissions: [], feature: ['calendar', 'public'], place: 'main', group: 'public' },
-  { key: 'admin', path: '/admin', labelKey: 'nav.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },
+  { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },
 ];
 
 /** The features of an entry: none, one or several. */
@@ -205,8 +215,8 @@ export class NavService {
         this.globalAllows(item) ||
         (item.gremiumPermissions ?? []).some((p) => this.auth.canInAnyGremium(p)) ||
         (!!item.inAnyCommittee && inAnyCommittee) ||
-        (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()) ||
-        (!!item.reportedTickets && (this.auth.hasReportedTickets() || this.auth.worksOnTickets())),
+        (!!item.inAnyTeam && this.auth.inAnyTeam()) ||
+        (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()),
     );
   });
 

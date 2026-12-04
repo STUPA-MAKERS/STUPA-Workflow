@@ -1,4 +1,7 @@
-"""``LinkService``: links between any two elements (specs 001400-001409)."""
+"""``LinkService``: links between any two elements.
+
+Specs: (spec 001400, 001401, 001402, 001403, 001404, 001405, 001406, 001407, 001408, 001409).
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,7 @@ from app.modules.auth.principal import Principal
 from app.modules.todos.link_service import LinkService
 from app.modules.todos.links import Resolved
 from app.modules.todos.models import Link
-from app.modules.todos.schemas import TodoEventBrief, TodoLinkedCard, TodoLinkTarget
+from app.modules.todos.schemas import TodoLinkedCard, TodoLinkTarget
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from tests.unit.modules.todos.fakes import (
     ME,
@@ -30,7 +33,7 @@ from tests.unit.modules.todos.fakes import (
 
 APP = uuid.UUID(int=11)
 INVOICE = uuid.UUID(int=12)
-TICKET = uuid.UUID(int=13)
+TARGET = uuid.UUID(int=13)
 COST_CENTRE = uuid.UUID(int=14)
 BOOKER = Principal(sub="me-sub", permissions={"todo.write", "budget.book"})
 
@@ -54,8 +57,6 @@ class _Todos:
         self.col = column(self.b.id)
         self.cards: dict[uuid.UUID, Any] = {}
         self.notes: list[tuple[uuid.UUID, tuple[str, uuid.UUID], bool]] = []
-        self.checked: list[tuple[uuid.UUID, tuple[str, uuid.UUID]]] = []
-        self.taken = False
         self.linked: dict[uuid.UUID, TodoLinkedCard] = {}
 
     def add_card(self) -> Any:
@@ -66,11 +67,6 @@ class _Todos:
     async def card_end(self, card_id: uuid.UUID, _p: Any, *, write: bool) -> Any:
         assert write is False
         return self.cards[card_id], self.b
-
-    async def check_new_link(self, c: Any, other: tuple[str, uuid.UUID]) -> None:
-        self.checked.append((c.id, other))
-        if self.taken:
-            raise ConflictError("taken", code="event_link_taken")
 
     def note_link(self, c: Any, _b: Any, other: Any, _actor: Any, *, added: bool) -> None:
         self.notes.append((c.id, other, added))
@@ -103,11 +99,11 @@ async def test_the_list_needs_read_access() -> None:
 
 
 async def test_the_list_puts_the_event_first_then_kinds_then_newest() -> None:
-    """§F/collaboration/links/001407: Event first, kind order, newest first in a kind."""
+    """(spec 001407): Event first, kind order, newest first in a kind."""
     session = ScriptedSession()
     own = ("application", APP)
     service, todos = _service(session, readable=[own], change=[own])
-    event_card, plain_card, hidden_card = (uuid.uuid4() for _ in range(3))
+    event, plain_card, hidden_card = (uuid.uuid4() for _ in range(3))
     later, earlier = uuid.uuid4(), uuid.uuid4()
     base = TodoLinkedCard(
         id=plain_card,
@@ -117,16 +113,13 @@ async def test_the_list_puts_the_event_first_then_kinds_then_newest() -> None:
         column_name="c",
         is_done=False,
     )
-    todos.linked = {
-        plain_card: base,
-        event_card: base.model_copy(update={"id": event_card, "event": TodoEventBrief()}),
-    }
+    todos.linked = {plain_card: base}
     session.execute_q.append(
         [
             _edge(own, ("invoice", earlier), NOW),
             _edge(own, ("todo", plain_card), NOW),
             _edge(own, ("invoice", later), NOW + timedelta(days=1)),
-            _edge(own, ("todo", event_card), NOW),
+            _edge(own, ("event", event), NOW),
             _edge(own, ("todo", hidden_card), NOW),
             _edge(own, ("meeting", uuid.uuid4()), NOW),
         ]
@@ -134,23 +127,24 @@ async def test_the_list_puts_the_event_first_then_kinds_then_newest() -> None:
     service.todos.links.resolved = {  # type: ignore[attr-defined]
         ("invoice", later): Resolved(True, "R-2", "/invoices"),
         ("invoice", earlier): Resolved(True, "R-1", "/invoices"),
+        ("event", event): Resolved(True, "V-1", "/events"),
     }
     out = await service.of(*own, USER)
     assert out.can_link is True
     assert [(row.kind, row.title) for row in out.links] == [
-        ("todo", None),
+        ("event", "V-1"),
         ("meeting", None),
         ("invoice", "R-2"),
         ("invoice", "R-1"),
         ("todo", None),
     ]
-    assert out.links[0].target_id == event_card and out.links[-1].target_id == plain_card
+    assert out.links[0].target_id == event and out.links[-1].target_id == plain_card
     assert all(row.removable for row in out.links)
     assert todos.links.grants is False
 
 
 async def test_only_a_card_grants_and_a_row_is_removable_by_the_other_end() -> None:
-    """§F/collaboration/links/001405 and 001404: card links resolve with the grant."""
+    """(spec 001405) and 001404: card links resolve with the grant."""
     session = ScriptedSession()
     me = ("todo", uuid.uuid4())
     service, todos = _service(session, readable=[me], change=[("invoice", INVOICE)])
@@ -193,37 +187,58 @@ async def test_add_checks_the_ends_and_the_rights() -> None:
 
 
 async def test_add_links_two_elements_and_notes_the_card_ends() -> None:
-    """§F/collaboration/links/001400: a card links a ticket; both ends are stored once."""
+    """(spec 001400): a card links a meeting; both ends are stored once."""
     session = ScriptedSession()
     service, todos = _service(session)
     c = todos.add_card()
-    me, ticket = ("todo", c.id), ("ticket", TICKET)
-    todos.links.ok = {me, ticket}
+    me, meeting = ("todo", c.id), ("meeting", TARGET)
+    todos.links.ok = {me, meeting}
     service = replace(service, rights=_Rights(me))
     session.scalar_q.append(None)
-    await service.add(me, ticket, USER)
+    await service.add(me, meeting, USER)
     (new,) = [o for o in session.added if isinstance(o, Link)]
-    assert new.has_end(me) and new.has_end(ticket)
-    assert todos.checked == [(c.id, ticket)] and todos.notes == [(c.id, ticket, True)]
+    assert new.has_end(me) and new.has_end(meeting)
+    assert todos.notes == [(c.id, meeting, True)]
     assert session.committed == 0
 
 
-async def test_add_between_two_cards_notes_both_and_keeps_an_event_to_itself() -> None:
+async def test_add_between_two_cards_notes_both_ends() -> None:
     session = ScriptedSession()
     service, todos = _service(session)
     one, two = todos.add_card(), todos.add_card()
     a, b = ("todo", one.id), ("todo", two.id)
     todos.links.ok = {a, b}
     service = replace(service, rights=_Rights(a))
-    todos.taken = True
-    session.scalar_q.append(None)
-    with pytest.raises(ConflictError):
-        await service.add(a, b, USER)
-    assert session.added == []
-    todos.taken = False
     session.scalar_q.append(None)
     await service.add(a, b, USER)
     assert sorted(todos.notes) == sorted([(one.id, b, True), (two.id, a, True)])
+
+
+async def test_add_keeps_one_event_per_element(monkeypatch: pytest.MonkeyPatch) -> None:
+    """(spec 003033): an Antrag links one Event at most."""
+    session = ScriptedSession()
+    service, todos = _service(session)
+    event, app = ("event", uuid.uuid4()), ("application", APP)
+    todos.links.ok = {event, app}
+    service = replace(service, rights=_Rights(event))
+    checked: list[tuple[uuid.UUID, list[Any]]] = []
+    taken = [True]
+
+    async def _check(_s: Any, event_id: uuid.UUID, refs: list[Any]) -> None:
+        checked.append((event_id, refs))
+        if taken[0]:
+            raise ConflictError("taken", code="event_link_taken")
+
+    monkeypatch.setattr("app.modules.todos.link_service.check_one_event", _check)
+    session.scalar_q.append(None)
+    with pytest.raises(ConflictError):
+        await service.add(app, event, USER)
+    assert session.added == []
+    taken[0] = False
+    session.scalar_q.append(None)
+    await service.add(app, event, USER)
+    assert checked[-1] == (event[1], [app])
+    assert [o for o in session.added if isinstance(o, Link)]
 
 
 async def test_add_refuses_a_kind_whose_feature_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -233,12 +248,12 @@ async def test_add_refuses_a_kind_whose_feature_is_off(monkeypatch: pytest.Monke
     monkeypatch.setattr("app.modules.todos.link_service.link_kinds_on", _kinds)
     service, _ = _service(ScriptedSession())
     with pytest.raises(ValidationProblem) as exc:
-        await service.add(("application", APP), ("ticket", TICKET), USER)
+        await service.add(("application", APP), ("meeting", TARGET), USER)
     assert exc.value.code == "link_target_not_found"
 
 
 async def test_remove_takes_the_link_from_both_ends() -> None:
-    """§F/collaboration/links/001401: the removal from either end deletes the one row."""
+    """(spec 001401): the removal from either end deletes the one row."""
     session = ScriptedSession()
     service, todos = _service(session)
     c = todos.add_card()
@@ -276,14 +291,14 @@ async def test_view_needs_a_readable_card_end() -> None:
 
 
 async def test_targets_leave_out_the_element_and_its_links() -> None:
-    """§F/collaboration/links/001408."""
+    """(spec 001408)."""
     session = ScriptedSession()
     service, todos = _service(session)
     me = ("invoice", INVOICE)
     hits = [
         TodoLinkTarget(kind="invoice", target_id=INVOICE, title="self"),
         TodoLinkTarget(kind="application", target_id=APP, title="linked"),
-        TodoLinkTarget(kind="ticket", target_id=TICKET, title="free"),
+        TodoLinkTarget(kind="meeting", target_id=TARGET, title="free"),
     ]
     todos.links.hits = hits
     assert await service.targets("ab", "all", USER) == hits
@@ -297,7 +312,7 @@ async def test_targets_leave_out_the_element_and_its_links() -> None:
 
 
 async def test_a_cost_centre_link_needs_a_budget_write_right() -> None:
-    """§F/collaboration/links/001410: the change right on the other end is not enough."""
+    """(spec 001410): the change right on the other end is not enough."""
     session = ScriptedSession()
     app, budget = ("application", APP), ("budget", COST_CENTRE)
     service, _ = _service(session, readable=[app, budget], change=[app])
@@ -316,15 +331,15 @@ async def test_a_cost_centre_link_needs_a_budget_write_right() -> None:
 
 
 async def test_without_a_budget_write_right_a_cost_centre_is_no_hit_and_stays() -> None:
-    """§F/collaboration/links/001410: no search hit, no remove button, no link from it."""
+    """(spec 001410): no search hit, no remove button, no link from it."""
     session = ScriptedSession()
     service, todos = _service(session, readable=[("invoice", INVOICE), ("budget", COST_CENTRE)])
     hits = [
         TodoLinkTarget(kind="budget", target_id=COST_CENTRE, title="KS"),
-        TodoLinkTarget(kind="ticket", target_id=TICKET, title="T"),
+        TodoLinkTarget(kind="meeting", target_id=TARGET, title="T"),
     ]
     todos.links.hits = hits
-    assert [t.kind for t in await service.targets("ks", "all", USER)] == ["ticket"]
+    assert [t.kind for t in await service.targets("ks", "all", USER)] == ["meeting"]
     assert await service.targets("ks", "all", BOOKER) == hits
     service = replace(service, rights=_Rights(("invoice", INVOICE), ("budget", COST_CENTRE)))
     me = ("invoice", INVOICE)
@@ -341,7 +356,7 @@ async def test_without_a_budget_write_right_a_cost_centre_is_no_hit_and_stays() 
 
 
 def test_the_stored_order_is_stable() -> None:
-    """§F/collaboration/links/001402: one pair, one order, whatever the call order."""
+    """(spec 001402): one pair, one order, whatever the call order."""
     one, other = ("todo", uuid.UUID(int=5)), ("application", uuid.UUID(int=9))
     first = Link.between(one, other, ME)
     second = Link.between(other, one, ME, datetime(2026, 1, 1, tzinfo=UTC))
@@ -371,7 +386,7 @@ async def test_the_card_ends_lock_in_the_order_of_their_boards() -> None:
         return todos.cards[card_id], todos.b
 
     todos.card_end = card_end
-    ends = await service._cards([("todo", one.id), ("todo", two.id), ("ticket", TICKET)], USER)
+    ends = await service._cards([("todo", one.id), ("todo", two.id), ("meeting", TARGET)], USER)
     assert order == [two.id, one.id] and [end for end, _c, _b in ends] == [
         ("todo", two.id),
         ("todo", one.id),

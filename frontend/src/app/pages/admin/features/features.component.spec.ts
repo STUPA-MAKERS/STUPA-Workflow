@@ -20,11 +20,14 @@ const ALL_ON: FeatureSwitches = {
   budget: true,
   invoices: true,
   orders: true,
-  tickets: true,
+  events: true,
   graph: true,
   public: true,
   push: true,
   paperless: true,
+  pretix: true,
+  mollie: true,
+  nextcloud: true,
 };
 
 function makeApi(initial: FeatureSwitches = ALL_ON) {
@@ -63,7 +66,6 @@ const NAMES = [
   'Abstimmungen',
   'Haushalt',
   'Rechnungen',
-  'Tickets',
   'Graph',
   'Öffentliche Seiten',
   'Push-Benachrichtigungen',
@@ -74,7 +76,7 @@ describe('enabledFeatures', () => {
     const on = enabledFeatures({ ...ALL_ON, budget: false });
     expect(on.budget).toBe(false);
     expect(on.invoices).toBe(false);
-    expect(on.tickets).toBe(true);
+    expect(on.graph).toBe(true);
   });
 });
 
@@ -183,17 +185,17 @@ describe('FeaturesComponent', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ausschalten' }));
     expect(features.isOn('budget')).toBe(false);
     expect(features.isOn('invoices')).toBe(false);
-    expect(features.isOn('tickets')).toBe(true);
+    expect(features.isOn('graph')).toBe(true);
   });
 
   it('sets the switches back on "Verwerfen"', async () => {
     const { fixture } = await setup();
-    await userEvent.click(sw('Tickets'));
+    await userEvent.click(sw('Graph'));
     fixture.detectChanges();
-    expect(sw('Tickets')).toHaveAttribute('aria-checked', 'false');
+    expect(sw('Graph')).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     fixture.detectChanges();
-    expect(sw('Tickets')).toHaveAttribute('aria-checked', 'true');
+    expect(sw('Graph')).toHaveAttribute('aria-checked', 'true');
   });
 
   /** Spec 000761: the page names each use that keeps a feature on. */
@@ -222,10 +224,10 @@ describe('FeaturesComponent', () => {
   });
 
   it('reports another save fault without a use', async () => {
-    const api = makeApi({ ...ALL_ON, tickets: false });
+    const api = makeApi({ ...ALL_ON, graph: false });
     api.putFeatures.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
     const { toast, fixture } = await setup({ api });
-    await userEvent.click(sw('Tickets'));
+    await userEvent.click(sw('Graph'));
     await userEvent.click(save());
     fixture.detectChanges();
     expect(toast.error).toHaveBeenCalled();

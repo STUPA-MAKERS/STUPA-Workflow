@@ -301,7 +301,7 @@ describe('VotingComponent', () => {
       expect(screen.getByText('Stimme offen')).toBeInTheDocument();
     });
 
-    it('an Umlaufverfahren names its Gremium and its end (§000914)', async () => {
+    it('an Umlaufverfahren names its Gremium and its end (spec 000914)', async () => {
       await start('/voting', {
         pages: [
           page([
@@ -381,7 +381,7 @@ describe('VotingComponent', () => {
   });
 
   describe('states', () => {
-    /** §ui-kit:000576: a toast and the empty placeholder, no rows. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000576): a toast and the empty placeholder, no rows. */
     it('shows an error toast and the face with the error text when the request fails', async () => {
       await start('/voting', { listError: true });
       expect(loadErrorToast()).toContain('Die Abstimmungen konnten nicht geladen werden.');
@@ -643,7 +643,7 @@ describe('VotingComponent', () => {
       expect(listVotes).toHaveBeenCalledWith(expect.objectContaining({ offset: 0, limit: 30 }));
     });
 
-    /** §ui-kit:000674: the vote detail has the detail bar of the layout like every other detail. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000674): the vote detail has the detail bar of the layout like every other detail. */
     it('phone: the layout shows its detail bar with "Zur Liste"', async () => {
       const restore = matchMediaQueries(MEDIA.phone);
       try {
@@ -660,7 +660,7 @@ describe('VotingComponent', () => {
     beforeEach(() => (restore = matchMediaQueries(MEDIA.wide)));
     afterEach(() => restore());
 
-    it('is a pane page and opens no vote by itself on the load (000664)', async () => {
+    it('is a pane page and opens no vote by itself on the load (spec github.com/STUPA-MAKERS/ui-kit:000664)', async () => {
       const { cmp, router, settle, harness, pageService } = await start('/voting', {
         pages: [page([item('v1'), item('v2')])],
       });

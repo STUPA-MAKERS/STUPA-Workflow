@@ -17,9 +17,7 @@ scope:
 
 # The Info text is sanitized Markdown
 
-The Info text must be Markdown of at most 20 000 characters. The tab must render it with the
-sanitizing Markdown renderer of the app, the same as a to-do card. The editor must be the
-Markdown field of the app with a preview. The text must not hold raw HTML.
+The Info text must be Markdown of at most 20 000 characters. The tab must render it with the sanitizing Markdown renderer of the app, the same as a to-do card. The editor must be the Markdown field of the app with a preview. The text must not hold raw HTML.
 
 Reason: One renderer keeps one sanitizer, so a Gremium text cannot carry a script.
 

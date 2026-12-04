@@ -21,8 +21,6 @@ function card(over: Partial<TodoLinkedCard> = {}): TodoLinkedCard {
     isDone: false,
     dueDate: '2026-10-17',
     assignees: [{ principalId: 'p-1', displayName: 'Mara Keller' }, { principalId: null, displayName: null }],
-    event: null,
-    balance: null,
     ...over,
   };
 }
@@ -56,7 +54,7 @@ describe('TodoLinkedListComponent', () => {
     expect(document.querySelectorAll('app-avatar-stack')).toHaveLength(1);
   });
 
-  /** §F/finance/orders/002869: rows of the page with and without a link, and a button of the page. */
+  /** (spec 002869): rows of the page with and without a link, and a button of the page. */
   it('shows a row of the page without a link, one with query parameters, and the button of the page', async () => {
     await setup(() => of(linksOf([])), {
       rows: [
@@ -72,7 +70,7 @@ describe('TodoLinkedListComponent', () => {
     expect(extra).toHaveAttribute('aria-label', 'Bestellung anlegen');
   });
 
-  /** §F/collaboration/links/001407: the section shows the links of every kind. */
+  /** (spec 001407): the section shows the links of every kind. */
   it('lists the links of the other kinds with their page or "kein Zugriff"', async () => {
     await setup(() =>
       of(
@@ -90,7 +88,7 @@ describe('TodoLinkedListComponent', () => {
     expect(document.querySelectorAll('[data-testid="tl-link-row"]')).toHaveLength(2);
   });
 
-  it('opens a Paperless document in a new tab and hides it without the right (002764, 002765)', async () => {
+  it('opens a Paperless document in a new tab and hides it without the right (spec 002764, 002765)', async () => {
     const href = 'https://paperless.example.org/documents/41/details';
     await setup(() =>
       of(
@@ -108,6 +106,25 @@ describe('TodoLinkedListComponent', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Paperless-Dokument · Angebot')).toBeInTheDocument();
     expect(screen.getByText('Paperless-Dokument (kein Zugriff)')).toHaveClass('tl__muted');
+  });
+
+  it('opens a Nextcloud file at its address in the cloud, in a new tab (spec 003260)', async () => {
+    const href = 'https://cloud.example.org/f/4711';
+    await setup(() =>
+      of(
+        linksOf(
+          [],
+          [
+            linkRow({ id: 'l-7', kind: 'nextcloud', title: 'Plan.pdf', url: href, detail: { contentType: 'application/pdf' } }),
+            linkRow({ id: 'l-8', kind: 'nextcloud', targetId: 'n-2', accessible: false, title: null, url: null, unavailable: true }),
+          ],
+        ),
+      ),
+    );
+    const link = screen.getByRole('link', { name: 'Plan.pdf' });
+    expect(link).toHaveAttribute('href', href);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.getByText('Nextcloud-Datei (nicht erreichbar)')).toHaveClass('tl__muted');
   });
 
   it('leaves out the heading on request and keeps the name of the section', async () => {
@@ -133,15 +150,36 @@ describe('TodoLinkedListComponent', () => {
     expect(screen.getByRole('link', { name: 'Zweite' })).toBeInTheDocument();
   });
 
-  it('shows a linked Event with its dates, board, place and balance (spec 000489)', async () => {
-    const event = { startsOn: '2026-11-20', endsOn: '2026-11-21', startTime: null, endTime: null, place: 'Mensa', participants: null, seriesId: null, seriesName: null };
-    await setup(() => of(linksOf([card({ id: 'ev', title: 'Erstiparty', event, balance: '-725.40' }), card()])));
-    const rows = [...document.querySelectorAll('.tl__row')];
-    expect(rows[0]).toHaveClass('tl__row--event');
-    expect(rows[0]).toHaveTextContent('Erstiparty');
-    expect(screen.getByText('Veranstaltung · 20.11.–21.11.2026 · Studierendenparlament')).toBeInTheDocument();
-    expect(rows[0].querySelector('.tl__neg')?.textContent).toContain('−725,40');
-    expect(rows[0]).toHaveTextContent('Mensa');
+  /** (spec 003041): four Buchungen of an Event fold into one row. */
+  it('folds four Buchungen of an Event into one row with their number and sum', async () => {
+    const booking = (i: number, amount: string | null) =>
+      linkRow({ id: `l-b${i}`, kind: 'expense', targetId: `x-${i}`, title: `Buchung ${i}`, url: `/expenses?id=x-${i}`, detail: { amount } });
+    const rows = [
+      linkRow({ id: 'l-a', kind: 'application', targetId: 'a-1', title: 'Antrag', url: '/applications/a-1' }),
+      booking(1, '10.00'),
+      booking(2, '20.50'),
+      booking(3, null),
+      booking(4, '5.00'),
+      linkRow({ id: 'l-i', title: 'RE-1' }),
+    ];
+    const { cmp, fixture } = await setup(() => of(linksOf([], rows)), { kind: 'event', targetId: 'e-1' });
+    const keys = () => cmp.entries().map((e) => e.key);
+    expect(keys()).toEqual(['l-a', 'fold', 'l-i']);
+    const fold = screen.getByTestId('tl-fold');
+    expect(fold).toHaveTextContent('4 Buchungen');
+    expect(fold.textContent).toMatch(/35,50\s€/);
+    const button = fold.querySelector('button')!;
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    button.click();
+    fixture.detectChanges();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(keys()).toEqual(['l-a', 'fold', 'l-b1', 'l-b2', 'l-b3', 'l-b4', 'l-i']);
+  });
+
+  it('keeps three Buchungen of an Event as rows', async () => {
+    const rows = [1, 2, 3].map((i) => linkRow({ id: `l-b${i}`, kind: 'expense', targetId: `x-${i}` }));
+    const three = await setup(() => of(linksOf([], rows)), { kind: 'event', targetId: 'e-1' });
+    expect(three.cmp.entries().map((e) => e.key)).toEqual(['l-b1', 'l-b2', 'l-b3']);
   });
 
   it('shows nothing without links', async () => {
@@ -210,7 +248,7 @@ describe('TodoLinkedListComponent', () => {
   });
 });
 
-describe('TodoLinkedListComponent actions (specs 000547, 001404, 001408)', () => {
+describe('TodoLinkedListComponent actions (spec 000547, 001404, 001408)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   async function withActions(writes: boolean, out: LinksOut = linksOf(), more: Record<string, unknown> = {}) {
@@ -219,7 +257,7 @@ describe('TodoLinkedListComponent actions (specs 000547, 001404, 001408)', () =>
       link: jest.fn(() => of(linksOf([], [linkRow()], true))),
       unlink: jest.fn(() => of(undefined)),
       linkTargets: jest.fn(() => of([])),
-      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'gremium', gremiumId: 'g-1', canWrite: writes }])),
+      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'team', gremiumId: 'g-1', canWrite: writes }])),
       ...more,
     };
     const view = await render(TodoLinkedListComponent, {
@@ -287,7 +325,7 @@ describe('TodoLinkedListComponent actions (specs 000547, 001404, 001408)', () =>
     const { cmp } = await withActions(true, linksOf([], [linkRow({ removable: true })]), { link: jest.fn(fail), unlink: jest.fn(fail) });
     const toast = TestBed.inject(ToastService);
     const error = jest.spyOn(kindSpies(toast), 'error');
-    cmp.pick({ kind: 'ticket', targetId: 't-1', title: 'T-0001', detail: {} });
+    cmp.pick({ kind: 'order', targetId: 'o-1', title: 'B-0001', detail: {} });
     expect(error).toHaveBeenLastCalledWith('Die Verknüpfung ist fehlgeschlagen.');
     cmp.remove(cmp.links()[0]);
     expect(error).toHaveBeenLastCalledWith('Die Verknüpfung konnte nicht entfernt werden.');

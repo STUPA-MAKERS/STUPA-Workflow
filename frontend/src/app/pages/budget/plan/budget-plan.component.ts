@@ -28,7 +28,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   SearchPillComponent,
   SectionComponent,
   SegmentedComponent,
@@ -46,6 +45,7 @@ import {
   DialogBodyDirective,
   type Action,
   SheetBodyDirective,
+  TreeRowSkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { PlanFiguresViewComponent, PlanTableViewComponent, PlanTreeRowViewComponent } from '@stupa-makers/ui-kit/views/plan-table';
 import { AuthService } from '@core/auth/auth.service';
@@ -64,7 +64,7 @@ import { BudgetTreeApi, type BudgetTreeNode, type FiscalYear } from '../budget-t
 import { CostCentreCreateComponent, type CostCentreCreated } from '../cost-centre/cost-centre-create.component';
 import { CostCentreSettingsComponent } from '../cost-centre/cost-centre-settings.component';
 import { CostCentreSelectComponent } from '../cost-centre-select/cost-centre-select.component';
-import { costCentreError, createKey, findNode, levelKey, withDescendants } from '../cost-centre/cost-centre.util';
+import { createKey, deleteErrorText, findNode, levelKey, withDescendants } from '../cost-centre/cost-centre.util';
 import { defaultFiscalYearId } from '../fiscal-year.util';
 import { openInPaperless, paperlessLink } from '@core/api/paperless.service';
 import {
@@ -189,7 +189,7 @@ const FIELD_COL = '10rem';
 /** The first Ansatz that the narrow amount field of a table cuts. */
 const WIDE_FROM = 10_000_000;
 
-/** A figure of the year before that a draft line sets by hand (001042). */
+/** A figure of the year before that a draft line sets by hand (spec 001042). */
 type YearBeforeField = 'prevAmount' | 'prevActual';
 
 /**
@@ -203,6 +203,7 @@ type YearBeforeField = 'prevAmount' | 'prevActual';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TreeRowSkeletonComponent,
     PlanFiguresViewComponent,
     PlanTableViewComponent,
     PlanTreeRowViewComponent,
@@ -229,7 +230,6 @@ type YearBeforeField = 'prevAmount' | 'prevActual';
     NoteComponent,
     PageHeaderComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     SearchPillComponent,
     SectionComponent,
     SegmentedComponent,
@@ -337,7 +337,7 @@ export class BudgetPlanComponent {
     return load.kind === 'plan' ? load.plan : null;
   });
   readonly versions = computed(() => this.plan()?.versions ?? []);
-  /** The filed document of the plan in Paperless, for a holder of `paperless.use` (002525). */
+  /** The filed document of the plan in Paperless, for a holder of `paperless.use` (spec 002525). */
   private readonly paperlessUrl = paperlessLink('plan', computed(() => this.plan()?.id));
   readonly version = computed<PlanVersion | null>(
     () => this.versions().find((v) => v.id === this.versionId()) ?? currentVersion(this.versions()),
@@ -378,7 +378,7 @@ export class BudgetPlanComponent {
   });
   /** The rows of the tables. On a narrow screen the search of the page filters them. */
   private readonly tableRows = computed(() => this.shown(this.wide() ? this.rows() : this.listRows()));
-  /** The plan of a phone shows tree rows instead of table cards (001130). */
+  /** The plan of a phone shows tree rows instead of table cards (spec 001130). */
   readonly treeOnPhone = computed(() => this.phone());
   /** The rows of the table of a group: a side, or the Titel without one. */
   rowsOf(group: PlanGroup): readonly PlanRow[] {
@@ -409,7 +409,7 @@ export class BudgetPlanComponent {
     { value: 'expense', label: this.i18n.translate('budget.plan.side.expense') },
   ]);
 
-  /** The rows that the person opened or closed. `null` until the first change: then the Titel are open (001130). */
+  /** The rows that the person opened or closed. `null` until the first change: then the Titel are open (spec 001130). */
   private readonly openIds = signal<ReadonlySet<Uuid> | null>(null);
   /** The rows whose children show. */
   readonly opened = computed<ReadonlySet<Uuid>>(
@@ -497,7 +497,7 @@ export class BudgetPlanComponent {
   nodeOf(id: string): BudgetTreeNode | null {
     return this.renamed().get(id) ?? findNode(this.tree(), id);
   }
-  /** The draft takes a new key or name of a Kostenstelle; they apply when the version comes into force (000877). */
+  /** The draft takes a new key or name of a Kostenstelle; they apply when the version comes into force (spec 000877). */
   readonly renameInDraft = (id: Uuid, field: 'key' | 'name', value: string): Observable<unknown> => {
     const version = this.version();
     const place = this.place();
@@ -1165,7 +1165,7 @@ export class BudgetPlanComponent {
 
   /**
    * The page shows the Ansatz and the Ist of the year before: that year has a plan in force,
-   * or a line of the version sets one of the two by hand (000889, 001042).
+   * or a line of the version sets one of the two by hand (spec 000889, 001042).
    */
   readonly showsYearBefore = computed(
     () =>
@@ -1232,7 +1232,7 @@ export class BudgetPlanComponent {
   }
 
   /**
-   * Open the shown version as PDF in the file viewer (spec 001080). Its download keeps
+   * Open the shown version as PDF in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). Its download keeps
    * the name of the server.
    */
   private openPdf(): void {
@@ -1371,7 +1371,7 @@ export class BudgetPlanComponent {
       error: (err: unknown) => {
         this.busy.set(false);
         this.toast.show(
-          this.i18n.translate(costCentreError(problemCode(err), 'budget.tree.toast.deleteFailed')),
+          deleteErrorText(err, (key, params) => this.i18n.translate(key, params), 'budget.tree.toast.deleteFailed'),
           'error',
         );
       },
@@ -1473,7 +1473,7 @@ export class BudgetPlanComponent {
   private readonly prevLines = computed(() => inForce(this.prevPlan()?.versions ?? [])?.lines ?? []);
 
   /**
-   * The choices for the Vorgänger of a row (001040): the lines of the plan in force of the
+   * The choices for the Vorgänger of a row (spec 001040): the lines of the plan in force of the
    * year before on the side of the row, by key. A line that another row names is not choosable.
    */
   predecessorOptions(row: PlanRow): SelectOption[] {
@@ -1489,7 +1489,7 @@ export class BudgetPlanComponent {
       .map(({ value, label, disabled }) => ({ value, label, disabled }));
   }
 
-  /** Name the Vorgänger of a draft line, or clear it with the empty choice (001040). */
+  /** Name the Vorgänger of a draft line, or clear it with the empty choice (spec 001040). */
   savePredecessor(row: PlanRow, value: string | null): void {
     const version = this.version();
     const predecessorId = (value || null) as Uuid | null;
@@ -1497,10 +1497,10 @@ export class BudgetPlanComponent {
     this.write(this.api.setPredecessor(version.id, row.id, predecessorId), null, null, false);
   }
 
-  /** The two fields of the year before in the detail of a line (001042). */
+  /** The two fields of the year before in the detail of a line (spec 001042). */
   readonly yearBeforeFields: readonly YearBeforeField[] = ['prevAmount', 'prevActual'];
 
-  /** The text of a field of the year before: the text a person types, else the value set by hand (001042). */
+  /** The text of a field of the year before: the text a person types, else the value set by hand (spec 001042). */
   yearBeforeValue(row: PlanRow, field: YearBeforeField): string | number {
     return this.edits()[`${row.id}:${field}`] ?? (field === 'prevAmount' ? row.prevByHand : row.actualByHand) ?? '';
   }

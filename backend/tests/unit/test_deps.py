@@ -120,7 +120,7 @@ async def _unused_resolver(_db: object, _email: str) -> Applicant:
 
 
 async def test_get_current_applicant_email_session_uses_the_given_resolver() -> None:
-    """The lookup that the app wires in resolves an e-mail session (§S/backend/python/000649)."""
+    """The lookup that the app wires in resolves an e-mail session (spec 000649)."""
     seen: list[str] = []
 
     async def _resolve(_db: object, email: str) -> Applicant:

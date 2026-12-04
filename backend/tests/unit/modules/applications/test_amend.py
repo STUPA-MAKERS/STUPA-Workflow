@@ -1,4 +1,4 @@
-"""Unit tests of the later change of the approved amount (specs 001620-001622).
+"""Unit tests of the later change of the approved amount (spec 001620, 001621, 001622).
 
 The integration suite covers the database path of `amend_approved_amount`. These tests
 cover the input rules, the mail and the route gate.
@@ -54,7 +54,7 @@ def test_reason_is_trimmed_and_needs_ten_characters() -> None:
 
 
 def test_check_allows_an_amount_above_the_request() -> None:
-    """§ 001622: a change may exceed the requested amount."""
+    """(spec 001622): a change may exceed the requested amount."""
     check_amendment(_payload(), requested=Decimal("100.00"), old=Decimal("100.00"), today=TODAY)
     check_amendment(_payload(), requested=Decimal("100.00"), old=None, today=TODAY)
 
@@ -158,7 +158,7 @@ async def _send(previous: Decimal | None = Decimal("100.00")) -> int:
 
 
 async def test_mail_names_the_old_and_the_new_amount(service: type[_Service]) -> None:
-    """§ 001621: the applicant gets the old and the new amount."""
+    """(spec 001621): the applicant gets the old and the new amount."""
     assert await _send() == 1
     assert service.last is not None
     kind, rendered = service.last.sent[0]
@@ -224,7 +224,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 def test_route_needs_its_permission_and_mails(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§ 001620: the route needs `application.amend_decision`."""
+    """(spec 001620): the route needs `application.amend_decision`."""
     delivered: list[object] = []
 
     async def _amend(*_a: object, **_kw: object) -> AmendOut:

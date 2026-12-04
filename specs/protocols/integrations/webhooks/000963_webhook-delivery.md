@@ -4,7 +4,7 @@ title: A webhook delivery is a signed JSON POST
 kind: protocol
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-03
 version: 1
 media_type: application/json
 tests:
@@ -21,8 +21,7 @@ scope:
 
 # A webhook delivery is a signed JSON POST
 
-The platform must send each webhook delivery in this format to the URL of the webhook. A receiver
-must check the signature before it uses the body.
+The platform must send each webhook delivery in this format to the URL of the webhook. A receiver must check the signature before it uses the body.
 
 ## Transport
 
@@ -35,7 +34,7 @@ must check the signature before it uses the body.
 | `X-Webhook-Event` | The event name. It is the same as `event` in the body. |
 | `X-Timestamp` | The time of the attempt in Unix seconds. Each retry has a new time. |
 | `X-Signature` | `sha256=` and the lowercase hex HMAC-SHA256 over `<X-Timestamp>.<body>`, with the secret of the webhook as the key. |
-| Answer | A `2xx` answer ends the delivery. The retry rules are in F/integrations/webhooks/000298. |
+| Answer | A `2xx` answer ends the delivery. The retry rules are in (spec 000298). |
 
 ## Schema
 
@@ -45,19 +44,14 @@ The body must match `000963_webhook-delivery.schema.json`.
 
 | Key | Always | Value |
 | --- | --- | --- |
-| `event` | yes | The event name from F/integrations/webhooks/002411, or `webhook.test`. |
+| `event` | yes | The event name from (spec 002411), or `webhook.test`. |
 | `occurredAt` | yes, except in the bodies before this version | The time of the event, ISO 8601 with offset. |
 | ID keys | yes | The IDs of the event from the table below. |
-| `data` | yes, except in the bodies before this version | An object with exactly the fields the webhook chose for the event (F/integrations/webhooks/002412). It is `{}` when no field is chosen. |
+| `data` | yes, except in the bodies before this version | An object with exactly the fields the webhook chose for the event (spec 002412). It is `{}` when no field is chosen. |
 
 **Fields per event**
 
-A field marked P is personal (F/integrations/webhooks/002413). Names and labels are in the
-language of the platform default. An amount is a decimal string with two places, for example
-`"125.00"`. A reference to a Gremium, an Antragsart, a status, a cost centre or a Bereich (`area`) is an
-object with `id` and `name`. `fromStatus` and `toStatus` of `ticket.status` are status keys, for
-example `"done"`. `kind`, `status` and `fromStatus` of a Bestellung are keys too: `order` or
-`outlay`, and `planned`, `ordered`, `delivered` or `cancelled`. `source` is `help`, `mail` or `team`.
+A field marked P is personal (spec 002413). Names and labels are in the language of the platform default. An amount is a decimal string with two places, for example `"125.00"`. A reference to a Gremium, an Antragsart, a status, or a cost centre is an object with `id` and `name`. `kind` of a Bestellung is a key too: `order` or `outlay`. `status` and `fromStatus` of a Bestellung are keys of the status list of the Bestellungen (spec 003035). `status` and `fromStatus` of a Veranstaltung are keys of the status list of the Events.
 
 | Event | ID keys | Fields |
 | --- | --- | --- |
@@ -72,13 +66,11 @@ example `"done"`. `kind`, `status` and `fromStatus` of a Bestellung are keys too
 | `invoice.created` | `invoiceId` | `number`, `supplier`, `grossAmount`, `currency`, `issueDate`, `dueDate`, `costCentre`, `url` |
 | `order.created` | `orderId`, `applicationId` | `number`, `title`, `kind`, `status`, `supplier`, `plannedAmount`, `actualAmount`, `applicationTitle`, `url` |
 | `order.status_changed` | `orderId`, `applicationId` | the fields of `order.created`, plus `fromStatus` |
-| `ticket.created` | `ticketId` | `number`, `title`, `area`, `url`, `kind`, `source`, `body` P, `reporterEmail` P |
-| `ticket.message` | `ticketId` | `number`, `title`, `area`, `url`, `body` P |
-| `ticket.status` | `ticketId` | `number`, `title`, `area`, `url`, `fromStatus`, `toStatus` |
+| `event.created`, `event.updated`, `event.deleted` | `eventId` | `number`, `title`, `status`, `startsOn`, `startTime`, `endsOn`, `endTime`, `place`, `participants`, `shopUrl`, `teamName`, `url` |
+| `event.status_changed` | `eventId` | the fields of `event.created`, plus `fromStatus` |
 | `webhook.test` | `webhookId` | the fields of each subscribed event, with example values, under the event name |
 
-`counts` holds only the totals of the options, never a single ballot. `url` is the link to the
-element in the platform. A receiver needs a login to open it.
+`counts` holds only the totals of the options, never a single ballot. `url` is the link to the element in the platform. A receiver needs a login to open it.
 
 ## Example
 
@@ -96,11 +88,8 @@ X-Signature: sha256=<hex>
 
 ## Compatibility
 
-A receiver must ignore a key that it does not know. A receiver must ignore a delivery with an
-`event` that it does not know.
+A receiver must ignore a key that it does not know. A receiver must ignore a delivery with an `event` that it does not know.
 
-Reason: A receiver outside the platform builds against this format. The timestamp in the
-signature stops the replay of an old body under a new time.
+Reason: A receiver outside the platform builds against this format. The timestamp in the signature stops the replay of an old body under a new time.
 
-Test: A unit test lets each catalog event occur with all fields chosen and validates the body
-against the schema.
+Test: A unit test lets each catalog event occur with all fields chosen and validates the body against the schema.

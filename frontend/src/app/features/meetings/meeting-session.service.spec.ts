@@ -70,7 +70,7 @@ describe('MeetingSessionService', () => {
 
   /**
    * The open before the window sends no PATCH, and the page reads the meeting again for a fresh
-   * window. In the window the open sends the PATCH at once (§F/meetings/meetings/000092).
+   * window. In the window the open sends the PATCH at once (spec 000092).
    */
   it('refuses an open before the window and opens in it without a question', () => {
     const { http, session, toasts } = setup();
@@ -192,7 +192,7 @@ describe('MeetingSessionService', () => {
     expect(toasts().some((t) => t.startsWith('Aktion fehlgeschlagen.'))).toBe(true);
   });
 
-  /** § 000925 */
+  /** (spec 000925) */
   it('sends the protocol draft once and reports the number of addresses or the failure', () => {
     const { http, session, toasts } = setup();
     session.sendProtocolDraft();
@@ -223,7 +223,7 @@ describe('MeetingSessionService', () => {
     expect(toasts()).toContain('Aktion fehlgeschlagen.');
   });
 
-  /** § 000924 */
+  /** (spec 000924) */
   it('marks the protocol as approved, removes the mark and reports a refusal', () => {
     const { http, session, toasts } = setup();
     session.setProtocolApproval('m-2');
@@ -252,7 +252,7 @@ describe('MeetingSessionService', () => {
     expect(toasts()).toContain('Aktion fehlgeschlagen.: Andere Sitzung');
   });
 
-  /** § 000983 */
+  /** (spec 000983) */
   it('sets the final protocol back to draft and reports a refusal', () => {
     const { http, session, toasts } = setup();
     session.reopenProtocol();
@@ -272,6 +272,35 @@ describe('MeetingSessionService', () => {
       .flush({ code: 'protocol_approved' }, { status: 409, statusText: 'Conflict' });
     expect(session.reopenSaving()).toBe(false);
     expect(toasts()).toContain('Das Protokoll ist genehmigt. Entferne zuerst die Genehmigung.');
+    http.match(() => true);
+  });
+
+  /** (spec 003019) */
+  it('sends the final protocol once, takes the sent protocol and reports a refusal', () => {
+    const { http, session, toasts } = setup();
+    session.sendProtocol();
+    http.verify();
+    session.protocol.set({ ...PROTOCOL, status: 'final' as const, isFinal: true, isLocked: true });
+    session.sendProtocol();
+    session.sendProtocol();
+    const post = http.expectOne('/api/protocols/p-1/send');
+    expect(post.request.method).toBe('POST');
+    expect(session.finalSending()).toBe(true);
+    post.flush({
+      recipients: 7,
+      protocol: { ...PROTOCOL, status: 'final', sentAt: '2026-11-28T08:00:00Z', isSent: true },
+    });
+    expect(session.finalSending()).toBe(false);
+    expect(session.protocol()?.isSent).toBe(true);
+    expect(toasts()).toContain('Protokoll an 7 Adressen gesendet.');
+    session.sendProtocol();
+    http
+      .expectOne('/api/protocols/p-1/send')
+      .flush({ code: 'protocol_no_recipients' }, { status: 409, statusText: 'Conflict' });
+    expect(session.finalSending()).toBe(false);
+    expect(toasts()).toContain(
+      'Das Gremium hat keine Empfänger mit E-Mail-Adresse. Das Protokoll ging an niemanden.',
+    );
     http.match(() => true);
   });
 
@@ -624,7 +653,7 @@ function liveSetup() {
   return { channels, resume, http, session, reads };
 }
 
-/** The live channel survives a drop and a return of the page (§F/meetings/meetings/001738, 001739). */
+/** The live channel survives a drop and a return of the page ((spec 001738), 001739). */
 describe('MeetingSessionService live channel', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());

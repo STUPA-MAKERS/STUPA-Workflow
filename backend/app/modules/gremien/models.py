@@ -74,7 +74,7 @@ class Gremium(UUIDPkMixin, CreatedAtMixin, Base):
     #: percent. NULL = such a vote uses ``quorum_percent``.
     repeat_quorum_percent: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: The month on whose first day a term (Amtszeit) of this Gremium starts, 1 to 12.
-    #: A new Gremium takes the value of the meeting settings (000948).
+    #: A new Gremium takes the value of the meeting settings (spec 000948).
     term_start_month: Mapped[int] = mapped_column(
         Integer, server_default=str(DEFAULT_TERM_START_MONTH), default=DEFAULT_TERM_START_MONTH
     )

@@ -271,7 +271,7 @@ function flushDelegationContext(http: HttpTestingController): void {
 
 describe('MeetingsComponent', () => {
   /** The list and its header do not show, so the page header titles the notice. */
-  it('opens the list filtered to the Gremium of `?committee=` (§ 001871)', async () => {
+  it('opens the list filtered to the Gremium of `?committee=` (spec 001871)', async () => {
     const { http } = await setup({
       id: null,
       committee: 'g-2',
@@ -382,11 +382,11 @@ describe('MeetingsComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Sitzung schließen?' })).toBeNull(),
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalisieren' }));
     http.expectNone('/api/protocols/p-1');
     const ask = await screen.findByRole('dialog', { name: 'Protokoll finalisieren?' });
     expect(within(ask).queryByRole('switch')).toBeNull();
-    await userEvent.click(within(ask).getByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(within(ask).getByRole('button', { name: 'Finalisieren' }));
     const saveReq = http.expectOne('/api/protocols/p-1');
     expect(saveReq.request.method).toBe('PATCH');
     expect(saveReq.request.body.markdown).toContain('# Begrüßung');
@@ -408,6 +408,7 @@ describe('MeetingsComponent', () => {
     http.expectOne('/api/meetings/m-1/protocol').flush({
       ...PROTOCOL,
       status: 'final',
+      isSent: true,
       pdfUrl: '/api/protocols/p-1/pdf',
       publicPdfUrl: '/api/protocols/p-1/pdf/public',
     });
@@ -430,6 +431,7 @@ describe('MeetingsComponent', () => {
     http.expectOne('/api/meetings/m-1/protocol').flush({
       ...PROTOCOL,
       status: 'final',
+      isSent: true,
       pdfUrl: '/api/protocols/p-1/pdf',
     });
     http.expectOne('/api/meetings/m-1/attendance').flush([]);
@@ -595,10 +597,10 @@ describe('MeetingsComponent', () => {
     http.expectOne('/api/meetings/m-1/agenda').flush([]);
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Finalisieren & senden' }),
+      await screen.findByRole('button', { name: 'Finalisieren' }),
     );
     const ask = await screen.findByRole('dialog', { name: 'Protokoll finalisieren?' });
-    await userEvent.click(within(ask).getByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(within(ask).getByRole('button', { name: 'Finalisieren' }));
     http.expectOne('/api/protocols/p-1').flush(PROTOCOL);
     const finReq = http.expectOne('/api/protocols/p-1/finalize');
     expect(finReq.request.method).toBe('POST');
@@ -616,17 +618,17 @@ describe('MeetingsComponent', () => {
     http.expectOne('/api/meetings/m-1/attendance').flush([]);
     http.expectOne('/api/meetings/m-1/agenda').flush([]);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalisieren' }));
     http.expectNone('/api/protocols/p-1/finalize');
     const dialog = await screen.findByRole('dialog', { name: 'Protokoll finalisieren?' });
     expect(dialog).toHaveTextContent('Dieses Protokoll wird öffentlich. Keine Namen Dritter im Freitext.');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Abbrechen' })[0]);
     http.expectNone('/api/protocols/p-1');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Finalisieren' }));
     const again = await screen.findByRole('dialog', { name: 'Protokoll finalisieren?' });
     await userEvent.click(within(again).getByRole('switch', { name: /Nicht veröffentlichen/ }));
-    await userEvent.click(within(again).getByRole('button', { name: 'Finalisieren & senden' }));
+    await userEvent.click(within(again).getByRole('button', { name: 'Finalisieren' }));
     http.expectOne('/api/protocols/p-1').flush(PROTOCOL);
     const finReq = http.expectOne('/api/protocols/p-1/finalize');
     expect(finReq.request.body).toEqual({ publicWithheld: true });
@@ -656,7 +658,7 @@ describe('MeetingsComponent', () => {
     await screen.findByText('Sitzungssteuerung');
     ws.subject.next({ type: 'meeting_state', activeApplicationId: 'app-2', status: 'closed' });
     fixture.detectChanges();
-    // A closed meeting with a protocol shows the state of the protocol (spec 001304).
+    // A closed meeting with a protocol shows the state of the protocol (spec github.com/STUPA-MAKERS/ui-kit:001304).
     expect(screen.getByText('Protokoll-Entwurf', { selector: 'app-status-text' })).toBeInTheDocument();
   });
 
@@ -1493,7 +1495,7 @@ describe('MeetingsComponent — methods', () => {
       http.expectOne('/api/meetings/m-1/protocol').flush(PROTOCOL);
     });
 
-    /** §F/meetings/meetings/000092: in the open window the open asks nothing more. */
+    /** (spec 000092): in the open window the open asks nothing more. */
     it('opens in the open window without a question', async () => {
       const { cmp, http } = await loaded();
       const at = (min: number): string => new Date(Date.now() + min * 60_000).toISOString();
@@ -1704,9 +1706,14 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.casting()).toBeNull();
     });
 
-    it('deletes a vote', async () => {
+    /** (spec 003146): the delete waits for the dialog. */
+    it('deletes a vote after the dialog', async () => {
       const { cmp, http } = await loaded();
       cmp.deleteVote('v-1');
+      expect(cmp.voteToDelete()?.id).toBe('v-1');
+      http.expectNone('/api/meetings/m-1/votes/v-1');
+      cmp.confirmDeleteVote();
+      expect(cmp.voteToDelete()).toBeNull();
       const req = http.expectOne('/api/meetings/m-1/votes/v-1');
       expect(req.request.method).toBe('DELETE');
       req.flush({ ...MEETING, votes: [] });
@@ -1717,10 +1724,13 @@ describe('MeetingsComponent — methods', () => {
     /** The refusal reloads the meeting, which may have closed in another tab. */
     it('ignores deleteVote without a meeting or while deleting, and handles errors', async () => {
       const { cmp, http } = await loaded();
+      cmp.confirmDeleteVote();
       cmp.deletingVote.set('v-1');
       cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
       cmp.deletingVote.set(null);
       cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
       http
         .expectOne('/api/meetings/m-1/votes/v-1')
         .flush(
@@ -1730,6 +1740,17 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.deletingVote()).toBeNull();
       http.expectOne('/api/meetings/m-1').flush({ ...MEETING, status: 'closed' });
       expect(cmp.meeting()!.status).toBe('closed');
+    });
+
+    it('names the reason of a refused delete', async () => {
+      const { cmp, http } = await loaded();
+      cmp.deleteVote('v-1');
+      cmp.confirmDeleteVote();
+      http
+        .expectOne('/api/meetings/m-1/votes/v-1')
+        .flush({ code: 'protocol_finalized' }, { status: 409, statusText: 'Conflict' });
+      http.expectOne('/api/meetings/m-1').flush(MEETING);
+      expect(cmp.deletingVote()).toBeNull();
     });
   });
 
@@ -2358,7 +2379,7 @@ describe('MeetingsComponent — methods', () => {
       http.expectNone('/api/meetings/m-1');
     });
 
-    it('sets the duration of a TOP, and does nothing without a meeting (§ 001140)', async () => {
+    it('sets the duration of a TOP, and does nothing without a meeting (spec 001140)', async () => {
       const { cmp, http } = await loaded();
       cmp.meeting.set({ ...MEETING_MODEL });
       cmp.setDuration(AGENDA_ITEM() as never, 15);

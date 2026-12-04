@@ -35,7 +35,7 @@ const FINAL_REFUSALS: Readonly<Record<string, TranslationKey>> = {
 
 /**
  * "Nachträglich entschuldigen": a member changes the own absence of a closed meeting to
- * an excuse (§ 000922).
+ * an excuse (spec 000922).
  *
  * The dialog is open while `meetingId` is set. The reason is required. The server
  * refuses after the period `lateExcuseDays` (409 `late_excuse_expired`) and when the

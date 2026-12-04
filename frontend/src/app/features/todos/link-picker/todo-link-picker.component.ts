@@ -1,3 +1,4 @@
+import { StatusCatalog } from '@core/api/statuses.service';
 import { FeatureService, type FeatureKey } from '@core/features/feature.service';
 import { AuthService } from '@core/auth/auth.service';
 import { NgTemplateOutlet } from '@angular/common';
@@ -22,6 +23,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Uuid } from '@core/api/models';
+import { NextcloudService } from '@core/api/nextcloud.service';
 import { PaperlessService } from '@core/api/paperless.service';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { first, switchMap } from 'rxjs';
@@ -46,7 +48,7 @@ import {
   mediaQuery,
   trapTab,
 } from '@stupa-makers/ui-kit';
-import { LINK_ICON, linkSub } from '../todos.util';
+import { LINK_ICON, linkSub, type StatusName } from '../todos.util';
 
 type PickerKind = TodoLinkKind | 'all';
 
@@ -54,7 +56,7 @@ interface PickerGroup {
   readonly key: string;
   readonly label: TranslationKey;
   readonly hits: readonly TodoLinkTarget[];
-  /** A note under the hits: Paperless does not answer (002766). */
+  /** A note under the hits: Paperless or a cloud does not answer (spec 002766, 003259). */
   readonly note?: TranslationKey;
 }
 
@@ -69,10 +71,11 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'invoice', label: 'todos.picker.invoices' },
   { value: 'expense', label: 'todos.picker.expenses' },
   { value: 'order', label: 'todos.picker.orders' },
+  { value: 'event', label: 'todos.picker.events' },
   { value: 'budget', label: 'todos.picker.budgets' },
-  { value: 'ticket', label: 'todos.picker.tickets' },
   { value: 'todo', label: 'todos.picker.todos' },
   { value: 'paperless', label: 'todos.picker.paperless' },
+  { value: 'nextcloud', label: 'todos.picker.nextcloud' },
 ];
 
 /** The rights of which one links a cost centre (spec 001410). */
@@ -87,10 +90,13 @@ const LINK_FEATURE: Partial<Record<TodoLinkKind, FeatureKey>> = {
   invoice: 'invoices',
   expense: 'budget',
   order: 'orders',
+  event: 'events',
   budget: 'budget',
-  ticket: 'tickets',
   paperless: 'paperless',
+  nextcloud: 'nextcloud',
 };
+
+const NOTHING: LinkSearch = { hits: [], paperlessDown: false, nextcloudDown: false };
 
 /** The key of a link target in the `linked` set. */
 export function linkKey(kind: TodoLinkKind, id: Uuid): string {
@@ -100,10 +106,11 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
 /**
  * "Verknüpfen" (spec 001408): search what an element can link. The server lists per kind only
  * what the person may read. The chips narrow the kind; the hits come in groups (Anträge,
- * Sitzungen und TOPs, Abstimmungen, Gremien, Rechnungen, Buchungen, Kostenstellen, Tickets, To-Dos), a
+ * Sitzungen und TOPs, Abstimmungen, Gremien, Rechnungen, Buchungen, Bestellungen, Veranstaltungen, Kostenstellen,
+ * To-Dos), a
  * linked target carries a check mark. A pick of a linked target takes the link off again.
  *
- * A panel that floats over the whole page and looks like the global search (spec 001977),
+ * A panel that floats over the whole page and looks like the global search (spec github.com/STUPA-MAKERS/ui-kit:001977),
  * on a phone too, with a scrim; a click on the scrim, Escape or the close button ("Esc",
  * on a phone ×) closes it, and the focus goes back to where it was. The panel is rendered
  * at the end of `<body>`, because a dialog or a drawer around the picker clips and
@@ -120,6 +127,8 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
 export class TodoLinkPickerComponent {
   private readonly api = inject(TodosApiService);
   private readonly i18n = inject(I18nService);
+  private readonly statuses = inject(StatusCatalog);
+  private readonly statusName: StatusName = (kind, key) => this.statuses.label(kind, key);
   private readonly features = inject(FeatureService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -138,7 +147,7 @@ export class TodoLinkPickerComponent {
   /**
    * The chips of the kinds that this platform has (spec 000758). A cost centre needs a budget
    * write right (spec 001410), a Paperless document `paperless.use` and its switch
-   * (§F/integrations/paperless/002766, 002767).
+   * ((spec 002766), 002767).
    */
   private readonly paperless = inject(PaperlessService);
   /** The picker asks for the part when it opens first, so a page with a closed picker sends nothing. */
@@ -149,20 +158,25 @@ export class TodoLinkPickerComponent {
     ),
     { initialValue: false },
   );
+  /** The kind `nextcloud` needs a linked account (spec 003259). */
+  private readonly nextcloudOn = inject(NextcloudService).linked;
   readonly chips = computed(() =>
     KIND_CHIPS.filter((chip) => {
       const feature = chip.value === 'all' ? undefined : LINK_FEATURE[chip.value];
       const allowed =
         (chip.value !== 'budget' || BUDGET_WRITE.some((p) => this.auth.can(p))) &&
-        (chip.value !== 'paperless' || this.paperlessOn());
+        (chip.value !== 'paperless' || this.paperlessOn()) &&
+        (chip.value !== 'nextcloud' || this.nextcloudOn());
       return allowed && (feature === undefined || this.features.isOn(feature));
     }),
   );
   readonly kind = signal<PickerKind>('all');
   readonly hits = signal<readonly TodoLinkTarget[]>([]);
   readonly failed = signal(false);
-  /** Paperless did not answer the newest search (§F/integrations/paperless/002766). */
+  /** Paperless did not answer the newest search (spec 002766). */
   readonly paperlessDown = signal(false);
+  /** A cloud did not answer the newest search (spec 003259). */
+  readonly nextcloudDown = signal(false);
 
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
@@ -182,33 +196,37 @@ export class TodoLinkPickerComponent {
       this.failed.set(false);
       return this.api.linkSearch(q, this.kind(), this.exclude());
     },
-    result: (found) => {
-      this.hits.set(found.hits);
-      this.paperlessDown.set(found.paperlessDown);
-    },
+    result: (found) => this.show(found),
     reset: () => {
-      this.hits.set([]);
-      this.paperlessDown.set(false);
+      this.show(NOTHING);
       this.newest();
     },
     error: () => {
-      this.hits.set([]);
-      this.paperlessDown.set(false);
+      this.show(NOTHING);
       this.failed.set(true);
     },
   });
 
-  /** Without a term the kind `paperless` lists the newest documents (002766). */
+  private show(found: LinkSearch): void {
+    this.hits.set(found.hits);
+    this.paperlessDown.set(found.paperlessDown);
+    this.nextcloudDown.set(found.nextcloudDown);
+  }
+
+  /**
+   * Without a term the kind `paperless` lists the newest documents (spec 002766) and the kind
+   * `nextcloud` the files that the person changed last (spec 003259).
+   */
   private newest(): void {
-    if (this.kind() !== 'paperless') return;
+    const kind = this.kind();
+    if (kind !== 'paperless' && kind !== 'nextcloud') return;
     this.api
-      .linkSearch('', 'paperless', this.exclude())
+      .linkSearch('', kind, this.exclude())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (found) => {
-          if (this.kind() !== 'paperless' || this.search.applied()) return;
-          this.hits.set(found.hits);
-          this.paperlessDown.set(found.paperlessDown);
+          if (this.kind() !== kind || this.search.applied()) return;
+          this.show(found);
         },
         error: () => this.failed.set(true),
       });
@@ -225,14 +243,20 @@ export class TodoLinkPickerComponent {
       { key: 'invoice', label: 'todos.picker.invoices', hits: by(['invoice']) },
       { key: 'expense', label: 'todos.picker.expenses', hits: by(['expense']) },
       { key: 'order', label: 'todos.picker.orders', hits: by(['order']) },
+      { key: 'event', label: 'todos.picker.events', hits: by(['event']) },
       { key: 'budget', label: 'todos.picker.budgets', hits: by(['budget']) },
-      { key: 'ticket', label: 'todos.picker.tickets', hits: by(['ticket']) },
       { key: 'todo', label: 'todos.picker.todos', hits: by(['todo']) },
       {
         key: 'paperless',
         label: 'todos.picker.paperless',
         hits: by(['paperless']),
         note: this.paperlessDown() ? 'paperless.search.unavailable' : undefined,
+      },
+      {
+        key: 'nextcloud',
+        label: 'todos.picker.nextcloud',
+        hits: by(['nextcloud']),
+        note: this.nextcloudDown() ? 'nextcloud.search.unavailable' : undefined,
       },
     ];
     return all.filter((g) => g.hits.length || g.note);
@@ -334,7 +358,7 @@ export class TodoLinkPickerComponent {
   }
 
   sub(hit: TodoLinkTarget): string {
-    return linkSub(hit, this.i18n.formatLocale(), this.i18n.uiLocale(), this.t);
+    return linkSub(hit, this.i18n.formatLocale(), this.i18n.uiLocale(), this.t, this.statusName);
   }
 
   isLinked(hit: TodoLinkTarget): boolean {

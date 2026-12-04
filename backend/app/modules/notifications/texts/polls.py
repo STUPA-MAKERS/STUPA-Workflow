@@ -36,7 +36,7 @@ POLL_PLACEHOLDERS: dict[str, str] = {
     "closesAt": "Ende der Umfrage (TT.MM.JJJJ, HH:MM)",
 }
 
-#: The mails of an Umlaufverfahren (§F/meetings/voting/000944). They are in no
+#: The mails of an Umlaufverfahren (spec 000944). They are in no
 #: notification kind: a ballot that is not cast counts as a no, so a member cannot
 #: switch them off.
 CIRCULAR_OPEN_KEY = "circular_open"

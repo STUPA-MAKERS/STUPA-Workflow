@@ -443,6 +443,20 @@ class OrderEventOut(FrozenCamelModel, frozen=True):
     to_status: str | None = Field(default=None, alias="toStatus")
 
 
+class BudgetSkipOut(FrozenCamelModel, frozen=True):
+    """A cost-centre action of the Ablauf that assigned nothing (spec 003287).
+
+    Attributes:
+        action: The type of the action, for example ``assignBudget``.
+        reason: The code of the cause, for example ``not_in_year``.
+        year: The fiscal year that the cause names, else null.
+    """
+
+    action: str
+    reason: str
+    year: str | None = None
+
+
 class TimelineEventOut(FrozenCamelModel, frozen=True):
     """One status change of the timeline.
 
@@ -456,9 +470,10 @@ class TimelineEventOut(FrozenCamelModel, frozen=True):
             ``system:*`` key. Never a raw ``sub``. The frontend renders ``actorInfo``.
         vote_id: The vote whose close fired this event. Null for every other event,
             for a deleted vote, and in the applicant view (no vote access).
-        vote_deleted: A vote close fired this event (note ``vote:<result>``) and a
-            meeting delete deleted the vote with its meeting. The application keeps
-            the status that the vote decided.
+        vote_deleted: A vote close fired this event (note ``vote:<result>``) and the
+            vote is gone: deleted alone (spec 003140, the application then goes back
+            into the vote state when it can) or with its meeting (it then keeps the
+            status that the vote decided).
         decision: The decision that this status change carried (approved amount,
             number of conditions), else null.
         kind: ``status`` for a status change, ``amountChange`` for a later change of
@@ -471,6 +486,8 @@ class TimelineEventOut(FrozenCamelModel, frozen=True):
         amount_change: The change of the approved amount of an ``amountChange`` entry.
         order: The event of a Bestellung of an ``order`` entry. Such an entry changes no
             state either.
+        budget_skipped: The cause of a ``budgetSkipped`` entry: a cost-centre action of
+            the Ablauf that assigned nothing (spec 003287). The applicant view has none.
     """
 
     from_state_id: UUID | None = Field(default=None, alias="fromStateId")
@@ -484,12 +501,13 @@ class TimelineEventOut(FrozenCamelModel, frozen=True):
     vote_id: UUID | None = Field(default=None, alias="voteId")
     vote_deleted: bool = Field(default=False, alias="voteDeleted")
     decision: TimelineDecisionOut | None = None
-    kind: Literal["status", "amountChange", "order"] = "status"
+    kind: Literal["status", "amountChange", "order", "budgetSkipped"] = "status"
     forced: bool = False
     force_reason: str | None = Field(default=None, alias="forceReason")
     outside_decision: OutsideDecisionOut | None = Field(default=None, alias="outsideDecision")
     amount_change: AmountChangeOut | None = Field(default=None, alias="amountChange")
     order: OrderEventOut | None = None
+    budget_skipped: BudgetSkipOut | None = Field(default=None, alias="budgetSkipped")
 
 
 class VersionOut(FrozenCamelModel, frozen=True):

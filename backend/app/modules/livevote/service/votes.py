@@ -378,7 +378,7 @@ class VoteReadOps(MeetingServiceBase):
         return {str(gid) for gid in rows.all()}
 
     async def _voters_by_vote(self, vote_ids: list[UUID]) -> dict[UUID, int]:
-        """Return `{vote_id: number of persons who cast}` (§F/meetings/voting/000933).
+        """Return `{vote_id: number of persons who cast}` (spec 000933).
 
         One cast counts once: a ballot with `same_caster` belongs to a person who is
         counted already.

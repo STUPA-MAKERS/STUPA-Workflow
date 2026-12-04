@@ -113,7 +113,7 @@ def _search_clause(
     actions: Collection[str],
     named: Callable[[str], Select[str]],
 ) -> ColumnElement[bool]:
-    """Build the WHERE clause of the search of the audit page (§002693).
+    """Build the WHERE clause of the search of the audit page (spec 002693).
 
     An entry matches when each word occurs, without regard to case, in its action key,
     its actor ``sub``, the name or e-mail of its actor (``named``), its target type or

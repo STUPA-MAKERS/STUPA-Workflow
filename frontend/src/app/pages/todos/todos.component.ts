@@ -51,7 +51,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   SearchPillComponent,
   SegmentedComponent,
   type SegmentedOption,
@@ -191,7 +190,6 @@ const DUE_TEXT: Record<BoardFilter['due'], TranslationKey> = {
     SearchPillComponent,
     SegmentedComponent,
     StickyBarComponent,
-    ScrollFadeDirective,
     SwipeBackDirective,
     TodoArchiveSheetComponent,
     TodoArchivedBoardsComponent,
@@ -225,8 +223,8 @@ export class TodosComponent implements OnDestroy {
   private readonly cache = inject(TodoCacheService);
   private readonly location = inject(Location);
   /**
-   * The card that a link on another page opened (a meeting item, an application, a
-   * ticket: `TodoLinkedListComponent` sets `cardReturn` in the navigation state). Its
+   * The card that a link on another page opened (a meeting item, an application:
+   * `TodoLinkedListComponent` sets `cardReturn` in the navigation state). Its
    * close goes back to that page, not to the board behind the card. Any other card
    * that opens later closes to the board as before.
    */
@@ -453,7 +451,7 @@ export class TodosComponent implements OnDestroy {
   /** The entry of the shown board in the board list: known before the board loads. */
   readonly summary = computed(() => this.boards().find((b) => b.id === this.boardId()) ?? null);
 
-  /** The search placeholder with the number of open to-dos (§ui-kit:000661). */
+  /** The search placeholder with the number of open to-dos (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -479,16 +477,11 @@ export class TodosComponent implements OnDestroy {
     if (!board) return new Map();
     const f = this.filter();
     const ctx = { today: this.today(), mine: this.mine(), labels: this.labelsById() };
-    const archived =
-      f.kind === 'archive' ? this.archivedEvents().filter((card) => card.boardId === board.id) : [];
-    const cards = [...board.cards, ...archived].filter((card) => matchesFilter(card, f, ctx));
+    const cards = board.cards.filter((card) => matchesFilter(card, f, ctx));
     const inColumn = (columnId: Uuid): readonly TodoCardTile[] =>
       cards.filter((c) => c.columnId === columnId);
     return new Map(board.columns.map((col) => [col.id, inColumn(col.id)]));
   });
-
-  /** The archived Events of the board, for "Veranstaltungen mit Archiv" (spec 000485). */
-  readonly archivedEvents = signal<readonly TodoCardTile[]>([]);
 
   readonly filtered = computed(() => filterActive(this.filter()));
   readonly noMatch = computed(() => {
@@ -546,17 +539,6 @@ export class TodosComponent implements OnDestroy {
       this.filter().due ? this.i18n.translate(DUE_TEXT[this.filter().due]) : null,
     ),
   );
-  readonly kindOptions = computed<FilterSelectOption[]>(() => [
-    { value: '', label: this.i18n.translate('todos.filter.kindAll') },
-    { value: 'events', label: this.i18n.translate('todos.filter.kindEvents') },
-    { value: 'archive', label: this.i18n.translate('todos.filter.kindArchive') },
-  ]);
-  readonly kindText = computed(() =>
-    filterChipText(
-      this.i18n.translate('todos.eventCard.kind'),
-      this.filter().kind ? this.kindOptions().find((o) => o.value === this.filter().kind)?.label : null,
-    ),
-  );
 
   readonly phoneMenu = computed<RowMenuSection[]>(() => {
     const t = (key: TranslationKey): string => this.i18n.translate(key);
@@ -581,6 +563,40 @@ export class TodosComponent implements OnDestroy {
    * dialog live on the phone only: a wider window closes them and forgets the tile, so they do not
    * open again on the way back.
    */
+  protected readonly boardMode = computed<'noMatch' | 'list' | 'board' | null>(() =>
+    this.noMatch()
+      ? 'noMatch'
+      : this.view() === 'list'
+      ? 'list'
+      : !this.phoneList()
+      ? 'board'
+      : null,
+  );
+
+  protected readonly allState = computed<'loading' | 'empty' | 'noMatch' | null>(() =>
+    this.rowMatches() === null
+      ? 'loading'
+      : this.allEmpty()
+      ? 'empty'
+      : this.noMatch()
+      ? 'noMatch'
+      : null,
+  );
+
+  protected readonly boardState = computed<'all' | 'loading' | 'notFound' | 'error' | 'ready' | null>(() =>
+    this.all()
+      ? 'all'
+      : this.loading()
+      ? 'loading'
+      : this.notFound()
+      ? 'notFound'
+      : this.error()
+      ? 'error'
+      : this.board()
+      ? 'ready'
+      : null,
+  );
+
   constructor() {
     pageItemTitle(() => this.board()?.name);
     this.api.archivedBoards().subscribe({
@@ -1016,22 +1032,7 @@ export class TodosComponent implements OnDestroy {
     this.filter.update((f) => ({ ...f, due }));
   }
 
-  setKind(value: string): void {
-    const kind = (['events', 'archive'] as const).find((k) => k === value) ?? '';
-    this.filter.update((f) => ({ ...f, kind }));
-    const board = this.board();
-    this.archivedEvents.set([]);
-    if (kind !== 'archive' || !board) return;
-    this.api.archive(board.id, '', 0, 200, true).subscribe({
-      next: (page) => {
-        if (this.filter().kind === 'archive' && this.board()?.id === board.id) this.archivedEvents.set(page.items);
-      },
-      error: () => this.archivedEvents.set([]),
-    });
-  }
-
   resetFilters(): void {
-    this.archivedEvents.set([]);
     this.search.clear();
     this.filter.set(NO_FILTER);
   }

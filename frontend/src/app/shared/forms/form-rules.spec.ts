@@ -24,7 +24,7 @@ function position(value: unknown, preferred = true): Record<string, unknown> {
   return { label: 'P', offers: [{ label: 'A', value, preferred }] };
 }
 
-describe('computed fields (specs 002960-002962, shared fixture)', () => {
+describe('computed fields (spec 002960, 002961, 002962) (shared fixture)', () => {
   const computedFields = computedFixture.fields as unknown as FormFieldDef[];
   it.each(computedFixture.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     const got = computeValues(computedFields, c.data as Record<string, unknown>);
@@ -59,7 +59,7 @@ describe('computed fields (specs 002960-002962, shared fixture)', () => {
   });
 });
 
-describe('form rules (spec 001671, shared fixture)', () => {
+describe('form rules (spec 001671) (shared fixture)', () => {
   it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     expect(brokenRules(rules, fields, c.data as Record<string, unknown>)).toEqual(c.broken);
   });
@@ -103,7 +103,7 @@ describe('costTotal and promotedAmount', () => {
     expect(promotedAmount([kosten, field('t', 'text')], { kosten: [position(10)], t: '3' })).toBe(10);
   });
 
-  it('takes a computed amount in whole cents from 0 (specs 002840, 002841)', () => {
+  it('takes a computed amount in whole cents from 0 (spec 002840, 002841)', () => {
     const km = field('km', 'number');
     const summe = field('summe', 'computed', { isPromoted: true, promoteTarget: 'amount' });
     expect(promotedAmount([km, summe], { km: 84, summe: 29.400000000000002 })).toBe(29.4);

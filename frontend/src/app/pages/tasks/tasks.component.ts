@@ -18,7 +18,7 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
 import type { ApplicationListItem, ApplicationType, IsoDateTime, Uuid } from '@core/api/models';
 import { TodosApiService, type TodoMineItem } from '@core/api/todos.service';
-import { EmptyStateComponent, filterChipText, FilterSelectComponent, type FilterSelectOption, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, ScrollFadeDirective, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
+import { EmptyStateComponent, filterChipText, FilterSelectComponent, type FilterSelectOption, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
 import {
   flowColorKind,
@@ -117,7 +117,6 @@ interface TaskRow {
     ListItemComponent,
     SkeletonComponent,
     StatusTextComponent,
-    ScrollFadeDirective,
     FilterSelectComponent,
     SearchPillComponent,
     StickyBarComponent,
@@ -227,7 +226,7 @@ export class TasksComponent {
     ),
   );
 
-  /** The search placeholder with the number of tasks (§ui-kit:000661). */
+  /** The search placeholder with the number of tasks (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -266,6 +265,18 @@ export class TasksComponent {
     this.hasTodos()
       ? [{ key: 'all', label: '', items: this.rows() }]
       : groupByMonth(this.rows(), (r) => r.createdAt, this.i18n.formatLocale()),
+  );
+
+  protected readonly listState = computed<'loading' | 'error' | 'noMatch' | 'empty' | 'list'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.rows().length && !this.hasTodos()
+      ? 'error'
+      : this.query() && !this.rows().length && !this.todoRows().length
+      ? 'noMatch'
+      : !this.rows().length && !this.hasTodos()
+      ? 'empty'
+      : 'list',
   );
 
   constructor() {

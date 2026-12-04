@@ -1,4 +1,4 @@
-"""Router tests of the graph: the permission, the query and the shape (specs 001421, 001431)."""
+"""Router tests of the graph: the permission, the query and the shape (spec 001421, 001431)."""
 
 from __future__ import annotations
 

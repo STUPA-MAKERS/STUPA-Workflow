@@ -9,6 +9,8 @@ import { inject, isDevMode } from '@angular/core';
 import { type Observable, from, of, throwError } from 'rxjs';
 import { delay, mergeMap } from 'rxjs/operators';
 import { USE_MOCK_API } from './api.config';
+import { mockNextcloudBody } from './mock-nextcloud';
+import { mockSalesBody } from './mock-sales';
 import type { Delegation } from './delegations.service';
 import type { MediaImage } from '@shared/markdown/media-api.service';
 import type {
@@ -113,7 +115,6 @@ const MOCK_PRINCIPAL: Principal = {
    * - The `budget.*` keys drive the budget page and its export.
    * - `mcp.use` drives "API-Zugang" in the account menu, the account navigation and the
    *   MCP setup.
-   * - `ticket.manage` drives the tickets of the help menu.
    */
   permissions: [
     'application.read',
@@ -137,9 +138,13 @@ const MOCK_PRINCIPAL: Principal = {
     'flow.configure',
     'webhook.manage',
     'admin.calendars',
+    'admin.order_statuses',
+    'admin.event_statuses',
     'admin.paperless',
+    'admin.pretix',
+    'admin.mollie',
+    'pretix.use',
     'admin.features',
-    'admin.ticket_mail',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',
@@ -163,7 +168,6 @@ const MOCK_PRINCIPAL: Principal = {
     'finance.export',
     'budget.plan.set_state',
     'mcp.use',
-    'ticket.manage',
   ],
   groups: [],
   gremien: [
@@ -950,7 +954,7 @@ const MOCK_TRANSITIONS: readonly TransitionOutWire[] = [
 
 const LOGOUT_OUT = { logout_url: null };
 
-/** `localStorage.mockNoStart = '1'` drops the start time of the planned meeting (time plan without a start, § 001142). */
+/** `localStorage.mockNoStart = '1'` drops the start time of the planned meeting (time plan without a start, (spec 001142)). */
 function mockNoStart(): boolean {
   try {
     return globalThis.localStorage?.getItem('mockNoStart') === '1';
@@ -1353,12 +1357,17 @@ interface MockAttendance {
   readonly canKeepProtocol: boolean;
   /** The member has an own vote (`vote.cast`) and can be substituted. */
   readonly canVote: boolean;
+  /** The members whose voting right a delegate holds (spec 003150). */
+  readonly represents?: readonly { readonly principalId: string; readonly displayName: string | null }[];
+  /** False for a delegate who is no member. */
+  readonly isMember?: boolean;
 }
 
 /**
  * The roster of the mock Gremium. The demo user is in it with the id of the principal.
  * Vera Vertretung has a delegation for the live meeting, so "present" gives 409. Olga Offen
- * is a member without a vote, so the lead cannot enter a substitute for her.
+ * is a member without a vote, so the lead cannot enter a substitute for her. Sven
+ * Stellvertreter represents Vera Vertretung; Lea Kurz is no member and represents Fritz Fehlend.
  */
 let MOCK_ATTENDANCE: readonly MockAttendance[] = [
   { principalId: MOCK_PRINCIPAL.sub, displayName: MOCK_PRINCIPAL.display_name ?? null, email: MOCK_PRINCIPAL.email ?? null, status: null, source: null, note: null, isSelf: true, canKeepProtocol: true, canVote: true },
@@ -1367,9 +1376,10 @@ let MOCK_ATTENDANCE: readonly MockAttendance[] = [
   { principalId: 'p-4', displayName: 'Uli Übernahme', email: 'uli@example.com', status: 'present', source: 'self', note: null, isSelf: false, canKeepProtocol: true, canVote: true },
   { principalId: 'p-5', displayName: 'Rolf Redner', email: 'rolf@example.com', status: 'present', source: 'lead', note: null, isSelf: false, canKeepProtocol: true, canVote: true },
   { principalId: 'p-6', displayName: 'Vera Vertretung', email: 'vera@example.com', status: 'excused', source: 'self', note: null, isSelf: false, canKeepProtocol: true, canVote: true },
-  { principalId: 'p-7', displayName: 'Sven Stellvertreter', email: 'sven@example.com', status: 'present', source: 'self', note: null, isSelf: false, canKeepProtocol: false, canVote: true },
+  { principalId: 'p-7', displayName: 'Sven Stellvertreter', email: 'sven@example.com', status: 'present', source: 'self', note: null, isSelf: false, canKeepProtocol: false, canVote: true, represents: [{ principalId: 'p-6', displayName: 'Vera Vertretung' }] },
   { principalId: 'p-8', displayName: 'Fritz Fehlend', email: 'fritz@example.com', status: 'absent', source: 'lead', note: null, isSelf: false, canKeepProtocol: false, canVote: true },
   { principalId: 'p-9', displayName: 'Olga Offen', email: 'olga@example.com', status: null, source: null, note: null, isSelf: false, canKeepProtocol: false, canVote: false },
+  { principalId: 'p-10', displayName: 'Lea Kurz', email: 'lea@example.com', status: null, source: null, note: null, isSelf: false, canKeepProtocol: false, canVote: false, isMember: false, represents: [{ principalId: 'p-8', displayName: 'Fritz Fehlend' }] },
 ];
 
 interface MockAgendaItem {
@@ -1617,7 +1627,7 @@ function mockStartPlannedHandover(fromItem: string | null | undefined, toItem: s
   };
 }
 
-/** The forced status changes of the demo (specs 001651, 001652). */
+/** The forced status changes of the demo (spec 001651, 001652). */
 const FORCED_EVENTS: readonly ForcedEvent[] = [
   { applicationId: 'a1000000-0000-0000-0000-000000000010', title: 'Banner für den Tag der offenen Tür', at: '2026-11-12T10:15:00Z', reason: 'outside_decision', note: 'Beschluss StuPa-Sitzung 11.11.', fromLabel: { de: 'Auf Tagesordnung', en: 'On the agenda' }, toLabel: { de: 'Bewilligt', en: 'Approved' } },
   { applicationId: 'a1000000-0000-0000-0000-000000000013', title: 'Drucker für den Fachschaftsraum', at: '2026-11-03T09:40:00Z', reason: 'outside_decision', note: null, fromLabel: { de: 'Auf Tagesordnung', en: 'On the agenda' }, toLabel: { de: 'Bewilligt', en: 'Approved' } },
@@ -1713,7 +1723,7 @@ const MOCK_NEW_USER: Principal = {
 export function mockNewUserGet(p: string): unknown {
   if (p.endsWith('/auth/me')) return MOCK_NEW_USER;
   if (p.endsWith('/applications/tasks') || p.endsWith('/delegations')) return [];
-  if (p.endsWith('/navigation/status')) return { tasks: 0, tickets: null, live: false, activity: false };
+  if (p.endsWith('/navigation/status')) return { tasks: 0, live: false, activity: false };
   if (/(^|\/)api\/(applications|votes)$/.test(p)) return { items: [], total: 0, limit: 25, offset: 0 };
   if (p.endsWith('/meetings/timeline')) return { items: [], nextCursor: null };
   return undefined;
@@ -1739,7 +1749,7 @@ function mockDraftUpload(body: unknown): DraftAttachmentOutWire {
 
 let MOCK_MEDIA_SEQ = 0;
 
-/** The documents of the mock Paperless (§F/integrations/paperless/002534), the newest first. */
+/** The documents of the mock Paperless (spec 002534), the newest first. */
 const MOCK_PAPERLESS_HITS = [
   { documentId: 418, title: 'Angebot Beamer Hörsaal 3', documentType: 'Angebot', created: '2026-11-18' },
   { documentId: 417, title: 'Zuwendungsbescheid Sommerfest', documentType: 'Bescheid', created: '2026-11-12' },
@@ -1821,6 +1831,12 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     const body = mockNewUserGet(p);
     if (body !== undefined) return ok(body);
   }
+
+  const sales = mockSalesBody(req.method, p);
+  if (sales !== undefined) return ok(sales);
+
+  const nextcloud = mockNextcloudBody(req, p);
+  if (nextcloud !== undefined) return ok(nextcloud);
 
   const substitutes = mockSubstitutes(req, p);
   if (substitutes) return substitutes;
@@ -2059,7 +2075,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     }
     if (/\/committees\/[^/]+\/meeting-members$/.test(p)) {
       return ok(
-        MOCK_ATTENDANCE.map((a) => ({
+        MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a) => ({
           principalId: a.principalId,
           displayName: a.displayName,
           email: a.email,
@@ -2093,7 +2109,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith('/search')) return ok(mockSearch(req.params.get('q') ?? ''));
     if (p.endsWith('/applications/tasks')) return ok([...MOCK_TASKS]);
     if (p.endsWith('/navigation/status')) {
-      return ok({ tasks: MOCK_TASKS.length, tickets: null, live: false, activity: false });
+      return ok({ tasks: MOCK_TASKS.length, live: false, activity: false });
     }
     if (/\/delegations\/votes\/[^/]+\/status$/.test(p)) {
       return ok({ blocked: false, delegatedToName: null, exercising: true, delegatedByName: 'Erika Beispiel', delegatedByNames: ['Erika Beispiel'] });
@@ -2344,9 +2360,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         ...MOCK_PROTOCOL,
         status: 'final',
         pdfUrl: 'https://files.example/s/protokoll-12-06.pdf',
-        sentAt: '2026-06-12T19:30:00Z',
+        isSent: false,
       };
       return ok(MOCK_PROTOCOL);
+    }
+    if (/\/protocols\/[^/]+\/send$/.test(p)) {
+      MOCK_PROTOCOL = { ...MOCK_PROTOCOL, sentAt: '2026-06-12T19:30:00Z', isSent: true };
+      return ok({ recipients: 12, protocol: MOCK_PROTOCOL });
     }
     if (/\/protocols\/[^/]+\/votes$/.test(p)) return ok(MOCK_PROTOCOL);
     if (/\/votes\/[^/]+\/draw-lot$/.test(p)) {

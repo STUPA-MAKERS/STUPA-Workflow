@@ -17,5 +17,4 @@ scope:
 
 # An election shows a ranking
 
-An election in the protocol editor and in the PDF must show a ranking of the candidates. A poll
-must show a ranking in the same form.
+An election in the protocol editor and in the PDF must show a ranking of the candidates. A poll must show a ranking in the same form.

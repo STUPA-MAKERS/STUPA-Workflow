@@ -637,7 +637,7 @@ async def test_votes_for_closed_revealed(presence: Presence) -> None:
     The execute order: `_votes_for` selects the votes with `scalars().all()`.
     `_vote_tallies` then reads the secret ballots with one `execute().all()`.
     The fake session returns, in order: the votes and the secret ballots. The fixture
-    `presence` gives the present count (§F/meetings/meetings/000946).
+    `presence` gives the present count (spec 000946).
     """
     mid = uuid4()
     vrow = _vote_row(meeting_id=mid, status="closed", result="passed", eligible=2)
@@ -668,7 +668,7 @@ def _persons_by_vote(count: int) -> Any:
 
 
 async def test_voters_by_vote_counts_per_vote() -> None:
-    """§F/meetings/voting/000933: one batched read, and none without a running vote."""
+    """(spec 000933): one batched read, and none without a running vote."""
     vote_id = uuid4()
     svc = MeetingService(_QueueSession(executes=[res((vote_id, 2))]))  # type: ignore[arg-type]
     assert await svc._voters_by_vote([]) == {}
@@ -1241,7 +1241,7 @@ async def test_patch_closed_reopen_conflict() -> None:
 
 @pytest.mark.parametrize("state", ["rendering", "final"])
 async def test_patch_closed_settings_frozen(state: str) -> None:
-    """§F/meetings/meetings/000982: a final protocol closes the head data."""
+    """(spec 000982): a final protocol closes the head data."""
     m = _meeting(status="closed")
     from app.modules.livevote.schemas import MeetingPatch
 
@@ -1252,7 +1252,7 @@ async def test_patch_closed_settings_frozen(state: str) -> None:
 
 
 async def test_patch_closed_keeps_its_kind() -> None:
-    """§F/meetings/meetings/000982: the kind closes with the meeting."""
+    """(spec 000982): the kind closes with the meeting."""
     m = _meeting(status="closed")
     from app.modules.livevote.schemas import MeetingPatch
 
@@ -1363,7 +1363,7 @@ async def test_patch_going_live_ok_with_publisher() -> None:
 
 
 async def test_patch_close_waits_for_a_pending_lot() -> None:
-    """Refuse the close while an election waits for the lot (§F/meetings/voting/000027).
+    """Refuse the close while an election waits for the lot (spec 000027).
 
     After `_get` the open-vote check finds nothing and the lot check finds an election.
     """
@@ -1596,7 +1596,7 @@ async def test_gremium_quorum_percent() -> None:
 
 
 async def test_gremium_repeat_quorum_percent() -> None:
-    """Read the repeat quorum of a Gremium (§F/meetings/voting/000902)."""
+    """Read the repeat quorum of a Gremium (spec 000902)."""
     svc = MeetingService(_QueueSession(executes=[res(25)]))  # type: ignore[arg-type]
     assert await svc.gremium_repeat_quorum_percent(uuid4()) == 25
 
@@ -1923,7 +1923,7 @@ async def test_set_body_after_close_with_locked_protocol_conflicts(
 
 
 async def test_rename_after_close_follows_the_protocol() -> None:
-    """§F/meetings/meetings/000982: a rename is open until the protocol is final."""
+    """(spec 000982): a rename is open until the protocol is final."""
     m = _meeting(status="closed")
     item = _agenda_item(application_id=None, title="old")
     sess = _QueueSession(executes=[res(m), res(item)], scalar_q=["final"])
@@ -2350,13 +2350,13 @@ async def test_set_for_corrects_a_former_member_of_a_closed_meeting(
     """Correct the record of a former member after the close, without a delegation check.
 
     The fake session returns, in order: the meeting, the current members (not the
-    person) and the record of the person. The recount and the roster have their own
-    tests.
+    person), no delegation of the person and the record of the person. The recount and
+    the roster have their own tests.
     """
     meeting = _meeting(status="closed")
     former = _member(sub="former")
     existing = SimpleNamespace(principal_id=former.id, status="absent", source="self", note=None)
-    sess = _QueueSession(executes=[res(meeting), res(_member()), res(existing)])
+    sess = _QueueSession(executes=[res(meeting), res(_member()), res(), res(existing)])
 
     async def _no_seat(*_a: object, **_kw: object) -> bool:
         raise AssertionError("a correction after the close frees no pool seat")
@@ -2374,9 +2374,9 @@ async def test_set_for_corrects_a_former_member_of_a_closed_meeting(
 
 
 async def test_set_for_unknown_person_of_a_closed_meeting_not_found() -> None:
-    """Answer 404 for a person without membership and without a record."""
+    """Answer 404 for a person without membership, delegation and record."""
     meeting = _meeting(status="closed")
-    sess = _QueueSession(executes=[res(meeting), res(_member()), res()])
+    sess = _QueueSession(executes=[res(meeting), res(_member()), res(), res()])
     svc = AttendanceService(sess)  # type: ignore[arg-type]
     with pytest.raises(NotFoundError):
         await svc.set_for(meeting.id, uuid4(), "absent", "lead-sub")
@@ -2681,7 +2681,10 @@ class _FakeVotingService:
             tally=TallyOut(counts={}, eligible=0, quorumMet=True),
         )
 
-    async def delete(self, vote_id, *, meeting_id, actor):
+    async def lock_deletable(self, vote_id, *, meeting_id):
+        return SimpleNamespace(id=vote_id, meeting_id=meeting_id, status="draft")
+
+    async def delete(self, vote_id, *, meeting_id, actor, commit=True):
         self.deleted.append((vote_id, meeting_id, actor))
 
 
@@ -3211,7 +3214,7 @@ def test_open_vote_application_top_with_quorum_and_eligible(
 def test_open_vote_refuses_a_quorum_on_one_vote_422(
     app: FastAPI, client: TestClient, fakes
 ) -> None:
-    """§F/meetings/voting/000935: the body of a vote takes no quorum in percent."""
+    """(spec 000935): the body of a vote takes no quorum in percent."""
     fakes["meeting"]._meeting_out = _meeting_out(status="live", can_manage_votes=True)
     _login(app)
     r = client.post(
@@ -3522,16 +3525,13 @@ def test_delete_meeting_vote_ok(app: FastAPI, client: TestClient, fakes, status:
     assert fakes["voting"].deleted[0][2] == "p"
 
 
-def test_delete_meeting_vote_closed_meeting_conflict(
-    app: FastAPI, client: TestClient, fakes
-) -> None:
-    """After the close a meeting vote is part of the record."""
+def test_delete_meeting_vote_after_the_close(app: FastAPI, client: TestClient, fakes) -> None:
+    """A closed meeting deletes a vote too (spec 003140)."""
     fakes["meeting"]._meeting_out = _meeting_out(status="closed", can_manage_votes=True)
     _login(app)
     r = client.delete(f"/api/meetings/{uuid4()}/votes/{uuid4()}")
-    assert r.status_code == 409
-    assert r.json()["code"] == "meeting_closed"
-    assert fakes["voting"].deleted == []
+    assert r.status_code == 200
+    assert len(fakes["voting"].deleted) == 1
 
 
 class _FakeWS:

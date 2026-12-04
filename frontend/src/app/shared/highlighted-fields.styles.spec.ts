@@ -12,7 +12,6 @@ const FIELDS: readonly (readonly [string, string])[] = [
   ['shared/formly/types/formly-positions.type.scss', '.pf'],
   ['../../vendor/ui-kit/views/chat/src/chat-view.component.scss', '.chat__editInput'],
   ['features/todos/card-detail/todo-card-detail.component.scss', '.cd__itemInput'],
-  ['features/todos/card-detail/todo-card-detail.component.scss', '.cd__evInput'],
   ['../../vendor/ui-kit/views/protocol/src/top-sheet-view.component.scss', '.ts__titleInput'],
   ['../../vendor/ui-kit/views/meeting/src/agenda-pane-view.component.scss', '.ap__input'],
   ['pages/admin/privacy/privacy.component.scss', '.pv__textarea'],
@@ -47,7 +46,7 @@ const SURFACES: readonly (readonly [string, string])[] = [
   ['features/apply/altcha.component.scss', '.altcha__btn'],
 ];
 
-describe('highlightedFields (§ui-kit:000598)', () => {
+describe('highlightedFields (spec github.com/STUPA-MAKERS/ui-kit:000598)', () => {
   it.each(SURFACES)('%s %s includes the highlight surface', (file, selector) => {
     const body = rule(readFileSync(join(APP, file), 'utf8'), selector);
     expect(body).toMatch(/@include f\.highlight-surface;/);
@@ -68,15 +67,12 @@ describe('highlightedFields (§ui-kit:000598)', () => {
     ],
     ['../../vendor/ui-kit/views/board/src/todo-move-sheet-view.component.scss', '.ms__row--on'],
     ['features/todos/link-picker/todo-link-picker.component.scss', '.lp__hit--on'],
-    ['features/todos/pick-dialog/todo-pick-dialog.component.scss', '.pd__row--on'],
+    ['../../vendor/ui-kit/src/lib/pick-row/pick-row.component.scss', '.pr--on'],
     [
       'features/meetings/handover-dialog/handover-dialog.component.scss',
       '.rowgroup.rowgroup--bg3 > .hd__mode--on',
     ],
-    ['features/meetings/delegation-dialog/delegation-dialog.component.scss', '.dd__row--on'],
-    ['features/meetings/agenda-item-dialog/agenda-item-dialog.component.scss', '.aid__row--on'],
     ['pages/budget/budget-dashboard.component.scss', '.tn--on'],
-    ['../../vendor/ui-kit/views/form-editor/src/form-editor-view.component.scss', '.fe__row--on'],
     ['pages/applications/agenda-dialog/agenda-dialog.component.scss', '.agd__row--on'],
     ['../../vendor/ui-kit/views/meeting/src/attendance-sheet-view.component.scss', '.as__opt--on'],
     ['features/apply/apply-wizard.component.scss', '.wz__type.is-selected'],

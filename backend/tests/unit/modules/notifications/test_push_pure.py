@@ -1,10 +1,10 @@
 """The pure parts of web push.
 
-§F/collaboration/notifications/002502: only the urgent kinds push by default.
-§F/collaboration/notifications/002503: a push shows the kind and one short line.
-§F/collaboration/notifications/002508: at most two buttons, a jump button opens a place.
-§F/collaboration/notifications/002509: a background button carries a signed token.
-§F/collaboration/notifications/002510: only https endpoints of known push services.
+(spec 002502): only the urgent kinds push by default.
+(spec 002503): a push shows the kind and one short line.
+(spec 002508): at most two buttons, a jump button opens a place.
+(spec 002509): a background button carries a signed token.
+(spec 002510): only https endpoints of known push services.
 """
 
 from __future__ import annotations

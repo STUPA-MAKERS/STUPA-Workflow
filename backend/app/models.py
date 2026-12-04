@@ -12,6 +12,7 @@ from app.modules.application_types.models import ApplicationType, ApplicationTyp
 from app.modules.applications.models import (
     Applicant,
     Application,
+    ApplicationBudgetSkip,
     ApplicationDecision,
     ApplicationLink,
     ApplicationLinkEvent,
@@ -54,6 +55,8 @@ from app.modules.calendar.models import ExternalEntry as CalendarExternalEntry
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.event_sales.models import SalesSyncState
+from app.modules.events.models import Event
 from app.modules.files.models import Attachment, AttachmentDraftToken
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.models import FormField, FormVersion
@@ -68,6 +71,14 @@ from app.modules.meetings.models import (
     ProtocolKeeperPeriod,
 )
 from app.modules.meetings.protocol_models import Protocol, ProtocolVoteRef
+from app.modules.mollie.models import (
+    MollieBooking,
+    MollieMove,
+    MolliePayment,
+    MollieSettings,
+    MollieSettlement,
+)
+from app.modules.nextcloud.models import NextcloudAccount, NextcloudFile
 from app.modules.notifications.models import (
     MailTemplate,
     NotificationPreference,
@@ -85,16 +96,11 @@ from app.modules.paperless.models import (
     PaperlessFiling,
     PaperlessSettings,
 )
+from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.site_config.models import SiteConfigVersion
-from app.modules.tickets.models import (
-    Ticket,
-    TicketArea,
-    TicketCategory,
-    TicketEvent,
-    TicketNote,
-    TicketSenderBlock,
-)
+from app.modules.statuses.models import StatusDef
+from app.modules.teams.models import Team, TeamInfo, TeamMember
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
@@ -112,7 +118,9 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 
 __all__ = [
+    "ApplicationBudgetSkip",
     "ApplicationOrderEvent",
+    "Event",
     "PurchaseOrder",
     "PurchaseOrderPosition",
     "ActivityVisit",
@@ -169,9 +177,20 @@ __all__ = [
     "OAuthAuthorizationCode",
     "OAuthToken",
     "ErasureRequest",
+    "NextcloudAccount",
+    "NextcloudFile",
     "PaperlessDocument",
     "PaperlessFiling",
     "PaperlessSettings",
+    "MollieBooking",
+    "MollieMove",
+    "MolliePayment",
+    "MollieSettings",
+    "MollieSettlement",
+    "PretixBooking",
+    "PretixEventLink",
+    "PretixSettings",
+    "SalesSyncState",
     "Principal",
     "Backup",
     "CalendarAnswer",
@@ -188,15 +207,13 @@ __all__ = [
     "SecretBallot",
     "SiteConfigVersion",
     "State",
+    "StatusDef",
     "StatusEvent",
     "SubmissionVersion",
-    "Ticket",
-    "TicketArea",
-    "TicketCategory",
-    "TicketEvent",
-    "TicketNote",
-    "TicketSenderBlock",
     "TodoAssignee",
+    "Team",
+    "TeamInfo",
+    "TeamMember",
     "TodoBoard",
     "TodoCard",
     "TodoCardLabel",

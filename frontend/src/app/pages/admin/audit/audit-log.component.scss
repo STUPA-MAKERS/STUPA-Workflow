@@ -104,7 +104,7 @@
     align-items: start;
     gap: var(--space-3);
   }
-  // The button group (001354) is the grid item, so it, not the button, takes the text column.
+  // The button group (spec github.com/STUPA-MAKERS/ui-kit:001354) is the grid item, so it, not the button, takes the text column.
   .al__verify > app-button-group {
     grid-column: 2;
     justify-self: start;

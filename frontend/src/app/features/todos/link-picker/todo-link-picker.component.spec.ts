@@ -1,7 +1,10 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { TodosApiService, type TodoLinkTarget } from '@core/api/todos.service';
+import { NextcloudService } from '@core/api/nextcloud.service';
 import { PaperlessService } from '@core/api/paperless.service';
+import { signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { asPhone } from '../../../../testing/todo-fixtures';
@@ -14,17 +17,25 @@ const HITS: TodoLinkTarget[] = [
   { kind: 'todo', targetId: 'k-2', title: 'Haushalt Kapitel 3', detail: { boardName: 'StuPa' } },
 ];
 
-const found = (hits: TodoLinkTarget[], paperlessDown = false) => ({ hits, paperlessDown });
+const found = (hits: TodoLinkTarget[], paperlessDown = false, nextcloudDown = false) => ({
+  hits,
+  paperlessDown,
+  nextcloudDown,
+});
 
-async function setup(opts: { fail?: boolean; linked?: string[]; budgetWrite?: boolean; paperless?: boolean } = {}) {
+async function setup(
+  opts: { fail?: boolean; linked?: string[]; budgetWrite?: boolean; paperless?: boolean; nextcloud?: boolean } = {},
+) {
   const linkSearch = jest.fn(() => (opts.fail ? throwError(() => new Error('x')) : of(found(HITS))));
   const picked = jest.fn();
   const view = await render(TodoLinkPickerComponent, {
     inputs: { open: false, exclude: { kind: 'todo', id: 'k-1' }, linked: new Set(opts.linked ?? []) },
     on: { picked },
     providers: [
+      provideTestStatuses(),
       { provide: TodosApiService, useValue: { linkSearch } },
       { provide: PaperlessService, useValue: { linksOn: () => of(opts.paperless ?? false) } },
+      { provide: NextcloudService, useValue: { linked: signal(opts.nextcloud ?? false) } },
       ...(opts.budgetWrite === undefined
         ? []
         : [{ provide: AuthService, useValue: { can: () => opts.budgetWrite } }]),
@@ -48,7 +59,7 @@ describe('TodoLinkPickerComponent', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('keys a target by kind and id', () => {
-    expect(linkKey('ticket', 't-1')).toBe('ticket:t-1');
+    expect(linkKey('order', 'o-1')).toBe('order:o-1');
   });
 
   /** The panel floats at the end of <body>, outside the parent that holds the picker. */
@@ -69,7 +80,7 @@ describe('TodoLinkPickerComponent', () => {
     const linkSearch = jest.fn(() => of(found(HITS)));
     await render(TodoLinkPickerComponent, {
       inputs: { open: true, exclude: { kind: 'todo', id: 'k-1' }, linked: new Set<string>() },
-      providers: [{ provide: TodosApiService, useValue: { linkSearch } }],
+      providers: [provideTestStatuses(), { provide: TodosApiService, useValue: { linkSearch } }],
     });
     expect(screen.getByRole('dialog', { name: 'Verknüpfen' }).closest('.lp-layer')?.parentElement).toBe(document.body);
     expect(document.querySelectorAll('.lp-layer')).toHaveLength(1);
@@ -127,7 +138,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByText('Anträge', { selector: '.lp__group' })).toBeInTheDocument();
     expect(screen.getByText('Sitzungen und TOPs')).toBeInTheDocument();
     expect(screen.getByText('To-Dos', { selector: '.lp__group' })).toBeInTheDocument();
-    expect(screen.queryByText('Tickets', { selector: '.lp__group' })).toBeNull();
+    expect(screen.queryByText('Bestellungen', { selector: '.lp__group' })).toBeNull();
     const app = screen.getByRole('button', { name: /Haushalt 2027/ });
     expect(app).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /Sondersitzung Haushalt/ })).toHaveAttribute('aria-pressed', 'false');
@@ -202,14 +213,14 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByText('Die Suche ist fehlgeschlagen.')).toBeInTheDocument();
   });
 
-  it('does not offer the kind Paperless while the links to Paperless are off (002767)', async () => {
+  it('does not offer the kind Paperless while the links to Paperless are off (spec 002767)', async () => {
     const { open } = await setup();
     await open();
     expect(screen.getByRole('button', { name: 'To-Dos' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Paperless' })).toBeNull();
   });
 
-  it('lists the newest documents of the kind Paperless and links a hit (002766)', async () => {
+  it('lists the newest documents of the kind Paperless and links a hit (spec 002766)', async () => {
     const doc: TodoLinkTarget = {
       kind: 'paperless',
       targetId: 'p-41',
@@ -227,13 +238,49 @@ describe('TodoLinkPickerComponent', () => {
     expect(linkSearch).toHaveBeenLastCalledWith('Beamer', 'paperless', { kind: 'todo', id: 'k-1' });
   });
 
-  it('keeps the hits of the other kinds and names the outage of Paperless (002766)', async () => {
+  it('keeps the hits of the other kinds and names the outage of Paperless (spec 002766)', async () => {
     const { open, type, linkSearch } = await setup({ paperless: true });
     linkSearch.mockReturnValue(of(found(HITS, true)));
     await open();
     type('Haushalt');
     expect(screen.getByRole('button', { name: /Haushalt 2027/ })).toBeInTheDocument();
     expect(screen.getByText('Paperless ist nicht erreichbar')).toBeInTheDocument();
+  });
+
+  it('offers the kind Nextcloud only with a linked account (spec 003259)', async () => {
+    const { open } = await setup();
+    await open();
+    expect(screen.queryByRole('button', { name: 'Nextcloud' })).toBeNull();
+  });
+
+  it('lists the last files of the kind Nextcloud, finds a pasted address and links the hit (spec 003259)', async () => {
+    const file: TodoLinkTarget = {
+      kind: 'nextcloud',
+      targetId: 'n-7',
+      title: 'Plan.pdf',
+      detail: { contentType: 'application/pdf', folder: false },
+    };
+    const { open, type, linkSearch, picked } = await setup({ nextcloud: true });
+    linkSearch.mockReturnValue(of(found([file])));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Nextcloud' }));
+    expect(linkSearch).toHaveBeenLastCalledWith('', 'nextcloud', { kind: 'todo', id: 'k-1' });
+    type('https://cloud.example.org/f/4711');
+    expect(linkSearch).toHaveBeenLastCalledWith('https://cloud.example.org/f/4711', 'nextcloud', {
+      kind: 'todo',
+      id: 'k-1',
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Plan\.pdf/ }));
+    expect(picked).toHaveBeenCalledWith(file);
+  });
+
+  it('keeps the hits of the other kinds and names the outage of a cloud (spec 003259)', async () => {
+    const { open, type, linkSearch } = await setup({ nextcloud: true });
+    linkSearch.mockReturnValue(of(found(HITS, false, true)));
+    await open();
+    type('Haushalt');
+    expect(screen.getByRole('button', { name: /Haushalt 2027/ })).toBeInTheDocument();
+    expect(screen.getByText('Nextcloud ist nicht erreichbar')).toBeInTheDocument();
   });
 
   it('closes with the × and with Escape', async () => {
@@ -325,7 +372,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByRole('button', { name: 'Schließen' })).toHaveTextContent('⎋');
   });
 
-  it('floats like the global search on the phone too, with a × as the close button (spec 001977)', async () => {
+  it('floats like the global search on the phone too, with a × as the close button (spec github.com/STUPA-MAKERS/ui-kit:001977)', async () => {
     asPhone(MEDIA.phone);
     const { open, fixture, container } = await setup();
     await open();
@@ -339,13 +386,13 @@ describe('TodoLinkPickerComponent', () => {
 
   /** Spec 000758: the picker offers no kind of a feature that is off. */
   it('offers no chip for the kinds of a feature that is off', async () => {
-    localStorage.setItem('ap.features.off', JSON.stringify(['tickets', 'budget']));
+    localStorage.setItem('ap.features.off', JSON.stringify(['orders', 'budget']));
     const { open } = await setup();
     localStorage.removeItem('ap.features.off');
     await open();
     const chips = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());
     expect(chips).toContain('Sitzungen');
-    expect(chips).not.toContain('Tickets');
+    expect(chips).not.toContain('Bestellungen');
     expect(chips).not.toContain('Kostenstellen');
     expect(chips).not.toContain('Buchungen');
   });
@@ -353,7 +400,7 @@ describe('TodoLinkPickerComponent', () => {
   it.each([
     [true, true],
     [false, false],
-  ])('§F/collaboration/links/001410: a budget write right %s shows cost centres: %s', async (budgetWrite, shown) => {
+  ])('(spec 001410): a budget write right %s shows cost centres: %s', async (budgetWrite, shown) => {
     const { open } = await setup({ budgetWrite });
     await open();
     const chips = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());

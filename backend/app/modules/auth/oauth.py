@@ -29,17 +29,18 @@ lead can manage those votes without ``votes:write``. ``read`` holds the global r
 the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph".
 ``todos:write`` holds ``todo.all``, the global write key of
 the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
-``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``. Through
-``todo.all`` or ``todo.read_all`` a team board also needs its own permission in the scope,
-so a ``read`` token never opens the board "Plattform" (``ticket.manage``).
-``committees:write`` lets the gremium permissions ``info.write`` and ``members.notify``
-through: the edit of the Info tab of a Gremium and the message to its members.
-``tickets:write`` lets the gremium permission ``ticket.work`` through: the work on the
-tickets of the Bereiche of a Gremium.
+``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``.
+``committees:write`` lets the gremium permissions ``info.write``, ``members.notify`` and
+``team.manage`` and the global ``team.create`` through: the edit of the Info tab of a
+Gremium, the message to its members and the work on the teams.
 ``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end, their
-search and the address of a filed document (§F/integrations/mcp/002920). It is not part of
-``DEFAULT_SCOPE``, so a client asks for it by name, and the consent page offers it only to
-a holder of ``paperless.use``. No scope holds ``admin.paperless``.
+search and the address of a filed document (spec 002920). It is part of
+``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
+consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
+person gives it on purpose. No scope holds ``admin.paperless``.
+``nextcloud:use`` holds the mark ``nextcloud.use``, which no role holds: it lets a token act
+with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
+it is an open scope: the consent page offers it to every person, unticked.
 """
 
 from __future__ import annotations
@@ -81,10 +82,10 @@ SCOPES: dict[str, frozenset[str]] = {
         {"budget.structure", "budget.book", "order.manage", "invoice.manage"}
     ),
     "meetings:write": frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
-    "tickets:write": frozenset({"ticket.manage", "ticket.work"}),
     "todos:write": frozenset({"todo.write", "todo.configure", "todo.all", "todo.create_board"}),
-    "committees:write": frozenset({"info.write", "members.notify"}),
+    "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
     "paperless:use": frozenset({"paperless.use"}),
+    "nextcloud:use": frozenset({"nextcloud.use"}),
     "forms:write": frozenset({"form.configure"}),
     "flows:write": frozenset({"flow.configure"}),
     "admin:write": frozenset(
@@ -101,18 +102,24 @@ SCOPES: dict[str, frozenset[str]] = {
             "admin.deadlines",
             "admin.translations",
             "admin.calendars",
+            "admin.order_statuses",
+            "admin.event_statuses",
             "webhook.manage",
         }
     ),
 }
 
-#: The scopes that a client must ask for by name: the default scope leaves them out
-#: (§F/integrations/mcp/002920).
-OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use"})
+#: The opt-in scopes: the consent page shows them only to a holder and starts them unticked
+#: (spec 002920).
+OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use", "nextcloud:use"})
 
-#: The full curated range that MCP requests by default. The server caps it to the rights of
-#: the logged-in user. A non-admin gets only their own subset.
-DEFAULT_SCOPE = " ".join(k for k in SCOPES if k not in OPT_IN_SCOPES)
+#: The scopes that each person holds: they carry no permission of a role
+#: (spec 003263).
+OPEN_SCOPES: frozenset[str] = frozenset({"nextcloud:use"})
+
+#: The full curated range that MCP requests by default, the opt-in scopes included. The
+#: server caps it to the rights of the logged-in user. A non-admin gets only their own subset.
+DEFAULT_SCOPE = " ".join(SCOPES)
 
 #: Hard cap in seconds for every finite token lifetime. This value bounds even the
 #: longest finite selectable lifetime.
@@ -153,9 +160,9 @@ SCOPE_ORDER: tuple[str, ...] = (
     "meetings:write",
     "todos:write",
     "committees:write",
-    "tickets:write",
     "budget:write",
     "paperless:use",
+    "nextcloud:use",
     "forms:write",
     "flows:write",
     "admin:write",
@@ -166,7 +173,7 @@ def offered_scopes(requested: list[str], held: set[str]) -> list[str]:
     """The requested scopes that the consent page shows, in display order.
 
     The page shows every requested scope, held or not, except an opt-in scope that the
-    user does not hold (§F/integrations/mcp/002920).
+    user does not hold (spec 002920).
     """
     return [s for s in SCOPE_ORDER if s in requested and (s not in OPT_IN_SCOPES or s in held)]
 

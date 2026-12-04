@@ -3,6 +3,7 @@
 @use 'swatch';
 @use 'display' as d;
 @use 'field' as f;
+@use 'tree-row' as tr;
 
 :host {
   display: flex;
@@ -23,7 +24,7 @@
   font-weight: var(--fw-semibold);
   letter-spacing: -0.01em;
 }
-// Beyond a phone the page shows no title, the same as the other tabs (001500): the
+// Beyond a phone the page shows no title, the same as the other tabs (spec github.com/STUPA-MAKERS/ui-kit:001500): the
 // navigation already names it. The heading stays for a screen reader. Its buttons stand at the
 // end of the line of the chips (`.bd__chipActions`). A title row that holds
 // only the title takes no room, and its heading stays in the page.
@@ -153,7 +154,7 @@
   scroll-padding-block: var(--bd-fade);
 }
 // Beside the sheet the tree runs to the bottom edge of the screen and cuts there, without a
-// surface of its own. In a sheet it cuts at its own rounded frame (000193).
+// surface of its own. In a sheet it cuts at its own rounded frame (spec github.com/STUPA-MAKERS/ui-kit:000193).
 .bd--wide .bd__tree {
   margin-bottom: calc(-1 * var(--space-4));
   padding-bottom: var(--space-4);
@@ -165,12 +166,7 @@
   flex: none;
 }
 .tn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 3.125rem;
-  padding: 4px var(--space-3) 4px calc(4px + var(--tn-depth, 0) * 20px);
-  border-radius: var(--radius-lg);
+  @include tr.row;
 }
 @media (hover: hover) {
   .tn:hover {
@@ -189,68 +185,25 @@
   }
 }
 .tn__chev {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.tn__chev:disabled {
-  cursor: default;
-}
-@media (hover: hover) {
-  button.tn__chev:hover:not(:disabled) {
-    background: var(--color-surface-3);
-  }
+  @include tr.chev-button;
 }
 .tn__main {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.tn__chev:focus-visible,
-.tn__main:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-md);
+  @include tr.main-button;
 }
 .tn__line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+  @include tr.line;
 }
 .tn__swatch {
   @include swatch.mark($radius: 3px);
 }
 .tn__name {
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 0.90625rem;
-  line-height: 1.25rem;
-  font-weight: var(--fw-medium);
+  @include tr.name;
 }
 .tn__name--root {
   font-weight: var(--fw-semibold);
 }
 .tn__amt {
-  flex: none;
-  font-size: 0.78125rem;
+  @include tr.amt;
 }
 
 .bd__sheet {
@@ -369,7 +322,7 @@
 .bd__cols--single {
   grid-template-columns: minmax(0, 1fr);
 }
-/* "Auslastung" and "Einnahmen" share the second column (001264). */
+/* "Auslastung" and "Einnahmen" share the second column (spec 001264). */
 .bd__usageStack {
   display: flex;
   flex-direction: column;
@@ -558,13 +511,6 @@
 .bd__skChip--wide {
   width: 11rem;
 }
-.bd__skAmt {
-  width: 4.5em;
-}
-.bd__skBar {
-  height: 4px;
-  border-radius: 999px;
-}
 .bd__skTitle {
   width: 12em;
 }
@@ -582,7 +528,7 @@
   border-radius: 999px;
 }
 
-/* Very high contrast (spec 000605): each surface has a white edge of 2 px, and a colour
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): each surface has a white edge of 2 px, and a colour
    swatch of a cost centre is white. */
 @include d.host-on(veryHigh) {
   .bd__sheet,

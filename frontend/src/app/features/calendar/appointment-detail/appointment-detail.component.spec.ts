@@ -59,7 +59,7 @@ describe('AppointmentDetailComponent', () => {
 
   it('leaves out what a Termin does not have', async () => {
     await setup(
-      appointment({ place: null, description: null, creator: null, gremien: [], persons: [], answers: [], unanswered: [], invited: false, canEdit: false }),
+      appointment({ place: null, description: null, creator: null, teams: [], persons: [], answers: [], unanswered: [], invited: false, canEdit: false }),
     );
     const dialog = screen.getByRole('dialog', { name: 'Jour fixe' });
     expect(within(dialog).queryByText('Ort')).toBeNull();
@@ -71,7 +71,7 @@ describe('AppointmentDetailComponent', () => {
     expect(within(dialog).queryByRole('button', { name: 'Löschen' })).toBeNull();
   });
 
-  /** § 000735: the detail of a Termin shows the cards that link it. */
+  /** (spec 000735): the detail of a Termin shows the cards that link it. */
   it('shows the cards that link the Termin', async () => {
     const card: TodoLinkedCard = {
       id: 'k-1',
@@ -82,8 +82,6 @@ describe('AppointmentDetailComponent', () => {
       isDone: false,
       dueDate: null,
       assignees: [],
-      event: null,
-      balance: null,
     };
     const view = await setup(appointment(), undefined, [card]);
     const dialog = screen.getByRole('dialog', { name: 'Jour fixe' });
@@ -96,7 +94,7 @@ describe('AppointmentDetailComponent', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  /** § 000719: an invited person answers and changes the answer. */
+  /** (spec 000719): an invited person answers and changes the answer. */
   it('saves the answer of an invited person', async () => {
     const view = await setup();
     await userEvent.click(screen.getByRole('radio', { name: 'Vorbehalt' }));
@@ -124,7 +122,7 @@ describe('AppointmentDetailComponent', () => {
     expect(view.fixture.componentInstance.answering()).toBe(false);
   });
 
-  /** § 000719: the answer stays open until the Termin ends. */
+  /** (spec 000719): the answer stays open until the Termin ends. */
   it('offers no answer after the end of the Termin, and none to a person who is not invited', async () => {
     await setup(appointment(), new Date(2026, 10, 11, 16, 0));
     expect(screen.queryByRole('radiogroup')).toBeNull();

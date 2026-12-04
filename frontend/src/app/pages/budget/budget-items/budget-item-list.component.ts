@@ -52,7 +52,7 @@ export class BudgetItemListComponent {
 
   readonly items = input.required<readonly BudgetItem[]>();
   /** The names of the cost centres by id, for the cost centre of each row. `incomeIn` names
-   *  the years in which a cost centre is on the income side (001030). */
+   *  the years in which a cost centre is on the income side (spec 001030). */
   readonly names = input<ReadonlyMap<string, { name: string; incomeIn?: readonly string[] }>>(new Map());
 
   protected readonly rows = computed<ItemRow[]>(() => {

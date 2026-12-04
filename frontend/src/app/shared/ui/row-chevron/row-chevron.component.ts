@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '@stupa-makers/ui-kit';
 
 /**
- * The quiet arrow of a row (spec 001962). Without `open` it points right at the end of a row
+ * The quiet arrow of a row (spec github.com/STUPA-MAKERS/ui-kit:001962). Without `open` it points right at the end of a row
  * that opens a page or a detail, and it pulls into the end padding of the row by `--space-2`,
  * so the arrow lines up with the edge of the list. With `open` it is the arrow of a row that
  * opens in place (a position, a history entry): it points down and turns up while the row is

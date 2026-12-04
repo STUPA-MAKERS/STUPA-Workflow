@@ -46,6 +46,7 @@ from app.modules.protocol.schemas import (
     ProtocolFinalizeBody,
     ProtocolOut,
     ProtocolPatch,
+    ProtocolSendOut,
     ProtocolVotesBody,
 )
 from app.modules.protocol.service import ProtocolService
@@ -159,7 +160,7 @@ async def get_protocol(
 async def get_known_names(
     meeting_id: UUID, session: DbSession, service: ServiceDep, principal: PrincipalDep
 ) -> list[KnownNameOut]:
-    """List the known names of the meeting for the blackout in the editor (000970).
+    """List the known names of the meeting for the blackout in the editor (spec 000970).
 
     Only a person who can write a protocol text of the meeting reads the list. The
     answer holds only pairs of first and last name.
@@ -269,7 +270,8 @@ async def finalize_protocol(
     protocol from the public protocols page.
 
     The call does not block, because the typst render runs in the arq worker.
-    The worker sets `final` and sends the mail. A permanent failure falls back
+    The worker sets `final`. It sends no mail: `POST /protocols/{id}/send` does
+    (spec 003019). A permanent failure falls back
     to `draft`, and a new call starts again. Without Redis the request renders
     synchronously as a fallback, so a protocol never stays stuck in `rendering`.
 
@@ -297,6 +299,28 @@ async def finalize_protocol(
             out.meeting_id, principal
         )
     return out
+
+
+@router.post(
+    "/protocols/{protocol_id}/send",
+    response_model=ProtocolSendOut,
+    responses=_errors(401, 403, 404, 409, 503),
+)
+async def send_protocol(
+    protocol_id: UUID, service: ServiceDep, principal: PrincipalDep
+) -> ProtocolSendOut:
+    """Mail the stored PDF of a final protocol to its mailing list (spec 003019).
+
+    The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
+    answers 409 ``protocol_not_final``, a Gremium without a recipient 409
+    ``protocol_no_recipients``, and a platform without a mail queue 503. A repeat sends
+    again. The send sets ``sentAt`` and writes ``protocol_send`` with the number of
+    recipients.
+    """
+    await service.authorize_finalize(protocol_id, principal)
+    sent, out = await service.send(protocol_id, now=datetime.now(UTC), actor=principal.sub)
+    await service.session.commit()
+    return ProtocolSendOut(recipients=sent, protocol=out)
 
 
 @router.post(
@@ -342,7 +366,7 @@ async def get_protocol_draft_pdf(
     and changes nothing on the protocol. The read scope is the meeting view, like
     the PDF of a final protocol. A protocol that is not a draft answers 409
     ``protocol_not_draft``, and a protocol of a live meeting 409 ``meeting_live``
-    (§F/meetings/protocols/000950).
+    (spec 000950).
     """
     await service.authorize_read(protocol_id, principal)
     data, name = await DraftMailer(service).preview(protocol_id, public=variant == "public")
@@ -364,7 +388,7 @@ async def get_protocol_draft_pdf(
 async def reopen_protocol(
     protocol_id: UUID, service: ServiceDep, principal: PrincipalDep
 ) -> ProtocolOut:
-    """Set a final protocol back to draft (§F/meetings/protocols/000983).
+    """Set a final protocol back to draft (spec 000983).
 
     The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
     answers 409 ``protocol_not_final``, a protocol with an approval mark 409

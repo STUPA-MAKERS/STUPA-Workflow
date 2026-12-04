@@ -26,7 +26,6 @@ async function setup(
   };
   const auth = {
     can: (p: string) => permissions.includes(p),
-    worksOnTickets: () => permissions.includes('ticket.manage') || permissions.includes('ticket.work'),
   };
   const device = pushDevice(push);
   const view = await render(AccountNotificationsComponent, {
@@ -218,7 +217,7 @@ describe('AccountNotificationsComponent', () => {
     await render(AccountNotificationsComponent, {
       providers: [
         { provide: ApiClient, useValue: api },
-        { provide: AuthService, useValue: { can: () => false, worksOnTickets: () => false } },
+        { provide: AuthService, useValue: { can: () => false } },
         { provide: PushDeviceService, useValue: pushDevice({}) },
       ],
     });
@@ -226,39 +225,6 @@ describe('AccountNotificationsComponent', () => {
       'Einstellungen konnten nicht geladen werden.',
     );
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
-  });
-
-  it('shows the ticket mails of the team only to a holder of ticket.manage', async () => {
-    const prefs: NotificationPreference[] = [
-      { kind: 'ticket_created', enabled: true },
-      { kind: 'ticket_message', enabled: true },
-      { kind: 'ticket_answer', enabled: true },
-    ];
-    await setup(prefs);
-    expect(screen.getAllByRole('switch')).toHaveLength(1);
-    expect(screen.getByText('Antworten auf meine Tickets')).toBeInTheDocument();
-    expect(screen.queryByText('Nachrichten zu Tickets')).toBeNull();
-  });
-
-  it('shows every ticket mail to the team', async () => {
-    const prefs: NotificationPreference[] = [
-      { kind: 'ticket_created', enabled: true },
-      { kind: 'ticket_message', enabled: false },
-      { kind: 'ticket_answer', enabled: true },
-    ];
-    const save = jest.fn((p: NotificationPreference[]) => of(p));
-    await setup(prefs, save, ['ticket.manage']);
-    expect(screen.getAllByRole('switch')).toHaveLength(3);
-    expect(screen.getByText('Nachrichten zu Tickets')).toBeInTheDocument();
-  });
-
-  it('shows every ticket mail to a person with ticket.work in a Gremium', async () => {
-    const prefs: NotificationPreference[] = [
-      { kind: 'ticket_created', enabled: true },
-      { kind: 'ticket_message', enabled: true },
-    ];
-    await setup(prefs, jest.fn((p: NotificationPreference[]) => of(p)), ['ticket.work']);
-    expect(screen.getAllByRole('switch')).toHaveLength(2);
   });
 
   it('falls back to the raw kind for a kind without a translation', async () => {
@@ -280,7 +246,7 @@ describe('AccountNotificationsComponent', () => {
     expect(screen.queryByText('Protokolle')).toBeNull();
   });
 
-  describe('push (§F/collaboration/notifications/002500-002502)', () => {
+  describe('push (spec 002500, 002501, 002502)', () => {
     it('shows no push group and calls no push route on a browser without push', async () => {
       const { api } = await setup();
       expect(screen.queryByText('Per Push')).toBeNull();

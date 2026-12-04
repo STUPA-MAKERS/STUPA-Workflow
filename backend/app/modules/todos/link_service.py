@@ -6,17 +6,17 @@ The routes of ``/api/links`` (spec 001409) use this service. A link has no direc
 * Any two elements of the kinds of ``LINK_KINDS`` link, also two of one kind, never an
   element to itself, at most once per pair (spec 001400).
 * A person adds or removes a link when the person reads both ends by the rule of their
-  kind and may change at least one of them (spec 001404, ``LinkRights``).
-* Only a card gives read access to its links (specs 000487, 001405): the links of a
+  kind and may change at least one of them (spec 001404) (``LinkRights``).
+* Only a card gives read access to its links (spec 000487, 001405): the links of a
   card resolve with ``grants``, the links of any other element without.
 * A link with a Paperless document needs ``paperless.use`` and the change right of the
   other element. Two Paperless documents do not link. A new link stores the title, the
-  type and the date of the document (§F/integrations/paperless/002763-002765).
+  type and the date of the document (spec 002763, 002764, 002765).
 * A link with a card end writes the card events ``linked`` and ``unlinked`` and touches
-  the board, and an Event keeps its Antrag, Buchung or invoice to itself
-  (``event_link_taken``).
+  the board.
+* An Event keeps its Antrag, Buchung or invoice to itself (000481, ``event_link_taken``).
 * Each added or removed link writes an audit entry with the grant of a token
-  (§F/collaboration/links/002923, ``link_audit``).
+  ((spec 002923), ``link_audit``).
 
 The list shows a linked Event first, then the other links in the order of the kinds of
 ``LINK_KINDS``, and in each kind the newest link first (spec 001407).
@@ -32,12 +32,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.auth.principal import Principal
+from app.modules.events.facts import check_one_event
 from app.modules.todos import link_store
 from app.modules.todos.link_audit import audit_link
 from app.modules.todos.link_rights import LinkRights
 from app.modules.todos.link_store import Edge
 from app.modules.todos.link_view import LinkViewer
-from app.modules.todos.links import HIDDEN, Resolved, link_kinds_on
+from app.modules.todos.links import HIDDEN, Resolved, link_kinds_on, nextcloud_unavailable
 from app.modules.todos.models import LINK_KINDS, Link, LinkEnd, TodoBoard, TodoCard
 from app.modules.todos.schemas import (
     LinkRow,
@@ -51,8 +52,12 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, Vali
 
 #: The kind that gives read access to its links (spec 001405).
 GRANTING_KIND = "todo"
-#: The kind of a Paperless document (§F/integrations/paperless/002763).
+#: The kind of an Event (F/collaboration/events/003033).
+EVENT_KIND = "event"
+#: The kind of a Paperless document (spec 002763).
 PAPERLESS_KIND = "paperless"
+#: The kind of a Nextcloud file (spec 003256).
+NEXTCLOUD_KIND = "nextcloud"
 
 
 def _invalid(msg: str, code: str, field_name: str) -> ValidationProblem:
@@ -62,7 +67,7 @@ def _invalid(msg: str, code: str, field_name: str) -> ValidationProblem:
 def _order(row: LinkRow) -> tuple[bool, int, float]:
     """A linked Event first, then by kind, then the newest first."""
     return (
-        row.card is None or row.card.event is None,
+        row.kind != EVENT_KIND,
         LINK_KINDS.index(row.kind),
         -row.created_at.timestamp(),
     )
@@ -90,8 +95,13 @@ class LinkService:
 
     @property
     def paperless_down(self) -> bool:
-        """Tell if Paperless did not answer the newest search over all kinds (002766)."""
+        """Tell if Paperless did not answer the newest search over all kinds (spec 002766)."""
         return self.todos.links.paperless_down
+
+    @property
+    def nextcloud_down(self) -> bool:
+        """Tell if a Nextcloud did not answer the newest search (spec 003259)."""
+        return self.todos.links.nextcloud_down
 
     async def _reads(self, end: LinkEnd, principal: Principal) -> bool:
         """Tell if the principal reads the element by the rule of its kind."""
@@ -151,13 +161,19 @@ class LinkService:
             url=target.url if target.accessible else None,
             detail=target.detail if target.accessible else None,
             granted=target.granted,
+            unavailable=target.unavailable,
             card=cards.get(edge.target_id) if edge.kind == "todo" else None,
             removable=removable,
             created_at=edge.created_at,
         )
 
-    async def _check_change(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
+    async def _check_change(
+        self, one: LinkEnd, other: LinkEnd, principal: Principal, *, adding: bool = True
+    ) -> None:
         """Refuse a change of the link between ``one`` and ``other`` (spec 001404).
+
+        The remove of a link with a Nextcloud end does not read the file: the change right
+        of the other element is enough (spec 003258).
 
         Raises:
             ValidationProblem: ``link_target_not_found`` (HTTP 422).
@@ -171,7 +187,7 @@ class LinkService:
         ):
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         for field_name, end in (("a", one), ("b", other)):
-            if not await self._reads(end, principal):
+            if (adding or end[0] != NEXTCLOUD_KIND) and not await self._reads(end, principal):
                 raise _invalid("The element was not found.", "link_target_not_found", field_name)
         if not (await self._changes(one, principal) or await self._changes(other, principal)):
             raise ForbiddenError("You may change neither element.", code="link_forbidden")
@@ -181,7 +197,7 @@ class LinkService:
             )
 
     async def _prepare(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
-        """Check and store the Paperless end of a new link (002763-002765).
+        """Check and store the Paperless end of a new link (spec 002763, 002764, 002765).
 
         Raises:
             ValidationProblem: ``link_paperless_pair`` (HTTP 422).
@@ -196,6 +212,30 @@ class LinkService:
         if ends and not LinkRights.may_touch(PAPERLESS_KIND, principal):
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         await self.todos.links.prepare(ends, principal)
+        await self._prepare_file(one, other, principal)
+
+    async def _prepare_file(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
+        """Check and store the Nextcloud end of a new link (spec 003256, 003258).
+
+        Raises:
+            ValidationProblem: ``link_nextcloud_pair`` (HTTP 422).
+            ForbiddenError: ``link_forbidden`` when the person does not see the file with
+                the own token (HTTP 403).
+            ServiceUnavailableError: ``nextcloud_unavailable`` (HTTP 503).
+        """
+        ends = [end for end in (one, other) if end[0] == NEXTCLOUD_KIND]
+        if len(ends) > 1:
+            raise _invalid(
+                "Two Nextcloud files cannot link each other.", "link_nextcloud_pair", "b"
+            )
+        if not ends:
+            return
+        await self.todos.links.prepare(ends, principal)
+        seen = (await self.todos.links.resolve(ends, principal, grants=False))[ends[0]]
+        if seen.unavailable:
+            raise nextcloud_unavailable()
+        if not seen.accessible:
+            raise ForbiddenError("You cannot see this Nextcloud file.", code="link_forbidden")
 
     async def _cards(
         self, ends: Sequence[LinkEnd], principal: Principal
@@ -225,8 +265,8 @@ class LinkService:
             ForbiddenError: ``link_forbidden`` (HTTP 403).
             ServiceUnavailableError: ``paperless_unavailable`` for a Paperless end while
                 Paperless does not answer (HTTP 503).
-            ConflictError: ``link_exists``, or ``event_link_taken`` when a card end is an
-                Event and another Event links the Antrag, Buchung or invoice (HTTP 409).
+            ConflictError: ``link_exists``, or ``event_link_taken`` when an end is an Event
+                and another Event links the Antrag, Buchung or invoice (HTTP 409).
         """
         if one == other:
             raise _invalid("An element cannot link itself.", "link_self", "b")
@@ -240,8 +280,9 @@ class LinkService:
         if await link_store.link_between(self.session, one, other) is not None:
             raise ConflictError("The elements are linked.", code="link_exists")
         actor = await self.todos.actor_of(principal)
-        for end, card, _board in cards:
-            await self.todos.check_new_link(card, other if end == one else one)
+        for end in (one, other):
+            if end[0] == EVENT_KIND:
+                await check_one_event(self.session, end[1], [other if end == one else one])
         link = Link.between(one, other, actor)
         self.session.add(link)
         await audit_link(self.session, AuditAction.LINK_ADD, link, principal)
@@ -261,7 +302,7 @@ class LinkService:
             raise NotFoundError(f"link {link_id} not found")
         one: LinkEnd = (link.a_kind, link.a_id)
         other: LinkEnd = (link.b_kind, link.b_id)
-        await self._check_change(one, other, principal)
+        await self._check_change(one, other, principal, adding=False)
         actor = await self.todos.actor_of(principal)
         cards = await self._cards((one, other), principal)
         await audit_link(self.session, AuditAction.LINK_REMOVE, link, principal)
@@ -270,7 +311,7 @@ class LinkService:
             self.todos.note_link(card, board, link.other(end), actor, added=False)
 
     async def view(self, link_id: uuid.UUID, principal: Principal) -> TodoLinkView:
-        """The read sheet of the other end of a card that the principal reads (000487).
+        """The read sheet of the other end of a card that the principal reads (spec 000487).
 
         Raises:
             NotFoundError: The link has no card end that the principal reads, or the other

@@ -14,6 +14,4 @@ scope:
 
 # A closed fiscal year refuses money changes
 
-In a closed fiscal year, every booking, transfer, allocation, move of an Antrag into the year
-and revert must answer 409 `fiscal_year_closed`. An Antrag can leave a closed year for an open
-one (000991). A closed year must not be deletable and must never be the default year.
+In a closed fiscal year, every booking, transfer, allocation, move of an Antrag into the year and revert must answer 409 `fiscal_year_closed`. An Antrag can leave a closed year for an open one (spec 000991). A closed year must not be deletable and must never be the default year.

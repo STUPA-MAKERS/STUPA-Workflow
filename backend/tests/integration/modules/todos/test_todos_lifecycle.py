@@ -19,10 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.admin.principal_merge import PrincipalMergeService
 from app.modules.privacy.service import AuskunftService, PrincipalService
-from app.modules.tickets.models import Ticket, TicketEvent
 from app.modules.todos.boards import ensure_personal_board
 from app.modules.todos.models import (
-    Link,
     TodoAssignee,
     TodoBoard,
     TodoCard,
@@ -30,7 +28,7 @@ from app.modules.todos.models import (
     TodoComment,
     TodoEvent,
 )
-from app.modules.todos.schemas import CardCreate, ColumnPatch
+from app.modules.todos.schemas import CardCreate
 from app.modules.todos.service import BERLIN, TodoService
 from app.settings import Settings
 from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
@@ -165,49 +163,6 @@ async def test_a_restored_card_waits_for_the_archive_days_again(
         assert card.completed_at > datetime.now(UTC) - timedelta(minutes=5)
 
 
-async def test_a_column_change_into_done_tells_the_linked_ticket(
-    maker: async_sessionmaker[AsyncSession],
-) -> None:
-    me, me_id = await add_person(maker, "Ada")
-    board, columns = await _personal(maker, me_id)
-    waiting, first = columns[2], columns[0]
-    flagged = await _create(maker, me, board.id, columnId=str(waiting.id))
-    moved = await _create(maker, me, board.id, columnId=str(first.id))
-    async with maker() as session:
-        ticket = Ticket(kind="bug", title="t", body="b", status="new", reporter_email="r@x.org")
-        session.add(ticket)
-        await session.flush()
-        session.add_all(
-            [
-                Link.between(("todo", flagged), ("ticket", ticket.id), me_id),
-                Link.between(("todo", moved), ("ticket", ticket.id), me_id),
-            ]
-        )
-        await session.commit()
-        ticket_id = ticket.id
-    async with maker() as session:
-        await TodoService(session).patch_column(
-            board.id, waiting.id, ColumnPatch.model_validate({"isDone": True}), me
-        )
-    async with maker() as session:
-        await TodoService(session).delete_column(board.id, first.id, me, move_to=waiting.id)
-    async with maker() as session:
-        told = (
-            await session.scalars(
-                select(TicketEvent)
-                .where(TicketEvent.ticket_id == ticket_id, TicketEvent.kind == "todo_done")
-                .order_by(TicketEvent.created_at)
-            )
-        ).all()
-        events = (await session.scalars(select(TodoEvent).where(TodoEvent.kind == "moved"))).all()
-        cards = {c.id: c for c in (await session.scalars(select(TodoCard))).all()}
-    assert [e.payload["cardId"] for e in told] == [str(flagged), str(moved)]
-    assert all(e.actor_id == me_id for e in told)
-    assert [(e.card_id, e.payload["toColumnId"]) for e in events] == [(moved, str(waiting.id))]
-    assert cards[moved].column_id == waiting.id
-    assert cards[flagged].completed_at is not None and cards[moved].completed_at is not None
-
-
 async def test_the_due_reminder_skips_a_former_member(
     maker: async_sessionmaker[AsyncSession], settings: Settings
 ) -> None:
@@ -226,9 +181,7 @@ async def test_the_due_reminder_skips_a_former_member(
     )
     async with maker() as session:
         await session.execute(
-            text(
-                "DELETE FROM gremium_membership WHERE principal_id = :p"
-            ),
+            text("DELETE FROM gremium_membership WHERE principal_id = :p"),
             {"p": former_id},
         )
         await session.commit()
@@ -369,13 +322,17 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
         command.upgrade(alembic_cfg, "head")
         with engine.connect() as conn:
             boards = conn.execute(
-                text("SELECT kind, name, gremium_id, permission FROM todo_board ORDER BY kind")
+                text(
+                    "SELECT b.kind, b.name, t.gremium_id FROM todo_board b "
+                    "LEFT JOIN team t ON t.id = b.team_id ORDER BY b.kind"
+                )
             ).all()
             columns = conn.execute(
                 text(
                     "SELECT c.name, c.is_done FROM todo_column c "
                     "JOIN todo_board b ON b.id = c.board_id "
-                    "WHERE b.gremium_id = :g ORDER BY c.position"
+                    "JOIN team t ON t.id = b.team_id "
+                    "WHERE t.gremium_id = :g ORDER BY c.position"
                 ),
                 {"g": gid},
             ).all()
@@ -385,8 +342,8 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
                     {"g": gid},
                 ).all()
             )
-        assert ("gremium", "Todo-G", gid, None) in boards
-        assert any(b[0] == "team" and b[3] is not None for b in boards)
+        assert ("team", "Todo-G", gid) in boards
+        assert ("team", "Plattform", None) in boards
         assert [tuple(c) for c in columns] == [
             ("Offen", False),
             ("In Arbeit", False),
@@ -394,7 +351,8 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
             ("Erledigt", True),
         ]
         assert "todo.write" in perms["member"] and "todo.configure" not in perms["member"]
-        assert {"todo.write", "todo.configure"} <= set(perms["vorstand"])
+        assert {"todo.write", "todo.configure", "team.manage"} <= set(perms["vorstand"])
+        assert "team.manage" not in perms["member"]
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM gremium WHERE slug = 'todo-mig'"))

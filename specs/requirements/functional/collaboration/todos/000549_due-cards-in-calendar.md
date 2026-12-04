@@ -16,9 +16,7 @@ scope:
 
 # A due card of a person is in their calendar
 
-A card with a due date must be an all-day entry on that date in the calendar feed of each
-assigned person who can read its board. The entry must show the title of the card and the name
-of its board and must link to the card. A done or archived card must not be in the feed.
+A card with a due date must be an all-day entry on that date in the calendar feed of each assigned person who can read its board. The entry must show the title of the card and the name of its board and must link to the card. A done or archived card must not be in the feed.
 
 Reason: The members see their deadlines beside the meetings and the Events.
 

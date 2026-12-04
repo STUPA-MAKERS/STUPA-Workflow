@@ -1,9 +1,9 @@
 """Integration: a push goes along with the mail of an event and the worker sends it.
 
-§F/collaboration/notifications/002501: push and mail filter on their own switches.
-§F/collaboration/notifications/002503: the push names the kind and shows the subject.
-§F/collaboration/notifications/002506: a gone device is deleted and never retried.
-§F/collaboration/notifications/002510: a forged endpoint is never called.
+(spec 002501): push and mail filter on their own switches.
+(spec 002503): the push names the kind and shows the subject.
+(spec 002506): a gone device is deleted and never retried.
+(spec 002510): a forged endpoint is never called.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from app.modules.notifications.push_service import PushButton, PushJob
 from app.modules.notifications.service import NotificationService
 from app.settings import Settings
 from app.shared.ssrf import SsrfError
-from tests.integration.modules.tickets.conftest import add_principal
+from tests.integration.app_support import add_principal
 from worker.push import send_push
 
 pytestmark = pytest.mark.integration

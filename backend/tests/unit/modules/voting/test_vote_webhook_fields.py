@@ -1,4 +1,4 @@
-"""The webhook fields of a vote (§F/integrations/webhooks/002410, 002412)."""
+"""The webhook fields of a vote ((spec 002410), 002412)."""
 
 from __future__ import annotations
 

@@ -307,7 +307,7 @@ class AccessGrant:
     """A valid access token: its principal, its scope and the grant behind it.
 
     ``grant_id`` is the id of the token row, the id that the grants page shows and
-    revokes. The audit log names it with ``client_id`` (§F/collaboration/links/002923).
+    revokes. The audit log names it with ``client_id`` (spec 002923).
     """
 
     principal_id: UUID

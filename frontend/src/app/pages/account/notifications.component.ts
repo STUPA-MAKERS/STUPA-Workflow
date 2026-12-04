@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { Observable } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 import type { NotificationPreference, PushDevice } from '@core/api/models';
-import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -23,22 +22,11 @@ import { FeatureService, type FeatureKey } from '@core/features/feature.service'
  */
 const HIDDEN_KINDS: ReadonlySet<string> = new Set(['vote', 'role_change']);
 
-/**
- * Kinds that only reach the team that works on tickets. The page shows them only to a
- * person who works in a Bereich (`ticket.manage`, or the Gremium permission
- * `ticket.work`), because nobody else gets these mails.
- */
-const TEAM_KINDS: ReadonlySet<string> = new Set(['ticket_created', 'ticket_message', 'ticket_assigned']);
-
 /** The feature whose mails a kind switches; a kind without an entry has no feature. */
 const KIND_FEATURE: ReadonlyMap<string, FeatureKey> = new Map<string, FeatureKey>([
   ['meeting', 'meetings'],
   ['delegation', 'meetings'],
   ['protocol', 'meetings'],
-  ['ticket_created', 'tickets'],
-  ['ticket_message', 'tickets'],
-  ['ticket_answer', 'tickets'],
-  ['ticket_assigned', 'tickets'],
   ['todo_assigned', 'todos'],
   ['todo_mentioned', 'todos'],
   ['todo_due', 'todos'],
@@ -128,7 +116,7 @@ class SwitchList {
  * are off until switched on. The magic-link mails are essential and have no switch.
  *
  * With the feature push on and a device that can take push, the page adds the push groups
- * (§F/collaboration/notifications/002500-002502): the switch "Push auf diesem Gerät", the list
+ * (spec 002500, 002501, 002502): the switch "Push auf diesem Gerät", the list
  * of the own devices with push, each removable, and a push switch per kind, which never changes
  * the mail switch of the kind. The browser asks for the permission only after the tap on the
  * device switch. A device that cannot take push now gets a disabled switch with the reason
@@ -149,7 +137,6 @@ class SwitchList {
 export class AccountNotificationsComponent {
   private readonly api = inject(ApiClient);
   private readonly i18n = inject(I18nService);
-  private readonly auth = inject(AuthService);
   private readonly features = inject(FeatureService);
   private readonly push = inject(PushDeviceService);
 
@@ -200,7 +187,7 @@ export class AccountNotificationsComponent {
     this.pushKinds.items().filter((p) => this.shown(p.kind)),
   );
 
-  /** The state of the settings screen (§ui-kit:002244): six grey rows while it loads. */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244): six grey rows while it loads. */
   protected readonly screenState = computed<SettingsState>(() =>
     this.loading()
       ? { state: 'loading', skeleton: { variant: 'rows', count: 6 } }
@@ -373,18 +360,13 @@ export class AccountNotificationsComponent {
 
   /** A kind shows when it is not hidden, the person may get it and its feature is on. */
   private shown(kind: string): boolean {
-    return !HIDDEN_KINDS.has(kind) && this.mayGet(kind) && this.featureOn(kind);
+    return !HIDDEN_KINDS.has(kind) && this.featureOn(kind);
   }
 
   /** A kind of a feature that is off gets no row (spec 000758). */
   private featureOn(kind: string): boolean {
     const feature = KIND_FEATURE.get(kind);
     return feature === undefined || this.features.isOn(feature);
-  }
-
-  /** A team kind shows only to the holders of its permission. */
-  private mayGet(kind: string): boolean {
-    return !TEAM_KINDS.has(kind) || this.auth.worksOnTickets();
   }
 
   protected kindLabel(kind: string): string {

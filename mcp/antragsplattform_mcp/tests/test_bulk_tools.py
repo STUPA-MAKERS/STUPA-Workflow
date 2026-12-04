@@ -1,4 +1,4 @@
-"""Tests for the bulk tools and the new-version tool (specs 001700-001703, 001720)."""
+"""Tests for the bulk tools and the new-version tool (spec 001700, 001701, 001702, 001720)."""
 
 from __future__ import annotations
 

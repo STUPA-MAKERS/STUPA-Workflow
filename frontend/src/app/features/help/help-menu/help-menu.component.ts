@@ -4,8 +4,6 @@ import {
   Component,
   ElementRef,
   HostListener,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -14,8 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FeatureService } from '@core/features/feature.service';
-import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -23,16 +19,14 @@ import {
   DisplaySettingsService,
   IconComponent,
   MEDIA,
-  SideSheetComponent,
+  LayerSheetComponent,
   SwitchComponent,
   ThemeService,
   mediaQuery,
-  showInTopLayer,
   type DisplayChoice,
   type IconName,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
-import { HelpService } from '../help.service';
 
 /**
  * `rail`: an entry at the foot of the navigation rail; the menu opens beside it.
@@ -49,7 +43,7 @@ export type HelpMenuVariant = 'rail' | 'header' | 'sheet';
 
 /**
  * `help`: "Hilfe" with the handbook and "Problem melden".
- * `a11y`: "Barrierefreiheit" with the group "Darstellung" and the statement (spec 000647).
+ * `a11y`: "Barrierefreiheit" with the group "Darstellung" and the statement (spec github.com/STUPA-MAKERS/ui-kit:000647).
  */
 export type HelpMenuKind = 'help' | 'a11y';
 
@@ -75,19 +69,19 @@ const GAP = 8;
 let nextId = 0;
 
 /**
- * One of the two menus beside each other: "Hilfe" and "Barrierefreiheit" (spec 000647). They
+ * One of the two menus beside each other: "Hilfe" and "Barrierefreiheit" (spec github.com/STUPA-MAKERS/ui-kit:000647). They
  * share the trigger, the popover and the sheets, so they look and behave the same.
  *
  * "Hilfe" holds "Handbuch im Wiki" (the configured `help.wikiUrl`, a real link in a new tab)
- * and "Problem melden", which opens the report dialog. A signed-in person always gets
- * "Problem melden". A visitor gets it only while the admin allows tickets without an account
- * (`tickets.publicEnabled`).
+ * and, while the admin sets an address, "Problem melden": a link to `help.reportUrl`, with
+ * and without a session (spec 003280). An http(s) address opens in a new tab, a `mailto:`
+ * address in the mail program.
  *
  * "Barrierefreiheit" has the eye icon. It holds the group "Darstellung" and the link to the
  * accessibility statement, which no other place links to (spec 000496). "Darstellung"
- * (specs 000593, 000594) has one switch per display setting: the dark theme, less motion,
+ * (spec github.com/STUPA-MAKERS/ui-kit:000593, github.com/STUPA-MAKERS/ui-kit:000594) has one switch per display setting: the dark theme, less motion,
  * less transparency, more contrast and, last, very high contrast, which also highlights the
- * fields (spec 000598). A switch shows the state in effect, which is the system setting until
+ * fields (spec github.com/STUPA-MAKERS/ui-kit:000598). A switch shows the state in effect, which is the system setting until
  * the person sets it. The choice holds in this browser only. "Systemeinstellungen verwenden"
  * removes every choice, the theme included, and shows only while a choice exists. Very high
  * contrast turns every other setting on: their switches show on and are disabled (spec
@@ -108,7 +102,7 @@ let nextId = 0;
     RouterLink,
     TranslatePipe,
     IconComponent,
-    SideSheetComponent,
+    LayerSheetComponent,
     SwitchComponent,
   ],
   templateUrl: './help-menu.component.html',
@@ -116,9 +110,6 @@ let nextId = 0;
   host: { '[class.btn-grp__seg]': "variant() === 'header'" },
 })
 export class HelpMenuComponent {
-  private readonly auth = inject(AuthService);
-  private readonly help = inject(HelpService);
-  private readonly features = inject(FeatureService);
   readonly branding = inject(BrandingService);
   private readonly theme = inject(ThemeService);
   private readonly display = inject(DisplaySettingsService);
@@ -138,9 +129,6 @@ export class HelpMenuComponent {
   /** The phone sheet of the `header` variant is open. */
   readonly sheetOpen = signal(false);
   protected readonly phone = mediaQuery(MEDIA.phone);
-  private readonly injector = inject(Injector);
-  /** The top-layer box of the phone sheet, so the glass of the header does not clip it. */
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
   /** Fixed position of the popover. */
   readonly position = signal<{ left: number | null; right: number | null; top: number | null; bottom: number | null }>({
     left: null,
@@ -149,22 +137,15 @@ export class HelpMenuComponent {
     bottom: null,
   });
 
-  /**
-   * "Problem melden" shows with a session, or for a visitor while the admin allows it. It
-   * does not show while `Tickets` is off.
-   */
-  readonly canReport = computed(
-    () =>
-      this.features.isOn('tickets') &&
-      (this.auth.isAuthenticated() || this.branding.ticketsPublic()),
-  );
+  /** An http(s) report address opens in a new tab; a `mailto:` address stays in this one. */
+  readonly reportInNewTab = computed(() => /^https?:/i.test(this.branding.reportUrl()));
 
   /** The link without the scheme, as the second line: it wraps, it is never cut. */
   readonly wikiLabel = computed(() => this.branding.wikiUrl().replace(/^https?:\/\//, ''));
 
   /**
    * The rows of the group "Darstellung", each with the state in effect. While very high
-   * contrast is on, every other row is on and disabled (spec 000606).
+   * contrast is on, every other row is on and disabled (spec github.com/STUPA-MAKERS/ui-kit:000606).
    */
   readonly displayRows = computed(() => {
     const effective = this.display.effective();
@@ -197,9 +178,6 @@ export class HelpMenuComponent {
   show(): void {
     if (this.variant() === 'header' && this.phone()) {
       this.sheetOpen.set(true);
-      afterNextRender(() => showInTopLayer(this.layer()?.nativeElement), {
-        injector: this.injector,
-      });
       return;
     }
     const trigger = this.trigger()!.nativeElement;
@@ -243,8 +221,8 @@ export class HelpMenuComponent {
     this.display.reset();
   }
 
-  /** The handbook link was followed (it opens in a new tab). */
-  onWiki(): void {
+  /** The handbook or the report link was followed. */
+  onLink(): void {
     this.close();
     this.sheetOpen.set(false);
     this.navigated.emit();
@@ -255,17 +233,6 @@ export class HelpMenuComponent {
     this.close();
     this.sheetOpen.set(false);
     this.navigated.emit();
-  }
-
-  /**
-   * Open the report dialog. The focus goes to the trigger first, because the dialog stores the
-   * active element to restore on close, and the popover button is gone by then.
-   */
-  report(): void {
-    this.close(true);
-    this.sheetOpen.set(false);
-    this.navigated.emit();
-    this.help.openReport();
   }
 
   @HostListener('document:keydown.escape')

@@ -7,7 +7,7 @@ without a second check and keeps no new data.
 
 The page shows only the claims about the person. The claims of the token itself
 (`TECHNICAL_CLAIMS`) stay hidden, because they tell the person nothing about the profile
-(§F/administration/accounts/001121).
+(spec 001121).
 """
 
 from __future__ import annotations

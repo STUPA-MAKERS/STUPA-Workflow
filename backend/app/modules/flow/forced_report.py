@@ -1,4 +1,4 @@
-"""The report of the forced status changes (specs 001651, 001652).
+"""The report of the forced status changes (spec 001651, 001652).
 
 The admin page "Erzwungene Status" counts the forced status changes of a period per
 reason and per path (from state, to state), the largest count first, and lists the

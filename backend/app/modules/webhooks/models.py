@@ -31,10 +31,10 @@ class Webhook(UUIDPkMixin, CreatedAtMixin, Base):
 
     ``subscriptions`` is a list of ``{"event": <name>, "fields": [<key>, ...]}``: the
     events of the catalog that the webhook gets and, per event, the fields of its
-    ``data`` object (§F/integrations/webhooks/002410, 002412). ``gremium_ids`` and
+    ``data`` object ((spec 002410), 002412). ``gremium_ids`` and
     ``type_ids`` (UUID strings) and ``state_keys`` (status keys of the target state of
     ``application.transition``) are the filters; an empty list lets every value pass
-    (§F/integrations/webhooks/002414).
+    (spec 002414).
     """
 
     __tablename__ = "webhook"
@@ -53,7 +53,7 @@ class WebhookDelivery(UUIDPkMixin, CreatedAtMixin, Base):
     """Delivery attempt of a webhook.
 
     The body in ``payload`` is built when the event occurs and never changes after
-    (§F/integrations/webhooks/002417). The worker cron ``enqueue_pending_webhooks``
+    (spec 002417). The worker cron ``enqueue_pending_webhooks``
     hands each new ``pending`` row without an attempt to its own arq job
     ``deliver_webhook`` with the job key ``webhook:<id>``, and a retry is the same
     job, deferred by ``arq.Retry`` with an exponential backoff.

@@ -14,5 +14,4 @@ scope:
 
 # The close and its branch commit together
 
-The close of a vote and its flow branch must commit in one transaction. If the branch fails,
-the vote must stay closed with its result, and `vote_branch_blocked` must be audited.
+The close of a vote and its flow branch must commit in one transaction. If the branch fails, the vote must stay closed with its result, and `vote_branch_blocked` must be audited.

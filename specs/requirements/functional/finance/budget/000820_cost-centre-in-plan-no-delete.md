@@ -16,12 +16,8 @@ scope:
 
 # A Kostenstelle of a decided plan cannot be deleted
 
-The platform must answer 409 `budget_in_plan` to the delete of a Kostenstelle that has a
-line in a version that left `draft`. A line in a `draft` version must not block the delete,
-and the delete must remove that line.
+The platform must answer 409 `budget_in_plan` to the delete of a Kostenstelle that has a line in a version that left `draft`. A line in a `draft` version must not block the delete, and the delete must remove that line.
 
-Reason: A decided Haushaltsplan is a record. A Kostenstelle that ends is left out of the
-next plan and stays for the years that used it.
+Reason: A decided Haushaltsplan is a record. A Kostenstelle that ends is left out of the next plan and stays for the years that used it.
 
-Test: The test deletes a Kostenstelle with a line in a decided version and one with a line in a
-draft.
+Test: The test deletes a Kostenstelle with a line in a decided version and one with a line in a draft.

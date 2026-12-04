@@ -46,11 +46,10 @@ class _Session:
     ) -> None:
         self.meeting = meeting
         self.store = store or {}
-        self.active_fy = [
-            f if isinstance(f, SimpleNamespace) else _open_fy(f) for f in active_fy
-        ]
+        self.active_fy = [f if isinstance(f, SimpleNamespace) else _open_fy(f) for f in active_fy]
         self.raise_on_get = raise_on_get
         self.committed = 0
+        self.added: list[Any] = []
 
     async def scalar(self, _stmt: Any) -> Any:
         return self.meeting
@@ -62,6 +61,9 @@ class _Session:
 
     async def scalars(self, _stmt: Any) -> _Result:
         return _Result(self.active_fy)
+
+    def add(self, row: Any) -> None:
+        self.added.append(row)
 
     async def commit(self) -> None:
         self.committed += 1
@@ -111,9 +113,7 @@ def _action(
 
 async def test_dispatch_ignores_other_action_types() -> None:
     session = _Session()
-    await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("notify", group="gremium")]
-    )
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action("notify", group="gremium")])
     assert session.committed == 0
 
 
@@ -168,6 +168,7 @@ async def test_add_to_next_session_agenda_conflict_is_logged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Log a ConflictError of the agenda and do not raise."""
+
     class _FakeAgenda:
         def __init__(self, _session: Any) -> None: ...
 
@@ -226,8 +227,7 @@ async def test_assign_budget_sets_single_active_fiscal_year(
     """Set the single active fiscal year of the top-level node."""
     _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
@@ -243,12 +243,11 @@ async def test_assign_budget_skips_an_income_cost_centre(
 ) -> None:
     """Leave the Antrag as it is when the cost center is income in the current year.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
     session.income = {node_id}  # type: ignore[attr-defined]
@@ -265,12 +264,11 @@ async def test_assign_budget_skips_an_antrag_without_money(
 ) -> None:
     """Leave the Antrag without a cost center when its type asks for no money.
 
-    Rule: §F/finance/budget/001033.
+    Rule: (spec 001033).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
     session.no_money = {app_id}  # type: ignore[attr-defined]
@@ -288,12 +286,11 @@ async def test_assign_budget_skips_a_cost_centre_with_children(
 ) -> None:
     """Leave the Antrag as it is when the cost center has cost centers below it.
 
-    Rule: §F/finance/budget/001031.
+    Rule: (spec 001031).
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
     session.parents = {node_id}  # type: ignore[attr-defined]
@@ -311,8 +308,7 @@ async def test_assign_budget_picks_current_of_several_fiscal_years(
     _stub_audit(monkeypatch)
     app_id, node_id, old_id, cur_id = uuid4(), uuid4(), uuid4(), uuid4()
     this_year = datetime.now(ZoneInfo(get_settings().local_timezone)).year
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(
         store={app_id: app, node_id: node},
@@ -331,8 +327,7 @@ async def test_assign_budget_without_a_current_fiscal_year_is_skipped(
     calls = _stub_audit(monkeypatch)
     app_id, node_id = uuid4(), uuid4()
     this_year = datetime.now(ZoneInfo(get_settings().local_timezone)).year
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(
         store={app_id: app, node_id: node}, active_fy=(_open_fy(uuid4(), this_year + 1),)
@@ -343,7 +338,7 @@ async def test_assign_budget_without_a_current_fiscal_year_is_skipped(
     assert app.budget_id is None
     assert app.fiscal_year_id is None
     assert calls == []
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["no_current_year"]
 
 
 async def test_assign_budget_writes_audit_entry(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -355,8 +350,7 @@ async def test_assign_budget_writes_audit_entry(monkeypatch: pytest.MonkeyPatch)
 
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
@@ -378,14 +372,13 @@ async def test_assign_budget_node_missing_no_commit(monkeypatch: pytest.MonkeyPa
     """Skip without a commit when the node is missing."""
     _stub_audit(monkeypatch)
     app_id, node_id = uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None)
     session = _Session(store={app_id: app})
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
         [_action("assignBudget", budgetId=str(node_id), application_id=app_id)]
     )
     assert app.budget_id is None
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["missing"]
 
 
 async def test_assign_budget_skips_application_in_closed_fiscal_year(
@@ -397,8 +390,9 @@ async def test_assign_budget_skips_application_in_closed_fiscal_year(
     """
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id, old_budget = uuid4(), uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=old_budget, fiscal_year_id=fy_id,
-        current_state_id=None)
+    app = SimpleNamespace(
+        id=app_id, budget_id=old_budget, fiscal_year_id=fy_id, current_state_id=None
+    )
     node = SimpleNamespace(id=node_id, parent_id=None)
     closed = SimpleNamespace(id=fy_id, closed_at=datetime(2026, 3, 1, tzinfo=UTC))
     session = _Session(store={app_id: app, node_id: node, fy_id: closed})
@@ -407,7 +401,7 @@ async def test_assign_budget_skips_application_in_closed_fiscal_year(
     )
     assert app.budget_id == old_budget and app.fiscal_year_id == fy_id
     assert calls == []
-    assert session.committed == 0
+    assert [n.reason for n in session.added] == ["closed_year"]
 
 
 @pytest.mark.parametrize("stored", [True, False])
@@ -417,8 +411,7 @@ async def test_assign_budget_moves_application_out_of_open_fiscal_year(
     """Assign when the current year is open or gone."""
     _stub_audit(monkeypatch)
     app_id, node_id, fy_id, new_fy = uuid4(), uuid4(), uuid4(), uuid4()
-    app = SimpleNamespace(id=app_id, budget_id=uuid4(), fiscal_year_id=fy_id,
-        current_state_id=None)
+    app = SimpleNamespace(id=app_id, budget_id=uuid4(), fiscal_year_id=fy_id, current_state_id=None)
     node = SimpleNamespace(id=node_id, parent_id=None)
     store: dict[UUID, Any] = {app_id: app, node_id: node}
     if stored:
@@ -433,9 +426,7 @@ async def test_assign_budget_moves_application_out_of_open_fiscal_year(
 
 async def test_assign_from_field_without_field_skipped() -> None:
     session = _Session()
-    await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("assignBudgetFromField")]
-    )
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action("assignBudgetFromField")])
     assert session.committed == 0
 
 
@@ -451,8 +442,9 @@ async def test_assign_from_field_value_absent_or_invalid_skipped() -> None:
     """Skip a missing field, non-dict data and a value that is no UUID."""
     app_id = uuid4()
     for data in ({}, "not-a-dict", {"ziel": "garbage"}):
-        app = SimpleNamespace(id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None, data=data)
+        app = SimpleNamespace(
+            id=app_id, budget_id=None, fiscal_year_id=None, current_state_id=None, data=data
+        )
         session = _Session(store={app_id: app})
         await FlowExtrasActionDispatcher(_maker(session)).dispatch(
             [_action("assignBudgetFromField", field="ziel", application_id=app_id)]
@@ -465,8 +457,11 @@ async def test_assign_from_field_assigns_from_data(monkeypatch: pytest.MonkeyPat
     calls = _stub_audit(monkeypatch)
     app_id, node_id, fy_id = uuid4(), uuid4(), uuid4()
     app = SimpleNamespace(
-        id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None, data={"ziel": str(node_id)}
+        id=app_id,
+        budget_id=None,
+        fiscal_year_id=None,
+        current_state_id=None,
+        data={"ziel": str(node_id)},
     )
     node = SimpleNamespace(id=node_id, parent_id=None, active=True, internal=False)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(fy_id,))
@@ -484,8 +479,11 @@ async def test_assign_from_field_node_missing_no_commit(monkeypatch: pytest.Monk
     _stub_audit(monkeypatch)
     app_id, node_id = uuid4(), uuid4()
     app = SimpleNamespace(
-        id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None, data={"ziel": str(node_id)}
+        id=app_id,
+        budget_id=None,
+        fiscal_year_id=None,
+        current_state_id=None,
+        data={"ziel": str(node_id)},
     )
     session = _Session(store={app_id: app})
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
@@ -504,8 +502,11 @@ async def test_assign_from_field_inactive_node_skipped(monkeypatch: pytest.Monke
     calls = _stub_audit(monkeypatch)
     app_id, node_id = uuid4(), uuid4()
     app = SimpleNamespace(
-        id=app_id, budget_id=None, fiscal_year_id=None,
-        current_state_id=None, data={"ziel": str(node_id)}
+        id=app_id,
+        budget_id=None,
+        fiscal_year_id=None,
+        current_state_id=None,
+        data={"ziel": str(node_id)},
     )
     node = SimpleNamespace(id=node_id, parent_id=None, active=False)
     session = _Session(store={app_id: app, node_id: node}, active_fy=(uuid4(),))
@@ -521,19 +522,20 @@ async def test_assign_from_field_inactive_node_skipped(monkeypatch: pytest.Monke
 async def test_assign_budget_from_field_skips_an_internal_cost_centre(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Skip a cost center whose own switch or whose parent's switch is Intern (003012)."""
+    """Skip a cost center whose own switch or whose parent's switch is Intern (spec 003012)."""
     calls = _stub_audit(monkeypatch)
     app_id, top_id, node_id = uuid4(), uuid4(), uuid4()
     top = SimpleNamespace(id=top_id, parent_id=None, active=True, internal=True)
     node = SimpleNamespace(id=node_id, parent_id=top_id, active=True, internal=False)
     for answer in (node_id, top_id):
         app = SimpleNamespace(
-            id=app_id, budget_id=None, fiscal_year_id=None,
-            current_state_id=None, data={"ziel": str(answer)}
+            id=app_id,
+            budget_id=None,
+            fiscal_year_id=None,
+            current_state_id=None,
+            data={"ziel": str(answer)},
         )
-        session = _Session(
-            store={app_id: app, top_id: top, node_id: node}, active_fy=(uuid4(),)
-        )
+        session = _Session(store={app_id: app, top_id: top, node_id: node}, active_fy=(uuid4(),))
         await FlowExtrasActionDispatcher(_maker(session)).dispatch(
             [_action("assignBudgetFromField", field="ziel", application_id=app_id)]
         )

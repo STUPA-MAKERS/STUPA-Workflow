@@ -1,7 +1,7 @@
 /**
  * App specs 000661 to 000677 of the UI/UX sweep, as far as the catalog and the styles carry
- * them: one name for a create action, one pattern for a search field, "Tickets" in
- * Verwaltung, and the title size of the login page. jsdom applies no styles, so the style
+ * them: one name for a create action, one pattern for a search field and the title size of
+ * the login page. jsdom applies no styles, so the style
  * part reads the source.
  */
 import { readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const DE = de as Record<string, string>;
 const EN = en as Record<string, string>;
 const APP = join(__dirname, '..');
 
-describe('createFormNames (§ui-kit:000666)', () => {
+describe('createFormNames (spec github.com/STUPA-MAKERS/ui-kit:000666)', () => {
   /** The floating button, then the title of the form or dialog that it opens. */
   it.each([
     ['fab.expense', 'expenses.add'],
@@ -37,15 +37,14 @@ describe('createFormNames (§ui-kit:000666)', () => {
   });
 });
 
-describe('searchPlaceholder (§ui-kit:000661)', () => {
+describe('searchPlaceholder (spec github.com/STUPA-MAKERS/ui-kit:000661)', () => {
   const i18n = {
     translate: (key: string, params?: Record<string, unknown>) =>
       (DE[key] ?? key).replace('{count}', String(params?.['count'] ?? '')),
   } as unknown as I18nService;
 
   it.each([
-    ['Tickets', { plain: 'tickets.list.searchLabel', one: 'tickets.list.searchOne', many: 'tickets.list.search' }, 'Ticket'],
-    ['Gremien', { plain: 'gremien.list.searchLabel', one: 'gremien.list.searchOne', many: 'gremien.list.search' }, 'Gremium'],
+    ['Teams', { plain: 'gremien.list.searchLabel', one: 'gremien.list.searchOne', many: 'gremien.list.search' }, 'Team'],
     ['Aufgaben', { plain: 'tasks.search', one: 'tasks.searchCountOne', many: 'tasks.searchCount' }, 'Aufgabe'],
     ['Buchungen', { plain: 'expenses.searchLabel', one: 'expenses.searchCountOne', many: 'expenses.searchCount' }, 'Buchung'],
     ['Rechnungen', { plain: 'invoices.searchLabel', one: 'invoices.searchCountOne', many: 'invoices.searchCount' }, 'Rechnung'],
@@ -68,22 +67,14 @@ describe('searchPlaceholder (§ui-kit:000661)', () => {
   });
 });
 
-describe('ticketsInAdmin (§000676)', () => {
-  it('the page "Hilfe & Tickets" says "Tickets", not "Meldungen"', () => {
-    const texts = Object.entries(DE).filter(([key]) => key.startsWith('admin.helpTickets.'));
-    expect(texts.length).toBeGreaterThan(5);
-    for (const [key, text] of texts) expect(`${key}: ${text}`).not.toMatch(/Meldung/);
+describe('phoneDetailTabs (spec github.com/STUPA-MAKERS/ui-kit:000673)', () => {
+  it('the application detail does not stretch its tabs, so they are packed at the start', () => {
+    const css = readFileSync(join(APP, 'pages/applications/applications-detail.component.scss'), 'utf8');
+    expect(css).not.toMatch(/\.ad__tabs[^{]*\.tabs__tab/);
   });
 });
 
-describe('phoneDetailTabs (§ui-kit:000673)', () => {
-  it('the ticket detail does not stretch its tabs, so they are packed at the start', () => {
-    const css = readFileSync(join(APP, 'pages/tickets/ticket-detail.component.scss'), 'utf8');
-    expect(css).not.toMatch(/\.td__tabs[^{]*\.tabs__tab/);
-  });
-});
-
-describe('loginTitle (§ui-kit:000677)', () => {
+describe('loginTitle (spec github.com/STUPA-MAKERS/ui-kit:000677)', () => {
   it('the title of the login page sets no size of its own, so it has the size of "Antrag stellen"', () => {
     const login = readFileSync(join(APP, 'pages/login/login.component.scss'), 'utf8');
     const apply = readFileSync(join(APP, 'features/apply/apply-wizard.component.scss'), 'utf8');

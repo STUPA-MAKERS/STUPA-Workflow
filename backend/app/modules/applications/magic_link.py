@@ -6,8 +6,8 @@ application. The first verify of a guest application confirms its address and st
 its flow.
 
 The file is in `applications` and not in `auth`, because it reads applications and
-starts flow transitions (§S/backend/python/000649). It stays under full branch coverage
-(§S/shared/testing/000046).
+starts flow transitions (spec 000649). It stays under full branch coverage
+(spec 000046).
 """
 
 from __future__ import annotations

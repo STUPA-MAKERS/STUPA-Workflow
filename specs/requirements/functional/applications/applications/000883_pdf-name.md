@@ -17,8 +17,7 @@ scope:
 
 # The Antrag PDF is named after the Antrag
 
-The file name of the Antrag PDF must be `Antrag_<Titel>_<YYYY-MM-DD>.pdf`, with the date of
-receipt. The title must use the same cleanup as the protocol file name (000118).
+The file name of the Antrag PDF must be `Antrag_<Titel>_<YYYY-MM-DD>.pdf`, with the date of receipt. The title must use the same cleanup as the protocol file name (spec 000118).
 
 Reason: A folder of downloads must show which file holds which Antrag.
 

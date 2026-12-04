@@ -1,6 +1,6 @@
 """Unit: the gate that closes the routes of a feature that is off.
 
-§F/administration/admin/000757: each route of the feature answers 404
+(spec 000757): each route of the feature answers 404
 ``feature_disabled``, also without a session and for a WebSocket.
 """
 

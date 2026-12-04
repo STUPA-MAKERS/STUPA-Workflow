@@ -1,7 +1,7 @@
-"""Schemas of the activity page (specs 001270-001277).
+"""Schemas of the activity page (spec 001270, 001271, 001272, 001273, 001274, 001275, 001276).
 
 An entry is flat and presentational, like a search hit: the page shows one row per entry
-and does not need to know the shape of an Antrag, a card, a ticket or a meeting. The
+and does not need to know the shape of an Antrag, a card or a meeting. The
 ``change`` key says what happened; the client turns it into a text in the language of the
 reader.
 """
@@ -16,7 +16,7 @@ from pydantic import Field
 from app.shared.schemas import FrozenCamelModel
 
 #: The kinds of item of the page, in the order of the filter chips (spec 001274).
-ItemKind = Literal["application", "todo", "ticket", "meeting"]
+ItemKind = Literal["application", "todo", "meeting"]
 
 #: The kinds of actor. ``person`` has a name (or none: "Ohne Namen"), ``system`` is the
 #: platform itself, ``applicant`` is the applicant without an account, and ``committee``
@@ -39,16 +39,12 @@ ChangeKind = Literal[
     "todo.renamed",
     "todo.archived",
     "todo.restored",
-    "ticket.created",
-    "ticket.status",
-    "ticket.assignee",
-    "ticket.kind",
-    "ticket.todo_done",
     "meeting.status",
     "meeting.updated",
     "protocol.finalized",
     "protocol.approved",
     "protocol.reopened",
+    "protocol.sent",
 ]
 
 
@@ -61,7 +57,7 @@ class ActivityActor(FrozenCamelModel, frozen=True):
 
 
 class ActivityEntry(FrozenCamelModel, frozen=True):
-    """One row of the page (spec 001277)."""
+    """One row of the page (spec github.com/STUPA-MAKERS/ui-kit:001277)."""
 
     #: Unique over all sources, and the second part of the cursor.
     id: str
@@ -74,7 +70,7 @@ class ActivityEntry(FrozenCamelModel, frozen=True):
     change: ChangeKind
     #: A short text of the change: the first line of a comment, a state, a column name.
     detail: str | None = None
-    #: A status key that the client translates (ticket and meeting status).
+    #: A status key that the client translates (meeting status).
     status: str | None = None
     actor: ActivityActor
     #: The actor is the reader (spec 001273).
@@ -102,15 +98,13 @@ class ActivityStatus(FrozenCamelModel, frozen=True):
 
 
 class NavigationStatus(FrozenCamelModel, frozen=True):
-    """The four marks of the navigation (spec 002001).
+    """The three marks of the navigation (spec 002001).
 
     ``tasks`` counts the applications to act on and the open to-dos of the caller,
-    ``tickets`` the new tickets (``None`` without ``ticket.manage`` or with tickets off),
     ``live`` whether a readable meeting runs, ``activity`` whether an event waits.
     """
 
     tasks: int
-    tickets: int | None
     live: bool
     activity: bool
 

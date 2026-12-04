@@ -132,15 +132,15 @@ export interface RowModel {
 /**
  * The sub-tab "Anwesenheit" of a gremium: one row per person, one column per month.
  *
- * - The matrix looks like the row group of the tab "Mitglieder" (spec 000609): a plain
+ * - The matrix looks like the row group of the tab "Mitglieder" (spec 003275): a plain
  *   line of column titles, the persons as rows of a row group, the average as a plain line.
  * - A head cell holds the month and the number of closed meetings. A cell is a pill with
  *   "anwesend/Sitzungen", coloured by the share. Inside it, a warning badge "nE" counts
  *   the excused meetings and a grey badge "nV" the meetings with a transferred vote
- *   (spec 000611). A hatched cell is a month without a membership. A month without a
- *   meeting is a narrow column with "–" in every row (spec 000610).
+ *   (spec 003277). A hatched cell is a month without a membership. A month without a
+ *   meeting is a narrow column with "–" in every row (spec 003276).
  * - With "Hoher Kontrast" a cell is black on yellow and the legend shows no colour
- *   steps (spec 000612).
+ *   steps (spec 003278).
  * - The last column sums the months with a membership, with the quota; the foot gives
  *   "Ø anwesend je Sitzung". The head row and the first column stick while the matrix
  *   scrolls in both directions.
@@ -359,6 +359,20 @@ export class GremiumAttendanceComponent {
     const fmt = (v: number | null) => (v === null ? '—' : oneDecimal(v, locale));
     return { months: avg.months.map(fmt), total: fmt(avg.total) };
   });
+
+  protected readonly listState = computed<'loading' | 'error' | 'noMeetings' | 'empty' | 'phone' | 'table'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && !this.rows().length
+      ? 'error'
+      : this.noMeetings()
+      ? 'noMeetings'
+      : !this.rows().length
+      ? 'empty'
+      : this.phone()
+      ? 'phone'
+      : 'table',
+  );
 
   constructor() {
     effect(() => {

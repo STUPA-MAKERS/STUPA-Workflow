@@ -1,6 +1,6 @@
 """The signed token of a push button that acts in the background.
 
-A direct action of a push (§F/collaboration/notifications/002509) runs without a session:
+A direct action of a push (spec 002509) runs without a session:
 the service worker fetches the URL of the button. The URL carries a token that names the
 person, the action and the element, signed with the session secret under its own salt.
 It is valid for seven days and allows nothing else, so a leaked token can at most repeat

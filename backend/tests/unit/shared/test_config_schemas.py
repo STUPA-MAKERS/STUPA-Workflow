@@ -458,7 +458,7 @@ def test_comparison_offers_alias() -> None:
 
 
 def test_export_json_schemas_keys_and_deterministic() -> None:
-    """§S/backend/python/000644: the caller passes the models that a module owns."""
+    """(spec 000644): the caller passes the models that a module owns."""
     schemas = export_json_schemas({"Extra": VoteConfig})
     assert set(schemas) == {
         "FormFieldDef", "FlowGraph", "VoteConfig", "NotificationRule",

@@ -40,7 +40,6 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
-  ScrollFadeDirective,
   SegmentedComponent,
   type SegmentedOption,
   SideSheetComponent,
@@ -119,18 +118,18 @@ type SessionAction =
  *
  * A closed meeting shows the state of its protocol as the status of the header, the
  * finalize or the PDF as the main action, and the other protocol actions as the first
- * section of the session menu (spec 001304). The
+ * section of the session menu (spec github.com/STUPA-MAKERS/ui-kit:001304). The
  * attendance opens as a side sheet. A minute-taker picked in the dock of a live meeting
  * goes to the handover dialog of `MeetingsComponent`.
  *
  * Wide (>= 1200px): the agenda beside the sheet. Below that the agenda moves into a sheet
- * from the start edge. The vote cards are a side sheet at every width (spec 001460), opened
+ * from the start edge. The vote cards are a side sheet at every width (spec github.com/STUPA-MAKERS/ui-kit:001460), opened
  * from an icon button of the dock whose number turns to the accent colour while a vote of the
  * item runs (from the session menu while a planned meeting has no item to write and so no
  * dock). Above the phone width the sheet opens by itself once per vote for a person who
  * still has to vote (spec 001462). On a phone the agenda sheet, the attendance and the
  * minute-taker open as bottom sheets, and an open vote of the item takes the place of the
- * text, with a switch back to the text (spec 001461).
+ * text, with a switch back to the text (spec github.com/STUPA-MAKERS/ui-kit:001461).
  *
  * The reason for a disabled action is visible text, not only a tooltip, because a disabled button
  * takes no focus and no touch. The agenda sheet stays outside the body, because the scroll fade of
@@ -144,7 +143,6 @@ type SessionAction =
   imports: [
     SheetBodyDirective,
     MeetingHeadViewComponent,
-    ScrollFadeDirective,
     NgTemplateOutlet,
     TranslatePipe,
     ButtonComponent,
@@ -190,7 +188,7 @@ export class MeetingPageComponent {
 
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
-  /** The filed protocol in Paperless, for a holder of `paperless.use` (002525). */
+  /** The filed protocol in Paperless, for a holder of `paperless.use` (spec 002525). */
   private readonly paperlessUrl = paperlessLink('protocol', computed(() => (this.protocol()?.status === 'final' ? this.protocol()?.id : null)));
   readonly agenda = input.required<AgendaItem[]>();
   /** The agenda item open in the sheet, plus its 0-based index. */
@@ -251,7 +249,7 @@ export class MeetingPageComponent {
   readonly setNonPublic = output<{ item: AgendaItem; nonPublic: boolean }>();
   /** Set or remove the done mark of an item ("TOP abhaken"). */
   readonly setDone = output<{ item: AgendaItem; done: boolean }>();
-  /** "Dauer ändern" in the agenda (§ 001140). */
+  /** "Dauer ändern" in the agenda (spec 001140). */
   readonly setDuration = output<{ item: AgendaItem; minutes: number | null }>();
   readonly moveTop = output<AgendaMove>();
   /** Name the minute-taker of a planned meeting. */
@@ -271,7 +269,7 @@ export class MeetingPageComponent {
   readonly votesOpen = signal(false);
   /** The votes for which the sheet opened by itself, so it opens only once each (spec 001462). */
   private readonly autoOpened = signal<ReadonlySet<string>>(new Set());
-  /** The open vote for which the phone shows the text instead of the card (spec 001461). */
+  /** The open vote for which the phone shows the text instead of the card (spec github.com/STUPA-MAKERS/ui-kit:001461). */
   readonly textShownFor = signal<string | null>(null);
   /** The sheet "To-Dos" with the cards that link the meeting (spec 000551). */
   readonly todosOpen = signal(false);
@@ -304,7 +302,7 @@ export class MeetingPageComponent {
     );
   }
 
-  /** The status of the head: the state of the protocol once the meeting is closed (spec 001304). */
+  /** The status of the head: the state of the protocol once the meeting is closed (spec github.com/STUPA-MAKERS/ui-kit:001304). */
   protected readonly status = computed(() => {
     const m = this.meeting();
     const p = this.protocol();
@@ -312,13 +310,15 @@ export class MeetingPageComponent {
   });
   /** The protocol part of the head: its action, its dialogs and its menu section. */
   private readonly protocolBar = viewChild(ProtocolBarViewComponent);
-  /** The page session: it saves the protocol actions of the head (spec 001304). */
+  /** The page session: it saves the protocol actions of the head (spec github.com/STUPA-MAKERS/ui-kit:001304). */
   private readonly session = inject(MeetingSessionService, { optional: true });
+  /** The send of the final protocol is on its way. */
+  protected readonly sending = computed(() => this.session?.finalSending() ?? false);
   private readonly files = inject(FileOpenService);
   private readonly kitIntl = inject(UI_KIT_INTL);
   protected readonly hasSession = this.session !== null;
   protected readonly approvalSaving = computed(() => this.session?.approvalSaving() ?? false);
-  /** The dialog "Als genehmigt markieren" is open (§ 000924). */
+  /** The dialog "Als genehmigt markieren" is open (spec 000924). */
   protected readonly approvalOpen = signal(false);
   /** The dialog closes when the server stored the mark. */
   private readonly approvalDone = effect(() => {
@@ -333,6 +333,10 @@ export class MeetingPageComponent {
 
   protected sendProtocolDraft(): void {
     this.session?.sendProtocolDraft();
+  }
+
+  protected sendProtocol(): void {
+    this.session?.sendProtocol();
   }
 
   protected reopenProtocol(): void {
@@ -359,14 +363,13 @@ export class MeetingPageComponent {
     return this.editable() && t ? !!t.doneAt : null;
   });
   /**
-   * The vote icon button of the dock, for the minute-taker only: the number of votes, or
-   * `null`. Everybody else opens the votes from the tab at the end edge, on a phone from the
-   * session menu (spec 001460).
+   * The vote icon button of the dock: on a phone for the minute-taker, or `null`. Above the
+   * phone width the tab at the end edge opens the votes for every person (spec github.com/STUPA-MAKERS/ui-kit:001460).
    */
   protected readonly dockVotes = computed<number | null>(() =>
-    this.meeting().isProtokollant && this.showVotes() ? this.votes().length : null,
+    this.phone() && this.meeting().isProtokollant && this.votingOn ? this.votes().length : null,
   );
-  /** The open vote that a phone shows in the place of the text, or `null` (spec 001461). */
+  /** The open vote that a phone shows in the place of the text, or `null` (spec github.com/STUPA-MAKERS/ui-kit:001461). */
   protected readonly phoneVote = computed<MeetingVote | null>(() =>
     this.phone() ? this.openVote() : null,
   );
@@ -403,7 +406,7 @@ export class MeetingPageComponent {
 
   /** "TOP hinzufügen" in the header of the agenda sheet, and the rename by a click on the title. */
   protected readonly canAddTop = computed(() => canChangeAgenda(this.meeting(), this.locked()));
-  /** The title of the open item changes until the protocol is locked (§ 000982). */
+  /** The title of the open item changes until the protocol is locked (spec 000982). */
   protected readonly canRenameTop = computed(() => canEditTop(this.meeting(), this.locked()));
 
   /**
@@ -434,8 +437,8 @@ export class MeetingPageComponent {
   });
 
   /**
-   * The link of the head: the meeting that approved the protocol (spec 001304), else the
-   * first meeting of a Wiederholungssitzung (§ 000940). The phone bar has one line below the
+   * The link of the head: the meeting that approved the protocol (spec github.com/STUPA-MAKERS/ui-kit:001304), else the
+   * first meeting of a Wiederholungssitzung (spec 000940). The phone bar has one line below the
    * title, so there the status "Protokoll genehmigt" stands alone.
    */
   protected readonly headLink = computed(() => {
@@ -469,7 +472,7 @@ export class MeetingPageComponent {
 
   /**
    * The main action of the header: open a planned meeting or close a live one. A closed
-   * meeting shows the action of its protocol at the same place (spec 001304). `null` when the
+   * meeting shows the action of its protocol at the same place (spec github.com/STUPA-MAKERS/ui-kit:001304). `null` when the
    * viewer has none.
    */
   private readonly now = openWindowClock();
@@ -526,7 +529,7 @@ export class MeetingPageComponent {
       // The cards that link the meeting: a sheet, because a long agenda would push them out
       // of sight (spec 000551).
       { id: 'todos', label: t('todos.meeting.sheet'), icon: 'link' },
-      // The linked rows of the open item; above the phone width the edge tab opens them (spec 001800).
+      // The linked rows of the open item; above the phone width the edge tab opens them (spec github.com/STUPA-MAKERS/ui-kit:001800).
       ...when(this.phone() && !!this.top(), {
         id: 'links',
         label: t('todos.linked.top'),
@@ -538,7 +541,7 @@ export class MeetingPageComponent {
         label: t('meetings.page.recordAttendance'),
         icon: 'users',
       }),
-      ...when(this.showVotes() && this.phone() && (noDock || !m.isProtokollant), {
+      ...when(this.votingOn && this.phone(), {
         id: 'votes',
         label: t('meetings.vote.count'),
         icon: 'vote',
@@ -618,7 +621,7 @@ export class MeetingPageComponent {
   );
 
   /**
-   * The votes of the open item that another vote continues: a next Wahlgang (§ 000971) or a
+   * The votes of the open item that another vote continues: a next Wahlgang (spec 000971) or a
    * repeat that is not cancelled. Such a vote takes no further Wahlgang and no further repeat.
    */
   protected readonly continuedIds = computed(
@@ -691,7 +694,7 @@ export class MeetingPageComponent {
         : 'meetings.vote.prepareTitle',
   );
 
-  /** The name of the add button in the head of the vote sheet (spec 001802). */
+  /** The name of the add button in the head of the vote sheet (spec github.com/STUPA-MAKERS/ui-kit:001802). */
   protected readonly addVoteLabel = computed(() => {
     const t = this.top();
     return t?.applicationId || t?.planVersionId
@@ -700,27 +703,18 @@ export class MeetingPageComponent {
   });
 
   /**
-   * The vote sheet can open for every open item, also without a vote and in a closed meeting
-   * with a final protocol: the sheet then shows its empty state (specs 001802, 001804).
-   */
-  protected readonly showVotes = computed(() => !!this.top() && this.votingOn);
-
-  /**
-   * The edge tab of the votes: above the phone width, for everybody but the minute-taker
-   * (spec 001460); in a closed meeting for the minute-taker too (spec 001804).
+   * The edge tab of the votes: above the phone width for every person in every state of the
+   * meeting, also without an open item or a vote; the sheet then shows its empty state
+   * (spec github.com/STUPA-MAKERS/ui-kit:001460, github.com/STUPA-MAKERS/ui-kit:001802, 001804). It hides only while the sheet is open.
    */
   protected readonly showVoteTab = computed(
-    () =>
-      !this.phone() &&
-      this.showVotes() &&
-      !this.votesOpen() &&
-      (this.dockVotes() === null || this.meeting().status === 'closed'),
+    () => this.votingOn && !this.phone() && !this.votesOpen(),
   );
-  /** The edge tab of the linked rows: above the phone width, while an item is open (spec 001800). */
+  /** The edge tab of the linked rows: above the phone width, while an item is open (spec github.com/STUPA-MAKERS/ui-kit:001800). */
   protected readonly showLinkTab = computed(
     () => !this.phone() && !!this.top() && !this.linksOpen(),
   );
-  /** The edge tab of the attendance sheet: above the phone width, beside the dock chip (spec 001801). */
+  /** The edge tab of the attendance sheet: above the phone width, beside the dock chip (spec github.com/STUPA-MAKERS/ui-kit:001801). */
   protected readonly showAttendanceTab = computed(
     () => !this.phone() && this.panel() !== 'attendance',
   );

@@ -82,9 +82,8 @@ HIT_URL: Mapping[SearchKind, str] = {
     "budget": "/budget?costCentre={id}",
     "gremium": "/admin/committees/{id}/members",
     "principal": "/admin/users?q={id}",
-    "ticket": "/tickets/{id}",
     "todo": "/todos?card={id}",
-    "event": "/todos?card={id}",
+    "event": "/events?id={id}",
 }
 
 #: The features a source needs. A source without an entry belongs to no feature.
@@ -94,18 +93,8 @@ SOURCE_FEATURE: Mapping[str, frozenset[Feature]] = {
     "order": frozenset({Feature.ORDERS}),
     "expense": frozenset({Feature.BUDGET}),
     "budget": frozenset({Feature.BUDGET}),
-    "ticket": frozenset({Feature.TICKETS}),
     "todo": frozenset({Feature.TODOS}),
-    "event": frozenset({Feature.TODOS}),
-}
-
-#: The status of a ticket hit, in the reader's language.
-TICKET_STATUS: Mapping[str, Mapping[str, str]] = {
-    "new": {"de": "Neu", "en": "New"},
-    "in_progress": {"de": "In Arbeit", "en": "In progress"},
-    "waiting": {"de": "Wartet auf Antwort", "en": "Waiting for reply"},
-    "done": {"de": "Erledigt", "en": "Done"},
-    "rejected": {"de": "Abgelehnt", "en": "Rejected"},
+    "event": frozenset({Feature.EVENTS}),
 }
 
 
@@ -148,7 +137,6 @@ class SearchService:
             "budget": self._budgets,
             "gremium": self._gremien,
             "principal": self._principals,
-            "ticket": self._tickets,
             "todo": self._todos,
             "event": self._events,
         }
@@ -373,26 +361,6 @@ class SearchService:
             for p in rows
         ]
 
-    async def _tickets(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Reuses `TicketService.list` with the Bereiche of the caller, like `GET /api/tickets`."""
-        from app.modules.tickets.access import area_scope, works_anywhere
-        from app.modules.tickets.service import TicketService
-
-        areas = await area_scope(self.session, principal)
-        if not works_anywhere(areas):
-            return []
-        page = await TicketService(self.session).list(q=q, limit=PER_KIND + 1, areas=areas)
-        return [
-            SearchHit(
-                kind="ticket",
-                id=str(t.id),
-                title=f"{t.number} · {t.title}",
-                subtitle=pick_lang(TICKET_STATUS[t.status], lang),
-                url=HIT_URL["ticket"].format(id=t.id),
-            )
-            for t in page.items
-        ]
-
     async def _todos(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
         """Reuses `TodoService.search`, behind the board read rule of the todos module."""
         from app.modules.todos.links import card_url
@@ -411,27 +379,43 @@ class SearchService:
         ]
 
     async def _events(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Reuses `TodoService.search_events`, behind the board read rule of the todos module.
+        """Reuses `EventListing`, behind the team rule of the events module (spec 003026).
 
-        Archived Events are hits too, because the next edition is planned from them
-        (spec 000485).
+        Settled and dropped Events are hits too, because the next edition is planned from
+        them (spec 003033). The palette marks them as archived.
         """
-        from app.modules.todos.links import card_url
-        from app.modules.todos.service import TodoService
+        from app.modules.events.access import event_team_ids
+        from app.modules.events.listing import EventFilter, EventListing
+        from app.modules.events.models import format_event_number
+        from app.modules.statuses.service import StatusReader
+        from app.modules.teams.members import team_names
 
-        rows = await TodoService(self.session).search_events(q, principal, limit=PER_KIND + 1)
+        rows, _ = await EventListing(self.session, date.today()).page(
+            await event_team_ids(self.session, principal),
+            EventFilter(q=q),
+            limit=PER_KIND + 1,
+            offset=0,
+        )
+        teams = await team_names(self.session, {row.team_id for row in rows})
+        phases = await StatusReader(self.session).phases("event")
         return [
             SearchHit(
                 kind="event",
-                id=str(card.id),
-                title=card.title,
+                id=str(row.id),
+                title=row.title,
                 subtitle=" · ".join(
-                    p for p in (_days(row.starts_on, row.ends_on), board.name) if p
+                    p
+                    for p in (
+                        format_event_number(row.number),
+                        _days(row.starts_on, row.ends_on),
+                        teams.get(row.team_id),
+                    )
+                    if p
                 ),
-                url=card_url(card.id),
-                archived=card.archived_at is not None,
+                url=HIT_URL["event"].format(id=row.id),
+                archived=phases.get(row.status, "open") != "open",
             )
-            for card, board, row in rows
+            for row in rows
         ]
 
 

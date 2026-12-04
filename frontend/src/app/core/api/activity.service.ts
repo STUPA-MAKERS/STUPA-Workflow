@@ -1,6 +1,6 @@
 /**
  * API of the activity page (`/api/activity`, specs 001270-001277): the events of the
- * Anträge, To-Dos, Tickets and Sitzungen that the person made, holds or touched.
+ * Anträge, To-Dos and Sitzungen that the person made, holds or touched.
  *
  * The server reads the histories of the modules and asks the read rule of each module for
  * each item, so the client only binds the data. A step holds 50 events, newest first; the
@@ -15,8 +15,8 @@ import { skipLoading } from '@stupa-makers/ui-kit';
 import { httpParams } from './http-params';
 
 /** The kinds of item, in the order of the filter. */
-export type ActivityItemKind = 'application' | 'todo' | 'ticket' | 'meeting';
-export const ACTIVITY_KINDS: readonly ActivityItemKind[] = ['application', 'todo', 'ticket', 'meeting'];
+export type ActivityItemKind = 'application' | 'todo' | 'meeting';
+export const ACTIVITY_KINDS: readonly ActivityItemKind[] = ['application', 'todo', 'meeting'];
 
 /** `committee` stands for a member in the applicant view: the Gremium, never a name. */
 export type ActivityActorKind = 'person' | 'system' | 'applicant' | 'committee';
@@ -36,16 +36,12 @@ export type ActivityChange =
   | 'todo.renamed'
   | 'todo.archived'
   | 'todo.restored'
-  | 'ticket.created'
-  | 'ticket.status'
-  | 'ticket.assignee'
-  | 'ticket.kind'
-  | 'ticket.todo_done'
   | 'meeting.status'
   | 'meeting.updated'
   | 'protocol.finalized'
   | 'protocol.approved'
-  | 'protocol.reopened';
+  | 'protocol.reopened'
+  | 'protocol.sent';
 
 export interface ActivityActor {
   readonly kind: ActivityActorKind;
@@ -63,7 +59,7 @@ export interface ActivityEntry {
   readonly change: ActivityChange;
   /** The first line of a comment, a state, a column name. */
   readonly detail?: string | null;
-  /** A status key of a ticket or a meeting. */
+  /** A status key of a meeting. */
   readonly status?: string | null;
   readonly actor: ActivityActor;
   readonly own: boolean;
@@ -86,12 +82,10 @@ export interface ActivityQuery {
 
 /**
  * The marks of the navigation (`GET /navigation/status`, spec 002001): the open tasks
- * (applications to act on plus my open To-Dos), the new tickets (`null` without
- * `ticket.manage` or with tickets off), a live meeting I can read, a waiting event.
+ * (applications to act on plus my open To-Dos), a live meeting I can read, a waiting event.
  */
 export interface NavigationStatus {
   readonly tasks: number;
-  readonly tickets: number | null;
   readonly live: boolean;
   readonly activity: boolean;
 }

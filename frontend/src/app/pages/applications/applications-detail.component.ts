@@ -23,6 +23,7 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { AuthService } from '@core/auth/auth.service';
 import { FeatureService } from '@core/features/feature.service';
+import { StatusCatalog } from '@core/api/statuses.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -85,6 +86,7 @@ import {
   FieldGroupComponent,
   FieldRowComponent,
   FileDropDirective,
+  FormHeadComponent,
   revealFirstInvalid,
   IconComponent,
   ListDetailNav,
@@ -128,12 +130,13 @@ import { DecisionSectionComponent } from '@shared/decision/decision-section.comp
 import { decisionHistoryLine } from '@shared/decision/decision.util';
 import {
   amountChangeLines,
+  budgetSkipText,
   forcedLine,
   orderEventText,
   outsideDecisionLines,
 } from '@shared/decision/timeline-lines';
 import { type OrderList, OrdersApiService } from '@core/api/orders.service';
-import { ORDER_STATUS_LABEL, shownPrice } from '../orders/orders.util';
+import { shownPrice } from '../orders/orders.util';
 import { ApplicationsPageService } from './applications-page.service';
 import { ForceStatusDialogComponent } from './force-status-dialog/force-status-dialog.component';
 import { OutsideDecisionDialogComponent } from './outside-decision-dialog/outside-decision-dialog.component';
@@ -152,6 +155,7 @@ import { withoutKey } from '@shared/util/immutable';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 import { openInPaperless, paperlessLink } from '@core/api/paperless.service';
+import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /** Field types whose old and new value do not fit on one line of the history. The
  *  history opens them as blocks below the change ("Werte anzeigen"). */
@@ -246,6 +250,7 @@ const COMMENTS_FRAGMENT = /^comment(?:s|-(.+))$/;
     ButtonComponent,
     ButtonGroupComponent,
     DialogComponent,
+    FormHeadComponent,
     IconComponent,
     TabPageDirective,
     TabPagerComponent,
@@ -281,7 +286,7 @@ export class ApplicationsDetailComponent {
   protected readonly budgetOn = computed(() => this.features.isOn('budget'));
   /**
    * Show the Kostenstelle row: the type asks for money (`hasBudget`), or an old
-   * assignment is still there and can go away (001033). An Antrag of a type without
+   * assignment is still there and can go away (spec 001033). An Antrag of a type without
    * money takes no Kostenstelle.
    */
   protected readonly budgetRow = computed(() => {
@@ -291,6 +296,7 @@ export class ApplicationsDetailComponent {
   });
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
+  private readonly statuses = inject(StatusCatalog);
   private readonly toast = inject(ToastService);
   private readonly railStatus = inject(RailStatusService);
   private readonly route = inject(ActivatedRoute);
@@ -315,7 +321,8 @@ export class ApplicationsDetailComponent {
   readonly error = signal(false);
 
   readonly app = signal<Application | null>(null);
-  /** The filed document of the Antrag in Paperless, for a holder of `paperless.use` (002525). */
+  readonly view = detailStateOf(this.loading, this.notFound, this.error, this.app);
+  /** The filed document of the Antrag in Paperless, for a holder of `paperless.use` (spec 002525). */
   private readonly paperlessUrl = paperlessLink('application', computed(() => this.app()?.id));
   readonly versions = signal<ApplicationVersion[]>([]);
   readonly comments = signal<ApplicationComment[]>([]);
@@ -526,7 +533,7 @@ export class ApplicationsDetailComponent {
    */
   readonly canForceStatus = computed(() => this.auth.can('application.force_status'));
   readonly forceDialogOpen = signal(false);
-  /** "Antragsart ändern" needs `application.change_type` and a submitted application (001660). */
+  /** "Antragsart ändern" needs `application.change_type` and a submitted application (spec 001660). */
   readonly canChangeType = computed(() => {
     const state = this.app()?.state;
     return Boolean(state) && !state?.isInitial && this.auth.can('application.change_type');
@@ -606,7 +613,7 @@ export class ApplicationsDetailComponent {
       title: order.title,
       sub: [
         t('orders.kind.order'),
-        t(ORDER_STATUS_LABEL[order.status]),
+        this.statuses.label('order', order.status),
         formatMoney(shownPrice(order).amount, this.i18n.formatLocale(), {
           currency: this.app()?.currency,
         }),
@@ -650,7 +657,7 @@ export class ApplicationsDetailComponent {
 
   /**
    * A denied Antrag, or one sent back for changes, offers a new version to a person with
-   * `application.manage` (001720).
+   * `application.manage` (spec 001720).
    */
   readonly offersNewVersion = computed(() => {
     const app = this.app();
@@ -661,7 +668,7 @@ export class ApplicationsDetailComponent {
   /** "Neue Fassung" is running. */
   readonly creatingVersion = signal(false);
 
-  /** Create the new version (001720) and open it. */
+  /** Create the new version (spec 001720) and open it. */
   createNewVersion(): void {
     if (this.creatingVersion()) return;
     this.creatingVersion.set(true);
@@ -989,13 +996,32 @@ export class ApplicationsDetailComponent {
             {
               at: e.at,
               icon: 'package' as const,
-              ...orderEventText(e.order, t),
+              ...orderEventText(e.order, t, (key) => this.statuses.label('order', key)),
               actor: this.actor(e.actorInfo, e.actor),
             },
           ]
         : [],
     );
-    return [...statusEntries, ...amountEntries, ...orderEntries, ...versionEntries, ...linkEntries];
+    const skipEntries: HistoryEntry[] = events.flatMap((e) =>
+      e.kind === 'budgetSkipped' && e.budgetSkipped
+        ? [
+            {
+              at: e.at,
+              icon: 'pie' as const,
+              title: budgetSkipText(e.budgetSkipped, t),
+              actor: this.actor(e.actorInfo, e.actor),
+            },
+          ]
+        : [],
+    );
+    return [
+      ...statusEntries,
+      ...amountEntries,
+      ...orderEntries,
+      ...skipEntries,
+      ...versionEntries,
+      ...linkEntries,
+    ];
   });
 
   private id: Uuid = '';
@@ -1132,7 +1158,7 @@ export class ApplicationsDetailComponent {
     return [{ items: quick }, { items: more }, { items: danger }].filter((sec) => sec.items.length);
   });
 
-  /** The tabs of the narrow layout, by their labels alone (spec 000560). */
+  /** The tabs of the narrow layout, by their labels alone (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   readonly tabs = computed<TabItem[]>(() => [
     { id: 'app', label: this.i18n.translate('applications.detail.tab.app') },
     { id: 'history', label: this.i18n.translate('applications.detail.tab.history') },
@@ -1236,7 +1262,7 @@ export class ApplicationsDetailComponent {
 
   /**
    * "Als PDF öffnen": the server renders the Antrag as the reader sees it. The PDF opens in
-   * the file viewer (spec 001080); its download keeps the name of the server
+   * the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080); its download keeps the name of the server
    * (`Antrag_<Titel>_<Datum>.pdf`). The PDF streams through the API.
    */
   openPdf(id: string, title: string): void {
@@ -1514,7 +1540,7 @@ export class ApplicationsDetailComponent {
     });
   }
 
-  /** Take the old Kostenstelle off an Antrag of a type without money (001033). */
+  /** Take the old Kostenstelle off an Antrag of a type without money (spec 001033). */
   clearBudget(): void {
     this.budgetChoice.set('');
     this.fiscalChoice.set('');
@@ -1676,7 +1702,7 @@ export class ApplicationsDetailComponent {
   }
 
   /**
-   * Focus the first field with an error after the form drew it (spec 000519); without a
+   * Focus the first field with an error after the form drew it (spec github.com/STUPA-MAKERS/ui-kit:000519); without a
    * field in error, scroll to the first error text.
    */
   private revealError(): void {

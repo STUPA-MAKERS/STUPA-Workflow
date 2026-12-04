@@ -1,10 +1,10 @@
-"""The feature switches of the platform (§F/administration/admin/000756).
+"""The feature switches of the platform (spec 000756).
 
 An admin switches each feature on and off. The switches are a part of the branding of
 the site configuration, so a save writes a new version and an audit entry. This module
 holds the names, the stored switches, the rule that turns them into the features that
 are on, and the read that every module uses. A switch closes a feature on the server
-(§F/administration/admin/000757): :func:`feature_gate` answers 404 ``feature_disabled``.
+(spec 000757): :func:`feature_gate` answers 404 ``feature_disabled``.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import StrEnum
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,23 +32,32 @@ class Feature(StrEnum):
     BUDGET = "budget"
     INVOICES = "invoices"
     ORDERS = "orders"
-    TICKETS = "tickets"
+    EVENTS = "events"
     GRAPH = "graph"
     PUBLIC = "public"
     PUSH = "push"
     PAPERLESS = "paperless"
+    PRETIX = "pretix"
+    MOLLIE = "mollie"
+    NEXTCLOUD = "nextcloud"
 
 
-#: The features a feature needs (§F/administration/admin/000760). A feature is off while
+#: The features a feature needs (spec 000760). A feature is off while
 #: one of them is off. An invoice books on a Kostenstelle, so `Rechnungen` needs `Budget`.
 #: A Bestellung belongs to an Antrag of a type with money and its bookings name a
-#: Kostenstelle, so `Bestellungen` needs `Budget` too (§F/finance/orders/003013).
+#: Kostenstelle, so `Bestellungen` needs `Budget` too (spec 003013).
+#: pretix and Mollie exist only for the Events ((spec 003081),
+#: (spec 003093)), so both need `Veranstaltungen`.
 REQUIRES: Mapping[Feature, frozenset[Feature]] = {
     Feature.INVOICES: frozenset({Feature.BUDGET}),
     Feature.ORDERS: frozenset({Feature.BUDGET}),
+    Feature.PRETIX: frozenset({Feature.EVENTS}),
+    Feature.MOLLIE: frozenset({Feature.EVENTS}),
 }
 
 ALL_FEATURES: frozenset[Feature] = frozenset(Feature)
+#: The stored switches of features that the platform no longer has.
+_OLD_FEATURES = frozenset({"tickets"})
 
 
 class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
@@ -67,11 +76,22 @@ class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     budget: bool = Field(default=True)
     invoices: bool = Field(default=True)
     orders: bool = Field(default=True)
-    tickets: bool = Field(default=True)
+    events: bool = Field(default=True)
     graph: bool = Field(default=True)
     public: bool = Field(default=True)
     push: bool = Field(default=True)
     paperless: bool = Field(default=True)
+    pretix: bool = Field(default=True)
+    mollie: bool = Field(default=True)
+    nextcloud: bool = Field(default=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_old_keys(cls, data: object) -> object:
+        """Drop the switch of a feature that the platform no longer has (spec 003283)."""
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in _OLD_FEATURES}
+        return data
 
     def is_set(self, feature: Feature) -> bool:
         """Return the stored switch of ``feature``."""

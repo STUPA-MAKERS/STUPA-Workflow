@@ -42,6 +42,18 @@ def name_slug(name: str) -> str:
     return slug or DEFAULT_APP_SHORT_NAME.lower()
 
 
-async def active_short_name(session: AsyncSession) -> str:
-    """Return the short name of the active branding, or the built-in short name."""
-    return app_short_name(await active_branding(session))
+
+#: The name of a calendar feed when the branding has no short name (spec 001094).
+DEFAULT_FEED_NAME = "Kalender"
+
+
+async def feed_names(session: AsyncSession, label: str, file_part: str) -> tuple[str, str]:
+    """Return the name and the file name of a calendar feed (spec 001094).
+
+    The name is "<short name> — <label>" and the file name starts with the slug of the
+    short name. A branding without a short name gives "Kalender" and ``kalender.ics``.
+    """
+    short_name = " ".join((await active_branding(session)).app_short_name.split())
+    if not short_name:
+        return DEFAULT_FEED_NAME, f"{DEFAULT_FEED_NAME.lower()}.ics"
+    return f"{short_name} — {label}", f"{name_slug(short_name)}-{file_part}.ics"

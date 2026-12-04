@@ -132,16 +132,16 @@ export class BrandingService {
   static readonly DEFAULT_WIKI_URL = 'https://wiki.reutlingen.university/books/antragsplattform';
 
   private readonly _wikiUrl = signal(BrandingService.DEFAULT_WIKI_URL);
-  private readonly _ticketsPublic = signal(false);
+  private readonly _reportUrl = signal('');
 
   /** The link "Handbuch" of the help menu (`help.wikiUrl`). */
   readonly wikiUrl = this._wikiUrl.asReadonly();
 
   /**
-   * A visitor without a session may send a ticket (`tickets.publicEnabled`). False until
-   * the config loads, so the public header never offers a form the server refuses.
+   * The address of "Problem melden" and "Barriere melden" (`help.reportUrl`, spec 003280,
+   * 003281). Empty until the config loads and while the admin sets none: no entry shows.
    */
-  readonly ticketsPublic = this._ticketsPublic.asReadonly();
+  readonly reportUrl = this._reportUrl.asReadonly();
 
   /**
    * The admin switch for the Gravatar images of the avatars (`gravatarEnabled`). An older
@@ -187,7 +187,7 @@ export class BrandingService {
 
   /**
    * Short name: the config value, else the built-in "STUPA". The texts reach it as the
-   * placeholder `{shortName}` (spec 001096), for example "STUPA-Konto".
+   * placeholder `{shortName}` (spec 001096).
    */
   readonly shortName = computed(() => this._configuredShortName().trim() || 'STUPA');
 
@@ -282,7 +282,7 @@ export class BrandingService {
         }
         if (cfg.attachmentLimits) this._attachmentLimits.set(cfg.attachmentLimits);
         if (cfg.help?.wikiUrl) this._wikiUrl.set(cfg.help.wikiUrl);
-        this._ticketsPublic.set(cfg.tickets?.publicEnabled === true);
+        this._reportUrl.set(cfg.help?.reportUrl ?? '');
         this.features.apply(cfg.features);
         this._loaded.set(true);
       },

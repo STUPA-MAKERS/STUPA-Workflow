@@ -104,7 +104,7 @@
   align-items: center;
   gap: var(--space-1);
 }
-// The arrow of a row in one column gives way to the ⋮ of the row (001920).
+// The arrow of a row in one column gives way to the ⋮ of the row (spec github.com/STUPA-MAKERS/ui-kit:001920).
 @include lp.hover-menu(apps);
 
 .apps__progress {
@@ -165,7 +165,7 @@
   }
 }
 
-// The multiple selection (001700): the box sits above the row link, a chosen row is selected.
+// The multiple selection (spec 001700): the box sits above the row link, a chosen row is selected.
 .apps__rowCheck {
   position: relative;
   z-index: 1;

@@ -14,5 +14,4 @@ scope:
 
 # A webhook secret is never shown
 
-The server must make the webhook secret with 32 random bytes. No response and no log must show
-it.
+The server must make the webhook secret with 32 random bytes. No response and no log must show it.

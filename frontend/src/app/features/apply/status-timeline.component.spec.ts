@@ -1,3 +1,4 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { NEVER, of, throwError, type Observable } from 'rxjs';
@@ -195,6 +196,7 @@ async function setup(
   const toast = toastMock();
   const view = await render(StatusTimelineComponent, {
     providers: [
+      provideTestStatuses(),
       provideRouter([]),
       provideFormly(),
       { provide: ApiClient, useValue: api },
@@ -264,7 +266,7 @@ describe('StatusTimelineComponent', () => {
     expect(comp.historyEntries().map((e) => e.title)).toEqual(['Version 1 gespeichert']);
   });
 
-  it('names a vote that went with its meeting', async () => {
+  it('names a deleted vote', async () => {
     const { comp } = await setup(fakeApi({ timeline: () => of([]), versions: () => of([]) }));
     await screen.findByRole('heading', { level: 1 });
     comp.timeline.set([
@@ -280,7 +282,7 @@ describe('StatusTimelineComponent', () => {
       },
     ]);
     expect(comp.historyEntries()[0].body).toBe(
-      'Abstimmungsergebnis: Angenommen\nAbstimmung gelöscht (mit Sitzung)',
+      'Abstimmungsergebnis: Angenommen\nAbstimmung gelöscht',
     );
   });
 
@@ -297,7 +299,7 @@ describe('StatusTimelineComponent', () => {
     expect(plain.body).toBeNull();
   });
 
-  /** §F/finance/orders/002866: the applicant reads the events of the Bestellungen. */
+  /** (spec 002866): the applicant reads the events of the Bestellungen. */
   it('shows the events of the Bestellungen in the history', async () => {
     const { comp } = await setup(fakeApi({ timeline: () => of([]), versions: () => of([]) }));
     await screen.findByRole('heading', { level: 1 });
@@ -932,7 +934,7 @@ describe('StatusTimelineComponent', () => {
     expect(comp.title()).toBe('Ohne Titel');
   });
 
-  describe('drafts and new versions (001710, 001712, 001720, 001721)', () => {
+  describe('drafts and new versions (spec 001710, 001712, 001720, 001721)', () => {
     const draft = (): Application => ({
       ...app(true),
       state: { id: 's0', key: 'entwurf', label: 'Entwurf', color: null, editAllowed: true, kind: 'normal', isInitial: true },

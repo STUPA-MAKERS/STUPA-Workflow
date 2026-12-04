@@ -40,6 +40,13 @@
 .ccs__req {
   color: var(--color-danger);
 }
+.ccs__msg {
+  padding-top: 6px;
+}
+.ccs__hint {
+  @include f.message;
+  color: var(--color-text-muted);
+}
 
 .ccs__trigger {
   @include f.control;
@@ -136,10 +143,6 @@
 .ccs__menu--placed {
   visibility: visible;
 }
-.ccs__layer {
-  @include om.layer;
-}
-
 .ccs__search {
   display: flex;
   flex: none;
@@ -194,7 +197,7 @@
   overscroll-behavior: contain;
   padding: 0 var(--space-2) var(--space-2);
 }
-// The black ring of a highlighted chosen row reaches 1px past the row (000598), so the
+// The black ring of a highlighted chosen row reaches 1px past the row (spec github.com/STUPA-MAKERS/ui-kit:000598), so the
 // scrolling list leaves it room at the top, or the list cuts it off.
 @include d.host-on(fields) {
   .ccs__list {
@@ -297,7 +300,45 @@
 }
 
 // The list cuts hard at its own rounded frame, and its rows run to the sides of the frame
-// (000193).
+// (spec github.com/STUPA-MAKERS/ui-kit:000193).
 .ccs__list--sheet {
   border-radius: var(--radius-lg);
+}
+
+// The list is open on a desktop: the field itself is the search (spec
+// github.com/STUPA-MAKERS/ui-kit:003288). The button steps out of the flow and stays
+// focusable for the return of the focus.
+.ccs__trigger--searching {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  padding-bottom: 0;
+  pointer-events: none;
+}
+.ccs__trigger--searching .ccs__value {
+  visibility: hidden;
+}
+.ccs__input--field {
+  @include f.control;
+  @include f.control-labelled;
+}
+// The card keeps its path key and its amounts: only the name line becomes the search.
+:host(.ccs--card) .ccs__trigger--searching {
+  position: static;
+  pointer-events: auto;
+  padding-top: 0;
+}
+:host(.ccs--card) .ccs__trigger--searching .ccs__value {
+  visibility: visible;
+}
+:host(.ccs--card) .ccs__trigger--searching .ccs__swatch,
+:host(.ccs--card) .ccs__trigger--searching .ccs__name,
+:host(.ccs--card) .ccs__trigger--searching .ccs__placeholder {
+  display: none;
+}
+:host(.ccs--card) .ccs__input--field {
+  height: auto;
+  padding: 0.5rem 18px 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
 }

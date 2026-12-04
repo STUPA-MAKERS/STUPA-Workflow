@@ -61,7 +61,7 @@ async def _member(session: AsyncSession, gremium_id: uuid.UUID, perms: list[str]
 async def test_keeper_reads_the_known_names_and_a_member_does_not(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """§ 000970 An account, an applicant and a guest give pairs; a reader gets 403."""
+    """(spec 000970) An account, an applicant and a guest give pairs; a reader gets 403."""
     seed = await seed_guest_flow(maker)
     tag = uuid.uuid4().hex[:6]
     async with maker() as session:

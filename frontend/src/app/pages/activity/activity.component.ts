@@ -40,7 +40,6 @@ import {
   type LoadState,
   MEDIA,
   PageHeaderComponent,
-  ScrollFadeDirective,
   StickyBarComponent,
   mediaQuery,
 } from '@stupa-makers/ui-kit';
@@ -49,20 +48,18 @@ import {
 export const KIND_ICON: Readonly<Record<ActivityItemKind, IconName>> = {
   application: 'file',
   todo: 'circleok',
-  ticket: 'ticket',
   meeting: 'users',
 };
 
 /** The feature a kind of item needs; an Antrag needs none. */
-const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'tickets' | 'meetings'>> = {
+const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'meetings'>> = {
   todo: 'todos',
-  ticket: 'tickets',
   meeting: 'meetings',
 };
 
 /**
  * The page "Aktivität" (`/activity`, specs 001270-001277): the events of the Anträge,
- * To-Dos, Tickets and Sitzungen that the person made, holds or touched, newest first and
+ * To-Dos and Sitzungen that the person made, holds or touched, newest first and
  * grouped by day.
  *
  * The filter "Art" limits the kinds (none selected shows all), the filter "Von" shows the
@@ -73,9 +70,9 @@ const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'tickets' | 'meet
  *
  * It is the start page of a signed-in person (spec 001300): above the list it shows the
  * live meetings (spec 001302), and the bell is the one action of the header
- * (§F/collaboration/notifications/002550).
+ * (spec 002550).
  *
- * The list is the activity view of the kit (§ui-kit:002280): the page maps its entries to the
+ * The list is the activity view of the kit (spec github.com/STUPA-MAKERS/ui-kit:002280): the page maps its entries to the
  * view entries and keeps the head, the filters, the live meetings and the error toast.
  */
 @Component({
@@ -92,7 +89,6 @@ const KIND_FEATURE: Partial<Record<ActivityItemKind, 'todos' | 'tickets' | 'meet
     IconComponent,
     LoadErrorComponent,
     PageHeaderComponent,
-    ScrollFadeDirective,
     StickyBarComponent,
   ],
   templateUrl: './activity.component.html',
@@ -181,7 +177,7 @@ export class ActivityComponent {
   }
 
   /**
-   * The bell of the phone head (§F/collaboration/notifications/002550): switch on push for this
+   * The bell of the phone head (spec 002550): switch on push for this
    * device when it can take push and has none yet (the browser asks), then open the settings.
    * A refused permission still opens the settings.
    */
@@ -267,9 +263,7 @@ export class ActivityComponent {
 
   private detail(e: ActivityEntry): string {
     if (e.status) {
-      const key =
-        e.itemKind === 'ticket' ? `tickets.status.${e.status}` : `meetings.status.${e.status}`;
-      return this.i18n.translate(key as TranslationKey);
+      return this.i18n.translate(`meetings.status.${e.status}` as TranslationKey);
     }
     return e.detail ?? '';
   }

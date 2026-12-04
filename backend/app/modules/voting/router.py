@@ -4,7 +4,7 @@
 * ``POST /api/votes/{id}/open``         - open a vote. Manage right, protokollant (meeting).
 * ``POST /api/votes/{id}/close``        - close -> result -> flow. As for the open.
 * ``POST /api/votes/{id}/cancel``       - cancel an open vote. Manage right (meeting: protokollant).
-* ``DELETE /api/votes/{id}``            - delete a draft vote. Manage right.
+* ``DELETE /api/votes/{id}``            - delete a draft, cancelled or closed vote. Manage right.
 * ``POST /api/votes/{id}/ballot``       - cast a vote. Roster of the vote, human only.
 * ``GET  /api/votes/{id}``              - vote state + tally (secret: only counts).
 * ``GET  /api/votes``                   - the votes the caller can read, with the own
@@ -258,10 +258,10 @@ async def delete_vote(
     service: ServiceDep,
     principal: ReaderDep,
 ) -> None:
-    """Delete a standalone application-bound vote that is a draft or cancelled.
+    """Delete a vote without a meeting that is a draft, cancelled or closed (spec 003140).
 
-    An open or closed vote answers 409 ``vote_not_deletable``: it stays in the
-    record of the Gremium. A meeting-bound vote answers 409 and belongs
+    An open vote answers 409 ``vote_not_deletable``: it is still running. A closed
+    vote follows the rules of specs 003141 to 003145. A meeting-bound vote answers 409 and belongs
     to ``DELETE /meetings/{meeting_id}/votes/{vote_id}``, which applies the
     meeting-scoped check.
 
@@ -379,7 +379,7 @@ async def next_round(
     """Create the next Wahlgang of an election without the majority of the members.
 
     Only a closed ``members_majority`` election with the result ``no_majority`` takes
-    the call, after its first or its second Wahlgang (§F/meetings/voting/000971). The
+    the call, after its first or its second Wahlgang (spec 000971). The
     answer is the draft of the next Wahlgang on the same agenda item. The third
     Wahlgang has the two candidates with the most votes; the server draws the lot for
     a tied place. Another vote gives 409 ``no_next_round``, a second call 409

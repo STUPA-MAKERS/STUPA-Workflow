@@ -13,7 +13,6 @@ import {
   InputComponent,
   LockedFieldComponent,
   TextareaComponent,
-  ScrollFadeDirective,
   SectionComponent,
   ErrorTextComponent,
 } from '@stupa-makers/ui-kit';
@@ -65,7 +64,6 @@ interface LegFree {
   imports: [
     ErrorTextComponent,
     SectionComponent,
-    ScrollFadeDirective,
     PaneFormHeadComponent,
     ButtonComponent,
     ButtonGroupComponent,

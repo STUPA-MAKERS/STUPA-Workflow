@@ -14,5 +14,4 @@ scope:
 
 # A pattern check cannot hang
 
-A `pattern` check must run on at most 4096 characters and for at most 1 second. A longer input
-or a timeout must make the field invalid, never a 500.
+A `pattern` check must run on at most 4096 characters and for at most 1 second. A longer input or a timeout must make the field invalid, never a 500.

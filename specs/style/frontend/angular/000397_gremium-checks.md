@@ -13,5 +13,4 @@ scope:
 
 # Gremium rights come from the Gremium API
 
-A gremium right must be checked with `auth.canInGremium` or `auth.canInAnyGremium`, or with the
-server flags of the object. `auth.can` never sees a gremium right.
+A gremium right must be checked with `auth.canInGremium` or `auth.canInAnyGremium`, or with the server flags of the object. `auth.can` never sees a gremium right.

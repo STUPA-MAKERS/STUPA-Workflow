@@ -4,7 +4,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { render, screen, within } from '@testing-library/angular';
 import { DeferBlockState } from '@angular/core/testing';
-import { HelpService } from '../features/help/help.service';
 import { ShellComponent } from './shell.component';
 import { AuthService } from '@core/auth/auth.service';
 import { USE_MOCK_API } from '@core/api/api.config';
@@ -48,10 +47,9 @@ const ROUTES: Routes = [
 ];
 
 /** The marks of the rail, set by the test instead of HTTP. */
-function railStatusStub(tasks: number | null = 4, live = true, tickets: number | null = null, activity = false) {
+function railStatusStub(tasks: number | null = 4, live = true, activity = false) {
   return {
     taskCount: signal(tasks),
-    ticketCount: signal<number | null>(tickets),
     live: signal(live),
     activityNew: signal(activity),
     refresh: () => undefined,
@@ -75,7 +73,7 @@ function brandingStub(
     loaded: signal(false),
     gravatarEnabled: signal(true),
     wikiUrl: signal('https://wiki.example.org/handbook'),
-    ticketsPublic: signal(false),
+    reportUrl: signal('https://forms.example.org/problem'),
     init: () => undefined,
   };
 }
@@ -150,16 +148,6 @@ describe('ShellComponent', () => {
       expect(container.querySelector('app-command-palette')).toBeNull();
     });
 
-    it('loads the report dialog only on its first opening', async () => {
-      const { container, fixture } = await setup(MEMBER);
-      expect(container.querySelector('app-report-dialog')).toBeNull();
-      fixture.debugElement.injector.get(HelpService).openReport();
-      fixture.detectChanges();
-      const [block] = await fixture.getDeferBlocks();
-      await block.render(DeferBlockState.Complete);
-      expect(container.querySelector('app-report-dialog')).not.toBeNull();
-    });
-
     /** No route with `footer: true` is open, so a signed-in page has no footer. */
     it('frames a signed-in principal with the rail, without the public bar', async () => {
       const { container, fixture } = await setup(MEMBER);
@@ -168,7 +156,7 @@ describe('ShellComponent', () => {
       expect(container.querySelector('app-bottom-bar')).toBeNull();
       expect(container.querySelector('app-public-header')).toBeNull();
       expect(container.querySelector('app-site-footer')).toBeNull();
-      // The search palette loads after the start, so it stays out of the start bundle (002003).
+      // The search palette loads after the start, so it stays out of the start bundle (spec 002003).
       expect(container.querySelector('app-command-palette')).toBeNull();
       const [block] = await fixture.getDeferBlocks();
       await block.render(DeferBlockState.Complete);
@@ -261,7 +249,7 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Anträge/ })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Aufgaben/ })).toBeInTheDocument();
-      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Rechnungen/, /^Verwaltung/, /^Abstimmungen/, /^Sitzungen/]) {
+      for (const hidden of [/^Haushalt/, /^Buchungen/, /^Belege/, /^Verwaltung/, /^Wahlen/, /^Sitzungen/]) {
         expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
       }
     });
@@ -270,12 +258,12 @@ describe('ShellComponent', () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['session.manage'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
-      expect(nav.getByRole('link', { name: /^Abstimmungen/ })).toHaveAttribute('href', '/voting');
+      expect(nav.getByRole('link', { name: /^Wahlen/ })).toHaveAttribute('href', '/voting');
     });
 
     it('shows Abstimmungen for vote.cast in a gremium', async () => {
       await setup({ ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } });
-      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Abstimmungen/ })).toBeInTheDocument();
+      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Wahlen/ })).toBeInTheDocument();
     });
 
     it('shows Sitzungen for a gremium member and for meeting.view_all', async () => {
@@ -290,8 +278,10 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Buchungen/ })).not.toBeInTheDocument();
     });
 
+    /** ui-kit 003133: the long labels show their short rail label, the full one as the title. */
     it('shows every entry to the admin, Verwaltung last', async () => {
       await setup({ ...MEMBER, roles: ['admin'] });
+      expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Events/ })).toHaveAttribute('title', 'Veranstaltungen');
       expect(labels()).toEqual([
         'Aktivität',
         'Anträge',
@@ -299,13 +289,13 @@ describe('ShellComponent', () => {
         'Boards',
         'Kalender',
         'Sitzungen',
-        'Gremien',
-        'Abstimmungen',
+        'Teams',
+        'Wahlen',
         'Haushalt',
         'Buchungen',
-        'Rechnungen',
-        'Bestellungen',
-        'Tickets',
+        'Belege',
+        'Einkäufe',
+        'Events',
         'Graph',
         'Protokolle',
         'Beschlüsse',
@@ -461,16 +451,18 @@ describe('ShellComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Mehr' })).not.toBeInTheDocument();
     });
 
-    it('closes the sheet when "Problem melden" opens the dialog', async () => {
+    it('closes the sheet when "Problem melden" is followed', async () => {
       const { fixture } = await setup(ADMIN);
       await userEvent.click(more());
       fixture.detectChanges();
-      await userEvent.click(screen.getByRole('button', { name: 'Problem melden' }));
+      const report = screen.getByRole('link', { name: 'Problem melden' });
+      report.addEventListener('click', (e) => e.preventDefault());
+      await userEvent.click(report);
       fixture.detectChanges();
       expect(screen.queryByRole('dialog', { name: 'Mehr' })).not.toBeInTheDocument();
     });
 
-    /** §ui-kit:000593 the person sets one display switch after the other, so the sheet stays open. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000593) the person sets one display switch after the other, so the sheet stays open. */
     it('keeps the sheet open when a display switch changes and when the display settings reset', async () => {
       const { fixture } = await setup(ADMIN);
       await userEvent.click(more());
@@ -510,14 +502,9 @@ describe('ShellComponent', () => {
       expect(screen.getByRole('link', { name: 'Aufgaben' })).toBeInTheDocument();
     });
 
-    it('counts the new tickets on the Tickets entry', async () => {
-      await setup({ ...MEMBER, roles: ['admin'] }, { status: railStatusStub(0, false, 3) });
-      expect(screen.getByRole('link', { name: 'Tickets 3 neu' })).toHaveAttribute('href', '/tickets');
-    });
-
     /** Spec 001275: a dot without a number on the Aktivität entry. */
     it('marks the Aktivität entry with a dot while a new event waits', async () => {
-      await setup(MEMBER, { status: railStatusStub(0, false, null, true) });
+      await setup(MEMBER, { status: railStatusStub(0, false, true) });
       const link = within(mainNav() as HTMLElement).getByRole('link', { name: /^Aktivität/ });
       expect(link).toHaveAccessibleName('Aktivität neue Aktivität');
       expect(link.querySelector('.mark__live')).not.toBeNull();
@@ -525,7 +512,7 @@ describe('ShellComponent', () => {
   });
 
   describe('rail foot', () => {
-    /** §ui-kit:000647 "Barrierefreiheit" sits directly above "Hilfe". */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000647) "Barrierefreiheit" sits directly above "Hilfe". */
     it('puts the accessibility menu, the help menu and the account menu at the foot of the rail', async () => {
       const { container } = await setup(MEMBER);
       const tools = Array.from(container.querySelectorAll('.rail__tools app-help-menu'));

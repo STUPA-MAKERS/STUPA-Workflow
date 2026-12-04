@@ -34,7 +34,6 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
         ("expense", "budget.book"),
         ("order", "order.manage"),
         ("budget", "budget.structure"),
-        ("ticket", "ticket.manage"),
     ],
 )
 async def test_global_rights(kind: str, perm: str) -> None:

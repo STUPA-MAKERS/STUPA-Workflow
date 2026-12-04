@@ -2,7 +2,7 @@
 
 ``POST /api/votes/{id}/next-round`` creates the draft of the second and of the third
 Wahlgang on the same agenda item. The third has the two strongest candidates, and the
-lot gives a tied place (§F/meetings/voting/000971).
+lot gives a tied place (spec 000971).
 """
 
 from __future__ import annotations

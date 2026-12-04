@@ -26,6 +26,7 @@ from app.modules.voting.schemas import CircularCreate
 from app.modules.voting.service import VotingService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.statute import set_statute_rules
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_vote,
@@ -113,6 +114,18 @@ async def test_create_opens_a_circular_vote_with_the_fixed_rules(session: AsyncS
     assert opened.data["kind"] == "circular"
 
 
+async def test_a_circular_vote_takes_the_rule_of_the_settings(session: AsyncSession) -> None:
+    """Rule: (spec 000914), (spec 003285). The rule is ``circularVoteRule``."""
+    flow = await seed_vote_flow(session)
+    await _members(session, flow.gremium_id, 3)
+    await set_statute_rules(session, circular_vote_rule="members_two_thirds")
+    try:
+        out = await _service(session).create(_body(flow), ADMIN, now=NOW)
+    finally:
+        await set_statute_rules(session, circular_vote_rule="members_majority")
+    assert out.config.majority_rule == "members_two_thirds"
+
+
 async def test_create_as_a_draft_and_open_later(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
     voting = VotingService(session)
@@ -137,7 +150,7 @@ async def test_create_with_a_short_or_naive_window_422(
 
 
 async def test_a_draft_counts_the_members_at_its_open(session: AsyncSession) -> None:
-    """§F/meetings/voting/000939: the open reads the roster, not the draft."""
+    """(spec 000939): the open reads the roster, not the draft."""
     flow = await seed_vote_flow(session)
     await _members(session, flow.gremium_id, 2)
     voting = VotingService(session)
@@ -186,15 +199,18 @@ async def test_close_only_at_the_end_of_the_window(session: AsyncSession) -> Non
     flow = await seed_vote_flow(session)
     subs = await _members(session, flow.gremium_id, 3)
     voting = VotingService(session)
-    out = await CircularService(voting).create(_body(flow), ADMIN, now=NOW)
+    end = datetime.now(UTC) + timedelta(days=30)
+    out = await CircularService(voting).create(
+        _body(flow, closesAt=end.isoformat()), ADMIN, now=datetime.now(UTC)
+    )
     for sub in subs[:2]:
-        await voting.cast(out.id, voter(sub, flow), "yes", now=NOW)
+        await voting.cast(out.id, voter(sub, flow), "yes", now=datetime.now(UTC))
 
     with pytest.raises(ConflictError) as err:
         await voting.close(out.id, ADMIN)
     assert err.value.code == "circular_window_open"
 
-    closed = await voting.close(out.id, ADMIN, now=END)
+    closed = await voting.close(out.id, ADMIN, now=end)
     assert closed.result == "passed"
     assert closed.branch_fired is False
     read = await voting.get(out.id)
@@ -321,7 +337,7 @@ class _Maker:
 async def test_a_circular_vote_mails_at_its_open_and_reminds_once(
     session: AsyncSession, migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§F/meetings/voting/000944: each member at the open, the rest one day before the end."""
+    """(spec 000944): each member at the open, the rest one day before the end."""
     import worker.polls as polls_worker
     from app.modules.voting import poll_mails
 

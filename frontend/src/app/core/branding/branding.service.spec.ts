@@ -50,7 +50,7 @@ describe('BrandingService', () => {
     http.expectOne('/api/site-config').flush({ version: 1, branding: { appShortName: ' AStA ' } });
     TestBed.tick();
     expect(svc.shortName()).toBe('AStA');
-    expect(i18n.translate('login.accountName')).toBe('AStA-Konto');
+    expect(i18n.translate('todos.event.system')).toBe('AStA');
   });
 
   it('trims the configured name and falls back when it is blank', () => {
@@ -109,22 +109,21 @@ describe('BrandingService', () => {
     expect(svc.gravatarEnabled()).toBe(true);
   });
 
-  /** A server without the blocks keeps the link and turns the form off. */
-  it('reads the handbook link and the public ticket switch', () => {
+  /** A server without the block keeps the handbook link and has no report address. */
+  it('reads the handbook link and the report address (spec 003280)', () => {
     expect(svc.wikiUrl()).toBe(BrandingService.DEFAULT_WIKI_URL);
-    expect(svc.ticketsPublic()).toBe(false);
+    expect(svc.reportUrl()).toBe('');
     svc.init();
     http.expectOne('/api/site-config').flush({
       version: 1,
-      help: { wikiUrl: 'https://wiki.example/x' },
-      tickets: { publicEnabled: true },
+      help: { wikiUrl: 'https://wiki.example/x', reportUrl: 'mailto:it@example.org' },
     });
     expect(svc.wikiUrl()).toBe('https://wiki.example/x');
-    expect(svc.ticketsPublic()).toBe(true);
+    expect(svc.reportUrl()).toBe('mailto:it@example.org');
     svc.init();
     http.expectOne('/api/site-config').flush({ version: 2 });
     expect(svc.wikiUrl()).toBe('https://wiki.example/x');
-    expect(svc.ticketsPublic()).toBe(false);
+    expect(svc.reportUrl()).toBe('');
   });
 
   it('starts with the default confirmation window of 12 hours', () => {

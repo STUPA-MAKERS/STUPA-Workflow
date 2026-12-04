@@ -2,13 +2,11 @@
 id: "000486"
 title: An Event with a start is in the calendar
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-10
-implementation:
-  - backend/app/modules/calendar/service.py
-  - backend/app/modules/calendar/ics.py
-  - backend/app/modules/todos/service/calendar_reads.py
+updated: 2026-11-25
+replaced_by:
+  - "003033"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos
@@ -17,8 +15,7 @@ scope:
 
 # An Event with a start is in the calendar
 
-An Event with a start must be an entry in the calendar feed of each person who can read its
-board. An Event without an end lasts one day.
+An Event with a start must be an entry in the calendar feed of each person who can read its board. An Event without an end lasts one day.
 
 Reason: The members of the Gremium see the Events beside the meetings.
 

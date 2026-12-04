@@ -92,8 +92,7 @@ dev = [
     "import-linter>=2.3",
     # Reads the compose file for the UML deployment view (scripts/build_uml.py).
     "pyyaml>=6",
-    # Validates the schemas and examples of the protocol specs (scripts/check_protocols.py)
-    # and the output of the code against them (tests/_support/protocols.py).
+    # Validates the output of the code against the schemas of the protocol specs (tests/_support/protocols.py).
     "jsonschema-rs>=0.58",
     "testcontainers[postgres]>=4.8",
     "psycopg[binary]>=3.2",
@@ -102,9 +101,9 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["app", "worker"]
 
-# The import contracts (§S/backend/python/000643, 000644). `lint-imports` checks them in the CI
+# The import contracts ((spec 000643), 000644). `lint-imports` checks them in the CI
 # job `be-lint`. An entry of `ignore_imports` is an import that breaks a contract today
-# (000646). `scripts/check_ratchets.py` holds the count of the entries under a baseline, and
+# (spec 000651). `scripts/check_ratchets.py` holds the count of the entries under a baseline, and
 # `lint-imports` fails for an entry that matches no import. So the lists can only shrink.
 [tool.importlinter]
 root_package = "app"
@@ -117,11 +116,11 @@ type = "layers"
 containers = ["app.modules"]
 exhaustive = true
 layers = [
-    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : paperless_filing",
-    "protocol : livevote : todos : tickets : calendar",
+    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : paperless_filing : team_pages : event_sales",
+    "protocol : livevote : todos : calendar : events",
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",
-    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless",
+    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud",
     "gremien : site_config : audit : auth : antiabuse : pdf",
 ]
 
@@ -194,6 +193,10 @@ markers = [
 
 [tool.coverage.run]
 branch = true
+# SQLAlchemy runs each async database call in a greenlet. Without greenlet tracing, coverage
+# loses the lines that follow such a call, so a route counts as untested after its first
+# query although an integration test runs it on Postgres.
+concurrency = ["greenlet", "thread"]
 source = ["app", "worker"]
 omit = ["tests/*"]
 
@@ -227,7 +230,7 @@ modules = [
     "modules/budget",
     "modules/webhooks",
     "modules/audit",
-    # The code that left `auth` and `audit` (§S/backend/python/000649) stays under the gate.
+    # The code that left `auth` and `audit` (spec 000649) stays under the gate.
     "modules/audit_log",
     "modules/account",
     "modules/applications/email_login.py",

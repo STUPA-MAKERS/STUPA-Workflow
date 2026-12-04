@@ -14,10 +14,8 @@ scope:
 
 # Delegations of planned meetings get the voting right
 
-The migration of 002900 must set `delegate_voting` to true on every delegation of a meeting with
-the status `planned`. It must not change a delegation of a live or closed meeting.
+The migration of (spec 002900) must set `delegate_voting` to true on every delegation of a meeting with the status `planned`. It must not change a delegation of a live or closed meeting.
 
-Reason: A planned meeting must follow 002900. A held meeting is history, and its counts must not
-change.
+Reason: A planned meeting must follow (spec 002900). A held meeting is history, and its counts must not change.
 
 Test: Review of the migration.

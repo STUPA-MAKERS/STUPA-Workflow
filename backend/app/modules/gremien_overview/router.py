@@ -158,7 +158,7 @@ async def export_gremium_attendance(
 ) -> Response:
     """Export the attendance of a date range as ``.xlsx``.
 
-    The file counts the closed ordinary meetings from ``from`` to ``to`` (both days
+    The file counts the closed meetings of the counted kinds from ``from`` to ``to`` (both days
     included): one row for each person with the number of meetings with the status
     present, and an own row for each pool substitute with the number of seats taken.
     The caller needs ``session.manage`` in the gremium (403). A start after the end

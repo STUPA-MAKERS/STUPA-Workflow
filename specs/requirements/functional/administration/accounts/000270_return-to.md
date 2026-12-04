@@ -17,5 +17,4 @@ scope:
 
 # The login returns to the page
 
-The login must return to the page that the user came from. The server must keep `returnTo` only
-if it is a local path outside `/api/` with at most 1024 characters.
+The login must return to the page that the user came from. The server must keep `returnTo` only if it is a local path outside `/api/` with at most 1024 characters.

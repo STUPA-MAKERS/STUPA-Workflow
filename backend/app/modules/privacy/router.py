@@ -21,6 +21,7 @@ from app.modules.files.service import FilesService
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.privacy.mails import notify_erasure_executed, notify_erasure_rejected
 from app.modules.privacy.models import ErasureRequest
+from app.modules.privacy.nextcloud import account_rows
 from app.modules.privacy.paperless import (
     Documents,
     documents_of_email,
@@ -36,7 +37,6 @@ from app.modules.privacy.schemas import (
     PrincipalErasureOut,
     PrivacySettingsOut,
     PrivacySettingsUpdate,
-    TicketMailCountOut,
 )
 from app.modules.privacy.service import (
     AuskunftService,
@@ -46,7 +46,6 @@ from app.modules.privacy.service import (
     build_auskunft_workbook,
     erase_email,
 )
-from app.modules.tickets.privacy import mail_counts_of, mail_counts_of_principal
 from app.shared.errors import ProblemDetail, ValidationProblem
 from app.shared.xlsx import XLSX_MEDIA_TYPE
 
@@ -145,8 +144,6 @@ async def execute_erasure(
 ) -> ErasureRequestOut:
     """Execute an erasure request and mail the confirmation in the background."""
     files = _files_with_storage(session, request)
-    before = await session.get(ErasureRequest, request_id)
-    mails = await mail_counts_of(session, before.email if before is not None else None)
     result = await service.execute(request_id, actor=principal.sub, files=files)
     pool = getattr(request.app.state, "arq_pool", None)
     background.add_task(
@@ -158,9 +155,7 @@ async def execute_erasure(
         subject_type=result.subject_type,
     )
     documents = await documents_of_requests(session, [result])
-    return _out(result, documents.get(result.id, ())).model_copy(
-        update={"ticket_mails": TypeAdapter(tuple[TicketMailCountOut, ...]).validate_python(mails)}
-    )
+    return _out(result, documents.get(result.id, ()))
 
 
 @router.post(
@@ -210,15 +205,12 @@ async def erase_principal(
     address that finds them.
     """
     documents = await documents_of_principal(session, principal_id)
-    mails = await mail_counts_of_principal(session, principal_id)
     await PrincipalService(session).erase(
         principal_id,
         actor=principal.sub,
         files=_files_with_storage(session, request),
     )
-    return PrincipalErasureOut.model_validate(
-        {"paperlessDocuments": documents, "ticketMails": mails}
-    )
+    return PrincipalErasureOut.model_validate({"paperlessDocuments": documents})
 
 
 @router.post(
@@ -233,22 +225,21 @@ async def erase_by_email(
     session: DbSession,
     request: Request,
 ) -> EmailErasureOut:
-    """Anonymize the applications and the ticket reports of one address (Art. 17).
+    """Anonymize the applications of one address (Art. 17).
 
-    This covers a person without an account, for example the reporter of a ticket
-    without a session, who has no application to file an erasure request from. An
+    This covers a person without an account, who has no application to file an
+    erasure request from. An
     account under the address stays and comes back as ``principalId``.
     """
     email = _canonical_email(body.email)
     documents = await documents_of_email(session, email)
-    mails = await mail_counts_of(session, email)
     result = await erase_email(
         session,
         email,
         actor=principal.sub,
         files=_files_with_storage(session, request),
     )
-    return EmailErasureOut.model_validate({**result, "ticketMails": mails}).model_copy(
+    return EmailErasureOut.model_validate(result).model_copy(
         update={"paperless_documents": documents}
     )
 
@@ -293,7 +284,11 @@ async def auskunft(
     email = _canonical_email(email)
     data = await AuskunftService(session).collect(email)
     paperless_documents = await export_rows(session, email)
-    workbook = build_auskunft_workbook(**data, paperless_documents=paperless_documents)
+    workbook = build_auskunft_workbook(
+        **data,
+        paperless_documents=paperless_documents,
+        nextcloud_accounts=await account_rows(session, email),
+    )
     await audit_record(
         session,
         actor=principal.sub,
@@ -306,7 +301,6 @@ async def auskunft(
             "comments": len(data["comments"]),
             "attachments": len(data["attachments"]),
             "attendance": len(data["attendance"]),
-            "tickets": len(data["tickets"]),
             "todos": len(data["todos"]),
             "todoComments": len(data["todo_comments"]),
             "appointments": len(data["appointments"]),

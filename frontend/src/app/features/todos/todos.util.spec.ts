@@ -15,6 +15,7 @@ import {
   insertTile,
   linkLine,
   linkSub,
+  LINK_ICON,
   linkTitle,
   matchesFilter,
   moveRequest,
@@ -78,7 +79,14 @@ describe('todos.util', () => {
     it('titles a link, without access by its kind', () => {
       expect(linkTitle(link(), t)).toBe('Lerncafé');
       expect(linkTitle(link({ accessible: false, title: null }), t)).toBe('Antrag (kein Zugriff)');
-      expect(linkTitle(link({ kind: 'ticket', title: null }), t)).toBe('Ticket (kein Zugriff)');
+      expect(linkTitle(link({ kind: 'order', title: null }), t)).toBe('Bestellung (kein Zugriff)');
+    });
+
+    it('titles a Nextcloud file that the cloud does not serve (spec 003257)', () => {
+      expect(LINK_ICON.nextcloud).toBe('cloud');
+      const file = { kind: 'nextcloud', accessible: false, title: null } as const;
+      expect(linkTitle(link({ ...file, unavailable: true }), t)).toBe('Nextcloud-Datei (nicht erreichbar)');
+      expect(linkTitle(link(file), t)).toBe('Nextcloud-Datei (kein Zugriff)');
     });
 
     /**
@@ -86,9 +94,10 @@ describe('todos.util', () => {
      * only the kind shows.
      */
     it('lists the facts of each kind below the title', () => {
-      const sub = (l: Parameters<typeof linkSub>[0]) => linkSub(l, 'de-DE', 'de', t);
+      const sub = (l: Parameters<typeof linkSub>[0]) =>
+        linkSub(l, 'de-DE', 'de', t, (kind, key) => (kind === 'order' && key === 'ordered' ? 'Bestellt' : key));
       expect(sub(link({ detail: { stateLabel: { de: 'In Prüfung', en: 'In review' } } }))).toBe('Antrag · In Prüfung');
-      expect(linkSub(link({ detail: { stateLabel: { de: 'In Prüfung', en: 'In review' } } }), 'en-GB', 'en', t)).toBe(
+      expect(linkSub(link({ detail: { stateLabel: { de: 'In Prüfung', en: 'In review' } } }), 'en-GB', 'en', t, (_, key) => key)).toBe(
         'Antrag · In review',
       );
       expect(sub(link({ detail: {} }))).toBe('Antrag');
@@ -101,14 +110,6 @@ describe('todos.util', () => {
       expect(
         sub(link({ kind: 'agenda_item', title: 'TOP 2: Haushalt', detail: { meetingTitle: 'Sondersitzung', position: 2 } })),
       ).toBe('TOP · Sondersitzung');
-      expect(
-        sub(link({ kind: 'ticket', title: 'T-0037 Export', detail: { number: 'T-0037', status: 'in_progress' } })),
-      ).toBe('Ticket · In Bearbeitung');
-      expect(sub(link({ kind: 'ticket', detail: { number: 'T-0007', status: 'in_progress' } }))).toBe(
-        'Ticket · T-0007 · In Bearbeitung',
-      );
-      expect(sub(link({ kind: 'ticket', detail: { status: 'odd' as never } }))).toBe('Ticket · Neu');
-      expect(sub(link({ kind: 'ticket', detail: {} }))).toBe('Ticket');
       expect(sub(link({ kind: 'todo', detail: { boardName: 'StuPa', columnName: 'Offen' } }))).toBe(
         'To-Do · StuPa · Offen',
       );
@@ -120,7 +121,8 @@ describe('todos.util', () => {
 
     /** A title that is the supplier names neither twice; without an amount the date shows. */
     it('lists the facts of a vote, a gremium, an invoice and a booking', () => {
-      const sub = (l: Parameters<typeof linkSub>[0]) => linkSub(l, 'de-DE', 'de', t);
+      const sub = (l: Parameters<typeof linkSub>[0]) =>
+        linkSub(l, 'de-DE', 'de', t, (kind, key) => (kind === 'order' && key === 'ordered' ? 'Bestellt' : key));
       const eur = (v: string) => formatMoney(v, 'de-DE');
       expect(
         sub(link({ kind: 'vote', detail: { meetingTitle: '33. Sitzung', voteStatus: 'closed', voteResult: 'passed' } })),
@@ -158,10 +160,6 @@ describe('todos.util', () => {
     it('writes the link line of a tile', () => {
       expect(linkLine(link(), TODAY, 'de-DE', t)).toBe('Antrag · Lerncafé');
       expect(linkLine(link({ accessible: false, title: null }), TODAY, 'de-DE', t)).toBe('Antrag (kein Zugriff)');
-      expect(linkLine(link({ kind: 'ticket', title: 'Login', detail: { number: 'T-0002' } }), TODAY, 'de-DE', t)).toBe(
-        'Ticket · T-0002 · Login',
-      );
-      expect(linkLine(link({ kind: 'ticket', title: 'Login', detail: null }), TODAY, 'de-DE', t)).toBe('Ticket · Login');
       expect(
         linkLine(link({ kind: 'meeting', title: 'Sondersitzung', detail: { date: '2026-11-03' } }), TODAY, 'de-DE', t),
       ).toBe('Sitzung · Sondersitzung · Di, 03.11.');
@@ -219,8 +217,8 @@ describe('todos.util', () => {
       expect(text(event('linked', { linkKind: 'meeting', title: 'Sondersitzung' }))).toBe(
         'Selin hat Sitzung Sondersitzung verknüpft',
       );
-      expect(text(event('unlinked', { linkKind: 'ticket' }))).toBe(
-        'Selin hat die Verknüpfung mit Ticket (kein Zugriff) entfernt',
+      expect(text(event('unlinked', { linkKind: 'order' }))).toBe(
+        'Selin hat die Verknüpfung mit Bestellung (kein Zugriff) entfernt',
       );
       expect(text(event('linked', { title: 'X' }))).toBe('Selin hat Antrag X verknüpft');
       expect(text(event('linked', { linkKind: 'odd', title: 'X' }))).toBe('Selin hat Antrag X verknüpft');
@@ -382,21 +380,21 @@ describe('todos.util', () => {
 
     /** A list without a kind lets the card in, because the server decides. */
     it('never moves a card of a shared board into a personal board', () => {
-      expect(canTransfer('personal', 'gremium')).toBe(true);
+      expect(canTransfer('personal', 'team')).toBe(true);
       expect(canTransfer('personal', 'personal')).toBe(true);
-      expect(canTransfer('gremium', 'team')).toBe(true);
-      expect(canTransfer('team', 'gremium')).toBe(true);
-      expect(canTransfer('gremium', 'personal')).toBe(false);
+      expect(canTransfer('team', 'free')).toBe(true);
+      expect(canTransfer('free', 'team')).toBe(true);
       expect(canTransfer('team', 'personal')).toBe(false);
+      expect(canTransfer('free', 'personal')).toBe(false);
       const from = (kind?: string) => {
         const el = document.createElement('div');
         if (kind) el.dataset['boardKind'] = kind;
         return { dropContainer: { element: { nativeElement: el } } };
       };
-      expect(DROP_ENTER.personal(from('gremium'))).toBe(false);
+      expect(DROP_ENTER.personal(from('team'))).toBe(false);
       expect(DROP_ENTER.personal(from('personal'))).toBe(true);
-      expect(DROP_ENTER.gremium(from('personal'))).toBe(true);
-      expect(DROP_ENTER.team(from('gremium'))).toBe(true);
+      expect(DROP_ENTER.team(from('personal'))).toBe(true);
+      expect(DROP_ENTER.free(from('team'))).toBe(true);
       expect(dropEnter('personal')(from())).toBe(true);
     });
 
@@ -429,8 +427,8 @@ describe('todos.util', () => {
 
     it('opens the personal board, else the first own gremium board, else any', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
-      const team = summary({ id: 't', kind: 'team' });
-      const gremium = summary({ id: 'g', kind: 'gremium', gremiumId: 'gr-1' });
+      const team = summary({ id: 't', kind: 'free' });
+      const gremium = summary({ id: 'g', kind: 'team', gremiumId: 'gr-1' });
       expect(defaultBoard([personal, team, gremium], ['gr-1'])?.id).toBe('p');
       expect(defaultBoard([team, gremium], ['gr-1'])?.id).toBe('g');
       expect(defaultBoard([team, personal])?.id).toBe('p');
@@ -441,9 +439,9 @@ describe('todos.util', () => {
 
     it('skips the gremium boards an admin sees but does not belong to', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
-      const asta = summary({ id: 'a', kind: 'gremium', gremiumId: 'gr-asta' });
-      const fs = summary({ id: 'f', kind: 'gremium', gremiumId: 'gr-fs' });
-      const stupa = summary({ id: 's', kind: 'gremium', gremiumId: 'gr-stupa' });
+      const asta = summary({ id: 'a', kind: 'team', gremiumId: 'gr-asta' });
+      const fs = summary({ id: 'f', kind: 'team', gremiumId: 'gr-fs' });
+      const stupa = summary({ id: 's', kind: 'team', gremiumId: 'gr-stupa' });
       expect(defaultBoard([asta, fs, stupa], ['gr-stupa'])?.id).toBe('s');
       expect(defaultBoard([personal, asta, fs, stupa], ['gr-stupa'])?.id).toBe('p');
     });

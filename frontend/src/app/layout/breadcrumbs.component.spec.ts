@@ -182,3 +182,27 @@ describe('BreadcrumbsComponent', () => {
     expect(entries[1].querySelector('app-icon.bc__sep')).toBeNull();
   });
 });
+
+describe('paneBack', () => {
+  /** Spec 003138: the arrow leads to the nearest parent below the root of the frame. */
+  it('shows the back arrow to the parent inside the frame, and none at the root or outside a frame', async () => {
+    const view = await render('<app-breadcrumbs mode="back" />', {
+      imports: [BreadcrumbsComponent],
+      providers: [provideRouter(routes)],
+    });
+    const router = view.fixture.debugElement.injector.get(Router);
+    const i18n = view.fixture.debugElement.injector.get(I18nService);
+    const frame = view.fixture.debugElement.injector.get(PageFrameService);
+    await router.navigateByUrl('/admin/users/roles');
+    view.fixture.detectChanges();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    frame.crumbRoot.set('admin');
+    view.fixture.detectChanges();
+    const name = i18n.translate('shell.backTo', { page: i18n.translate('nav.applications') });
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/admin/users');
+    await router.navigateByUrl('/admin/users');
+    view.fixture.detectChanges();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    frame.crumbRoot.set(null);
+  });
+});

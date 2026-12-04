@@ -49,6 +49,7 @@ from app.modules.admin.service.webhooks import (
     _webhook_out,
 )
 from app.modules.auth.principal import Principal
+from app.modules.todos.models import TodoBoard
 from app.shared.config_schemas import ComparisonOffers, FlowGraph
 from app.shared.errors import (
     BadRequestError,
@@ -328,15 +329,21 @@ async def test_list_gremien_admin_counts() -> None:
 
 
 async def test_create_gremium_ok() -> None:
-    """Create a gremium with a free slug.
+    """Create a gremium with a free slug, its inherent team and the board of the team.
 
-    Queue: ``_gremium_by_slug`` finds no row, ``ensure_forced_roles`` finds no role, then
-    the two audit results.
+    Queue: ``_gremium_by_slug`` finds no row, ``ensure_forced_roles`` finds no role, the
+    insert of the team, then the two audit results. The scalars:
+    no ``term_start_month`` setting, the id of the team, and no board of the team yet
+    (spec 003061, 003067).
     """
-    s, sess = svc([res(), res(), *audit_results()])
+    team_id = uuid.uuid4()
+    s, sess = svc([res(), res(), res(), *audit_results()], scalars=[None, team_id, None])
     out = await s.create_gremium(GremiumCreate(name="Neu", slug="neu", quorumPercent=10), "admin")
     assert out.name == "Neu"
     assert sess.committed == 1
+    assert any("INSERT INTO team" in str(stmt) for stmt in sess.statements)
+    boards = [o for o in sess.added if isinstance(o, TodoBoard)]
+    assert [(b.kind, b.team_id, b.name) for b in boards] == [("team", team_id, "Neu")]
 
 
 async def test_create_gremium_slug_conflict() -> None:
@@ -380,19 +387,19 @@ async def test_update_gremium_quorum_set_to_null() -> None:
 async def test_update_gremium_takes_the_ballot_from_guests() -> None:
     """A quorum or the switch off sets the open meetings to "nur zuschauen".
 
-    §F/meetings/meetings/000904, §F/meetings/meetings/000905. The meetings change only
+    (spec 000904), (spec 000905). The meetings change only
     when the Gremium let guests vote before.
     """
     row = gremium_row(guests_may_vote=True)
     s, session = svc([res(), *audit_results()], gets=[row])
     out = await s.update_gremium(row.id, GremiumUpdate(guestsMayVote=False), "admin")
     assert out.guests_may_vote is False
-    assert "UPDATE meeting" in str(session.statements[0])
+    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
     row = gremium_row(guests_may_vote=True)
     s, session = svc([res(), *audit_results()], gets=[row])
     await s.update_gremium(row.id, GremiumUpdate(quorumPercent=40, repeatQuorumPercent=25), "admin")
     assert row.repeat_quorum_percent == 25
-    assert "UPDATE meeting" in str(session.statements[0])
+    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
     row = gremium_row(guests_may_vote=True)
     s, session = svc([*audit_results()], gets=[row])
     await s.update_gremium(row.id, GremiumUpdate(name="Bleibt offen"), "admin")
@@ -400,7 +407,7 @@ async def test_update_gremium_takes_the_ballot_from_guests() -> None:
 
 
 async def test_update_gremium_sets_the_delegation_limit_and_the_election_switch() -> None:
-    """§F/meetings/delegations/000909, §F/meetings/delegations/000910."""
+    """(spec 000909), (spec 000910)."""
     row = gremium_row()
     s, _ = svc([*audit_results()], gets=[row])
     out = await s.update_gremium(
@@ -463,8 +470,10 @@ async def test_delete_gremium_ok() -> None:
     assert sess.committed == 1
     lock = str(sess.statements[0])
     assert "FROM gremium" in lock and "FOR UPDATE" in lock
-    board, cards, comments = (str(sess.statements[i]) for i in (4, 5, 6))
+    sub_teams, board, cards, comments = (str(sess.statements[i]) for i in (4, 5, 6, 7))
+    assert "team.parent_id" in sub_teams
     assert "FROM todo_board" in board and "FOR UPDATE" in board
+    assert "team.gremium_id" in board
     assert "FROM todo_card" in cards and "FOR UPDATE" in cards
     assert "ORDER BY todo_card.id" in cards
     assert "FROM todo_comment" in comments and "FOR UPDATE" not in comments
@@ -620,7 +629,7 @@ async def test_delete_gremium_locks_and_checks_everything_before_the_first_write
         ),
     ]
     assert all(loose.id not in call[1] for call in spy.calls if call[0] == "votes")
-    lock = str(sess.statements[7])
+    lock = str(sess.statements[8])
     assert "FOR UPDATE" in lock and "meeting.gremium_id" in lock
     assert "ORDER BY meeting.id" in lock
     assert row in sess.deleted
@@ -1357,7 +1366,7 @@ async def test_update_webhook_all_fields() -> None:
 
 
 async def test_update_webhook_events_and_filters() -> None:
-    """A given list replaces the stored one. §F/integrations/webhooks/002410, 002414."""
+    """A given list replaces the stored one. (spec 002410), 002414."""
     row = webhook_row()
     gid = uuid.uuid4()
     s, _ = svc([*audit_results()], gets=[row])
@@ -1388,7 +1397,7 @@ def test_webhook_out_drops_an_unknown_event() -> None:
 
 
 def test_webhook_subscription_validation() -> None:
-    """Unknown or twice listed events and fields give 422. §F/integrations/webhooks/002412."""
+    """Unknown or twice listed events and fields give 422. (spec 002412)."""
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
@@ -1423,13 +1432,14 @@ def test_webhook_catalog_out() -> None:
     from app.modules.admin.service.webhooks import catalog_out
 
     events = catalog_out()
-    assert len(events) == 18
-    ticket = next(e for e in events if e.name == "ticket.created")
-    assert {f.key for f in ticket.fields if f.personal} == {"body", "reporterEmail"}
+    assert len(events) == 19
+    assert not any(e.name.startswith("ticket.") for e in events)
+    comment = next(e for e in events if e.name == "comment.created")
+    assert {f.key for f in comment.fields if f.personal} == {"authorName", "body"}
 
 
 async def test_send_test_delivery() -> None:
-    """A test delivery is a pending row with example data. §F/integrations/webhooks/002416."""
+    """A test delivery is a pending row with example data. (spec 002416)."""
     row = webhook_row(subscriptions=[{"event": "vote.closed", "fields": ["result"]}])
     s, session = svc(gets=[row])
     out = await s.send_test_delivery(row.id)
@@ -1658,7 +1668,7 @@ async def test_create_public_gremium_audits_the_flag(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(
         "app.modules.admin.service.gremien.GremiumRoleService.ensure_forced_roles", _roles
     )
-    s, _ = svc([res()])
+    s, _ = svc([res(), res()], scalars=[None, uuid.uuid4(), None])
     out = await s.create_gremium(GremiumCreate(name="FS", slug="fs", protocolsPublic=True), "admin")
     assert out.protocols_public is True
     assert entries[-1]["data"] == {"protocolsPublic": True}

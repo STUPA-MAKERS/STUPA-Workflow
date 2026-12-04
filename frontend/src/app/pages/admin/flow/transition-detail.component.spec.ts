@@ -1,8 +1,10 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { render, screen } from '@testing-library/angular';
 import type { SelectOption } from '@stupa-makers/ui-kit';
 import type { TransitionDef } from '../admin.models';
-import type { BudgetTreeNode } from '../../budget/budget-tree.api';
-import { TransitionDetailComponent } from './transition-detail.component';
+import { BudgetTreeApi, type BudgetTreeNode, type StoredCostCentre } from '../../budget/budget-tree.api';
+import { NOT_IN_YEAR, SUCCESSOR, storedApi } from '../../../../testing/stored-cost-centres';
+import { TransitionDetailComponent, guardBudgetIds, storedBudgetIds } from './transition-detail.component';
 
 const ROLES: SelectOption[] = [{ value: 'finance', label: 'Finanzen (finance)' }];
 const GREMIEN: SelectOption[] = [{ value: 'g1', label: 'StuPa' }];
@@ -26,8 +28,10 @@ const TREE: BudgetTreeNode[] = [
   },
 ];
 
-async function setup(transition: TransitionDef, extra: Record<string, unknown> = {}) {
+async function setup(transition: TransitionDef, extra: Record<string, unknown> = {}, stored: StoredCostCentre[] = []) {
+  const storedCostCentres = storedApi(stored);
   const view = await render(TransitionDetailComponent, {
+    providers: [provideTestStatuses(), { provide: BudgetTreeApi, useValue: { storedCostCentres } }],
     inputs: {
       transition,
       roleOptions: ROLES,
@@ -37,7 +41,7 @@ async function setup(transition: TransitionDef, extra: Record<string, unknown> =
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const c = view.fixture.componentInstance as any;
-  return { ...view, c };
+  return { ...view, c, storedCostCentres };
 }
 
 describe('TransitionDetailComponent', () => {
@@ -156,14 +160,16 @@ describe('TransitionDetailComponent', () => {
   });
 
   /** Spec 000761: the editor offers no step of a feature that is off. */
-  /** §F/finance/orders/002931: the setting "nach Bestellung anbieten" of a transition. */
-  it('offers the two statuses of a Bestellung and emits the choice', async () => {
+  /** (spec 002931): the setting "nach Bestellung anbieten" of a transition. */
+  it('offers every status of the list of the Bestellungen and emits the choice', async () => {
     const { c } = await setup({ from: 'a', to: 'b', actions: [], offerOnOrderStatus: 'ordered' });
     expect(c.ordersOn()).toBe(true);
     expect(document.querySelector('[data-testid="td-order-offer"]')).not.toBeNull();
     expect(c.orderOfferOptions()).toEqual([
+      { value: 'planned', label: 'Geplant' },
       { value: 'ordered', label: 'Bestellt' },
       { value: 'delivered', label: 'Geliefert' },
+      { value: 'cancelled', label: 'Storniert' },
     ]);
   });
 
@@ -227,5 +233,77 @@ describe('TransitionDetailComponent', () => {
     );
     expect(screen.getByText('Noch keine Zuordnung.')).toBeInTheDocument();
     expect(container.querySelectorAll('.td__mapRow')).toHaveLength(0);
+  });
+
+  /** (spec 003287): "Kostenstelle setzen" picks from the tree, not from an ID field. */
+  it('offers the cost-centre picker for assignBudget', async () => {
+    const { container } = await setup(
+      { from: 'a', to: 'b', actions: [{ type: 'assignBudget', budgetId: 'b1' }] },
+      { budgetTree: TREE },
+    );
+    expect(container.querySelector('app-cost-centre-select')).not.toBeNull();
+    expect(screen.getByText('Studierendenschaft')).toBeInTheDocument();
+    expect(container.querySelector('app-input.ins__mono')).toBeNull();
+  });
+
+  /** (spec 003287): the hint of each stored cost centre of the transition. */
+  it('shows the hint of each stored cost centre at its picker', async () => {
+    const { container, storedCostCentres } = await setup(
+      {
+        from: 'a',
+        to: 'b',
+        actions: [
+          { type: 'assignBudget', budgetId: 'b1' },
+          { type: 'assignBudgetFromApplicantGremium', parentId: 'old' },
+        ],
+      },
+      { budgetTree: TREE },
+      [SUCCESSOR('b1'), NOT_IN_YEAR('old')],
+    );
+    expect(storedCostCentres).toHaveBeenCalledWith(['b1', 'old']);
+    expect(container.querySelector('.ccs__hint')?.textContent?.trim()).toBe(
+      'Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen',
+    );
+    expect(container.querySelector('.ccs__msg app-error-text')?.textContent?.trim()).toBe('Gilt im Haushaltsjahr 2027 nicht');
+  });
+
+  it('shows the hint of a guard "Kostenstelle ist" below the guard', async () => {
+    await setup(
+      { from: 'a', to: 'b', guard: { and: [{ budgetIs: 'b1' }, { not: { budgetIs: 'gone' } }] } },
+      { budgetTree: TREE },
+      [SUCCESSOR('b1'), NOT_IN_YEAR('gone')],
+    );
+    expect(screen.getByText('„Kostenstelle ist VSM Studierendenschaft“: Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen')).toBeInTheDocument();
+    expect(screen.getByText(/„Kostenstelle ist Unbekannte Kostenstelle“: Gilt im Haushaltsjahr 2027 nicht/)).toBeInTheDocument();
+  });
+
+  it('shows no guard hint for a cost centre that applies as it is', async () => {
+    await setup({ from: 'a', to: 'b', guard: { budgetIs: 'b1' } }, { budgetTree: TREE });
+    expect(screen.queryByText(/Kostenstelle ist/)).toBeNull();
+  });
+});
+
+describe('storedBudgetIds', () => {
+  it('collects the cost centres of the actions and of the guard', () => {
+    expect(
+      storedBudgetIds({
+        from: 'a',
+        to: 'b',
+        guard: { or: [{ budgetIs: 'g' }, { hasField: 'x' }] },
+        actions: [
+          { type: 'assignBudget', budgetId: 'a1' },
+          { type: 'assignBudget' },
+          { type: 'assignBudgetFromMap', field: 'f', map: { x: 'm1', y: 'm2' } },
+          { type: 'notify' },
+        ],
+      }),
+    ).toEqual(['a1', 'm1', 'm2', 'g']);
+  });
+
+  it('reads no cost centre from a guard without budgetIs', () => {
+    expect(guardBudgetIds(null)).toEqual([]);
+    expect(guardBudgetIds({ budgetIs: '' })).toEqual([]);
+    expect(guardBudgetIds({ not: { budgetIs: 'n' } })).toEqual(['n']);
+    expect(guardBudgetIds({ and: [{ budgetIs: 'a' }, 'x' as never, [] as never] })).toEqual(['a']);
   });
 });

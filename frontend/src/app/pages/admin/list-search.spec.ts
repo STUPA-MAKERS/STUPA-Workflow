@@ -1,7 +1,7 @@
 import type { ListRow, LoadState } from '@stupa-makers/ui-kit';
 import { hitCount, listSearch, searchedRows, searchWords, textsMatch } from './list-search';
 
-/** §002691: the search of a Verwaltung list finds the text of a row. */
+/** (spec 002691): the search of a Verwaltung list finds the text of a row. */
 describe('listSearch', () => {
   it('splits the search into lower-case words', () => {
     expect(searchWords('  Mika   MUSTER ')).toEqual(['mika', 'muster']);

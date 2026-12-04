@@ -19,8 +19,7 @@ scope:
 
 # The protocol names the kind, the place and the form of the meeting
 
-The header of the protocol PDF must show the kind (000903), the place and the form (000907) of
-the meeting. A meeting without a place must show no place line.
+The header of the protocol PDF must show the kind (spec 000903), the place and the form (spec 000907) of the meeting. A meeting without a place must show no place line.
 
 Reason: The Geschäftsordnung lists the place and the form as contents of the protocol.
 

@@ -100,10 +100,10 @@ export class LoginSettingsComponent {
 
   protected readonly dirty = this.form.dirty;
 
-  /** One group without a heading: the two fields, without a change date (§002610). */
+  /** One group without a heading: the two fields, without a change date (spec 002610). */
   protected readonly groups = computed<SettingsGroup[]>(() => [{ key: 'sessions', rows: [] }]);
 
-  /** The state of the settings screen (§ui-kit:002244): three grey lines while it loads. */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244): three grey lines while it loads. */
   protected readonly screenState = computed<SettingsState>(() => {
     switch (this.form.state()) {
       case 'loading':
@@ -133,7 +133,7 @@ export class LoginSettingsComponent {
     this.form.patch(change);
   }
 
-  /** "Verwerfen": back to the stored values (§ui-kit:000635). */
+  /** "Verwerfen": back to the stored values (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discard(): void {
     this.form.reset();
   }

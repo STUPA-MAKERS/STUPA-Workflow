@@ -2,9 +2,9 @@
 
 One row holds the address, the address for links, the token and the five switches. A save
 checks the host of the address against the deploy setting `PAPERLESS_HOST_ALLOWLIST`
-(§NF/security/network/002514) and writes an audit entry without the token
-(§F/integrations/paperless/002531). No read returns the token
-(§NF/security/network/002515).
+(spec 002514) and writes an audit entry without the token
+(spec 002531). No read returns the token
+(spec 002515).
 
 No function here commits. The router owns the transaction.
 """
@@ -43,7 +43,7 @@ Part = Literal["protocols", "applications", "plans"]
 TEST_TIMEOUT_SECONDS = 5.0
 #: The problem code of an address change that keeps the stored token.
 TOKEN_REQUIRED = "token_required"
-#: The problem code of an address for links that is not `http` or `https` (002844).
+#: The problem code of an address for links that is not `http` or `https` (spec 002844).
 LINK_ADDRESS_INVALID = "paperless_link_address_invalid"
 
 ClientFactory = Callable[[str, str, tuple[str, ...]], PaperlessClient]
@@ -107,7 +107,7 @@ class ConnectionService:
             ValidationProblem: The host of the address is not in the allowlist (422
                 `paperless_host_not_allowed`), or the address changes without a new token
                 while a token is stored (422 `token_required`,
-                §F/integrations/paperless/002813), or the address for links is not
+                (spec 002813)), or the address for links is not
                 an absolute `http` or `https` address (422
                 `paperless_link_address_invalid`, 002844).
         """
@@ -204,7 +204,7 @@ def part_since(row: PaperlessSettings, part: Part) -> datetime | None:
     """The moment the switch of a part went on, or None while the part is off.
 
     A part is off while its switch is off or the connection has no address
-    (§F/integrations/paperless/002512).
+    (spec 002512).
     """
     if not row.base_url or not row.token:
         return None
@@ -221,7 +221,7 @@ def insert_on(row: PaperlessSettings) -> bool:
     """Tell whether the part `Aus Paperless einfügen` is on.
 
     The part is off while its switch is off or the connection has no address
-    (§F/integrations/paperless/002512).
+    (spec 002512).
     """
     return bool(row.base_url and row.token and row.insert_enabled)
 
@@ -230,7 +230,7 @@ def links_on(row: PaperlessSettings) -> bool:
     """Tell whether the part `Paperless-Dokumente verknüpfen` is on.
 
     The part is off while its switch is off or the connection has no address
-    (§F/integrations/paperless/002512, 002767).
+    ((spec 002512), 002767).
     """
     return bool(row.base_url and row.token and row.link_enabled)
 

@@ -35,7 +35,7 @@ import { formatMoney } from '@shared/format-money';
 /**
  * The bulk actions of the selected bookings. Side by side
  * the panel replaces the detail sheet. Its head is the bar of "Antrag bearbeiten"
- * (specs 001890, 001811): the selection icon, the count, the common cost centre and the sum
+ * (spec github.com/STUPA-MAKERS/ui-kit:001890, github.com/STUPA-MAKERS/ui-kit:001811): the selection icon, the count, the common cost centre and the sum
  * as the subtitle, "Abbrechen" at the end. The body: "n Buchungen ausgewählt", "Umbuchen" (cost centre
  * and category, "unverändert lassen" when empty), the selected rows with their sum, the
  * export and the delete (at most five).

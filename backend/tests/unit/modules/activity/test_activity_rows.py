@@ -1,4 +1,7 @@
-"""Unit tests of the row helpers of the activity page (specs 001272, 001277)."""
+"""Unit tests of the row helpers of the activity page.
+
+Specs: (spec 001272, github.com/STUPA-MAKERS/ui-kit:001277).
+"""
 
 from __future__ import annotations
 
@@ -14,13 +17,11 @@ from app.modules.activity.service import (
     _is_own,
     _shows,
     _status_to,
-    _ticket_raw,
     _todo_raw,
     _uuid,
     first_line,
 )
 from app.modules.auth.principal import Principal
-from app.modules.tickets.models import TicketEvent
 from app.modules.todos.models import TodoEvent
 
 AT = datetime(2026, 11, 1, tzinfo=UTC)
@@ -80,19 +81,10 @@ def test_todo_rows_name_the_change() -> None:
     assert _todo_raw(ev("unknown", {}), "k").change == "todo.created"
 
 
-def test_ticket_rows_show_the_status_to_the_reporter_only() -> None:
-    ticket = uuid.uuid4()
-    status = TicketEvent(
-        ticket_id=ticket, kind="status", payload={"to": "done"}, created_at=AT, actor_id=None
-    )
-    other = TicketEvent(ticket_id=ticket, kind="assignee", payload={}, created_at=AT)
-    assert _ticket_raw(status, "k").status == "done"
-    assert _ticket_raw(status, "k").reporter_reads is True
-    assert _ticket_raw(other, "k").reporter_reads is False
-    reporter = Gate(title=None, url="/t", internal=False, reporter=True)
-    assert not _shows(_ticket_raw(other, "k"), reporter)
-    assert _shows(_ticket_raw(status, "k"), reporter)
-    assert not _shows(_raw(visibility="internal"), reporter)
+def test_an_internal_row_needs_the_internal_gate() -> None:
+    outside = Gate(title=None, url="/t", internal=False)
+    assert not _shows(_raw(visibility="internal"), outside)
+    assert _shows(_raw(visibility="public"), outside)
     assert _shows(_raw(visibility="internal"), GATE)
 
 

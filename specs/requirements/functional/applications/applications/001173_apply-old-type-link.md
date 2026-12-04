@@ -15,9 +15,7 @@ scope:
 
 # An old apply link with the type id still works
 
-A link to `/apply?type=<id>` must open the wizard as `/apply/<key>` of the type with that id,
-and the browser history must not keep the old URL. The links of the platform to one Antragsart
-must use `/apply/<key>`.
+A link to `/apply?type=<id>` must open the wizard as `/apply/<key>` of the type with that id, and the browser history must not keep the old URL. The links of the platform to one Antragsart must use `/apply/<key>`.
 
 Reason: Links with the type id are already in use, and they must not break.
 

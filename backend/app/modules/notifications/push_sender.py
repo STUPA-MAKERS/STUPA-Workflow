@@ -1,4 +1,4 @@
-"""Send one encrypted push to its push service (§F/collaboration/notifications/002510).
+"""Send one encrypted push to its push service (spec 002510).
 
 `PushDelivery.deliver` loads the device, encrypts the payload for it (RFC 8291), signs
 the VAPID header and posts the body. The endpoint comes from the browser, so the post
@@ -7,7 +7,7 @@ host for TLS. The outcome tells the worker what to do:
 
 - ``sent``: the push service took the push.
 - ``gone``: the push service answered 404 or 410, or the device is unknown; the device
-  row is deleted (002506) and nothing retries.
+  row is deleted (spec 002506) and nothing retries.
 - ``refused``: the endpoint is not a known push service, the guard blocked it, or the
   push service refused the request (another 4xx); nothing retries.
 - ``retry``: 429, a 5xx or a network error; the worker retries with a backoff.

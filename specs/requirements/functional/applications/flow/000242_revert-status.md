@@ -17,5 +17,4 @@ scope:
 
 # A status revert works only from the reverted state
 
-A revert of a status change must work only while the Antrag is still in the target state of
-that change, else it must answer 409 `stale_revert`. Sent mails and webhooks stay sent.
+A revert of a status change must work only while the Antrag is still in the target state of that change, else it must answer 409 `stale_revert`. Sent mails and webhooks stay sent.

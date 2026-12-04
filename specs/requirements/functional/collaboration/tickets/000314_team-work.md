@@ -5,14 +5,12 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-23
-replaced_by: F/collaboration/tickets/002703
+replaced_by:
+  - "003283"
 scope:
-  - backend/app/modules/tickets
-  - frontend/src/app/pages/tickets
+  - frontend/src/app/pages
 ---
 
 # The team works on tickets
 
-Holders of `ticket.manage` must be able to set status, assignee and kind and to write internal
-or public notes. Only a holder of `ticket.manage` must be able to be the assignee or be
-mentioned.
+Holders of `ticket.manage` must be able to set status, assignee and kind and to write internal or public notes. Only a holder of `ticket.manage` must be able to be the assignee or be mentioned.

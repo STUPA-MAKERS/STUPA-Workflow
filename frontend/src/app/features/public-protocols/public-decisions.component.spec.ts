@@ -112,7 +112,7 @@ describe('PublicDecisionsComponent', () => {
     expect(within(card).queryByText('Angenommen')).toBeNull();
   });
 
-  it('names a circular vote in place of a meeting and links no protocol (§F/meetings/voting/000949)', async () => {
+  it('names a circular vote in place of a meeting and links no protocol (spec 000949)', async () => {
     const circular = decisionRowFixture({
       kind: 'circular',
       protocolId: null,

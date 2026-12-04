@@ -2,10 +2,9 @@
 id: "000082"
 title: Readability limits the single expression
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation: null
+updated: 2026-12-01
 scope:
   - backend/app/
   - backend/worker/
@@ -17,7 +16,6 @@ scope:
 
 # Readability limits the single expression
 
-Code must split an expression that is deeper than three levels or longer than 8 lines. The
-parts must become named locals or a named helper function.
+Code must split an expression that is deeper than three levels or longer than 8 lines. The parts must become named locals or a named helper function.
 
 Reason: The goal is code that is easier to read.

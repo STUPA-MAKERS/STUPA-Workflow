@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-16
-replaced_by: F/administration/accounts/000154
+replaced_by:
+  - "000154"
 scope:
   - mcp/
 ---

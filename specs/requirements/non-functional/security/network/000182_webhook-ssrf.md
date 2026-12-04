@@ -14,8 +14,6 @@ scope:
 
 # The webhook SSRF guard runs at send time
 
-The worker must resolve all A and AAAA records before each send. One non-public address must
-block the delivery. The request must go to the checked IP address, must follow no redirect and
-must read at most 64 KiB of the answer.
+The worker must resolve all A and AAAA records before each send. One non-public address must block the delivery. The request must go to the checked IP address, must follow no redirect and must read at most 64 KiB of the answer.
 
 Reason: A check at configuration time does not stop DNS rebinding.

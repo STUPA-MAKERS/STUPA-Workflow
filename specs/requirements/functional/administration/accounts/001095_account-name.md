@@ -19,10 +19,8 @@ scope:
 
 # The account on the login names the short name
 
-The login page and the start page must name the account of the platform as
-"<Kurzname>-Konto", with the short name of the active branding.
+The login page and the start page must name the account of the platform as "<Kurzname>-Konto", with the short name of the active branding.
 
-Reason: The account belongs to the platform, so its name must change with the name of the
-platform.
+Reason: The account belongs to the platform, so its name must change with the name of the platform.
 
 Test: Frontend tests translate the account name before and after a branding load.

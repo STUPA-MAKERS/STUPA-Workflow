@@ -1,206 +1,212 @@
-@if (loading()) {
-  <article class="cd cd--busy" aria-busy="true">
-    <header class="sheet-head cd__head">
-      <app-sheet-bar [bleed]="mode() === 'pane' && split()">
-        <p appSheetBarTitle class="sheet-title cd__title skel-in" aria-hidden="true">
-          <span class="skel-text cd__skelTitle"></span>
-          @if (phone()) {
-            <span class="skel-text cd__skelTitle cd__skelTitle--second"></span>
-          }
-        </p>
-        <!-- The link (a drawer) or the activity (a phone), and the menu: one group. -->
-        <span class="skel-grp skel-in" aria-hidden="true">
-          @if (phone() || mode() === 'drawer') {
+@switch (view()) {
+  @case ('loading') {
+    <article class="cd cd--busy" aria-busy="true">
+      <header class="sheet-head cd__head">
+        <app-sheet-bar [bleed]="mode() === 'pane' && split()">
+          <p appSheetBarTitle class="sheet-title cd__title skel-in" aria-hidden="true">
+            <span class="skel-text cd__skelTitle"></span>
+            @if (phone()) {
+              <span class="skel-text cd__skelTitle cd__skelTitle--second"></span>
+            }
+          </p>
+          <span class="skel-grp skel-in" aria-hidden="true">
+            @if (phone() || mode() === 'drawer') {
+              <span class="skel-box skel-btn"></span>
+            }
             <span class="skel-box skel-btn"></span>
-          }
-          <span class="skel-box skel-btn"></span>
-        </span>
-        @if (mode() === 'drawer' && !phone()) {
-          <app-button variant="text" [iconOnly]="true" [ariaLabel]="'action.close' | t" (click)="closed.emit()">
-            <app-icon name="x" />
-          </app-button>
-        }
-      </app-sheet-bar>
-      <p class="sheet-line cd__created skel-in" aria-hidden="true"><span class="skel-text skel-text--muted cd__skelCreated"></span></p>
-    </header>
-    @if (phone()) {
-      <section class="cd__panel" aria-hidden="true">
-        <ng-container *ngTemplateOutlet="detailsSkel" />
-      </section>
-    } @else {
-      <div class="cd__cols" aria-hidden="true">
-        <section class="cd__col cd__col--chat">
-          <app-skeleton class="cd__chat skel-in" variant="chat" [count]="5" [composer]="pageBoard()?.canWrite ?? false" />
-        </section>
-        <div class="cd__col cd__col--details">
-          <ng-container *ngTemplateOutlet="detailsSkel" />
-        </div>
-      </div>
-    }
-    <span class="sr-only" role="status">{{ 'todos.card.loading' | t }}</span>
-  </article>
-} @else if (notFound()) {
-  <div class="cd cd--state">
-    <app-empty-state plain icon="circleok" class="cd__none" [heading]="'todos.card.notFound' | t">
-      @if (mode() === 'drawer') {
-        <app-button-group>
-          <app-button variant="text" size="sm" (click)="closed.emit()">{{ 'todos.card.back' | t }}</app-button>
-        </app-button-group>
-      }
-    </app-empty-state>
-  </div>
-} @else if (error()) {
-  <div class="cd cd--state">
-    <app-load-error face [message]="'todos.card.error' | t" (retry)="reload()" />
-  </div>
-} @else if (card(); as card) {
-  <article class="cd" aria-labelledby="cd-title">
-    <header class="sheet-head cd__head">
-      <app-sheet-bar [bleed]="mode() === 'pane' && split()">
-        @if (!editingTitle()) {
-          <h2 appSheetBarTitle id="cd-title" class="sheet-title cd__title">{{ card.title }}</h2>
-        }
-        @if (mode() === 'pane' && !phone() && boardLink(); as link) {
-          <app-button-group class="cd__boardLink">
-            <a appButton="text" size="sm" [routerLink]="link" [queryParams]="{ card: card.id }">{{
-              'todos.card.openInBoard' | t
-            }}</a>
-          </app-button-group>
-        }
-        @if (!phone() && mode() === 'drawer') {
-          <app-button variant="text" [iconOnly]="true" [ariaLabel]="'todos.card.copyLink' | t" (click)="copyLink()">
-            <app-icon name="link" />
-          </app-button>
-        }
-        @if (phone()) {
-          <app-button
-            class="cd__activityBtn"
-            variant="text"
-            [ariaLabel]="'todos.card.activityOpen' | t: { n: card.comments.length }"
-            [count]="card.comments.length"
-            data-testid="cd-activity-open"
-            (click)="activityOpen.set(true)"
-          >
-            <app-icon name="chat" />
-          </app-button>
-        }
-        @if (menuSections().length) {
-          <app-row-menu [label]="'todos.card.menu' | t" [sections]="menuSections()" (selected)="onMenu($event)" />
-        }
-        @if (mode() === 'drawer' && !phone()) {
-          <app-button variant="text" [iconOnly]="true" [ariaLabel]="'action.close' | t" (click)="closed.emit()">
-            <app-icon name="x" />
-          </app-button>
-        }
-      </app-sheet-bar>
-
-      @if (editingTitle()) {
-        <h2 id="cd-title" class="sr-only">{{ card.title }}</h2>
-        <form class="cd__titleForm" (submit)="$event.preventDefault(); saveTitle()">
-          <input
-            class="cd__titleInput"
-            name="title"
-            maxlength="300"
-            [attr.aria-label]="'todos.card.titleLabel' | t"
-            [ngModel]="titleDraft()"
-            (ngModelChange)="titleDraft.set($event)"
-            (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); editingTitle.set(false)"
-          />
-          <app-button-group [main]="true">
-            <app-button variant="text" (click)="editingTitle.set(false)">{{ 'action.cancel' | t }}</app-button>
-            <app-button variant="fill" [loading]="busy()" [disabled]="!titleDraft().trim()" (click)="saveTitle()">
-              {{ 'action.save' | t }}
+          </span>
+          @if (mode() === 'drawer' && !phone()) {
+            <app-button variant="text" [iconOnly]="true" [ariaLabel]="'action.close' | t" (click)="closed.emit()">
+              <app-icon name="x" />
             </app-button>
-          </app-button-group>
-        </form>
-      }
-      <p class="sheet-line cd__created">
-        @for (part of createdParts(); track $index; let last = $last) {
-          @if (last) {
-            <span class="cd__seg">{{ part }}</span>
-          } @else {
-            <span class="cd__seg">{{ part }}&nbsp;·</span>{{ ' ' }}
           }
-        }
-      </p>
-      @if (archivedLine(); as day) {
-        <app-note class="cd__note" icon="archive">{{ 'todos.card.archivedOn' | t: { date: day } }}</app-note>
-      }
-    </header>
-
-    @if (phone()) {
-      <section class="cd__panel">
-        <ng-container *ngTemplateOutlet="details; context: { $implicit: card }" />
-      </section>
-      <app-side-sheet
-        #activitySheet
-        [(open)]="activityOpen"
-        [heading]="'todos.card.activity' | t"
-        side="bottom"
-        [contentScrolls]="true"
-      >
-        <ng-template sheetBody>
-          @if (activitySheet.shown()) {
-            <ng-container *ngTemplateOutlet="activity; context: { sheet: true }" />
-          }
-        </ng-template>
-      </app-side-sheet>
-    } @else {
-      <div class="cd__cols">
-        <section class="cd__col cd__col--chat" [class.cd__col--readonly]="!canWrite()" [attr.aria-label]="'todos.card.activity' | t">
-          <ng-container *ngTemplateOutlet="activity" />
+        </app-sheet-bar>
+        <p class="sheet-line cd__created skel-in" aria-hidden="true"><span class="skel-text skel-text--muted cd__skelCreated"></span></p>
+      </header>
+      @if (phone()) {
+        <section class="cd__panel" aria-hidden="true">
+          <ng-container *ngTemplateOutlet="detailsSkel" />
         </section>
-        <div class="cd__col cd__col--details" appScrollFade="y">
-          <ng-container *ngTemplateOutlet="details; context: { $implicit: card }" />
+      } @else {
+        <div class="cd__cols" aria-hidden="true">
+          <section class="cd__col cd__col--chat">
+            <app-skeleton class="cd__chat skel-in" variant="chat" [count]="5" [composer]="pageBoard()?.canWrite ?? false" />
+          </section>
+          <div class="cd__col cd__col--details">
+            <ng-container *ngTemplateOutlet="detailsSkel" />
+          </div>
         </div>
-      </div>
+      }
+      <span class="sr-only" role="status">{{ 'todos.card.loading' | t }}</span>
+    </article>
+  }
+  @case ('notFound') {
+    <div class="cd cd--state">
+      <app-empty-state plain icon="circleok" class="cd__none" [heading]="'todos.card.notFound' | t">
+        @if (mode() === 'drawer') {
+          <app-button-group>
+            <app-button variant="text" size="sm" (click)="closed.emit()">{{ 'todos.card.back' | t }}</app-button>
+          </app-button-group>
+        }
+      </app-empty-state>
+    </div>
+  }
+  @case ('error') {
+    <div class="cd cd--state">
+      <app-load-error face [message]="'todos.card.error' | t" (retry)="reload()" />
+    </div>
+  }
+  @case ('ready') {
+    @if (card(); as card) {
+      <article class="cd" aria-labelledby="cd-title">
+        <header class="sheet-head cd__head">
+          <app-sheet-bar [bleed]="mode() === 'pane' && split()">
+            @if (!editingTitle()) {
+              <h2 appSheetBarTitle id="cd-title" class="sheet-title cd__title">{{ card.title }}</h2>
+            }
+            @if (mode() === 'pane' && !phone() && boardLink(); as link) {
+              <app-button-group class="cd__boardLink">
+                <a appButton="text" size="sm" [routerLink]="link" [queryParams]="{ card: card.id }">{{
+                  'todos.card.openInBoard' | t
+                }}</a>
+              </app-button-group>
+            }
+            @if (!phone() && mode() === 'drawer') {
+              <app-button variant="text" [iconOnly]="true" [ariaLabel]="'todos.card.copyLink' | t" (click)="copyLink()">
+                <app-icon name="link" />
+              </app-button>
+            }
+            @if (phone()) {
+              <app-button
+                class="cd__activityBtn"
+                variant="text"
+                [ariaLabel]="'todos.card.activityOpen' | t: { n: card.comments.length }"
+                [count]="card.comments.length"
+                data-testid="cd-activity-open"
+                (click)="activityOpen.set(true)"
+              >
+                <app-icon name="chat" />
+              </app-button>
+            }
+            @if (menuSections().length) {
+              <app-row-menu [label]="'todos.card.menu' | t" [sections]="menuSections()" (selected)="onMenu($event)" />
+            }
+            @if (mode() === 'drawer' && !phone()) {
+              <app-button variant="text" [iconOnly]="true" [ariaLabel]="'action.close' | t" (click)="closed.emit()">
+                <app-icon name="x" />
+              </app-button>
+            }
+          </app-sheet-bar>
+
+          @if (editingTitle()) {
+            <h2 id="cd-title" class="sr-only">{{ card.title }}</h2>
+            <form class="cd__titleForm" (submit)="$event.preventDefault(); saveTitle()">
+              <input
+                class="cd__titleInput"
+                name="title"
+                maxlength="300"
+                [attr.aria-label]="'todos.card.titleLabel' | t"
+                [ngModel]="titleDraft()"
+                (ngModelChange)="titleDraft.set($event)"
+                (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); editingTitle.set(false)"
+              />
+              <app-button-group [main]="true">
+                <app-button variant="text" (click)="editingTitle.set(false)">{{ 'action.cancel' | t }}</app-button>
+                <app-button variant="fill" [loading]="busy()" [disabled]="!titleDraft().trim()" (click)="saveTitle()">
+                  {{ 'action.save' | t }}
+                </app-button>
+              </app-button-group>
+            </form>
+          }
+          <p class="sheet-line cd__created">
+            @for (part of createdParts(); track $index; let last = $last) {
+              @if (last) {
+                <span class="cd__seg">{{ part }}</span>
+              } @else {
+                <span class="cd__seg">{{ part }}&nbsp;·</span>{{ ' ' }}
+              }
+            }
+          </p>
+          @if (archivedLine(); as day) {
+            <app-note class="cd__note" icon="archive">{{ 'todos.card.archivedOn' | t: { date: day } }}</app-note>
+          }
+        </header>
+
+        @if (phone()) {
+          <section class="cd__panel">
+            <ng-container *ngTemplateOutlet="details; context: { $implicit: card }" />
+          </section>
+          <app-side-sheet
+            #activitySheet
+            [(open)]="activityOpen"
+            [heading]="'todos.card.activity' | t"
+            side="bottom"
+            [contentScrolls]="true"
+          >
+            <ng-template sheetBody>
+              @if (activitySheet.shown()) {
+                <ng-container *ngTemplateOutlet="activity; context: { sheet: true }" />
+              }
+            </ng-template>
+          </app-side-sheet>
+        } @else {
+          <div class="cd__cols">
+            <section class="cd__col cd__col--chat" [class.cd__col--readonly]="!canWrite()" [attr.aria-label]="'todos.card.activity' | t">
+              <ng-container *ngTemplateOutlet="activity" />
+            </section>
+            <div class="cd__col cd__col--details">
+              <ng-container *ngTemplateOutlet="details; context: { $implicit: card }" />
+            </div>
+          </div>
+        }
+      </article>
+
+      @if (agendaOpen()) {
+        <app-todo-agenda-dialog [(open)]="agendaOpen" [cardId]="card.id" [meetings]="agendaMeetings()" (added)="onAgenda()" />
+      }
+      @if (copyOpen()) {
+        <app-todo-new-dialog
+          [(open)]="copyOpen"
+          heading="todos.new.duplicateTitle"
+          [boardId]="card.boardId"
+          [columnId]="card.columnId"
+          [initialTitle]="card.title"
+          [initialLinks]="copyLinks()"
+          [copy]="copy()"
+          (created)="onCopied($event)"
+        />
+      }
+      @if (itemOpen()) {
+        <app-todo-new-dialog
+          [(open)]="itemOpen"
+          heading="todos.new.itemTitle"
+          [boardId]="card.boardId"
+          [initialTitle]="itemCard()?.text ?? ''"
+          [initialLinks]="itemLinks()"
+          [initialAssigneeIds]="itemAssignees()"
+          [withDescription]="false"
+          (created)="onItemCard()"
+        />
+      }
+
+      <app-todo-move-sheet-view
+        [(open)]="moveOpen"
+        [columns]="moveColumns()"
+        [current]="card.columnId"
+        [canTransfer]="true"
+        (moved)="moveTo($event)"
+        (transfer)="transferOpen.set(true)"
+      />
+
+      <app-todo-transfer-dialog
+        [(open)]="transferOpen"
+        [boardId]="card.boardId"
+        [boardKind]="card.boardKind"
+        [busy]="transferring()"
+        (transferred)="transfer($event)"
+      />
     }
-  </article>
-
-  @if (agendaOpen()) {
-    <app-todo-agenda-dialog [(open)]="agendaOpen" [cardId]="card.id" [meetings]="agendaMeetings()" (added)="onAgenda()" />
   }
-  @if (copyOpen()) {
-    <app-todo-new-dialog
-      [(open)]="copyOpen"
-      heading="todos.new.duplicateTitle"
-      [boardId]="card.boardId"
-      [columnId]="card.columnId"
-      [initialTitle]="card.title"
-      [initialLinks]="copyLinks()"
-      [copy]="copy()"
-      (created)="onCopied($event)"
-    />
-  }
-  @if (itemOpen()) {
-    <app-todo-new-dialog
-      [(open)]="itemOpen"
-      heading="todos.new.itemTitle"
-      [boardId]="card.boardId"
-      [initialTitle]="itemCard()?.text ?? ''"
-      [initialLinks]="itemLinks()"
-      [initialAssigneeIds]="itemAssignees()"
-      [withDescription]="false"
-      (created)="onItemCard()"
-    />
-  }
-
-  <app-todo-move-sheet-view
-    [(open)]="moveOpen"
-    [columns]="moveColumns()"
-    [current]="card.columnId"
-    [canTransfer]="true"
-    (moved)="moveTo($event)"
-    (transfer)="transferOpen.set(true)"
-  />
-
-  <app-todo-transfer-dialog
-    [(open)]="transferOpen"
-    [boardId]="card.boardId"
-    [boardKind]="card.boardKind"
-    [busy]="transferring()"
-    (transferred)="transfer($event)"
-  />
 }
 
 <ng-template #activity let-sheet="sheet">
@@ -314,199 +320,7 @@
         </dd>
       </div>
     }
-    @if (card.event; as event) {
-      <div class="cd__field" data-testid="cd-event-start">
-        <dt>{{ 'todos.eventCard.starts' | t }}</dt>
-        <dd class="cd__chips">
-          <app-todo-due-chip-view [value]="event.startsOn" [disabled]="!canWrite()" (changed)="setEvent({ startsOn: $event })" />
-          @if (event.startsOn) {
-            @if (eventEdit() === 'startTime') {
-              <app-time-input
-                class="cd__evTime"
-                name="startTime"
-                [ariaLabel]="'todos.eventCard.startTime' | t"
-                [ngModel]="event.startTime"
-                (ngModelChange)="saveEventTime('startTime', $event)"
-                (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); eventEdit.set(null)"
-              />
-            } @else if (canWrite()) {
-              <button
-                type="button"
-                class="cd__evText"
-                [attr.aria-label]="'todos.eventCard.startTime' | t"
-                (click)="editEventTime('startTime')"
-              >
-                @if (event.startTime; as time) {
-                  <span class="mono">{{ time.slice(0, 5) }}</span>
-                } @else {
-                  <span class="cd__muted">{{ 'todos.eventCard.timeEmpty' | t }}</span>
-                }
-              </button>
-            } @else if (event.startTime; as time) {
-              <span class="cd__evText mono">{{ time.slice(0, 5) }}</span>
-            }
-          }
-        </dd>
-      </div>
-      <div class="cd__field">
-        <dt>{{ 'todos.eventCard.ends' | t }}</dt>
-        <dd class="cd__chips">
-          <app-todo-due-chip-view [value]="event.endsOn" [disabled]="!canWrite()" (changed)="setEvent({ endsOn: $event })" />
-          @if (event.endsOn) {
-            @if (eventEdit() === 'endTime') {
-              <app-time-input
-                class="cd__evTime"
-                name="endTime"
-                [ariaLabel]="'todos.eventCard.endTime' | t"
-                [ngModel]="event.endTime"
-                (ngModelChange)="saveEventTime('endTime', $event)"
-                (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); eventEdit.set(null)"
-              />
-            } @else if (canWrite()) {
-              <button
-                type="button"
-                class="cd__evText"
-                [attr.aria-label]="'todos.eventCard.endTime' | t"
-                (click)="editEventTime('endTime')"
-              >
-                @if (event.endTime; as time) {
-                  <span class="mono">{{ time.slice(0, 5) }}</span>
-                } @else {
-                  <span class="cd__muted">{{ 'todos.eventCard.timeEmpty' | t }}</span>
-                }
-              </button>
-            } @else if (event.endTime; as time) {
-              <span class="cd__evText mono">{{ time.slice(0, 5) }}</span>
-            }
-          }
-        </dd>
-      </div>
-      <div class="cd__field">
-        <dt>{{ 'todos.eventCard.place' | t }}</dt>
-        @if (eventEdit() === 'place') {
-          <dd>
-            <input
-              class="cd__evInput"
-              name="place"
-              maxlength="200"
-              [attr.aria-label]="'todos.eventCard.place' | t"
-              [ngModel]="draft()"
-              (ngModelChange)="draft.set($event)"
-              (keydown.enter)="$event.preventDefault(); saveEventText()"
-              (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); eventEdit.set(null)"
-              (blur)="saveEventText()"
-            />
-          </dd>
-        } @else if (canWrite()) {
-          <dd>
-            <button type="button" class="cd__evText" (click)="editEventText('place')">
-              @if (event.place) {
-                {{ event.place }}
-              } @else {
-                <span class="cd__muted">{{ 'todos.eventCard.placeEmpty' | t }}</span>
-              }
-            </button>
-          </dd>
-        } @else {
-          <dd class="cd__evText">{{ event.place || '–' }}</dd>
-        }
-      </div>
-      <div class="cd__field">
-        <dt>{{ 'todos.eventCard.participants' | t }}</dt>
-        @if (eventEdit() === 'participants') {
-          <dd>
-            <input
-              class="cd__evInput"
-              name="participants"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [attr.aria-label]="'todos.eventCard.participants' | t"
-              [ngModel]="draft()"
-              (ngModelChange)="draft.set($event === null ? '' : '' + $event)"
-              (keydown.enter)="$event.preventDefault(); saveEventText()"
-              (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); eventEdit.set(null)"
-              (blur)="saveEventText()"
-            />
-          </dd>
-        } @else if (canWrite()) {
-          <dd>
-            <button type="button" class="cd__evText" (click)="editEventText('participants')">
-              @if (event.participants !== null) {
-                <span class="num">{{ event.participants }}</span>&nbsp;<span class="cd__muted">{{ 'todos.eventCard.expected' | t }}</span>
-              } @else {
-                <span class="cd__muted">{{ 'todos.eventCard.participantsEmpty' | t }}</span>
-              }
-            </button>
-          </dd>
-        } @else {
-          <dd class="cd__evText">
-            @if (event.participants !== null) {
-              <span class="num">{{ event.participants }}</span>&nbsp;<span class="cd__muted">{{ 'todos.eventCard.expected' | t }}</span>
-            } @else {
-              –
-            }
-          </dd>
-        }
-      </div>
-      <div class="cd__field">
-        <dt>{{ 'todos.eventCard.series' | t }}</dt>
-        @if (eventEdit() === 'series') {
-          <dd>
-            <input
-              class="cd__evInput"
-              name="series"
-              maxlength="200"
-              [attr.aria-label]="'todos.eventCard.seriesName' | t"
-              [placeholder]="'todos.eventCard.seriesName' | t"
-              [ngModel]="draft()"
-              (ngModelChange)="draft.set($event)"
-              (keydown.enter)="$event.preventDefault(); saveEventText()"
-              (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); eventEdit.set(null)"
-              (blur)="saveEventText()"
-            />
-          </dd>
-        } @else {
-          <dd>
-            @if (canWrite()) {
-              <app-filter-select
-                [label]="'todos.eventCard.series' | t"
-                [options]="seriesOptions()"
-                [value]="event.seriesId ?? ''"
-                (opened)="loadSeries()"
-                (valueChange)="pickSeries($event)"
-              />
-            } @else {
-              <span class="cd__evText">{{ event.seriesName || '–' }}</span>
-            }
-          </dd>
-        }
-      </div>
-    }
   </dl>
-
-  @if (card.eventFacts; as facts) {
-    <app-section class="cd__sec" [heading]="'todos.eventCard.money' | t">
-      <ul class="cd__links" data-testid="cd-money">
-        <li class="cd__linkRow cd__moneyRow">
-          <span class="cd__linkText">{{ 'todos.eventCard.requested' | t }}</span><span class="num">{{ euro(facts.totals.requested) }}</span>
-        </li>
-        <li class="cd__linkRow cd__moneyRow">
-          <span class="cd__linkText">{{ 'todos.eventCard.approved' | t }}</span><span class="num">{{ euro(facts.totals.approved) }}</span>
-        </li>
-        <li class="cd__linkRow cd__moneyRow">
-          <span class="cd__linkText">{{ 'todos.eventCard.expenses' | t }}</span><span class="num">{{ euro(facts.totals.expenses) }}</span>
-        </li>
-        <li class="cd__linkRow cd__moneyRow">
-          <span class="cd__linkText">{{ 'todos.eventCard.income' | t }}</span><span class="num">{{ euro(facts.totals.income) }}</span>
-        </li>
-        <li class="cd__linkRow cd__moneyRow cd__moneySum">
-          <span class="cd__linkText">{{ 'todos.eventCard.balance' | t }}</span>
-          <span class="num" [class.cd__evNeg]="negative(facts.totals.balance)">{{ euro(facts.totals.balance, true) }}</span>
-        </li>
-      </ul>
-    </app-section>
-  }
 
   @if (canWrite() || card.links.length) {
     <app-section class="cd__sec" [heading]="'todos.card.links' | t">
@@ -577,46 +391,6 @@
 
   }
 
-  @if (card.eventFacts; as facts) {
-    @if (facts.decisions.length) {
-      <app-section class="cd__sec" [heading]="'todos.eventCard.decisions' | t">
-        <ul class="cd__links" data-testid="cd-decisions">
-          @for (d of facts.decisions; track d.kind + d.targetId) {
-            <li class="cd__linkRow">
-              <app-icon class="cd__linkIcon" [name]="d.kind === 'vote' ? 'vote' : 'file'" [size]="18" />
-              <span class="cd__linkText">
-                <a class="cd__linkTitle" [routerLink]="decisionUrl(d)">{{ decisionTitle(d) }}</a>
-                <span class="cd__linkSub">{{ decisionSub(d) }}</span>
-              </span>
-              <app-icon class="cd__linkChev" name="right" [size]="16" />
-            </li>
-          }
-        </ul>
-      </app-section>
-    }
-    @if (facts.editions.length || facts.hiddenEditions) {
-      <app-section class="cd__sec" [heading]="'todos.eventCard.editions' | t">
-        <ul class="cd__links" data-testid="cd-editions">
-          @for (e of facts.editions; track e.id) {
-            <li class="cd__linkRow">
-              <app-icon class="cd__linkIcon" name="history" [size]="18" />
-              <span class="cd__linkText">
-                <a class="cd__linkTitle" routerLink="/todos" [queryParams]="{ card: e.id }">{{ e.title }}</a>
-                <span class="cd__linkSub">{{ editionSub(e) }}</span>
-              </span>
-              <app-icon class="cd__linkChev" name="right" [size]="16" />
-            </li>
-          }
-          @if (facts.hiddenEditions) {
-            <li class="cd__linkRow">
-              <app-icon class="cd__linkIcon" name="lock" [size]="18" />
-              <span class="cd__linkText cd__muted">{{ 'todos.eventCard.hiddenEditions' | t: { n: facts.hiddenEditions } }}</span>
-            </li>
-          }
-        </ul>
-      </app-section>
-    }
-  }
 
 
   @if (canWrite() || card.descriptionMd) {
@@ -871,16 +645,6 @@
   </app-section>
 </ng-template>
 
-<app-confirm-dialog
-  [open]="makeEventAsk()"
-  [title]="'todos.eventCard.makeEventTitle' | t"
-  [confirmLabel]="'todos.eventCard.makeEventConfirm' | t"
-  [danger]="false"
-  (confirm)="makeEvent()"
-  (cancel)="makeEventAsk.set(false)"
->
-  <p class="cd__warn">{{ 'todos.eventCard.makeEventText' | t: { title: card()?.title ?? '' } }}</p>
-</app-confirm-dialog>
 @if (card(); as c) {
   <app-todo-link-view [link]="viewedLink()" [(open)]="linkViewOpen" />
 }

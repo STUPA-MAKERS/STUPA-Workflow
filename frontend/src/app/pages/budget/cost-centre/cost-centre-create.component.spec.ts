@@ -59,7 +59,7 @@ async function pickParent(view: View, name: RegExp): Promise<void> {
 describe('CostCentreCreateComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('§F/finance/budget/000852: starts each opening with an empty form under the given parent, a Titel below the Haushalt and a Kostenstelle below a Titel', async () => {
+  it('(spec 000852): starts each opening with an empty form under the given parent, a Titel below the Haushalt and a Kostenstelle below a Titel', async () => {
     const view = await setup();
     expect(screen.getByRole('dialog', { name: 'Titel anlegen' })).toBe(view.dialog);
     expect(view.parent()).toHaveTextContent('VS-Mittel');
@@ -82,7 +82,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.api.createNode).not.toHaveBeenCalled();
   });
 
-  it('§F/finance/budget/000853: a Titel in a draft needs its side, and a Kostenstelle below a Titel has none', async () => {
+  it('(spec 000853): a Titel in a draft needs its side, and a Kostenstelle below a Titel has none', async () => {
     const view = await setup({ versionId: 'v1', amountLabel: 'Ansatz' });
     await fill(view, '810', 'Werkstatt');
     expect(within(view.dialog).getByRole('combobox', { name: /Seite/ })).toHaveAttribute('aria-required', 'true');
@@ -95,7 +95,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.planApi.createNode).toHaveBeenCalledWith('v1', { parentId: 'staff', key: '810', name: 'Werkstatt', side: null, amount: '0' });
   });
 
-  it('§F/finance/budget/000829 §F/finance/budget/000853: outside a draft the form asks for no side, also for a Titel', async () => {
+  it('(spec 000829) (spec 000853): outside a draft the form asks for no side, also for a Titel', async () => {
     const view = await setup();
     await fill(view, '810', 'Werkstatt');
     expect(within(view.dialog).queryByRole('combobox', { name: /Seite/ })).toBeNull();
@@ -103,7 +103,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.api.createNode).toHaveBeenCalledWith({ parentId: 'vsm', key: '810', name: 'Werkstatt', currency: 'EUR' });
   });
 
-  it('§F/finance/budget/000246: refuses a key with other characters and a name that is too long', async () => {
+  it('(spec 000246): refuses a key with other characters and a name that is too long', async () => {
     const view = await setup({ top: QSM, parentNodes: [QSM] });
     await fill(view, 'A-1', 'Werkstatt');
     expect(within(view.dialog).getByText('Nur Buchstaben und Ziffern, höchstens 64 Zeichen.')).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.dialog.querySelector('[name="ccAmount"]')).toBeNull();
   });
 
-  it('§F/finance/budget/000829: creates the Kostenstelle in a draft version together with its Ansatz', async () => {
+  it('(spec 000829): creates the Kostenstelle in a draft version together with its Ansatz', async () => {
     const view = await setup({ versionId: 'v1', amountLabel: 'Ansatz' });
     await fill(view, '810', 'Werkstatt');
     await pickSide(view, 'Einnahme');
@@ -143,7 +143,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.created).toHaveBeenLastCalledWith({ id: null, plan: plan() });
   });
 
-  it('§F/finance/budget/000829: text that is no amount blocks the button', async () => {
+  it('(spec 000829): text that is no amount blocks the button', async () => {
     const view = await setup({ versionId: 'v1', top: QSM, parentNodes: [QSM] });
     await fill(view, '810', 'Werkstatt');
     await pickSide(view, 'Ausgabe');
@@ -155,7 +155,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.submit).toBeEnabled();
   });
 
-  it('§F/finance/budget/000794: an Ansatz below 0 or above the largest amount blocks the button', async () => {
+  it('(spec 000794): an Ansatz below 0 or above the largest amount blocks the button', async () => {
     const view = await setup({ versionId: 'v1', top: QSM, parentNodes: [QSM] });
     await fill(view, '810', 'Werkstatt');
     await pickSide(view, 'Ausgabe');
@@ -170,7 +170,7 @@ describe('CostCentreCreateComponent', () => {
     expect(view.submit).toBeEnabled();
   });
 
-  it('§F/finance/budget/000794: the first child starts with the Ansatz of its parent', async () => {
+  it('(spec 000794): the first child starts with the Ansatz of its parent', async () => {
     const view = await setup({ versionId: 'v1', parent: 'grants', firstChildAmounts: new Map([['grants', '30.00']]) });
     await waitFor(() => expect(view.field('ccAmount').value).toBe('30,00'));
     await pickParent(view, /Personal/);

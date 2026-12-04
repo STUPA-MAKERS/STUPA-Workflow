@@ -61,7 +61,7 @@ async def _seed_type(
 
 
 async def test_public_lists_only_active_types(session: AsyncSession) -> None:
-    """List only the active types; the public view gives the key (§001172)."""
+    """List only the active types; the public view gives the key (spec 001172)."""
     await _seed_type(session, key="aktiv", name={"de": "Aktiv"})
     await _seed_type(session, key="inaktiv", name={"de": "Inaktiv"}, active=False)
     await session.commit()

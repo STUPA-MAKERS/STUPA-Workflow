@@ -16,6 +16,7 @@ from app.modules.livevote.schemas import MeetingOut, MeetingVoteBody
 from app.modules.livevote.service import MeetingService
 from app.modules.livevote.vote_open import eligible_count, quorum_rules
 from app.modules.meetings.models import MeetingAgendaItem
+from app.modules.meetings.periods import statute_rules
 from app.modules.voting.poll import build_config as build_poll_config
 from app.modules.voting.schemas import VoteCreateInternal
 from app.modules.voting.service import secret_only
@@ -54,8 +55,9 @@ async def build_meeting_vote(
 
     The admitted guests vote by default in a meeting where guests vote, on a public
     item, and never in an election unless the lead switches them on. On the item of a
-    Haushaltsplan only the members vote, with the quorum of the Gremium. An election
-    takes the rule ``members_majority`` for one seat (§F/meetings/voting/000912), and
+    Haushaltsplan only the members vote, with the quorum of the Gremium and the rule of
+    the setting ``planVoteRule`` (spec 000899). An election
+    takes the rule ``members_majority`` for one seat (spec 000912), and
     every other rule of the body means the relative majority. A vote with
     guests and a poll have no quorum; without an explicit percent the vote inherits
     the percent quorum of the Gremium. A vote without guests also takes the least number
@@ -108,7 +110,9 @@ async def build_meeting_vote(
             code="guests_vote_unavailable",
             errors=[{"field": "guestsVote", "msg": "an agenda item of a plan"}],
         )
-    majority_rule = "members_majority" if of_plan else payload.majority_rule
+    majority_rule = (
+        (await statute_rules(service.session)).plan_vote_rule if of_plan else payload.majority_rule
+    )
     members_election = election and majority_rule == "members_majority"
     members_rule = members_election or (
         not election and payload.poll is None and majority_rule in MEMBERS_RULES

@@ -187,7 +187,10 @@ def test_malformed_multipart_400(client: TestClient) -> None:
 def test_multipart_pdf_assets_become_anlagen_and_merge(
     client: TestClient, compiler: CompileRecorder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """§000864: the service reads the sizes, numbers the Anlagen and merges after the compile."""
+    """The service reads the sizes, numbers the Anlagen and merges after the compile.
+
+    Specs: (spec 000864).
+    """
     from .test_appendix import A, B, make_pdf
 
     merged: list[tuple[bytes, tuple[object, ...]]] = []

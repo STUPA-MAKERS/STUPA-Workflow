@@ -20,7 +20,7 @@
     ></header>
   }
 
-  <div class="mf__body" appScrollFade="y">
+  <div class="mf__body">
     <div class="mf__cols">
       <div class="mf__col">
         <app-segmented
@@ -140,7 +140,7 @@
             }
             <app-select
               name="event"
-              [label]="'todos.eventCard.name' | t"
+              [label]="'events.picker.label' | t"
               [options]="s.event.options()"
               [ngModel]="s.event.value()"
               (ngModelChange)="s.event.value.set($event ?? '')"
@@ -184,7 +184,7 @@
             }
             <app-select
               name="event"
-              [label]="'todos.eventCard.name' | t"
+              [label]="'events.picker.label' | t"
               [options]="s.event.options()"
               [ngModel]="s.event.value()"
               (ngModelChange)="s.event.value.set($event ?? '')"
@@ -285,7 +285,7 @@
                 [class.mf__wide]="!!s.newPair()?.past"
                 [label]="'expenses.field.paymentDate' | t"
                 [required]="!!s.newPair()?.past && !s.newApplicationId()"
-                [error]="s.bookingDateFits() ? '' : ('expenses.lateDate' | t)"
+                [error]="s.bookingDateFits() ? '' : ('expenses.lateDate' | t: { year: s.newPair()?.display ?? '' })"
                 [ngModel]="s.newPaymentDate()"
                 (ngModelChange)="s.newPaymentDate.set($event)"
               />

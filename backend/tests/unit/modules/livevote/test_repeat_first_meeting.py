@@ -1,4 +1,4 @@
-"""A repeat meeting names its first meeting (§F/meetings/meetings/000940)."""
+"""A repeat meeting names its first meeting (spec 000940)."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ async def _first(db: Any, first_id: UUID | None, **over: Any) -> UUID | None:
 
 
 async def test_a_repeat_meeting_without_a_first_meeting_is_refused() -> None:
-    """§F/meetings/meetings/000940: the request gets a 422 `repeat_needs_first_meeting`."""
+    """(spec 000940): the request gets a 422 `repeat_needs_first_meeting`."""
     with pytest.raises(ValidationProblem) as raised:
         await _first(_store(), None)
     assert raised.value.status == 422
@@ -53,7 +53,7 @@ async def test_a_repeat_meeting_without_a_first_meeting_is_refused() -> None:
 
 
 async def test_the_first_meeting_is_an_earlier_meeting_of_the_same_gremium() -> None:
-    """§F/meetings/meetings/000940: each other meeting gives `repeat_first_meeting_invalid`."""
+    """(spec 000940): each other meeting gives `repeat_first_meeting_invalid`."""
     earlier, undated = _meeting(), _meeting(date=None)
     later = _meeting(date=date(2026, 11, 21))
     foreign = _meeting(gremium_id=uuid4())
@@ -92,7 +92,7 @@ def test_the_bodies_take_the_first_meeting() -> None:
 
 
 async def test_a_patch_keeps_names_and_clears_the_first_meeting() -> None:
-    """§F/meetings/meetings/000940: the patch stores the first meeting of a repeat meeting.
+    """(spec 000940): the patch stores the first meeting of a repeat meeting.
 
     A patch without `repeatOfId` keeps the stored one. A patch that names another one
     stores it. A meeting that is no repeat meeting any more stores none.

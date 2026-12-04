@@ -5,7 +5,8 @@ kind: non-functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-05
-replaced_by: F/meetings/meetings/000108
+replaced_by:
+  - "000108"
 scope:
   - backend/app/modules/livevote
   - backend/app/modules/protocol

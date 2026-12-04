@@ -14,8 +14,7 @@ built after the commit would then load it outside the async context. ``version``
 guards the content edits only (title, description, due date): moves and
 sub-resources neither need nor bump it, so a drag never invalidates an open drawer.
 
-A card that enters the done column gets ``completed_at`` and writes ``todo_done``
-into the timeline of every linked ticket; a card that leaves it loses
+A card that enters the done column gets ``completed_at``; a card that leaves it loses
 ``completed_at``.
 
 Mails go through ``outbox``: the router sends them after the commit.
@@ -30,8 +29,8 @@ Layout of the package:
     Pure serialization into the API schemas.
 ``base``
     Access, locks, lookups, events, pings and mails that every ops class shares.
-``boards``, ``columns``, ``details``, ``cards``, ``card_parts``, ``card_events``,
-``comments``, ``reads``, ``calendar_reads``
+``boards``, ``columns``, ``details``, ``cards``, ``card_parts``, ``comments``,
+``reads``, ``calendar_reads``
     The ops classes, one concern each.
 ``service``
     The `TodoService` facade that combines them.

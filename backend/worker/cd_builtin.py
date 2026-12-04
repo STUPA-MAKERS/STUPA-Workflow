@@ -60,7 +60,7 @@ async def migrate_builtin_cd_logos(ctx: dict[str, Any]) -> str:
         return "busy"
     return (
         f"converted {result.logos} logos in {result.variants} variants, "
-        f"renamed {result.renamed}"
+        f"renamed {result.renamed}, {result.pdf_assets} PDF graphics"
     )
 
 

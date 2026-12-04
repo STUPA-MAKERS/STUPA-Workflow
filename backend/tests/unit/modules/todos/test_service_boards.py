@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from app.modules.auth.principal import Principal
-from app.modules.tickets.models import TicketEvent
 from app.modules.todos.access import ReadScope
 from app.modules.todos.models import TodoColumn, TodoEvent, TodoLabel
 from app.modules.todos.schemas import BoardPatch, ColumnPatch, LabelCreate, LabelPatch
@@ -26,7 +25,6 @@ from tests.unit.modules.todos.fakes import (
     card,
     column,
     label,
-    link,
 )
 
 OUT = object()
@@ -69,19 +67,19 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
         return True
 
     monkeypatch.setattr("app.modules.todos.service.boards.ensure_personal_board", _ensure)
-    personal = board(kind="personal", gremium_id=None, owner_id=ME, name="Meine To-Dos")
+    personal = board(kind="personal", team_id=None, owner_id=ME, name="Meine To-Dos")
     stupa = board(name="StuPa")
     asta = board(name="asta")
-    team = board(kind="team", gremium_id=None, permission="platform.manage", name="Plattform")
+    team = board(kind="free", team_id=None, name="Plattform")
     session = ScriptedSession(
         scalars=[[team, stupa, personal, asta]], execute=[[(stupa.id, 3), (personal.id, 1)]]
     )
-    out = await _svc(session).list_boards(USER, gremium_id=stupa.gremium_id)
+    out = await _svc(session).list_boards(USER, gremium_id=stupa.team_id)
     assert [b.name for b in out] == ["Meine To-Dos", "asta", "StuPa", "Plattform"]
     assert [b.open_count for b in out] == [1, 0, 3, 0]
     assert all(b.can_write and b.can_configure for b in out)
     assert ensured == [ME]
-    assert "todo_board.gremium_id =" in str(session.statements[0])
+    assert "team.gremium_id =" in str(session.statements[0])
 
 
 async def test_list_boards_without_an_account_or_boards(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -205,20 +203,15 @@ async def test_patch_column_unknown_or_foreign() -> None:
 async def test_patch_column_renames_and_moves_the_done_flag() -> None:
     """Rename a column and move the done flag.
 
-    The fakes feed the columns, the old done column, the new one (archived cards too), then
-    the linked tickets of the one card that becomes done. Making the done column done again
-    moves nothing.
+    The fakes feed the columns, the old done column and the new one (archived cards too).
+    Making the done column done again moves nothing.
     """
     b = board()
     first, done = column(b.id, "Offen"), column(b.id, "Erledigt", 1, is_done=True)
     old_done = card(b, done, completed_at=todo_common._now())
     new_done = card(b, first)
     kept = card(b, first, completed_at=todo_common._now())
-    ticket = uuid.uuid4()
-    session = ScriptedSession(
-        scalars=[[first, done], [old_done], [new_done, kept]],
-        execute=[[], [link(new_done.id, ticket_id=ticket)]],
-    )
+    session = ScriptedSession(scalars=[[first, done], [old_done], [new_done, kept]])
     session.put(b, first, done)
     service = _svc(session)
     _stub(service)
@@ -229,38 +222,10 @@ async def test_patch_column_renames_and_moves_the_done_flag() -> None:
     assert old_done.completed_at is None
     assert new_done.completed_at is not None and kept.completed_at == stamp
     assert session.flushed == 1
-    (event,) = [o for o in session.added if isinstance(o, TicketEvent)]
-    assert (event.ticket_id, event.kind, event.actor_id) == (ticket, "todo_done", ME)
-    assert event.payload["cardId"] == str(new_done.id)
-    assert "archived_at" not in str(session.statements[-1])
     assert "FOR UPDATE" in str(session.statements[0])
     await service.patch_column(b.id, first.id, ColumnPatch.model_validate({"isDone": True}), USER)
     await service.patch_column(b.id, first.id, ColumnPatch(name=" "), USER)
     assert first.name == "Fertig" and session.flushed == 1
-
-
-async def test_patch_column_does_not_tell_tickets_of_archived_cards() -> None:
-    """Write ``todo_done`` only for the live card.
-
-    The archived card takes the column state, so a restore matches it.
-    """
-    b = board()
-    waiting, done = column(b.id, "Wartet"), column(b.id, "Erledigt", 1, is_done=True)
-    archived = card(b, waiting, archived_at=todo_common._now())
-    live = card(b, waiting)
-    ticket = uuid.uuid4()
-    session = ScriptedSession(
-        scalars=[[waiting, done], [], [archived, live]],
-        execute=[[], [link(live.id, ticket_id=ticket)]],
-    )
-    session.put(b, waiting, done)
-    service = _svc(session)
-    _stub(service)
-    await service.patch_column(b.id, waiting.id, ColumnPatch.model_validate({"isDone": True}), USER)
-    assert archived.completed_at is not None and live.completed_at is not None
-    (event,) = [o for o in session.added if isinstance(o, TicketEvent)]
-    assert event.payload["cardId"] == str(live.id)
-    assert session.scalars_q == []
 
 
 async def test_order_columns() -> None:
@@ -302,8 +267,8 @@ async def test_delete_column_rules() -> None:
 async def test_delete_column_moves_the_cards_and_renumbers() -> None:
     """Move the cards and renumber the columns.
 
-    Each card gets a moved event; only the card that becomes done tells its ticket. An empty
-    column can go into a column without cards that is not done.
+    Each card gets a moved event. An empty column can go into a column without cards that is
+    not done.
     """
     b = board()
     first = column(b.id, "Offen", 0)
@@ -311,11 +276,7 @@ async def test_delete_column_moves_the_cards_and_renumbers() -> None:
     done = column(b.id, "Erledigt", 2, is_done=True)
     moving = [card(b, col, rank="a"), card(b, col, rank="b", completed_at=todo_common._now())]
     present = card(b, done, rank="m")
-    ticket = uuid.uuid4()
-    session = ScriptedSession(
-        execute=[[], [link(moving[0].id, ticket_id=ticket)]],
-        scalars=[moving, [present], [first, done]],
-    )
+    session = ScriptedSession(scalars=[moving, [present], [first, done]])
     session.put(b, first, col, done)
     service = _svc(session)
     _stub(service)
@@ -332,8 +293,6 @@ async def test_delete_column_moves_the_cards_and_renumbers() -> None:
         "toColumnId": str(done.id),
         "toColumnName": "Erledigt",
     }
-    (told,) = [o for o in session.added if isinstance(o, TicketEvent)]
-    assert (told.ticket_id, told.payload["cardId"]) == (ticket, str(moving[0].id))
     assert session.deleted == [col]
     assert (first.position, done.position) == (0, 1)
     empty = column(b.id, "Leer", 3)
@@ -343,7 +302,7 @@ async def test_delete_column_moves_the_cards_and_renumbers() -> None:
     assert session.deleted[-1] is empty
 
 
-async def test_delete_column_into_done_does_not_tell_tickets_of_archived_cards() -> None:
+async def test_delete_column_into_done_completes_archived_cards() -> None:
     b = board()
     col = column(b.id, "Wartet", 0)
     done = column(b.id, "Erledigt", 1, is_done=True)
@@ -355,7 +314,6 @@ async def test_delete_column_into_done_does_not_tell_tickets_of_archived_cards()
     await service.delete_column(b.id, col.id, USER, move_to=done.id)
     assert archived.column_id == done.id and archived.completed_at is not None
     assert [o.kind for o in session.added if isinstance(o, TodoEvent)] == ["moved"]
-    assert not [o for o in session.added if isinstance(o, TicketEvent)]
     assert session.scalars_q == []
 
 

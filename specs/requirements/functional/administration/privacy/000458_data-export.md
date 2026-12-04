@@ -15,5 +15,4 @@ scope:
 
 # The data export is an audited XLSX
 
-`GET /admin/privacy/export` must need `privacy.manage`. It must return all data of one e-mail
-address as XLSX and must write `pii_export` with that address as `target_id`.
+`GET /admin/privacy/export` must need `privacy.manage`. It must return all data of one e-mail address as XLSX and must write `pii_export` with that address as `target_id`.

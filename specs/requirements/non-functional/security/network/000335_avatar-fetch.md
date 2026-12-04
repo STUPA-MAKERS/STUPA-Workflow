@@ -13,5 +13,4 @@ scope:
 
 # The avatar fetch is fixed and limited
 
-The avatar fetch goes only to `gravatar.com` through the SSRF guard, follows no redirect and
-reads at most 512 KiB. The answer must be PNG, JPEG, GIF or WebP by its bytes, never SVG.
+The avatar fetch goes only to `gravatar.com` through the SSRF guard, follows no redirect and reads at most 512 KiB. The answer must be PNG, JPEG, GIF or WebP by its bytes, never SVG.

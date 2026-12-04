@@ -284,7 +284,8 @@ async def get_meeting_defaults(
 ) -> MeetingDefaultsOut:
     """What a new meeting of the gremium allows.
 
-    Guests vote only where the Gremium allows it and has no quorum; the create dialog
+    Guests vote only where the Gremium allows it and, while ``guestsWatchWithQuorum`` is
+    on, has no quorum (spec 000905); the create dialog
     reads it before the meeting exists. The caller must manage the gremium (``session.manage``
     or admin).
     """
@@ -874,22 +875,25 @@ async def delete_meeting_vote(
     """Delete a vote and its ballots.
 
     The caller must be the manager, the protokollant, or hold the gremium permission
-    ``vote.manage``. Only a ``planned`` or ``live`` meeting deletes a vote: after
-    the close the vote is part of the record, and the route answers 409
-    ``meeting_closed``. Only a ``draft`` or ``cancelled`` vote can go: an open or
-    closed vote gives 409 ``vote_not_deletable``. Every delete writes ``vote_delete``.
-    The delete of a prepared repeat gives the application back the decision of the
-    vote that it repeated, when the repeat already moved the application back.
+    ``vote.manage``. A ``draft``, ``cancelled`` or ``closed`` vote can go, in a
+    meeting of any status (spec 003140); an open vote gives 409 ``vote_not_deletable``.
+    A closed vote of a final protocol gives 409 ``protocol_finalized`` (spec 003142),
+    and in a draft protocol its callout leaves the text in the same commit. The rules
+    of a closed vote (successor, plan step, application) live in
+    ``VotingService.delete``. Every delete writes ``vote_delete``.
+
+    The protocol service is imported locally, because ``protocol`` depends on
+    ``livevote``.
     """
     meeting = await service.get(meeting_id, principal)
     if not meeting.can_manage_votes:
         raise ForbiddenError("not allowed to delete a vote in this meeting")
-    if meeting.status == "closed":
-        raise ConflictError(
-            "the meeting is closed — its votes can no longer be deleted",
-            code="meeting_closed",
-        )
+    from app.modules.protocol.service import ProtocolService
+
+    vote = await voting.lock_deletable(vote_id, meeting_id=meeting_id)
+    await ProtocolService(service.session).drop_vote_callout(meeting_id, vote)
     await voting.delete(vote_id, meeting_id=meeting_id, actor=principal.sub)
+    await service.broadcast_state(meeting_id, principal)
     return await service.get(meeting_id, principal)
 
 
@@ -1093,8 +1097,8 @@ async def set_agenda_body(
     The per-item editor calls this route. Only the meeting lead or an admin may
     edit the agenda (``canWrite``). The body needs a planned or live meeting, or a
     closed meeting whose protocol is still a draft: the minute-taker can write
-    the minutes before the start. A rename needs a planned or live meeting. The
-    service answers 409 otherwise.
+    the minutes before the start. A rename follows the same window (spec 000982).
+    The service answers 409 ``protocol_final`` otherwise.
 
     In a live meeting with a protokollant only the protokollant writes the body (403
     ``not_protokollant``). Two writers in one text overwrite each other, and a reader

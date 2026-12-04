@@ -66,7 +66,7 @@
   font-family: var(--font-mono);
 }
 
-/* Very high contrast (spec 000614): a colour that a person can press has a yellow edge. */
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000614): a colour that a person can press has a yellow edge. */
 @include d.host-on(veryHigh) {
   .cf__pick,
   .cf__native {

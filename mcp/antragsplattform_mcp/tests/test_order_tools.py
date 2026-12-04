@@ -1,4 +1,4 @@
-"""§F/finance/orders/002872: the order tools send the requests of the order routes."""
+"""(spec 002872): the order tools send the requests of the order routes."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def test_order_tools_read_create_change_and_delete(fake_api: _FakeApi) -> None:
         (
             "POST",
             "/applications/a1/orders",
-            {"title": "Beamer", "kind": "order", "status": "planned", "positionIds": ["p1"]},
+            {"title": "Beamer", "kind": "order", "positionIds": ["p1"]},
         ),
         ("PATCH", "/orders/o1", {"version": 2, "url": None, "note": "x"}),
         ("POST", "/orders/o1/status", {"status": "ordered", "version": 3}),
@@ -44,19 +44,19 @@ def test_order_tools_read_create_change_and_delete(fake_api: _FakeApi) -> None:
 
 
 def test_order_create_without_an_antrag_posts_to_the_orders(fake_api: _FakeApi) -> None:
-    """§F/finance/orders/003014: no Antrag sends the create to ``POST /orders``."""
+    """(spec 003014): no Antrag sends the create to ``POST /orders``."""
     asyncio.run(orders.order_create(None, S.OrderCreate(title="Beamer")))
     assert fake_api.calls == [
         (
             "POST",
             "/orders",
-            {"title": "Beamer", "kind": "order", "status": "planned", "positionIds": []},
+            {"title": "Beamer", "kind": "order", "positionIds": []},
         ),
     ]
 
 
 def test_order_invoice_tools_set_remove_and_list(fake_api: _FakeApi) -> None:
-    """§F/finance/orders/002873 and 002877: the invoice of a Bestellung and its list."""
+    """(spec 002873) and 002877: the invoice of a Bestellung and its list."""
     asyncio.run(orders.order_set_invoice("o1", "i1", 2))
     asyncio.run(orders.order_set_invoice("o1", None, 3))
     asyncio.run(orders.invoice_orders("i1"))
@@ -68,7 +68,7 @@ def test_order_invoice_tools_set_remove_and_list(fake_api: _FakeApi) -> None:
 
 
 def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
-    """§F/finance/orders/002883, 002934: the list, the waiting Anträge and the bookings."""
+    """(spec 002883), 002934: the list, the waiting Anträge and the bookings."""
     asyncio.run(orders.order_list_all(segment="open", gremium="g1", q="Beamer", limit=50))
     asyncio.run(orders.order_list_all())
     asyncio.run(orders.order_pending_applications(budget="b1", with_orders=True))
@@ -84,7 +84,7 @@ def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
 
 
 def test_export_orders_passes_the_filter(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§F/finance/orders/002886: the export takes the filter of the list."""
+    """(spec 002886): the export takes the filter of the list."""
     seen: dict[str, object] = {}
 
     async def fake_download(method: str, path: str, target: str, **kw: object) -> dict:

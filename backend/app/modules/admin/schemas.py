@@ -25,6 +25,7 @@ from app.modules.gremien.models import (
     MAX_DELEGATIONS_PER_DELEGATE,
 )
 from app.modules.gremien.role_schemas import ROLE_KEY_PATTERN
+from app.modules.livevote.schemas import MeetingKind
 from app.modules.meetings.models import MAX_ABSENCE_LIMIT, MAX_LEAD_MINUTES, MAX_PERIOD_DAYS
 from app.modules.site_config.branding import (
     DEFAULT_WIKI_URL,
@@ -36,7 +37,7 @@ from app.modules.site_config.cd_logos import LogoSlot, RenderSlot, VendoredLogoN
 from app.modules.site_config.features import FeatureSwitches
 from app.modules.webhooks.catalog import EVENTS as WEBHOOK_EVENTS
 from app.modules.webhooks.catalog import WebhookEventName
-from app.shared.config_schemas import ComparisonOffers, FlowGraph
+from app.shared.config_schemas import ComparisonOffers, FlowGraph, MajorityRule
 from app.shared.i18n import I18nMap, Lang
 from app.shared.permissions import PERMISSION_CATALOGUE
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
@@ -74,13 +75,11 @@ class CdVariantLogoOut(FrozenCamelModel, frozen=True):
 
 
 class PdfAssetOut(FrozenCamelModel, frozen=True):
-    """A graphic of the PDF branding (specs 000891, 000892).
+    """A graphic of the PDF branding (spec 000891, 000892).
 
-    ``builtin`` marks the built-in default (the STUPA logo, the Skyline); an upload has
-    its name, sniffed type and size.
+    An upload has its name, sniffed type and size.
     """
 
-    builtin: bool
     file_name: str | None = Field(default=None, serialization_alias="fileName")
     mime: str | None = None
     size: int | None = None
@@ -135,7 +134,7 @@ class CdVariantLogoReorder(FrozenCamelModel, frozen=True):
     logo_ids: list[UUID] = Field(alias="logoIds")
 
 
-#: The most signature rows of one Antragsart or lines of one Gremium (specs 003005, 003007).
+#: The most signature rows of one Antragsart or lines of one Gremium (spec 003005, 003007).
 MAX_SIGNATURE_ROWS = 10
 
 #: One signature line of the protocol PDF (spec 003007), for example "Schriftführung".
@@ -599,7 +598,6 @@ MergeArea = Literal[
     "sessions",
     "memberships",
     "calendar",
-    "tickets",
     "todos",
 ]
 
@@ -859,8 +857,8 @@ class GroupMappingUpdate(_OidcGroupField, frozen=True):
 class WebhookSubscription(FrozenCamelModel, frozen=True):
     """One subscribed event of a webhook and the fields of its ``data`` object.
 
-    The event comes from the catalog (§F/integrations/webhooks/002411). A field that the
-    event does not have gives 422 (§F/integrations/webhooks/002412).
+    The event comes from the catalog (spec 002411). A field that the
+    event does not have gives 422 (spec 002412).
     """
 
     event: WebhookEventName
@@ -959,7 +957,7 @@ class WebhookCatalogField(FrozenCamelModel, frozen=True):
 
 
 class WebhookCatalogEvent(FrozenCamelModel, frozen=True):
-    """One event of the webhook catalog (§F/integrations/webhooks/002411)."""
+    """One event of the webhook catalog (spec 002411)."""
 
     name: str
     group: str
@@ -968,7 +966,7 @@ class WebhookCatalogEvent(FrozenCamelModel, frozen=True):
 
 
 class WebhookTestOut(FrozenCamelModel, frozen=True):
-    """The test delivery that was queued (§F/integrations/webhooks/002416)."""
+    """The test delivery that was queued (spec 002416)."""
 
     delivery_id: UUID = Field(alias="deliveryId")
 
@@ -1013,28 +1011,22 @@ class AttachmentLimitsOut(FrozenCamelModel, frozen=True):
 
 
 class PublicHelpOut(FrozenCamelModel, frozen=True):
-    """The public part of the help settings: the handbook link."""
+    """The public part of the help settings: the handbook and the report address."""
 
     wiki_url: str = Field(serialization_alias="wikiUrl")
+    report_url: str = Field(default="", serialization_alias="reportUrl")
 
 
-class PublicTicketsOut(FrozenCamelModel, frozen=True):
-    """The public part of the ticket settings: may a person without a session report."""
+class HelpPageSettings(FrozenStrictCamelModel, frozen=True):
+    """The admin page "Hilfe" (``GET``/``PUT /admin/help``).
 
-    public_enabled: bool = Field(serialization_alias="publicEnabled")
-
-
-class HelpTicketsSettings(FrozenStrictCamelModel, frozen=True):
-    """The admin page "Hilfe & Tickets" (``GET``/``PUT /admin/help-tickets``).
-
-    ``wikiUrl`` takes http(s) only. ``retentionMonths`` is 1..120 or null (never
-    anonymize). The switch for the mail of a new ticket is a setting of each Bereich
-    (``/admin/ticket-areas``).
+    ``wikiUrl`` takes http(s) only. ``reportUrl`` is the address of "Problem melden"
+    (spec 003280); the service refuses a value that is not empty, http(s) or
+    ``mailto:`` with 422 ``help_report_url_invalid``.
     """
 
     wiki_url: str = Field(default=DEFAULT_WIKI_URL, alias="wikiUrl", max_length=2048)
-    public_enabled: bool = Field(default=True, alias="publicEnabled")
-    retention_months: int | None = Field(default=12, alias="retentionMonths", ge=1, le=120)
+    report_url: str = Field(default="", alias="reportUrl", max_length=2048)
 
     @field_validator("wiki_url")
     @classmethod
@@ -1049,8 +1041,8 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
     confirmation page of the wizard shows it. ``linkTtlDays`` is the lifetime of a
     new magic link in days; null means that the link does not expire. The
     confirmation page and the status page show it. ``attachmentLimits`` holds the
-    upload limits of the wizard. ``help`` and ``tickets`` hold the public part of the
-    help and ticket settings; ``branding`` omits both. ``features`` names the state of
+    upload limits of the wizard. ``help`` holds the public part of the help settings;
+    ``branding`` omits it. ``features`` names the state of
     each feature, so the public pages follow the switches without a session.
     """
 
@@ -1064,7 +1056,6 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
         default=None, serialization_alias="attachmentLimits"
     )
     help: PublicHelpOut | None = None
-    tickets: PublicTicketsOut | None = None
     #: The features that are on. A feature that needs a feature that is off reads as off.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
 
@@ -1134,14 +1125,17 @@ class GremiumDefaults(FrozenStrictCamelModel, frozen=True):
 
 
 class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
-    """The periods of the Geschäftsordnung (§F/administration/admin/000917).
+    """The periods of the Geschäftsordnung (spec 000917).
 
     ``GET`` and ``PUT /admin/meeting-periods`` read and replace them. The days count
     calendar days. ``termStartMonth`` is the month (1 to 12) on whose first day a term
     starts; it is only the start value of a new Gremium, because each Gremium has its
-    own (§F/meetings/meetings/000948). The two invitation periods, ``lateExcuseDays``
+    own (spec 000948). The two invitation periods, ``lateExcuseDays``
     and ``circularMinDays`` are 1 day or more, because a period of 0 days is no period
-    (§F/administration/admin/000942).
+    (spec 000942). The rules of the statute (spec 003285): ``planVoteRule`` and
+    ``circularVoteRule`` are majorities of a vote, ``guestsWatchWithQuorum`` lets guests
+    of a Gremium with a quorum only watch, and ``attendanceKinds`` holds at least one
+    meeting kind.
     """
 
     invite_days_ordinary: int = Field(alias="inviteDaysOrdinary", ge=1, le=MAX_PERIOD_DAYS)
@@ -1152,6 +1146,19 @@ class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
     absence_limit: int = Field(alias="absenceLimit", ge=1, le=MAX_ABSENCE_LIMIT)
     circular_min_days: int = Field(alias="circularMinDays", ge=1, le=MAX_PERIOD_DAYS)
     term_start_month: int = Field(alias="termStartMonth", ge=1, le=12)
+    #: The rules of the statute (spec 003285).
+    plan_vote_rule: MajorityRule = Field(alias="planVoteRule")
+    circular_vote_rule: MajorityRule = Field(alias="circularVoteRule")
+    guests_watch_with_quorum: bool = Field(alias="guestsWatchWithQuorum")
+    attendance_kinds: list[MeetingKind] = Field(alias="attendanceKinds", min_length=1, max_length=4)
+
+    @field_validator("attendance_kinds")
+    @classmethod
+    def _distinct_kinds(cls, value: list[MeetingKind]) -> list[MeetingKind]:
+        """Refuse a meeting kind that stands twice."""
+        if len(set(value)) != len(value):
+            raise ValueError("each meeting kind stands once")
+        return value
 
 
 class GuestSettingsUpdate(FrozenStrictCamelModel, frozen=True):

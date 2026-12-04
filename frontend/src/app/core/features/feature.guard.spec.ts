@@ -59,7 +59,6 @@ describe('featureMatch', () => {
     ['budget', ['budget']],
     ['expenses', ['budget']],
     ['invoices', ['invoices']],
-    ['tickets', ['tickets']],
     ['protocols', ['meetings', 'public']],
     ['decisions', ['meetings', 'public']],
     ['public-calendar', ['calendar', 'public']],

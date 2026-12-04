@@ -1,306 +1,300 @@
-@if (loading()) {
-  <article class="ad ad--busy" [class.ad--split]="split()" aria-busy="true">
-    <header class="sheet-head ad__head" aria-hidden="true">
-      <app-sheet-bar [bleed]="split()">
-        <h2 appSheetBarTitle class="sheet-title ad__title skel-in"><span class="skel-text ad__skelTitle"></span></h2>
-        <span class="skel-grp skel-in">
-          <span class="skel-box skel-btn skel-btn--label ad__skelComments"></span>
-          <span class="skel-box skel-btn"></span>
-          <span class="skel-box skel-btn"></span>
-        </span>
-      </app-sheet-bar>
-      <p class="sheet-line ad__line skel-in">
-        <span class="skel-chips">
-          <span class="skel-box skel-chip" style="--skel-w: 5.5rem"></span>
-          <span class="skel-box skel-chip" style="--skel-w: 6.5rem"></span>
-        </span>
-      </p>
-      @if (canTransition()) {
-        <ng-container *ngTemplateOutlet="transitionsSkel" />
-      }
-    </header>
-    @if (split()) {
-      <div class="ad__cols">
-        <div class="ad__col">
-          <ng-container *ngTemplateOutlet="answersSkel" />
-          <ng-container *ngTemplateOutlet="filesSkel" />
-        </div>
-        <div class="ad__col">
-          <ng-container *ngTemplateOutlet="detailsSkel" />
-          <ng-container *ngTemplateOutlet="historySkel" />
-        </div>
-      </div>
-    } @else {
-      <app-tabs class="ad__tabs" idPrefix="ad-busy" [tabs]="tabs()" [active]="'app'" aria-hidden="true" />
-      <div class="ad__panel">
-        <ng-container *ngTemplateOutlet="detailsSkel" />
-        <ng-container *ngTemplateOutlet="answersSkel" />
-      </div>
-    }
-    <span class="sr-only" role="status">{{ 'applications.detail.loading' | t }}</span>
-  </article>
-} @else if (notFound()) {
-  <div class="ad">
-    <app-empty-state plain icon="file"
-      fill
-      [heading]="'applications.detail.notFound' | t"
-      [body]="'applications.detail.notFoundBody' | t"
-    >
-      <a [routerLink]="listPath()" class="sheet-back-link ad__backLink">
-        {{ 'applications.detail.backToList' | t }}
-      </a>
-    </app-empty-state>
-  </div>
-} @else if (error()) {
-  <div class="ad">
-    <app-load-error [message]="'applications.detail.error' | t" (retry)="retry()" />
-  </div>
-} @else if (app(); as application) {
-  @if (editing()) {
-    <article class="ad ad--edit" [class.ad--split]="split()" [class.ad--docked]="editDocked()" aria-labelledby="ad-edit-title">
-      @if (!editDocked()) {
-        <header class="ad__editBar">
-          @if (phone()) {
-            <app-button-group>
-              <app-button
-                variant="text"
-                [iconOnly]="true"
-                [ariaLabel]="'action.cancel' | t"
-                (click)="cancelEdit()"
-              ><app-icon name="x" /></app-button>
-            </app-button-group>
-          } @else {
-            <app-icon class="ad__editIcon" name="edit" [size]="18" />
-          }
-          <p class="ad__editText ell">
-            <strong id="ad-edit-title">{{ 'applications.edit.title' | t }}</strong>
-          </p>
-          @if (!phone()) {
-            <app-button-group>
-              <app-button variant="text" (click)="cancelEdit()">{{ 'action.cancel' | t }}</app-button>
-            </app-button-group>
-          }
-          <span class="ad__editFade" aria-hidden="true"></span>
-        </header>
-      } @else {
-        <h2 id="ad-edit-title" class="sr-only">{{ 'applications.edit.title' | t }}</h2>
-      }
-      <div class="ad__edit fe-form">
-        <formly-form [form]="editForm" [fields]="editFields()" [model]="editModel" (modelChange)="editDirty.set(true)" />
-      </div>
-      @if (editDirty()) {
-        <app-fab icon="check" [label]="'action.save' | t" [loading]="savingEdit()" (activate)="saveEdit()" />
-      }
-    </article>
-  } @else {
-    <article
-      class="ad"
-      animate.enter="motion-fade-in"
-      [class.ad--split]="split()"
-      [class.ad--stale]="switching()"
-      [attr.inert]="switching() ? '' : null"
-      [attr.aria-busy]="switching() || null"
-      aria-labelledby="ad-title"
-      appFileDrop
-      #drop="appFileDrop"
-      [appFileDropEnabled]="takesDrop()"
-      (appFileDrop)="onFilesDropped($event)"
-    >
-      @if (drop.active()) {
-        <app-drop-overlay fit="view" [label]="'applications.attachments.drop' | t" />
-      }
-      @if (switching()) {
-        <span class="skel-progress ad__progress" aria-hidden="true"></span>
-      }
-      <header class="sheet-head ad__head">
+@switch (view()) {
+  @case ('loading') {
+    <article class="ad ad--busy" [class.ad--split]="split()" aria-busy="true">
+      <header class="sheet-head ad__head" aria-hidden="true">
         <app-sheet-bar [bleed]="split()">
-          <h2 appSheetBarTitle id="ad-title" class="sheet-title ad__title" [attr.lang]="contentLang()">{{ title() }}</h2>
-          <app-button
-            class="ad__commentsBtn"
-            variant="text"
-            [ariaLabel]="
-              commentsLoading()
-                ? ('applications.comments.title' | t)
-                : ('applications.comments.open' | t: { n: comments().length })
-            "
-            [count]="commentsLoading() ? null : comments().length"
-            [ariaExpanded]="commentsOpen()"
-            data-testid="ad-comments-open"
-            (click)="commentsOpen.set(true)"
-          >
-            <app-icon name="chat" />
-            @if (!phone()) {
-              {{ 'applications.comments.title' | t }}
-            }
-          </app-button>
-          @if (!phone()) {
-            @if (canEditData()) {
-              <app-button
-                variant="text"
-                [iconOnly]="true"
-                [ariaLabel]="'applications.detail.edit' | t"
-                (click)="startEdit(application)"
-              ><app-icon name="edit" /></app-button>
-            }
-            @if (canArchive()) {
-              <app-button
-                variant="text"
-                [iconOnly]="true"
-                [loading]="archiving()"
-                [ariaLabel]="(application.archivedAt ? 'applications.row.unarchive' : 'applications.row.archive') | t"
-                (click)="toggleArchived()"
-              ><app-icon name="archive" /></app-button>
-            }
-          }
-          @if (menuSections().length) {
-            <app-row-menu
-              [label]="'applications.detail.menu' | t"
-              [sections]="menuSections()"
-              (selected)="onMenu($event)"
-            />
-          }
+          <h2 appSheetBarTitle class="sheet-title ad__title skel-in"><span class="skel-text ad__skelTitle"></span></h2>
+          <span class="skel-grp skel-in">
+            <span class="skel-box skel-btn skel-btn--label ad__skelComments"></span>
+            <span class="skel-box skel-btn"></span>
+            <span class="skel-box skel-btn"></span>
+          </span>
         </app-sheet-bar>
-
-        <p class="sheet-line ad__line">
-          <span class="ad__parts">
-            @if (application.state) {
-              <span class="ad__part">
-                <app-status-text chip [kind]="stateKind()">{{ application.state.label }}</app-status-text>
-              </span>
-            }
-            @if (typeName(); as type) {
-              <span class="ad__part ell" [title]="type">{{ type }}</span>
-            }
-            @if (application.amount !== null) {
-              <span class="ad__part"><app-amount [amount]="amount(application)" [approved]="approvedAmount(application)" /></span>
-            }
-            @if (application.submittedBy) {
-              <span class="ad__part ell">{{ 'observers.submittedBy' | t: { name: application.submittedBy } }}</span>
-            }
+        <p class="sheet-line ad__line skel-in">
+          <span class="skel-chips">
+            <span class="skel-box skel-chip" style="--skel-w: 5.5rem"></span>
+            <span class="skel-box skel-chip" style="--skel-w: 6.5rem"></span>
           </span>
         </p>
-
-        @for (r of links()?.replacedBy ?? []; track r.id) {
-          <p class="sheet-line ad__replaced" data-testid="replaced-by">
-            <app-icon name="right" [size]="16" />
-            <span>{{ 'status.replacedBy' | t }}</span>
-            <a class="ad__replacedLink" [routerLink]="['/applications', r.id]">{{ r.title || ('applications.list.untitled' | t) }}</a>
-          </p>
-        }
-        @if (application.state?.isInitial) {
-          <app-note class="ad__archived" icon="info" role="status" data-testid="draft-note">{{ 'status.draft.note' | t }}</app-note>
-        }
-
-        @if (canTransition() && !application.observer && transitionsLoading()) {
+        @if (canTransition()) {
           <ng-container *ngTemplateOutlet="transitionsSkel" />
-        } @else if (offersNewVersion() || (canTransition() && !application.observer && transitions().length)) {
-          <app-button-group class="ad__transitionGroup" [label]="'applications.transitions.title' | t">
-            @for (t of canTransition() && !application.observer ? transitions() : []; track t.id) {
-              <app-button
-                [variant]="looks().get(t.id) ?? 'tonal'"
-                [loading]="firing() === t.id"
-                [disabled]="firing() !== null && firing() !== t.id"
-                (click)="fire(t)"
-              >
-                @if (t.addsToAgenda) {
-                  <app-icon name="cal" />
-                }
-                {{ t.label || ('applications.transitions.fallback' | t) }}
-              </app-button>
-            }
-            @if (offersNewVersion()) {
-              <app-button
-                variant="tonal"
-                data-testid="new-version"
-                [loading]="creatingVersion()"
-                (click)="createNewVersion()"
-              ><app-icon name="copy" />{{ 'status.newVersion.action' | t }}</app-button>
-            }
-          </app-button-group>
-        }
-
-        @if (application.archivedAt) {
-          <app-note class="ad__archived" icon="archive" role="status">
-            {{ 'applications.detail.archivedNotice' | t: { at: (application.archivedAt | ldate) } }}
-          </app-note>
         }
       </header>
-
       @if (split()) {
         <div class="ad__cols">
           <div class="ad__col">
-            <ng-container *ngTemplateOutlet="answers; context: { $implicit: application }" />
-            <ng-container *ngTemplateOutlet="files; context: { $implicit: application }" />
+            <ng-container *ngTemplateOutlet="answersSkel" />
+            <ng-container *ngTemplateOutlet="filesSkel" />
           </div>
           <div class="ad__col">
-            <ng-container *ngTemplateOutlet="decision; context: { $implicit: application }" />
-            <ng-container *ngTemplateOutlet="details; context: { $implicit: application }" />
-            <ng-container *ngTemplateOutlet="history" />
+            <ng-container *ngTemplateOutlet="detailsSkel" />
+            <ng-container *ngTemplateOutlet="historySkel" />
           </div>
         </div>
       } @else {
-        <app-tab-pager
-          class="ad__tabs"
-          idPrefix="ad"
-          [ariaLabel]="title()"
-          [tabs]="tabs()"
-          [active]="tab()"
-          [paged]="phone()"
-          (activeChange)="selectTab($event)"
-        >
-          <ng-template appTabPage="app">
-            <section class="ad__panel">
-              <ng-container *ngTemplateOutlet="decision; context: { $implicit: application }" />
-              <ng-container *ngTemplateOutlet="details; context: { $implicit: application }" />
-              <ng-container *ngTemplateOutlet="answers; context: { $implicit: application }" />
-            </section>
-          </ng-template>
-          <ng-template appTabPage="history">
-            <section class="ad__panel">
-              <ng-container *ngTemplateOutlet="history" />
-            </section>
-          </ng-template>
-          <ng-template appTabPage="files">
-            <section class="ad__panel">
-              <ng-container *ngTemplateOutlet="files; context: { $implicit: application }" />
-            </section>
-          </ng-template>
-        </app-tab-pager>
+        <app-tabs class="ad__tabs" idPrefix="ad-busy" [tabs]="tabs()" [active]="'app'" aria-hidden="true" />
+        <div class="ad__panel">
+          <ng-container *ngTemplateOutlet="detailsSkel" />
+          <ng-container *ngTemplateOutlet="answersSkel" />
+        </div>
       }
+      <span class="sr-only" role="status">{{ 'applications.detail.loading' | t }}</span>
     </article>
+  }
+  @case ('notFound') {
+    <div class="ad">
+      <app-empty-state plain icon="file"
+        fill
+        [heading]="'applications.detail.notFound' | t"
+        [body]="'applications.detail.notFoundBody' | t"
+      >
+        <a [routerLink]="listPath()" class="sheet-back-link ad__backLink">
+          {{ 'applications.detail.backToList' | t }}
+        </a>
+      </app-empty-state>
+    </div>
+  }
+  @case ('error') {
+    <div class="ad">
+      <app-load-error [message]="'applications.detail.error' | t" (retry)="retry()" />
+    </div>
+  }
+  @case ('ready') {
+    @if (app(); as application) {
+      @if (editing()) {
+        <article class="ad ad--edit" [class.ad--split]="split()" [class.ad--docked]="editDocked()" aria-labelledby="ad-edit-title">
+          @if (!editDocked()) {
+            <app-form-head
+              class="ad__editBar"
+              icon="edit"
+              [heading]="'applications.edit.title' | t"
+              headingId="ad-edit-title"
+              [cancelLabel]="'action.cancel' | t"
+              (cancel)="cancelEdit()"
+            >
+              <span class="ad__editFade" aria-hidden="true"></span>
+            </app-form-head>
+          } @else {
+            <h2 id="ad-edit-title" class="sr-only">{{ 'applications.edit.title' | t }}</h2>
+          }
+          <div class="ad__edit fe-form">
+            <formly-form [form]="editForm" [fields]="editFields()" [model]="editModel" (modelChange)="editDirty.set(true)" />
+          </div>
+          @if (editDirty()) {
+            <app-fab icon="check" [label]="'action.save' | t" [loading]="savingEdit()" (activate)="saveEdit()" />
+          }
+        </article>
+      } @else {
+        <article
+          class="ad"
+          animate.enter="motion-fade-in"
+          [class.ad--split]="split()"
+          [class.ad--stale]="switching()"
+          [attr.inert]="switching() ? '' : null"
+          [attr.aria-busy]="switching() || null"
+          aria-labelledby="ad-title"
+          appFileDrop
+          #drop="appFileDrop"
+          [appFileDropEnabled]="takesDrop()"
+          (appFileDrop)="onFilesDropped($event)"
+        >
+          @if (drop.active()) {
+            <app-drop-overlay fit="view" [label]="'applications.attachments.drop' | t" />
+          }
+          @if (switching()) {
+            <span class="skel-progress ad__progress" aria-hidden="true"></span>
+          }
+          <header class="sheet-head ad__head">
+            <app-sheet-bar [bleed]="split()">
+              <h2 appSheetBarTitle id="ad-title" class="sheet-title ad__title" [attr.lang]="contentLang()">{{ title() }}</h2>
+              <app-button
+                class="ad__commentsBtn"
+                variant="text"
+                [ariaLabel]="
+                  commentsLoading()
+                    ? ('applications.comments.title' | t)
+                    : ('applications.comments.open' | t: { n: comments().length })
+                "
+                [count]="commentsLoading() ? null : comments().length"
+                [ariaExpanded]="commentsOpen()"
+                data-testid="ad-comments-open"
+                (click)="commentsOpen.set(true)"
+              >
+                <app-icon name="chat" />
+                @if (!phone()) {
+                  {{ 'applications.comments.title' | t }}
+                }
+              </app-button>
+              @if (!phone()) {
+                @if (canEditData()) {
+                  <app-button
+                    variant="text"
+                    [iconOnly]="true"
+                    [ariaLabel]="'applications.detail.edit' | t"
+                    (click)="startEdit(application)"
+                  ><app-icon name="edit" /></app-button>
+                }
+                @if (canArchive()) {
+                  <app-button
+                    variant="text"
+                    [iconOnly]="true"
+                    [loading]="archiving()"
+                    [ariaLabel]="(application.archivedAt ? 'applications.row.unarchive' : 'applications.row.archive') | t"
+                    (click)="toggleArchived()"
+                  ><app-icon name="archive" /></app-button>
+                }
+              }
+              @if (menuSections().length) {
+                <app-row-menu
+                  [label]="'applications.detail.menu' | t"
+                  [sections]="menuSections()"
+                  (selected)="onMenu($event)"
+                />
+              }
+            </app-sheet-bar>
 
-    <app-side-sheet
-      #commentsSheet
-      [(open)]="commentsOpen"
-      [heading]="'applications.comments.title' | t"
-      [side]="phone() ? 'bottom' : 'end'"
-      [contentScrolls]="true"
-    >
-      <ng-template sheetBody>
-        @if (commentsSheet.shown()) {
-          <app-chat
-            class="ad__chat"
-            [class.ad__chat--sheet]="phone()"
-            [loading]="commentsLoading()"
-            [draftKey]="'application.' + application.id"
-            [messages]="chatMessages()"
-            [visibilityOptions]="chatVisibilities()"
-            [visibilityGuard]="chatVisibilityGuard"
-            [canAttach]="canAttach()"
-            [canPost]="!observer()"
-            [mentionables]="mentionables()"
-            [publicMentions]="false"
-            placeholder="applications.comments.placeholder"
-            (send)="sendComment($event)"
-            (retry)="retryComment($event)"
-            (discard)="discardComment($event)"
-            (edit)="editComment($event)"
-            (delete)="deleteComment($event)"
-            (refresh)="refreshComments()"
-          />
-        }
-      </ng-template>
-    </app-side-sheet>
+            <p class="sheet-line ad__line">
+              <span class="ad__parts">
+                @if (application.state) {
+                  <span class="ad__part">
+                    <app-status-text chip [kind]="stateKind()">{{ application.state.label }}</app-status-text>
+                  </span>
+                }
+                @if (typeName(); as type) {
+                  <span class="ad__part ell" [title]="type">{{ type }}</span>
+                }
+                @if (application.amount !== null) {
+                  <span class="ad__part"><app-amount [amount]="amount(application)" [approved]="approvedAmount(application)" /></span>
+                }
+                @if (application.submittedBy) {
+                  <span class="ad__part ell">{{ 'observers.submittedBy' | t: { name: application.submittedBy } }}</span>
+                }
+              </span>
+            </p>
+
+            @for (r of links()?.replacedBy ?? []; track r.id) {
+              <p class="sheet-line ad__replaced" data-testid="replaced-by">
+                <app-icon name="right" [size]="16" />
+                <span>{{ 'status.replacedBy' | t }}</span>
+                <a class="ad__replacedLink" [routerLink]="['/applications', r.id]">{{ r.title || ('applications.list.untitled' | t) }}</a>
+              </p>
+            }
+            @if (application.state?.isInitial) {
+              <app-note class="ad__archived" icon="info" role="status" data-testid="draft-note">{{ 'status.draft.note' | t }}</app-note>
+            }
+
+            @if (canTransition() && !application.observer && transitionsLoading()) {
+              <ng-container *ngTemplateOutlet="transitionsSkel" />
+            } @else if (offersNewVersion() || (canTransition() && !application.observer && transitions().length)) {
+              <app-button-group class="ad__transitionGroup" [label]="'applications.transitions.title' | t">
+                @for (t of canTransition() && !application.observer ? transitions() : []; track t.id) {
+                  <app-button
+                    [variant]="looks().get(t.id) ?? 'tonal'"
+                    [loading]="firing() === t.id"
+                    [disabled]="firing() !== null && firing() !== t.id"
+                    (click)="fire(t)"
+                  >
+                    @if (t.addsToAgenda) {
+                      <app-icon name="cal" />
+                    }
+                    {{ t.label || ('applications.transitions.fallback' | t) }}
+                  </app-button>
+                }
+                @if (offersNewVersion()) {
+                  <app-button
+                    variant="tonal"
+                    data-testid="new-version"
+                    [loading]="creatingVersion()"
+                    (click)="createNewVersion()"
+                  ><app-icon name="copy" />{{ 'status.newVersion.action' | t }}</app-button>
+                }
+              </app-button-group>
+            }
+
+            @if (application.archivedAt) {
+              <app-note class="ad__archived" icon="archive" role="status">
+                {{ 'applications.detail.archivedNotice' | t: { at: (application.archivedAt | ldate) } }}
+              </app-note>
+            }
+          </header>
+
+          @if (split()) {
+            <div class="ad__cols">
+              <div class="ad__col">
+                <ng-container *ngTemplateOutlet="answers; context: { $implicit: application }" />
+                <ng-container *ngTemplateOutlet="files; context: { $implicit: application }" />
+              </div>
+              <div class="ad__col">
+                <ng-container *ngTemplateOutlet="decision; context: { $implicit: application }" />
+                <ng-container *ngTemplateOutlet="details; context: { $implicit: application }" />
+                <ng-container *ngTemplateOutlet="history" />
+              </div>
+            </div>
+          } @else {
+            <app-tab-pager
+              class="ad__tabs"
+              idPrefix="ad"
+              [ariaLabel]="title()"
+              [tabs]="tabs()"
+              [active]="tab()"
+              [paged]="phone()"
+              (activeChange)="selectTab($event)"
+            >
+              <ng-template appTabPage="app">
+                <section class="ad__panel">
+                  <ng-container *ngTemplateOutlet="decision; context: { $implicit: application }" />
+                  <ng-container *ngTemplateOutlet="details; context: { $implicit: application }" />
+                  <ng-container *ngTemplateOutlet="answers; context: { $implicit: application }" />
+                </section>
+              </ng-template>
+              <ng-template appTabPage="history">
+                <section class="ad__panel">
+                  <ng-container *ngTemplateOutlet="history" />
+                </section>
+              </ng-template>
+              <ng-template appTabPage="files">
+                <section class="ad__panel">
+                  <ng-container *ngTemplateOutlet="files; context: { $implicit: application }" />
+                </section>
+              </ng-template>
+            </app-tab-pager>
+          }
+        </article>
+
+        <app-side-sheet
+          #commentsSheet
+          [(open)]="commentsOpen"
+          [heading]="'applications.comments.title' | t"
+          [side]="phone() ? 'bottom' : 'end'"
+          [contentScrolls]="true"
+        >
+          <ng-template sheetBody>
+            @if (commentsSheet.shown()) {
+              <app-chat
+                class="ad__chat"
+                [class.ad__chat--sheet]="phone()"
+                [loading]="commentsLoading()"
+                [draftKey]="'application.' + application.id"
+                [messages]="chatMessages()"
+                [visibilityOptions]="chatVisibilities()"
+                [visibilityGuard]="chatVisibilityGuard"
+                [canAttach]="canAttach()"
+                [canPost]="!observer()"
+                [mentionables]="mentionables()"
+                [publicMentions]="false"
+                placeholder="applications.comments.placeholder"
+                (send)="sendComment($event)"
+                (retry)="retryComment($event)"
+                (discard)="discardComment($event)"
+                (edit)="editComment($event)"
+                (delete)="deleteComment($event)"
+                (refresh)="refreshComments()"
+              />
+            }
+          </ng-template>
+        </app-side-sheet>
+      }
+    }
   }
 }
 

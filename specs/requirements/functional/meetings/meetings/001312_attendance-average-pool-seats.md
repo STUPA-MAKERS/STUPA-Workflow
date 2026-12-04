@@ -15,8 +15,7 @@ scope:
 
 # The attendance average counts the pool seats
 
-The line "Ø anwesend je Sitzung" of the attendance matrix must count the present members and
-the pool seats of the rows that show. This is the present count of a meeting (000946).
+The line "Ø anwesend je Sitzung" of the attendance matrix must count the present members and the pool seats of the rows that show. This is the present count of a meeting (spec 000946).
 
 Reason: The Beschlussfähigkeit knows one present count, and the pool seats are part of it.
 

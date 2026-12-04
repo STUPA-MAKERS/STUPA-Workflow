@@ -1,3 +1,4 @@
+import { provideTestStatuses } from '@core/api/statuses.service';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { Subject, of, throwError } from 'rxjs';
@@ -41,6 +42,8 @@ async function setup(options: Options = {}) {
     page: jest.fn(() => of(PAGE)),
     pending: jest.fn(() => of(PENDING)),
     exportXlsx: jest.fn(() => of(new Blob(['x']))),
+    setStatus: jest.fn(() => of({})),
+    remove: jest.fn(() => of(undefined)),
   };
   const budget = {
     listBudgetYears: jest.fn(() =>
@@ -55,6 +58,7 @@ async function setup(options: Options = {}) {
   };
   const view = await render(OrdersPageComponent, {
     providers: [
+      provideTestStatuses(),
       provideRouter([]),
       { provide: OrdersApiService, useValue: api },
       { provide: BudgetTreeApi, useValue: budget },
@@ -98,7 +102,7 @@ describe('OrdersPageComponent', () => {
     });
   });
 
-  /** §F/finance/orders/002883, 002884: the list starts with "Offen" and shows no count. */
+  /** (spec 002883), 002884: the list starts with "Offen" and shows no count. */
   it('lists the Bestellungen of the segment "Offen" with status, price and link', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query());
@@ -120,7 +124,7 @@ describe('OrdersPageComponent', () => {
     expect(cmp.filters()[0].options.map((o: { label: string }) => o.label)).toEqual(['Ohne Bestellung', 'Offen', 'Geliefert', 'Erledigt']);
   });
 
-  /** §F/finance/orders/002934: "Ohne Bestellung" lists the Anträge that wait for a purchase. */
+  /** (spec 002934): "Ohne Bestellung" lists the Anträge that wait for a purchase. */
   it('lists the Anträge without a Bestellung and gives the action "Bestellung anlegen" to a person with order.manage', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query({ segment: 'pending', gremium: 'g-1' }));
@@ -211,7 +215,7 @@ describe('OrdersPageComponent', () => {
     expect(rows()).toMatchObject({ state: 'error' });
   });
 
-  /** §F/finance/orders/002885: the chips of the filter. */
+  /** (spec 002885): the chips of the filter. */
   it('offers the chips for year, Kostenstelle, Gremium, kind and the own purchases', async () => {
     const { cmp } = await setup();
     expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment', 'fiscalYear', 'gremium', 'kind', 'buyer']);
@@ -229,7 +233,7 @@ describe('OrdersPageComponent', () => {
     expect(cmp.filters().map((f: { key: string }) => f.key)).not.toContain('gremium');
   });
 
-  /** §F/finance/orders/002886: the export takes the filter of the list. */
+  /** (spec 002886): the export takes the filter of the list. */
   it('exports the list with its filter and says when the export fails', async () => {
     const { cmp, api, toast } = await setup();
     const show = jest.spyOn(toast, 'show');
@@ -240,19 +244,19 @@ describe('OrdersPageComponent', () => {
       ['export', 'menu'],
     ]);
     cmp.onQuery(query({ segment: 'delivered', kind: 'outlay' }));
-    cmp.onAction('new');
+    cmp.onAction({ key: 'new' });
     expect(api.exportXlsx).not.toHaveBeenCalled();
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(api.exportXlsx).toHaveBeenLastCalledWith({ kind: 'outlay', segment: 'delivered' });
     expect(created).toHaveBeenCalled();
     cmp.onQuery(query({ segment: 'pending' }));
     api.exportXlsx.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onAction('export');
+    cmp.onAction({ key: 'export' });
     expect(api.exportXlsx).toHaveBeenLastCalledWith({});
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
-  /** §F/finance/orders/002886: the export needs `finance.export`, not `order.manage`. */
+  /** (spec 002886): the export needs `finance.export`, not `order.manage`. */
   it.each([
     [['order.manage'], ['new']],
     [['budget.view', 'finance.export'], ['export']],
@@ -268,5 +272,80 @@ describe('OrdersPageComponent', () => {
     const before = api.page.mock.calls.length;
     refresh.touch();
     expect(api.page).toHaveBeenCalledTimes(before + 1);
+  });
+  /** (spec 003284): the selection starts with a long press on a row. */
+  it('starts the selection with a long press on a row', async () => {
+    const { cmp, fixture } = await setup();
+    cmp.onQuery(query());
+    fixture.detectChanges();
+    const row = screen.getByText('Beamer').closest('app-list-item')!;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(screen.getByRole('checkbox', { name: 'Beamer auswählen' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Status setzen' })).toBeInTheDocument();
+  });
+
+  /** (spec 003284): "Status setzen" sets one status of the list for every selected row. */
+  it('sets one status for the selected rows and reads the list again', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    const reads = api.page.mock.calls.length;
+    cmp.onAction({ key: 'bulkStatus', ids: ['o-1', 'o-2'] });
+    const bulk = cmp.bulk();
+    expect(bulk.mode()).toBe('bulkStatus');
+    bulk.applyStatus();
+    expect(api.setStatus).not.toHaveBeenCalled();
+    bulk.status.set('delivered');
+    bulk.applyStatus();
+    expect(api.setStatus.mock.calls).toEqual([
+      ['o-1', 'delivered', 1],
+      ['o-2', 'delivered', 1],
+    ]);
+    expect(bulk.mode()).toBeNull();
+    expect(api.page).toHaveBeenCalledTimes(reads + 1);
+    expect(show).toHaveBeenCalledWith('Status von 2 Einträgen gesetzt.', 'success');
+  });
+
+  /** (spec 003284): the bulk delete takes at most five rows and not every loaded row. */
+  it('deletes the selected rows within the limits of the bulk delete', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onQuery(query());
+    const show = jest.spyOn(toast, 'show');
+    cmp.onAction({ key: 'bulkDelete', ids: ['a', 'b', 'c', 'd', 'e', 'f'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen gilt für höchstens 5 Einträge — Auswahl verkleinern.',
+      'error',
+    );
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-1', 'o-2'] });
+    expect(show).toHaveBeenLastCalledWith(
+      'Sammel-Löschen ist bei „Alle wählen“ gesperrt — Zeilen gezielt auswählen.',
+      'error',
+    );
+    expect(cmp.bulk().mode()).toBeNull();
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-2'] });
+    expect(cmp.bulk().mode()).toBe('bulkDelete');
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.bulk().applyDelete();
+    expect(show).toHaveBeenLastCalledWith('Sammelaktion fehlgeschlagen.', 'error');
+    cmp.onAction({ key: 'bulkDelete', ids: ['o-2'] });
+    cmp.bulk().applyDelete();
+    expect(api.remove).toHaveBeenLastCalledWith('o-2');
+    expect(show).toHaveBeenLastCalledWith('1 Einträge gelöscht.', 'success');
+  });
+
+  it('gives no selection without the right', async () => {
+    const { cmp } = await setup({ permissions: ['finance.export'] });
+    expect(cmp.selection()).toBeNull();
+  });
+
+  it('lets no row of "Ohne Bestellung" join the selection', async () => {
+    const { cmp, rows } = await setup();
+    cmp.onQuery(query({ segment: 'pending' }));
+    const state = rows();
+    const data = state.state === 'ready' ? state.data : [];
+    expect(data.every((row) => row.selectable === false)).toBe(true);
   });
 });

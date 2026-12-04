@@ -9,7 +9,7 @@ export interface SeenVote {
 }
 
 /**
- * The name of a vote in an announcement (spec 000518): its question and where it is held,
+ * The name of a vote in an announcement (spec github.com/STUPA-MAKERS/ui-kit:000518): its question and where it is held,
  * "Frage – 34. Sitzung · TOP 3". Without a question it is "Abstimmung"; without a meeting the
  * place is left out, and without a TOP it is the meeting alone.
  */

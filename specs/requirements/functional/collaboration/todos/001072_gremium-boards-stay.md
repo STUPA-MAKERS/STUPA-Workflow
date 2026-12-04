@@ -1,10 +1,10 @@
 ---
 id: "001072"
-title: The board of a Gremium stays its own kind
+title: The board of a team stays its own kind
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-03
 implementation:
   - backend/app/modules/todos/models.py
 scope:
@@ -13,13 +13,10 @@ scope:
   - frontend/src/app/features/todos
 ---
 
-# The board of a Gremium stays its own kind
+# The board of a team stays its own kind
 
-Each Gremium must keep exactly one board of the kind `gremium`, with the rights of 001078. A free
-board must be a new kind `free` with its own member entries. A board of a Gremium must not turn
-into a free board, and a free board must not turn into a board of a Gremium.
+Each team must keep exactly one board of the kind `team` (spec 003067), with the rights of (spec 001078). A free board must be the kind `free` with its own member entries. A board of a team must not turn into a free board, and a free board must not turn into a board of a team.
 
-Reason: The board of a Gremium is created and deleted with the Gremium, and its own Gremium is a
-fixed member. A free board has no such owner.
+Reason: The board of a team is created and deleted with the team, and its own team is a fixed member. A free board has no such owner.
 
-Test: A backend test creates a Gremium and finds its board of the kind `gremium`.
+Test: A backend test creates a team and finds its board of the kind `team`.

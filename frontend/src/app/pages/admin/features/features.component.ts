@@ -30,11 +30,14 @@ export const FEATURE_LABELS: Readonly<Record<FeatureKey, TranslationKey>> = {
   budget: 'nav.budget',
   invoices: 'nav.invoices',
   orders: 'nav.orders',
-  tickets: 'nav.tickets',
+  events: 'nav.events',
   graph: 'nav.graph',
   public: 'admin.features.public',
   push: 'admin.features.push',
   paperless: 'admin.features.paperless',
+  pretix: 'admin.features.pretix',
+  mollie: 'admin.features.mollie',
+  nextcloud: 'admin.features.nextcloud',
 };
 
 /** One place that still needs a feature, from the 409 `feature_in_use` of the save. */
@@ -61,11 +64,14 @@ const ALL_ON: FeatureSwitches = {
   budget: true,
   invoices: true,
   orders: true,
-  tickets: true,
+  events: true,
   graph: true,
   public: true,
   push: true,
   paperless: true,
+  pretix: true,
+  mollie: true,
+  nextcloud: true,
 };
 
 /** The features that are on: the own switch and each needed feature is on. */
@@ -173,7 +179,7 @@ export class FeaturesComponent {
     this.i18n.translate('admin.features.confirm', { names: this.goingOff().join(', ') }),
   );
 
-  /** The state of the settings screen (§ui-kit:002244). */
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
   protected readonly screenState = computed<SettingsState>(() => {
     const s = this.state();
     if (s === 'loading') return { state: 'loading' };
@@ -182,7 +188,7 @@ export class FeaturesComponent {
     if (s === 'error')
       return {
         state: 'error',
-        message: this.i18n.translate('admin.helpTickets.loadError'),
+        message: this.i18n.translate('admin.features.loadError'),
         retry: () => this.load(),
       };
     return { state: 'ready' };

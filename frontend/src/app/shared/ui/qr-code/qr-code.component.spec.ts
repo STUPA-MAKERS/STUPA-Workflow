@@ -26,7 +26,7 @@ describe('QrCodeComponent', () => {
     expect(formatJoinCode(null)).toBe('');
   });
 
-  /** §ui-kit:NF/accessibility/conformance/000493 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000493) */
   it('has no axe violations', async () => {
     const { container } = await render(QrCodeComponent, { inputs: { qr, label: 'QR-Code für die Sitzung' } });
     expect(await runAxe(container)).toHaveNoViolations();

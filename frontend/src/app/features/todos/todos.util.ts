@@ -1,3 +1,4 @@
+import type { StatusListKind } from '@core/api/statuses.service';
 import type { PersonRef, Uuid } from '@core/api/models';
 import type {
   TodoBoardSummary,
@@ -40,10 +41,11 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   invoice: 'receipt',
   expense: 'swap',
   order: 'package',
+  event: 'cal',
   budget: 'pie',
-  ticket: 'chat',
   todo: 'circleok',
   paperless: 'archive',
+  nextcloud: 'cloud',
 };
 
 export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
@@ -56,10 +58,11 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   invoice: 'todos.linkKind.invoice',
   expense: 'todos.linkKind.expense',
   order: 'todos.linkKind.order',
+  event: 'todos.linkKind.event',
   budget: 'todos.linkKind.budget',
-  ticket: 'todos.linkKind.ticket',
   todo: 'todos.linkKind.todo',
   paperless: 'todos.linkKind.paperless',
+  nextcloud: 'todos.linkKind.nextcloud',
 };
 
 /** The state of a vote link: the result once closed, else the status. */
@@ -77,14 +80,6 @@ export const VOTE_RESULT_LABEL: Record<TodoVoteResult, TranslationKey> = {
   elected: 'vote.result.elected',
   runoff: 'vote.result.runoff',
   no_majority: 'vote.result.no_majority',
-};
-
-export const TICKET_STATUS_LABEL: Record<string, TranslationKey> = {
-  new: 'tickets.status.new',
-  in_progress: 'tickets.status.in_progress',
-  waiting: 'tickets.status.waiting',
-  done: 'tickets.status.done',
-  rejected: 'tickets.status.rejected',
 };
 
 /** The colour of a due date: overdue red, today and tomorrow amber. */
@@ -127,8 +122,12 @@ export function relativeDays(day: string, today: string, t: Translate): string {
   }
 }
 
-/** The title of a link, or "<Kind> (kein Zugriff)". */
-export function linkTitle(link: Pick<TodoLink, 'kind' | 'accessible' | 'title'>, t: Translate): string {
+/** The title of a link, "<Kind> (nicht erreichbar)" (spec 003257) or "<Kind> (kein Zugriff)". */
+export function linkTitle(
+  link: Pick<TodoLink, 'kind' | 'accessible' | 'title' | 'unavailable'>,
+  t: Translate,
+): string {
+  if (link.unavailable) return t('todos.link.unavailable', { kind: t(LINK_KIND_LABEL[link.kind]) });
   if (!link.accessible || !link.title) {
     return t('todos.link.noAccess', { kind: t(LINK_KIND_LABEL[link.kind]) });
   }
@@ -145,7 +144,7 @@ function topPart(position: number | null | undefined, title: string, t: Translat
   return top && !title.startsWith(`${top}:`) && title !== top ? top : null;
 }
 
-/** A number of a link (invoice, ticket), unless the title already starts with it. */
+/** A number of a link (invoice, order, event), unless the title already starts with it. */
 const numberPart = (num: string | null | undefined, title: string): string | null =>
   num && !title.startsWith(num) ? num : null;
 
@@ -157,6 +156,7 @@ function linkFacts(
   locale: string,
   lang: string,
   t: Translate,
+  statusName: StatusName,
 ): readonly (string | null | undefined)[] {
   switch (kind) {
     case 'application':
@@ -181,27 +181,34 @@ function linkFacts(
       return [d.costCentre, d.amount ? formatMoney(d.amount, locale) : null];
     case 'order':
       return [
-        d.orderStatus ? t(`orders.status.${d.orderStatus}`) : null,
+        d.orderStatus ? statusName('order', d.orderStatus) : null,
         d.counterparty,
         d.amount ? formatMoney(d.amount, locale) : null,
       ];
-    case 'budget':
-      return [d.costCentre];
-    case 'ticket':
+    case 'event':
       return [
         numberPart(d.number, title),
-        d.status ? t(TICKET_STATUS_LABEL[d.status] ?? 'tickets.status.new') : null,
+        d.eventStatus ? statusName('event', d.eventStatus) : null,
+        eventDays(d.date ?? null, d.endDate ?? null, locale),
+        d.place,
       ];
+    case 'budget':
+      return [d.costCentre];
     case 'todo':
       return [d.boardName, d.columnName];
     case 'gremium':
       return [];
     case 'paperless':
       return [d.documentType, d.date ? weekdayDate(d.date, locale) : null];
+    case 'nextcloud':
+      return [];
     default:
       return assertNever(kind);
   }
 }
+
+/** The name of a status key of a status list (`StatusCatalog.label`, spec 003035). */
+export type StatusName = (kind: StatusListKind, key: string) => string;
 
 /**
  * The facts of a link below its title: "TOP · 33. Sitzung · TOP 2". A number or a TOP
@@ -214,11 +221,12 @@ export function linkSub(
   locale: string,
   lang: string,
   t: Translate,
+  statusName: StatusName,
 ): string {
   const kind = t(LINK_KIND_LABEL[link.kind]);
   const d = link.detail;
   const hidden = !d || ('accessible' in link && !link.accessible);
-  const facts = hidden ? [] : linkFacts(link.kind, d, link.title ?? '', locale, lang, t);
+  const facts = hidden ? [] : linkFacts(link.kind, d, link.title ?? '', locale, lang, t, statusName);
   return hidden ? kind : [kind, ...facts].filter(Boolean).join(' · ');
 }
 
@@ -234,12 +242,11 @@ function linkDay(link: TodoLink, today: string, locale: string): string | null {
 /** The link line of a tile: "Sitzung · Sondersitzung Haushalt 2027 · Di, 03.11.". */
 export function linkLine(link: TodoLink, today: string, locale: string, t: Translate): string {
   const kind = t(LINK_KIND_LABEL[link.kind]);
-  const number = link.kind === 'ticket' && link.detail?.number ? link.detail.number : null;
   const money = link.kind === 'invoice' || link.kind === 'expense';
   const amount = money && link.detail?.amount ? formatMoney(link.detail.amount, locale) : null;
   return !link.accessible || !link.title
     ? linkTitle(link, t)
-    : [kind, number, link.title, amount, linkDay(link, today, locale)].filter(isPart).join(' · ');
+    : [kind, link.title, amount, linkDay(link, today, locale)].filter(isPart).join(' · ');
 }
 
 /** The text of an event in the activity ("Selin Yıldız hat die Karte … verschoben"). */
@@ -347,8 +354,8 @@ export function defaultBoard(
 ): TodoBoardSummary | null {
   return (
     boards.find((b) => b.kind === 'personal') ??
-    boards.find((b) => b.kind === 'gremium' && b.gremiumId !== null && ownGremiumIds.includes(b.gremiumId)) ??
-    boards.find((b) => b.kind === 'gremium') ??
+    boards.find((b) => b.kind === 'team' && b.gremiumId !== null && ownGremiumIds.includes(b.gremiumId)) ??
+    boards.find((b) => b.kind === 'team') ??
     boards[0] ??
     null
   );

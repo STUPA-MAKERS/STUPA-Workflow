@@ -1,7 +1,7 @@
 """The write of a form version with its config revision.
 
 The write is in `admin` and not in `forms`, because it records a config revision, and
-`forms` imports no higher module (§S/backend/python/000651). The services that write
+`forms` imports no higher module (spec 000651). The services that write
 the flow and the site configuration are in `admin` for the same reason.
 """
 

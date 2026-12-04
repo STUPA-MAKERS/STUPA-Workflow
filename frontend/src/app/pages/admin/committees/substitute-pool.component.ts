@@ -43,6 +43,7 @@ import { type AdminPrincipal, isActiveMembership } from '../admin.models';
 import { personLabel } from '@shared/person-label.util';
 import { PageFrameService } from '../../../layout/page-frame.service';
 import { hitCount, listSearch, searchedRows } from '../list-search';
+import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 
 /** A member of the gremium: a choice of "Vertritt". */
 export interface PoolMember {
@@ -55,8 +56,8 @@ const SEARCH_LIMIT = 8;
 
 /**
  * The Stellvertretungen of one gremium on their own page
- * (`/admin/committees/:id/substitutes`, §002692): the substitute pool as a list page of
- * Verwaltung (§002690) with the search of Benutzer (§002691).
+ * (`/admin/committees/:id/substitutes`, (spec 002692)): the substitute pool as a list page of
+ * Verwaltung (spec 002690) with the search of Benutzer (spec 002691).
  *
  * A delegation to a pool substitute has no lead time and stays possible until the
  * meeting starts, also for a person who is not a member. An entry represents every
@@ -71,6 +72,7 @@ const SEARCH_LIMIT = 8;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BreadcrumbsComponent,
     DialogBodyDirective,
     NoteComponent,
     FormsModule,
@@ -107,9 +109,9 @@ export class SubstitutePoolComponent {
   protected readonly entries = signal<DelegationSubstitute[]>([]);
   protected readonly memberList = signal<PoolMember[]>([]);
 
-  /** The search of the list (§002690, §002691). */
+  /** The search of the list (spec 002690, 002691). */
   protected readonly listSearch = listSearch();
-  /** The rows of the records screen (§ui-kit:002257). */
+  /** The rows of the records screen (spec github.com/STUPA-MAKERS/ui-kit:002257). */
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.failed())

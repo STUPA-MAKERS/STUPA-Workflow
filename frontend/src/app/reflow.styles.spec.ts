@@ -1,5 +1,5 @@
 /**
- * Reflow contract (spec 000503): at 320 CSS px no view scrolls in two directions. jsdom
+ * Reflow contract (spec github.com/STUPA-MAKERS/ui-kit:000503): at 320 CSS px no view scrolls in two directions. jsdom
  * lays out nothing, so this spec reads the SCSS of the app and the ui-kit. A grid that
  * fills its row with `repeat(auto-fit | auto-fill, minmax(<length>, …))` keeps its minimum
  * column even when the container is narrower, and the page then scrolls sideways. The

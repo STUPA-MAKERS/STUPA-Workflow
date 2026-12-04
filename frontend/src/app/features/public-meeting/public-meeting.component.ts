@@ -177,7 +177,7 @@ export class PublicMeetingComponent {
   });
 
   constructor() {
-    // A native listener: a host `window:scroll` would check the app on each event (002160).
+    // A native listener: a host `window:scroll` would check the app on each event (spec 002160).
     const scroll = (): void => this.onScroll();
     window.addEventListener('scroll', scroll, { passive: true });
     this.destroyRef.onDestroy(() => window.removeEventListener('scroll', scroll));

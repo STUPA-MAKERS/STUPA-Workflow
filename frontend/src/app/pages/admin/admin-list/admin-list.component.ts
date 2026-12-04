@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   afterNextRender,
   type ElementRef,
   computed,
@@ -27,7 +28,6 @@ import {
   ListGroupComponent,
   ListItemComponent,
   PageHeaderComponent,
-  ScrollFadeDirective,
   SearchPillComponent,
   StickyBarComponent,
 } from '@stupa-makers/ui-kit';
@@ -63,13 +63,13 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
 
 /**
  * Verwaltung (`/admin`) and Konto (`/account`): an ordinary list/detail page
- * (`app-list-detail`, spec 001480), the same as the Gremien or the Tickets.
+ * (`app-list-detail`, spec 001480), the same as the Gremien.
  *
  * - The list is the navigation of the area: the title, "Einstellungen durchsuchen" (filters
  *   the entries by title and description, in the browser) and the groups of `ADMIN_GROUPS`. An entry shows only with one of its permissions and while its
  *   feature is on, so the list never leads to the 403 page. The guard and the server stay
  *   authoritative.
- * - Each entry is an `app-list-item` with the icon, the title and the description (001481).
+ * - Each entry is an `app-list-item` with the icon, the title and the description (spec github.com/STUPA-MAKERS/ui-kit:001481).
  * - The detail is the child route. On the home path (`/admin`, `/account`) that is the
  *   empty pane ("Keine Seite geöffnet"); one pane at a time the home path shows the list.
  * - The way back of the bar and of a swipe (both from `app-list-detail`) leads to the
@@ -79,8 +79,8 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
  *   open page then scrolls inside a round frame 24px inside the sheet (`.adl__body`, spec
  *   000193), and a new page starts at its top.
  *
- * The form editor and the flow editor are not children of this page: they take the full
- * width (001482).
+ * The form editor and the flow editor are children of this page like every other admin page
+ * (spec 003170): they open in the pane and follow its width.
  *
  * The area comes from the route data (`frame: 'admin' | 'account'`, `FRAME_MODES`); Konto
  * has no search.
@@ -98,7 +98,6 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
     ListItemComponent,
     PageHeaderComponent,
     RouterOutlet,
-    ScrollFadeDirective,
     SearchPillComponent,
     StickyBarComponent,
     TranslatePipe,
@@ -113,6 +112,7 @@ export class AdminListComponent {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly pageFrame = inject(PageFrameService);
+  private readonly injector = inject(Injector);
 
   /**
    * The area. The route sets it with `data: { frame: 'admin' }` or `data: { frame:
@@ -130,7 +130,7 @@ export class AdminListComponent {
   /**
    * Marks the page body with `data-scrolled` while it is scrolled down. Only then has the round
    * frame round top corners, so a control at the top right of the page head is not cut at rest
-   * (ui-kit:000193). A native passive listener, so a scroll runs no change detection (002160).
+   * (github.com/STUPA-MAKERS/ui-kit:000193). A native passive listener, so a scroll runs no change detection (spec 002160).
    */
   private readonly markScrolled = (e: Event): void => {
     const body = e.currentTarget as HTMLElement;
@@ -168,7 +168,8 @@ export class AdminListComponent {
       this.i18n.translate(p.desc).toLocaleLowerCase().includes(q);
     const allowed = (p: FramePage): boolean =>
       (!p.feature || this.features.isOn(p.feature)) &&
-      (p.permissions.length === 0 || this.auth.canAny(...p.permissions));
+      (p.permissions.length === 0 || this.auth.canAny(...p.permissions)) &&
+      (!p.gate || this.injector.get(p.gate)());
     return groups
       .map((g) => ({
         ...g,

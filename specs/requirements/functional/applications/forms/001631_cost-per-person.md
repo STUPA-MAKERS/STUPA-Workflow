@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-24
-replaced_by: F/applications/forms/003010
+replaced_by:
+  - "003010"
 scope:
   - backend/app/modules/forms
   - frontend/src/app/features/apply
@@ -14,10 +15,7 @@ scope:
 
 # The cost line shows the amount per person
 
-A `number` field must have the switch `Teilnehmerzahl` (`Number of participants`) in the form
-editor. A form must have at most one field with this switch. When the form has this field and its
-value is greater than 0, the line of 001630 must add `Z € pro Person` (`Z € per person`). Z is
-Y divided by the number of participants, rounded to the cent.
+A `number` field must have the switch `Teilnehmerzahl` (`Number of participants`) in the form editor. A form must have at most one field with this switch. When the form has this field and its value is greater than 0, the line of (spec 003010) must add `Z € pro Person` (`Z € per person`). Z is Y divided by the number of participants, rounded to the cent.
 
 Reason: Some Antragsarten have a limit per person, so the applicant and the reviewer must see this value.
 

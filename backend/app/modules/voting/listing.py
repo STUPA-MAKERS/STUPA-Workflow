@@ -150,7 +150,7 @@ async def list_votes(
     one gremium (the gremium of the meeting, else the group of the vote). ``q``
     searches the question and the meeting title (substring, case-insensitive).
     ``kind`` keeps the motions, the elections or the polls. ``cancelled_reason`` keeps
-    of the cancelled votes only those with this reason (§F/meetings/voting/000936).
+    of the cancelled votes only those with this reason (spec 000936).
     """
     wanted = list(dict.fromkeys(statuses or DEFAULT_STATUSES))
     where = (

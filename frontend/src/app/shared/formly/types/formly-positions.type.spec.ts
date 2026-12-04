@@ -827,7 +827,7 @@ const HINTS = {
   useNoOffers: { de: 'Gibt es keine Vergleichsangebote, schalte „{noOffersSwitch}“ ein.' },
 };
 
-describe('FormlyPositionsType — placeholder warnings (specs 001640, 001641, 003010)', () => {
+describe('FormlyPositionsType — placeholder warnings (spec 001640, 001641, 003010)', () => {
   const offers = [
     { label: 'x', value: 1, preferred: true },
     { label: 'Thomann', value: 50, preferred: false },
@@ -862,7 +862,7 @@ describe('FormlyPositionsType — placeholder warnings (specs 001640, 001641, 00
     detect();
     const p = (control.value as Position[])[0];
     expect(prot(cmp).switchHint(p)).toBe(
-      'Gibt es keine Vergleichsangebote, schalte „Für diese Position sind keine Vergleichsangebote möglich“ ein.',
+      'Gibt es keine Vergleichsangebote, schalte „Keine Vergleichsangebote“ ein.',
     );
     expect(host.querySelectorAll('.pos__warn')).toHaveLength(1);
     expect(prot(cmp).switchHint({ ...p, offers: [offers[1]] })).toBe('');

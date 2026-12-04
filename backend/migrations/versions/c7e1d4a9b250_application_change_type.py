@@ -1,4 +1,4 @@
-"""Change of the Antragsart: version columns and the permission (specs 001660, 001662).
+"""Change of the Antragsart: version columns and the permission (spec 001660, 001662).
 
 The upgrade:
 

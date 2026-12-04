@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-03
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -18,10 +18,7 @@ scope:
 
 # Every global permission has a German and an English name
 
-Each key of the permission catalogue (`PERMISSION_CATALOGUE`) must have a name in German and in
-English. The names must be the UI texts `admin.perm.<key>` of the built-in catalogue, so the
-page "Übersetzungen" can change them like any other UI text. A new key must not reach
-development without its two names.
+Each key of the permission catalogue (`PERMISSION_CATALOGUE`) must have a name in German and in English. The names must be the UI texts `admin.perm.<key>` of the built-in catalogue, so the page "Übersetzungen" can change them like any other UI text. A new key must not reach development without its two names.
 
 The names are:
 
@@ -72,7 +69,6 @@ The names are:
 | `privacy.manage` | Datenschutz verwalten | Manage privacy |
 | `backup.manage` | Backups verwalten | Manage backups |
 | `mcp.use` | Agent-Zugänge nutzen | Use agent access |
-| `ticket.manage` | Tickets bearbeiten | Work on tickets |
 | `order.manage` | Bestellungen verwalten | Manage orders |
 | `invoice.manage` | Rechnungen verwalten | Manage invoices |
 | `todo.read_all` | Alle Boards lesen | Read all boards |
@@ -84,11 +80,14 @@ The names are:
 | `admin.features` | Funktionen schalten | Switch features |
 | `graph.view` | Graph öffnen | Open the graph |
 | `admin.paperless` | Paperless verwalten | Manage Paperless |
-| `admin.ticket_mail` | Ticket-Postfächer verwalten | Manage ticket mailboxes |
+| `admin.mollie` | Mollie verwalten | Manage Mollie |
+| `admin.pretix` | Pretix verwalten | Manage pretix |
+| `admin.order_statuses` | Bestellzustände verwalten | Manage order statuses |
+| `admin.event_statuses` | Veranstaltungszustände verwalten | Manage event statuses |
+| `team.create` | Teams anlegen | Create teams |
+| `pretix.use` | Pretix nutzen | Use pretix |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 
-Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The
-names come from the UI catalogue, so the admin can adapt them without a code change.
+Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.
 
-Test: A backend unit test reads both catalogue files and fails for each key of
-`PERMISSION_CATALOGUE` without a non-empty `admin.perm.<key>` text.
+Test: A backend unit test reads both catalogue files and fails for each key of `PERMISSION_CATALOGUE` without a non-empty `admin.perm.<key>` text.

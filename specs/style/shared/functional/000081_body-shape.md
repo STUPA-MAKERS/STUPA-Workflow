@@ -2,10 +2,9 @@
 id: "000081"
 title: A function body has one shape
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation: null
+updated: 2026-12-01
 scope:
   - backend/app/
   - backend/worker/
@@ -17,6 +16,4 @@ scope:
 
 # A function body has one shape
 
-A function body must have this shape: guard raises, then single-assignment locals, then one
-`return` of an expression or one `match`/`switch` with one `return` per case. The goal is a
-body that is only the `return`.
+A function body must have this shape: guard raises, then single-assignment locals, then one `return` of an expression or one `match`/`switch` with one `return` per case. The goal is a body that is only the `return`.

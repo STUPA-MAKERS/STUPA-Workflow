@@ -277,32 +277,21 @@ describe('BudgetDashboardComponent', () => {
       expect(pane.querySelector('.bd__paneBody')).toBeNull();
     });
 
-    it('scrolls only the tree and fades an end only where more rows are', async () => {
+    /** The lists cut hard at their corners, without a fade (spec github.com/STUPA-MAKERS/ui-kit:000193). */
+    it('scrolls only the tree and draws no fade at its ends', async () => {
       const view = await setup();
       const tree = view.container.querySelector('.bd__pane .bd__tree') as HTMLElement;
       expect(tree.querySelector('app-search-pill, .chip')).toBeNull();
-      const geometry = (scrollHeight: number, scrollTop: number) => {
-        Object.defineProperty(tree, 'scrollHeight', { value: scrollHeight, configurable: true });
-        Object.defineProperty(tree, 'clientHeight', { value: 300, configurable: true });
-        Object.defineProperty(tree, 'scrollTop', { value: scrollTop, configurable: true });
-        tree.dispatchEvent(new Event('scroll'));
-      };
-      const fades = () => [tree.classList.contains('is-fade-start'), tree.classList.contains('is-fade-end')];
-      geometry(300, 0);
-      expect(fades()).toEqual([false, false]);
-      geometry(900, 0);
-      expect(fades()).toEqual([false, true]);
-      geometry(900, 300);
-      expect(fades()).toEqual([true, true]);
-      geometry(900, 600);
-      expect(fades()).toEqual([true, false]);
+      Object.defineProperty(tree, 'scrollHeight', { value: 900, configurable: true });
+      Object.defineProperty(tree, 'clientHeight', { value: 300, configurable: true });
+      Object.defineProperty(tree, 'scrollTop', { value: 300, configurable: true });
+      tree.dispatchEvent(new Event('scroll'));
+      expect(tree).not.toHaveClass('is-fade-start');
+      expect(tree).not.toHaveClass('is-fade-end');
     });
 
-    /**
-     * The bar stays on top, and the body holds the rest of the content, so the card keeps its
-     * background unmasked.
-     */
-    it('scrolls the sheet inside itself on the wide layout and fades only the content', async () => {
+    /** The bar stays on top, and the body holds the rest of the content, without a fade. */
+    it('scrolls the sheet inside itself on the wide layout', async () => {
       const view = await setup();
       const sheet = view.container.querySelector('article.bd__sheet') as HTMLElement;
       const body = sheet.querySelector(':scope > .bd__sheetBody') as HTMLElement;
@@ -310,11 +299,8 @@ describe('BudgetDashboardComponent', () => {
       expect(body.querySelector('.bd__figs')).toBeTruthy();
       Object.defineProperty(body, 'scrollHeight', { value: 1200, configurable: true });
       Object.defineProperty(body, 'clientHeight', { value: 800, configurable: true });
-      Object.defineProperty(body, 'scrollTop', { value: 0, configurable: true });
       body.dispatchEvent(new Event('scroll'));
-      expect(body).toHaveClass('is-fade-end');
-      expect(body).not.toHaveClass('is-fade-start');
-      expect(sheet).not.toHaveClass('is-fade-end');
+      expect(body).not.toHaveClass('is-fade-end');
     });
 
     it('scrolls a row into view when it gets the keyboard focus', async () => {
@@ -446,7 +432,7 @@ describe('BudgetDashboardComponent', () => {
   });
 
   describe('figures', () => {
-    it('§F/finance/budget/000852: the amount of a year is the Ansatz in a Haushalt with a Haushaltsplan', async () => {
+    it('(spec 000852): the amount of a year is the Ansatz in a Haushalt with a Haushaltsplan', async () => {
       const view = await setup({ tree: [{ ...TREE[0], planEnabled: true }] });
       view.http.match((r) => r.url.endsWith('/plan')).forEach((r) => r.flush(null));
       const figs = within(view.container.querySelector('.bd__figs') as HTMLElement);
@@ -532,14 +518,14 @@ describe('BudgetDashboardComponent', () => {
       expect(c.breadcrumbs().map((n: { id: string }) => n.id)).toEqual(['orphan']);
     });
 
-    it('opens the bookings of the cost centre and the year from the menu (§ 001872)', async () => {
+    it('opens the bookings of the cost centre and the year from the menu (spec 001872)', async () => {
       const view = await setup({ apps: [app({ applicationId: 'a-1' })] });
       const nav = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       view.fixture.componentInstance.onAction({ id: 'bookings', label: '' });
       expect(nav).toHaveBeenCalledWith(['/expenses'], { queryParams: { budget: 'b-vs', fiscalYear: 'fy-1' } });
     });
 
-    it('opens the Anträge and the bookings of the cost centre from the two buttons (§ 001873)', async () => {
+    it('opens the Anträge and the bookings of the cost centre from the two buttons (spec 001873)', async () => {
       const view = await setup({ apps: [app({ applicationId: 'a-1' })] });
       const nav = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       view.fixture.detectChanges();
@@ -852,7 +838,7 @@ describe('BudgetDashboardComponent', () => {
   });
 
   describe('fiscal year and roots', () => {
-    it('§F/finance/budget/000140: selects the fiscal year that holds today, else the newest open one', async () => {
+    it('(spec 000140): selects the fiscal year that holds today, else the newest open one', async () => {
       const view = await setup({ fys: [FY, FY2] });
       expect(view.container.querySelector('.bd__pane app-filter-select button')).toHaveTextContent('HHJ 2026');
       view.http.match(() => true);
@@ -1207,7 +1193,7 @@ describe('BudgetDashboardComponent', () => {
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
-  it('§ui-kit:NF/performance/loading/000893: the skeleton has the two columns of the sheet and no amount', async () => {
+  it('(spec github.com/STUPA-MAKERS/ui-kit:000893): the skeleton has the two columns of the sheet and no amount', async () => {
     const { http, fixture, container } = await bare();
     fixture.detectChanges();
     const busy = container.querySelector('[aria-busy="true"]') as HTMLElement;
@@ -1518,7 +1504,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     return view;
   }
 
-  it('§F/finance/budget/001260: shows Ansatz, Ist and Mindereinnahmen for an income Titel', async () => {
+  it('(spec 001260): shows Ansatz, Ist and Mindereinnahmen for an income Titel', async () => {
     const view = await incomeSetup('b-1');
     const figs = within(view.container.querySelector('.bd__figs') as HTMLElement);
     expect(figs.getByText('Ansatz')).toBeTruthy();
@@ -1531,7 +1517,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     expect(view.container.querySelector('.bd__fig--main')?.textContent).toMatch(/Ist\s*65,00\s€/);
   });
 
-  it('§F/finance/budget/001262: adds the Ist of the income Titel to the tiles of the Haushalt', async () => {
+  it('(spec 001262): adds the Ist of the income Titel to the tiles of the Haushalt', async () => {
     const view = await incomeSetup();
     const tiles = view.c.figureList().map((f: { key: string; value: number }) => [f.key, f.value]);
     expect(tiles).toEqual([
@@ -1554,7 +1540,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     expect(figs.style.getPropertyValue('--fig-min')).toBe('8.75rem');
   });
 
-  it('§F/finance/budget/001263: the tree row of an income Titel shows its Ansatz and the reached part', async () => {
+  it('(spec 001263): the tree row of an income Titel shows its Ansatz and the reached part', async () => {
     const view = await incomeSetup();
     const row = view.c.treeRows().find((r: { node: { id: string } }) => r.node.id === 'b-1');
     expect(row).toMatchObject({ allocated: 100, total: 100, percent: 65, income: true });
@@ -1564,7 +1550,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     expect(bar?.getAttribute('aria-label')).toBe('65 % erreicht');
   });
 
-  it('§F/finance/budget/001264: the Haushalt lists its income Titel under "Einnahmen", not "Auslastung"', async () => {
+  it('(spec 001264): the Haushalt lists its income Titel under "Einnahmen", not "Auslastung"', async () => {
     const view = await incomeSetup();
     expect(view.c.expenseRows().map((r: { node: { id: string } }) => r.node.id)).toEqual(['b-8']);
     expect(view.c.incomeRows().map((r: { node: { id: string } }) => r.node.id)).toEqual(['b-1']);
@@ -1580,7 +1566,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     expect(screen.getByRole('heading', { name: 'Einnahmen' })).toBeTruthy();
   });
 
-  it('§F/finance/budget/001264: an income Titel with Kostenstellen shows no Verteilung', async () => {
+  it('(spec 001264): an income Titel with Kostenstellen shows no Verteilung', async () => {
     const view = await incomeSetup('b-1');
     expect(view.c.selectedIsIncome()).toBe(true);
     expect(view.container.querySelector('app-budget-pie')).toBeNull();
@@ -1593,7 +1579,7 @@ describe('BudgetDashboardComponent income Titel', () => {
     expect(tree).toMatchObject({ allocated: 0, total: null, percent: null });
   });
 
-  it('§F/finance/budget/001260: an income node without a line shows the Ansatz 0 and the Abweichung', async () => {
+  it('(spec 001260): an income node without a line shows the Ansatz 0 and the Abweichung', async () => {
     const view = await incomeSetup('b-12');
     const tiles = view.c.figureList().map((f: { label: string; value: number }) => [f.label, f.value]);
     expect(tiles).toEqual([
@@ -1638,8 +1624,6 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
             isDone: false,
             dueDate: null,
             assignees: [],
-            event: null,
-            balance: null,
           },
         ], [linkRow({ kind: 'invoice', title: 'RE-2026-17' })])),
       ),
@@ -1656,14 +1640,14 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
   });
 
   describe('views', () => {
-    it('§F/finance/budget/000804: shows the view switch only when a top level has the plan switch on', async () => {
+    it('(spec 000804): shows the view switch only when a top level has the plan switch on', async () => {
       const off = await setup();
       expect(off.container.querySelector('app-segmented')).toBeNull();
       expect(off.c.planTop()).toBeNull();
       off.c.setMode('plan');
     });
 
-    it('§F/finance/budget/000804: opens Planung with the top level and the year of this view', async () => {
+    it('(spec 000804): opens Planung with the top level and the year of this view', async () => {
       const tree = [{ ...TREE[0], planEnabled: true }, ...TREE.slice(1)];
       const view = await setup({ tree });
       expect(view.container.querySelector('app-segmented')).not.toBeNull();
@@ -1678,7 +1662,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(navigate).toHaveBeenLastCalledWith(['/budget/plan'], { queryParams: { budget: 'b-vs', fy: null, costCentre: null } });
     });
 
-    it('§F/finance/budget/000804: puts the view switch below the title on a phone', async () => {
+    it('(spec 000804): puts the view switch below the title on a phone', async () => {
       const tree = [{ ...TREE[0], planEnabled: true }, ...TREE.slice(1)];
       const view = await setup({ tree, wide: false, phone: true });
       expect(view.container.querySelector('.bd__top app-segmented')).not.toBeNull();
@@ -1692,14 +1676,14 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
     const lineOf = (budgetId: string) => ({ budgetId, amount: '1' });
     const planOf = (state: string, ids: string[]) => ({ id: 'p', budgetId: 'b-vs', fiscalYearId: 'fy-1', versions: [{ id: 'v', number: 0, state, steps: [], lines: ids.map(lineOf) }] });
 
-    it('§F/finance/budget/000834: shows an inactive Kostenstelle with its mark to a person who can set it active again', async () => {
+    it('(spec 000834): shows an inactive Kostenstelle with its mark to a person who can set it active again', async () => {
       const tree = [{ ...TREE[0], children: [{ ...TREE[0].children[0], active: false }, TREE[0].children[1]] }];
       const view = await setup({ tree });
       expect(view.c.treeRows().map((r: { node: { id: string } }) => r.node.id)).toContain('b-800');
       expect(within(view.container.querySelector('.bd__tree') as HTMLElement).getByText('inaktiv')).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000831: edits by hand in a budget without a Haushaltsplan', async () => {
+    it('(spec 000831): edits by hand in a budget without a Haushaltsplan', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       expect(screen.getByRole('button', { name: 'Kostenstelle anlegen' })).toBeInTheDocument();
       expect(view.container.querySelector('app-cost-centre-settings')).not.toBeNull();
@@ -1718,7 +1702,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       ]);
     });
 
-    it('§F/finance/budget/000877: locks the key and the name of a Kostenstelle in a budget with a Haushaltsplan', async () => {
+    it('(spec 000877): locks the key and the name of a Kostenstelle in a budget with a Haushaltsplan', async () => {
       await setup({ tree: PLAN_TREE, queryParams: { costCentre: 'b-800' } });
       await waitFor(() => expect(screen.getByLabelText('Schlüssel')).toBeDisabled());
       expect(screen.getByLabelText('Name')).toBeDisabled();
@@ -1741,7 +1725,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(view.c.gremiumOptions()).toEqual([]);
     });
 
-    it('§F/finance/budget/000822: shows in a year with a plan in force only its Kostenstellen and edits nothing by hand', async () => {
+    it('(spec 000822): shows in a year with a plan in force only its Kostenstellen and edits nothing by hand', async () => {
       const view = await setup({ tree: [...PLAN_TREE, node({ id: 'b-qs', byFiscalYear: [alloc({ fiscalYearId: 'fy-1' })] })], queryParams: { costCentre: 'b-900' } });
       expect(view.c.yearPlan()).toBeUndefined();
       view.http.expectOne(planUrl).flush(planOf('in_force', ['b-800']));
@@ -1761,7 +1745,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(view.c.selectedKsId()).toBe('b-vs');
     });
 
-    it('§F/finance/budget/000854: shows every Kostenstelle and edits by hand while the plan of the year is a draft', async () => {
+    it('(spec 000854): shows every Kostenstelle and edits by hand while the plan of the year is a draft', async () => {
       const view = await setup({ tree: PLAN_TREE, queryParams: { costCentre: 'b-800' } });
       view.http.expectOne(planUrl).flush(planOf('draft', []));
       expect(view.c.treeRows().map((r: { node: { id: string } }) => r.node.id)).toContain('b-900');
@@ -1787,7 +1771,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       view.http.expectOne(planUrl).flush(planOf('draft', []));
     });
 
-    it('§F/finance/budget/000829: the floating button creates a Kostenstelle below the shown one, and the page selects it', async () => {
+    it('(spec 000829): the floating button creates a Kostenstelle below the shown one, and the page selects it', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       await userEvent.click(screen.getByRole('button', { name: 'Kostenstelle anlegen' }));
       const dialog = await screen.findByRole('dialog', { name: 'Kostenstelle anlegen' });
@@ -1803,7 +1787,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Rücklage' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000829: keeps the shown Kostenstelle when the new one is not in the tree, and closes the dialog from Abbrechen', async () => {
+    it('(spec 000829): keeps the shown Kostenstelle when the new one is not in the tree, and closes the dialog from Abbrechen', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       await userEvent.click(screen.getByRole('button', { name: 'Kostenstelle anlegen' }));
       const dialog = await screen.findByRole('dialog', { name: 'Kostenstelle anlegen' });
@@ -1827,7 +1811,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(error).toHaveBeenCalledWith('Die Haushaltsstatistik konnte nicht geladen werden.');
     });
 
-    it('§F/finance/budget/000831: a failed tree read after a refused save of the section says nothing', async () => {
+    it('(spec 000831): a failed tree read after a refused save of the section says nothing', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       const error = jest.spyOn(kindSpies(TestBed.inject(ToastService)), 'error');
       const section = view.fixture.debugElement.query(By.directive(CostCentreSettingsComponent))
@@ -1840,13 +1824,13 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(error).toHaveBeenCalledTimes(1);
     });
 
-    it('§F/finance/budget/000850: reads the tree after a save of a section that went off a page before', async () => {
+    it('(spec 000850): reads the tree after a save of a section that went off a page before', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       TestBed.inject(BudgetTreeApi).changed.next();
       expect(view.http.match(treeUrl)).toHaveLength(1);
     });
 
-    it('§F/finance/budget/000850: a tree read before the page took its budget from the URL leaves the URL', async () => {
+    it('(spec 000850): a tree read before the page took its budget from the URL leaves the URL', async () => {
       setViewport(true);
       const params = new BehaviorSubject(convertToParamMap({ budget: 'b-vs', costCentre: 'b-800', fy: 'fy-1' }));
       await render(BudgetDashboardComponent, { providers: providers({}, params) });
@@ -1858,7 +1842,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(nav).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000851: the first tree read does not replace the tree of a later read', async () => {
+    it('(spec 000851): the first tree read does not replace the tree of a later read', async () => {
       setViewport(true);
       const params = new BehaviorSubject(convertToParamMap({ costCentre: 'b-800' }));
       const view = await render(BudgetDashboardComponent, { providers: providers({}, params) });
@@ -1872,7 +1856,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect((view.fixture.componentInstance as unknown as Inst).tree()[0].name).toBe('Neu');
     });
 
-    it('§F/finance/budget/000851: drops the answer of a tree read that went out before the read on the page', async () => {
+    it('(spec 000851): drops the answer of a tree read that went out before the read on the page', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       view.c.refreshTree();
       TestBed.inject(HttpCacheService).invalidate('/api/budgets');
@@ -1884,7 +1868,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(view.c.tree()[0].name).toBe('Neu');
     });
 
-    it('§F/finance/budget/000832: deletes the selected Kostenstelle after the confirmation', async () => {
+    it('(spec 000832): deletes the selected Kostenstelle after the confirmation', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-810' } });
       const toast = TestBed.inject(ToastService);
       const success = jest.spyOn(kindSpies(toast), 'success');
@@ -1913,14 +1897,14 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       view.http.expectNone((r) => r.method === 'DELETE');
     });
 
-    it('§F/finance/budget/000833: a field without a value saves nothing', async () => {
+    it('(spec 000833): a field without a value saves nothing', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       view.fixture.componentInstance.editAllocation(null);
       view.fixture.componentInstance.saveAllocation();
       view.http.expectNone((r) => r.method === 'PUT');
     });
 
-    it('§F/finance/budget/000833: saves the allocation when the field loses the focus', async () => {
+    it('(spec 000833): saves the allocation when the field loses the focus', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       const toast = TestBed.inject(ToastService);
       const success = jest.spyOn(kindSpies(toast), 'success');
@@ -1955,7 +1939,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       view.http.expectOne(treeUrl).flush(TREE);
     });
 
-    it('§F/finance/budget/000833: an empty or refused allocation shows the saved one again and names the cause', async () => {
+    it('(spec 000833): an empty or refused allocation shows the saved one again and names the cause', async () => {
       const view = await setup({ queryParams: { costCentre: 'b-800' } });
       const error = jest.spyOn(kindSpies(TestBed.inject(ToastService)), 'error');
       const put = (r: { method: string; url: string }) =>

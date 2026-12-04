@@ -6,19 +6,21 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.files.cd_resolver import cd_variant_key_for_gremium
 from app.modules.gremien.models import Gremium
-from app.modules.meetings.models import Meeting
+from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol, ProtocolVoteRef
 from app.modules.protocol import approval
+from app.modules.protocol.markdown import drop_vote_block
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.base import ProtocolServiceBase
 from app.modules.protocol.service.snippets import _snippet, _vote_title
+from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError, NotFoundError
 
@@ -128,6 +130,105 @@ class DraftOps(ProtocolServiceBase):
         )
         await self.session.delete(protocol)
         await self.session.commit()
+
+    async def drop_vote_callout(self, meeting_id: UUID, vote: Vote) -> None:
+        """Prepare the protocol for the delete of a closed vote (spec 003142), no commit.
+
+        The caller locked the vote. A final protocol, or one under render, keeps its
+        votes: the person sets it back to draft first (spec 000983). In a draft the
+        callout of the vote leaves the text of its agenda item and the protocol text,
+        also when the protokollant copied it there. A vote that is not closed is in no
+        callout, so the method changes nothing for it.
+
+        Raises:
+            ConflictError: The protocol is not a draft (``protocol_finalized``).
+        """
+        if vote.status != "closed":
+            return
+        protocol = (
+            await self.session.execute(
+                select(Protocol)
+                .where(Protocol.meeting_id == meeting_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if protocol is not None and protocol.status != "draft":
+            raise ConflictError(
+                "The protocol is final. Set it back to draft before you delete a vote.",
+                code="protocol_finalized",
+            )
+        voting = VotingService(self.session)
+        item = (
+            await self.session.get(MeetingAgendaItem, vote.agenda_item_id)
+            if vote.agenda_item_id is not None
+            else None
+        )
+        if item is not None and item.body:
+            await self._drop_from_item(item, vote, voting)
+        if protocol is not None and protocol.markdown:
+            await self._drop_from_protocol(protocol, vote, voting)
+        await self.session.flush()
+
+    async def _drop_from_item(
+        self, item: MeetingAgendaItem, vote: Vote, voting: VotingService
+    ) -> None:
+        """Remove the callout of a vote from the text of its agenda item.
+
+        The snippets of the votes of the item, oldest first, decide which callout
+        belongs to the vote, as in the render of the protocol.
+        """
+        votes = (
+            (
+                await self.session.execute(
+                    select(Vote)
+                    .where(Vote.agenda_item_id == item.id, Vote.status != "cancelled")
+                    .order_by(Vote.created_at)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        tz = self._tz()
+        snippets = [
+            _snippet(await voting.get(other.id), "Beschlussfrage", tz=tz) for other in votes
+        ]
+        index = next(i for i, other in enumerate(votes) if other.id == vote.id)
+        item.body = drop_vote_block(item.body or "", snippets, index)
+
+    async def _drop_from_protocol(
+        self, protocol: Protocol, vote: Vote, voting: VotingService
+    ) -> None:
+        """Remove the embedded snippet of a vote from the protocol text (spec 003142).
+
+        The snippets of the embedded votes of the protocol, oldest first, decide which
+        callout belongs to the vote, as in `_drop_from_item`: a repeat shares the
+        question and so the head line with the vote it repeats.
+        """
+        embedded = (
+            (
+                await self.session.execute(
+                    select(Vote)
+                    .join(ProtocolVoteRef, ProtocolVoteRef.vote_id == Vote.id)
+                    .where(
+                        ProtocolVoteRef.protocol_id == protocol.id,
+                        or_(Vote.status != "cancelled", Vote.id == vote.id),
+                    )
+                    .order_by(Vote.created_at)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        votes = [*embedded, *(() if any(v.id == vote.id for v in embedded) else (vote,))]
+        tz = self._tz()
+        views = [await voting.get(other.id) for other in votes]
+        snippets = [
+            _snippet(view, _vote_title(view.application_id, view.question), tz=tz)
+            for view in views
+        ]
+        index = next(i for i, other in enumerate(votes) if other.id == vote.id)
+        protocol.markdown = drop_vote_block(protocol.markdown, snippets, index)
 
     async def embed_votes(self, protocol_id: UUID, vote_ids: Sequence[UUID]) -> ProtocolOut:
         """Append votes as snippets and write `protocol_vote_ref` (idempotent).

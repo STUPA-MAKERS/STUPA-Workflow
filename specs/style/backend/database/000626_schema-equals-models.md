@@ -20,13 +20,9 @@ scope:
 
 # A migrated database has the schema of the models
 
-After the upgrade of 000625, CI must compare the schema of the database with `Base.metadata`.
-The compare must cover tables, columns, types, nullability, indexes, unique constraints, check
-constraints and foreign keys. Each difference must fail the job. An exception must be an entry
-in a list in the test, and the entry must give its cause.
+After the upgrade of (spec 000625), CI must compare the schema of the database with `Base.metadata`.
+The compare must cover tables, columns, types, nullability, indexes, unique constraints, check constraints and foreign keys. Each difference must fail the job. An exception must be an entry in a list in the test, and the entry must give its cause.
 
-Reason: A change to a model without a migration gives a correct fresh database and a wrong
-production database. A check constraint that a migration drops by the wrong name stays in
-production and refuses a valid write.
+Reason: A change to a model without a migration gives a correct fresh database and a wrong production database. A check constraint that a migration drops by the wrong name stays in production and refuses a valid write.
 
 Test: The CI job `be-migrations`.

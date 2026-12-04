@@ -15,5 +15,4 @@ scope:
 
 # A restore first saves the current state
 
-A restore must first write a `pre_restore` archive. If that fails, the restore must stop. A
-`pre_restore` archive and a pinned archive must never count for the retention.
+A restore must first write a `pre_restore` archive. If that fails, the restore must stop. A `pre_restore` archive and a pinned archive must never count for the retention.

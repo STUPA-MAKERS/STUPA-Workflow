@@ -1,13 +1,13 @@
 """The fixed catalog of the webhook events and their payload fields.
 
-A webhook subscribes only to an event of `EVENTS` (§F/integrations/webhooks/002411). For
-each event it chooses fields from the `fields` of that event (§F/integrations/webhooks/002412).
+A webhook subscribes only to an event of `EVENTS` (spec 002411). For
+each event it chooses fields from the `fields` of that event (spec 002412).
 A field with `personal=True` is personal data: the dialog marks it, and a new subscription
-starts with it off (§F/integrations/webhooks/002413). The ID keys are always in the body.
+starts with it off (spec 002413). The ID keys are always in the body.
 
 The table of the protocol spec P/integrations/webhooks/000963 mirrors this module. The
-example values feed the payload preview of the dialog (§F/integrations/webhooks/002415)
-and the test delivery (§F/integrations/webhooks/002416).
+example values feed the payload preview of the dialog (spec 002415)
+and the test delivery (spec 002416).
 """
 
 from __future__ import annotations
@@ -33,16 +33,17 @@ WebhookEventName = Literal[
     "invoice.created",
     "order.created",
     "order.status_changed",
-    "ticket.created",
-    "ticket.message",
-    "ticket.status",
+    "event.created",
+    "event.updated",
+    "event.status_changed",
+    "event.deleted",
 ]
 
 #: The event of a test delivery. It is not in the catalog, because no webhook
 #: subscribes to it.
 TEST_EVENT = "webhook.test"
 
-EventGroup = Literal["applications", "votes", "meetings", "protocols", "budget", "tickets"]
+EventGroup = Literal["applications", "votes", "meetings", "protocols", "budget", "events"]
 
 _ID = "3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f"
 
@@ -110,13 +111,6 @@ _MEETING_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("url", "https://example.org/meetings/" + _ID),
 )
 
-_TICKET_FIELDS: tuple[FieldSpec, ...] = (
-    FieldSpec("number", "T-7K3QX9MD"),
-    FieldSpec("title", "Upload hängt"),
-    FieldSpec("area", _ref("Plattform")),
-    FieldSpec("url", "https://example.org/tickets/" + _ID),
-)
-
 _ORDER_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("number", "B-7K3QX9MD"),
     FieldSpec("title", "Beamer"),
@@ -127,6 +121,21 @@ _ORDER_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("actualAmount", None),
     FieldSpec("applicationTitle", "Zuschuss Sommerfest"),
     FieldSpec("url", "https://example.org/orders/" + _ID),
+)
+
+_EVENT_FIELDS: tuple[FieldSpec, ...] = (
+    FieldSpec("number", "V-7K3QX9MD"),
+    FieldSpec("title", "Sommerfest"),
+    FieldSpec("status", "planned"),
+    FieldSpec("startsOn", "2026-06-20"),
+    FieldSpec("startTime", "16:00:00"),
+    FieldSpec("endsOn", "2026-06-20"),
+    FieldSpec("endTime", "23:00:00"),
+    FieldSpec("place", "Campus-Wiese"),
+    FieldSpec("participants", 400),
+    FieldSpec("shopUrl", "https://shop.example.org/sommerfest"),
+    FieldSpec("teamName", "Kultur"),
+    FieldSpec("url", "https://example.org/events?id=" + _ID),
 )
 
 _CATALOG: tuple[EventSpec, ...] = (
@@ -217,37 +226,15 @@ _CATALOG: tuple[EventSpec, ...] = (
         ("orderId", "applicationId"),
         (*_ORDER_FIELDS, FieldSpec("fromStatus", "planned")),
     ),
+    EventSpec("event.created", "events", ("eventId",), _EVENT_FIELDS),
+    EventSpec("event.updated", "events", ("eventId",), _EVENT_FIELDS),
     EventSpec(
-        "ticket.created",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("kind", "problem"),
-            FieldSpec("source", "mail"),
-            FieldSpec("body", "Beim Hochladen passiert nichts.", personal=True),
-            FieldSpec("reporterEmail", "erika@example.org", personal=True),
-        ),
+        "event.status_changed",
+        "events",
+        ("eventId",),
+        (*_EVENT_FIELDS, FieldSpec("fromStatus", "planned")),
     ),
-    EventSpec(
-        "ticket.message",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("body", "Es geht wieder nicht.", personal=True),
-        ),
-    ),
-    EventSpec(
-        "ticket.status",
-        "tickets",
-        ("ticketId",),
-        (
-            *_TICKET_FIELDS,
-            FieldSpec("fromStatus", "in_progress"),
-            FieldSpec("toStatus", "done"),
-        ),
-    ),
+    EventSpec("event.deleted", "events", ("eventId",), _EVENT_FIELDS),
 )
 
 #: The catalog by event name.

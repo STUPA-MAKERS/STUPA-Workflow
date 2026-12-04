@@ -15,7 +15,7 @@ The frontend is only a UX gate. Per-area permissions: ``admin.gremien``,
 module does not duplicate them.
 
 Exactly one global flow applies to all application types. A site-config, branding or
-"Hilfe & Tickets" save writes a new active version directly, without a draft. The
+"Hilfe" save writes a new active version directly, without a draft. The
 gremium mappings (OIDC group to gremium membership, OIDC group to gremium role) are
 separate from the global group mappings and from each other.
 
@@ -43,6 +43,7 @@ from app.modules.admin.router import (
     rbac_router,
     settings_router,
     site_router,
+    statuses_router,
     types_router,
     webhooks_router,
 )
@@ -72,6 +73,7 @@ for _area in (
     webhooks_router,
     settings_router,
     site_router,
+    statuses_router,
 ):
     router.include_router(_area.router)
 

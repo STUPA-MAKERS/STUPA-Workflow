@@ -57,6 +57,7 @@ import {
   voteStatusVariant,
 } from './meetings-display.util';
 import { beamerUrl } from '../voting/beamer-link.util';
+import { DeleteVoteDialogComponent } from '../voting/delete-vote-dialog/delete-vote-dialog.component';
 import { MeetingPageSkeletonComponent } from './meeting-page-skeleton/meeting-page-skeleton.component';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 
@@ -98,6 +99,7 @@ import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
     VoteOpenDialogComponent,
     AgendaItemDialogComponent,
     HandoverDialogComponent,
+    DeleteVoteDialogComponent,
   ],
   templateUrl: './meetings.component.html',
   styleUrl: './meetings.component.scss',
@@ -160,10 +162,24 @@ export class MeetingsComponent {
   /** The meeting id of the route, `null` on the list. */
   private routeId: string | null = null;
   /**
-   * `?committee=<id>` of a link from a Gremium: the list opens filtered to it (§ 001871).
+   * `?committee=<id>` of a link from a Gremium: the list opens filtered to it (spec 001871).
    * The query subscription runs first, so the list load reads it.
    */
   private committeeParam = '';
+
+  protected readonly pageState = computed<'forbidden' | 'loading' | 'error' | 'ready' | 'list' | null>(() =>
+    this.showForbidden()
+      ? 'forbidden'
+      : this.loading()
+      ? 'loading'
+      : this.error()
+      ? 'error'
+      : this.meeting()
+      ? 'ready'
+      : !this.detailMode()
+      ? 'list'
+      : null,
+  );
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((qp) => {
@@ -283,8 +299,18 @@ export class MeetingsComponent {
     this.session.cast(voteId, choice);
   }
 
+  /** The vote whose delete waits for the dialog (spec 003146), or `null`. */
+  readonly voteToDelete = signal<MeetingVote | null>(null);
+
+  /** "Abstimmung löschen" of a vote card: ask first with its question and result. */
   deleteVote(voteId: Uuid): void {
-    this.session.deleteVote(voteId);
+    this.voteToDelete.set(this.meeting()?.votes.find((v) => v.id === voteId) ?? null);
+  }
+
+  confirmDeleteVote(): void {
+    const vote = this.voteToDelete();
+    this.voteToDelete.set(null);
+    if (vote) this.session.deleteVote(vote.id);
   }
 
   myChoice(voteId: Uuid): string | null {
@@ -296,7 +322,7 @@ export class MeetingsComponent {
 
   /**
    * Finalize the protocol. The page asks first, because a final protocol does not change
-   * and the mail goes out at once (§ 000952). For a gremium that publishes its protocols
+   * and the mail goes out at once (spec 000952). For a gremium that publishes its protocols
    * the dialog also reminds of the public page and can hold this protocol back.
    */
   finalize(): void {
@@ -363,7 +389,7 @@ export class MeetingsComponent {
     this.session.setCurrentTop(id, from);
   }
 
-  /** Set or clear the estimated duration of a TOP (§ 001140). */
+  /** Set or clear the estimated duration of a TOP (spec 001140). */
   setDuration(item: AgendaItem, minutes: number | null): void {
     const m = this.meeting();
     if (!m) return;

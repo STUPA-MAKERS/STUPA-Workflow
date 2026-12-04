@@ -119,7 +119,7 @@ export function setStateTerminal(g: FlowGraph, key: string, on: boolean): FlowGr
 }
 
 /**
- * Mark the state as the target for replaced Anträge (001722). Only one state carries the
+ * Mark the state as the target for replaced Anträge (spec 001722). Only one state carries the
  * flag, and it is terminal and denied, so switching it on sets both and clears the flag
  * on every other state.
  */
@@ -273,7 +273,7 @@ export function setGuard(g: FlowGraph, index: number, guard: Guard | null): Flow
 /** Set the status of a Bestellung that offers the transition; an empty value takes it away. */
 export function setOrderOffer(g: FlowGraph, index: number, status: string): FlowGraph {
   return patchTransition(g, index, (t) =>
-    status === 'ordered' || status === 'delivered'
+    status
       ? { ...t, offerOnOrderStatus: status }
       : withoutKey(t, 'offerOnOrderStatus'),
   );

@@ -149,7 +149,7 @@ describe('FormEditorComponent', () => {
    * With nothing changed the page shows no "Speichern", but the save itself still works. A
    * markerless single group serializes back to exactly the original flat fields.
    */
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('"Verwerfen" reads the stored form again and hides with "Speichern"', async () => {
     const { c, v, fixture, createFormVersion } = await setup(
       draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }], { de: 'Hallo', en: '' }),
@@ -710,37 +710,6 @@ describe('FormEditorComponent — expansion, type predicates', () => {
   });
 });
 
-describe('FormEditorComponent — drag reorder', () => {
-  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
-
-  it('reorders groups by drag start + drop', async () => {
-    const { c, v } = await setup(draft([{ key: 'q', type: 'text', label: { de: 'A', en: '' } }]));
-    v.addGroup();
-    v.setGroupTitle(1, { ...c.groups()[1].title, de: 'Second' });
-    v.onDragStart(1);
-    v.onDrop(0);
-    expect(c.groups()[0].title['de']).toBe('Second');
-  });
-
-  it('onDragOver prevents default', async () => {
-    const { v } = await setup(draft([{ key: 'q', type: 'text', label: { de: 'A', en: '' } }]));
-    const ev = { preventDefault: jest.fn() } as unknown as DragEvent;
-    v.onDragOver(ev);
-    expect(ev.preventDefault).toHaveBeenCalled();
-  });
-
-  it('onDrop is a no-op when dropping onto the same group or with no active drag', async () => {
-    const { c, v } = await setup(draft([{ key: 'q', type: 'text', label: { de: 'A', en: '' } }]));
-    v.addGroup();
-    v.setGroupTitle(1, { ...c.groups()[1].title, de: 'Second' });
-    v.onDrop(0);
-    expect(c.groups()[1].title['de']).toBe('Second');
-    v.onDragStart(1);
-    v.onDrop(1);
-    expect(c.groups()[1].title['de']).toBe('Second');
-  });
-});
-
 describe('FormEditorComponent — validation setters & JsonLogic', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
@@ -770,7 +739,7 @@ describe('FormEditorComponent — validation setters & JsonLogic', () => {
   });
 
   /** Specs 003000-003004: the switches that are on by default store only false. */
-  it('stores the hint texts of positions and only false for the funding cap (specs 003004, 003010)', async () => {
+  it('stores the hint texts of positions and only false for the funding cap (spec 003004, 003010)', async () => {
     const { c, v, fixture } = await setup(
       draft([
         { key: 'q', type: 'positions', label: { de: 'A', en: '' } },
@@ -985,39 +954,29 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(v.typeMenuGroup()).toBeNull();
   });
 
-  it('lists every group with its questions in the outline: label, required mark, key and type', async () => {
-    await setup(draft(TWO_GROUPS));
-    const outline = screen.getByRole('navigation', { name: 'Fragen des Formulars' });
-    const groups = within(outline).getAllByRole('button', { name: /^Abschnitt/ });
-    expect(groups.map((g) => g.textContent?.trim())).toEqual(['Abschnitt 1 · Vorhaben', 'Abschnitt 2 · Kosten']);
-    const title = within(outline).getByRole('button', { name: /^Titel/ });
-    expect(title.textContent).toContain('title');
-    expect(title.textContent).toContain('Kurztext');
-    expect(within(title).getByLabelText('Pflichtfeld')).toHaveTextContent('*');
+  it('shows every group one below the other, each with its heading and its question cards', async () => {
+    const { container } = await setup(draft(TWO_GROUPS));
+    const groups = screen.getAllByRole('region', { name: /^Abschnitt/ });
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Abschnitt 1 · Vorhaben', 'Abschnitt 2 · Kosten']);
+    expect(within(groups[0]).getByRole('heading', { name: 'Abschnitt 1 · Vorhaben' })).toBeInTheDocument();
+    expect(within(groups[0]).getByRole('button', { name: 'Frage hinzufügen' })).toBeInTheDocument();
+    expect(within(groups[1]).getByRole('button', { name: 'Aktionen für Abschnitt 2' })).toBeInTheDocument();
+    expect(container.querySelectorAll('article.fe__card')).toHaveLength(5);
   });
 
-  it('selects the first question on load and shows the cards of its group', async () => {
-    const { c, v, container } = await setup(draft(TWO_GROUPS));
+  it('selects the first question on load', async () => {
+    const { c, container } = await setup(draft(TWO_GROUPS));
     expect(c.selected()).toEqual({ gi: 0, qi: 0 });
-    expect(v.groupIndex()).toBe(0);
-    expect(container.querySelectorAll('article.fe__card')).toHaveLength(2);
     expect(container.querySelector('.fe__card--sel')?.getAttribute('data-q')).toBe('0:0');
   });
 
   /** A click into a card selects its question without moving the page. */
-  it('a click in the outline selects a question and shows its group; a click on a group heading shows the group', async () => {
+  it('a click into a card selects its question', async () => {
     const { c, v, fixture, container } = await setup(draft(TWO_GROUPS));
-    await userEvent.click(screen.getByRole('button', { name: /^Summe/ }));
+    v.focusCard({ gi: 1, qi: 2 });
     expect(c.selected()).toEqual({ gi: 1, qi: 2 });
-    expect(v.groupIndex()).toBe(1);
     fixture.detectChanges();
     expect(container.querySelector('.fe__card--sel')?.getAttribute('data-q')).toBe('1:2');
-    expect(container.querySelector('.fe__row--on')?.textContent).toContain('Summe');
-    await userEvent.click(screen.getByRole('button', { name: 'Abschnitt 1 · Vorhaben' }));
-    expect(v.groupIndex()).toBe(0);
-    expect(c.selected()).toBeNull();
-    v.focusCard({ gi: 0, qi: 1 });
-    expect(c.selected()).toEqual({ gi: 0, qi: 1 });
   });
 
   /**
@@ -1025,11 +984,9 @@ describe('FormEditorComponent — layout of the redesign', () => {
    * computed field shows without the advanced options.
    */
   it('shows the options of each type: choice options, cost positions and the computed expression', async () => {
-    const { v, fixture } = await setup(draft(TWO_GROUPS));
+    await setup(draft(TWO_GROUPS));
     expect(screen.getByText('Auswahloptionen')).toBeInTheDocument();
     expect(await screen.findByDisplayValue('Kultur')).toBeInTheDocument();
-    v.selectGroup(1);
-    fixture.detectChanges();
     expect(screen.getByText('Kostenpositionen', { selector: 'legend' })).toBeInTheDocument();
     expect(screen.getByLabelText('Min. Vergleichsangebote')).toBeInTheDocument();
     expect(screen.getByLabelText('Min. Positionen')).toBeInTheDocument();
@@ -1040,14 +997,12 @@ describe('FormEditorComponent — layout of the redesign', () => {
   });
 
   it('opens the advanced options per question: PII, metric, validation and visibleIf', async () => {
-    const { v, fixture } = await setup(draft(TWO_GROUPS));
-    v.selectGroup(1);
-    fixture.detectChanges();
+    await setup(draft(TWO_GROUPS));
     expect(screen.queryByText('Personenbezogen (PII)')).not.toBeInTheDocument();
     const toggles = screen.getAllByRole('button', { name: 'Erweiterte Optionen' });
-    expect(toggles[1]).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(toggles[1]);
-    expect(toggles[1]).toHaveAttribute('aria-expanded', 'true');
+    expect(toggles[3]).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggles[3]);
+    expect(toggles[3]).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Personenbezogen (PII)')).toBeInTheDocument();
     expect(screen.getByText('In Kennzahl übernehmen')).toBeInTheDocument();
     expect(screen.getByText('Validierung')).toBeInTheDocument();
@@ -1093,7 +1048,6 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(c.selected()).toEqual({ gi: 0, qi: 1 });
     v.moveQuestion({ gi: 0, qi: 1 }, 1);
     expect(c.selected()).toEqual({ gi: 1, qi: 0 });
-    expect(v.groupIndex()).toBe(1);
     v.moveQuestion({ gi: 1, qi: 0 }, -1);
     expect(c.selected()).toEqual({ gi: 0, qi: 1 });
     v.duplicateQuestion({ gi: 0, qi: 1 });
@@ -1109,52 +1063,26 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(c.selected()).toEqual({ gi: 0, qi: 0 });
   });
 
-  /**
-   * "Titel" (selected) is dropped on "Eintritt" in group 2. A drop on a group appends a dragged
-   * question, and the selection stays on its question. A drop without a drag, or on the same row,
-   * changes nothing.
-   */
-  it('moves a question by drag and drop in the outline, also into another group', async () => {
-    const { c, v } = await setup(draft(TWO_GROUPS));
-    const ev = () =>
-      ({ preventDefault: jest.fn(), stopPropagation: jest.fn(), dataTransfer: { setData: jest.fn() } }) as unknown as DragEvent;
-    v.onQuestionDragStart(ev(), { gi: 0, qi: 0 });
-    v.onQuestionDrop(ev(), { gi: 1, qi: 1 });
-    expect(c.groups()[1].fields.map((f: FormFieldDef) => f.key)).toEqual(['kosten', 'title', 'eintritt', 'summe']);
-    expect(c.selected()).toEqual({ gi: 1, qi: 1 });
-    v.onQuestionDragStart(ev(), { gi: 0, qi: 0 });
-    v.onDrop(1);
-    expect(c.groups()[1].fields.at(-1).key).toBe('cat');
-    expect(c.selected()).toEqual({ gi: 1, qi: 1 });
-    const before = JSON.stringify(c.groups());
-    v.onQuestionDrop(ev(), { gi: 1, qi: 0 });
-    v.onQuestionDragStart(ev(), { gi: 1, qi: 0 });
-    v.onQuestionDrop(ev(), { gi: 1, qi: 0 });
-    expect(JSON.stringify(c.groups())).toBe(before);
-  });
-
-  it('the ⋮ menu of a group moves it within the edges and deletes it; the shown group follows', async () => {
+  it('the ⋮ menu of a group moves it within the edges and deletes it; the selection follows', async () => {
     const { c, v } = await setup(draft(TWO_GROUPS));
     const ids = (gi: number) => v.groupMenu(gi).flatMap((sec: { items: { id: string }[] }) => sec.items.map((i) => i.id));
     expect(ids(0)).toEqual(['down', 'delete']);
     expect(ids(1)).toEqual(['up', 'delete']);
-    v.selectGroup(1);
     v.onGroupMenu(1, { id: 'up', label: '' });
     expect(c.groups()[0].title['de']).toBe('Kosten');
-    expect(v.groupIndex()).toBe(0);
+    expect(c.selected()).toEqual({ gi: 1, qi: 0 });
     v.onGroupMenu(0, { id: 'down', label: '' });
     expect(c.groups()[1].title['de']).toBe('Kosten');
-    expect(v.groupIndex()).toBe(1);
+    expect(c.selected()).toEqual({ gi: 0, qi: 0 });
     v.onGroupMenu(1, { id: 'unknown', label: '' });
     expect(c.groups()).toHaveLength(2);
     v.selectQuestion({ gi: 1, qi: 0 }, false);
     v.onGroupMenu(0, { id: 'delete', label: '' });
     expect(c.groups()).toHaveLength(1);
     expect(c.selected()).toEqual({ gi: 0, qi: 0 });
-    expect(v.groupIndex()).toBe(0);
   });
 
-  /** §ui-kit:000635 */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000635) */
   it('the phone header menu holds "Verwerfen" while the form has changes', async () => {
     const { c, v, api } = await setup(draft(TWO_GROUPS, { de: 'Hallo', en: '' }));
     const getFormDraft = api['getFormDraft'] as jest.Mock;
@@ -1194,11 +1122,14 @@ describe('FormEditorComponent — layout of the redesign', () => {
    */
   it('opens the type menu below its button, or above it near the bottom, and closes it on a press outside', async () => {
     const { v } = await setup(draft(TWO_GROUPS));
-    const button = (top: number) =>
-      ({ currentTarget: { getBoundingClientRect: () => ({ left: 20, top, bottom: top + 32 }) } }) as unknown as Event;
+    const button = (top: number, right = 500) =>
+      ({ currentTarget: { getBoundingClientRect: () => ({ right, top, bottom: top + 32 }) } }) as unknown as Event;
     v.toggleTypeMenu(0, button(100));
     expect(v.typeMenuGroup()).toBe(0);
-    expect(v.menuPos()).toEqual({ left: 20, top: 136, bottom: null });
+    expect(v.menuPos()).toEqual({ left: 500 - 440, top: 136, bottom: null });
+    v.toggleTypeMenu(0, button(100));
+    v.toggleTypeMenu(0, button(100, 300));
+    expect(v.menuPos().left).toBe(8);
     v.toggleTypeMenu(0, button(100));
     expect(v.typeMenuGroup()).toBeNull();
     v.toggleTypeMenu(1, button(window.innerHeight - 40));
@@ -1266,7 +1197,6 @@ describe('FormEditorComponent — layout of the redesign', () => {
     fixture.detectChanges();
     const card = document.querySelector<HTMLElement>('[data-q="0:1"]')!;
     await userEvent.click(within(card).getByRole('button', { name: 'Nach unten' }));
-    expect(v.groupIndex()).toBe(1);
     expect(c.selected()).toEqual({ gi: 1, qi: 0 });
     expect(c.groups()[1].fields[0].key).toBe('cat');
     fixture.detectChanges();
@@ -1285,24 +1215,18 @@ describe('FormEditorComponent — layout of the redesign', () => {
   });
 
   /**
-   * "Titel" is dragged into group 2, before "Eintritt". "Kategorie" then holds the old place and
-   * shows its own state. An arrow move, a duplicate, a delete and a group move re-key the state the
-   * same way.
+   * "Kategorie" moves down into group 2. "Titel" keeps its own state. An arrow move, a duplicate,
+   * a delete and a group move re-key the state the same way.
    */
   it('the raw JsonLogic text and the open advanced options move with their question', async () => {
     const { v } = await setup(draft(TWO_GROUPS));
-    const ev = () =>
-      ({ preventDefault: jest.fn(), stopPropagation: jest.fn(), dataTransfer: { setData: jest.fn() } }) as unknown as DragEvent;
-    v.toggleExpanded({ gi: 0, qi: 0 });
-    v.onLogicInput({ gi: 0, qi: 0 }, 'visibleIf', '{"==": [');
-    v.onQuestionDragStart(ev(), { gi: 0, qi: 0 });
-    v.onQuestionDrop(ev(), { gi: 1, qi: 1 });
-    expect(v.logicRaw(1, 1, 'visibleIf')).toBe('{"==": [');
-    expect(v.isExpanded({ gi: 1, qi: 1 })).toBe(true);
+    v.toggleExpanded({ gi: 0, qi: 1 });
+    v.onLogicInput({ gi: 0, qi: 1 }, 'visibleIf', '{"==": [');
+    v.moveQuestion({ gi: 0, qi: 1 }, 1);
+    expect(v.logicRaw(1, 0, 'visibleIf')).toBe('{"==": [');
+    expect(v.isExpanded({ gi: 1, qi: 0 })).toBe(true);
     expect(v.logicRaw(0, 0, 'visibleIf')).toBe('');
     expect(v.isExpanded({ gi: 0, qi: 0 })).toBe(false);
-    v.moveQuestion({ gi: 1, qi: 1 }, -1);
-    expect(v.logicRaw(1, 0, 'visibleIf')).toBe('{"==": [');
     v.duplicateQuestion({ gi: 1, qi: 0 });
     expect(v.logicRaw(1, 1, 'visibleIf')).toBe('');
     expect(v.logicRaw(1, 0, 'visibleIf')).toBe('{"==": [');
@@ -1347,7 +1271,7 @@ describe('group serialize/deserialize round-trip', () => {
     expect(groups[0].title['de']).toBe('Erster');
     expect(groupsToFields(groups)).toEqual(flat);
   });
-  describe('rules, participants, root and "Anhang Pflicht" (specs 001631, 001670, 001680, 001732)', () => {
+  describe('rules, participants, root and "Anhang Pflicht" (spec 003010, 001670, 001680, 001732)', () => {
     const rule = {
       logic: { '>=': [{ var: 'amount' }, 500] },
       message: { de: 'Ab 500 €.', en: 'From 500 €.' },
@@ -1357,6 +1281,8 @@ describe('group serialize/deserialize round-trip', () => {
     it('loads, changes, orders and saves the rules', async () => {
       const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
       const { c, v, fixture, createFormVersion } = await setup(d);
+      v.page.set('rules');
+      fixture.detectChanges();
       expect(screen.getByText('Regel 1')).toBeInTheDocument();
       expect(c.rules()[0].logic).toBe(JSON.stringify(rule.logic));
       v.addRule();
@@ -1432,6 +1358,7 @@ describe('group serialize/deserialize round-trip', () => {
         draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]),
         { type: { ...TYPE, signatureRows: rows } },
       );
+      v.page.set('form');
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Unterschriftenzeilen');
       v.moveSignatureRow(0, 1);
@@ -1450,5 +1377,25 @@ describe('group serialize/deserialize round-trip', () => {
         ],
       });
     });
+  });
+});
+
+describe('adminFormTabs', () => {
+  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+
+  it('opens the rules from the tab bar and returns to the questions (spec 003171)', async () => {
+    const rule = { logic: { '==': [1, 1] }, message: { de: 'Hinweis', en: 'Note' }, severity: 'warn' as const };
+    const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
+    const { v, fixture } = await setup(d);
+    expect(screen.queryByText('Regel 1')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Fragen', 'Formular', 'Regeln', 'Versionen']);
+    await userEvent.click(screen.getByRole('tab', { name: 'Regeln' }));
+    fixture.detectChanges();
+    expect(v.page()).toBe('rules');
+    expect(screen.getByText('Regel 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Fragen' }));
+    fixture.detectChanges();
+    expect(v.page()).toBe('questions');
+    expect(screen.queryByText('Regel 1')).not.toBeInTheDocument();
   });
 });

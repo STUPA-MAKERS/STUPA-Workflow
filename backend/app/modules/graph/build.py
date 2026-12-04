@@ -1,4 +1,4 @@
-"""The rules of the graph as pure functions (specs 001422-001426, 001434).
+"""The rules of the graph as pure functions (spec 001422, 001423, 001424, 001434).
 
 ``shown`` takes every candidate node and every relation and gives the nodes and the lines
 that the reader sees with the filters, in the order of the build-up. ``page_of`` cuts one
@@ -21,13 +21,13 @@ Ref = tuple[str, uuid.UUID]
 Source = Literal["link", "builtin"]
 RelationChoice = Literal["all", "links", "builtin"]
 
-#: The kinds without a date: they pass every period (spec 001425).
+#: The kinds without a date: they pass every period (spec github.com/STUPA-MAKERS/ui-kit:001425).
 UNDATED: frozenset[str] = frozenset({"gremium", "budget"})
 #: The most lines from a hit to a neighbour that shows, and the choice of a fresh page
 #: (spec 001434).
 MAX_DEPTH = 5
 DEFAULT_DEPTH = 2
-#: The most nodes of one page (spec 001426).
+#: The most nodes of one page (spec github.com/STUPA-MAKERS/ui-kit:001426).
 PAGE_SIZE = 60
 
 
@@ -55,7 +55,10 @@ class Node:
 
 @dataclass(frozen=True, slots=True)
 class Filters:
-    """The filters of the page (spec 001425) and its switches (specs 001422, 001423)."""
+    """The filters of the page and its switches.
+
+    Specs: (spec github.com/STUPA-MAKERS/ui-kit:001425), (spec 001422, 001423).
+    """
 
     kinds: frozenset[str] | None = None
     start: date | None = None
@@ -148,7 +151,7 @@ def _ordered(nodes: Mapping[Ref, Node], lines: Sequence[Relation]) -> tuple[Node
     """The newest first; a node without a date takes the newest date of its neighbours.
 
     A Gremium or a cost centre then appears together with the first element that it
-    connects, next to a neighbour that already shows (spec 001426).
+    connects, next to a neighbour that already shows (spec github.com/STUPA-MAKERS/ui-kit:001426).
     """
     dated = {ref: n.date for ref, n in nodes.items() if n.date is not None}
     linked = sorted(

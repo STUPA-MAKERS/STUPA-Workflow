@@ -12,14 +12,14 @@ one of them. The change right of an end is the right that changes the element it
 * invoice — ``budget.book`` or ``invoice.manage`` (F/finance/invoices/003015);
 * expense — ``budget.book``;
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
+* event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
 * budget — ``budget.structure``;
-* ticket — the work right in the Bereich of the ticket;
 * todo — the write right on the board of the card (``BoardAccess.can_write``);
 * paperless — no person changes a Paperless document, so the other end gives the right.
 
 A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
 the other end is (``may_touch``, spec 001410). A link with a Paperless end also needs
-``paperless.use`` (§F/integrations/paperless/002764).
+``paperless.use`` (spec 002764).
 """
 
 from __future__ import annotations
@@ -36,8 +36,9 @@ from app.modules.budget.access import INVOICE_WRITE_PERMISSIONS
 from app.modules.calendar import rules as calendar_rules
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.models import Appointment
+from app.modules.events.access import event_team_ids
+from app.modules.events.models import Event
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.tickets.access import works_on_ticket
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.voting.models import Vote
@@ -74,7 +75,7 @@ class LinkRights:
 
     @staticmethod
     def may_touch(kind: str, principal: Principal) -> bool:
-        """Tell if the principal may add or remove a link with an end of ``kind`` (001410).
+        """Tell if the principal may add or remove a link with an end of ``kind`` (spec 001410).
 
         A cost centre end needs a budget write right, whatever the other end is.
         """
@@ -99,8 +100,8 @@ class LinkRights:
                 return await self._appointment(target_id, principal)
             case "todo":
                 return await self._card(target_id, principal)
-            case "ticket":
-                return await works_on_ticket(self.session, principal, target_id)
+            case "event":
+                return await self._event(target_id, principal)
             case _:
                 return False
 
@@ -140,6 +141,10 @@ class LinkRights:
             return False
         viewer = await AppointmentService(self.session).viewer(principal)
         return calendar_rules.can_edit(viewer, row.creator_id)
+
+    async def _event(self, event_id: uuid.UUID, principal: Principal) -> bool:
+        event = await self.session.get(Event, event_id)
+        return event is not None and event.team_id in await event_team_ids(self.session, principal)
 
     async def _card(self, card_id: uuid.UUID, principal: Principal) -> bool:
         card = await self.session.get(TodoCard, card_id)

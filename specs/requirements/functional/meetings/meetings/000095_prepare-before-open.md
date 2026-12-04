@@ -16,5 +16,4 @@ scope:
 
 # The protocol and votes can be prepared before the open
 
-The protokollant must be able to write the protocol text before the meeting opens. A vote
-question must be preparable without the open of the vote.
+The protokollant must be able to write the protocol text before the meeting opens. A vote question must be preparable without the open of the vote.

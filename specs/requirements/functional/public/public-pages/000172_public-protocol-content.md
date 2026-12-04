@@ -15,5 +15,4 @@ scope:
 
 # A public protocol has no names and no non-public TOPs
 
-A public protocol must show counts, never attendee names. It must show only public TOPs. The
-URL must be `/protocols/<uuid>`.
+A public protocol must show counts, never attendee names. It must show only public TOPs. The URL must be `/protocols/<uuid>`.

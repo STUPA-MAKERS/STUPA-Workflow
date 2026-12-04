@@ -101,7 +101,7 @@ export class CostCentreSettingsComponent {
   readonly gremiumOptions = input<readonly SelectOption[]>([]);
   /**
    * The save of a new key or name, where the page has its own: the draft of a Haushaltsplan
-   * takes them for a Kostenstelle of a Haushalt with a plan (000877).
+   * takes them for a Kostenstelle of a Haushalt with a plan (spec 000877).
    */
   readonly rename = input<RenameFn | null>(null);
   /** The key and the name cannot change here: in a Haushalt with a plan a draft changes them. */
@@ -217,9 +217,9 @@ export class CostCentreSettingsComponent {
   readonly decisionGremium = this.choice('decisionGremiumId', (node) => node.decisionGremiumId ?? '');
   /** The state that the switch shows: the last press, else the saved state. */
   readonly active = this.choice('active', (node) => node.active);
-  /** The state of the switch "Intern": the last press, else the saved state (003011). */
+  /** The state of the switch "Intern": the last press, else the saved state (spec 003011). */
   readonly internal = this.choice('internal', (node) => node.internal ?? false);
-  /** A node above is Intern: the switch shows on and cannot change here (003011). */
+  /** A node above is Intern: the switch shows on and cannot change here (spec 003011). */
   readonly internalInherited = computed(() => !!this.node().internalInherited);
   readonly gremien = computed<SelectOption[]>(() => [...this.gremiumOptions()]);
   /** The error under the key: only letters and digits, at most 64 characters. */
@@ -260,7 +260,7 @@ export class CostCentreSettingsComponent {
     this.change('active', active);
   }
 
-  /** Save the switch "Intern" (003011). Below an Intern node the switch is disabled. */
+  /** Save the switch "Intern" (spec 003011). Below an Intern node the switch is disabled. */
   saveInternal(internal: boolean): void {
     if (this.internalInherited()) return;
     this.internal.set(internal);

@@ -156,7 +156,7 @@ describe('BallotViewComponent', () => {
     });
   });
 
-  /** §F/meetings/voting/000932: one cast for the own ballot and the represented members. */
+  /** (spec 000932): one cast for the own ballot and the represented members. */
   it('casts once for the own ballot and the represented members', async () => {
     const { caster } = await setup({ proxyName: 'Anna Beispiel, Jonas Weber', proxyCount: 2 });
     const user = userEvent.setup();

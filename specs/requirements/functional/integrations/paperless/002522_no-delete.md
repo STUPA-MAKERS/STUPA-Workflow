@@ -16,10 +16,8 @@ scope:
 
 # The platform deletes no document in Paperless
 
-The platform must not delete a document in Paperless. The platform must change only documents
-that it filed.
+The platform must not delete a document in Paperless. The platform must change only documents that it filed.
 
-Reason: Paperless is an archive of its own. The account of the platform needs no right to
-delete there.
+Reason: Paperless is an archive of its own. The account of the platform needs no right to delete there.
 
 Test: A unit test of the client finds no request with the method DELETE.

@@ -320,7 +320,7 @@ class EditOps(ApplicationsServiceBase):
     async def _type_changes(
         self, rows: Sequence[SubmissionVersion], hidden: Set[str]
     ) -> dict[int, VersionTypeChangeOut]:
-        """Map each version that changed the Antragsart to its old and new type (001663).
+        """Map each version that changed the Antragsart to its old and new type (spec 001663).
 
         ``fieldLabels`` holds the labels of the old form for the removed fields, because the
         form of the application no longer has them. A hidden ``isPII`` key stays out.

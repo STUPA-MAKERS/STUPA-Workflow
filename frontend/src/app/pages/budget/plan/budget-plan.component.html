@@ -2,7 +2,6 @@
   <h1 class="bd__title">{{ 'nav.budget' | t }}</h1>
   <app-load-error face [message]="'budget.plan.loadError' | t" (retry)="retry()" />
 } @else if (loading()) {
-  <!-- The skeleton uses the containers of the page, so nothing moves when the plan arrives. -->
   <div class="bd skel-in" [class.bd--wide]="wide()" aria-busy="true">
     <span class="sr-only" role="status">{{ 'budget.loading' | t }}</span>
     @if (wide()) {
@@ -16,30 +15,14 @@
           </div>
         </div>
         <div class="bd__tree">
-          <div class="tn">
-            <span class="tn__chev"></span>
-            <div class="tn__main">
-              <span class="tn__line">
-                <span class="tn__name"><span class="skel-text bp__skRoot"></span></span>
-                <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-              </span>
-            </div>
-          </div>
+          <app-tree-row-skeleton [width]="60" />
           @for (group of skeletonGroups(); track group.heading) {
             <p class="bp__group">
               <span>{{ group.heading }}</span>
-              <span class="skel-text bd__skAmt"></span>
+              <span class="skel-text bp__skAmt"></span>
             </p>
             @for (w of group.rows; track $index) {
-              <div class="tn" style="--tn-depth: 1">
-                <span class="tn__chev"></span>
-                <div class="tn__main">
-                  <span class="tn__line">
-                    <span class="tn__name"><span class="skel-text" [style.width.%]="w"></span></span>
-                    <span class="tn__amt"><span class="skel-text bd__skAmt"></span></span>
-                  </span>
-                </div>
-              </div>
+              <app-tree-row-skeleton [depth]="1" [width]="w" />
             }
           }
         </div>
@@ -93,7 +76,7 @@
             <ng-container *ngTemplateOutlet="pickers" />
           </div>
         </div>
-        <nav class="bd__tree bp__tree" appScrollFade="y" [attr.aria-label]="'budget.dash.tree' | t">
+        <nav class="bd__tree bp__tree" [attr.aria-label]="'budget.dash.tree' | t">
           <div class="tn" [class.tn--on]="!sel()">
             <span class="tn__chev" aria-hidden="true"></span>
             <button type="button" class="tn__main" [attr.aria-current]="sel() ? null : 'true'" (click)="selectId('')">
@@ -168,7 +151,7 @@
           </p>
         </header>
       }
-      <div class="bd__sheetBody" [class.bd__sheetBody--fab]="!!fab()" appScrollFade="y">
+      <div class="bd__sheetBody" [class.bd__sheetBody--fab]="!!fab()">
         @switch (load().kind) {
           @case ('loading') {
             <span class="sr-only" role="status">{{ 'budget.loading' | t }}</span>
@@ -248,7 +231,6 @@
   </div>
 </ng-template>
 
-<!-- The skeleton of a plan: its steps, its three figures and the tables of both sides. -->
 <ng-template #planSkeleton>
   <div class="bp__skSteps">
     @for (w of skeletonSteps; track $index) {

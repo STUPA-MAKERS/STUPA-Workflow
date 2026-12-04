@@ -2,6 +2,7 @@ import { FileOpenService } from '@shared/viewer/file-open.service';
 import { BehaviorSubject, of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
@@ -20,11 +21,17 @@ import type {
   FiscalYear,
   Invoice,
 } from '../budget/budget-tree.api';
+import { EventsApiService } from '@core/api/events.service';
 import { TodosApiService } from '@core/api/todos.service';
 import { kindSpies } from '../../../testing/toast';
+import { SalesSyncAction } from '@shared/sales-sync';
+
+/** The action "Daten abrufen" (spec 003104): off unless a test turns it on. */
+const SYNC = { available: signal(false), running: signal(false), load: jest.fn(), run: jest.fn() };
 
 /** The Events of the `Veranstaltung` picker: none, and no linked Event. */
-const EVENTS_API = { writableEvents: () => of([]), linked: () => of([]), links: () => of({ canLink: false, links: [] }), boards: () => of([]) };
+const EVENTS_API = { linked: () => of([]), links: () => of({ canLink: false, links: [] }), boards: () => of([]) };
+const EVENT_REFS = { refs: () => of([]) };
 
 /**
  * An `ActivatedRoute` carrying query params.
@@ -117,8 +124,10 @@ async function setup(opts: { perms?: string[]; page?: ExpensePage; tree?: Budget
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
+      { provide: SalesSyncAction, useValue: SYNC },
       { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
       { provide: AuthService, useValue: fakeAuth(opts.perms ?? ['budget.view', 'budget.book']) },
     ],
   });
@@ -235,10 +244,12 @@ function build(
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
+      { provide: SalesSyncAction, useValue: SYNC },
       provideRouter([]),
       { provide: ActivatedRoute, useValue: routeStub([]) },
       { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
       {
         provide: AuthService,
         useValue: fakeAuth(opts.perms ?? ['budget.view', 'budget.book', 'finance.export']),
@@ -1520,7 +1531,7 @@ describe('ExpensesComponent (invoice detail)', () => {
     }
   });
 
-  /** §ui-kit:F/administration/files/001080: the receipt opens in the file viewer; a null fileName falls back to 'Beleg.pdf'. */
+  /** (spec github.com/STUPA-MAKERS/ui-kit:001080): the receipt opens in the file viewer; a null fileName falls back to 'Beleg.pdf'. */
   it('openInvoiceFile opens the receipt in the file viewer (fileName fallback)', () => {
     const { cmp } = build();
     const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
@@ -1559,8 +1570,10 @@ describe('ExpensesComponent (infinite scroll)', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });
@@ -1951,10 +1964,12 @@ describe('ExpensesComponent (query-param adoption)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeStub(query) },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });
@@ -1981,7 +1996,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
     expect(cmp.q()).toBe('foo');
   });
 
-  it('adopts the fiscal year with a cost centre and sends it (§ 001874)', () => {
+  it('adopts the fiscal year with a cost centre and sends it (spec 001874)', () => {
     const { cmp } = buildWithQuery([
       ['budget', 'b-1'],
       ['fiscalYear', 'fy-1'],
@@ -2187,6 +2202,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         {
           provide: ActivatedRoute,
@@ -2194,6 +2210,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
         },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });
@@ -2247,8 +2264,10 @@ describe('ExpensesListState.refresh', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -2385,6 +2404,14 @@ async function openTransfers(
 
 describe('ExpensesComponent — transfers tab', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+
+  it('sorts the transfers by the date their month headings read (spec 003021)', async () => {
+    const ctx = await setup();
+    pickTransfers(ctx);
+    const req = ctx.http.expectOne((r) => r.url.endsWith('/budget-transfers') && r.method === 'GET');
+    expect(req.request.params.get('sort')).toBe('paymentDate');
+    req.flush(transferPage());
+  });
 
   it('lists a transfer as one row with both cost centres', async () => {
     const ctx = await setup();
@@ -2882,6 +2909,23 @@ describe('ExpensesComponent (list/detail)', () => {
     cmp.onHeaderMenu({ id: 'other', label: '' });
   });
 
+  /** (spec 003104): "Daten abrufen" while an integration is on. */
+  it('offers "Daten abrufen" while an integration is on and refreshes after the run', () => {
+    SYNC.available.set(true);
+    try {
+      const { cmp } = build();
+      expect(SYNC.load).toHaveBeenCalled();
+      expect(cmp.headerMenu().flatMap((s) => s.items.map((i) => i.id))).toContain('fetch');
+      const refresh = jest.spyOn(cmp, 'refreshList').mockImplementation(() => undefined);
+      SYNC.run.mockImplementationOnce((_page: string, done: () => void) => done());
+      cmp.onHeaderMenu({ id: 'fetch', label: '' });
+      expect(SYNC.run).toHaveBeenCalledWith('bookings', expect.any(Function));
+      expect(refresh).toHaveBeenCalled();
+    } finally {
+      SYNC.available.set(false);
+    }
+  });
+
   /** "Zur Liste" with a form open closes the form. */
   it('names each form for the sheet of a phone', () => {
     const { cmp } = build({ expenses: page([EXPENSE]) });
@@ -2977,7 +3021,7 @@ describe('ExpensesComponent (list/detail)', () => {
     nav.mockRestore();
   });
 
-  /** § 001874: the chip offers the years of the top cost centre of the filter. */
+  /** (spec 001874): the chip offers the years of the top cost centre of the filter. */
   it('filters by the fiscal year of the cost centre and drops it with another top cost centre', () => {
     const tree: BudgetTreeNode[] = [...ROOT_TREE, { ...ROOT_TREE[0], id: 'top-2', key: 'QS', children: [] }];
     const { cmp, http } = build({ tree, perms: ['budget.view'] });
@@ -3072,10 +3116,12 @@ describe('ExpensesComponent (list/detail)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeStub([['new', 'booking'], ['invoice', 'inv-1']]) },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });
@@ -3107,10 +3153,12 @@ describe('ExpensesComponent (list/detail)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeStub([['new', 'booking']]) },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view']) },
       ],
     });
@@ -3122,7 +3170,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(cmp.createOpen()).toBe(false);
   });
 
-  /** §F/finance/orders/002879 */
+  /** (spec 002879) */
   it.each([
     [
       { kind: 'order', supplier: 'Technikhaus', buyerLabel: 'Lea Hoffmann', invoiceId: 'inv-1' },
@@ -3137,10 +3185,12 @@ describe('ExpensesComponent (list/detail)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeStub([['new', 'booking'], ['order', 'o-1']]) },
         { provide: USE_MOCK_API, useValue: false },
         { provide: TodosApiService, useValue: EVENTS_API },
+        { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });
@@ -3178,7 +3228,7 @@ describe('ExpensesComponent (list/detail)', () => {
     http.match(() => true).forEach((req) => req.flush(req.request.url.endsWith('/budgets') ? [] : { items: [], total: 0, limit: 50, offset: 0 }));
   });
 
-  /** §F/finance/orders/002879: the Bestellung goes with its Antrag. */
+  /** (spec 002879): the Bestellung goes with its Antrag. */
   it('drops the Bestellung of a new booking with its Antrag and names a failed read', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);
@@ -3206,7 +3256,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(d.newOrder()).toBeNull();
   });
 
-  /** §F/finance/orders/003014: a Bestellung without an Antrag fills the form and keeps the cost centre free. */
+  /** (spec 003014): a Bestellung without an Antrag fills the form and keeps the cost centre free. */
   it('fills a new booking from a Bestellung without an Antrag', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);
@@ -3219,7 +3269,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(d.newAmount()).toBe('30.00');
   });
 
-  /** §F/finance/orders/002878: the change of a booking sets and removes its Bestellung. */
+  /** (spec 002878): the change of a booking sets and removes its Bestellung. */
   it('offers the Bestellungen that a booking can name and saves the change', () => {
     const { cmp, http } = build({});
     const d = dlg(cmp);
@@ -3272,10 +3322,12 @@ describe('ExpensesComponent (list/detail)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: SalesSyncAction, useValue: SYNC },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: routeStub([['view', 'transfers'], ['transfer', 'tr-1']]) },
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
+      { provide: EventsApiService, useValue: EVENT_REFS },
         { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
       ],
     });

@@ -59,14 +59,7 @@
         ></textarea>
       </app-textarea>
 
-      @if (circular()) {
-        <p class="npd__rule" role="note">
-          <app-icon name="info" [size]="16" />
-          <span>{{
-            (minDays() === 1 ? 'circular.new.rule1' : 'circular.new.rule') | t: { n: minDays() }
-          }}</span>
-        </p>
-      } @else {
+      @if (!circular()) {
         <app-poll-editor idPrefix="npd" [(draft)]="draft" />
       }
 

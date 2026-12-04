@@ -89,6 +89,8 @@ const TREE: BudgetTreeNode[] = [
       [fiscalYears]="years()"
       [expenseOnly]="expense()"
       [leavesOnly]="leaves()"
+      [hint]="hint()"
+      [error]="error()"
       (picked)="value.set($event); picks.push($event)"
       (opened)="opens = opens + 1"
     />
@@ -101,6 +103,8 @@ class Host {
   readonly fy = signal('');
   readonly expense = signal(false);
   readonly leaves = signal(false);
+  readonly hint = signal('');
+  readonly error = signal('');
   readonly years = signal<ReadonlyMap<string, string>>(new Map([['qsm', 'fy-q']]));
   readonly picks: string[] = [];
   opens = 0;
@@ -124,7 +128,8 @@ async function setup(init: (h: Host) => void = () => undefined) {
     await new Promise((r) => setTimeout(r));
     view.fixture.detectChanges();
   };
-  const field = () => screen.getByRole('button', { name: /^Kostenstelle/ });
+  // The field: while the list is open on a desktop it hides behind its search (spec github.com/STUPA-MAKERS/ui-kit:003288).
+  const field = () => document.querySelector<HTMLElement>('button[data-cc-trigger]')!;
   return { view, host: view.fixture.componentInstance, field, tick, user: userEvent.setup() };
 }
 
@@ -135,7 +140,7 @@ describe('CostCentreSelectComponent', () => {
     window.matchMedia = realMatchMedia;
   });
 
-  it('§F/finance/budget/000822 §F/finance/budget/000834: offers no inactive Kostenstelle and, in a planned year, only those of the plan or in use', async () => {
+  it('(spec 000822) (spec 000834): offers no inactive Kostenstelle and, in a planned year, only those of the plan or in use', async () => {
     const used = { ...FIG('fy-v', '0'), expended: '5' };
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
@@ -168,7 +173,7 @@ describe('CostCentreSelectComponent', () => {
     expect(names().join('|')).not.toContain('Stillgelegt');
   });
 
-  it('§F/finance/budget/001030: offers no income Kostenstelle of the year for an Antrag', async () => {
+  it('(spec 001030): offers no income Kostenstelle of the year for an Antrag', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         children: [
@@ -194,7 +199,7 @@ describe('CostCentreSelectComponent', () => {
     expect(names()).toContain('Zuschüsse');
   });
 
-  it('§F/finance/budget/001031 §F/finance/budget/001032: shows a node with Kostenstellen below it as not choosable', async () => {
+  it('(spec 001031) (spec 001032): shows a node with Kostenstellen below it as not choosable', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         children: [
@@ -221,7 +226,7 @@ describe('CostCentreSelectComponent', () => {
     expect(host.picks).toEqual(['t9']);
   });
 
-  it('§F/finance/budget/001031: a Kostenstelle that only another year plans leaves its Titel choosable', async () => {
+  it('(spec 001031): a Kostenstelle that only another year plans leaves its Titel choosable', async () => {
     const tree = [
       NODE('vsm', null, 'VSM', 'VSM', 'VS-Mittel', {
         plannedIn: ['fy-v'],
@@ -274,6 +279,9 @@ describe('CostCentreSelectComponent', () => {
     await tick();
     expect(host.opens).toBe(1);
     expect(field()).toHaveAttribute('aria-expanded', 'true');
+    // (spec github.com/STUPA-MAKERS/ui-kit:003288): the field is the search, the list has no search row.
+    expect(screen.getByRole('combobox', { name: 'Kostenstelle' }).closest('.ccs__box')).not.toBeNull();
+    expect(document.querySelector('.ccs__search')).toBeNull();
     const groups = screen.getAllByRole('group');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'VSM · VS-Mittel',
@@ -308,7 +316,7 @@ describe('CostCentreSelectComponent', () => {
     const { field, tick, user, view } = await setup();
     await user.click(field());
     await tick();
-    const search = screen.getByRole('combobox', { name: 'Kostenstellen durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Kostenstelle' });
     expect(search).toHaveFocus();
     await user.type(search, 'erst');
     const options = screen
@@ -345,7 +353,7 @@ describe('CostCentreSelectComponent', () => {
     field().focus();
     await user.keyboard('{ArrowDown}');
     await tick();
-    const search = screen.getByRole('combobox', { name: 'Kostenstellen durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Kostenstelle' });
     const active = () =>
       document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
     expect(active()).toHaveTextContent('Erstsemesterwoche');
@@ -445,7 +453,7 @@ describe('CostCentreSelectComponent', () => {
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button')[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     await tick();
-    expect(document.querySelector('.ccs__layer')).toBeNull();
+    expect(document.querySelector('app-layer-sheet')).toBeNull();
   });
 
   /**
@@ -585,5 +593,35 @@ describe('CostCentreSelectComponent', () => {
     }
     await render(AllHost);
     expect(screen.getByRole('button', { name: /^Kostenstelle/ })).toHaveTextContent('Keine');
+  });
+
+  /** (spec 003287): the hint and the error of a stored cost centre below the field. */
+  it('shows a hint below the field, and an error in its place with the error state', async () => {
+    const { view } = await setup((h) => h.hint.set('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen'));
+    const { container } = view;
+    const trigger = () => container.querySelector('[aria-describedby]');
+    const hint = container.querySelector('.ccs__hint');
+    expect(hint?.textContent?.trim()).toBe('Gilt im Haushaltsjahr 2027 als 2.1 Einnahmen');
+    expect(trigger()?.getAttribute('aria-describedby')).toBe(hint?.id);
+    expect(container.querySelector('.ccs__box--invalid')).toBeNull();
+  });
+
+  it('shows the error instead of the hint and marks the field invalid', async () => {
+    const { view } = await setup((h) => {
+      h.hint.set('Hinweis');
+      h.error.set('Gilt im Haushaltsjahr 2027 nicht');
+    });
+    const { container } = view;
+    expect(container.querySelector('.ccs__hint')).toBeNull();
+    expect(screen.getByRole('alert').textContent?.trim()).toBe('Gilt im Haushaltsjahr 2027 nicht');
+    expect(container.querySelector('.ccs__box--invalid')).not.toBeNull();
+    expect(container.querySelector('[aria-invalid="true"]')).not.toBeNull();
+  });
+
+  it('shows no line and no description without a hint', async () => {
+    const { view } = await setup();
+    const { container } = view;
+    expect(container.querySelector('.ccs__msg')).toBeNull();
+    expect(container.querySelector('[aria-describedby]')).toBeNull();
   });
 });

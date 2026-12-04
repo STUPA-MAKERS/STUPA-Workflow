@@ -29,20 +29,20 @@ def _span(**kw: object) -> Span:
 
 
 def test_read_rule() -> None:
-    """§F/meetings/calendar/000718: the creator, the invited, everyone with the switch."""
-    me = Viewer(id=ME, gremium_ids=frozenset({GREMIUM}))
+    """(spec 000718), 003069: the creator, the invited, all with the switch."""
+    me = Viewer(id=ME, team_ids=frozenset({GREMIUM}))
     assert rules.can_read(me, ME, Targets(), for_all=False)
     assert not rules.can_read(me, OTHER, Targets(), for_all=False)
     assert rules.can_read(me, OTHER, Targets(), for_all=True)
     assert rules.can_read(me, OTHER, Targets(principal_ids=frozenset({ME})), for_all=False)
-    assert rules.can_read(me, OTHER, Targets(gremium_ids=frozenset({GREMIUM})), for_all=False)
+    assert rules.can_read(me, OTHER, Targets(team_ids=frozenset({GREMIUM})), for_all=False)
     assert rules.can_read(Viewer(id=ME, manages=True), OTHER, Targets(), for_all=False)
     assert not rules.can_read(Viewer(id=None, manages=True), None, Targets(), for_all=True)
     assert not rules.is_creator(Viewer(id=None), None)
 
 
 def test_edit_and_answer_rules() -> None:
-    """§F/meetings/calendar/000716: only the creator and a manager change a Termin."""
+    """(spec 000716): only the creator and a manager change a Termin."""
     me = Viewer(id=ME)
     invited = Targets(principal_ids=frozenset({ME}))
     assert rules.can_edit(me, ME) and not rules.can_edit(me, OTHER)
@@ -54,7 +54,7 @@ def test_edit_and_answer_rules() -> None:
 
 
 def test_change_rules() -> None:
-    """§F/meetings/calendar/000719: only a moved start or end clears the answers."""
+    """(spec 000719): only a moved start or end clears the answers."""
     base = _span()
     assert not rules.time_changed(base, _span(place="Aula"))
     assert rules.needs_mail(base, _span(place="Aula"))
@@ -64,7 +64,7 @@ def test_change_rules() -> None:
 
 
 def test_has_ended() -> None:
-    """§F/meetings/calendar/000719: an answer is open until the Termin ends."""
+    """(spec 000719): an answer is open until the Termin ends."""
     timed = _span()
     assert not rules.has_ended(timed, date(2031, 5, 5), time(15, 59))
     assert rules.has_ended(timed, date(2031, 5, 5), time(16, 0))
@@ -74,12 +74,12 @@ def test_has_ended() -> None:
     assert not rules.has_ended(timed, date(2031, 5, 4), time(23, 59))
 
 
-def test_forbidden_gremien() -> None:
-    """§F/meetings/calendar/000717: only a Gremium whose meetings the creator reads."""
+def test_forbidden_teams() -> None:
+    """F/collaboration/teams/003069: only an own team, every team with calendar.manage."""
     other = uuid.uuid4()
-    assert rules.forbidden_gremien([GREMIUM, other], None, []) == frozenset()
-    assert rules.forbidden_gremien([GREMIUM, other], [GREMIUM], []) == {other}
-    assert rules.forbidden_gremien([GREMIUM, other], [GREMIUM], [other]) == frozenset()
+    assert rules.forbidden_teams([GREMIUM, other], None, []) == frozenset()
+    assert rules.forbidden_teams([GREMIUM, other], [GREMIUM], []) == {other}
+    assert rules.forbidden_teams([GREMIUM, other], [GREMIUM], [other]) == frozenset()
 
 
 def test_when_text() -> None:
@@ -105,7 +105,7 @@ class _Broken:
 
 
 async def test_mail_failure_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    """§F/meetings/calendar/000720: the mails are best effort."""
+    """(spec 000720): the mails are best effort."""
     settings = load_settings(
         database_url="postgresql+asyncpg://x/y",
         session_secret="session-secret-0123",

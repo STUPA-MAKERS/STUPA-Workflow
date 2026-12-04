@@ -1,0 +1,30 @@
+<app-settings-screen
+  [head]="{ title: 'admin.help.title' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: !body() }"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <ng-template screenGroup="wiki">
+    <app-input
+      type="url"
+      name="wikiUrl"
+      [label]="'admin.help.wikiUrl' | t"
+      [required]="true"
+      [error]="wikiError()"
+      [ngModel]="draft().wikiUrl"
+      (ngModelChange)="patch({ wikiUrl: $event })"
+    />
+  </ng-template>
+  <ng-template screenGroup="report">
+    <app-input
+      type="url"
+      name="reportUrl"
+      [label]="'admin.help.reportUrl' | t"
+      [error]="reportError()"
+      [ngModel]="draft().reportUrl"
+      (ngModelChange)="patch({ reportUrl: $event })"
+    />
+  </ng-template>
+</app-settings-screen>

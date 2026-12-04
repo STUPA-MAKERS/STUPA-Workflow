@@ -19,6 +19,7 @@ import { FormlyForm, type FormlyFieldConfig } from '@ngx-formly/core';
 import { ApiClient } from '@core/api/api-client.service';
 import { API_BASE_URL } from '@core/api/api.config';
 import { LOCATION } from '@core/browser/location.token';
+import { StatusCatalog } from '@core/api/statuses.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -176,6 +177,7 @@ export class StatusTimelineComponent {
   private readonly apiBase = inject(API_BASE_URL);
   private readonly location = inject(LOCATION);
   private readonly i18n = inject(I18nService);
+  private readonly statuses = inject(StatusCatalog);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -217,24 +219,24 @@ export class StatusTimelineComponent {
   readonly actions = signal<Transition[]>([]);
   /** Id of the currently firing transition (button spinner / lock). */
   readonly firing = signal<string | null>(null);
-  /** The new versions of this Antrag (001721): the head shows "Ersetzt durch". */
+  /** The new versions of this Antrag (spec 001721): the head shows "Ersetzt durch". */
   readonly replacedBy = signal<readonly LinkedApplication[]>([]);
-  /** A transition into a terminal state waits for its confirmation (001712). */
+  /** A transition into a terminal state waits for its confirmation (spec 001712). */
   readonly confirmAction = signal<Transition | null>(null);
-  /** "Neue Fassung" is running (001720). */
+  /** "Neue Fassung" is running (spec 001720). */
   readonly creatingVersion = signal(false);
 
-  /** The Antrag is in the initial state of the flow: a draft (001710). */
+  /** The Antrag is in the initial state of the flow: a draft (spec 001710). */
   readonly isDraft = computed(() => Boolean(this.application()?.state?.isInitial));
-  /** A draft offers no transition into a terminal state to the applicant (001712). */
+  /** A draft offers no transition into a terminal state to the applicant (spec 001712). */
   private readonly offered = computed(() =>
     this.isDraft() ? this.actions().filter((t) => !t.toTerminal) : this.actions(),
   );
-  /** "Einreichen" of a draft: the first transition out of the initial state (001710). */
+  /** "Einreichen" of a draft: the first transition out of the initial state (spec 001710). */
   readonly submitAction = computed(() => (this.isDraft() ? (this.offered()[0] ?? null) : null));
   /** The transition buttons of the head, without the one of the draft note. */
   readonly shownActions = computed(() => this.offered().filter((t) => t !== this.submitAction()));
-  /** A denied Antrag, or one sent back for changes, offers a new version (001720). */
+  /** A denied Antrag, or one sent back for changes, offers a new version (spec 001720). */
   readonly offersNewVersion = computed(() => {
     const state = this.application()?.state;
     if (!state || this.observer()) return false;
@@ -420,7 +422,7 @@ export class StatusTimelineComponent {
             {
               at: e.at,
               icon: 'package' as const,
-              ...orderEventText(e.order, t),
+              ...orderEventText(e.order, t, (key) => this.statuses.label('order', key)),
               actor: actor(e.actorInfo, e.actor),
             },
           ]
@@ -564,14 +566,18 @@ export class StatusTimelineComponent {
 
   /**
    * Make the machine note of a vote readable; a tie is a rejection. `vote:repeat` marks
-   * the move back into the vote state when a meeting votes on the application again, and
-   * `vote:repeat-cancelled` the return to the first decision after a cancelled repeat.
+   * the move back into the vote state when a meeting votes on the application again,
+   * `vote:repeat-cancelled` the return to the first decision after a cancelled repeat, and
+   * `vote:deleted` the move back after the delete of the vote (spec 003141).
    */
   noteText(note: string): string {
-    if (note === 'vote:repeat') return this.i18n.translate('status.history.voteRepeat');
-    if (note === 'vote:repeat-cancelled') {
-      return this.i18n.translate('status.history.voteRepeatCancelled');
-    }
+    const marks: Readonly<Record<string, TranslationKey>> = {
+      'vote:repeat': 'status.history.voteRepeat',
+      'vote:repeat-cancelled': 'status.history.voteRepeatCancelled',
+      'vote:deleted': 'status.history.voteDeleted',
+    };
+    const mark = marks[note];
+    if (mark) return this.i18n.translate(mark);
     const resultKeys = {
       'vote:passed': 'vote.result.passed',
       'vote:rejected': 'vote.result.rejected',
@@ -612,7 +618,7 @@ export class StatusTimelineComponent {
     );
   }
 
-  /** A transition into a terminal state asks first (001712); the others fire at once. */
+  /** A transition into a terminal state asks first (spec 001712); the others fire at once. */
   onAction(t: Transition): void {
     if (t.toTerminal) {
       this.confirmAction.set(t);
@@ -629,7 +635,7 @@ export class StatusTimelineComponent {
   }
 
   /**
-   * "Neue Fassung" (001720): the server creates the draft. A session bound to this one
+   * "Neue Fassung" (spec 001720): the server creates the draft. A session bound to this one
    * Antrag cannot open the new one, so the server mails a link instead.
    */
   createNewVersion(): void {

@@ -1,11 +1,11 @@
 """The unexcused count of a term, the late excuse in the member view and the export.
 
 * ``GET /committees/{id}/attendance`` counts for each member the closed ordinary
-  meetings of the current term with ``absent`` (§F/meetings/meetings/000920).
+  meetings of the current term with ``absent`` (spec 000920).
 * ``GET /committees/{id}/attendance/{principalId}`` carries ``lateExcuseUntil`` on the
-  own absence while the window is open (§F/meetings/meetings/000922).
+  own absence while the window is open (spec 000922).
 * ``GET /committees/{id}/attendance/export.xlsx`` needs ``session.manage`` and gives one
-  row per person, and an own row per pool substitute (§F/meetings/meetings/000923).
+  row per person, and an own row per pool substitute (spec 000923).
 """
 
 from __future__ import annotations
@@ -229,7 +229,7 @@ async def test_export_counts_present_meetings_and_pool_seats(
     assert by_name[("Lea", "Mitglied")] == (1, None)
     assert by_name[("Pia", "Vertretung (Pool)")] == (None, 1)
     assert ("Pia", "Mitglied") not in by_name
-    assert any("Ordentliche Sitzungen" in str(row[0]) and str(row[1]) == "3" for row in cells)
+    assert any("Gezählte Sitzungen" in str(row[0]) and str(row[1]) == "3" for row in cells)
     async with maker() as s:
         audited = await s.scalars(
             select(AuditEntry).where(

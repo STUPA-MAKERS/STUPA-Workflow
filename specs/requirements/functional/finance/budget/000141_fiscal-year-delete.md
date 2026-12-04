@@ -16,5 +16,4 @@ scope:
 
 # A fiscal year in use is not deleted
 
-A delete of a fiscal year with bookings or allocations must answer 409. An allocation of 0
-does not count and goes with the year, because an allocation can only be set to 0, not removed.
+A delete of a fiscal year with bookings or allocations must answer 409. An allocation of 0 does not count and goes with the year, because an allocation can only be set to 0, not removed.

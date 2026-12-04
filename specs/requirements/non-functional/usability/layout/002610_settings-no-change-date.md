@@ -15,10 +15,8 @@ scope:
 
 # A settings screen of Verwaltung shows no change date
 
-A settings screen of Verwaltung must not show the date or the author of the last change of its
-settings. This includes the screen "Anmeldung".
+A settings screen of Verwaltung must not show the date or the author of the last change of its settings. This includes the screen "Anmeldung".
 
-Reason: No other settings screen shows a change date, so one line of this type is
-inconsistent. The audit log records each change with its time and its author.
+Reason: No other settings screen shows a change date, so one line of this type is inconsistent. The audit log records each change with its time and its author.
 
 Test: A unit test of "Anmeldung" expects no "Zuletzt geändert" with a stored change date.

@@ -21,7 +21,7 @@
     ></header>
   }
 
-  <div class="mf__body" appScrollFade="y">
+  <div class="mf__body">
     <div class="tf">
       <app-section [heading]="'expenses.transfers.pairTitle' | t">
         @if (mode() === 'create') {
@@ -150,7 +150,7 @@
               [required]="true"
               [min]="d.tPair()?.startDate ?? ''"
               [max]="d.tPair()?.endDate ?? ''"
-              [error]="d.transferDateFits() ? '' : ('expenses.lateDate' | t)"
+              [error]="d.transferDateFits() ? '' : ('expenses.lateDate' | t: { year: d.tPair()?.display ?? '' })"
               [ngModel]="d.tPaymentDate()"
               (ngModelChange)="d.tPaymentDate.set($event)"
             />

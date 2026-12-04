@@ -1,7 +1,7 @@
 """Link tools: links between any two elements (`/links`, spec 001409).
 
 A link connects two elements of the kinds `application`, `meeting`, `agenda_item`,
-`vote`, `appointment`, `gremium`, `invoice`, `expense`, `budget`, `ticket`, `todo`
+`vote`, `appointment`, `gremium`, `invoice`, `expense`, `budget`, `todo`
 (a card) and `paperless` (a Paperless document). A link has no direction: it shows in
 the links of both ends. Two elements link at most once, never an element to itself, and
 two Paperless documents never link.
@@ -11,8 +11,8 @@ least one of them (403 `link_forbidden`). The change right of each kind: the edi
 of the Antrag, `session.manage` in the Gremium of a meeting or a TOP, `vote.manage` or
 `session.manage` for a vote, the creator or `calendar.manage` for a Termin,
 `admin.gremien` for a Gremium, `budget.book` for an invoice or a Buchung,
-`budget.structure` for a Kostenstelle, `ticket.manage` for a ticket and the write right
-on the board of a card. Only a card gives its readers read access to its links.
+`budget.structure` for a Kostenstelle and the write right on the board of a card. Only
+a card gives its readers read access to its links.
 
 A Paperless end needs `paperless.use`, which only the opt-in scope `paperless:use`
 lets through (spec 002920): set `ANTRAGSPLATTFORM_SCOPE` to a list with it. A tool takes
@@ -140,6 +140,9 @@ async def link_targets(
     Below two characters, the kind `todo` lists the newest cards, the kind `paperless`
     the documents that Paperless added last, and any other kind nothing. A Paperless hit
     has `documentNumber`; the kind needs `paperless.use` and gives nothing without it.
+    The kind `nextcloud` searches the files of the linked Nextcloud accounts of the caller
+    by name, or finds one file by a pasted address `<cloud>/f/<fileId>`, and the files
+    changed last below two characters; it needs the scope `nextcloud:use`.
 
     Args:
         q: Search text.
@@ -184,6 +187,27 @@ async def paperless_document_address(kind: S.PaperlessElementKind, element_id: s
         element_id: The id of the protocol, the Antrag or the plan version.
     """
     return await api().get(f"/paperless/documents/{kind}/{element_id}")
+
+
+@group.tool
+async def nextcloud_accounts() -> list:
+    """List the clouds of the platform and the caller's linked account in each.
+
+    `GET /nextcloud/accounts`. Each row names the cloud and tells if the caller's account
+    is linked or needs a new link (`reconnect`). An agent cannot link an account: the
+    link is a consent in the browser on the account page.
+    """
+    return await api().get("/nextcloud/accounts")
+
+
+@group.tool
+async def nextcloud_unlink(cloud_key: str) -> dict:
+    """Unlink the caller's account in a cloud and delete its tokens (`Trennen`).
+
+    `DELETE /nextcloud/accounts/{cloud_key}`. Only the person can link it again, on the
+    account page in the browser. No linked account gives 404.
+    """
+    return await api().delete(f"/nextcloud/accounts/{cloud_key}")
 
 
 def register(mcp: FastMCP) -> None:

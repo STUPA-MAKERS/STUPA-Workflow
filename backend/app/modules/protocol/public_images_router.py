@@ -9,7 +9,7 @@ do the same for an embedded PDF. A PDF of a non-public TOP is not in the public
 Markdown, so its public download gives 404 (spec 000867).
 
 The route is in `protocol` and not in `media`, because it reads the protocol, and
-`media` imports no higher module (§S/backend/python/000651). The image answer and its
+`media` imports no higher module (spec 000651). The image answer and its
 headers are those of `media.router`.
 """
 

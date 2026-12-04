@@ -1,9 +1,9 @@
 /**
  * API of the to-dos (`/api/todos`): boards, cards and their links.
  *
- * A board is a gremium board (its members, plus its entries), a free board (its entries:
- * Gremien and persons with a role, spec 001060-001078), a personal board (the owner) or a
- * team board (holders of its permission). A board or a card the caller may not read
+ * A board is a team board (the members of its team, plus its entries, spec 003067), a
+ * free board (its entries: teams and persons with a role, spec 001060-001078), a personal
+ * board (the owner) or a permission board (holders of its permission, spec 003073). A board or a card the caller may not read
  * answers 404. The client only binds the data; the server stays authoritative.
  */
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
@@ -14,10 +14,9 @@ import type { I18nMap, IsoDateTime, MessageAttachment, MessageFiles, Page, Perso
 import { messageFiles } from '@core/api/mappers';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { detailContext } from '@core/cache/cache.interceptor';
-import type { TicketStatus } from './tickets.service';
 import { httpParams } from './http-params';
 
-export type TodoBoardKind = 'gremium' | 'free' | 'personal' | 'team';
+export type TodoBoardKind = 'team' | 'free' | 'personal';
 /** The role of a member entry of a board: read, write, or write and manage. */
 export type TodoEntryRole = 'read' | 'edit' | 'manage';
 export type TodoLabelColor = 'green' | 'blue' | 'violet' | 'amber' | 'red' | 'gray';
@@ -31,10 +30,11 @@ export type TodoLinkKind =
   | 'invoice'
   | 'expense'
   | 'order'
+  | 'event'
   | 'budget'
-  | 'ticket'
   | 'todo'
-  | 'paperless';
+  | 'paperless'
+  | 'nextcloud';
 export type TodoVoteStatus = 'draft' | 'open' | 'closed' | 'cancelled';
 export type TodoVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
 
@@ -42,6 +42,9 @@ export interface TodoBoardSummary {
   readonly id: Uuid;
   readonly name: string;
   readonly kind: TodoBoardKind;
+  /** The own team of a team board, else null. */
+  readonly teamId?: Uuid | null;
+  /** The Gremium of the own team when it is inherent, else null. */
   readonly gremiumId: Uuid | null;
   readonly canWrite: boolean;
   readonly canConfigure: boolean;
@@ -74,11 +77,6 @@ export interface TodoLinkDetail {
   readonly meetingTitle?: string | null;
   readonly position?: number | null;
   readonly number?: string | null;
-  /**
-   * The state of a ticket. The board types of the kit name four states, so the type leaves
-   * out "waiting"; the value still arrives and the label map reads it as a string.
-   */
-  readonly status?: Exclude<TicketStatus, 'waiting'> | null;
   readonly boardName?: string | null;
   readonly columnName?: string | null;
   readonly isDone?: boolean | null;
@@ -100,7 +98,14 @@ export interface TodoLinkDetail {
   /** The name of the document type of a Paperless document. */
   readonly documentType?: string | null;
   /** The status of a Bestellung. */
-  readonly orderStatus?: 'planned' | 'ordered' | 'delivered' | 'cancelled' | null;
+  /** The key of a status of the list of the Bestellungen (spec 003035). */
+  readonly orderStatus?: string | null;
+  /** The type of a Nextcloud file; a folder has none. */
+  readonly contentType?: string | null;
+  /** A Nextcloud folder. */
+  readonly folder?: boolean | null;
+  /** The status key of an Event (`StatusCatalog`, list `event`). */
+  readonly eventStatus?: string | null;
 }
 
 export interface TodoLink {
@@ -114,6 +119,8 @@ export interface TodoLink {
   readonly detail: TodoLinkDetail | null;
   /** Readable only through this card (spec 000487): no url, the card opens a read sheet. */
   readonly granted?: boolean;
+  /** The cloud of a Nextcloud file did not answer (spec 003257). */
+  readonly unavailable?: boolean;
 }
 
 /** One fact of a link target in the read sheet; `label` is the label of a form field. */
@@ -140,87 +147,6 @@ export interface TodoLinkView {
   readonly rows: readonly TodoViewRow[];
 }
 
-/** The event data of a card: the card is an Event (`Veranstaltung`). Dates are `YYYY-MM-DD`. */
-export interface TodoEventBrief {
-  readonly startsOn: string | null;
-  readonly endsOn: string | null;
-  /** The time of the start day and of the end day (`HH:MM:SS`), or null for none. */
-  readonly startTime: string | null;
-  readonly endTime: string | null;
-  readonly place: string | null;
-  readonly participants: number | null;
-  readonly seriesId: Uuid | null;
-  readonly seriesName: string | null;
-}
-
-/** The money of an Event: decimal strings with two places; balance = income − expenses. */
-export interface TodoEventTotals {
-  readonly requested: string;
-  readonly approved: string;
-  readonly expenses: string;
-  readonly income: string;
-  readonly balance: string;
-}
-
-/** A decision of an Event: the valid decision of a linked Antrag or a closed vote. */
-export interface TodoEventDecision {
-  readonly kind: 'decision' | 'vote';
-  readonly targetId: Uuid | null;
-  readonly title: string;
-  readonly decidedAt: IsoDateTime | null;
-  readonly meetingTitle: string | null;
-  readonly result: string | null;
-  readonly amount: string | null;
-  readonly conditions: readonly string[];
-}
-
-/** Another Event of the series that the caller reads. */
-export interface TodoEventEdition {
-  readonly id: Uuid;
-  readonly boardId: Uuid;
-  readonly boardName: string;
-  readonly title: string;
-  readonly startsOn: string | null;
-  readonly endsOn: string | null;
-  readonly archived: boolean;
-  readonly totals: TodoEventTotals;
-}
-
-/** What an Event gathers: totals, decisions, the other editions of its series. */
-export interface TodoEventFacts {
-  readonly totals: TodoEventTotals;
-  readonly decisions: readonly TodoEventDecision[];
-  readonly editions: readonly TodoEventEdition[];
-  /** The other editions that the caller cannot read. */
-  readonly hiddenEditions: number;
-}
-
-/** The event data to set (`PUT /todos/cards/{id}/event`) or to create a card with. */
-export interface TodoEventIn {
-  readonly startsOn?: string | null;
-  readonly endsOn?: string | null;
-  readonly startTime?: string | null;
-  readonly endTime?: string | null;
-  readonly place?: string | null;
-  readonly participants?: number | null;
-  readonly seriesId?: Uuid | null;
-}
-
-export interface TodoEventSeries {
-  readonly id: Uuid;
-  readonly name: string;
-}
-
-/** An Event on a board that the caller writes: an option of the `Veranstaltung` picker. */
-export interface TodoEventRef {
-  readonly id: Uuid;
-  readonly boardId: Uuid;
-  readonly boardName: string;
-  readonly title: string;
-  readonly startsOn: string | null;
-  readonly endsOn: string | null;
-}
-
 export interface TodoCardTile {
   readonly id: Uuid;
   readonly boardId: Uuid;
@@ -236,8 +162,6 @@ export interface TodoCardTile {
   readonly commentCount: number;
   readonly primaryLink: TodoLink | null;
   readonly linkCount: number;
-  /** Set for an Event. */
-  readonly event: TodoEventBrief | null;
   readonly version: number;
   readonly createdAt: IsoDateTime;
   readonly updatedAt: IsoDateTime;
@@ -247,6 +171,9 @@ export interface TodoBoard {
   readonly id: Uuid;
   readonly name: string;
   readonly kind: TodoBoardKind;
+  /** The own team of a team board, else null. */
+  readonly teamId?: Uuid | null;
+  /** The Gremium of the own team when it is inherent, else null. */
   readonly gremiumId: Uuid | null;
   readonly archiveAfterDays: number | null;
   readonly canWrite: boolean;
@@ -317,8 +244,6 @@ export interface TodoCardDetail extends TodoCardTile {
   readonly events: readonly TodoEvent[];
   readonly comments: readonly TodoComment[];
   readonly archivedAt: IsoDateTime | null;
-  /** Set for an Event. */
-  readonly eventFacts: TodoEventFacts | null;
 }
 
 export interface TodoCardCreate {
@@ -333,8 +258,6 @@ export interface TodoCardCreate {
   readonly links?: readonly { readonly kind: TodoLinkKind; readonly targetId: Uuid }[];
   /** The checklist, every item open (a duplicate, spec 000554). */
   readonly checklist?: readonly string[];
-  /** Makes the card an Event. */
-  readonly event?: TodoEventIn | null;
 }
 
 /** Content edits; `version` guards them (409 `card_version_conflict`). */
@@ -388,6 +311,9 @@ export interface TodoAssignedBoard {
   readonly id: Uuid;
   readonly name: string;
   readonly kind: TodoBoardKind;
+  /** The own team of a team board, else null. */
+  readonly teamId?: Uuid | null;
+  /** The Gremium of the own team when it is inherent, else null. */
   readonly gremiumId: Uuid | null;
   readonly canWrite: boolean;
   readonly columns: readonly TodoColumn[];
@@ -415,29 +341,40 @@ export interface TodoBoardPatch {
   readonly archiveAfterDays?: number | null;
 }
 
-/** A member entry of a board: a Gremium or a person with a role (spec 001062). */
+/** A member entry of a board: a team or a person with a role (spec 001062, 003068). */
 export interface TodoBoardEntry {
-  /** Null for the own Gremium of a Gremium board, which has no row. */
+  /** Null for the own team of a team board, which has no row. */
   readonly id: Uuid | null;
-  readonly kind: 'gremium' | 'person';
+  readonly kind: 'team' | 'person';
   readonly targetId: Uuid;
   readonly name: string;
   readonly role: TodoEntryRole;
-  /** The own Gremium of a Gremium board: it cannot change or go (spec 001077). */
+  /** The own team of a team board: it cannot change or go (spec 001077). */
   readonly fixed: boolean;
+  /** The Gremium of an inherent team, else null. */
+  readonly gremiumId?: Uuid | null;
   readonly logoUrl?: string | null;
 }
 
-/** A new member entry: exactly one of `gremiumId` and `principalId`. */
+/** A new member entry: exactly one of `teamId` and `principalId`. */
 export interface TodoBoardEntryIn {
-  readonly gremiumId?: Uuid;
+  readonly teamId?: Uuid;
   readonly principalId?: Uuid;
   readonly role: TodoEntryRole;
 }
 
-/** The hits of the shared picker (`GET /todos/entry-options`, spec 001074). */
+/** A team of the shared picker: `gremiumId` and `logoUrl` of an inherent team. */
+export interface TodoEntryTeam {
+  readonly id: Uuid;
+  readonly name: string;
+  readonly gremiumId: Uuid | null;
+  readonly parentName: string | null;
+  readonly logoUrl: string | null;
+}
+
+/** The hits of the shared picker (`GET /todos/entry-options`, spec 001074, 003071). */
 export interface TodoEntryOptions {
-  readonly gremien: readonly { readonly id: Uuid; readonly name: string; readonly logoUrl: string | null }[];
+  readonly teams: readonly TodoEntryTeam[];
   readonly persons: readonly { readonly id: Uuid; readonly name: string }[];
 }
 
@@ -447,7 +384,7 @@ export interface TodoBoardPoll {
   readonly etag: string | null;
 }
 
-/** A card that links an application, a meeting, an agenda item or a ticket. */
+/** A card that links an application, a meeting or an agenda item. */
 export interface TodoLinkedCard {
   readonly id: Uuid;
   readonly boardId: Uuid;
@@ -457,15 +394,14 @@ export interface TodoLinkedCard {
   readonly isDone: boolean;
   readonly dueDate: string | null;
   readonly assignees: readonly PersonRef[];
-  /** Set for an Event; then `balance` is its balance. */
-  readonly event: TodoEventBrief | null;
-  readonly balance: string | null;
 }
 
-/** The hits of the link picker and whether Paperless answered. */
+/** The hits of the link picker and whether Paperless and Nextcloud answered. */
 export interface LinkSearch {
   readonly hits: readonly TodoLinkTarget[];
   readonly paperlessDown: boolean;
+  /** A configured cloud did not answer (spec 003259). */
+  readonly nextcloudDown: boolean;
 }
 
 /** One end of a link: the kind and the id of an element (spec 001402). */
@@ -504,7 +440,7 @@ export class TodosApiService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** The boards of the caller: personal, the gremium boards by name, team. */
+  /** The boards of the caller: personal, the team boards by name, free, permission. */
   boards(gremiumId?: Uuid | null): Observable<TodoBoardSummary[]> {
     const params = httpParams({ gremiumId: gremiumId || undefined });
     return this.http.get<TodoBoardSummary[]>(`${this.base}/todos/boards`, {
@@ -569,7 +505,7 @@ export class TodosApiService {
     });
   }
 
-  /** The member entries of a board: the own Gremium first, then Gremien and persons. */
+  /** The member entries of a board: the own team first, then teams and persons. */
   entries(boardId: Uuid): Observable<TodoBoardEntry[]> {
     return this.http.get<TodoBoardEntry[]>(`${this.base}/todos/boards/${boardId}/entries`, {
       context: skipLoading(),
@@ -594,7 +530,7 @@ export class TodosApiService {
     });
   }
 
-  /** The Gremien and persons of the shared picker (spec 001074). */
+  /** The teams and persons of the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074, 003071). */
   entryOptions(q = ''): Observable<TodoEntryOptions> {
     return this.http.get<TodoEntryOptions>(`${this.base}/todos/entry-options`, {
       params: httpParams({ q: q || undefined }),
@@ -656,13 +592,8 @@ export class TodosApiService {
   }
 
   /** The archived cards of a board, newest first. */
-  archive(boardId: Uuid, q = '', offset = 0, limit = 50, eventsOnly = false): Observable<Page<TodoCardTile>> {
-    const params = httpParams({
-      limit,
-      offset,
-      q: q || undefined,
-      events: eventsOnly ? 'true' : undefined,
-    });
+  archive(boardId: Uuid, q = '', offset = 0, limit = 50): Observable<Page<TodoCardTile>> {
+    const params = httpParams({ limit, offset, q: q || undefined });
     return this.http.get<Page<TodoCardTile>>(`${this.base}/todos/boards/${boardId}/archive`, {
       params,
       context: skipLoading(),
@@ -890,9 +821,10 @@ export class TodosApiService {
   }
 
   /**
-   * The link picker with the state of Paperless (§F/integrations/paperless/002766).
+   * The link picker with the state of Paperless (spec 002766).
    * `paperlessDown` tells that Paperless did not answer: the search over all kinds then has
    * the hits of the other kinds, and the search of the kind `paperless` has none.
+   * `nextcloudDown` tells the same of a cloud (spec 003259).
    */
   linkSearch(q: string, kind: TodoLinkKind | 'all', exclude?: LinkEnd | null): Observable<LinkSearch> {
     const params = httpParams({ q, kind, excludeKind: exclude?.kind, excludeId: exclude?.id });
@@ -906,46 +838,22 @@ export class TodosApiService {
         map((res) => ({
           hits: res.body ?? [],
           paperlessDown: res.headers.get('X-Paperless-Unavailable') === '1',
+          nextcloudDown: res.headers.get('X-Nextcloud-Unavailable') === '1',
         })),
         catchError((err: unknown) =>
-          kind === 'paperless' && err instanceof HttpErrorResponse && err.status === 503
-            ? of({ hits: [], paperlessDown: true })
+          (kind === 'paperless' || kind === 'nextcloud') &&
+          err instanceof HttpErrorResponse &&
+          err.status === 503
+            ? of({ hits: [], paperlessDown: kind === 'paperless', nextcloudDown: kind === 'nextcloud' })
             : throwError(() => err),
         ),
       );
   }
 
-  /** The readable cards that link the element: a linked Event first, then the newest. */
+  /** The readable cards that link the element, the newest first. */
   linked(kind: TodoLinkKind, targetId: Uuid): Observable<TodoLinkedCard[]> {
     return this.links(kind, targetId).pipe(
       map((out) => out.links.flatMap((row) => (row.card ? [row.card] : []))),
     );
-  }
-
-  /** Set the event data; a to-do becomes an Event for good. */
-  setEvent(cardId: Uuid, body: TodoEventIn): Observable<TodoCardDetail> {
-    return this.http.put<TodoCardDetail>(`${this.base}/todos/cards/${cardId}/event`, body, {
-      context: skipLoading(),
-    });
-  }
-
-  /** `Folgeveranstaltung anlegen`: the next edition in the first column. */
-  followUp(cardId: Uuid): Observable<TodoCardDetail> {
-    return this.http.post<TodoCardDetail>(`${this.base}/todos/cards/${cardId}/follow-up`, null);
-  }
-
-  series(q = ''): Observable<TodoEventSeries[]> {
-    const params = httpParams({ q: q || undefined });
-    return this.http.get<TodoEventSeries[]>(`${this.base}/todos/series`, { params, context: skipLoading() });
-  }
-
-  createSeries(name: string): Observable<TodoEventSeries> {
-    return this.http.post<TodoEventSeries>(`${this.base}/todos/series`, { name }, { context: skipLoading() });
-  }
-
-  /** The live Events on boards that the caller writes (the `Veranstaltung` picker). */
-  writableEvents(q = ''): Observable<TodoEventRef[]> {
-    const params = httpParams({ q: q || undefined });
-    return this.http.get<TodoEventRef[]>(`${this.base}/todos/events`, { params, context: skipLoading() });
   }
 }

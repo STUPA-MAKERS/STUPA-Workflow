@@ -28,8 +28,11 @@ from app.modules.gremien.models import (
     GremiumRole,
 )
 from app.modules.meetings.models import Meeting, MeetingSettings
+from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.site_config.models import CdVariant
-from app.modules.todos.boards import ensure_gremium_board
+from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.models import Team
+from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoComment
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
@@ -62,9 +65,9 @@ def _gremium_out(row: Gremium) -> GremiumOut:
     )
 
 
-def _guests_vote(row: Gremium) -> bool:
-    """Tell if guests can get a ballot: the switch is on and the Gremium has no quorum."""
-    return bool(row.guests_may_vote) and row.quorum_percent is None
+def _guests_vote(row: Gremium, watch_with_quorum: bool) -> bool:
+    """Tell if guests can get a ballot by the rule of (spec 000904, 000905)."""
+    return guests_may_vote(bool(row.guests_may_vote), row.quorum_percent, watch_with_quorum)
 
 
 def _apply_quorum(row: Gremium, payload: GremiumUpdate) -> None:
@@ -184,7 +187,8 @@ class GremiumOps(ConfigServiceBase):
         self.session.add(row)
         await self.session.flush()
         await GremiumRoleService(self.session).ensure_forced_roles(row.id)
-        await ensure_gremium_board(self.session, row.id, row.name)
+        team_id = await ensure_gremium_team(self.session, row.id)
+        await ensure_team_board(self.session, team_id, row.name)
         await self._audit(
             actor,
             AuditAction.CONFIG_CHANGE,
@@ -198,7 +202,7 @@ class GremiumOps(ConfigServiceBase):
     async def _term_start_month(self, given: int | None) -> int:
         """Return the term start of a new gremium: the given month, else the setting.
 
-        The value of the meeting settings is only this start value (000948).
+        The value of the meeting settings is only this start value (spec 000948).
         """
         if given is not None:
             return given
@@ -279,9 +283,10 @@ class GremiumOps(ConfigServiceBase):
         if payload.default_lang is not None:
             row.default_lang = payload.default_lang
         _apply_delegation(row, payload)
-        guests_voted = _guests_vote(row)
+        watch = (await statute_rules(self.session)).guests_watch_with_quorum
+        guests_voted = _guests_vote(row, watch)
         _apply_quorum(row, payload)
-        if guests_voted and not _guests_vote(row):
+        if guests_voted and not _guests_vote(row, watch):
             await self._guests_only_watch(row)
         publish = payload.protocols_public
         data: dict[str, object] | None = (
@@ -359,7 +364,8 @@ class GremiumOps(ConfigServiceBase):
                 application types still exists, the gremium decides the running vote of an
                 application (`gremium_decides_vote`), a budget belongs to the
                 gremium (`gremium_has_budget`), or a vote of the gremium is open
-                (`open_vote`) (409).
+                (`open_vote`), or the team of the gremium has sub-teams
+                (`team_has_sub_teams`, F/collaboration/teams/003062) (409).
         """
         await self._lock_budget_trees(gremium_id)
         row = await self.session.scalar(
@@ -407,6 +413,16 @@ class GremiumOps(ConfigServiceBase):
                 "A budget belongs to the Gremium. Delete the budget first.",
                 code="gremium_has_budget",
             )
+        sub_team = await self.session.scalar(
+            select(Team.id)
+            .where(Team.parent_id.in_(select(Team.id).where(Team.gremium_id == gremium_id)))
+            .limit(1)
+        )
+        if sub_team is not None:
+            raise ConflictError(
+                "The team of the Gremium has sub-teams. Move or delete them first.",
+                code="team_has_sub_teams",
+            )
         comment_ids = await self._lock_gremium_todos(gremium_id)
         files = FilesService(self.session, storage=self.storage)
         await files.lock_for_messages("todo_comment", comment_ids)
@@ -448,7 +464,7 @@ class GremiumOps(ConfigServiceBase):
             await lock_tree(self.session, budget_id)
 
     async def _lock_gremium_todos(self, gremium_id: UUID) -> list[UUID]:
-        """Lock the to-do board of a gremium and its cards, and return its comment ids.
+        """Lock the board of the team of a gremium and its cards; return its comment ids.
 
         The board goes first and then the cards, the order of every to-do write. The
         card lock is ``FOR UPDATE``, which waits for the key-share lock of a comment
@@ -456,7 +472,9 @@ class GremiumOps(ConfigServiceBase):
         or its insert waits and then fails on the deleted card. Otherwise its files
         would lose their row through the cascade and keep their object.
         """
-        boards = select(TodoBoard.id).where(TodoBoard.gremium_id == gremium_id)
+        boards = select(TodoBoard.id).where(
+            TodoBoard.team_id.in_(select(Team.id).where(Team.gremium_id == gremium_id))
+        )
         await self.session.execute(boards.order_by(TodoBoard.id).with_for_update())
         await self.session.execute(
             select(TodoCard.id)

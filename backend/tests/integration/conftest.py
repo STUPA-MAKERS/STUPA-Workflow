@@ -110,10 +110,9 @@ def engine(migrated: tuple[str, str]) -> Iterator[Engine]:
 #: would leak between tests (``uq_flow_version_version``, vote or ballot collisions);
 #: their CASCADE clears the children. The single-row settings fall back to the defaults
 #: after the truncate, so a changed setting does not leak. ``attachment_draft_token``,
-#: ``email_login_link``, ``audit_verification`` and ``ticket_sender_block`` have no FK
-#: that a CASCADE follows.
-#: ``ticket`` and ``todo_board`` clear their child rows by CASCADE; a test creates the
-#: boards it needs (``ensure_gremium_board``, ``GET /todos/boards``).
+#: ``email_login_link`` and ``audit_verification`` have no FK that a CASCADE follows.
+#: ``todo_board`` clears its child rows by CASCADE; a test creates the boards it needs
+#: (``ensure_team_board``, ``GET /todos/boards``).
 _DATA_TABLES = (
     "applicant",
     "application",
@@ -133,8 +132,6 @@ _DATA_TABLES = (
     "attachment_draft_token",
     "email_login_link",
     "audit_verification",
-    "ticket",
-    "ticket_sender_block",
     "todo_board",
     "ui_language",
     "ui_translation",

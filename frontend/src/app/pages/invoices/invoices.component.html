@@ -139,7 +139,6 @@
         appPullRefresh
         [pullRefreshBusy]="loading() || reloading()"
         (appPullRefresh)="reload()"
-        appScrollFade="y"
         [attr.aria-busy]="reloading() || null"
       >
         @if (loading()) {

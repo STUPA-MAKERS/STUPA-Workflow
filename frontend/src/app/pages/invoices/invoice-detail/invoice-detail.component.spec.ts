@@ -167,11 +167,11 @@ describe('InvoiceDetailComponent', () => {
     const { edit, remove, markPaid, createBooking, openFile, user } = await setup();
     await user.click(screen.getByRole('button', { name: 'Als bezahlt markieren' }));
     expect(markPaid).toHaveBeenCalled();
-    // §ui-kit:000671: exactly one button "Buchung anlegen", in the head of the section "Buchungen".
+    // (spec github.com/STUPA-MAKERS/ui-kit:000671): exactly one button "Buchung anlegen", in the head of the section "Buchungen".
     expect(screen.getAllByRole('button', { name: 'Buchung anlegen' })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Buchung anlegen' }));
     expect(createBooking).toHaveBeenCalledTimes(1);
-    // § 001292: the head menu has "Buchung anlegen" too.
+    // (spec 001292): the head menu has "Buchung anlegen" too.
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
     await user.click(screen.getByRole('menuitem', { name: 'Buchung anlegen' }));
     expect(createBooking).toHaveBeenCalledTimes(2);
@@ -186,7 +186,7 @@ describe('InvoiceDetailComponent', () => {
     expect(remove).toHaveBeenCalled();
   });
 
-  /** §F/finance/invoices/003015: without `budget.book` the detail offers no booking. */
+  /** (spec 003015): without `budget.book` the detail offers no booking. */
   it('keeps the invoice actions and hides "Buchung anlegen" without the booking right', async () => {
     const { user } = await setup({ canBook: false });
     expect(screen.getByRole('button', { name: 'Rechnung bearbeiten' })).toBeInTheDocument();

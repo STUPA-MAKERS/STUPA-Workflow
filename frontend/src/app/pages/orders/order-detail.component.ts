@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -11,6 +11,7 @@ import {
   type OrderStatus,
   OrdersApiService,
 } from '@core/api/orders.service';
+import { type StatusDef, StatusCatalog } from '@core/api/statuses.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -19,8 +20,6 @@ import { formatMoney } from '@shared/format-money';
 import { positionValue } from '@shared/forms/positions';
 import {
   type Action,
-  ButtonComponent,
-  ButtonGroupComponent,
   ConfirmDialogComponent,
   DialogBodyDirective,
   DialogComponent,
@@ -31,6 +30,8 @@ import {
   NoteComponent,
   type ScreenHead,
   SectionComponent,
+  SelectFieldComponent,
+  type SelectFieldOption,
   ToastService,
   liveSearch,
 } from '@stupa-makers/ui-kit';
@@ -56,8 +57,6 @@ import { OrderFilesComponent } from './order-files.component';
 import { OrdersRefresh } from './orders-refresh';
 import {
   ORDER_KIND_LABEL,
-  ORDER_STATUS_KIND,
-  ORDER_STATUS_LABEL,
   type OrderAction,
   type OrderFact,
   factRows,
@@ -66,24 +65,6 @@ import {
   orderPositions,
   priceDifference,
 } from './orders.util';
-
-/** The status that follows in the work of a purchase, or null at its end. */
-export function nextStatus(status: OrderStatus): 'ordered' | 'delivered' | null {
-  switch (status) {
-    case 'planned':
-      return 'ordered';
-    case 'ordered':
-      return 'delivered';
-    case 'delivered':
-    case 'cancelled':
-      return null;
-  }
-}
-
-const STEP_LABEL: Readonly<Record<'ordered' | 'delivered', TranslationKey>> = {
-  ordered: 'orders.menu.ordered',
-  delivered: 'orders.menu.delivered',
-};
 
 /** The facts that the head or a section of the detail shows already. */
 const HEAD_FACTS: readonly TranslationKey[] = [
@@ -95,18 +76,21 @@ const HEAD_FACTS: readonly TranslationKey[] = [
 /**
  * The detail of one Bestellung in the pane of the page "Bestellungen".
  *
- * The head holds the Bezeichnung, the number, the status and the marks of the invoice and
- * of the bookings. Below it, for a person with `order.manage`, the next status is the
- * main button and every other action is in the ⋮ menu. The body shows the fields with the
+ * The head holds the Bezeichnung, the number, the marks of the invoice and of the bookings,
+ * and the status chip only for a person without `order.manage`, because the field "Status"
+ * shows it to the others. Below it, for a person with `order.manage`, the field "Status" is a
+ * dropdown of the status list `order` that saves a pick at once (spec 002870), and the other
+ * actions are in the ⋮ menu. The body shows the fields with the
  * planned price, the real price and their signed difference, the positions of the Antrag
  * that the Bestellung covers, the sum of the Bestellungen of the Antrag against its
  * approved amount (a sum above it warns and blocks nothing), the files, the list
  * "Verknüpft" with the Antrag, the invoice and the bookings as built-in rows, and the
  * comments of the Antrag.
  *
- * After a change to "Bestellt" or "Geliefert" the detail offers each transition of the
- * Antrag that the flow marks for this status and that the person can fire. The person
- * fires it or closes the offer; nothing fires by itself.
+ * A change of a booked Bestellung to a status of the phase `void` asks first (spec 002881).
+ * After a status change the detail offers each transition of the Antrag that the flow
+ * marks for this status and that the person can fire (spec 002931). The person fires it or
+ * closes the offer; nothing fires by itself.
  */
 @Component({
   selector: 'app-order-detail',
@@ -114,8 +98,6 @@ const HEAD_FACTS: readonly TranslationKey[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    ButtonComponent,
-    ButtonGroupComponent,
     ConfirmDialogComponent,
     DetailScreenComponent,
     DialogBodyDirective,
@@ -130,6 +112,7 @@ const HEAD_FACTS: readonly TranslationKey[] = [
     ScreenBodyDirective,
     ScreenCommentsDirective,
     SectionComponent,
+    SelectFieldComponent,
     TodoLinkedListComponent,
     TodoPickDialogComponent,
   ],
@@ -145,6 +128,8 @@ export class OrderDetailComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(OrdersRefresh);
+  private readonly catalog = inject(StatusCatalog);
+  private readonly statuses = this.catalog.list('order');
 
   protected readonly order = signal<Order | null>(null);
   private readonly failed = signal(false);
@@ -153,7 +138,8 @@ export class OrderDetailComponent {
   private readonly bookings = signal<readonly OrderBooking[]>([]);
   protected readonly busy = signal(false);
   protected readonly deleting = signal(false);
-  protected readonly cancelling = signal(false);
+  /** The status of the phase `void` that waits for the confirm of a booked Bestellung. */
+  protected readonly cancelling = signal<StatusDef | null>(null);
   protected readonly linking = signal(false);
   protected readonly invoiceRows = signal<readonly PickRow[] | null>(null);
   protected readonly invoicePick = signal<Uuid | null>(null);
@@ -198,10 +184,9 @@ export class OrderDetailComponent {
     return {
       title: order.title,
       kicker: order.number,
-      status: {
-        label: this.i18n.translate(ORDER_STATUS_LABEL[order.status]),
-        kind: ORDER_STATUS_KIND[order.status],
-      },
+      ...(this.canManage()
+        ? {}
+        : { status: { label: this.catalog.label('order', order.status), kind: this.catalog.tone('order', order.status) } }),
       meta: [
         ...(order.kind === 'outlay' ? [{ label: this.i18n.translate(ORDER_KIND_LABEL.outlay) }] : []),
         ...marks.map((label) => ({ label })),
@@ -210,30 +195,26 @@ export class OrderDetailComponent {
     };
   });
 
-  /** The next status of the work: the main button of the detail. */
-  protected readonly step = computed(() => {
-    const order = this.order();
-    const next = order && this.canManage() ? nextStatus(order.status) : null;
-    return next ? { status: next, label: this.i18n.translate(STEP_LABEL[next]) } : null;
-  });
+  /** The statuses of the list `order`, in the order of the list (spec 002870). */
+  protected readonly statusOptions = computed<readonly SelectFieldOption[]>(() =>
+    this.statuses().map((status) => ({ value: status.key, label: this.catalog.name(status) })),
+  );
+
+  /** The pick of the field "Status"; it goes back to the saved status when a pick does not save. */
+  protected readonly statusPick = linkedSignal(() => this.order()?.status ?? '');
 
   protected readonly actions = computed<readonly Action[]>(() => {
     const order = this.order();
     if (!order || !this.canManage()) return [];
     const t = (key: TranslationKey): string => this.i18n.translate(key);
-    const main = this.step()?.status ?? null;
     const item = (key: OrderAction | 'invoiceUnlink', label: string, more: Partial<Action> = {}): Action => ({
       key,
       label,
       priority: 'menu',
       ...more,
     });
-    const steps = (['ordered', 'delivered'] as const)
-      .filter((status) => status !== order.status && status !== main)
-      .map((status) => item(status, t(STEP_LABEL[status]), { icon: status === 'ordered' ? 'send' : 'check' }));
     const book = this.auth.can('budget.book');
     return [
-      ...steps,
       ...(this.auth.canAny(...BUDGET_PERMISSIONS)
         ? [item('invoiceLink', t('orders.menu.invoiceLink'), { icon: 'link' })]
         : []),
@@ -257,7 +238,6 @@ export class OrderDetailComponent {
         priority: 'head',
         route: { commands: ['/orders', order.id, 'edit'] },
       }),
-      ...(order.status === 'cancelled' ? [] : [item('cancelled', t('orders.menu.cancel'), { icon: 'x' })]),
       item('delete', t('action.delete'), { icon: 'trash', kind: 'danger' }),
     ];
   });
@@ -276,7 +256,9 @@ export class OrderDetailComponent {
       signed: true,
     });
     const actual = t('orders.field.actual');
-    return orderFacts(order, this.positions(), this.i18n.formatLocale(), this.currency(), t)
+    return orderFacts(order, this.positions(), this.i18n.formatLocale(), this.currency(), t, (key) =>
+      this.catalog.label('order', key),
+    )
       .filter((fact) => !hidden.has(fact.label))
       .flatMap((fact) =>
         fact.label === actual && difference
@@ -349,6 +331,15 @@ export class OrderDetailComponent {
     ];
   });
 
+  protected readonly cancelTitle = computed(() =>
+    this.i18n.translate('orders.cancel.title', { status: this.cancelLabelName() }),
+  );
+
+  protected readonly cancelLabel = computed(() => {
+    const status = this.cancelling();
+    return status ? this.toLabel(status) : '';
+  });
+
   protected readonly cancelBody = computed(() =>
     this.i18n.translate('orders.cancel.body', {
       title: this.order()?.title ?? '',
@@ -416,11 +407,6 @@ export class OrderDetailComponent {
     const order = this.order();
     if (!order) return;
     switch (key as OrderAction | 'invoiceUnlink') {
-      case 'ordered':
-      case 'delivered':
-        return this.setStatus(key as OrderStatus);
-      case 'cancelled':
-        return Number(order.bookedAmount) > 0 ? this.cancelling.set(true) : this.setStatus('cancelled');
       case 'delete':
         return this.deleting.set(true);
       case 'invoiceLink':
@@ -437,9 +423,37 @@ export class OrderDetailComponent {
     }
   }
 
+  /** A pick of the field "Status"; one of the phase `void` asks first while the Bestellung has a booking. */
+  protected pickStatus(key: string): void {
+    const order = this.order();
+    if (!order || key === order.status) return;
+    const status = this.catalog.find('order', key);
+    if (status?.phase === 'void' && Number(order.bookedAmount) > 0) {
+      this.cancelling.set(status);
+      return;
+    }
+    this.setStatus(key);
+  }
+
+  protected keepStatus(): void {
+    this.cancelling.set(null);
+    this.statusPick.set(this.order()?.status ?? '');
+  }
+
   protected confirmCancel(): void {
-    this.cancelling.set(false);
-    this.setStatus('cancelled');
+    const status = this.cancelling();
+    this.cancelling.set(null);
+    if (status) this.setStatus(status.key);
+  }
+
+  /** "Als „Bestellt“ markieren": the label of the button that sets a status. */
+  private toLabel(status: StatusDef): string {
+    return this.i18n.translate('orders.menu.toStatus', { status: this.catalog.name(status) });
+  }
+
+  private cancelLabelName(): string {
+    const status = this.cancelling();
+    return status ? this.catalog.name(status) : '';
   }
 
   protected setStatus(status: OrderStatus): void {
@@ -449,14 +463,14 @@ export class OrderDetailComponent {
     this.api.setStatus(order.id, status, order.version ?? 1).subscribe({
       next: (saved) => {
         this.took(saved);
-        if (status === 'ordered' || status === 'delivered') this.offer(saved, status);
+        this.offer(saved, status);
       },
       error: (err: { error?: { code?: string } | null }) => this.fail(err),
     });
   }
 
   /** Ask the flow which transitions of the Antrag fit the new status. */
-  private offer(order: Order, status: 'ordered' | 'delivered'): void {
+  private offer(order: Order, status: OrderStatus): void {
     if (!order.applicationId) return;
     this.client.transitions(order.applicationId, { orderStatus: status }).subscribe({
       next: (transitions) => this.offered.set(transitions),
@@ -556,6 +570,7 @@ export class OrderDetailComponent {
   /** A write failed: say why, and read again after a change of another person. */
   private fail(err: { error?: { code?: string } | null }): void {
     this.busy.set(false);
+    this.statusPick.set(this.order()?.status ?? '');
     const stale = err.error?.code === 'order_version_conflict';
     this.toast.show(this.i18n.translate(stale ? 'orders.error.version' : 'orders.error.save'), 'error');
     if (stale) this.load();

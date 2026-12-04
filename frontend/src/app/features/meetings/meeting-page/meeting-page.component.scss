@@ -11,7 +11,7 @@
     calc(-1 * var(--main-pad-bottom, var(--space-8)));
   margin-inline: calc(-1 * var(--layout-gutter));
 }
-// The content keeps 12px of space to the navigation rail (001440).
+// The content keeps 12px of space to the navigation rail (spec github.com/STUPA-MAKERS/ui-kit:001440).
 @include bp.not-phone {
   :host {
     padding-inline-start: var(--space-3);
@@ -110,7 +110,7 @@
   flex: 1 1 auto;
   min-height: 24rem;
 }
-// The open vote in the place of the text on a phone (spec 001461): the switch to the text on
+// The open vote in the place of the text on a phone (spec github.com/STUPA-MAKERS/ui-kit:001461): the switch to the text on
 // top, the card below it.
 .mp__swap {
   display: flex;
@@ -141,7 +141,7 @@
   flex-direction: column;
   min-height: 0;
 }
-// The agenda pane is a split head over its list, and only the list scrolls (001440).
+// The agenda pane is a split head over its list, and only the list scrolls (spec github.com/STUPA-MAKERS/ui-kit:001440).
 .mp__body--wide .mp__agenda > * {
   flex: 1 1 auto;
   min-height: 0;
@@ -220,7 +220,7 @@
     margin: 0;
     overflow: hidden;
     border-radius: var(--radius-xl);
-    // A floating box of frosted glass (spec 002010): the dock floats over the protocol with a
+    // A floating box of frosted glass (spec github.com/STUPA-MAKERS/ui-kit:002010): the dock floats over the protocol with a
     // small gap above the navigation bar, and a light shadow lifts it off the protocol. The
     // glass is a layer behind the dock (`frosted-layer`), so the bottom sheet of the
     // minute-taker opens over the whole screen, not inside the dock (spec 002800).
@@ -235,7 +235,7 @@
   }
 }
 
-// The tabs at the end edge that open the votes (spec 001460) and the linked rows (spec 001800)
+// The tabs at the end edge that open the votes (spec github.com/STUPA-MAKERS/ui-kit:001460) and the linked rows (spec github.com/STUPA-MAKERS/ui-kit:001800)
 // above the phone width: small half pills on the edge of the window, one above the other. The
 // vote tab takes the accent while a vote of the item is open.
 .mp__edgeTabs {
@@ -278,13 +278,7 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
-.mp__edgeBadge {
-  font-size: 0.75rem;
-  font-weight: var(--fw-semibold);
-  line-height: 1;
-}
-
-/* Highlighted fields (000598): a chip button of the dock is a pill button, black on yellow
+/* Highlighted fields (spec github.com/STUPA-MAKERS/ui-kit:000598): a chip button of the dock is a pill button, black on yellow
    with the black edge; open, it is yellow on black. Its count badge is black with yellow. */
 @include d.host-on(fields) {
   .mp__chip {
@@ -329,7 +323,7 @@
   }
 }
 
-/* Very high contrast (spec 000605): the vote card in the place of the text and the dock have
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the vote card in the place of the text and the dock have
    the white edge of every surface; the page behind them is black like they are. */
 @include d.host-on(veryHigh) {
   .mp__inPlace {

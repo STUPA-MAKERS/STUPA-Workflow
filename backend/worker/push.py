@@ -1,4 +1,4 @@
-"""arq worker task: web push dispatch (§F/collaboration/notifications/002506, 002510).
+"""arq worker task: web push dispatch ((spec 002506), 002510).
 
 `send_push` delivers one push job to one device through `PushDelivery`. A device that
 the push service reports as gone (404/410) is deleted and never retried. 429, a 5xx or

@@ -202,7 +202,7 @@ async def quorum_rules(
     A poll has no quorum. A vote with guests has no percent and no least number, and
     counts the present persons as each other meeting vote. The create of a vote and
     the open of a prepared draft both read these keys, so a draft does not keep the
-    quorum of a meeting that changed its kind after the draft (000902).
+    quorum of a meeting that changed its kind after the draft (spec 000902).
     """
     if poll:
         return {}

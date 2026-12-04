@@ -134,7 +134,6 @@ def body_cap(limit_attr: str) -> Callable[[Request, Settings], None]:
 
 enforce_auth_payload_limit = body_cap("max_auth_payload_bytes")
 enforce_application_payload_limit = body_cap("max_application_payload_bytes")
-enforce_ticket_payload_limit = body_cap("max_ticket_payload_bytes")
 
 #: Room for the multipart frame around the file: boundaries, part headers and the small
 #: form fields (field key, flag, ALTCHA solution).
@@ -292,41 +291,6 @@ async def rate_limit_applications(
     )
 
 
-async def rate_limit_tickets(
-    request: Request,
-    settings: SettingsDep,
-    limiter: RateLimiterDep,
-    principal: Annotated[Principal | None, Depends(get_current_principal)],
-) -> None:
-    """``POST /tickets``: 10/h/IP. An OAuth token (the logged-in MCP) is exempt."""
-    if _is_oauth_principal(principal):
-        return
-    await _enforce(
-        limiter,
-        f"tickets:ip:{client_ip(request)}",
-        limit=settings.rl_tickets_ip_per_hour,
-        window=_HOUR,
-        detail="Too many ticket reports from this IP. Try again later.",
-    )
-
-
-async def rate_limit_ticket_messages(
-    settings: SettingsDep,
-    limiter: RateLimiterDep,
-    principal: Annotated[Principal | None, Depends(get_current_principal)],
-) -> None:
-    """``POST /tickets/mine/{id}/notes``: 60/h per account, because each message mails the team."""
-    if principal is None:
-        return
-    await _enforce(
-        limiter,
-        f"ticket-messages:principal:{principal.sub}",
-        limit=settings.rl_ticket_messages_per_hour,
-        window=_HOUR,
-        detail="Too many ticket messages. Try again later.",
-    )
-
-
 async def rate_limit_attachments(
     request: Request,
     settings: SettingsDep,
@@ -390,7 +354,7 @@ async def rate_limit_pdf_render(
 ) -> None:
     """A route that renders a PDF in the request: ``rl_pdf_render_per_hour`` per session.
 
-    §NF/security/access/000976. The routes are the PDF of an Antrag, the export of a
+    (spec 000976). The routes are the PDF of an Antrag, the export of a
     Haushaltsplan and the preview of a protocol draft. The render service has two
     places, so a session that calls such a route in a loop holds back the render of a
     protocol. The key is the ``sub`` of the principal, or the identity of the applicant.
@@ -420,7 +384,7 @@ async def enforce_observer_add_limit(
 ) -> None:
     """The add of an observer: ``rl_observers_per_hour`` per Antrag.
 
-    §NF/security/access/000977. Each add sends a mail to a free address. The route
+    (spec 000977). Each add sends a mail to a free address. The route
     calls this after its access check, so a caller without the right does not use up
     the budget of the Antrag. A removed observer does not give the count back.
     """

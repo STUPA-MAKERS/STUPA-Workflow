@@ -16,5 +16,4 @@ scope:
 
 # A card can go on the agenda
 
-A card of the board of the meeting Gremium can become a TOP. A card must be on the agenda at
-most once.
+A card of the board of the meeting Gremium can become a TOP. A card must be on the agenda at most once.

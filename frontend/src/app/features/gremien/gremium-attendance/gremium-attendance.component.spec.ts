@@ -184,7 +184,7 @@ describe('GremiumAttendanceComponent', () => {
     expect(lines[3]).toBe('Kai Meier;Mitglied;;;;;0;0;0;0;0;0;');
   });
 
-  /** § 000920 */
+  /** (spec 000920) */
   it('names the unexcused absences of the term with the limit, in the warning colour near it', async () => {
     const view = await setup();
     restore = view.restore;
@@ -202,7 +202,7 @@ describe('GremiumAttendanceComponent', () => {
     expect(mark.classList.contains('gat__absent--near')).toBe(false);
   });
 
-  /** § 000923 */
+  /** (spec 000923) */
   it('exports the attendance list of the range as XLSX for a person who leads meetings', async () => {
     const view = await setup({ manage: true });
     restore = view.restore;
@@ -344,7 +344,7 @@ describe('GremiumAttendanceComponent', () => {
     expect(view.api.memberAttendance).not.toHaveBeenCalled();
   });
 
-  describe('poolRows (§F/meetings/meetings/001310, 001311, 001312, 001313)', () => {
+  describe('poolRows ((spec 001310), 001311, 001312, 001313)', () => {
     const withPool = () => {
       const data = attendance();
       return attendance({
@@ -441,7 +441,7 @@ describe('GremiumAttendanceComponent', () => {
     });
   });
 
-  describe('emptyMonth (§ui-kit:F/meetings/meetings/000610)', () => {
+  describe('emptyMonth (spec 003276)', () => {
     it('shows a month without a meeting as a narrow column with a dash in every row', async () => {
       const view = await setup();
       restore = view.restore;
@@ -457,7 +457,7 @@ describe('GremiumAttendanceComponent', () => {
     });
   });
 
-  describe('cellBadges (§ui-kit:F/meetings/meetings/000611)', () => {
+  describe('cellBadges (spec 003277)', () => {
     it('puts "nE" and "nV" inside the cell and in the legend, and mutes a cell without a presence', async () => {
       const data = attendance();
       const none = attendance({

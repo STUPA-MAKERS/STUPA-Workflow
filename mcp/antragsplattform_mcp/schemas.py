@@ -12,9 +12,9 @@ files (state 2026-10-07).
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class FrozenModel(BaseModel, frozen=True):
@@ -455,15 +455,31 @@ class AppointmentIn(WireModel, frozen=True):
     description: str | None = Field(default=None, description="Up to 5000 characters")
     forAll: bool = Field(default=False, description="Invite every account")
     public: bool = Field(default=False, description="Show the Termin on the public calendar")
-    gremiumIds: list[str] = Field(default_factory=list, description="Invited Gremien")
+    teamIds: list[str] = Field(
+        default_factory=list, description="Invited teams (the team of a Gremium: its members)"
+    )
     principalIds: list[str] = Field(default_factory=list, description="Invited persons")
 
 
 class ExternalCalendarIn(WireModel, frozen=True):
     name: str = Field(description="1 to 120 characters")
     url: str = Field(description="The http(s) address of the ICS feed")
-    gremiumId: str | None = Field(default=None, description="The Gremium that reads it; none: all")
+    teamId: str | None = Field(default=None, description="The team that reads it; none: all")
     intervalMinutes: Literal[15, 60, 360, 1440] = 60
+
+
+class TeamCreate(WireModel, frozen=True):
+    name: str = Field(description="1 to 120 characters")
+    parentId: str | None = Field(
+        default=None, description="The parent team; none: a team at the top (team.create)"
+    )
+
+
+class TeamPatch(WireModel, frozen=True):
+    name: str | None = Field(default=None, description="A new name (not for a Gremium team)")
+    parentId: str | None = Field(
+        default=None, description="A new parent; send null to move the team to the top"
+    )
 
 
 class PollOptionIn(WireModel, frozen=True):
@@ -968,11 +984,8 @@ TodoLinkKind = Literal[
     "invoice",
     "expense",
     "budget",
-    "ticket",
     "todo",
 ]
-TicketKind = Literal["bug", "question", "idea", "barrier"]
-TicketStatus = Literal["new", "in_progress", "waiting", "done", "rejected"]
 
 
 class TodoLinkIn(WireModel, frozen=True):
@@ -982,8 +995,8 @@ class TodoLinkIn(WireModel, frozen=True):
     )
 
 
-#: The kinds of a link end of the link tools: the card kinds and a Paperless document
-#: (§F/integrations/mcp/002922).
+#: The kinds of a link end of the link tools: the card kinds, a Paperless document
+#: (spec 002922) and a Nextcloud file (spec 003263).
 LinkKind = Literal[
     "application",
     "meeting",
@@ -994,9 +1007,9 @@ LinkKind = Literal[
     "invoice",
     "expense",
     "budget",
-    "ticket",
     "todo",
     "paperless",
+    "nextcloud",
 ]
 
 #: The kinds of an element whose filed Paperless document has an address.
@@ -1019,23 +1032,9 @@ TodoEntryRole = Literal["read", "edit", "manage"]
 TodoLabelColor = Literal["green", "blue", "violet", "amber", "red", "gray"]
 
 
-class TodoEventIn(WireModel, frozen=True):
-    """The event data of a card (Veranstaltung)."""
-
-    startsOn: str | None = Field(default=None, description="ISO date YYYY-MM-DD")
-    endsOn: str | None = Field(default=None, description="ISO date YYYY-MM-DD")
-    startTime: str | None = Field(default=None, description="HH:MM")
-    endTime: str | None = Field(default=None, description="HH:MM")
-    place: str | None = Field(default=None, description="Up to 200 characters")
-    participants: int | None = Field(default=None, description="Expected number of participants")
-    seriesId: str | None = Field(
-        default=None, description="The Reihe of the event (see `todo_series`)"
-    )
-
-
 class TodoBoardEntryIn(WireModel, frozen=True):
-    gremiumId: str | None = Field(default=None, description="A gremium; or set principalId")
-    principalId: str | None = Field(default=None, description="A person; or set gremiumId")
+    teamId: str | None = Field(default=None, description="A team; or set principalId")
+    principalId: str | None = Field(default=None, description="A person; or set teamId")
     role: TodoEntryRole = Field(
         default="edit",
         description="read reads, edit works on the cards, manage also changes the board",
@@ -1057,9 +1056,6 @@ class TodoCardCreate(WireModel, frozen=True):
     checklist: list[str] | None = Field(
         default=None, description="The texts of the first checklist items (subtasks), up to 100"
     )
-    event: TodoEventIn | None = Field(
-        default=None, description="Event data: the card is an Event (Veranstaltung) for good"
-    )
 
 
 class TodoCardPatch(WireModel, frozen=True):
@@ -1069,94 +1065,9 @@ class TodoCardPatch(WireModel, frozen=True):
     dueDate: str | None = Field(default=None, description="ISO date; explicit null clears it")
 
 
-class TicketCategoryIn(WireModel, frozen=True):
-    id: str | None = Field(
-        default=None, description="The id of a stored Kategorie; leave out for a new one"
-    )
-    name: str
-
-
-class TicketAreaCreate(WireModel, frozen=True):
-    name: str
-    gremiumId: str | None = Field(
-        default=None, description="The Gremium whose roles grant ticket.work in the Bereich"
-    )
-    notifyNew: bool = Field(default=True, description="Mail each new ticket to the team")
-    inApp: bool = Field(
-        default=False,
-        description="A signed-in person can choose the Bereich in the ticket dialog",
-    )
-    categories: list[TicketCategoryIn] = Field(default_factory=list)
-
-
-class TicketAreaPatch(WireModel, frozen=True):
-    name: str | None = None
-    gremiumId: str | None = Field(
-        default=None, description="Explicit null leaves the Bereich without a Gremium"
-    )
-    notifyNew: bool | None = None
-    inApp: bool | None = Field(
-        default=None,
-        description="A signed-in person can choose the Bereich in the ticket dialog",
-    )
-    categories: list[TicketCategoryIn] | None = Field(
-        default=None,
-        description="The whole ordered list; a stored Kategorie that is left out is deleted",
-    )
-
-
-class TicketManualCreate(WireModel, frozen=True):
-    areaId: str = Field(description="A Bereich in which the caller works")
-    title: str = Field(description="1 to 200 characters")
-    body: str = Field(default="", description="The note of the team; the person does not read it")
-    kind: TicketKind | None = Field(
-        default=None, description="Required for the Bereich Plattform, not allowed elsewhere"
-    )
-    categoryId: str | None = Field(
-        default=None, description="A Kategorie of the Bereich; not for Plattform"
-    )
-    reporterId: str | None = Field(
-        default=None, description="The account of the person; or set email"
-    )
-    email: str | None = Field(
-        default=None,
-        description="The address of the person; the Bereich needs a Postfach (422 otherwise)",
-    )
-    message: str = Field(default="", description="The first public message to the person")
-
-
-class TicketPatch(WireModel, frozen=True):
-    status: TicketStatus | None = None
-    assigneeId: str | None = Field(
-        default=None,
-        description="A person with the work right in the Bereich of the ticket (see the "
-        "ticket assignees with `area`); explicit null unassigns",
-    )
-    kind: TicketKind | None = Field(
-        default=None, description="The Kategorie of a ticket of the Bereich Plattform"
-    )
-    categoryId: str | None = Field(
-        default=None,
-        description="A Kategorie of the Bereich of the ticket (see the ticket areas); "
-        "explicit null clears it. Not for a ticket of Plattform",
-    )
-    areaId: str | None = Field(
-        default=None,
-        description="Move the ticket to this Bereich: clears the Kategorie, and the "
-        "assignee without the work right there",
-    )
-    duplicateOfId: str | None = Field(
-        default=None, description="Another ticket's id; only together with status `rejected`"
-    )
-    completeTodos: bool | None = Field(
-        default=None,
-        description="Only with status `done` or `rejected`: move every open linked to-do the "
-        "caller can write into its done column",
-    )
-
-
 OrderKind = Literal["order", "outlay"]
-OrderStatus = Literal["planned", "ordered", "delivered", "cancelled"]
+#: The key of a status of the list `order`; `status_list` with kind `order` lists them.
+OrderStatus = Annotated[str, StringConstraints(max_length=40, pattern=r"^[a-z][a-z0-9_]*$")]
 
 
 class OrderCreate(WireModel, frozen=True):
@@ -1167,7 +1078,9 @@ class OrderCreate(WireModel, frozen=True):
         default="order",
         description="`order`: the Gremium buys. `outlay`: a person pays and gets the money back",
     )
-    status: OrderStatus = "planned"
+    status: OrderStatus | None = Field(
+        default=None, description="A key of the list `order`; empty for its start status"
+    )
     supplier: str | None = Field(default=None, description="Up to 200 characters")
     url: str | None = Field(default=None, description="An http or https address of the offer")
     orderNumber: str | None = Field(
@@ -1212,6 +1125,42 @@ class OrderPatch(WireModel, frozen=True):
     note: str | None = Field(default=None, description="Explicit null clears it")
 
 
+class EventCreate(WireModel, frozen=True):
+    """The body of a new Event (Veranstaltung)."""
+
+    teamId: str = Field(description="A team of the caller (see `event_teams`)")
+    title: str = Field(description="1 to 300 characters")
+    status: OrderStatus | None = Field(
+        default=None, description="A key of the list `event`; empty for its start status"
+    )
+    descriptionMd: str | None = Field(default=None, description="Markdown")
+    startsOn: str | None = Field(default=None, description="ISO date YYYY-MM-DD")
+    startTime: str | None = Field(default=None, description="HH:MM; needs startsOn")
+    endsOn: str | None = Field(default=None, description="ISO date; not before startsOn")
+    endTime: str | None = Field(default=None, description="HH:MM; needs endsOn")
+    place: str | None = Field(default=None, description="Up to 300 characters")
+    participants: int | None = Field(default=None, description="Expected number of participants")
+    seriesId: str | None = Field(default=None, description="The Reihe (see `event_series`)")
+    shopUrl: str | None = Field(default=None, description="An http or https address of the shop")
+
+
+class EventPatch(WireModel, frozen=True):
+    """A change of an Event: only the fields that the caller sets change."""
+
+    version: int = Field(description="The `version` of the Event as last read; 409 on a mismatch")
+    teamId: str | None = Field(default=None, description="Another team of the caller")
+    title: str | None = None
+    descriptionMd: str | None = Field(default=None, description="Explicit null clears it")
+    startsOn: str | None = Field(default=None, description="ISO date; explicit null clears it")
+    startTime: str | None = Field(default=None, description="HH:MM; explicit null clears it")
+    endsOn: str | None = Field(default=None, description="ISO date; explicit null clears it")
+    endTime: str | None = Field(default=None, description="HH:MM; explicit null clears it")
+    place: str | None = Field(default=None, description="Explicit null clears it")
+    participants: int | None = Field(default=None, description="Explicit null clears it")
+    seriesId: str | None = Field(default=None, description="Explicit null clears it")
+    shopUrl: str | None = Field(default=None, description="Explicit null clears it")
+
+
 def dump_create(model: BaseModel) -> dict[str, Any]:
     """Dump a create body: drop None values, keep defaults, use the wire aliases."""
     return model.model_dump(by_alias=True, exclude_none=True)
@@ -1220,3 +1169,33 @@ def dump_create(model: BaseModel) -> dict[str, Any]:
 def dump_patch(model: BaseModel) -> dict[str, Any]:
     """Dump a patch body with only the keys that the caller set, for a partial update."""
     return model.model_dump(by_alias=True, exclude_unset=True)
+
+
+StatusListKind = Literal["order", "event"]
+
+
+class StatusIn(WireModel, frozen=True):
+    """One status of a status list (Verwaltung > Bestellzustände or Veranstaltungszustände)."""
+
+    key: str = Field(description="Stable key: lower case, digits and `_`, up to 40 characters")
+    name: I18nMap = Field(description="The shown name per language, for example {de, en}")
+    tone: Literal["neutral", "accent", "warn", "error", "muted"] = "neutral"
+    phase: Literal["open", "done", "void"] = Field(
+        description="`open`: in work. `done`: finished. `void`: does not count to the sum"
+    )
+    start: bool = Field(
+        default=False, description="Exactly one status is the start, in the phase `open`"
+    )
+    setsDate: Literal["orderedOn", "deliveredOn"] | None = Field(
+        default=None, description="Only list `order`: the date that the status sets when empty"
+    )
+
+
+class StatusListSet(WireModel, frozen=True):
+    """The whole status list in its order, with a replacement for each removed key in use."""
+
+    statuses: list[StatusIn] = Field(description="3 to 30 statuses, every phase at least once")
+    replacements: dict[str, str] = Field(
+        default_factory=dict,
+        description="Removed key -> kept key; the elements of the removed status move there",
+    )

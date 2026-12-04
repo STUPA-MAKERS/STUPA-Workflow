@@ -1,4 +1,4 @@
-"""The routes of the PDF branding (specs 000891, 000892): permission, upload, download."""
+"""The routes of the PDF branding (spec 000891, 000892): permission, upload, download."""
 
 from __future__ import annotations
 
@@ -28,15 +28,8 @@ class _FakePdfBranding:
         self, slot: str, data: bytes, *, filename: str | None, actor: str
     ) -> tuple[PdfAssetOut, str | None]:
         self.calls.append(("upload", (slot, data, filename, actor)))
-        self.assets[slot] = PdfAssetOut(
-            builtin=False, file_name=filename, mime="image/svg+xml", size=len(data)
-        )
+        self.assets[slot] = PdfAssetOut(file_name=filename, mime="image/svg+xml", size=len(data))
         return self.assets[slot], "pdf-asset/old"
-
-    async def reset(self, slot: str, actor: str) -> tuple[PdfAssetOut, str | None]:
-        self.calls.append(("reset", (slot, actor)))
-        self.assets[slot] = PdfAssetOut(builtin=True)
-        return self.assets[slot], None
 
     async def delete(self, slot: str, actor: str) -> str | None:
         self.calls.append(("delete", (slot, actor)))
@@ -60,7 +53,7 @@ def _client(fake: _FakePdfBranding, *permissions: str) -> TestClient:
 
 
 def test_the_pdf_branding_routes() -> None:
-    """Rule: §F/administration/admin/000891. Upload, reset and remove on the branding page."""
+    """Rule: (spec 000891). Upload and remove on the branding page; no reset to a default."""
     fake = _FakePdfBranding()
     client = _client(fake, "admin.site")
     assert client.get("/api/admin/pdf-assets/logo").json() is None
@@ -69,7 +62,6 @@ def test_the_pdf_branding_routes() -> None:
     )
     assert resp.status_code == 200, resp.text
     assert resp.json() == {
-        "builtin": False,
         "fileName": "logo.svg",
         "mime": "image/svg+xml",
         "size": len(SVG),
@@ -79,11 +71,10 @@ def test_the_pdf_branding_routes() -> None:
         ("remove", "pdf-asset/old"),
     ]
     assert fake.session.committed == 1
-    reset = client.post("/api/admin/pdf-assets/logo/default")
-    assert reset.json() == {"builtin": True, "fileName": None, "mime": None, "size": None}
+    assert client.post("/api/admin/pdf-assets/logo/default").status_code in (404, 405)
     assert client.delete("/api/admin/pdf-assets/footer").status_code == 204
     assert fake.calls[-2:] == [("delete", ("footer", "admin")), ("remove", "pdf-asset/new")]
-    assert fake.session.committed == 3
+    assert fake.session.committed == 2
     assert client.get("/api/admin/pdf-assets/other").status_code == 422
 
 
@@ -101,7 +92,6 @@ def test_the_pdf_branding_needs_the_site_permission() -> None:
     assert client.get("/api/admin/pdf-assets/logo").status_code == 403
     files = {"file": ("a.svg", SVG, "image/svg+xml")}
     assert client.put("/api/admin/pdf-assets/logo", files=files).status_code == 403
-    assert client.post("/api/admin/pdf-assets/logo/default").status_code == 403
     assert client.delete("/api/admin/pdf-assets/logo").status_code == 403
     assert client.get("/api/admin/pdf-assets/logo/file").status_code == 403
     assert fake.calls == []

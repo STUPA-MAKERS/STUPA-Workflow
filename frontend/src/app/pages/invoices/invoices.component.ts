@@ -46,7 +46,6 @@ import {
   type RowMenuItem,
   type RowMenuSection,
   type RowSwipeAction,
-  ScrollFadeDirective,
   SearchPillComponent,
   SelectionBarComponent,
   FilterSelectComponent,
@@ -115,7 +114,7 @@ const SEGMENT_QUERY: Record<InvoiceSegment, Pick<InvoiceQuery, 'status' | 'booke
  * a booking can reference one invoice, so one invoice can serve many bookings.
  *
  * The list: title with the import; the search and the chips (the status chip Alle /
- * Eingang / Verbucht / Bezahlt first, §ui-kit:000667, then invoice date, due date, amount); the drop
+ * Eingang / Verbucht / Bezahlt first, (spec github.com/STUPA-MAKERS/ui-kit:000667), then invoice date, due date, amount); the drop
  * zone; the rows by month. The detail: the open invoice (`?id=`, also the target of the
  * global search), or the form of a new, an imported or an edited invoice.
  *
@@ -126,7 +125,7 @@ const SEGMENT_QUERY: Record<InvoiceSegment, Pick<InvoiceQuery, 'status' | 'booke
  * Side by side it is a pane page (`styles.scss`): the panes fill the free height and scroll
  * by themselves.
  *
- * Multi-select works as in every list (spec 001811): "Mehrere auswählen" in the head (in
+ * Multi-select works as in every list (spec github.com/STUPA-MAKERS/ui-kit:001811): "Mehrere auswählen" in the head (in
  * the menu of a phone), a long press or the swipe to the left on a row; the bar under the
  * search holds "Als bezahlt markieren" and "Löschen" as icons.
  */
@@ -162,7 +161,6 @@ const SEGMENT_QUERY: Record<InvoiceSegment, Pick<InvoiceQuery, 'status' | 'booke
     NgTemplateOutlet,
     RangeChipComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     SearchPillComponent,
     SelectionBarComponent,
     FilterSelectComponent,
@@ -202,7 +200,7 @@ export class InvoicesComponent implements InvoiceFormHost {
   /** The status as coloured text. */
   readonly invoiceStatus = invoiceStatus;
 
-  /** The ⋮ menu of a wider screen: the import (spec 001812). */
+  /** The ⋮ menu of a wider screen: the import (spec github.com/STUPA-MAKERS/ui-kit:001812). */
   readonly moreMenu = computed<RowMenuSection[]>(() => [
     { items: [{ id: 'import', label: this.i18n.translate('invoices.import'), icon: 'upload' }] },
   ]);
@@ -214,7 +212,7 @@ export class InvoicesComponent implements InvoiceFormHost {
     refreshMenuSection((key) => this.i18n.translate(key)),
   ]);
 
-  /** The rows show check boxes (spec 001811). */
+  /** The rows show check boxes (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   readonly selecting = signal(false);
   readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly bulkBusy = signal(false);
@@ -272,7 +270,7 @@ export class InvoicesComponent implements InvoiceFormHost {
    */
   readonly reloading = signal(false);
   readonly loadingMore = signal(false);
-  /** The search placeholder with the number of invoices (§ui-kit:000661). */
+  /** The search placeholder with the number of invoices (spec github.com/STUPA-MAKERS/ui-kit:000661). */
   readonly searchPlaceholder = computed(() =>
     searchPlaceholder(
       this.i18n,
@@ -334,7 +332,7 @@ export class InvoicesComponent implements InvoiceFormHost {
     () => this.filterSignals.filter((f) => f.signal().trim() !== '').length,
   );
 
-  /** The segments, by their labels alone (spec 000560). */
+  /** The segments, by their labels alone (spec github.com/STUPA-MAKERS/ui-kit:000560). */
   readonly segmentOptions = computed<FilterSelectOption[]>(() =>
     SEGMENTS.map((value) => ({ value, label: this.i18n.translate(`invoices.segment.${value}`) })),
   );
@@ -353,17 +351,23 @@ export class InvoicesComponent implements InvoiceFormHost {
     return fetched?.id === id ? fetched : null;
   });
 
-  /** The rows by the month of their invoice date. */
   /**
    * The rows that a swipe took out and that wait for the answer, or for the end of the
    * undo of a delete. The list leaves them out, so the gap closes at once.
    */
   readonly swipedAway = signal<ReadonlySet<string>>(new Set());
 
+  /**
+   * The rows by the month of their invoice date. The invoices without one come last from the
+   * server and form the group "Ohne Rechnungsdatum", never the month of their entry (spec 003021).
+   */
   readonly groups = computed(() =>
-    groupByMonth(this.items().filter((i) => !this.swipedAway().has(i.id)), (i) => i.issueDate ?? i.createdAt, this.i18n.formatLocale(), {
-      utc: true,
-    }),
+    groupByMonth(
+      this.items().filter((i) => !this.swipedAway().has(i.id)),
+      (i) => i.issueDate,
+      this.i18n.formatLocale(),
+      { utc: true, undatedLabel: this.i18n.translate('invoices.group.noIssueDate') },
+    ),
   );
 
   /** Debounced search, about 250 ms. It drives the `q` param of the server query. */
@@ -1026,8 +1030,8 @@ export class InvoicesComponent implements InvoiceFormHost {
   }
 
   /**
-   * The receipt opens in the file viewer (spec 001080). The API streams the PDF because
-   * MinIO is internal; the viewer frames its sandboxed preview (001083).
+   * The receipt opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080). The API streams the PDF because
+   * MinIO is internal; the viewer frames its sandboxed preview (spec 001083).
    */
   openFile(i: Invoice): void {
     this.files.open({ name: i.fileName || 'Beleg.pdf', url: this.api.invoiceFileUrl(i.id), kind: 'pdf' });
@@ -1066,7 +1070,7 @@ export class InvoicesComponent implements InvoiceFormHost {
     this.selecting.set(true);
   }
 
-  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec 001811). */
+  /** The head button "Mehrere auswählen" is a toggle: a second press ends the selection (spec github.com/STUPA-MAKERS/ui-kit:001811). */
   toggleSelecting(): void {
     if (this.selecting()) this.stopSelecting();
     else this.startSelecting();

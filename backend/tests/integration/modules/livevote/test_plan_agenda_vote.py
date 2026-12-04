@@ -34,6 +34,7 @@ from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
+from tests._support.statute import set_statute_rules
 from tests.integration.modules.budget.test_budget_plan import (
     _balanced_draft,
     _steps,
@@ -81,7 +82,7 @@ def _add(client: TestClient, s: Seed, vid: uuid.UUID) -> dict[str, object]:
 async def test_the_agenda_offers_the_waiting_plans_of_its_gremium(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/finance/budget/000838: the lead adds a waiting plan as an agenda item, once."""
+    """(spec 000838): the lead adds a waiting plan as an agenda item, once."""
     s = await seed(maker, status="planned", items=0)
     other = await seed(maker, status="planned", items=0)
     closed = await seed(maker, status="closed", items=0)
@@ -134,7 +135,7 @@ async def test_the_agenda_offers_the_waiting_plans_of_its_gremium(
 async def test_a_plan_on_the_agenda_of_a_closed_meeting_is_refused(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/finance/budget/000838: a closed meeting takes no plan."""
+    """(spec 000838): a closed meeting takes no plan."""
     s = await seed(maker, status="closed", items=0)
     vid = await _waiting(maker, s.gremium_id)
     with TestClient(api) as client:
@@ -145,9 +146,9 @@ async def test_a_plan_on_the_agenda_of_a_closed_meeting_is_refused(
 async def test_the_item_of_a_plan_takes_one_motion_of_the_members(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/finance/budget/000838: no election, no poll, no guests and no second vote.
+    """(spec 000838): no election, no poll, no guests and no second vote.
 
-    §F/meetings/voting/000899: the server sets the majority of the members, whatever
+    (spec 000899): the server sets the majority of the members, whatever
     the body asks for.
     """
     s = await seed(maker, status="planned", items=0)
@@ -200,13 +201,41 @@ async def test_the_item_of_a_plan_takes_one_motion_of_the_members(
         assert (late.status_code, late.json()["code"]) == (409, "plan_step_not_waiting")
 
 
+async def test_the_item_of_a_plan_takes_the_rule_of_the_settings(
+    maker: async_sessionmaker[AsyncSession], api: FastAPI
+) -> None:
+    """Rule: (spec 000899), (spec 003285). The vote of a plan takes ``planVoteRule``."""
+    s = await seed(maker, status="planned", items=0)
+    vid = await _waiting(maker, s.gremium_id)
+    async with maker() as session:
+        await set_statute_rules(session, plan_vote_rule="two_thirds")
+    try:
+        with TestClient(api) as client:
+            item = _add(client, s, vid)
+            made = client.post(
+                f"/api/meetings/{s.meeting_id}/votes",
+                json={
+                    "agendaItemId": item["id"],
+                    "question": "Plan?",
+                    "draft": True,
+                    "majorityRule": "simple",
+                },
+            )
+    finally:
+        async with maker() as session:
+            await set_statute_rules(session, plan_vote_rule="members_majority")
+    assert made.status_code == 200, made.text
+    [vote] = made.json()["votes"]
+    assert vote["majorityRule"] == "two_thirds"
+
+
 @pytest.mark.parametrize(("choice", "state"), [("yes", "in_force_ready"), ("no", "draft")])
 async def test_the_vote_of_the_meeting_decides_the_step(
     maker: async_sessionmaker[AsyncSession], api: FastAPI, choice: str, state: str
 ) -> None:
     """An accepted vote passes the step, a refused vote sends the version back to the draft.
 
-    Rules: §F/finance/budget/000838.
+    Rules: (spec 000838).
     """
     s = await seed(maker, status="live", items=0)
     vid = await _waiting(maker, s.gremium_id)
@@ -252,7 +281,7 @@ async def test_the_vote_of_the_meeting_decides_the_step(
 async def test_a_removed_plan_item_goes_into_another_meeting(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/finance/budget/000838: the step still waits after its agenda item is removed."""
+    """(spec 000838): the step still waits after its agenda item is removed."""
     s = await seed(maker, status="planned", items=0)
     vid = await _waiting(maker, s.gremium_id)
     with TestClient(api) as client:
@@ -268,7 +297,7 @@ async def test_a_removed_plan_item_goes_into_another_meeting(
 async def test_a_draft_is_an_agenda_item_for_a_reading(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """§F/finance/budget/000876: a draft goes on the agenda once, and takes no vote."""
+    """(spec 000876): a draft goes on the agenda once, and takes no vote."""
     s = await seed(maker, status="planned", items=0)
     draft = await _waiting(maker, s.gremium_id, ask=False)
     with TestClient(api) as client:
@@ -373,7 +402,7 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
 ) -> None:
     """A voted plan is appended as the vote saw it, a draft for a reading as it is now.
 
-    Rule: §F/finance/budget/000876.
+    Rule: (spec 000876).
     """
     s = await seed(maker, status="live", items=1, protocol="draft")
     voted = await _waiting(maker, s.gremium_id)

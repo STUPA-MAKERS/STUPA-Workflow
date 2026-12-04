@@ -27,9 +27,8 @@ import {
   ButtonGroupComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   InputComponent,
-  ScrollFadeDirective,
   SearchPillComponent,
   SegmentedComponent,
   type SegmentedOption,
@@ -37,7 +36,6 @@ import {
   SwitchComponent,
   TextareaComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { resolveI18n } from '@shared/forms/i18n-text';
@@ -95,15 +93,13 @@ export interface AgendaTodoOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DialogBodyDirective,
-    TruncatedDirective,
-    ScrollFadeDirective,
     FormsModule,
     NgTemplateOutlet,
     TranslatePipe,
     DialogComponent,
     ButtonComponent,
     ButtonGroupComponent,
-    IconComponent,
+    PickRowComponent,
     InputComponent,
     SegmentedComponent,
     SwitchComponent,
@@ -149,7 +145,7 @@ export class AgendaItemDialogComponent {
    */
   readonly description = signal('');
   readonly nonPublic = signal(false);
-  /** The estimated duration in minutes (§ 001140); empty means none. */
+  /** The estimated duration in minutes (spec 001140); empty means none. */
   readonly minutes = signal<number | string | null>(null);
   /** The duration as a whole number from 1 to 480, or `null` for an empty field. */
   protected minutesValue(): number | null {
@@ -344,7 +340,7 @@ export class AgendaItemDialogComponent {
       .boards(gremiumId)
       .pipe(
         switchMap((boards) => {
-          const own = boards.find((b) => b.kind === 'gremium' && b.gremiumId === gremiumId);
+          const own = boards.find((b) => b.kind === 'team' && b.gremiumId === gremiumId);
           if (!own) throw new Error('no gremium board');
           return this.todosApi.board(own.id);
         }),

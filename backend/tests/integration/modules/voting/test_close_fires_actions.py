@@ -9,7 +9,7 @@ action, and a webhook that subscribes to `application.transition`. After the clo
 
 * the application has the cost center of `assignBudget` (extras dispatcher),
 * a `webhook_delivery` row is pending for the webhook (event in the transaction of the
-  transition, §F/integrations/webhooks/002410),
+  transition, (spec 002410)),
 * the notify dispatcher ran without an error (no pool: it only logs).
 
 Both the REST route through the real `app.main` wiring and the worker auto-close run

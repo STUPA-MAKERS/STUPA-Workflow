@@ -192,7 +192,7 @@ async def _record(session: AsyncSession, app_id: uuid.UUID, payload: OutsideDeci
 
 
 async def test_outside_pass_approves_cancels_votes_and_audits(session: AsyncSession) -> None:
-    """§ 001600, 001601: the pass branch fires, the vote is cancelled, the audit marks it."""
+    """(spec 001600), 001601: the pass branch fires, the vote is cancelled, the audit marks it."""
     world = await _seed(session)
     app = await _app(session, world, "vote")
     vote = Vote(application_id=app.id, eligible_group="grp", config={}, status="open")
@@ -256,7 +256,7 @@ async def test_outside_fail_rejects_without_a_decision(session: AsyncSession) ->
 async def test_outside_pass_into_an_approved_state_needs_the_amount(
     session: AsyncSession,
 ) -> None:
-    """§ 001610: the pass into an approved state names the amount."""
+    """(spec 001610): the pass into an approved state names the amount."""
     world = await _seed(session)
     app = await _app(session, world, "vote")
     with pytest.raises(ValidationProblem) as err:
@@ -298,7 +298,7 @@ async def test_outside_needs_a_vote_state_with_the_branch(
 
 
 async def test_manual_approval_needs_the_amount_once(session: AsyncSession) -> None:
-    """§ 001610: draft → approved asks for the amount, approved → approved2 does not."""
+    """(spec 001610): draft → approved asks for the amount, approved → approved2 does not."""
     world = await _seed(session)
     app_id = (await _app(session, world, "draft")).id
     flow = FlowService(session)
@@ -324,7 +324,7 @@ async def test_manual_approval_needs_the_amount_once(session: AsyncSession) -> N
 
 
 async def test_forced_approval_needs_the_amount(session: AsyncSession) -> None:
-    """§ 001653: a forced move into an approved state names the approved amount."""
+    """(spec 001653): a forced move into an approved state names the approved amount."""
     world = await _seed(session)
     app = await _app(session, world, "draft")
     app_id = app.id
@@ -351,7 +351,7 @@ async def test_forced_approval_needs_the_amount(session: AsyncSession) -> None:
 
 
 async def test_forced_move_elsewhere_drops_the_decision(session: AsyncSession) -> None:
-    """§ 001653: a target that is not approved ignores the decision."""
+    """(spec 001653): a target that is not approved ignores the decision."""
     world = await _seed(session)
     app = await _app(session, world, "draft")
     await FlowService(session).force_status(
@@ -366,7 +366,10 @@ async def test_forced_move_elsewhere_drops_the_decision(session: AsyncSession) -
 
 
 async def test_amend_writes_a_new_decision_and_keeps_the_state(session: AsyncSession) -> None:
-    """§ 001620-001622: a new decision, the conditions kept, a higher amount allowed."""
+    """: a new decision, the conditions kept, a higher amount allowed.
+
+    Specs: (spec 001620, 001621, 001622).
+    """
     world = await _seed(session)
     app = await _app(session, world, "approved")
     session.add(
@@ -454,7 +457,7 @@ async def test_amend_refuses(
 
 
 async def test_forced_report_counts_reasons_and_paths(session: AsyncSession) -> None:
-    """§ 001650-001652: per reason and per path; an old change counts as `none`."""
+    """(spec 001650, 001651, 001652): per reason and per path; an old change counts as `none`."""
     world = await _seed(session)
     first = await _app(session, world, "draft")
     second = await _app(session, world, "draft")
@@ -515,7 +518,7 @@ def _migration() -> ModuleType:
 async def test_migration_backfills_the_approved_amount(
     session: AsyncSession, engine: Engine
 ) -> None:
-    """§ 001613: an approval without an amount gets the requested amount and a decision."""
+    """(spec 001613): an approval without an amount gets the requested amount and a decision."""
     world = await _seed(session)
     bare = await _app(session, world, "approved", amount="70.00")
     kept = await _app(session, world, "approved", amount="80.00")

@@ -11,14 +11,13 @@ import {
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { ButtonComponent, ButtonGroupComponent, IconComponent, ListDetailNav, type IconName, type ListDetailTask } from '@stupa-makers/ui-kit';
+import { FormHeadComponent, ListDetailNav, type IconName, type ListDetailTask } from '@stupa-makers/ui-kit';
 
 /**
  * The head of a form that replaces a detail sheet (a booking, a transfer, an invoice, a
- * captured application). It is the bar of "Antrag bearbeiten" (spec 001890): an icon, the
- * title with a quiet subtitle after it, and "Abbrechen" at the end, whose label ends as far
- * from the edge as the icon starts (spec 001891). A new thing shows its own icon, an edit
- * the pen.
+ * captured application). It is the form head of the kit, `app-form-head` (spec
+ * github.com/STUPA-MAKERS/ui-kit:003291): the icon in the corner, the title with a quiet
+ * subtitle after it, and the X at the end. A new thing shows its own icon, an edit the pen.
  *
  * The host is the `header` of the page, so the page keeps its frame rules (margin,
  * padding, the bottom sheet that brings its own head):
@@ -30,15 +29,14 @@ import { ButtonComponent, ButtonGroupComponent, IconComponent, ListDetailNav, ty
  *
  * In the one-view layout (`ListDetailNav.active`) the form docks in the bar of the layout:
  * the bar shows the X and the title as a task (`ListDetailTask`), and the head stays only
- * for screen readers (`pfh--docked`), so the form has no second bar under the bar.
+ * for screen readers (`docked`), so the form has no second bar under the bar.
  */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector -- the host is the header of the page, which keeps its frame rules
   selector: 'header[appPaneFormHead]',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ButtonComponent, ButtonGroupComponent, IconComponent],
-  host: { '[class.pfh--docked]': 'docked()' },
+  imports: [TranslatePipe, FormHeadComponent],
   templateUrl: './pane-form-head.component.html',
   styleUrl: './pane-form-head.component.scss',
 })
@@ -50,7 +48,7 @@ export class PaneFormHeadComponent {
   readonly headingId = input<string | null>(null);
   /** A quiet line below the title (the thing the form edits). Empty shows none. */
   readonly subtitle = input<string | null | undefined>(null);
-  /** "Abbrechen" was pressed. */
+  /** The X ("Abbrechen") was pressed. */
   readonly closed = output<void>();
 
   private readonly nav = inject(ListDetailNav, { optional: true });

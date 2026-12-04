@@ -2,7 +2,7 @@
 
 Covers the transfer from one gremium board to another and back, the labels kept by
 name and dropped without a match, the assignees dropped without membership, the entry
-into the done column with ``todo_done`` on a linked ticket, the ETag of both boards,
+into the done column, the ETag of both boards,
 the block of a shared card into a personal board (403 ``transfer_to_personal``), the
 card of the own personal board that takes the actor as assignee, the errors (404,
 409, 422) and a parallel transfer that wins the lock.
@@ -56,17 +56,16 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
     """Move a card to another gremium board and back.
 
     Both boards change: the card leaves the one and is on the other. Back in the first
-    column of the first board, the card is open again and keeps the label by name. Only the
-    first entry into done writes to the ticket.
+    column of the first board, the card is open again and keeps the label by name.
     """
     gid, gboard = await add_gremium(maker, "StuPa")
     aid, aboard = await add_gremium(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     _other, other_id = await add_person(maker, "Otto")
-    await add_member(maker, gid, me_id, "todo.write", "todo.configure")
-    await add_member(maker, aid, me_id, "todo.write", "todo.configure")
+    await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
+    await add_member(maker, aid, me_id, "todo.write", "todo.configure", "team.manage")
     await add_member(maker, gid, other_id, "todo.write")
-    api.login(Principal(sub=me.sub, permissions={"ticket.manage"}))
+    api.login(me)
     with TestClient(api.app) as client:
         pboard = str(aboard)
         gid_s = str(gboard)
@@ -88,12 +87,6 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
             ),
             201,
         )
-        number = _ok(
-            client.post("/api/tickets", json={"kind": "bug", "title": "Knopf", "body": "b"}), 201
-        )["number"]
-        tid = next(
-            t["id"] for t in _ok(client.get("/api/tickets"))["items"] if t["number"] == number
-        )
         card = _ok(
             client.post(
                 "/api/todos/cards",
@@ -102,7 +95,6 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
                     "title": "Fix",
                     "assigneeIds": [str(me_id), str(other_id)],
                     "labelIds": [urgent["id"], later["id"]],
-                    "links": [{"kind": "ticket", "targetId": tid}],
                 },
             ),
             201,
@@ -121,7 +113,6 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
         assert moved["labelIds"] == [mine["id"]]
         assert [a["principalId"] for a in moved["assignees"]] == [str(me_id)]
         assert moved["completedAt"] is not None
-        assert moved["links"][0]["kind"] == "ticket"
         assert moved["checklist"] == {"done": 0, "total": 1}
         assert api.mails == []
         event = next(e for e in reversed(moved["events"]) if e["kind"] == "moved")
@@ -130,10 +121,6 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
         assert event["payload"]["toColumnName"] == done["name"]
         assert event["payload"]["droppedLabels"] == ["Später"]
         assert event["payload"]["droppedAssignees"] == 1
-        ticket = _ok(client.get(f"/api/tickets/{tid}"))
-        assert [
-            e["payload"]["cardTitle"] for e in ticket["events"] if e["kind"] == "todo_done"
-        ] == ["Fix"]
         source = client.get(f"/api/todos/boards/{gid_s}", headers={"If-None-Match": source_etag})
         assert source.status_code == 200
         assert card["id"] not in [c["id"] for c in source.json()["cards"]]
@@ -150,16 +137,14 @@ async def test_a_card_moves_to_another_gremium_board_and_back(
         event = back["events"][-1]
         assert event["payload"]["droppedLabels"] == []
         assert event["payload"]["droppedAssignees"] == 0
-        ticket = _ok(client.get(f"/api/tickets/{tid}"))
-        assert len([e for e in ticket["events"] if e["kind"] == "todo_done"]) == 1
 
 
 async def test_a_done_card_stays_done_in_the_target_done_column(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    me, _me_id = await add_person(maker, "Ada")
-    team = await add_team_board(maker, "ticket.manage")
-    api.login(Principal(sub=me.sub, permissions={"ticket.manage"}))
+    me, me_id = await add_person(maker, "Ada")
+    team = await add_team_board(maker, me_id)
+    api.login(me)
     with TestClient(api.app) as client:
         personal = next(b for b in _ok(client.get("/api/todos/boards")) if b["kind"] == "personal")
         pdone = next(
@@ -186,10 +171,10 @@ async def test_a_shared_card_never_moves_into_a_personal_board(
 ) -> None:
     """Never move a shared card into a personal board; shared to shared stays allowed."""
     gid, gboard = await add_gremium(maker)
-    team = await add_team_board(maker, "ticket.manage")
     me, me_id = await add_person(maker, "Mia")
+    team = await add_team_board(maker, me_id)
     await add_member(maker, gid, me_id, "todo.write")
-    api.login(Principal(sub=me.sub, permissions={"ticket.manage"}))
+    api.login(me)
     with TestClient(api.app) as client:
         personal = _ok(client.get("/api/todos/boards"))[0]["id"]
         for board in (str(gboard), str(team)):
@@ -266,9 +251,9 @@ async def test_the_transfer_errors(api: Api, maker: async_sessionmaker[AsyncSess
 async def test_a_parallel_transfer_wins(maker: async_sessionmaker[AsyncSession]) -> None:
     me, me_id = await add_person(maker, "Ada")
     board, _columns = await _personal(maker, me_id)
-    team = await add_team_board(maker, "ticket.manage")
+    team = await add_team_board(maker, me_id)
     _gid, gboard = await add_gremium(maker)
-    principal = Principal(sub=me.sub, permissions={"ticket.manage"})
+    principal = Principal(sub=me.sub)
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board.id), "title": "A"})
         card_id = (await TodoService(session).create(payload, principal)).id

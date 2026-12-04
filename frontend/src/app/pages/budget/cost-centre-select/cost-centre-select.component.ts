@@ -19,14 +19,14 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import {
   anchorOutOfView,
+  ErrorTextComponent,
   IconComponent,
   type IconName,
   MEDIA,
   mediaQuery,
   placeAtField,
-  ScrollFadeDirective,
   showInTopLayer,
-  SideSheetComponent,
+  LayerSheetComponent,
   watchAnchoredPopover,
   SheetBodyDirective,
 } from '@stupa-makers/ui-kit';
@@ -106,6 +106,7 @@ export interface CostCentreGroup {
  * - The fiscal year of the free amount: `fiscalYearId` where the cost centre has it, else
  *   the year of its top-level budget in `fiscalYears`, else the only year it has.
  * - `invalid`: the field shows the error state; the caller puts the error text below it.
+ *   `error` shows the state and the text below the field; `hint` shows a muted line there.
  * - Keyboard: the search keeps the focus; Arrow Down/Up, Home and End move the active
  *   row (`aria-activedescendant`), Enter picks it, Escape closes and returns to the
  *   field.
@@ -118,10 +119,10 @@ export interface CostCentreGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SheetBodyDirective,
+    ErrorTextComponent,
     IconComponent,
     NgTemplateOutlet,
-    ScrollFadeDirective,
-    SideSheetComponent,
+    LayerSheetComponent,
     TranslatePipe,
   ],
   templateUrl: './cost-centre-select.component.html',
@@ -146,6 +147,10 @@ export class CostCentreSelectComponent {
   readonly required = input(false, { transform: booleanAttribute });
   /** The field shows the error state (a form field with an error below it). */
   readonly invalid = input(false, { transform: booleanAttribute });
+  /** A line below the field, for example how a stored cost centre applies (spec 003287). */
+  readonly hint = input('');
+  /** An error below the field; the field shows the error state with it. */
+  readonly error = input('');
   /** The fiscal year of the form. */
   readonly fiscalYearId = input('');
   /** The fiscal year per top-level budget, for the budgets the form has no year of. */
@@ -194,6 +199,10 @@ export class CostCentreSelectComponent {
   protected readonly position = signal({ top: 0, left: 0, width: 0, maxHeight: MAX_HEIGHT });
 
   protected readonly listId = computed(() => `${this.id()}-list`);
+  protected readonly msgId = computed(() => `${this.id()}-msg`);
+  protected readonly searchId = computed(() => `${this.id()}-search`);
+  /** The list is open on a desktop: the field itself is the search, a chip keeps the search row (spec github.com/STUPA-MAKERS/ui-kit:003288). */
+  protected readonly searchInField = computed(() => this.popoverOpen() && this.variant() !== 'chip');
   protected readonly labelId = computed(() => `${this.id()}-label`);
 
   private readonly colors = computed(() => nodeColors([...this.nodes()]));
@@ -310,8 +319,7 @@ export class CostCentreSelectComponent {
 
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
-  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
-  private readonly sheet = viewChild(SideSheetComponent);
+  private readonly sheet = viewChild(LayerSheetComponent);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private rendered: AfterRenderRef | null = null;
 
@@ -494,9 +502,8 @@ export class CostCentreSelectComponent {
   }
 
   /**
-   * Open the list. On desktop the search takes the focus one render after the placing,
-   * because the menu is `visibility: hidden` until `placed` renders and a hidden input
-   * takes no focus.
+   * Open the list. On desktop the search takes the focus once it is visible, because the
+   * menu is `visibility: hidden` until `placed` renders and a hidden input takes no focus.
    */
   private show(): void {
     this.opened.emit();
@@ -506,7 +513,6 @@ export class CostCentreSelectComponent {
     if (this.phone()) {
       this.sheetMounted.set(true);
       this.afterRender(() => {
-        showInTopLayer(this.layer()?.nativeElement);
         this.later(() => this.reveal());
       });
       return;
@@ -519,10 +525,25 @@ export class CostCentreSelectComponent {
       this.place(menu);
       this.placed.set(true);
       this.afterRender(() => {
-        menu.querySelector<HTMLInputElement>('input')?.focus();
+        this.focusWhenShown(menu);
         this.reveal();
       });
     });
+  }
+
+  /**
+   * Focus the search of the menu once it is visible. It inherits the visibility of the menu
+   * through a transition, which still runs for a moment with reduced motion
+   * (`transition-duration: 0.01ms`), so this waits for the input itself (at most 10 frames).
+   */
+  private focusWhenShown(menu: HTMLElement, frames = 10): void {
+    const input = document.getElementById(this.searchId());
+    if (!input || !this.open()) return;
+    if (getComputedStyle(input).visibility === 'visible' || frames <= 0) {
+      input.focus();
+      return;
+    }
+    requestAnimationFrame(() => this.focusWhenShown(menu, frames - 1));
   }
 
   private close(returnFocus: boolean): void {

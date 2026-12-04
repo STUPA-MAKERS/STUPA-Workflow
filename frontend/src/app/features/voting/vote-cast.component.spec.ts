@@ -394,7 +394,7 @@ describe('VoteCastComponent', () => {
     expect(screen.getByText(/an \? übertragen/)).toBeInTheDocument();
   });
 
-  /** §F/meetings/voting/000932 */
+  /** (spec 000932) */
   it('casts once for the own ballot and the represented members', async () => {
     const { castBallot } = await setup({
       delegation: {
@@ -540,7 +540,7 @@ describe('VoteCastComponent', () => {
     afterEach(() => restore());
 
     /**
-     * §ui-kit:000674: the detail bar of the list/detail layout is the head. The view has no
+     * (spec github.com/STUPA-MAKERS/ui-kit:000674): the detail bar of the list/detail layout is the head. The view has no
      * header of its own, and the meeting line stands in the status line below the title.
      */
     it('has no header of its own and names the meeting in the status line', async () => {
@@ -611,7 +611,7 @@ describe('VoteCastComponent', () => {
       await openDelete();
       await userEvent.click(
         within(screen.getByRole('dialog', { name: 'Abstimmung löschen?' })).getByRole('button', {
-          name: 'Löschen',
+          name: 'Abstimmung löschen',
         }),
       );
       expect(deleteVote).toHaveBeenCalledWith('v1');
@@ -639,6 +639,11 @@ describe('VoteCastComponent', () => {
       expect(screen.queryByRole('button', { name: 'Weitere Aktionen' })).not.toBeInTheDocument();
     });
 
+    it('offers the delete for a closed standalone vote (spec 003140)', async () => {
+      await setup({ vote: draftVote({ status: 'closed', result: 'passed' }), canManage: true });
+      expect(screen.getByRole('button', { name: 'Weitere Aktionen' })).toBeInTheDocument();
+    });
+
     it('offers the delete for a cancelled standalone vote', async () => {
       await setup({ vote: draftVote({ status: 'cancelled' }), canManage: true });
       expect(screen.getByRole('button', { name: 'Weitere Aktionen' })).toBeInTheDocument();
@@ -650,9 +655,10 @@ describe('VoteCastComponent', () => {
     });
 
     it.each([
+      ['vote_not_deletable', 'Eine offene Abstimmung läuft noch. Brich sie zuerst ab.'],
       [
-        'vote_not_deletable',
-        'Eine offene oder geschlossene Abstimmung bleibt erhalten. Brich eine offene Abstimmung ab.',
+        'vote_has_successor',
+        'Eine erneute Abstimmung oder ein weiterer Wahlgang setzt diese Abstimmung fort. Lösche zuerst die neueste.',
       ],
       ['vote_meeting_bound', 'Diese Abstimmung gehört zu einer Sitzung. Sie wird dort gelöscht.'],
       ['something_else', 'Die Abstimmung ist in einem Zustand, der das Löschen ausschließt.'],
@@ -983,7 +989,7 @@ describe('VoteCastComponent', () => {
       expect(document.querySelector('app-vote-bars-view')).toBeInTheDocument();
     });
 
-    /** §ui-kit:000678: a toast that stays while the connection is lost, and no line in the page. */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000678): a toast that stays while the connection is lost, and no line in the page. */
     it('shows a lost connection as a toast that stays until the connection is back', async () => {
       jest.useFakeTimers();
       try {
@@ -1164,7 +1170,7 @@ describe('VoteCastComponent', () => {
       if (!canManage) expect(fixture.componentInstance.hasMenu()).toBe(false);
     });
 
-    describe('Umlaufverfahren (§000914, §000915)', () => {
+    describe('Umlaufverfahren (spec 000914, 000915)', () => {
       const circular = (over: Partial<Vote> = {}) =>
         vote({
           kind: 'circular',
@@ -1211,7 +1217,7 @@ describe('VoteCastComponent', () => {
         expect(open.fixture.componentInstance.pollAction()).toBeNull();
       });
 
-      it('an eligible member objects with a button and a confirmation (§F/meetings/voting/000947)', async () => {
+      it('an eligible member objects with a button and a confirmation (spec 000947)', async () => {
         const { api, toast, page, fixture } = await withApi(circular());
         const cmp = fixture.componentInstance;
         expect(cmp.canObject()).toBe(true);
@@ -1256,7 +1262,7 @@ describe('VoteCastComponent', () => {
     });
   });
 
-  describe('vote on a step of a Haushaltsplan (§F/finance/budget/000838)', () => {
+  describe('vote on a step of a Haushaltsplan (spec 000838)', () => {
     const planVote = (over: Partial<Vote> = {}) =>
       vote({
         meetingId: null,

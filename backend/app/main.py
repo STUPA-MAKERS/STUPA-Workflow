@@ -63,6 +63,9 @@ from app.modules.calendar.router import router as calendar_router
 from app.modules.config_revision.router import router as config_revision_router
 from app.modules.delegations.router import router as delegations_router
 from app.modules.documents.router import router as application_pdf_router
+from app.modules.event_sales.router import mollie_admin_router, pretix_admin_router, pretix_router
+from app.modules.event_sales.router import router as event_sales_router
+from app.modules.events.router import router as events_router
 from app.modules.files.storage import build_object_storage
 from app.modules.flow.dispatch import ActionDispatcher, build_worker_dispatcher
 from app.modules.flow.forced_router import router as forced_status_router
@@ -80,6 +83,10 @@ from app.modules.livevote.router import router as livevote_router
 from app.modules.livevote.service import BrokerPublisher
 from app.modules.livevote.vote_open_router import router as vote_open_router
 from app.modules.media.router import router as media_router
+from app.modules.nextcloud import files as nextcloud_files
+from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
+from app.modules.nextcloud.files import RedisViewCache
+from app.modules.nextcloud.router import router as nextcloud_router
 from app.modules.notifications.provider import close_mail_pool, create_mail_pool
 from app.modules.notifications.push_router import router as push_router
 from app.modules.notifications.router import (
@@ -101,7 +108,8 @@ from app.modules.protocol.public_router import router as public_protocol_router
 from app.modules.protocol.router import router as protocol_router
 from app.modules.push_actions.router import router as push_actions_router
 from app.modules.search.router import router as search_router
-from app.modules.tickets.router import router as tickets_router
+from app.modules.statuses.router import router as statuses_router
+from app.modules.team_pages.router import router as teams_router
 from app.modules.todos.links_router import router as links_router
 from app.modules.todos.router import router as todos_router
 from app.modules.todos.socket import ws_router as todos_ws_router
@@ -155,7 +163,9 @@ api_router.include_router(calendar_router)
 api_router.include_router(calendar_admin_router)
 api_router.include_router(public_calendar_router)
 api_router.include_router(paperless_router)
+api_router.include_router(nextcloud_router)
 api_router.include_router(paperless_admin_router)
+api_router.include_router(statuses_router)
 api_router.include_router(avatars_router)
 api_router.include_router(antiabuse_router)
 api_router.include_router(files_router)
@@ -171,14 +181,19 @@ api_router.include_router(backup_router)
 api_router.include_router(search_router)
 api_router.include_router(activity_router)
 api_router.include_router(graph_router)
-api_router.include_router(tickets_router)
 api_router.include_router(orders_list_router)
 api_router.include_router(orders_router)
+api_router.include_router(events_router)
+api_router.include_router(event_sales_router)
+api_router.include_router(pretix_router)
+api_router.include_router(pretix_admin_router)
+api_router.include_router(mollie_admin_router)
 api_router.include_router(todos_router)
 api_router.include_router(links_router)
 api_router.include_router(todos_ws_router)
 api_router.include_router(gremien_authed_router)
 api_router.include_router(gremien_tab_router)
+api_router.include_router(teams_router)
 api_router.include_router(site_config_public_router)
 api_router.include_router(translations_router)
 api_router.include_router(i18n_public_router)
@@ -206,6 +221,15 @@ async def _bootstrap_admins_on_startup(settings: Settings) -> None:  # pragma: n
         )
 
 
+def _start_nextcloud(settings: Settings, redis_client: object) -> None:
+    """Check `NEXTCLOUD_CLOUDS` and give the file views the Redis cache (spec 003252).
+
+    A wrong entry stops the start with a message that names the entry, never its secret.
+    """
+    nextcloud_clouds(settings)
+    nextcloud_files.cache_of = lambda: RedisViewCache(redis_client)  # pyright: ignore[reportArgumentType]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Open and close the shared clients of the app.
@@ -230,6 +254,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     for name, client in clients.items():
         setattr(app.state, name, client)
     await _bootstrap_admins_on_startup(settings)
+    _start_nextcloud(settings, livevote_redis)
     try:
         yield
     finally:
@@ -260,12 +285,12 @@ def _flow_action_dispatcher(conn: HTTPConnection) -> ActionDispatcher:
 
 
 def _email_session_resolver() -> EmailSessionResolver:
-    """Give `app.deps` the e-mail session lookup of `applications` (§S/backend/python/000649)."""
+    """Give `app.deps` the e-mail session lookup of `applications` (spec 000649)."""
     return resolve_email_session
 
 
 def _budget_options() -> BudgetOptions:
-    """Give `forms` the cost-center options of `budget` (§S/backend/python/000651)."""
+    """Give `forms` the cost-center options of `budget` (spec 000651)."""
     return budget_field_options
 
 

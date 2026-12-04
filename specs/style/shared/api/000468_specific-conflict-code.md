@@ -16,8 +16,7 @@ scope:
 
 # A conflict names a specific code
 
-Every `ConflictError` must pass a `code=` argument. A new conflict must use a specific code,
-not the generic `conflict`.
+Every `ConflictError` must pass a `code=` argument. A new conflict must use a specific code, not the generic `conflict`.
 
 Reason: A client can only react to a conflict that it can tell apart.
 

@@ -20,7 +20,6 @@ scope:
 The platform must make its VAPID key pair itself at the first need and store it in the database.
 It must never replace an existing key pair. The private key must never leave the backend.
 
-Reason: No deploy change is needed, and a restore keeps the devices subscribed, because the key
-comes back with the database.
+Reason: No deploy change is needed, and a restore keeps the devices subscribed, because the key comes back with the database.
 
 Test: `backend/tests/integration/modules/notifications/test_push_api.py`.

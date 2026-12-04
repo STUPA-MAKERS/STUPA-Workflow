@@ -66,7 +66,7 @@ describe('BulkDialogComponent (001700-001704)', () => {
     expect(screen.getByTestId('bulk-amounts')).toBeTruthy();
   });
 
-  /** § 001704: a status that only some Anträge reach says how many and names the others. */
+  /** (spec 001704): a status that only some Anträge reach says how many and names the others. */
   it('names the Anträge that the chosen status skips', async () => {
     const half: BulkTransitionOption = {
       toStateId: 's-back',

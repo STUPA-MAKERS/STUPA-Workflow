@@ -104,7 +104,7 @@ export class OutsideDecisionDialogComponent {
   /** The requested amount (decimal string), or null for an application without money. */
   readonly requested = input<string | null>(null);
   readonly currency = input<string | null>('EUR');
-  /** The Gremium of the vote state (000243): the preset of the picker. */
+  /** The Gremium of the vote state (spec 000243): the preset of the picker. */
   readonly gremiumId = input<Uuid | null>(null);
   readonly open = model(false);
   /** The decision was recorded, or a 409 answer came: the caller loads again. */

@@ -1,18 +1,18 @@
 """Fan a domain event out to the webhooks that subscribe to it.
 
 A domain module calls `emit_event` inside the transaction of its change
-(§F/integrations/webhooks/002417). The function reads the active webhooks, keeps those
-that subscribe to the event and whose filters let it pass (§F/integrations/webhooks/002410,
+(spec 002417). The function reads the active webhooks, keeps those
+that subscribe to the event and whose filters let it pass ((spec 002410),
 002414), and adds one `pending` delivery per webhook to the session. The body holds the
 event name, `occurredAt`, the ID keys and a `data` object with exactly the fields that the
-webhook chose (§F/integrations/webhooks/002412). The caller commits: a rollback removes the
+webhook chose (spec 002412). The caller commits: a rollback removes the
 deliveries with the change. The worker cron `enqueue_pending_webhooks` then hands each new
 delivery to the `deliver_webhook` job.
 
 The field values come from `fields`, a coroutine function of the caller. The function runs
 at most once per event and only when a webhook needs a field, so an event that nobody
 subscribes to costs one small query. This module imports no domain module: the caller
-reads its own tables (§S/backend/python/000643).
+reads its own tables (spec 000643).
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ class WebhookEvent:
 
 
 def _passes(hook: Webhook, event: WebhookEvent) -> bool:
-    """Tell whether the filters of `hook` let `event` pass (§F/integrations/webhooks/002414).
+    """Tell whether the filters of `hook` let `event` pass (spec 002414).
 
     An empty list lets every value pass. An event without a value passes that filter.
     """

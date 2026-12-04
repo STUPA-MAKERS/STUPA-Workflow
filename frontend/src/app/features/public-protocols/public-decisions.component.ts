@@ -9,11 +9,9 @@ import {
   ButtonGroupComponent,
   DateBlockComponent,
   EmptyStateComponent,
-  FilterSelectComponent,
   HighlightComponent,
   IconComponent,
   NoteComponent,
-  SearchPillComponent,
   SkeletonComponent,
   type Action,
   type LoadState,
@@ -24,6 +22,7 @@ import type {
   PublicDecisionRow,
 } from './public-protocols.models';
 import { publicList } from './public-list';
+import { PublicListToolbarComponent } from './public-list-toolbar.component';
 import { PublicProtocolsService } from './public-protocols.service';
 import {
   optionKey,
@@ -49,6 +48,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PublicListToolbarComponent,
     HighlightComponent,
     RouterLink,
     TranslatePipe,
@@ -57,9 +57,7 @@ import {
     IconComponent,
     DateBlockComponent,
     EmptyStateComponent,
-    FilterSelectComponent,
     NoteComponent,
-    SearchPillComponent,
     SkeletonComponent,
     PublicScreenComponent,
     ScreenBodyDirective,
@@ -72,7 +70,7 @@ export class PublicDecisionsComponent {
   private readonly i18n = inject(I18nService);
 
   /** The list logic that this page shares with "Protokolle". */
-  private readonly list = publicList<PublicDecisionRow>({
+  protected readonly list = publicList<PublicDecisionRow>({
     load: (query) => this.api.decisions(query),
     semesterQuery: (filters) => ({ gremium: filters.gremium }),
   });
@@ -93,6 +91,16 @@ export class PublicDecisionsComponent {
   protected readonly groups = this.list.groups;
 
   private readonly loaded = this.list.loaded;
+
+  protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
+    this.loading()
+      ? 'loading'
+      : this.error() && this.items().length === 0
+      ? 'error'
+      : this.items().length === 0
+      ? 'empty'
+      : 'list',
+  );
 
   constructor() {
     useNoindex();

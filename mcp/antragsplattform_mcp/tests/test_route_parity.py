@@ -1,4 +1,4 @@
-"""§ 001200: every API route of the backend has an MCP tool or a line in the exclusion list.
+"""(spec 001200): every API route of the backend has an MCP tool or a line in the exclusion list.
 
 The test reads the backend routers and the tool modules as source (``ast``), so it needs
 no backend dependencies. A route is a method and a path with each ``{parameter}`` written
@@ -20,14 +20,14 @@ _BACKEND = _MCP.parents[1] / "backend" / "app"
 _TOOLS = _MCP / "tools"
 _METHODS = frozenset({"get", "post", "put", "patch", "delete", "websocket"})
 
-#: § 001201: the routes that must not have a tool, with the reason of each group.
+#: (spec 001201): the routes that must not have a tool, with the reason of each group.
 EXCLUDED: frozenset[tuple[str, str]] = frozenset(
     {
-        # Casting a ballot, also as a guest (§ 000386), and the objection of a person.
+        # Casting a ballot, also as a guest (spec 000386), and the objection of a person.
         ("POST", "/votes/{}/ballot"),
         ("POST", "/votes/{}/objection"),
         ("POST", "/public/meetings/{}/votes/{}/ballot"),
-        # Human-only permissions (§ 000462): backups, account merge, group revoke.
+        # Human-only permissions (spec 000462): backups, account merge, group revoke.
         ("GET", "/admin/backups"),
         ("POST", "/admin/backups"),
         ("POST", "/admin/backups/import"),
@@ -53,17 +53,30 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/admin/paperless/failed-filings"),
         ("POST", "/admin/paperless/failed-filings/{}/retry"),
         ("POST", "/admin/paperless/backfill"),
-        # A token does not copy documents into or out of Paperless (§ 002921).
+        # A token does not copy documents into or out of Paperless (spec 002921).
         ("GET", "/paperless/insert"),
         ("GET", "/paperless/search"),
         ("POST", "/meetings/{}/documents/paperless"),
-        ("POST", "/tickets/{}/files/{}/paperless"),
-        # Ticket mail: no OAuth scope carries `admin.ticket_mail`.
-        ("GET", "/admin/ticket-mailboxes"),
-        ("POST", "/admin/ticket-areas/{}/mailbox"),
-        ("PATCH", "/admin/ticket-areas/{}/mailbox"),
-        ("DELETE", "/admin/ticket-areas/{}/mailbox"),
-        ("POST", "/admin/ticket-areas/{}/mailbox/test"),
+        # pretix and Mollie: no OAuth scope carries `admin.pretix`, `admin.mollie` or
+        # `pretix.use`, and a token never calls pretix or Mollie (spec 003102).
+        ("GET", "/admin/pretix"),
+        ("PUT", "/admin/pretix"),
+        ("POST", "/admin/pretix/test"),
+        ("GET", "/admin/pretix/failed-bookings"),
+        ("GET", "/admin/mollie"),
+        ("PUT", "/admin/mollie"),
+        ("POST", "/admin/mollie/test"),
+        ("GET", "/admin/mollie/failed-bookings"),
+        ("GET", "/pretix/events"),
+        ("PUT", "/pretix/links/{}"),
+        ("DELETE", "/pretix/links/{}"),
+        ("PUT", "/pretix/links/{}/income-budget"),
+        ("POST", "/events/{}/sales/refresh"),
+        ("GET", "/sales-sync"),
+        ("POST", "/sales-sync"),
+        # The state of a Haushaltsplan by hand: no token carries `budget.plan.set_state`
+        # (spec 000855).
+        ("PUT", "/budget-plan-versions/{}/state"),
         # Login, logout, the OAuth flow and the MCP package: the MCP client does them.
         ("GET", "/auth/login"),
         ("GET", "/auth/callback"),
@@ -76,6 +89,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/oauth/consent-request"),
         ("POST", "/oauth/consent"),
         ("GET", "/oauth/finish"),
+        ("POST", "/nextcloud/accounts/{}/connect"),
+        ("GET", "/nextcloud/callback"),
         ("POST", "/oauth/token"),
         ("GET", "/.well-known/oauth-authorization-server"),
         ("GET", "/.well-known/oauth-protected-resource"),
@@ -92,8 +107,6 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("WEBSOCKET", "/ws/meetings/{}/projector"),
         ("WEBSOCKET", "/ws/todos"),
         ("GET", "/todos/cards/{}/tile"),
-        # A route that always refuses: an Event never becomes a to-do again.
-        ("DELETE", "/todos/cards/{}/event"),
         ("WEBSOCKET", "/public/meetings/{}/ws"),
         ("GET", "/calendar/{}.ics"),
         ("GET", "/public/calendar.ics"),
@@ -259,7 +272,7 @@ def test_backend_routes_are_found() -> None:
 
 @pytest.mark.parametrize("route", sorted(backend_routes()))
 def test_route_has_tool_or_exclusion(route: tuple[str, str]) -> None:
-    """§ 001200: a route has a tool, or § 001201 excludes it, never both."""
+    """(spec 001200): a route has a tool, or (spec 001201) excludes it, never both."""
     called = route in tool_routes()
     excluded = route in EXCLUDED
     assert called != excluded, (
@@ -273,5 +286,5 @@ def test_tools_call_routes() -> None:
 
 
 def test_exclusions_are_routes() -> None:
-    """§ 001201: each excluded route still exists, so the list stays exact."""
+    """(spec 001201): each excluded route still exists, so the list stays exact."""
     assert backend_routes() >= EXCLUDED

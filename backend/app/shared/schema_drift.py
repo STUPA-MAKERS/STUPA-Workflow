@@ -1,4 +1,4 @@
-"""Compare the schema of a database with the models (§000626, §000627).
+"""Compare the schema of a database with the models (spec 000626, 000627).
 
 `alembic upgrade head` builds a fresh database from the models of the same commit, so a
 fresh database always agrees with them. A database that came through older migrations can

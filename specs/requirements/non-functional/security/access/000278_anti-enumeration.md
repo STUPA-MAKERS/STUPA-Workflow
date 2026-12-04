@@ -15,5 +15,4 @@ scope:
 
 # A magic-link request does not reveal accounts
 
-A magic-link request must always answer 202 with the same body and the same time. The lookup
-and the mail must run in the background.
+A magic-link request must always answer 202 with the same body and the same time. The lookup and the mail must run in the background.

@@ -14,7 +14,6 @@ scope:
 
 # A vote on an Antrag needs the matching vote state
 
-A vote on an Antrag TOP must open only when the Antrag is in a vote state of the Gremium of the
-vote.
+A vote on an Antrag TOP must open only when the Antrag is in a vote state of the Gremium of the vote.
 
 Reason: Else the members cast ballots on a vote that cannot close.

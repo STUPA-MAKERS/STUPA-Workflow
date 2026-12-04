@@ -835,7 +835,7 @@ class _Converter:
         if display is not None:
             return display
         if _plain(node).strip() == _BLOCK_BAR_TEXT:
-            # The empty blackout block of the public variant (000967).
+            # The empty blackout block of the public variant (spec 000967).
             return {"t": "par", "c": [{"t": "blockbar"}]}
         content = _trim(self.inlines(node))
         if len(content) == 1 and content[0].get("t") == "image" and "asset" in content[0]:

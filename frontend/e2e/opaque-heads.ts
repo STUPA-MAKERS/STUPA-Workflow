@@ -1,5 +1,5 @@
 /**
- * The measure of §ui-kit:NF/usability/layout/002420, run in the page: every bar and head that
+ * The measure of (spec github.com/STUPA-MAKERS/ui-kit:002420), run in the page: every bar and head that
  * sticks over scrolling content is opaque in every state, also before the page script has
  * noted that content is under it.
  *

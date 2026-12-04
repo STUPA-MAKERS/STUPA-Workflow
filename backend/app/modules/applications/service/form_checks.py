@@ -76,7 +76,7 @@ async def check_internal_cost_centres(
     *,
     changed: frozenset[str] | None = None,
 ) -> None:
-    """Refuse an answer of a ``budget_select`` field that names an Intern cost center (003012).
+    """Refuse an answer of a ``budget_select`` field that names an Intern cost center (spec 003012).
 
     ``changed`` works as in `check_form_rules`: an edit checks only the fields it changed,
     because an older answer can name a cost center that became Intern later.

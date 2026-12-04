@@ -50,7 +50,7 @@ describe('GremiumDefaultsDialogComponent', () => {
     expect(api.getGremiumDefaults).not.toHaveBeenCalled();
   });
 
-  /** §F/administration/admin/000906 */
+  /** (spec 000906) */
   it('shows the stored defaults and saves the changed values', async () => {
     const { api, closed, toasts } = await setup();
     expect(screen.getByRole('dialog', { name: 'Vorgaben für neue Gremien' })).toBeInTheDocument();

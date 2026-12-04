@@ -1,4 +1,4 @@
-"""The approval mark of a final protocol (§F/meetings/protocols/000924).
+"""The approval mark of a final protocol (spec 000924).
 
 The Gremium approves each protocol in its next meeting. A person with
 ``protocol.finalize`` sets the mark on a final protocol and names the meeting that
@@ -6,7 +6,7 @@ approved it. The mark is three columns of ``protocol``: ``approved_at``,
 ``approved_meeting_id`` and ``approved_by``.
 
 Until the mark is set, the same person can set the final protocol back to draft
-(``reopen``, §F/meetings/protocols/000983).
+(``reopen``, (spec 000983)).
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ async def unapprove(session: AsyncSession, protocol: Protocol, *, actor: str) ->
 
 
 async def reopen(session: AsyncSession, protocol: Protocol, *, actor: str) -> None:
-    """Set a final protocol back to draft (§F/meetings/protocols/000983).
+    """Set a final protocol back to draft (spec 000983).
 
     The caller commits. The protocol keeps the time of its last send, so a draft that
     went out once stays a record: it is not deletable.

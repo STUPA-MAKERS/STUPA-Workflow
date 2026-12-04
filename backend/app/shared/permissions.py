@@ -77,8 +77,6 @@ Keys that need a note:
   PII included, and can replace it.
 - `mcp.use`: issue OAuth tokens for API agents. An admin holds it through the bypass;
   a non-admin can get it too.
-- `ticket.manage`: work on reported tickets (status, assignee, kind, notes). The
-  reports carry the e-mail and the technical context of the reporter.
 - `todo.read_all`: additive global read of every Gremium and team to-do board (cards,
   comments, files, history). The holder never writes, never configures and is no
   member, so nobody assigns or mentions the holder. A personal board stays private.
@@ -87,6 +85,8 @@ Keys that need a note:
   no member. A personal board stays private.
 - `todo.create_board`: create a free to-do board (spec 001061). The creator becomes a
   member with the role `manage`; the right reaches no existing board.
+- `team.create`: create a team without a parent (F/collaboration/teams/003065). The
+  creator becomes its first manager; the right reaches no existing team.
 - `order.manage`: create, change and delete the Bestellungen that the person reads
   (F/finance/orders/002862). It is separate from `budget.book`, so a role can order
   without the right to book.
@@ -118,11 +118,20 @@ Keys that need a note:
   the page /admin/paperless. The holder gives the server an address to call and a token,
   so the key is separate from `admin.site`. No OAuth scope carries it, so an agent token
   never changes the connection.
-- `admin.ticket_mail`: set the Postfach of a Bereich (/admin/help-tickets): its address,
-  the IMAP and the SMTP account, and its switch. The holder gives the server two hosts to
-  call and the password of a mail account, so the key is separate from `admin.site`
-  (§F/integrations/ticket-mail/002721). No OAuth scope carries it, so an agent token never
-  changes a Postfach.
+- `admin.order_statuses`: edit the status list of the Bestellungen on the page
+  "Bestellzustände" (/admin/order-statuses, F/administration/admin/003035). A change moves
+  Bestellungen to another status, so the key is separate from `admin.site`. The OAuth
+  scope `admin:write` carries it.
+- `admin.event_statuses`: the same for the status list of the Events on the page
+  "Veranstaltungszustände" (/admin/event-statuses).
+- `admin.pretix`: set the connection to pretix and its switches on the page /admin/pretix
+  (spec 003080). The holder gives the server an address to call and a
+  token, so the key is separate from `admin.site`. No OAuth scope carries it.
+- `admin.mollie`: set the Mollie token and the cost centres of its bookings on the page
+  /admin/mollie (spec 003092). No OAuth scope carries it.
+- `pretix.use`: link an Event that the holder writes to a pretix event
+  (spec 003091). A link acts with the token of the platform in pretix,
+  so no seeded role but the admin holds it and no OAuth scope carries it (spec 003102).
 - `paperless.use`: open the filed document of an element in Paperless and insert a
   document from Paperless. The holder reads what the account of the platform reads in
   Paperless, so no seeded role but the admin holds it and no OAuth scope carries it.
@@ -176,18 +185,29 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "privacy.manage",
     "backup.manage",
     "mcp.use",
-    "ticket.manage",
     "order.manage",
     "invoice.manage",
     "todo.read_all",
     "todo.all",
     "todo.create_board",
+    "team.create",
     "calendar.manage",
     "calendar.publish",
     "admin.calendars",
     "admin.features",
     "graph.view",
     "admin.paperless",
-    "admin.ticket_mail",
+    "admin.order_statuses",
+    "admin.event_statuses",
     "paperless.use",
+    "admin.pretix",
+    "admin.mollie",
+    "pretix.use",
 )
+
+
+#: The permission that edits each status list, one page each (F/administration/admin/003035).
+STATUS_LIST_PERMISSIONS: dict[str, str] = {
+    "order": "admin.order_statuses",
+    "event": "admin.event_statuses",
+}

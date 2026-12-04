@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { NEXTCLOUD_CONFIGURED } from '@core/api/nextcloud.service';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
@@ -62,6 +63,7 @@ async function setup(
   url = '/admin/users',
   wide = true,
   frame: 'admin' | 'account' = 'admin',
+  clouds = false,
 ) {
   matchWide(wide);
   const api = fakeApi();
@@ -91,6 +93,7 @@ async function setup(
       ]),
       { provide: AuthService, useValue: fakeAuth(perms) },
       { provide: AdminApiService, useValue: api },
+      { provide: NEXTCLOUD_CONFIGURED, useValue: signal(clouds) },
     ],
   });
   await view.fixture.ngZone!.run(() => view.fixture.debugElement.injector.get(Router).navigateByUrl(url));
@@ -107,7 +110,7 @@ function links(container: Element): string[] {
   );
 }
 
-describe('AdminListComponent (spec 001480, 001481, ui-kit:000193)', () => {
+describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481, github.com/STUPA-MAKERS/ui-kit:000193)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   it('is an ordinary list/detail page: the list in the list slot, the page in the detail', async () => {
@@ -222,7 +225,7 @@ describe('AdminListComponent (spec 001480, 001481, ui-kit:000193)', () => {
     expect(screen.queryByRole('heading', { name: 'Verwaltung', level: 1 })).toBeNull();
   });
 
-  it('rounds the top corners of the page body only while it is scrolled down (ui-kit:000193)', async () => {
+  it('rounds the top corners of the page body only while it is scrolled down (github.com/STUPA-MAKERS/ui-kit:000193)', async () => {
     const view = await setup(ALL);
     const body = view.container.querySelector<HTMLElement>('.adl__body')!;
     expect(body).not.toHaveAttribute('data-scrolled');
@@ -258,6 +261,11 @@ describe('AdminListComponent in account mode', () => {
   it('shows "API-Zugang" only with mcp.use, like the account menu', async () => {
     const view = await setup([], '/account', true, 'account');
     expect(links(view.container)).toEqual(['/account/profile', '/account/notifications']);
+  });
+
+  it('shows "Nextcloud" only while a cloud is allowed (spec 003254)', async () => {
+    const view = await setup([], '/account', true, 'account', true);
+    expect(links(view.container)).toEqual(['/account/profile', '/account/notifications', '/account/nextcloud']);
   });
 
   it('names push under "Benachrichtigungen" only while the feature push is on', async () => {

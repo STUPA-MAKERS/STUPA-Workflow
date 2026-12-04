@@ -140,7 +140,7 @@ describe('AdminBudgetsComponent', () => {
   afterEach(() => jest.useRealTimers());
 
   describe('list', () => {
-    it('§F/finance/budget/000828: lists only the top-level budgets, each with its start and its plan switch', async () => {
+    it('(spec 000828): lists only the top-level budgets, each with its start and its plan switch', async () => {
       const view = await setup({ tree: of([VSM, { ...QSM, active: false }]) });
       expect(screen.getByText('VS-Mittel')).toBeInTheDocument();
       expect(screen.queryByText('Beiträge')).toBeNull();
@@ -220,7 +220,7 @@ describe('AdminBudgetsComponent', () => {
   });
 
   describe('edit', () => {
-    it('§F/finance/budget/000827: a press on a row opens the form of the budget with its steps and without a side', async () => {
+    it('(spec 000827): a press on a row opens the form of the budget with its steps and without a side', async () => {
       await setup({ tree: of([{ ...VSM, color: ' #112233 ', viewGremiumId: 'g1', decisionGremiumId: 'g1' }]) });
       const dialog = await openEdit('VS-Mittel');
       await waitFor(() => expect(field(dialog, 'editKey').value).toBe('vsm'));
@@ -242,7 +242,7 @@ describe('AdminBudgetsComponent', () => {
       expect(within(dialog).getByRole('combobox', { name: 'Gremium von Schritt 2' })).toHaveTextContent('Ohne Gremium');
     });
 
-    it('§F/finance/budget/000874: the form sets if new expense lines start deckungsfähig', async () => {
+    it('(spec 000874): the form sets if new expense lines start deckungsfähig', async () => {
       const view = await setup();
       const dialog = await openEdit('VS-Mittel');
       const sw = within(dialog).getByRole('switch', { name: 'Ausgaben standardmäßig deckungsfähig' });
@@ -254,7 +254,7 @@ describe('AdminBudgetsComponent', () => {
       );
     });
 
-    it('§F/finance/budget/000874: a budget without a plan has no such switch, and an unchanged one is not sent', async () => {
+    it('(spec 000874): a budget without a plan has no such switch, and an unchanged one is not sent', async () => {
       const view = await setup({ tree: of([{ ...VSM, planCoverableDefault: true }, QSM]) });
       const none = await openEdit('QS-Mittel');
       expect(within(none).queryByRole('switch', { name: 'Ausgaben standardmäßig deckungsfähig' })).toBeNull();
@@ -285,7 +285,7 @@ describe('AdminBudgetsComponent', () => {
       expect(page.nameError()).toBe('');
     });
 
-    it('§F/finance/budget/000827: a failed read of the steps shows the error, offers no step and keeps the stored steps', async () => {
+    it('(spec 000827): a failed read of the steps shows the error, offers no step and keeps the stored steps', async () => {
       const view = await setup();
       view.planApi.steps.mockReturnValueOnce(refuse(500));
       const first = await openEdit('VS-Mittel');
@@ -324,7 +324,7 @@ describe('AdminBudgetsComponent', () => {
       expect(within(third).getByText('Keine Schritte')).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000827: adds, names, moves and removes the steps, and saves them in their order', async () => {
+    it('(spec 000827): adds, names, moves and removes the steps, and saves them in their order', async () => {
       const view = await setup();
       const dialog = await openEdit('VS-Mittel');
       await userEvent.click(button(dialog, 'Schritt hinzufügen'));
@@ -345,7 +345,7 @@ describe('AdminBudgetsComponent', () => {
       expect(view.planApi.setPlanSwitch).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000827: a step without a name shows what is missing, and ten steps take no eleventh', async () => {
+    it('(spec 000827): a step without a name shows what is missing, and ten steps take no eleventh', async () => {
       const view = await setup();
       view.planApi.steps.mockReturnValueOnce(of({ budgetId: 'vsm', steps: Array.from({ length: 9 }, (_, i) => ({ name: `S${i}`, gremiumId: null })) }));
       const dialog = await openEdit('VS-Mittel');
@@ -408,8 +408,15 @@ describe('AdminBudgetsComponent', () => {
       await retype(labelled(dialog, 'Monat'), '12');
       await userEvent.click(button(dialog, 'Speichern'));
       expect(view.api.updateNode).not.toHaveBeenCalled();
-      expect(within(dialog).getByRole('alert')).toHaveTextContent('Abgeschlossene Jahre behalten ihre Daten');
-      await userEvent.click(button(dialog, 'Stichtag ändern'));
+      // (spec 000992): the save asks in the confirmation dialog; a cancel sends nothing.
+      let ask = await screen.findByRole('dialog', { name: 'Stichtag ändern' });
+      expect(ask).toHaveTextContent('Abgeschlossene Jahre behalten ihre Daten');
+      await userEvent.click(button(ask, 'Abbrechen'));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stichtag ändern' })).toBeNull());
+      expect(view.api.updateNode).not.toHaveBeenCalled();
+      await userEvent.click(button(dialog, 'Speichern'));
+      ask = await screen.findByRole('dialog', { name: 'Stichtag ändern' });
+      await userEvent.click(button(ask, 'Stichtag ändern'));
       expect(view.api.updateNode).toHaveBeenCalledWith('qsm', {
         key: 'qsm',
         name: 'QS-Mittel',
@@ -422,7 +429,7 @@ describe('AdminBudgetsComponent', () => {
       });
     });
 
-    it('§F/finance/budget/000803: turning the plan on asks for nothing and saves the switch before the settings and the steps', async () => {
+    it('(spec 000803): turning the plan on asks for nothing and saves the switch before the settings and the steps', async () => {
       const view = await setup();
       const dialog = await openEdit('Kultur');
       await userEvent.click(within(dialog).getByRole('switch', { name: 'Haushaltsplan führen' }));
@@ -439,7 +446,7 @@ describe('AdminBudgetsComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Haushalt bearbeiten' })).toBeNull());
     });
 
-    it('§F/finance/budget/000814: turning the plan off sends the switch and no steps', async () => {
+    it('(spec 000814): turning the plan off sends the switch and no steps', async () => {
       const view = await setup({ tree: of([TOP]) });
       const dialog = await openEdit('VS-Mittel');
       await userEvent.click(button(dialog, 'Schritt 1 entfernen'));
@@ -449,7 +456,7 @@ describe('AdminBudgetsComponent', () => {
       expect(view.planApi.setSteps).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000814: names why the plan cannot go off, keeps the form and reads the budget again', async () => {
+    it('(spec 000814): names why the plan cannot go off, keeps the form and reads the budget again', async () => {
       const view = await setup();
       view.planApi.setPlanSwitch.mockReturnValueOnce(refuse(409, 'plan_switch_has_plans'));
       const dialog = await openEdit('VS-Mittel');
@@ -678,7 +685,7 @@ describe('AdminBudgetsComponent', () => {
       expect(view.success).toHaveBeenLastCalledWith('Haushaltsjahr 2024/25 wieder geöffnet.');
     });
 
-    it('§F/finance/budget/000801: names why a year cannot be closed', async () => {
+    it('(spec 000801): names why a year cannot be closed', async () => {
       const view = await setup();
       await openYears();
       view.api.setFiscalYearClosed.mockReturnValueOnce(refuse(409, 'plan_in_progress'));
@@ -692,7 +699,7 @@ describe('AdminBudgetsComponent', () => {
       expect(view.error).toHaveBeenLastCalledWith('Aktion fehlgeschlagen.');
     });
 
-    it('§F/finance/budget/000823: a step name above 120 characters shows its limit and is not saved', async () => {
+    it('(spec 000823): a step name above 120 characters shows its limit and is not saved', async () => {
       const view = await setup();
       const dialog = await openEdit('VS-Mittel');
       const name = labelled(dialog, 'Name von Schritt 1');
@@ -705,7 +712,7 @@ describe('AdminBudgetsComponent', () => {
       expect(view.planApi.setSteps).not.toHaveBeenCalled();
     });
 
-    it('§F/finance/budget/000836: deletes a fiscal year after the confirmation, and says when the draft of its plan goes with it', async () => {
+    it('(spec 000836): deletes a fiscal year after the confirmation, and says when the draft of its plan goes with it', async () => {
       const view = await setup({ tree: of([VSM, QSM]) });
       view.planApi.plan.mockImplementation((_budget: unknown, year: unknown) => (year === 'fy-26' ? of(plan()) : refuse(404, 'plan_not_found')));
       await openYears();
@@ -725,7 +732,7 @@ describe('AdminBudgetsComponent', () => {
       expect(await screen.findByRole('dialog', { name: 'Haushaltsjahre: VS-Mittel' })).toBeInTheDocument();
     });
 
-    it('§F/finance/budget/000836: a year with a decided plan offers no delete and names the cause', async () => {
+    it('(spec 000836): a year with a decided plan offers no delete and names the cause', async () => {
       const view = await setup({ tree: of([VSM, QSM]) });
       view.planApi.plan.mockImplementation(() => of(plan([version({ state: 'in_force' })])));
       await openYears();
@@ -737,7 +744,7 @@ describe('AdminBudgetsComponent', () => {
       expect(screen.queryByRole('dialog', { name: 'Haushaltsjahr löschen?' })).toBeNull();
     });
 
-    it('§F/finance/budget/000836: a budget without a plan asks no plan, and a late answer for another budget changes nothing', async () => {
+    it('(spec 000836): a budget without a plan asks no plan, and a late answer for another budget changes nothing', async () => {
       const view = await setup();
       const late = new Subject<unknown>();
       view.planApi.plan.mockReturnValue(late);
@@ -754,7 +761,7 @@ describe('AdminBudgetsComponent', () => {
       expect(await screen.findByRole('dialog', { name: 'Haushaltsjahr löschen?' })).toHaveTextContent('Das Haushaltsjahr 2026/27 wird gelöscht.');
     });
 
-    it('§F/finance/budget/000836: names why a year cannot be deleted, and a closed year offers no delete', async () => {
+    it('(spec 000836): names why a year cannot be deleted, and a closed year offers no delete', async () => {
       const view = await setup({ years: [closed, FY25] });
       await openYears();
       const del = async (code: string, status = 409) => {

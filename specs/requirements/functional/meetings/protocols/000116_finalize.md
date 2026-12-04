@@ -17,6 +17,4 @@ scope:
 
 # Finalize needs a closed meeting and protocol.finalize
 
-A protocol must be finalizable only when the meeting is closed. The person must have write
-access to the protocol and the Gremium permission `protocol.finalize`. The header of the
-protocol must list all keepers.
+A protocol must be finalizable only when the meeting is closed. The person must have write access to the protocol and the Gremium permission `protocol.finalize`. The header of the protocol must list all keepers.

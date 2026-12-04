@@ -14,5 +14,4 @@ scope:
 
 # A merge combines duplicates and stops at a conflict
 
-A merge must combine the duplicate rows of the two principals. A real conflict must block the
-merge.
+A merge must combine the duplicate rows of the two principals. A real conflict must block the merge.

@@ -28,29 +28,12 @@ scope:
 
 # A plan line holds the Ansatz of one Kostenstelle
 
-A plan version must have at most one line for each Kostenstelle below the top level. A line
-must hold an Ansatz from 0 € and an optional Erläuterung. A Kostenstelle with a child that
-has a line in the version must hold the sum of the Ansätze of those children as its Ansatz.
-The platform must set that sum on each level after each change and each removal of a line,
-after the delete of a child Kostenstelle and in each new version that copies lines. The
-platform must answer 422 `plan_amount_too_large` when a sum passes 9 999 999 999,99 €: the
-sum of a parent, and the sum of the income side or of the expense side of the plan, at the
-change of a line and when the version leaves the draft. A
-person must not set the Ansatz of such a Kostenstelle: the platform must ignore an amount
-that a request gives for it, and the plan must show no Ansatz field for it. When the sum
-falls below the gesperrt amount of the parent, the platform must lower that amount to the
-sum. A Kostenstelle without such a child keeps the Ansatz that a person set. An amount of
-minus zero must count as 0 €: the answer and the audit entry must show `0.00`.
+A plan version must have at most one line for each Kostenstelle below the top level. A line must hold an Ansatz from 0 € and an optional Erläuterung. A Kostenstelle with a child that has a line in the version must hold the sum of the Ansätze of those children as its Ansatz.
+The platform must set that sum on each level after each change and each removal of a line, after the delete of a child Kostenstelle and in each new version that copies lines. The platform must answer 422 `plan_amount_too_large` when a sum passes 9 999 999 999,99 €: the sum of a parent, and the sum of the income side or of the expense side of the plan, at the change of a line and when the version leaves the draft. A person must not set the Ansatz of such a Kostenstelle: the platform must ignore an amount that a request gives for it, and the plan must show no Ansatz field for it. When the sum falls below the gesperrt amount of the parent, the platform must lower that amount to the sum. A Kostenstelle without such a child keeps the Ansatz that a person set. An amount of minus zero must count as 0 €: the answer and the audit entry must show `0.00`.
 
-The first child line of a Kostenstelle must take the Ansatz and the gesperrt amount of
-that Kostenstelle when the request names no Ansatz above 0 €. The form for a new
-Kostenstelle in a draft must show that Ansatz as its start value.
+The first child line of a Kostenstelle must take the Ansatz and the gesperrt amount of that Kostenstelle when the request names no Ansatz above 0 €. The form for a new Kostenstelle in a draft must show that Ansatz as its start value.
 
 Reason: LHO § 17 tells the Studierendenschaft to plan each purpose apart and to explain it.
-A person types the amounts of the lowest Kostenstellen only, so a parent can never stand
-above or below the sum of its children. The first child takes the Ansatz of its parent, so
-the split of a Kostenstelle loses no planned amount.
+A person types the amounts of the lowest Kostenstellen only, so a parent can never stand above or below the sum of its children. The first child takes the Ansatz of its parent, so the split of a Kostenstelle loses no planned amount.
 
-Test: The tests change, remove and copy lines of children on two levels and read the Ansatz of
-each parent. One test gives the expense side and the income side a sum above the largest amount at a
-line, and a balanced plan such sums at the state change. The plan page shows no Ansatz field for a parent.
+Test: The tests change, remove and copy lines of children on two levels and read the Ansatz of each parent. One test gives the expense side and the income side a sum above the largest amount at a line, and a balanced plan such sums at the state change. The plan page shows no Ansatz field for a parent.

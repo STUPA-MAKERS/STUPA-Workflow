@@ -14,6 +14,4 @@ scope:
 # Integrations are optional
 
 Every integration with an external system, for example Nextcloud or a wiki, must be optional.
-It must be off without settings and must have a switch per feature. An outage of the external
-system must not make a page of the platform fail: the page must show without the data of the
-integration.
+It must be off without settings and must have a switch per feature. An outage of the external system must not make a page of the platform fail: the page must show without the data of the integration.

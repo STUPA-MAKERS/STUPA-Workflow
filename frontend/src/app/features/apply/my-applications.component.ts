@@ -19,7 +19,7 @@ import { resolveI18n } from '@shared/forms/i18n-text';
 import { groupByMonth, type MonthGroup } from '@shared/group-by-month';
 import { flowColorKind } from '@shared/status-kind.util';
 import { AmountComponent } from '@shared/ui/amount/amount.component';
-import { EmptyStateComponent, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, MetaLineComponent, PageHeaderComponent, ScrollFadeDirective, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
+import { EmptyStateComponent, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, MetaLineComponent, PageHeaderComponent, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
 import { MY_APPLICATIONS_PAGE, type MyApplicationsPage } from './my-applications-page';
 import { RowChevronComponent } from '../../shared/ui/row-chevron/row-chevron.component';
@@ -66,7 +66,6 @@ interface MyRow {
     ListGroupComponent,
     ListItemComponent,
     PageHeaderComponent,
-    ScrollFadeDirective,
     SearchPillComponent,
     StickyBarComponent,
     SkeletonComponent,
@@ -119,7 +118,7 @@ export class MyApplicationsComponent implements MyApplicationsPage {
       .filter((row) => !needle || row.title.toLocaleLowerCase().includes(needle));
   });
 
-  /** A draft says that it is not submitted yet (001710); every other state shows its label. */
+  /** A draft says that it is not submitted yet (spec 001710); every other state shows its label. */
   private stateOf(
     state: ApplicantApplicationItem['state'],
     lang: Lang,

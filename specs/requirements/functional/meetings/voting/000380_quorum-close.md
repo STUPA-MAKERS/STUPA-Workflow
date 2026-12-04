@@ -15,7 +15,6 @@ scope:
 
 # An unmet quorum blocks the manual close
 
-A manual close without the quorum must answer 409. The cron must close an overdue vote, count
-it as failed and fire the `fail` branch.
+A manual close without the quorum must answer 409. The cron must close an overdue vote, count it as failed and fire the `fail` branch.
 
 Reason: Else the Antrag stays in the vote state forever.

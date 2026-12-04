@@ -38,12 +38,12 @@ def test_next_step() -> None:
     ],
 )
 def test_can_enter_force(state: str, steps: list[dict[str, object]], allowed: bool) -> None:
-    """§F/finance/budget/000792: into force after the last step, or from draft without steps."""
+    """(spec 000792): into force after the last step, or from draft without steps."""
     assert plan_rules.can_enter_force(state, steps) is allowed
 
 
 def test_can_return_to_draft() -> None:
-    """§F/finance/budget/000792: only a version that passes its steps moves back to draft."""
+    """(spec 000792): only a version that passes its steps moves back to draft."""
     assert [plan_rules.can_return_to_draft(s) for s in ("in_progress", "draft", "in_force")] == [
         True, False, False,
     ]
@@ -52,7 +52,7 @@ def test_can_return_to_draft() -> None:
 def test_step_snapshot_and_pass() -> None:
     """A version keeps the steps of its budget and the time of each one.
 
-    Rule: §F/finance/budget/000824.
+    Rule: (spec 000824).
     """
     gremium = uuid.uuid4()
     steps = plan_rules.step_snapshot([("Beschluss", gremium), ("Genehmigung", None)])
@@ -68,7 +68,7 @@ def test_step_snapshot_and_pass() -> None:
 def test_step_vote() -> None:
     """A step keeps its vote, and only the vote of the next step decides.
 
-    Rule: §F/finance/budget/000838.
+    Rule: (spec 000838).
     """
     steps = plan_rules.step_snapshot([("Beschluss", uuid.uuid4()), ("Genehmigung", None)])
     voted = plan_rules.with_step_vote(steps, 0, "v1")
@@ -85,7 +85,7 @@ def test_step_vote() -> None:
 def test_step_request_and_title() -> None:
     """A version waits for the Gremium of its next step after the request.
 
-    Rule: §F/finance/budget/000838.
+    Rule: (spec 000838).
     """
     gremium = uuid.uuid4()
     steps = plan_rules.step_snapshot([("Vorberatung", None), ("Beschluss", gremium)])
@@ -112,13 +112,13 @@ def test_step_request_and_title() -> None:
 
 
 def test_version_name() -> None:
-    """§F/finance/budget/000852: the first version is named Haushaltsplan."""
+    """(spec 000852): the first version is named Haushaltsplan."""
     assert plan_rules.version_name(0) == "Haushaltsplan"
     assert plan_rules.version_name(2) == "2. Nachtrag"
 
 
 def test_side_sums_and_balance() -> None:
-    """§F/finance/budget/000795: the income Ansätze equal the expense Ansätze."""
+    """(spec 000795): the income Ansätze equal the expense Ansätze."""
     lines = [("income", D(100)), ("expense", D(60)), ("expense", D(40)), (None, D(7))]
     assert plan_rules.side_sums(lines) == (D(100), D(100))
     assert plan_rules.is_balanced(lines)
@@ -127,7 +127,7 @@ def test_side_sums_and_balance() -> None:
 
 
 def test_summed_amounts_give_each_parent_the_sum_of_its_children() -> None:
-    """§F/finance/budget/000794: a parent holds the sum of its children on every level."""
+    """(spec 000794): a parent holds the sum of its children on every level."""
     amounts = {EXP: D(40), EXP_A: D(30), EXP_B: D(10), EXP_A1: D(50)}
     assert plan_rules.summed_amounts(PARENT_OF, amounts) == {
         EXP: D(60), EXP_A: D(50), EXP_B: D(10), EXP_A1: D(50),
@@ -145,7 +145,7 @@ def test_summed_amounts_keep_a_cost_centre_without_a_child_line() -> None:
 
 
 def test_allocations_from_lines() -> None:
-    """§F/finance/budget/000797: expense Ansätze become allocations, income and missing lines 0."""
+    """(spec 000797): expense Ansätze become allocations, income and missing lines 0."""
     nodes = [
         (TOP, None, None), (INC, TOP, "income"), (EXP, TOP, "expense"),
         (EXP_A, EXP, "expense"), (EXP_B, EXP, "expense"),
@@ -159,7 +159,7 @@ def test_allocations_from_lines() -> None:
 def test_with_plan_fields() -> None:
     """Each node of the forest gets its switch and the years that plan it.
 
-    Rule: §F/finance/budget/000818.
+    Rule: (spec 000818).
     """
     forest = [{"id": 1, "children": [{"id": 2, "children": []}]}]
     out = plan_rules.with_plan_fields(forest, {1: True}, {1: ["fy"], 2: ["fy"]})
@@ -186,7 +186,7 @@ def test_with_plan_fields() -> None:
 def test_income_nodes_are_the_nodes_below_an_income_titel() -> None:
     """A Kostenstelle is income at or below an income Titel, never beside it.
 
-    Rule: §F/finance/budget/001030.
+    Rule: (spec 001030).
     """
     paths = {1: "VS", 2: "VS-1", 3: "VS-1-A", 4: "VS-10", 5: "VS-2", 6: "QS-1"}
     below = {n for n, p in paths.items() if plan_rules.is_below_path(p, ("VS-1",))}
@@ -208,7 +208,7 @@ def test_income_nodes_are_the_nodes_below_an_income_titel() -> None:
 def test_starts_coverable(
     default: bool, side: str | None, new: bool, to_expense: bool, starts: bool
 ) -> None:
-    """§F/finance/budget/000874: the setting applies when a line becomes an expense line."""
+    """(spec 000874): the setting applies when a line becomes an expense line."""
     assert (
         plan_rules.starts_coverable(default, side, new=new, to_expense=to_expense) is starts
     )
@@ -227,7 +227,7 @@ def test_first_child_of() -> None:
 def test_is_plain_draft() -> None:
     """Only a plan with nothing but its first version in draft goes with the switch.
 
-    Rule: §F/finance/budget/000814.
+    Rule: (spec 000814).
     """
     assert plan_rules.is_plain_draft([(0, "draft")])
     assert not plan_rules.is_plain_draft([(0, "in_force")])
@@ -237,7 +237,7 @@ def test_is_plain_draft() -> None:
 
 
 def test_the_side_of_a_node_is_the_side_of_its_titel() -> None:
-    """§F/finance/budget/000853: a line below a Titel has the side of the Titel."""
+    """(spec 000853): a line below a Titel has the side of the Titel."""
     sides = {INC: "income", EXP: "expense"}
     assert plan_rules.titel_of(PARENT_OF, TOP, EXP_A1) == EXP
     assert plan_rules.titel_of(PARENT_OF, TOP, INC) == INC
@@ -252,7 +252,7 @@ def test_the_side_of_a_node_is_the_side_of_its_titel() -> None:
 
 
 def test_steps_by_hand() -> None:
-    """§F/finance/budget/000855: the steps before the state are passed, the others open."""
+    """(spec 000855): the steps before the state are passed, the others open."""
     voted = {**_DONE, "voteId": "v1"}
     waiting = {**_OPEN, "voteId": "v2"}
     out = plan_rules.steps_by_hand([voted, waiting, waiting], 2, "now")
@@ -283,14 +283,14 @@ def test_steps_by_hand() -> None:
 def test_manual_passed(
     state: plan_rules.ManualState, step: int | None, count: int, passed: int | None
 ) -> None:
-    """§F/finance/budget/000855: a state by hand names a step only for `in_progress`."""
+    """(spec 000855): a state by hand names a step only for `in_progress`."""
     assert plan_rules.manual_passed(state, step, count) == passed
 
 
 def test_allocation_changes() -> None:
     """Only an allocation that differs from its Ansatz is a change, with before and after.
 
-    Rule: §F/finance/budget/000803.
+    Rule: (spec 000803).
     """
     a, b, c = (uuid.uuid4() for _ in range(3))
     D = Decimal
@@ -302,7 +302,7 @@ def test_allocation_changes() -> None:
 def test_draft_paths_follow_the_new_key_of_a_parent() -> None:
     """A new key of a Kostenstelle changes its path key and each path key below it.
 
-    Rule: §F/finance/budget/000877.
+    Rule: (spec 000877).
     """
     top, titel, child, other = (uuid.uuid4() for _ in range(4))
     parent_of = {top: None, titel: top, child: titel, other: top}
@@ -318,7 +318,7 @@ def test_draft_paths_follow_the_new_key_of_a_parent() -> None:
 def test_a_key_is_taken_by_a_sibling_now_or_in_the_draft() -> None:
     """A sibling blocks a key that it has or that it takes in the draft.
 
-    Rule: §F/finance/budget/000877.
+    Rule: (spec 000877).
     """
     top, a, b, below = (uuid.uuid4() for _ in range(4))
     parent_of = {top: None, a: top, b: top, below: a}
@@ -332,7 +332,7 @@ def test_a_key_is_taken_by_a_sibling_now_or_in_the_draft() -> None:
 def test_a_draft_must_not_give_two_cost_centres_one_path_key() -> None:
     """A path key counts as taken when another Kostenstelle has it now or in the draft.
 
-    Rule: §F/finance/budget/000878.
+    Rule: (spec 000878).
     """
     one, two = uuid.uuid4(), uuid.uuid4()
     now = {one: "VS-81", two: "VS-9"}
@@ -345,7 +345,25 @@ def test_a_draft_must_not_give_two_cost_centres_one_path_key() -> None:
 def test_a_predecessor_takes_its_line_of_the_year_before_from_its_own_cost_center() -> None:
     """A line of the year before compares with one line only.
 
-    Rule: §F/finance/budget/001040.
+    Rule: (spec 001040).
     """
     a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     assert plan_rules.compared_with([(a, None), (b, a), (c, None)]) == {a: None, b: a, c: c}
+
+
+def test_the_step_of_a_deleted_vote_opens_again() -> None:
+    """Rule: (spec 003145)."""
+    voted = {**_DONE, "voteId": "v1", "requestedAt": "2026-11-11T10:00:00+00:00"}
+    steps = [voted, _OPEN]
+    assert plan_rules.passed_step_of_vote(steps, "v1") == 0
+    assert plan_rules.passed_step_of_vote(steps, "v2") is None
+    assert plan_rules.is_last_passed(steps, 0) is True
+    assert plan_rules.is_last_passed([voted, _DONE], 0) is False
+    reopened = plan_rules.with_step_reopened(steps, 0)
+    assert reopened[0] == {
+        "name": "Beschluss",
+        "gremiumId": None,
+        "passedAt": None,
+        "requestedAt": "2026-11-11T10:00:00+00:00",
+    }
+    assert reopened[1] == _OPEN

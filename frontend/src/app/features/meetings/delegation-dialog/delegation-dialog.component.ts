@@ -24,14 +24,12 @@ import { LocalizedDatePipe } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import {
-  AvatarComponent,
   DialogComponent,
   EmptyStateComponent,
-  IconComponent,
+  PickRowComponent,
   liveSearch,
   SearchPillComponent,
   ToastService,
-  TruncatedDirective,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 
@@ -44,10 +42,10 @@ import {
  * - "Andere Mitglieder": the other members of the gremium, with a search. They need the
  *   lead time of the gremium: after the deadline the rows are off. When the gremium
  *   allows external substitutes, the search also asks the server for other persons.
- * Every delegation carries the voting right (002900), so the dialog has no switch for it.
+ * Every delegation carries the voting right (spec 002900), so the dialog has no switch for it.
  *
  * The search stays on top and filters both groups; only the list below it scrolls
- * (002902). The rows are the rows of the pick dialogs with the avatar (002903).
+ * (spec 002902). The rows are the rows of the pick dialogs with the avatar (spec 002903).
  *
  * The server checks every rule again (deadline, recipients, no chains). The dialog
  * reports the new delegation through `created`.
@@ -66,14 +64,12 @@ const REFUSAL_TEXT: Readonly<Record<string, TranslationKey>> = {
   imports: [
     DialogBodyDirective,
     EmptyStateComponent,
-    TruncatedDirective,
     SearchPillComponent,
     NgTemplateOutlet,
     TranslatePipe,
     LocalizedDatePipe,
-    AvatarComponent,
     DialogComponent,
-    IconComponent,
+    PickRowComponent,
     ],
   templateUrl: './delegation-dialog.component.html',
   styleUrl: './delegation-dialog.component.scss',

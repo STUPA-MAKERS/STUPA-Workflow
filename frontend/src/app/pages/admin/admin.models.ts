@@ -6,6 +6,7 @@
  * developable and testable. Branding/site-config uses the local `/api/admin/site-config`
  * path, which is not part of the API spec.
  */
+import type { StatusDef } from '@core/api/statuses.service';
 import type { FeatureKey } from '@core/features/feature.service';
 import type {
   DataDiff,
@@ -13,6 +14,8 @@ import type {
   FormFieldDef,
   FormRule,
   I18nMap,
+  MajorityRule,
+  MeetingKind,
   Uuid,
 } from '@core/api/models';
 
@@ -47,7 +50,7 @@ export interface StateDef {
   /** An Antrag in this state counts as denied (spec 000571). Never on a vote state. */
   readonly isDenied?: boolean;
   /**
-   * "Ziel für ersetzte Anträge" (001722): the old Antrag moves here when its new version is
+   * "Ziel für ersetzte Anträge" (spec 001722): the old Antrag moves here when its new version is
    * submitted. At most one state; it is terminal and denied.
    */
   readonly isReplacedTarget?: boolean;
@@ -80,7 +83,7 @@ export interface TransitionDef {
    * The platform offers the transition to the person who sets a Bestellung of the Antrag
    * to this status. It never fires the transition by itself.
    */
-  readonly offerOnOrderStatus?: 'ordered' | 'delivered' | null;
+  readonly offerOnOrderStatus?: string | null;
 }
 
 /** Visual node group. Only the editor renders it and the engine ignores it. On the
@@ -251,7 +254,7 @@ export interface Gremium {
   readonly repeatQuorumPercent?: number | null;
   /** Guests of a public meeting can get a ballot. Only without a quorum. */
   readonly guestsMayVote?: boolean;
-  /** The month (1 to 12) on whose first day a term of the gremium starts (§ 000948). */
+  /** The month (1 to 12) on whose first day a term of the gremium starts (spec 000948). */
   readonly termStartMonth?: number;
   /** Number of members. Only the admin list (`GET /admin/committees`) gives it. */
   readonly memberCount?: number;
@@ -648,7 +651,6 @@ export const MERGE_AREAS = [
   'sessions',
   'memberships',
   'calendar',
-  'tickets',
   'todos',
 ] as const;
 export type MergeArea = (typeof MERGE_AREAS)[number];
@@ -851,7 +853,7 @@ export const EVENT_NAMES: readonly EventName[] = [
 
 export type RecipientKind = 'group' | 'role' | 'applicant';
 
-/** One subscribed event of a webhook and the fields of its `data` object (§F/integrations/webhooks/002412). */
+/** One subscribed event of a webhook and the fields of its `data` object (spec 002412). */
 export interface WebhookSubscription {
   readonly event: string;
   readonly fields: readonly string[];
@@ -862,9 +864,9 @@ export interface WebhookConfig {
   readonly name: string;
   readonly url: string;
   readonly active: boolean;
-  /** The subscribed events (§F/integrations/webhooks/002410). */
+  /** The subscribed events (spec 002410). */
   readonly subscriptions: readonly WebhookSubscription[];
-  /** Filters; an empty list lets every value pass (§F/integrations/webhooks/002414). */
+  /** Filters; an empty list lets every value pass (spec 002414). */
   readonly gremiumIds: readonly Uuid[];
   readonly typeIds: readonly Uuid[];
   /** Target status keys of `application.transition`. */
@@ -878,17 +880,17 @@ export type WebhookEventGroup =
   | 'meetings'
   | 'protocols'
   | 'budget'
-  | 'tickets';
+  | 'events';
 
 /** One field of a catalog event (`GET /admin/webhooks/catalog`). */
 export interface WebhookCatalogField {
   readonly key: string;
-  /** Personal data: marked and off by default (§F/integrations/webhooks/002413). */
+  /** Personal data: marked and off by default (spec 002413). */
   readonly personal: boolean;
   readonly example: unknown;
 }
 
-/** One event of the webhook catalog (§F/integrations/webhooks/002411). */
+/** One event of the webhook catalog (spec 002411). */
 export interface WebhookCatalogEvent {
   readonly name: string;
   readonly group: WebhookEventGroup;
@@ -944,7 +946,7 @@ export const GREMIUM_PERMISSIONS = [
   'protocol.finalize',
   'info.write',
   'members.notify',
-  'ticket.work',
+  'team.manage',
 ] as const;
 
 /**
@@ -1001,7 +1003,7 @@ export interface OAuthGrantQuery {
   readonly limit?: number;
   readonly offset?: number;
   readonly principalId?: Uuid | null;
-  /** The search over name, e-mail, client and scope (§002691). */
+  /** The search over name, e-mail, client and scope (spec 002691). */
   readonly q?: string | null;
 }
 
@@ -1248,14 +1250,13 @@ export interface GremiumDefaults {
 
 /**
  * The periods of the Geschäftsordnung (P admin.deadlines): `GET/PUT /admin/meeting-periods`
- * (§ 000917). The `…Days` values are days.
+ * (spec 000917). The `…Days` values are days.
  */
 export interface MeetingPeriods {
   /** Days between the invitation and an ordinary meeting. */
   readonly inviteDaysOrdinary: number;
   /** Days between the invitation and a meeting of every other kind. */
   readonly inviteDaysExtraordinary: number;
-  /** Days after a meeting until the draft of the protocol is due. */
   /** Days after the close of a meeting in which a member can still give an excuse. */
   readonly lateExcuseDays: number;
   /** The number of unexcused absences in one term that ends a Mandat. */
@@ -1264,11 +1265,26 @@ export interface MeetingPeriods {
   readonly circularMinDays: number;
   /** The month (1 to 12) in which a term starts. */
   readonly termStartMonth: number;
+  /** The rule of a vote on a Haushaltsplan or a Nachtrag (spec 003285). */
+  readonly planVoteRule: MajorityRule;
+  /** The rule of an Umlaufverfahren (spec 003285). */
+  readonly circularVoteRule: MajorityRule;
+  /** Guests of a meeting of a Gremium with a quorum only watch (spec 003285). */
+  readonly guestsWatchWithQuorum: boolean;
+  /** The meeting kinds that the attendance counts and exports, at least one (spec 003285). */
+  readonly attendanceKinds: readonly MeetingKind[];
 }
 
-export type MeetingPeriodKey = keyof MeetingPeriods;
+/** The number fields of {@link MeetingPeriods}. */
+export type MeetingPeriodKey =
+  | 'inviteDaysOrdinary'
+  | 'inviteDaysExtraordinary'
+  | 'lateExcuseDays'
+  | 'absenceLimit'
+  | 'circularMinDays'
+  | 'termStartMonth';
 
-/** The lowest and the highest value of each {@link MeetingPeriods} field. */
+/** The lowest and the highest value of each number field of {@link MeetingPeriods}. */
 export const MEETING_PERIOD_BOUNDS: Readonly<Record<MeetingPeriodKey, readonly [number, number]>> = {
   inviteDaysOrdinary: [1, 365],
   inviteDaysExtraordinary: [1, 365],
@@ -1305,20 +1321,9 @@ export interface ErasureRequest {
   readonly reason?: string | null;
   /** The Paperless documents of the data of the request. They stay after the erasure. */
   readonly paperlessDocuments?: readonly PaperlessDocument[];
-  /** The mails of the address per Postfach, in the answer of the execution only. */
-  readonly ticketMails?: readonly TicketMailCount[];
 }
 
-/**
- * The mails of an erased address in one Postfach (§F/administration/privacy/002747). They
- * stay on the mail server. `mailbox` is null for a Postfach that is removed.
- */
-export interface TicketMailCount {
-  readonly mailbox: string | null;
-  readonly count: number;
-}
-
-/** A document that the platform filed in Paperless (§F/administration/privacy/002532). */
+/** A document that the platform filed in Paperless (spec 002532). */
 export interface PaperlessDocument {
   readonly documentId: number;
   readonly title: string;
@@ -1327,10 +1332,9 @@ export interface PaperlessDocument {
   readonly filedAt?: string | null;
 }
 
-/** The answer of the erasure of an account: what stays in Paperless and on the mail servers. */
+/** The answer of the erasure of an account: what stays in Paperless. */
 export interface PrincipalErasure {
   readonly paperlessDocuments: readonly PaperlessDocument[];
-  readonly ticketMails?: readonly TicketMailCount[];
 }
 
 /** Platform-wide DSGVO config (global retention default, P privacy.manage). */
@@ -1429,10 +1433,8 @@ export interface Branding {
   gravatarEnabled?: boolean;
   /** The accent colour of the app (`#rrggbb`). Missing or null = the built-in accent. */
   accentColor?: string | null;
-  /** The handbook link of the help menu (page "Hilfe & Tickets"). */
-  help?: { wikiUrl: string };
-  /** The ticket settings (page "Hilfe & Tickets"). */
-  tickets?: { publicEnabled: boolean; notifyNew: boolean; retentionMonths: number | null };
+  /** The help menu: the handbook and the address of "Problem melden" (page "Hilfe"). */
+  help?: { wikiUrl: string; reportUrl?: string };
 }
 
 /**
@@ -1442,16 +1444,14 @@ export interface Branding {
 export type FeatureSwitches = Readonly<Record<FeatureKey, boolean>>;
 
 /**
- * The page "Hilfe & Tickets" (`GET`/`PUT /admin/help-tickets`, permission `admin.site`).
- * A save writes a new active site-config version.
+ * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `admin.site`). A save writes a new
+ * active site-config version.
  */
-export interface HelpTicketsSettings {
-  /** http(s) only. */
+export interface HelpSettings {
+  /** The handbook of the help menu, http(s) only. */
   readonly wikiUrl: string;
-  /** Visitors without an account may send a ticket. */
-  readonly publicEnabled: boolean;
-  /** Months after the close until the reporter is anonymized (1 to 120); null = never. */
-  readonly retentionMonths: number | null;
+  /** The address of "Problem melden": empty, http(s) or `mailto:` (spec 003280). */
+  readonly reportUrl: string;
 }
 
 /**
@@ -1461,7 +1461,7 @@ export interface HelpTicketsSettings {
  */
 export interface PaperlessConnection {
   readonly baseUrl: string | null;
-  /** The address for links; `null`: the links use `baseUrl` (§F/integrations/paperless/002844). */
+  /** The address for links; `null`: the links use `baseUrl` (spec 002844). */
   readonly publicUrl: string | null;
   readonly tokenSet: boolean;
   readonly fileProtocols: boolean;
@@ -1497,8 +1497,7 @@ export type PaperlessFilingKind =
   | 'protocol_public'
   | 'application'
   | 'attachment'
-  | 'plan'
-  | 'ticket_file';
+  | 'plan';
 
 /** A filing whose job failed for the last time (`GET /admin/paperless/failed-filings`). */
 export interface PaperlessFailedFiling {
@@ -1537,16 +1536,15 @@ export const LOGO_ACCEPT_MIME: readonly string[] = [
 ] as const;
 export const LOGO_MAX_SIZE_MB = 2;
 
-/** A slot of the PDF branding: the export logo or the footer graphic (specs 000891, 000892). */
+/** A slot of the PDF branding: the export logo or the footer graphic (spec 000891, 000892). */
 export type PdfSlot = 'logo' | 'footer';
 
 /**
- * A graphic of the PDF branding. `builtin` is the default (the STUPA logo, the Skyline);
- * an upload has its name, type and size. Its bytes go to the PDF renderer only, never to
+ * A graphic of the PDF branding (an upload): its name, type and size. A new installation
+ * has none (spec 000891, 000892). Its bytes go to the PDF renderer only, never to
  * the browser, so SVG and PDF are allowed here, and the page shows no preview of it.
  */
 export interface PdfAsset {
-  readonly builtin: boolean;
   readonly fileName: string | null;
   readonly mime: string | null;
   readonly size: number | null;
@@ -1568,3 +1566,10 @@ export type { FormFieldDef };
  * a key that does not match with 422. A key never changes after the create.
  */
 export const ROLE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+/** The body of `PUT /admin/statuses/{kind}` (spec 003035, 003038). */
+export interface StatusListBody {
+  readonly statuses: readonly Omit<StatusDef, 'used'>[];
+  /** Removed key → kept key: the elements of the removed status move there. */
+  readonly replacements: Readonly<Record<string, string>>;
+}

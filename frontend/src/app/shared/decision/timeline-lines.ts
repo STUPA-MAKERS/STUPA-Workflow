@@ -2,10 +2,10 @@ import {
   type AmountChange,
   FORCE_REASONS,
   type OutsideDecision,
+  type TimelineBudgetSkip,
   type TimelineOrderEvent,
 } from '@core/api/models';
-import type { TranslationKey } from '@core/i18n/translations';
-import type { Translate } from '@core/i18n/translations';
+import type { Translate, TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear } from '@shared/date-format';
 import { formatMoney } from '@shared/format-money';
 
@@ -71,29 +71,45 @@ export function forcedLine(reason: string | null | undefined, t: Translate): str
   return t('applications.history.forced', { reason: label });
 }
 
-/** The names of the statuses of a Bestellung in the timeline. */
-const ORDER_STATUS: Readonly<Record<string, TranslationKey>> = {
-  planned: 'orders.status.planned',
-  ordered: 'orders.status.ordered',
-  delivered: 'orders.status.delivered',
-  cancelled: 'orders.status.cancelled',
-};
-
 /**
  * The title and the line of an event of a Bestellung in the timeline of its Antrag: what
  * happened, then the Bezeichnung with the number. The event holds no price, so the
- * applicant reads the same text.
+ * applicant reads the same text. `statusName` gives the name of a status key of the list
+ * of the Bestellungen (spec 003035).
  */
 export function orderEventText(
   e: TimelineOrderEvent,
   t: Translate,
+  statusName: (key: string) => string,
 ): { readonly title: string; readonly body: string } {
-  const status = ORDER_STATUS[e.toStatus ?? ''];
   const title =
     e.change === 'created'
       ? t('orders.history.created')
       : e.change === 'deleted'
         ? t('orders.history.deleted')
-        : t('orders.history.status', { status: status ? t(status) : (e.toStatus ?? '') });
+        : t('orders.history.status', { status: statusName(e.toStatus ?? '') });
   return { title, body: [e.title, e.number].filter((part) => !!part).join(' · ') };
+}
+
+/** The text of each cause of a cost-centre action that assigned nothing (spec 003287). */
+const SKIP_REASONS: Readonly<Record<string, TranslationKey>> = {
+  missing: 'applications.history.budgetSkip.missing',
+  not_in_year: 'applications.history.budgetSkip.notInYear',
+  no_current_year: 'applications.history.budgetSkip.noCurrentYear',
+  not_leaf: 'applications.history.budgetSkip.notLeaf',
+  income: 'applications.history.budgetSkip.income',
+  closed_year: 'applications.history.budgetSkip.closedYear',
+  in_vote: 'applications.history.budgetSkip.inVote',
+  no_gremium: 'applications.history.budgetSkip.noGremium',
+  no_match: 'applications.history.budgetSkip.noMatch',
+  several: 'applications.history.budgetSkip.several',
+  no_map_entry: 'applications.history.budgetSkip.noMapEntry',
+};
+
+/** "Keine Kostenstelle zugewiesen: <Grund>" of a cost-centre action of the Ablauf (spec 003287). */
+export function budgetSkipText(e: TimelineBudgetSkip, t: Translate): string {
+  const reason = t(SKIP_REASONS[e.reason] ?? 'applications.history.budgetSkip.unknown', {
+    year: e.year ?? '',
+  });
+  return t('applications.history.budgetSkipped', { reason });
 }

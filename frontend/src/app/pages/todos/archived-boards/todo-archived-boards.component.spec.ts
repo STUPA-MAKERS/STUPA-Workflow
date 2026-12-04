@@ -37,7 +37,7 @@ async function setup(admin: boolean) {
 describe('TodoArchivedBoardsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** § 001068: a manager restores, only an admin deletes. */
+  /** (spec 001068): a manager restores, only an admin deletes. */
   it('restores a board that the person manages and offers no delete to a non-admin', async () => {
     const view = await setup(false);
     const list = screen.getByRole('list', { name: 'Archivierte Boards' });

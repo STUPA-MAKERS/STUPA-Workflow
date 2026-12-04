@@ -1,7 +1,7 @@
 """Seal the secrets of the integrations.
 
 The upgrade seals each stored secret with the key of the settings
-(§NF/security/integrity/002810, 002811): the IMAP and the SMTP password of a Postfach, the
+((spec 002810), 002811): the IMAP and the SMTP password of a Postfach, the
 Paperless token, the secret of a webhook, the private VAPID key and the calendar token of a
 person. ``webhook.secret`` changes from ``bytea`` to sealed ``text``. The feed finds a person
 by the new ``principal.calendar_token_hash`` (sha256 of the token), because a sealed token

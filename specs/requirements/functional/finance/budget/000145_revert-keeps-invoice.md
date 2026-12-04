@@ -5,7 +5,8 @@ kind: functional
 status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-19
-replaced_by: F/finance/invoices/001291
+replaced_by:
+  - "001291"
 scope:
   - backend/app/modules/budget
   - frontend/src/app/pages/budget

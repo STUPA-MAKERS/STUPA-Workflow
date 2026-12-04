@@ -24,6 +24,7 @@ from app.modules.livevote.service.permissions import PermissionOps
 from app.modules.livevote.service.votes import VoteReadOps
 from app.modules.meetings.keepers import keeper_summaries
 from app.modules.meetings.models import Meeting
+from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.square_logos import logo_url_of, square_logo_variants
 from app.shared.search import dialect_of, trigram_rank
@@ -296,8 +297,12 @@ class ListingOps(PermissionOps, VoteReadOps):
             )
         ).all()
         gremium_names: dict[UUID, str] = {row[0]: row[1] for row in gremium_rows}
+        with_quorum = any(len(row) > 3 and row[2] is not None and row[3] for row in gremium_rows)
+        watch = with_quorum and (await statute_rules(self.session)).guests_watch_with_quorum
         guest_vote_gids = {
-            row[0] for row in gremium_rows if len(row) > 3 and row[2] is None and row[3]
+            row[0]
+            for row in gremium_rows
+            if len(row) > 3 and guests_may_vote(bool(row[3]), row[2], watch)
         }
         prot_ids = {m.protokollant_id for m in meetings if m.protokollant_id is not None}
         prot_names: dict[UUID, str | None] = (

@@ -1,6 +1,6 @@
 import { de } from '@core/i18n/translations';
 import type { Translate } from '@core/i18n/translations';
-import { amountChangeLines, forcedLine, orderEventText, outsideDecisionLines } from './timeline-lines';
+import { amountChangeLines, budgetSkipText, forcedLine, orderEventText, outsideDecisionLines } from './timeline-lines';
 
 const t: Translate = (key, params) =>
   Object.entries(params ?? {}).reduce(
@@ -50,19 +50,31 @@ describe('timeline lines', () => {
     expect(forcedLine('gone', t)).toBe('Status erzwungen · Ohne Grund');
   });
 
-  /** §F/finance/orders/002866: the create, a status change and the delete of a Bestellung. */
+  /** (spec 002866): the create, a status change and the delete of a Bestellung. */
   it('names the event of a Bestellung with its Bezeichnung and its number', () => {
     const base = { orderId: 'o-1', number: 'B-7K3QX9MD', title: 'Beamer' };
-    expect(orderEventText({ ...base, change: 'created' }, t)).toEqual({
+    const names: Record<string, string> = { delivered: 'Geliefert' };
+    const name = (key: string): string => names[key] ?? key;
+    expect(orderEventText({ ...base, change: 'created' }, t, name)).toEqual({
       title: 'Bestellung angelegt',
       body: 'Beamer · B-7K3QX9MD',
     });
-    expect(orderEventText({ ...base, change: 'deleted', number: '' }, t)).toEqual({
+    expect(orderEventText({ ...base, change: 'deleted', number: '' }, t, name)).toEqual({
       title: 'Bestellung gelöscht',
       body: 'Beamer',
     });
-    expect(orderEventText({ ...base, change: 'status', toStatus: 'delivered' }, t).title).toBe('Bestellung: Geliefert');
-    expect(orderEventText({ ...base, change: 'status', toStatus: 'other' }, t).title).toBe('Bestellung: other');
-    expect(orderEventText({ ...base, change: 'status' }, t).title).toBe('Bestellung: ');
+    expect(orderEventText({ ...base, change: 'status', toStatus: 'delivered' }, t, name).title).toBe('Bestellung: Geliefert');
+    expect(orderEventText({ ...base, change: 'status', toStatus: 'other' }, t, name).title).toBe('Bestellung: other');
+    expect(orderEventText({ ...base, change: 'status' }, t, name).title).toBe('Bestellung: ');
+  });
+
+  /** (spec 003287): the cause of a cost-centre action that assigned nothing. */
+  it('names why a cost-centre action assigned nothing', () => {
+    expect(budgetSkipText({ action: 'assignBudget', reason: 'not_in_year', year: '2027' }, t)).toBe(
+      'Keine Kostenstelle zugewiesen: Die Kostenstelle gilt im Haushaltsjahr 2027 nicht',
+    );
+    expect(budgetSkipText({ action: 'assignBudget', reason: 'other', year: null }, t)).toBe(
+      'Keine Kostenstelle zugewiesen: Unbekannter Grund',
+    );
   });
 });

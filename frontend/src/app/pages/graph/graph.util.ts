@@ -1,5 +1,5 @@
 /**
- * The data of the graph page as pure functions (specs 001420-001432): the key of a node,
+ * The data of the graph page as pure functions (spec 001420, 001421, 001422, 001423, 001424, 001431, 001432): the key of a node,
  * the graph that grows page by page, the neighbours of a node, and the filters in the query
  * of the URL.
  */
@@ -20,7 +20,7 @@ import {
   type GraphSource,
 } from '@core/api/graph.service';
 
-/** The nodes that load by themselves; then "Mehr laden" loads the next ones (spec 001426). */
+/** The nodes that load by themselves; then "Mehr laden" loads the next ones (spec github.com/STUPA-MAKERS/ui-kit:001426). */
 export const AUTO_NODES = 300;
 
 /** The feature that a kind needs (spec 001432); an Antrag, a Gremium and a card need none. */
@@ -31,10 +31,11 @@ export const KIND_FEATURE: Readonly<Partial<Record<GraphKind, FeatureKey>>> = {
   appointment: 'calendar',
   invoice: 'invoices',
   order: 'orders',
+  event: 'events',
   expense: 'budget',
   budget: 'budget',
-  ticket: 'tickets',
   paperless: 'paperless',
+  nextcloud: 'nextcloud',
 };
 
 /** The key of a node: its kind and its id. */
@@ -66,7 +67,7 @@ function lineOf(edge: GraphEdge): GraphLine {
 
 /**
  * Add a page to the graph. A node that already shows keeps its object, so the drawing keeps
- * its element and its place (spec 001426). A line shows once.
+ * its element and its place (spec github.com/STUPA-MAKERS/ui-kit:001426). A line shows once.
  */
 export function merged(graph: Graph, page: GraphPage): Graph {
   const known = new Set(graph.nodes.map(nodeKey));
@@ -98,7 +99,7 @@ export const NO_FILTERS: GraphFilters = {
   noAccess: false,
 };
 
-/** The days that the period reaches back when the person chose none (spec 001425). */
+/** The days that the period reaches back when the person chose none (spec github.com/STUPA-MAKERS/ui-kit:001425). */
 export const DEFAULT_DAYS = 30;
 /** The value of `period` in the query that stands for every day. */
 const ALL = 'all';
@@ -114,7 +115,7 @@ export function daysBefore(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** The filters of a fresh page: the last 30 days and only the links of persons (spec 001425). */
+/** The filters of a fresh page: the last 30 days and only the links of persons (spec github.com/STUPA-MAKERS/ui-kit:001425). */
 export function defaultFilters(today: string): GraphFilters {
   return { ...NO_FILTERS, from: daysBefore(today, DEFAULT_DAYS), relations: 'links' };
 }
@@ -145,7 +146,7 @@ function day(value: string | null): string {
 }
 
 /**
- * The filters from the query of the URL (spec 001425). Unknown values drop. A query without
+ * The filters from the query of the URL (spec github.com/STUPA-MAKERS/ui-kit:001425). Unknown values drop. A query without
  * a period or without relations means the fresh page; `all` means every day or every relation.
  */
 export function filtersOf(query: ParamMap, today: string): GraphFilters {

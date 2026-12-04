@@ -30,7 +30,7 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { dayMonth, dayMonthYear, isoDay, monthYear, parseDay, weekdayDate } from '@shared/date-format';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pull-refresh/refresh-menu';
-import { ButtonComponent, ButtonGroupComponent, EmptyStateComponent, FabComponent, FilterSelectComponent, IconComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageFrame, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, ScrollFadeDirective, SearchPillComponent, SegmentedComponent, SkeletonComponent, StatusTextComponent, StickyBarComponent, ToastService } from '@stupa-makers/ui-kit';
+import { ButtonComponent, ButtonGroupComponent, EmptyStateComponent, FabComponent, FilterSelectComponent, IconComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageFrame, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SearchPillComponent, SegmentedComponent, SkeletonComponent, StatusTextComponent, StickyBarComponent, ToastService } from '@stupa-makers/ui-kit';
 import { useNoindex } from '../public-protocols/public-protocols.util';
 import { CalendarSubscribeComponent } from '../meetings/calendar-subscribe/calendar-subscribe.component';
 import { AppointmentDetailComponent } from './appointment-detail/appointment-detail.component';
@@ -79,7 +79,7 @@ import {
 
 /** The steps of the arrow keys in the month grid, in days. */
 /**
- * The Kalender (`/calendar`, § 000710-000714, 000726-000728, 000737): the meetings, the
+ * The Kalender (`/calendar`, (spec 000710, 000711, 000712, 000713, 000714), 000726-000728, 000737): the meetings, the
  * due cards, the Events and the Termine that the person reads, in one page.
  *
  * A desktop shows the month grid or the week view (`Woche | Monat`, kept per browser)
@@ -93,7 +93,7 @@ import {
  * picks its day (on a phone it opens the entry). `?appointment=<id>` opens a Termin,
  * so the link of a mail lands on it.
  *
- * The route `/public-calendar` (route data `public`, § 000731-000733) shows the same
+ * The route `/public-calendar` (route data `public`, (spec 000731, 000732, 000733)) shows the same
  * views without a sign-in. It reads the public API, which gives only the public Termine
  * and the meetings of the Gremien with public protocols. It has the filter by Gremium
  * and no other filter, no button that creates a Termin, and an entry opens its public
@@ -125,7 +125,6 @@ import {
     PageHeaderComponent,
     PublicEntryViewComponent,
     RowMenuComponent,
-    ScrollFadeDirective,
     SearchPillComponent,
     SegmentedComponent,
     SkeletonComponent,
@@ -213,7 +212,7 @@ export class CalendarComponent implements OnDestroy {
     { value: '', label: this.i18n.translate('calendar.filter.allGremien') },
     ...this.gremien().map((g) => ({ value: g.id, label: g.name })),
   ]);
-  /** The chip text (spec 000663): the name, then name and value. */
+  /** The chip text (spec github.com/STUPA-MAKERS/ui-kit:000663): the name, then name and value. */
   readonly gremiumText = computed(() => {
     const name = this.i18n.translate('calendar.filter.gremium');
     const hit = this.gremium() ? this.gremien().find((g) => g.id === this.gremium()) : undefined;
@@ -438,7 +437,7 @@ export class CalendarComponent implements OnDestroy {
   /** A saved Termin shows at once on its day, then the page reads the entries again. */
   onSaved(a: Appointment): void {
     this.formOpen.set(false);
-    this.items.update((list) => mergeEntries(list, [entryOf(a, a.gremien, a.myAnswer)]));
+    this.items.update((list) => mergeEntries(list, [entryOf(a, a.teams, a.myAnswer)]));
     if (!this.phone()) this.selectDay(a.startsOn);
     this.reload();
   }

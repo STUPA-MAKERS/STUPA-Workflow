@@ -1,4 +1,4 @@
-"""The webhook fields of a booking and an invoice (§F/integrations/webhooks/002410)."""
+"""The webhook fields of a booking and an invoice (spec 002410)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""``send_comment_mentions`` and ``send_ticket_mentions`` with a fake session (no database).
+"""``send_comment_mentions`` with a fake session (no database).
 
 The fake answers ``get`` by model and id and ``scalar``/``execute`` from queues in the
 order of the queries. ``NotificationService`` and ``FilesService`` are fakes that record
@@ -15,17 +15,13 @@ import pytest
 
 from app.modules.applications import mention_mails as mails
 from app.modules.applications.models import Comment
-from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.notifications import chat_mail
-from app.modules.tickets import mention_mails as ticket_mails
-from app.modules.tickets.models import Ticket, TicketNote
 from app.settings import load_settings
 
 SETTINGS = load_settings()
 ME, ADA, BOB, EVE = (uuid.UUID(int=n) for n in (1, 2, 3, 4))
 APP = uuid.UUID(int=10)
 MSG = uuid.UUID(int=20)
-TICKET = uuid.UUID(int=30)
 
 
 class _Result:
@@ -89,7 +85,6 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> None:
     _Files.asked = []
     monkeypatch.setattr(chat_mail, "NotificationService", _Mail)
     monkeypatch.setattr(mails, "FilesService", _Files)
-    monkeypatch.setattr(ticket_mails, "FilesService", _Files)
 
 
 def _person(pid: uuid.UUID, name: str | None, email: str | None = None) -> SimpleNamespace:
@@ -220,69 +215,3 @@ async def test_comment_mentions_without_an_address_send_nothing() -> None:
         )
         == 0
     )
-
-
-def _note(**kw: Any) -> SimpleNamespace:
-    base: dict[str, Any] = {
-        "id": MSG,
-        "ticket_id": TICKET,
-        "mentions": [str(ADA), str(BOB)],
-        "author_id": ME,
-        "body": "Schau mal",
-        "deleted_at": None,
-    }
-    base.update(kw)
-    return SimpleNamespace(**base)
-
-
-async def _ticket_send(session: _Session, recipients: list[uuid.UUID]) -> int:
-    return await ticket_mails.send_ticket_mentions(
-        session,  # type: ignore[arg-type]
-        queue=None,
-        settings=SETTINGS,
-        note_id=MSG,
-        recipients=recipients,
-    )
-
-
-async def test_ticket_mentions_skip_missing_deleted_or_orphan_notes() -> None:
-    session = _Session()
-    assert await _ticket_send(session, [ADA]) == 0
-    session.objs[(TicketNote, MSG)] = _note(deleted_at=object())
-    assert await _ticket_send(session, [ADA]) == 0
-    session.objs[(TicketNote, MSG)] = _note()
-    assert await _ticket_send(session, []) == 0
-    assert await _ticket_send(session, [ADA]) == 0
-    session.objs[(Ticket, TICKET)] = SimpleNamespace(id=TICKET, number="AAAA0042", title="Drucker")
-    assert await _ticket_send(session, [EVE]) == 0
-    assert _Mail.sent == []
-
-
-async def test_ticket_mentions_mail_the_mentioned_holders() -> None:
-    session = _Session(execute=[[(ADA, "ada@example.org")]])
-    session.objs[(TicketNote, MSG)] = _note()
-    session.objs[(Ticket, TICKET)] = SimpleNamespace(id=TICKET, number="AAAA0042", title="Drucker")
-    session.objs[(PrincipalRow, ME)] = _person(ME, None, "moritz@example.org")
-    assert await _ticket_send(session, [ADA, BOB]) == 1
-    (mail,) = _Mail.sent
-    assert mail["template_key"] == "ticket_mentioned"
-    assert mail["context"] == {
-        "actor": "moritz@example.org",
-        "number": ticket_mails.format_number("AAAA0042"),
-        "title": "Drucker",
-        "message": "Schau mal",
-        "author": "moritz@example.org",
-        "authorInitials": mail["context"]["authorInitials"],
-    }
-    assert _Files.asked == []
-
-
-async def test_ticket_mentions_of_a_files_only_note_name_the_files() -> None:
-    session = _Session(execute=[[(ADA, "ada@example.org")]])
-    session.objs[(TicketNote, MSG)] = _note(body="  ", author_id=None)
-    session.objs[(Ticket, TICKET)] = SimpleNamespace(id=TICKET, number="AAAA0007", title="Licht")
-    _Files.names[MSG] = ["foto.jpg"]
-    assert await _ticket_send(session, [ADA]) == 1
-    context = _Mail.sent[0]["context"]
-    assert context["actor"] == "" and "foto.jpg" in context["message"]
-    assert _Files.asked == [("ticket_note", [MSG])]

@@ -5,6 +5,12 @@
  * exact REST calls go out. Branding/site-config uses the local `/api/admin/site-config`
  * path, which is not part of the API spec.
  */
+import {
+  DEFAULT_STATUS_LISTS,
+  type StatusDef,
+  type StatusList,
+  type StatusListKind,
+} from '@core/api/statuses.service';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { searchWords, textsMatch } from './list-search';
 import { skipLoading } from '@stupa-makers/ui-kit';
@@ -46,7 +52,7 @@ import {
   type MeetingPeriods,
   type MeetingSettings,
   type FeatureSwitches,
-  type HelpTicketsSettings,
+  type HelpSettings,
   type PaperlessConnection,
   type PaperlessConnectionIn,
   type PaperlessFailedFiling,
@@ -90,6 +96,7 @@ import {
   type OAuthGrantQuery,
   type Role,
   type SiteConfig,
+  type StatusListBody,
   type WebhookCatalogEvent,
   type WebhookConfig,
   type WebhookDeliveryStatus,
@@ -129,7 +136,7 @@ import {
   MOCK_MEETING_PERIODS,
   MOCK_MEETING_SETTINGS,
   MOCK_FEATURES,
-  MOCK_HELP_TICKETS,
+  MOCK_HELP,
   MOCK_PAPERLESS,
   MOCK_PAPERLESS_FAILED,
   MOCK_LOGIN_SETTINGS,
@@ -260,7 +267,7 @@ export class AdminApiService {
     meetingPeriods: structuredCopy(MOCK_MEETING_PERIODS) as MeetingPeriods,
     gremiumDefaults: structuredCopy(MOCK_GREMIUM_DEFAULTS) as GremiumDefaults,
     loginSettings: structuredCopy(MOCK_LOGIN_SETTINGS) as LoginSettings,
-    helpTickets: structuredCopy(MOCK_HELP_TICKETS) as HelpTicketsSettings,
+    help: structuredCopy(MOCK_HELP) as HelpSettings,
     cdVariants: structuredCopy(MOCK_CD_VARIANTS) as CdVariant[],
     mailTemplates: structuredCopy(MOCK_MAIL_TEMPLATES) as MailTemplate[],
     erasures: structuredCopy(MOCK_ERASURES) as ErasureRequest[],
@@ -1145,7 +1152,7 @@ export class AdminApiService {
     return this.http.get<WebhookCatalogEvent[]>(`${this.base}/admin/webhooks/catalog`);
   }
 
-  /** Queue a test delivery with example values (§F/integrations/webhooks/002416). */
+  /** Queue a test delivery with example values (spec 002416). */
   sendWebhookTest(id: Uuid): Observable<{ deliveryId: Uuid }> {
     if (this.mock) return of({ deliveryId: `test-${id}` });
     return this.http.post<{ deliveryId: Uuid }>(`${this.base}/admin/webhooks/${id}/test`, {});
@@ -1242,7 +1249,7 @@ export class AdminApiService {
       actor?: string;
       since?: string;
       until?: string;
-      /** The search of the page (§002693): each word in the action, actor, target or data. */
+      /** The search of the page (spec 002693): each word in the action, actor, target or data. */
       q?: string;
       /** The action keys whose shown label holds the search; they match as well. */
       labelActions?: readonly string[];
@@ -1491,7 +1498,7 @@ export class AdminApiService {
     return this.http.put<MeetingSettings>(`${this.base}/admin/meeting-settings`, body);
   }
 
-  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P admin.deadlines, § 000917). */
+  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P admin.deadlines, (spec 000917)). */
   getMeetingPeriods(): Observable<MeetingPeriods> {
     if (this.mock) return of(structuredCopy(this.store.meetingPeriods));
     return this.http.get<MeetingPeriods>(`${this.base}/admin/meeting-periods`, { context: skipLoading() });
@@ -1520,6 +1527,35 @@ export class AdminApiService {
     return this.http.put<GremiumDefaults>(`${this.base}/admin/gremium-defaults`, body);
   }
 
+  private readonly mockStatuses = signal<Readonly<Record<StatusListKind, readonly StatusDef[]>>>({
+    order: DEFAULT_STATUS_LISTS.order.map((status, i) => ({ ...status, used: i === 0 ? 3 : 1 })),
+    event: DEFAULT_STATUS_LISTS.event.map((status) => ({ ...status, used: 0 })),
+  });
+
+  /** GET /admin/statuses/{kind} — a status list with the number of elements per status. */
+  getStatusList(kind: StatusListKind): Observable<StatusList> {
+    if (this.mock) return of({ kind, statuses: this.mockStatuses()[kind] });
+    return this.http.get<StatusList>(`${this.base}/admin/statuses/${kind}`, { context: skipLoading() });
+  }
+
+  /**
+   * PUT /admin/statuses/{kind} — replaces a list; each removed status in use names its
+   * replacement (409 `status_in_use` without, 409 `status_in_flow` for a status the flow names).
+   */
+  putStatusList(kind: StatusListKind, body: StatusListBody): Observable<StatusList> {
+    if (this.mock) {
+      const used = new Map(this.mockStatuses()[kind].map((s) => [s.key, s.used ?? 0]));
+      const moved = Object.entries(body.replacements);
+      const statuses = body.statuses.map((s) => ({
+        ...s,
+        used: (used.get(s.key) ?? 0) + moved.filter(([, to]) => to === s.key).reduce((n, [from]) => n + (used.get(from) ?? 0), 0),
+      }));
+      this.mockStatuses.update((all) => ({ ...all, [kind]: statuses }));
+      return of({ kind, statuses });
+    }
+    return this.http.put<StatusList>(`${this.base}/admin/statuses/${kind}`, body);
+  }
+
   /**
    * GET /admin/login-settings — the session lifetimes of a browser tab and of the installed app.
    * The GET and the PUT need P(admin.users).
@@ -1545,23 +1581,21 @@ export class AdminApiService {
   }
 
   /**
-   * GET /admin/help-tickets — the handbook link and the ticket settings ("Hilfe & Tickets").
+   * GET /admin/help — the handbook link and the address of "Problem melden" ("Hilfe").
    * The GET and the PUT need P(admin.site).
    */
-  getHelpTickets(): Observable<HelpTicketsSettings> {
-    if (this.mock) return of(structuredCopy(this.store.helpTickets));
-    return this.http.get<HelpTicketsSettings>(`${this.base}/admin/help-tickets`, {
-      context: skipLoading(),
-    });
+  getHelp(): Observable<HelpSettings> {
+    if (this.mock) return of(structuredCopy(this.store.help));
+    return this.http.get<HelpSettings>(`${this.base}/admin/help`, { context: skipLoading() });
   }
 
-  /** PUT /admin/help-tickets — writes a new active site-config version. */
-  putHelpTickets(body: HelpTicketsSettings): Observable<HelpTicketsSettings> {
+  /** PUT /admin/help — writes a new active site-config version. */
+  putHelp(body: HelpSettings): Observable<HelpSettings> {
     if (this.mock) {
-      this.store.helpTickets = { ...body };
-      return of(structuredCopy(this.store.helpTickets));
+      this.store.help = { ...body };
+      return of(structuredCopy(this.store.help));
     }
-    return this.http.put<HelpTicketsSettings>(`${this.base}/admin/help-tickets`, body);
+    return this.http.put<HelpSettings>(`${this.base}/admin/help`, body);
   }
 
   /** The Paperless connection and the failed filings of the mock mode. */
@@ -1692,7 +1726,7 @@ export class AdminApiService {
     );
   }
 
-  /** Erase an account. The answer names the Paperless documents that stay (002532). */
+  /** Erase an account. The answer names the Paperless documents that stay (spec 002532). */
   erasePrincipal(id: Uuid): Observable<PrincipalErasure> {
     if (this.mock) return of({ paperlessDocuments: [] });
     return this.http.post<PrincipalErasure>(`${this.base}/admin/privacy/principals/${id}/erase`, {});
@@ -1867,15 +1901,15 @@ export class AdminApiService {
 
   /** The mock PDF branding: the mock keeps no file, only its data. */
   private readonly mockPdfAssets = signal<Readonly<Record<PdfSlot, PdfAsset | null>>>({
-    logo: { builtin: true, fileName: null, mime: null, size: null },
-    footer: { builtin: true, fileName: null, mime: null, size: null },
+    logo: null,
+    footer: null,
   });
 
   private setMockPdfAsset(slot: PdfSlot, asset: PdfAsset | null): void {
     this.mockPdfAssets.update((all) => ({ ...all, [slot]: asset }));
   }
 
-  /** GET /admin/pdf-assets/{slot} — the graphic of the slot, or `null` (specs 000891, 000892). */
+  /** GET /admin/pdf-assets/{slot} — the graphic of the slot, or `null` (spec 000891, 000892). */
   getPdfAsset(slot: PdfSlot): Observable<PdfAsset | null> {
     if (this.mock) return of(this.mockPdfAssets()[slot]);
     return this.http.get<PdfAsset | null>(`${this.base}/admin/pdf-assets/${slot}`);
@@ -1884,23 +1918,13 @@ export class AdminApiService {
   /** PUT /admin/pdf-assets/{slot} — multipart upload that replaces the graphic. */
   uploadPdfAsset(slot: PdfSlot, file: File): Observable<PdfAsset> {
     if (this.mock) {
-      const asset = { builtin: false, fileName: file.name, mime: file.type, size: file.size };
+      const asset = { fileName: file.name, mime: file.type, size: file.size };
       this.setMockPdfAsset(slot, asset);
       return of(asset);
     }
     const form = new FormData();
     form.append('file', file);
     return this.http.put<PdfAsset>(`${this.base}/admin/pdf-assets/${slot}`, form);
-  }
-
-  /** POST /admin/pdf-assets/{slot}/default — the built-in graphic again. */
-  resetPdfAsset(slot: PdfSlot): Observable<PdfAsset> {
-    if (this.mock) {
-      const asset = { builtin: true, fileName: null, mime: null, size: null };
-      this.setMockPdfAsset(slot, asset);
-      return of(asset);
-    }
-    return this.http.post<PdfAsset>(`${this.base}/admin/pdf-assets/${slot}/default`, {});
   }
 
   /** DELETE /admin/pdf-assets/{slot} — the PDFs then carry no graphic there. */

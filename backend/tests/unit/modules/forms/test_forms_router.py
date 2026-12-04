@@ -187,7 +187,7 @@ def test_openapi_declares_error_responses(app_client: TestClient) -> None:
 
 
 def test_budget_options_come_from_the_app() -> None:
-    """Wire the cost-center options of `budget` in the app (§S/backend/python/000651)."""
+    """Wire the cost-center options of `budget` in the app (spec 000651)."""
     application = create_app()
     assert application.dependency_overrides[get_budget_options]() is budget_field_options
     with pytest.raises(RuntimeError, match="not wired"):
