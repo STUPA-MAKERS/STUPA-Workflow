@@ -481,7 +481,7 @@ specs/
 | [001062](requirements/functional/collaboration/todos/001062_free-board-roles.md) | Each member entry of a free board has a role | approved |
 | [001063](requirements/functional/collaboration/todos/001063_gremium-entry-live.md) | A Gremium entry stands for the members of the Gremium at the time of the read | replaced |
 | [001064](requirements/functional/collaboration/todos/001064_free-board-manage.md) | Members with Verwalten and admins manage a free board | approved |
-| [001065](requirements/functional/collaboration/todos/001065_free-board-assignees.md) | Assignees of a free board are its members who edit | approved |
+| [001065](requirements/functional/collaboration/todos/001065_free-board-assignees.md) | Assignees of a free board are its members who edit | replaced |
 | [001066](requirements/functional/collaboration/todos/001066_free-board-global-keys.md) | todo.all and todo.read_all reach free boards | approved |
 | [001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the team boards | approved |
 | [001068](requirements/functional/collaboration/todos/001068_free-board-archive.md) | A manager archives a free board and only an admin deletes it | approved |
@@ -496,6 +496,8 @@ specs/
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
 | [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
+| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | draft |
+| [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every person with a role on a board writes comments | draft |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |

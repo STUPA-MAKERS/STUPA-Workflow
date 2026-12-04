@@ -27,7 +27,7 @@ Every path obeys the OAuth scope cap. The own roles (membership, entry, owner) n
 ``Principal.has``. A token whose scope holds none of the three reads no board.
 
 Assignees and mentions must be members of the board: the persons with ``edit`` or
-``manage`` (spec 001065).
+``manage`` (spec 003292).
 """
 
 from __future__ import annotations
