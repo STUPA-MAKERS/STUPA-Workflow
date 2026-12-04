@@ -68,6 +68,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/admin/mollie/test"),
         ("GET", "/admin/mollie/failed-bookings"),
         ("GET", "/pretix/events"),
+        ("GET", "/pretix/events/{}/subevents"),
         ("PUT", "/pretix/links/{}"),
         ("DELETE", "/pretix/links/{}"),
         ("PUT", "/pretix/links/{}/income-budget"),

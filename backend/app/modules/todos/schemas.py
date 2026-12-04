@@ -203,6 +203,9 @@ class TodoCardTile(FrozenCamelModel, frozen=True):
     version: int = 1
     created_at: datetime = Field(serialization_alias="createdAt")
     updated_at: datetime = Field(serialization_alias="updatedAt")
+    #: The caller changes the fields of the card and moves it: a write on the board, or
+    #: an assignment with the role ``Lesen`` (spec 003294).
+    can_edit: bool = Field(default=False, serialization_alias="canEdit")
 
 
 class TodoBoardOut(FrozenCamelModel, frozen=True):
@@ -283,6 +286,8 @@ class TodoCardDetail(TodoCardTile, frozen=True):
     board_name: str = Field(serialization_alias="boardName")
     board_kind: TodoBoardKind = Field(serialization_alias="boardKind")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
+    #: A role on the board, ``Lesen`` included, writes comments (spec 003293).
+    can_comment: bool = Field(default=True, serialization_alias="canComment")
     columns: tuple[TodoColumnRef, ...] = Field(default_factory=tuple)
     labels: tuple[TodoLabelOut, ...] = Field(default_factory=tuple)
     board_labels: tuple[TodoLabelOut, ...] = Field(

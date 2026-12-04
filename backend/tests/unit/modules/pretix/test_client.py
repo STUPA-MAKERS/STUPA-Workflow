@@ -23,6 +23,7 @@ from app.modules.pretix.client import (
     normalize_url,
     order_of,
 )
+from app.modules.pretix.shares import Position
 from tests._support.sales_fakes import ORGANIZER, PRETIX_HOST, PRETIX_TOKEN, PRETIX_URL, FakePretix
 
 
@@ -280,3 +281,82 @@ async def test_a_next_page_on_a_different_host_is_called_at_the_stored_address()
     assert [u.host for u in seen] == [PRETIX_HOST, PRETIX_HOST]
     assert seen[1].scheme == "https"
     assert seen[1].params.get("page") == "2"
+
+
+def _series() -> FakePretix:
+    return FakePretix(
+        events=[{"slug": "ball", "name": "Ball", "has_subevents": True}],
+        subevents={
+            "ball": [
+                {"id": 11, "name": {"de": "Mai"}, "date_from": "2027-05-01T19:00:00Z"},
+                {"id": 12, "name": "Juni", "date_from": "2027-06-01T19:00:00Z"},
+                {"id": 13, "name": "", "date_from": None},
+                {"name": "ohne Id"},
+            ]
+        },
+        quotas={
+            "ball": [
+                {"name": "Mai", "available_number": 3, "subevent": 11},
+                {"name": "Juni", "available_number": 5, "subevent": 12},
+            ]
+        },
+        orders={
+            "ball": [
+                {
+                    "code": "MIX01",
+                    "status": "p",
+                    "total": "10.00",
+                    "positions": [
+                        {"item": 1, "price": "6.00", "subevent": 11},
+                        {"item": 1, "price": "4.00", "subevent": 12, "canceled": True},
+                    ],
+                },
+                {
+                    "code": "JUN01",
+                    "status": "p",
+                    "total": "4.00",
+                    "positions": [{"item": 1, "price": "4.00", "subevent": 12}],
+                },
+            ]
+        },
+    )
+
+
+async def test_a_series_lists_its_dates_and_reads_one_date() -> None:
+    fake = _series()
+    client = _client(fake)
+    (event,) = await client.events()
+    assert event.series is True
+    dates = await client.subevents("ball")
+    assert [(d.id, d.name, d.date_from) for d in dates] == [
+        (12, "Juni", date(2027, 6, 1)),
+        (11, "Mai", date(2027, 5, 1)),
+        (13, "13", None),
+    ]
+    one = await client.subevent("ball", 11)
+    assert (one.id, one.name) == (11, "Mai")
+    with pytest.raises(PretixError) as err:
+        await client.subevent("ball", 99)
+    assert err.value.code == "not_found"
+
+
+async def test_a_date_reads_its_orders_and_quotas_with_every_position() -> None:
+    fake = _series()
+    client = _client(fake)
+    orders = await client.orders("ball", 11)
+    quotas = await client.quotas("ball", 11)
+    assert [o.code for o in orders] == ["MIX01"]
+    assert orders[0].positions == (
+        Position(item=1, price=Decimal("6.00"), subevent=11),
+        Position(item=1, price=Decimal("4.00"), subevent=12, canceled=True),
+    )
+    assert orders[0].products == (1,)
+    assert [q.name for q in quotas] == ["Mai"]
+    params = [r.url.params for r in fake.requests]
+    assert any(p.get("include_canceled_positions") == "true" for p in params)
+
+
+async def test_a_date_needs_the_shape_of_the_api() -> None:
+    with pytest.raises(PretixError) as err:
+        await _answering(httpx.Response(200, json=[])).subevent("ball", 1)
+    assert err.value.code == "format"

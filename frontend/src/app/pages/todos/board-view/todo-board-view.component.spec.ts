@@ -101,6 +101,20 @@ describe('TodoBoardViewComponent', () => {
     expect(cmp.kb()).toBeNull();
   });
 
+  /** A reader drags only the card that names it as assignee, inside the board (spec 003294). */
+  it('moves a card with canEdit on a read-only board', async () => {
+    const b = board({ canWrite: false, canConfigure: false });
+    const own = b.cards.map((c) => (c.id === 'k-1' ? { ...c, canEdit: true } : c));
+    const { cmp, fixture, item } = await setup({ ...b, cards: own }, { connectTo: ['br-list-x-1'] });
+    const drags = fixture.debugElement.queryAll(By.directive(CdkDrag)).map((d) => d.injector.get(CdkDrag));
+    expect(drags.filter((d) => !d.disabled).map((d) => d.data)).toEqual(['k-1']);
+    const lists = fixture.debugElement.queryAll(By.directive(CdkDropList)).map((d) => d.injector.get(CdkDropList));
+    expect(lists.every((l) => !l.disabled && (l.connectedTo as string[]).length === 0)).toBe(true);
+    expect(screen.queryByRole('button', { name: /To-Do anlegen/ })).toBeNull();
+    fireEvent.keyDown(item('Raum buchen'), { key: ' ' });
+    expect(cmp.kb()?.cardId).toBe('k-1');
+  });
+
   it('adds a card with a quick title: Enter, Escape and the buttons', async () => {
     const { cmp, on, fixture } = await setup();
     fireEvent.click(screen.getAllByRole('button', { name: /To-Do anlegen/ })[0]);

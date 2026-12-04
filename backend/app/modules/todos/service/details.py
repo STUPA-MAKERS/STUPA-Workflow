@@ -117,6 +117,10 @@ class DetailOps(TodoServiceBase):
             board_id: await self.access.can_write(board, principal)
             for board_id, board in boards.items()
         }
+        commentable = {
+            board_id: await self.access.can_comment(board, principal)
+            for board_id, board in boards.items()
+        }
         items = _by_card(
             (
                 await self.session.scalars(
@@ -155,6 +159,7 @@ class DetailOps(TodoServiceBase):
             columns=columns,
             board_labels=board_labels,
             writable=writable,
+            commentable=commentable,
             items=items,
             events=events,
             comments=comments,

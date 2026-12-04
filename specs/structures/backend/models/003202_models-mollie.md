@@ -52,6 +52,7 @@ classDiagram
     +settlement_id: TEXT NULL
     +organizer: TEXT NULL
     +event_slug: TEXT NULL
+    +order_code: TEXT NULL
   }
   class MollieSettings {
     +id: INTEGER PK

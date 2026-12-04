@@ -483,6 +483,22 @@ export class TodoCardDetailComponent {
     return !!c && c.canWrite && !c.archivedAt;
   });
 
+  /**
+   * The fields, the checklist, the links and the column of the card: a write on the
+   * board, or an own assignment with `Lesen` (spec 003294). The assignees, the archive,
+   * the transfer, the agenda and a new card keep `canWrite`.
+   */
+  readonly canEdit = computed(() => {
+    const c = this.card();
+    return !!c && c.canEdit && !c.archivedAt;
+  });
+
+  /** Comments need only a role on the board, `Lesen` included (spec 003293). */
+  readonly canComment = computed(() => {
+    const c = this.card();
+    return !!c && c.canComment && !c.archivedAt;
+  });
+
   readonly isDone = computed(() => {
     const c = this.card();
     return !!c && !!c.columns.find((col) => col.id === c.columnId)?.isDone;
@@ -528,11 +544,11 @@ export class TodoCardDetailComponent {
   );
 
   /**
-   * An own comment changes only on a board that the person writes: a reader of the board
-   * (`todo.read_all`) gets 403 `todo_write_required`. An archived card keeps the edit.
+   * An own comment changes with a role on the board (spec 003293): a holder of only
+   * `todo.read_all` gets 403 `todo_write_required`. An archived card keeps the edit.
    */
   readonly messages = computed<ChatMessage[]>(() => {
-    const writes = !!this.card()?.canWrite;
+    const writes = !!this.card()?.canComment;
     const comments = (this.card()?.comments ?? []).map<ChatMessage>((c) => ({
       id: c.id,
       author: c.author,
@@ -571,7 +587,7 @@ export class TodoCardDetailComponent {
       this.mode() === 'pane' && this.phone()
         ? [{ items: [{ id: 'openInBoard', label: this.t('todos.card.openInBoard'), icon: 'kanban' }] }]
         : [];
-    if (!c.canWrite) return open;
+    if (!c.canWrite && !this.canEdit()) return open;
     if (c.archivedAt) return [...open, { items: [{ id: 'restore', label: this.t('todos.card.restore'), icon: 'undo' }] }];
     const status: RowMenuSection[] = this.phone()
       ? [
@@ -585,12 +601,14 @@ export class TodoCardDetailComponent {
           },
         ]
       : [];
+    const rename = { id: 'rename', label: this.t('todos.card.rename'), icon: 'edit' as const };
+    if (!c.canWrite) return [...open, ...status, { items: [rename] }];
     return [
       ...open,
       ...status,
       {
         items: [
-          { id: 'rename', label: this.t('todos.card.rename'), icon: 'edit' },
+          rename,
           { id: 'transfer', label: this.t('todos.card.transfer'), icon: 'arrow' },
           ...(this.agendaMeetings().length ? [{ id: 'agenda', label: this.t('todos.card.agenda'), icon: 'list' as const }] : []),
           { id: 'duplicate', label: this.t('todos.card.duplicate'), icon: 'copy' as const },
@@ -997,7 +1015,7 @@ export class TodoCardDetailComponent {
 
   toggleItem(item: TodoCheckItem): void {
     const c = this.card();
-    if (!c || !this.canWrite()) return;
+    if (!c || !this.canEdit()) return;
     this.write(this.api.patchCheckItem(c.id, item.id, { done: !item.done }));
   }
 

@@ -113,6 +113,8 @@ class _Facts:
     links: Mapping[uuid.UUID, tuple[CardLink, ...]] = field(default_factory=dict)
     people: Mapping[uuid.UUID, PersonRef] = field(default_factory=dict)
     resolved: Mapping[tuple[str, uuid.UUID], Resolved] = field(default_factory=dict)
+    #: The cards that the principal edits (spec 003294).
+    editable: frozenset[uuid.UUID] = frozenset()
 
 
 def _uuid_of(value: object) -> uuid.UUID | None:

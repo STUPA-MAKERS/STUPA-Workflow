@@ -1,9 +1,11 @@
-"""The link of an Event to a pretix event and its field `Einnahmen-Kostenstelle`.
+"""The link of an Event to a pretix event or a date and its field `Einnahmen-Kostenstelle`.
 
 A link keeps the organizer of the connection and sets the shop of an Event without one to
-the public address of the pretix event (spec 003083), only when it is an http or https
-address like each shop of an Event. Two Events that take the same pretix
-event at once get 409 `pretix_event_taken`, also from the unique key. Each change writes an
+the public address of the pretix event, for a date with the id of the date added
+(spec 003083), only when it is an http or https address like each shop of an Event. A series
+belongs either as a whole or date by date to Events: `set_link` checks it under a lock of the
+pretix event. Two Events that take the same pretix event or date at once get 409
+`pretix_event_taken`, also from the unique key. Each change writes an
 audit entry with the Event and the person (spec 003090). The caller checks the rights; no
 function here commits.
 """
@@ -13,7 +15,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +26,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.budget.tree_models import Budget
 from app.modules.events.models import Event
 from app.modules.events.rules import shop_valid
-from app.modules.pretix.client import PretixEvent
+from app.modules.pretix.client import PretixEvent, SubEvent
 from app.modules.pretix.models import PretixEventLink
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
@@ -54,40 +56,86 @@ def _taken() -> ConflictError:
     return ConflictError("Another Veranstaltung links it.", code="pretix_event_taken")
 
 
-async def check_free(session: AsyncSession, event_id: uuid.UUID, organizer: str, slug: str) -> None:
-    """Refuse a pretix event of the organizer that another Event links.
+async def check_free(
+    session: AsyncSession,
+    event_id: uuid.UUID,
+    organizer: str,
+    slug: str,
+    subevent_id: int | None = None,
+) -> None:
+    """Refuse a pretix event or a date that another Event links (spec 003083).
+
+    The whole series is taken by a link of any of its dates, and each date by a link of the
+    whole series.
 
     Raises:
         ConflictError: 409 `pretix_event_taken`.
     """
-    owner = await session.scalar(
-        select(PretixEventLink.event_id).where(
-            PretixEventLink.organizer == organizer, PretixEventLink.slug == slug
-        )
+    clash = (
+        or_(PretixEventLink.subevent_id.is_(None), PretixEventLink.subevent_id == subevent_id)
+        if subevent_id is not None
+        else None
     )
-    if owner is not None and owner != event_id:
+    owner = await session.scalar(
+        select(PretixEventLink.event_id)
+        .where(
+            PretixEventLink.organizer == organizer,
+            PretixEventLink.slug == slug,
+            PretixEventLink.event_id != event_id,
+            *((clash,) if clash is not None else ()),
+        )
+        .limit(1)
+    )
+    if owner is not None:
         raise _taken()
 
 
+async def _lock(session: AsyncSession, organizer: str, slug: str) -> None:
+    """Hold a lock of the pretix event until the end of the transaction."""
+    await session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtext(f"pretix-link:{organizer}:{slug}")))
+    )
+
+
+def shop_of(found: PretixEvent, date: SubEvent | None) -> str | None:
+    """The public address of the pretix event, for a date with its id and `/` added."""
+    if found.public_url is None:
+        return None
+    if date is None:
+        return found.public_url
+    return f"{found.public_url.rstrip('/')}/{date.id}/"
+
+
 async def set_link(
-    session: AsyncSession, event: Event, organizer: str, found: PretixEvent, sub: str
+    session: AsyncSession,
+    event: Event,
+    organizer: str,
+    found: PretixEvent,
+    sub: str,
+    date: SubEvent | None = None,
 ) -> PretixEventLink:
-    """Link the Event to the pretix event; a new pretix event drops the old sales.
+    """Link the Event to the pretix event or one of its dates; a new target drops the sales.
 
     Raises:
-        ConflictError: Another Event took the pretix event at the same time (409
-            `pretix_event_taken`).
+        ConflictError: Another Event links the pretix event, the date, the whole series
+            or one of its dates (409 `pretix_event_taken`).
     """
+    await _lock(session, organizer, found.slug)
+    await check_free(session, event.id, organizer, found.slug, date.id if date else None)
     actor = await session.scalar(select(PrincipalRow.id).where(PrincipalRow.sub == sub))
     values = {
         "organizer": organizer,
         "slug": found.slug,
         "name": found.name,
         "date_from": found.date_from,
+        "subevent_id": date.id if date else None,
+        "subevent_name": date.name if date else None,
+        "subevent_date": date.date_from if date else None,
         "created_by": actor,
     }
     before = await link_of(session, event.id)
-    moved = before is not None and (before.slug, before.organizer) != (found.slug, organizer)
+    target = (found.slug, organizer, date.id if date else None)
+    moved = before is not None and (before.slug, before.organizer, before.subevent_id) != target
     statement = (
         pg_insert(PretixEventLink)
         .values(id=uuid.uuid4(), event_id=event.id, **values)
@@ -104,11 +152,12 @@ async def set_link(
             await session.execute(statement)
     except IntegrityError as exc:
         raise _taken() from exc
-    if event.shop_url is None and found.public_url is not None and shop_valid(found.public_url):
+    shop = shop_of(found, date)
+    if event.shop_url is None and shop is not None and shop_valid(shop):
         await session.execute(
             update(Event)
             .where(Event.id == event.id)
-            .values(shop_url=found.public_url, version=Event.version + 1)
+            .values(shop_url=shop, version=Event.version + 1)
         )
     await audit_record(
         session,
@@ -116,7 +165,11 @@ async def set_link(
         action=AuditAction.PRETIX_LINK,
         target_type="event",
         target_id=str(event.id),
-        data={"organizer": organizer, "slug": found.slug},
+        data={
+            "organizer": organizer,
+            "slug": found.slug,
+            **({"subeventId": date.id} if date else {}),
+        },
     )
     return await require_link(session, event.id)
 
@@ -131,7 +184,7 @@ async def remove_link(session: AsyncSession, event_id: uuid.UUID, sub: str) -> N
         action=AuditAction.PRETIX_UNLINK,
         target_type="event",
         target_id=str(event_id),
-        data={"slug": link.slug},
+        data={"slug": link.slug, **({"subeventId": link.subevent_id} if link.subevent_id else {})},
     )
 
 

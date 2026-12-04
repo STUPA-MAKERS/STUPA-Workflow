@@ -14,7 +14,8 @@ one of them. The change right of an end is the right that changes the element it
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
 * budget — ``budget.structure``;
-* todo — the write right on the board of the card (``BoardAccess.can_write``);
+* todo — the write right on the board of the card, or an own assignment with the role
+  ``read`` (``BoardAccess.can_edit_card``, spec 003294);
 * paperless — no person changes a Paperless document, so the other end gives the right.
 
 A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
@@ -149,7 +150,7 @@ class LinkRights:
     async def _card(self, card_id: uuid.UUID, principal: Principal) -> bool:
         card = await self.session.get(TodoCard, card_id)
         board = await self.session.get(TodoBoard, card.board_id) if card is not None else None
-        return board is not None and await self.access.can_write(board, principal)
+        return board is not None and await self.access.can_edit_card(board, card_id, principal)
 
 
 def _uuid(value: str | None) -> uuid.UUID | None:

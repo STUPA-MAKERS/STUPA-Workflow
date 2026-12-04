@@ -98,6 +98,9 @@ export class EventSalesComponent {
     if (!link) return [];
     const head: SalesLine = [
       { label: this.t('sales.field.pretixEvent'), value: link.name || link.slug },
+      ...(link.subeventId
+        ? [{ label: this.t('sales.field.pretixDate'), value: link.subeventName || String(link.subeventId) }]
+        : []),
       ...(link.incomeBudgetName ? [{ label: this.t('sales.field.incomeBudget'), value: link.incomeBudgetName }] : []),
     ];
     const p = s.pretix;

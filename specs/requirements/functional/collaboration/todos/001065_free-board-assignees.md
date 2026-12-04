@@ -2,11 +2,11 @@
 id: "001065"
 title: Assignees of a free board are its members who edit
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-16
-implementation:
-  - backend/app/modules/todos/access.py
+updated: 2026-12-04
+replaced_by:
+  - "003292"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

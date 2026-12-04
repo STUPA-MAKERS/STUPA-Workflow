@@ -1204,6 +1204,14 @@ export class TodosComponent implements OnDestroy {
     this.tileMenuOpen.set(true);
   }
 
+  /** A card of a board that the person only reads moves, but stays on it (spec 003294). */
+  readonly tileCanTransfer = computed(() => {
+    const req = this.tileMenu();
+    if (!req) return false;
+    const board = this.board();
+    return board?.id === req.boardId ? board.canWrite : (this.rowsView()?.writes(req.boardId) ?? false);
+  });
+
   /** The columns of the sheet. */
   readonly tileColumns = computed<MoveColumn[]>(() =>
     (this.tileMenu()?.columns ?? []).map((c) => ({ id: c.id, name: c.name })),

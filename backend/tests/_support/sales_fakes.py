@@ -31,6 +31,13 @@ def _page(rows: list[dict[str, Any]], request: httpx.Request) -> dict[str, Any]:
     return {"results": rows[index - 1 : index], "next": following}
 
 
+def _has_date(row: dict[str, Any], date: int) -> bool:
+    """An order with a position of the date, or a quota of the date."""
+    if "positions" in row:
+        return any(item.get("subevent") == date for item in row["positions"])
+    return row.get("subevent") == date
+
+
 @dataclass
 class FakePretix:
     """One pretix organizer in memory.
@@ -39,7 +46,9 @@ class FakePretix:
         events: The events of the organizer.
         items: The products of each event by slug.
         quotas: The quotas of each event by slug.
-        orders: The orders of each event by slug; `testmode=false` hides the test orders.
+        orders: The orders of each event by slug; `testmode=false` hides the test orders,
+            `subevent=<id>` keeps the orders with a position of the date.
+        subevents: The dates of each series by slug.
         status: Each request gets this error status.
         down: Each request fails with a connect error.
     """
@@ -48,6 +57,9 @@ class FakePretix:
     items: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
     quotas: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
     orders: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
+    subevents: dict[str, list[dict[str, Any]]] = field(
+        default_factory=dict[str, list[dict[str, Any]]]
+    )
     status: int | None = None
     down: bool = False
     requests: list[httpx.Request] = field(default_factory=list[httpx.Request])
@@ -72,10 +84,23 @@ class FakePretix:
             return httpx.Response(404)
         if len(parts) == 1:
             return httpx.Response(200, json=found)
-        lists = {"items": self.items, "quotas": self.quotas, "orders": self.orders}
+        lists = {
+            "items": self.items,
+            "quotas": self.quotas,
+            "orders": self.orders,
+            "subevents": self.subevents,
+        }
         rows = lists[parts[1]].get(parts[0], [])
+        if len(parts) == 3:
+            one = next((row for row in rows if str(row.get("id")) == parts[2]), None)
+            return httpx.Response(200, json=one) if one is not None else httpx.Response(404)
         live = request.url.params.get("testmode") == "false"
-        shown = [row for row in rows if not (live and row.get("testmode"))]
+        date = request.url.params.get("subevent")
+        shown = [
+            row
+            for row in rows
+            if not (live and row.get("testmode")) and (date is None or _has_date(row, int(date)))
+        ]
         return httpx.Response(200, json=_page(shown, request))
 
     def client(
