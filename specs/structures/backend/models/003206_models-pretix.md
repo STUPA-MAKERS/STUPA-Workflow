@@ -40,6 +40,9 @@ classDiagram
     +slug: TEXT
     +name: TEXT
     +date_from: DATE NULL
+    +subevent_id: INTEGER NULL
+    +subevent_name: TEXT NULL
+    +subevent_date: DATE NULL
     +income_budget_id: CHAR NULL
     +sales: JSONB NULL
     +sales_ok_at: DATETIME NULL
@@ -48,6 +51,14 @@ classDiagram
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
+  }
+  class PretixOrderDates {
+    +organizer: TEXT
+    +slug: TEXT
+    +code: TEXT
+    +weights: JSONB
+    +updated_at: DATETIME
+    +id: CHAR PK
   }
   class PretixSettings {
     +id: INTEGER PK
@@ -74,7 +85,8 @@ classDiagram
 | Element | Path | Meaning |
 | --- | --- | --- |
 | `PretixBooking` | backend/app/modules/pretix/models.py | One payment or one refund of an order that the platform booked (spec 003086). |
-| `PretixEventLink` | backend/app/modules/pretix/models.py | The link of one Event to one pretix event (spec 003083). |
+| `PretixEventLink` | backend/app/modules/pretix/models.py | The link of one Event to one pretix event or one date of a series (spec 003083). |
+| `PretixOrderDates` | backend/app/modules/pretix/models.py | The weights of the dates of one order of a series (spec 003296). |
 | `PretixSettings` | backend/app/modules/pretix/models.py | The connection to one organizer of a pretix instance (single row id=1). |
 | `Budget` | backend/app/modules/budget/tree_models.py | The model of the table budget of the module budget. |
 | `BudgetExpense` | backend/app/modules/budget/tree_models.py | The model of the table budget_expense of the module budget. |

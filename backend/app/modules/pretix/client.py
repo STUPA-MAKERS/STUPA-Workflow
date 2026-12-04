@@ -425,9 +425,10 @@ class PretixClient:
 
     async def quotas(self, slug: str, subevent: int | None = None) -> tuple[Quota, ...]:
         """Return the quotas of an event with their free places, of one date if given."""
-        params = {"with_availability": "true"}
-        if subevent is not None:
-            params["subevent"] = str(subevent)
+        params = {
+            "with_availability": "true",
+            **({"subevent": str(subevent)} if subevent is not None else {}),
+        }
         rows = await self._list(f"/events/{quote(slug, safe='')}/quotas/", params)
         return tuple(
             Quota(name=_text(row.get("name")), available=_int(row.get("available_number")))
@@ -440,8 +441,10 @@ class PretixClient:
         The positions hold the cancelled ones too (spec 003296). With a date, only the orders
         with a position of that date come.
         """
-        params = {"testmode": "false", "include_canceled_positions": "true"}
-        if subevent is not None:
-            params["subevent"] = str(subevent)
+        params = {
+            "testmode": "false",
+            "include_canceled_positions": "true",
+            **({"subevent": str(subevent)} if subevent is not None else {}),
+        }
         rows = await self._list(f"/events/{quote(slug, safe='')}/orders/", params)
         return tuple(order for row in rows if (order := order_of(row)) is not None)

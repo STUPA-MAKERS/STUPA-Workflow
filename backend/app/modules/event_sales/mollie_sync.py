@@ -318,9 +318,9 @@ class Links:
 async def links_of(session: AsyncSession, pretix: PretixSettings) -> Links:
     """Read the links of the Events to the pretix events of the connection and the dates."""
     rows = await current_links(session, pretix.organizer)
-    by_slug: dict[str, list[PretixEventLink]] = {}
-    for row in rows:
-        by_slug.setdefault(row.slug, []).append(row)
+    by_slug = {
+        slug: [row for row in rows if row.slug == slug] for slug in {row.slug for row in rows}
+    }
     dated = {row.slug for row in rows if row.subevent_id is not None}
     kept = (
         (

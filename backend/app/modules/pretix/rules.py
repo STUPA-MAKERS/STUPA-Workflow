@@ -163,12 +163,12 @@ def candidates(
             source="refund",
             key=f"{order.code}-{refund.local_id}{suffix}",
             kind="expense",
-            amount=amount,
+            amount=back,
             on=refund.on,
             code=order.code,
         )
         for order in rows
         for refund in order.refunds
-        if (amount := _part(refund.amount, order, subevent, rank)) > 0
+        if (back := _part(refund.amount, order, subevent, rank)) > 0
     )
     return paid + refunds

@@ -35,14 +35,19 @@ def weights_of(positions: Iterable[Position], rank: Mapping[int, int] | None = N
     `rank` gives the place of a date in the order of the dates of the series; a date
     without a place goes after the others, by its id.
     """
-    rows = tuple(item for item in positions if item.subevent is not None)
-    priced = any(item.price > 0 for item in rows)
-    totals: dict[int, Decimal] = {}
-    for item in rows:
-        if (key := item.subevent) is None:
-            continue
-        add = item.price if priced else Decimal(1)
-        totals[key] = totals.get(key, Decimal(0)) + max(add, Decimal(0))
+    rows = tuple((item.subevent, item.price) for item in positions if item.subevent is not None)
+    priced = any(price > 0 for _key, price in rows)
+    totals = {
+        key: sum(
+            (
+                max(price if priced else Decimal(1), Decimal(0))
+                for other, price in rows
+                if other == key
+            ),
+            Decimal(0),
+        )
+        for key in {key for key, _price in rows}
+    }
     places = rank or {}
     order = sorted(totals, key=lambda key: (places.get(key, len(places)), key))
     return tuple((key, totals[key]) for key in order)
@@ -56,15 +61,13 @@ def split(amount: Decimal, weights: Sequence[tuple[int, Decimal]]) -> dict[int, 
     total = sum((weight for _key, weight in weights), Decimal(0))
     if total <= 0:
         return {}
-    shares = {
+    rounded = {
         key: (amount * weight / total).quantize(CENT, rounding=ROUND_HALF_UP)
         for key, weight in weights
     }
-    rest = amount - sum(shares.values(), Decimal(0))
-    if rest:
-        largest = max(weights, key=lambda pair: pair[1])[0]
-        shares[largest] += rest
-    return shares
+    rest = amount - sum(rounded.values(), Decimal(0))
+    largest = max(weights, key=lambda pair: pair[1])[0]
+    return {key: share + (rest if key == largest else 0) for key, share in rounded.items()}
 
 
 def share_of(amount: Decimal, weights: Sequence[tuple[int, Decimal]], subevent: int) -> Decimal:
