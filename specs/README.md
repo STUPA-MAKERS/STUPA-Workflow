@@ -496,9 +496,9 @@ specs/
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
 | [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
-| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | draft |
+| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | approved |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every person with a role on a board writes comments | approved |
-| [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | draft |
+| [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |

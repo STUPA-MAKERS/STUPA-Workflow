@@ -1,7 +1,8 @@
 """Integration: free boards and the member entries of a board (real Postgres).
 
 Covers the create right (spec 001061), the roles of the entries (spec 001062), the live
-team entry (spec 003068), the last manager (spec 001064), the assignees (spec 003292), the global
+team entry (spec 003068), the last manager (spec 001064), the assignees (spec 003292), the
+comments of a reader (spec 003293), the own card of a reader (spec 003294), the global
 keys (spec 001066), the archive and the delete (spec 001068), the agenda (spec 001069), the mail of
 a
 person entry (spec 001071), the transfer (spec 001075), the entries of a gremium board (spec 001077)
@@ -124,7 +125,7 @@ async def test_the_roles_of_the_entries_and_the_live_gremium(
             ),
             201,
         )["id"]
-        card = _ok(client.post("/api/todos/cards", json={"boardId": bid, "title": "A"}), 201)
+        _ok(client.post("/api/todos/cards", json={"boardId": bid, "title": "A"}), 201)
         api.login(reader)
         assert _ok(client.get(f"/api/todos/boards/{bid}"))["canWrite"] is False
         _problem(
@@ -138,10 +139,6 @@ async def test_the_roles_of_the_entries_and_the_live_gremium(
             "todo_configure_required",
         )
         api.login(_creator(owner))
-        bad = client.post(
-            f"/api/todos/cards/{card['id']}/assignees", json={"principalId": str(reader_id)}
-        )
-        _problem(bad, 422, "assignee_not_allowed")
         async with maker() as session:
             await session.execute(
                 delete(GremiumMembership).where(GremiumMembership.principal_id == reader_id)
@@ -149,6 +146,96 @@ async def test_the_roles_of_the_entries_and_the_live_gremium(
             await session.commit()
         api.login(reader)
         assert client.get(f"/api/todos/boards/{bid}").status_code == 404
+
+
+async def test_a_reader_is_assigned_comments_and_works_on_the_own_card(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A reader is assigned and mentioned, comments, and edits only the own card.
+
+    Spec 003292, 003293, 003294.
+    """
+    owner, owner_id = await add_person(maker, "Mara")
+    reader, reader_id = await add_person(maker, "Rita")
+    with TestClient(api.app) as client:
+        api.login(_creator(owner))
+        bid = _ok(
+            client.post(
+                "/api/todos/boards",
+                json={
+                    "name": "Projekt",
+                    "entries": [{"principalId": str(reader_id), "role": "read"}],
+                },
+            ),
+            201,
+        )["id"]
+        own = _ok(client.post("/api/todos/cards", json={"boardId": bid, "title": "A"}), 201)
+        other = _ok(client.post("/api/todos/cards", json={"boardId": bid, "title": "B"}), 201)
+        members = {m["principalId"] for m in _ok(client.get(f"/api/todos/boards/{bid}/members"))}
+        assert str(reader_id) in members
+        _ok(
+            client.post(
+                f"/api/todos/cards/{own['id']}/assignees", json={"principalId": str(reader_id)}
+            )
+        )
+        _ok(
+            client.post(
+                f"/api/todos/cards/{other['id']}/comments",
+                json={"body": "@Rita", "mentions": [str(reader_id)]},
+            ),
+            201,
+        )
+        api.login(reader)
+        board = _ok(client.get(f"/api/todos/boards/{bid}"))
+        assert board["canWrite"] is False
+        assert {c["title"]: c["canEdit"] for c in board["cards"]} == {"A": True, "B": False}
+        detail = _ok(client.get(f"/api/todos/cards/{other['id']}"))
+        assert (detail["canWrite"], detail["canComment"], detail["canEdit"]) == (
+            False,
+            True,
+            False,
+        )
+        note = _ok(
+            client.post(f"/api/todos/cards/{other['id']}/comments", json={"body": "Frage"}), 201
+        )
+        _ok(
+            client.patch(
+                f"/api/todos/cards/{other['id']}/comments/{note['id']}", json={"body": "Antwort"}
+            )
+        )
+        assert (
+            client.delete(f"/api/todos/cards/{other['id']}/comments/{note['id']}").status_code
+            == 204
+        )
+        _problem(
+            client.patch(
+                f"/api/todos/cards/{other['id']}", json={"version": other["version"], "title": "X"}
+            ),
+            403,
+            "todo_write_required",
+        )
+        changed = _ok(
+            client.patch(
+                f"/api/todos/cards/{own['id']}", json={"version": own["version"], "title": "A2"}
+            )
+        )
+        assert changed["title"] == "A2"
+        done = next(c for c in board["columns"] if c["isDone"])
+        _ok(client.post(f"/api/todos/cards/{own['id']}/move", json={"columnId": done["id"]}))
+        _ok(client.post(f"/api/todos/cards/{own['id']}/checklist", json={"text": "Raum"}))
+        _problem(
+            client.post(
+                f"/api/todos/cards/{own['id']}/assignees", json={"principalId": str(owner_id)}
+            ),
+            403,
+            "todo_write_required",
+        )
+        _problem(client.delete(f"/api/todos/cards/{own['id']}"), 403, "todo_write_required")
+        _problem(
+            client.post("/api/todos/cards", json={"boardId": bid, "title": "C"}),
+            403,
+            "todo_write_required",
+        )
 
 
 async def test_the_last_manager_stays(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:

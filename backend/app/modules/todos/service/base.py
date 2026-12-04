@@ -100,6 +100,30 @@ class TodoServiceBase:
                 code="todo_write_required",
             )
 
+    async def _editable(self, board: TodoBoard, card: TodoCard, principal: Principal) -> None:
+        """Raise 403 ``todo_write_required`` unless the principal edits the card (spec 003294).
+
+        An archived board is read-only: 409 ``board_archived`` (spec 001068).
+        """
+        _not_archived(board)
+        if not await self.access.can_edit_card(board, card.id, principal):
+            raise ForbiddenError(
+                "Changing this card needs todo.write or an assignment.",
+                code="todo_write_required",
+            )
+
+    async def _commentable(self, board: TodoBoard, principal: Principal) -> None:
+        """Raise 403 ``todo_write_required`` for a reader without a role (spec 003293).
+
+        An archived board is read-only: 409 ``board_archived`` (spec 001068).
+        """
+        _not_archived(board)
+        if not await self.access.can_comment(board, principal):
+            raise ForbiddenError(
+                "Commenting on the cards of this board needs a role on the board.",
+                code="todo_write_required",
+            )
+
     async def _configurable(
         self, board_id: uuid.UUID, principal: Principal, *, archived: bool = False
     ) -> TodoBoard:
@@ -123,13 +147,16 @@ class TodoServiceBase:
         *,
         lock: bool = False,
         write: bool = False,
+        edit: bool = False,
+        comment: bool = False,
     ) -> tuple[TodoCard, TodoBoard]:
         """Load a card and its board; ``lock`` locks the board first, then the card.
 
         An unreadable board is 404; ``write`` also needs the write right of the board
-        (403 ``todo_write_required``). A card that a parallel transfer moved to
-        another board while ``lock`` waited is 409 ``card_moved``, because the lock
-        held is the lock of the old board.
+        (403 ``todo_write_required``), ``edit`` the write right or an own assignment
+        (spec 003294), ``comment`` only a role on the board (spec 003293). A card that
+        a parallel transfer moved to another board while ``lock`` waited is 409
+        ``card_moved``, because the lock held is the lock of the old board.
 
         Every card write passes ``lock`` (the moves and the transfer lock the board
         themselves), so a write that a transfer overtakes is ``card_moved`` and its
@@ -169,6 +196,10 @@ class TodoServiceBase:
             raise NotFoundError(f"card {card_id} not found")
         if write:
             await self._writable(board, principal)
+        elif edit:
+            await self._editable(board, card, principal)
+        elif comment:
+            await self._commentable(board, principal)
         return card, board
 
     async def _lock_board(self, board_id: uuid.UUID) -> None:
@@ -292,6 +323,12 @@ class TodoServiceBase:
             self.session, "todo", ids, await link_kinds_on(self.session)
         )
         assignees = grouped((card_id, principal_id) for card_id, principal_id in assignee_rows)
+        editable: set[uuid.UUID] = set()
+        for board_id in {c.board_id for c in cards}:
+            board = await self.session.get(TodoBoard, board_id)
+            if board is not None:
+                own = {c.id: set(assignees.get(c.id, ())) for c in cards if c.board_id == board_id}
+                editable |= await self.access.editable_cards(board, own, principal)
         people = await person_refs(
             self.session, {pid for pids in assignees.values() for pid in pids}
         )
@@ -304,6 +341,7 @@ class TodoServiceBase:
             links=links,
             people=people,
             resolved=resolved,
+            editable=frozenset(editable),
         )
 
     async def _card_links(

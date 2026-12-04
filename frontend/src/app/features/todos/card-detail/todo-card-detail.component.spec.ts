@@ -262,12 +262,34 @@ describe('TodoCardDetailComponent', () => {
     expect(readOnly.cmp.menuSections()).toEqual([]);
   });
 
-  /** An archived card of a writable board keeps the edit of an own comment. */
-  it('offers no edit of an own comment on a board that the person only reads', async () => {
-    const readOnly = await setup({ card: detail({ canWrite: false, comments: [COMMENT] }) });
+  /** An archived card of a commentable board keeps the edit of an own comment. */
+  it('offers no edit of an own comment without a role on the board', async () => {
+    const readOnly = await setup({ card: detail({ canWrite: false, canComment: false, comments: [COMMENT] }) });
+    expect(readOnly.cmp.canComment()).toBe(false);
     expect(readOnly.cmp.messages()[0]).toEqual(expect.objectContaining({ own: true, canEdit: false }));
     readOnly.cmp.card.set(detail({ archivedAt: '2026-10-12T10:00:00Z', comments: [COMMENT] }));
     expect(readOnly.cmp.messages()[0].canEdit).toBe(true);
+  });
+
+  /**
+   * An assigned reader edits the own card and moves it, but adds no assignee, and the menu
+   * holds only "Umbenennen" (spec 003294).
+   */
+  it('lets an assigned reader edit the own card', async () => {
+    const { cmp, container } = await setup({ card: detail({ canWrite: false, canEdit: true }) });
+    expect(cmp.canEdit()).toBe(true);
+    expect(container.querySelector('.cd__addPerson')).toBeNull();
+    expect(container.querySelector('[data-to-card]')).toBeNull();
+    expect(cmp.menuSections().flatMap((x) => x.items.map((i) => i.id))).toEqual(['rename']);
+    expect(screen.getByRole('checkbox', { name: 'Raum anfragen' })).toBeEnabled();
+  });
+
+  /** A role `Lesen` writes and edits comments, but changes nothing else (spec 003293). */
+  it('lets a reader with a role comment on a card', async () => {
+    const reader = await setup({ card: detail({ canWrite: false, canComment: true, comments: [COMMENT] }) });
+    expect(reader.cmp.canWrite()).toBe(false);
+    expect(reader.cmp.canComment()).toBe(true);
+    expect(reader.cmp.messages()[0]).toEqual(expect.objectContaining({ own: true, canEdit: true }));
   });
 
   it('names a write on a board that the person only reads', async () => {

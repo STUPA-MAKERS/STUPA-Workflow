@@ -126,7 +126,7 @@ class CardOps(DetailOps):
                 ``card_version_conflict``).
         """
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, edit=True)
         if payload.version != card.version:
             raise ConflictError(
                 "The card was changed in the meantime.", code="card_version_conflict"
@@ -181,7 +181,7 @@ class CardOps(DetailOps):
         board reads again.
         """
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, write=True)
+        card, board = await self._card(card_id, principal, edit=True)
         await self._lock_board(board.id)
         await self.session.refresh(card)
         if card.board_id != board.id:

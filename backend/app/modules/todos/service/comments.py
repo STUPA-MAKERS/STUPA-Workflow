@@ -50,7 +50,7 @@ class CommentOps(DetailOps):
                 (HTTP 422).
         """
         actor = await self._actor(principal)
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, comment=True)
         wanted = list(dict.fromkeys(mentions))
         await self._check_mentions(board, wanted)
         token = await check_message_drafts(
@@ -99,7 +99,7 @@ class CommentOps(DetailOps):
         principal: Principal,
     ) -> TodoCommentOut:
         """Change an own comment; mentions that are new get the mail."""
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, comment=True)
         comment, me = await self._own_comment(card, comment_id, principal)
         wanted = list(dict.fromkeys(mentions))
         await self._check_mentions(board, wanted)
@@ -116,7 +116,7 @@ class CommentOps(DetailOps):
         self, card_id: uuid.UUID, comment_id: uuid.UUID, principal: Principal
     ) -> None:
         """Soft-delete an own comment and remove its files."""
-        card, board = await self._card(card_id, principal, lock=True, write=True)
+        card, board = await self._card(card_id, principal, lock=True, comment=True)
         comment, _me = await self._own_comment(card, comment_id, principal)
         comment.deleted_at = _now()
         await self.files.delete_for_messages("todo_comment", [comment.id], actor=principal.sub)

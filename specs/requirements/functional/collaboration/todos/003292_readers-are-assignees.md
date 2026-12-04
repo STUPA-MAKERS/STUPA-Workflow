@@ -2,11 +2,13 @@
 id: "003292"
 title: Every person with a role on a board can be assigned
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-04
 replaces:
   - "001065"
+tests:
+  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_reader_is_assigned_comments_and_works_on_the_own_card"
 implementation:
   - backend/app/modules/todos/access.py
 scope:

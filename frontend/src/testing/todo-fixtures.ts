@@ -101,6 +101,7 @@ export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
     version: 1,
     createdAt: '2026-10-01T10:00:00Z',
     updatedAt: '2026-10-01T10:00:00Z',
+    canEdit: true,
     ...over,
   };
 }
@@ -169,6 +170,7 @@ export function detail(over: Partial<TodoCardDetail> = {}): TodoCardDetail {
     boardName: 'Studierendenparlament',
     boardKind: 'team',
     canWrite: true,
+    canComment: true,
     columns: [
       { id: 'c-1', name: 'Offen', isDone: false },
       { id: 'c-2', name: 'In Arbeit', isDone: false },
@@ -188,6 +190,8 @@ export function detail(over: Partial<TodoCardDetail> = {}): TodoCardDetail {
     events: [],
     comments: [],
     archivedAt: null,
+    // A reader edits only an own card (spec 003294): follow `canWrite` unless given.
+    canEdit: over.canWrite ?? true,
     ...over,
   };
 }
