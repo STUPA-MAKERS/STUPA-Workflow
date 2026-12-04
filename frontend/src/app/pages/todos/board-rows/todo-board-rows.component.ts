@@ -408,7 +408,7 @@ export class TodoBoardRowsComponent implements OnInit {
   /** The rollback applies only when nothing else changed the row meanwhile. */
   move(boardId: Uuid, cardId: Uuid, move: TodoCardMove): void {
     const before = this.boards().find((b) => b.id === boardId);
-    // A reader moves a card that names it as assignee (spec 003294, 003295).
+    // A reader moves a card that names it as assignee (spec 003294).
     if (!before || (!before.canWrite && !before.cards.find((c) => c.id === cardId)?.canEdit)) return;
     const optimistic = applyMove(before, cardId, move);
     this.localWrites++;

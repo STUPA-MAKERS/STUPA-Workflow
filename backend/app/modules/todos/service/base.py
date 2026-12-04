@@ -196,9 +196,9 @@ class TodoServiceBase:
             raise NotFoundError(f"card {card_id} not found")
         if write:
             await self._writable(board, principal)
-        elif edit:
+        if edit:
             await self._editable(board, card, principal)
-        elif comment:
+        if comment:
             await self._commentable(board, principal)
         return card, board
 
@@ -323,12 +323,18 @@ class TodoServiceBase:
             self.session, "todo", ids, await link_kinds_on(self.session)
         )
         assignees = grouped((card_id, principal_id) for card_id, principal_id in assignee_rows)
-        editable: set[uuid.UUID] = set()
-        for board_id in {c.board_id for c in cards}:
-            board = await self.session.get(TodoBoard, board_id)
-            if board is not None:
-                own = {c.id: set(assignees.get(c.id, ())) for c in cards if c.board_id == board_id}
-                editable |= await self.access.editable_cards(board, own, principal)
+        boards = [await self.session.get(TodoBoard, b) for b in {c.board_id for c in cards}]
+        editable = frozenset().union(
+            *[
+                await self.access.editable_cards(
+                    board,
+                    {c.id: set(assignees.get(c.id, ())) for c in cards if c.board_id == board.id},
+                    principal,
+                )
+                for board in boards
+                if board is not None
+            ]
+        )
         people = await person_refs(
             self.session, {pid for pids in assignees.values() for pid in pids}
         )
@@ -341,7 +347,7 @@ class TodoServiceBase:
             links=links,
             people=people,
             resolved=resolved,
-            editable=frozenset(editable),
+            editable=editable,
         )
 
     async def _card_links(

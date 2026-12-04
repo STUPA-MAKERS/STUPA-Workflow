@@ -101,7 +101,7 @@ describe('TodoBoardViewComponent', () => {
     expect(cmp.kb()).toBeNull();
   });
 
-  /** A reader drags only the card that names it as assignee, inside the board (spec github.com/STUPA-MAKERS/ui-kit:003295). */
+  /** A reader drags only the card that names it as assignee, inside the board (spec 003294). */
   it('moves a card with canEdit on a read-only board', async () => {
     const b = board({ canWrite: false, canConfigure: false });
     const own = b.cards.map((c) => (c.id === 'k-1' ? { ...c, canEdit: true } : c));

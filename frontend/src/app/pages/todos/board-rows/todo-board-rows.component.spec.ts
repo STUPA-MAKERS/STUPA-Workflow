@@ -354,7 +354,7 @@ describe('TodoBoardRowsComponent', () => {
     expect(phone.cmp.view()!.canDrag(phone.cmp.rows()[0])).toBe(false);
   });
 
-  /** A reader moves an own card inside its read-only row (spec 003294, github.com/STUPA-MAKERS/ui-kit:003295). */
+  /** A reader moves an own card inside its read-only row (spec 003294). */
   it('moves a card with canEdit inside a read-only row', async () => {
     const mine = team({ cards: [tile({ id: 'k-9', boardId: 'b-9', columnId: 't-1', title: 'Fehler prüfen', assignees: [ME], canEdit: true })] });
     const { cmp, api, fixture, key } = await setup({
