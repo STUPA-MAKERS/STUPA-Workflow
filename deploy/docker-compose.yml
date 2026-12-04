@@ -221,7 +221,7 @@ services:
   clamav:
     # Pinned on purpose (never :latest), for reproducible deploys and a version audit
     # trail. The tag is a 1.x patch tag. On a bump, note the version in the deploy notes.
-    image: clamav/clamav:1.4.3@sha256:75fb5fd95fcbe1d7e6d240c369c1572b686ee2c95949d1042b5148de8eddebb4
+    image: clamav/clamav:1.4.7@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8
     pull_policy: missing
     <<: *restart
     volumes:
