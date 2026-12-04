@@ -101,7 +101,7 @@ export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
     version: 1,
     createdAt: '2026-10-01T10:00:00Z',
     updatedAt: '2026-10-01T10:00:00Z',
-    canEdit: true,
+    canEdit: false,
     ...over,
   };
 }

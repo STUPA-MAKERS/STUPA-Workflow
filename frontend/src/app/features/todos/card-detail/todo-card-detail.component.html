@@ -193,7 +193,7 @@
         [(open)]="moveOpen"
         [columns]="moveColumns()"
         [current]="card.columnId"
-        [canTransfer]="true"
+        [canTransfer]="canWrite()"
         (moved)="moveTo($event)"
         (transfer)="transferOpen.set(true)"
       />

@@ -354,6 +354,27 @@ describe('TodoBoardRowsComponent', () => {
     expect(phone.cmp.view()!.canDrag(phone.cmp.rows()[0])).toBe(false);
   });
 
+  /** A reader moves an own card inside its read-only row (spec 003294, github.com/STUPA-MAKERS/ui-kit:003295). */
+  it('moves a card with canEdit inside a read-only row', async () => {
+    const mine = team({ cards: [tile({ id: 'k-9', boardId: 'b-9', columnId: 't-1', title: 'Fehler prüfen', assignees: [ME], canEdit: true })] });
+    const { cmp, api, fixture, key } = await setup({
+      boards: [row(), mine],
+      move: () => of(tile({ id: 'k-9', boardId: 'b-9', columnId: 't-2', title: 'Fehler prüfen', assignees: [ME], canEdit: true })),
+    });
+    const ro = cmp.rows()[1];
+    expect(cmp.view()!.canDrag(ro)).toBe(false);
+    expect(cmp.view()!.canDrop(ro)).toBe(true);
+    const lists = fixture.debugElement.queryAll(By.directive(CdkDropList)).map((d) => d.injector.get(CdkDropList));
+    const byId = new Map(lists.map((l) => [l.id, l]));
+    expect(byId.get(rowDropId('t-1'))?.connectedTo).toEqual(mine.columns.map((c) => rowDropId(c.id)));
+    expect(byId.get(rowDropId('c-1'))?.connectedTo).not.toContain(rowDropId('t-1'));
+    await key('Fehler prüfen', ' ');
+    expect(cmp.view()!.kb()).toMatchObject({ cardId: 'k-9' });
+    await key('Fehler prüfen', 'Escape');
+    cmp.view()!.drop(ro, dropEvent('k-9', 't-1', 't-2', 0, 0));
+    expect(api.moveCard).toHaveBeenCalledWith('k-9', expect.objectContaining({ columnId: 't-2' }));
+  });
+
   /** Without a drag, Space still opens the card of a read-only row. */
   it('lifts and puts down a card with Space without opening it, as Firefox clicks on keyup', async () => {
     const { cmp, on, api, settle } = await setup();
