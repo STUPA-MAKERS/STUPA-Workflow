@@ -1,0 +1,14 @@
+<textarea
+  #box
+  class="tif"
+  rows="1"
+  [attr.maxlength]="maxlength()"
+  [attr.aria-label]="label()"
+  [attr.enterkeyhint]="enterHint()"
+  [attr.data-focus]="testId()"
+  [value]="value()"
+  (input)="onInput(box)"
+  (keydown.enter)="onEnter($event)"
+  (keydown.escape)="onEscape($event)"
+  (blur)="left.emit()"
+></textarea>

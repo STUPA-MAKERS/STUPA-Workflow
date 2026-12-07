@@ -45,35 +45,12 @@
   margin-inline-end: var(--space-2);
   white-space: nowrap;
 }
-.cd__titleForm,
-.cd__itemForm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.cd__titleInput,
-.cd__itemInput {
-  flex: 1 1 14rem;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-field);
-  background: var(--field-bg, var(--color-surface-sunken));
-  color: var(--field-text, var(--color-text));
-  font: inherit;
-  box-shadow: var(--field-edge, none);
-  @include f.ring;
-}
-.cd__titleInput {
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-semibold);
-}
-.cd__titleInput:focus-visible,
-.cd__itemInput:focus-visible {
-  outline: var(--field-focus-outline, 2px solid var(--color-focus-ring));
-  box-shadow: var(--field-focus, var(--field-edge, none));
+// On the phone the title opens the scroll area: the field keeps room above it for the outer
+// focus ring of very high contrast.
+@include bp.phone {
+  .cd__titleEdit app-todo-inline-field {
+    padding-top: 3px;
+  }
 }
 .cd__seg {
   display: inline-block;
@@ -388,14 +365,21 @@ button.cd__linkOpen {
     background: var(--color-surface-2);
   }
 }
-.cd__item .cd__itemForm {
+.cd__itemEdit {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-2);
 }
-.cd__itemForm--add .cd__itemInput {
-  flex-basis: 100%;
+.cd__itemEdit app-icon {
+  flex: none;
+  color: var(--color-text-muted);
 }
-.cd__itemForm--add > app-button-group {
-  margin-inline-start: auto;
+.cd__itemEdit app-todo-inline-field {
+  flex: 1 1 auto;
 }
 .cd__check {
   display: flex;
