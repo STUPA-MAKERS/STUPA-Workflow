@@ -2,7 +2,7 @@
 id: "003297"
 title: A to-do title and a checklist item are renamed in place
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-07
 implementation:
