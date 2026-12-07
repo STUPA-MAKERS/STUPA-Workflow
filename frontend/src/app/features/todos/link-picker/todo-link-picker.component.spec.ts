@@ -76,8 +76,8 @@ describe('TodoLinkPickerComponent', () => {
     expect(document.querySelector('.lp-layer')).toBeNull();
   });
 
-  /** A ui-kit dialog or sheet is in the top layer, so the layer goes there too, after it. */
-  it('puts its layer into the top layer, above a dialog that is open', async () => {
+  /** A ui-kit dialog or sheet is in the top layer, so the scrim goes there too, after it. */
+  it('puts its scrim into the top layer, above a dialog that is open', async () => {
     const show = jest.fn();
     const proto = HTMLElement.prototype as HTMLElement & { showPopover?: () => void };
     const before = proto.showPopover;
@@ -85,9 +85,9 @@ describe('TodoLinkPickerComponent', () => {
     try {
       const { open } = await setup();
       await open();
-      const layer = document.querySelector<HTMLElement>('.lp-layer');
-      expect(layer?.getAttribute('popover')).toBe('manual');
-      expect(show.mock.contexts).toContain(layer);
+      const scrim = document.querySelector<HTMLElement>('.lp__scrim');
+      expect(scrim?.getAttribute('popover')).toBe('manual');
+      expect(show.mock.contexts).toContain(scrim);
     } finally {
       proto.showPopover = before;
     }
