@@ -76,6 +76,23 @@ describe('TodoLinkPickerComponent', () => {
     expect(document.querySelector('.lp-layer')).toBeNull();
   });
 
+  /** A ui-kit dialog or sheet is in the top layer, so the layer goes there too, after it. */
+  it('puts its layer into the top layer, above a dialog that is open', async () => {
+    const show = jest.fn();
+    const proto = HTMLElement.prototype as HTMLElement & { showPopover?: () => void };
+    const before = proto.showPopover;
+    proto.showPopover = show;
+    try {
+      const { open } = await setup();
+      await open();
+      const layer = document.querySelector<HTMLElement>('.lp-layer');
+      expect(layer?.getAttribute('popover')).toBe('manual');
+      expect(show.mock.contexts).toContain(layer);
+    } finally {
+      proto.showPopover = before;
+    }
+  });
+
   it('opens on the first render when open is true from the start', async () => {
     const linkSearch = jest.fn(() => of(found(HITS)));
     await render(TodoLinkPickerComponent, {

@@ -213,3 +213,18 @@ app-dialog {
 [role='tabpanel']:not([hidden]) {
   animation: motion-fade-in var(--motion-base) var(--ease-standard);
 }
+
+/* The layer of the "Verknüpfen" picker: a popover in the top layer, above a dialog or a
+   sheet (spec github.com/STUPA-MAKERS/ui-kit:001977). The scrim and the panel in it are
+   fixed to the viewport, so the UA styles of a popover (size, centre, frame, canvas) go. */
+.lp-layer {
+  inset: auto;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}

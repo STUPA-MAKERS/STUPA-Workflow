@@ -46,6 +46,7 @@ import {
   liveSearch,
   MEDIA,
   mediaQuery,
+  showInTopLayer,
   trapTab,
 } from '@stupa-makers/ui-kit';
 import { LINK_ICON, linkSub, type StatusName } from '../todos.util';
@@ -114,7 +115,8 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
  * on a phone too, with a scrim; a click on the scrim, Escape or the close button ("Esc",
  * on a phone ×) closes it, and the focus goes back to where it was. The panel is rendered
  * at the end of `<body>`, because a dialog or a drawer around the picker clips and
- * transforms its content.
+ * transforms its content, and its layer goes into the top layer, because a dialog or a
+ * sheet of the ui-kit is in the top layer, where no z-index reaches it.
  */
 @Component({
   selector: 'app-todo-link-picker',
@@ -303,9 +305,11 @@ export class TodoLinkPickerComponent {
     }
     this.host = this.document.createElement('div');
     this.host.className = 'lp-layer';
+    this.host.setAttribute('popover', 'manual');
     this.document.body.appendChild(this.host);
     this.outlet = new DomPortalOutlet(this.host, this.appRef, this.injector);
     this.outlet.attach(new TemplatePortal(pop, this.viewContainer));
+    showInTopLayer(this.host);
   }
 
   /**
