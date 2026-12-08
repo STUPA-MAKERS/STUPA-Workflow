@@ -62,6 +62,7 @@ from app.modules.calendar.router import admin_router as calendar_admin_router
 from app.modules.calendar.router import router as calendar_router
 from app.modules.config_revision.router import router as config_revision_router
 from app.modules.delegations.router import router as delegations_router
+from app.modules.document_pages.admin_router import router as document_mappings_router
 from app.modules.document_pages.router import application_router as application_documents_router
 from app.modules.document_pages.router import router as documents_router
 from app.modules.document_pages.router import well_known_router as document_key_router
@@ -148,6 +149,7 @@ api_router.include_router(application_observers_router)
 api_router.include_router(application_pdf_router)
 api_router.include_router(application_documents_router)
 api_router.include_router(documents_router)
+api_router.include_router(document_mappings_router)
 api_router.include_router(flow_router)
 api_router.include_router(forced_status_router)
 api_router.include_router(voting_router)

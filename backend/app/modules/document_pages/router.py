@@ -15,6 +15,10 @@
 - ``GET /applications/{id}/documents`` and ``GET /applications/{id}/documents/{doc}/pdf``
   serve the documents of an Antrag to each person who reads the Antrag, the applicant
   included (spec 003304).
+- ``GET /applications/{id}/documents/prefill?type=&edition=`` answers the ``data`` that the
+  mappings read from the Antrag (spec 003312); ``POST /applications/{id}/documents`` makes
+  the document of the Antrag from its form mapping or the fallback type (spec 003311). Both
+  need ``document.manage``.
 
 Every write needs ``document.manage``. A document that the caller does not read answers
 404, as one that does not exist. Without the service, the key and its name every route
@@ -32,9 +36,12 @@ from sqlalchemy import select
 
 from app.deps import DbSession, SettingsDep, require_any_permission, require_principal
 from app.modules.applications.access import Access, require_app_view
+from app.modules.applications.models import Application
+from app.modules.applications.service import ApplicationsService
 from app.modules.auth.principal import Principal
 from app.modules.document_pages.reading import DOCUMENT_MANAGE, DocumentReader, source_of_uri
 from app.modules.document_pages.schemas import (
+    ApplicationDocumentCreate,
     CatalogEditionOut,
     CatalogOut,
     CatalogTypeOut,
@@ -42,6 +49,7 @@ from app.modules.document_pages.schemas import (
     DocumentOut,
     DocumentsOut,
     DocumentUpdate,
+    PrefillOut,
     PublicKeyOut,
     Segment,
     SourceRef,
@@ -49,15 +57,19 @@ from app.modules.document_pages.schemas import (
     VersionOut,
 )
 from app.modules.document_store.client import build_document_client
+from app.modules.document_store.mapping import MappingStore, fill
 from app.modules.document_store.models import Document, DocumentVersion, format_document_number
 from app.modules.document_store.service import DocumentStore, NewDocument, not_found
 from app.modules.document_store.signing import ALGORITHM, public_key
+from app.modules.documents.application_markdown import ApplicationDoc
+from app.modules.documents.dataset import answers_of, application_data, application_view
+from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
 from app.modules.todos.models import LINK_KINDS
 from app.modules.todos.service import TodoService
 from app.settings import Settings
-from app.shared.errors import NotFoundError, ProblemDetail, ValidationProblem
+from app.shared.errors import ForbiddenError, NotFoundError, ProblemDetail, ValidationProblem
 from app.shared.preview import file_response
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -443,3 +455,108 @@ async def application_document_pdf(
         mime="application/pdf",
         inline=inline,
     )
+
+
+def get_application_pdfs(
+    request: Request, session: DbSession, settings: Configured
+) -> ApplicationPdfService:
+    """The builder of the view of an Antrag; it renders nothing here."""
+    storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
+    return ApplicationPdfService(session, storage=storage, typst=None, settings=settings)
+
+
+ApplicationPdfs = Annotated[ApplicationPdfService, Depends(get_application_pdfs)]
+
+
+def _manager_of(access: Access) -> Principal:
+    """The caller of an Antrag route that writes documents; 403 without ``document.manage``."""
+    principal = access.principal
+    if principal is None or not principal.has(DOCUMENT_MANAGE):
+        raise ForbiddenError("The right document.manage is missing.")
+    return principal
+
+
+async def _reader_doc(pdfs: ApplicationPdfService, access: Access) -> ApplicationDoc:
+    return await pdfs.reader_doc(ApplicationsService(pdfs.session), access)
+
+
+@application_router.get(
+    "/applications/{application_id}/documents/prefill",
+    response_model=PrefillOut,
+    responses=_errors(401, 403, 404, 422, 503),
+)
+async def prefill_application_document(
+    store: StoreDep,
+    pdfs: ApplicationPdfs,
+    access: ApplicationRead,
+    doc_type: Annotated[str, Query(alias="type", min_length=1, max_length=40)],
+    edition: Annotated[str, Query(min_length=1, max_length=20)],
+) -> PrefillOut:
+    """The ``data`` of a type that the mappings read from an Antrag (spec 003312, 003313).
+
+    The form mapping of the Antragsart wins when it names this type and edition, then the
+    mapping of the type; the fallback type takes all answers; else ``data`` stays empty.
+    """
+    _manager_of(access)
+    catalog = await store.catalog()
+    found = catalog.find(doc_type)
+    if found is None or all(e.version != edition for e in found.editions):
+        raise ValidationProblem(
+            "The catalog has no such document type or edition.",
+            code="document_type_unknown",
+            errors=[{"field": "type", "msg": "document_type_unknown"}],
+        )
+    doc = await _reader_doc(pdfs, access)
+    mappings = MappingStore(store.session)
+    application = await store.session.get(Application, access.application_id)
+    form = await mappings.of_form(application.type_id) if application else None
+    chosen = (
+        form
+        if form is not None and (form.doc_type, form.edition) == (doc_type, edition)
+        else await mappings.of_type(doc_type, edition, "application")
+    )
+    data = (
+        fill(chosen.fields, application_view(doc))
+        if chosen is not None
+        else answers_of(doc)
+        if found.fallback
+        else {}
+    )
+    return PrefillOut.model_validate({"type": doc_type, "edition": edition, "data": data})
+
+
+@application_router.post(
+    "/applications/{application_id}/documents",
+    response_model=DocumentOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 422, 503),
+)
+async def make_application_document(
+    payload: ApplicationDocumentCreate,
+    store: StoreDep,
+    reader: ReaderDep,
+    pdfs: ApplicationPdfs,
+    access: ApplicationRead,
+) -> DocumentOut:
+    """Make the document of an Antrag from its form mapping or the fallback (spec 003311)."""
+    principal = _manager_of(access)
+    application = await store.session.get(Application, access.application_id)
+    if application is None:  # pragma: no cover - the gate found it
+        raise not_found()
+    filled = application_data(
+        await _reader_doc(pdfs, access),
+        await MappingStore(store.session).of_form(application.type_id),
+        await store.catalog(),
+    )
+    document = await store.make(
+        NewDocument(
+            doc_type=filled.doc_type,
+            edition=filled.edition,
+            data=filled.data,
+            title=payload.title,
+            source=("application", application.id),
+        ),
+        await reader.actor(principal),
+    )
+    await store.session.commit()
+    return await _fresh(store, document, principal)

@@ -182,7 +182,8 @@ class AuditAction(StrEnum):
         DOCUMENT_DELETE: A person deleted a document. ``data`` holds the number and the
             type.
         DOCUMENT_MAPPING: An admin changed the mapping of a document type or of a form
-            (spec 003310, 003311). ``data`` holds the type, the edition and the form.
+            (spec 003310, 003311). ``data`` holds the old and the new type, edition, form and
+            expressions.
         LINK_ADD: A link between two elements added through ``/api/links`` or with a new
             card (spec 002923). The target is the link. ``data`` holds
             both ends as ``{"kind", "id"}``, a Paperless end also with its ``number``,

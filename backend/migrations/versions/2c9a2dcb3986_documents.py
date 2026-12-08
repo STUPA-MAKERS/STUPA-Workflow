@@ -123,6 +123,34 @@ def upgrade() -> None:
         "CREATE INDEX IF NOT EXISTS ix_document_version_document_id "
         "ON document_version (document_id)"
     )
+    op.execute(
+        """
+        CREATE TABLE IF NOT EXISTS document_mapping (
+            id uuid CONSTRAINT pk_document_mapping PRIMARY KEY DEFAULT gen_random_uuid(),
+            type text NOT NULL,
+            edition text NOT NULL,
+            source_kind text NOT NULL,
+            application_type_id uuid
+                CONSTRAINT fk_document_mapping_application_type_id_application_type
+                REFERENCES application_type (id) ON DELETE CASCADE,
+            fields jsonb NOT NULL DEFAULT '{}'::jsonb,
+            updated_by uuid
+                CONSTRAINT fk_document_mapping_updated_by_principal
+                REFERENCES principal (id) ON DELETE SET NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now(),
+            CONSTRAINT ck_document_mapping_source_kind CHECK (source_kind IN ('application'))
+        )
+        """
+    )
+    op.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_document_mapping_type "
+        "ON document_mapping (type, edition, source_kind) WHERE application_type_id IS NULL"
+    )
+    op.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_document_mapping_form "
+        "ON document_mapping (application_type_id) WHERE application_type_id IS NOT NULL"
+    )
     _kind_checks(_NEW)
     op.execute("DROP TRIGGER IF EXISTS link_drop_ends ON document")
     op.execute(
@@ -143,5 +171,6 @@ def downgrade() -> None:
     op.execute(f"DELETE FROM role_permission WHERE permission IN ({listed})")
     op.execute("DELETE FROM link WHERE a_kind = 'document' OR b_kind = 'document'")
     _kind_checks(_OLD)
+    op.execute("DROP TABLE IF EXISTS document_mapping")
     op.execute("DROP TABLE IF EXISTS document_version")
     op.execute("DROP TABLE IF EXISTS document")

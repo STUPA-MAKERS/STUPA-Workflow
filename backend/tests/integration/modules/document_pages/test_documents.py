@@ -6,7 +6,9 @@ document has a number ``D-…``. (spec 003303) the source is a link. (spec 00330
 Antrag. (spec 003306) the dataset carries the own address and the signature. (spec 003307)
 an upload with that address adds a version. (spec 003308) an upload without a known
 address is a new document without a source. (spec 003309) an earlier version comes back.
-(spec 003314) the audit entries carry no data of the dataset.
+(spec 003314) the audit entries carry no data of the dataset. (spec 003310) the admin
+stores a mapping of a type, (spec 003311) of a form, else the fallback type takes all
+answers. (spec 003312) the mapping reads the view of the Antrag.
 """
 
 from __future__ import annotations
@@ -45,6 +47,11 @@ _SEED = base64.b64encode(bytes(range(32))).decode()
 _READ = {"application.read"}
 _MANAGER = Principal(sub="doc-manager", roles=["member"], permissions={*_READ, "document.manage"})
 _VIEWER = Principal(sub="doc-viewer", roles=["member"], permissions={"document.view"})
+_ADMIN = Principal(
+    sub="doc-admin",
+    roles=["member"],
+    permissions={*_READ, "document.manage", "admin.documents"},
+)
 _STRANGER = Principal(sub="doc-stranger", roles=["member"], permissions=set())
 _CATALOG = {
     "types": [
@@ -53,7 +60,12 @@ _CATALOG = {
             "title": "Ausgabe Handkasse",
             "editions": [{"version": "2026-12.1", "schema": {"type": "object"}}],
         },
-        {"type": "VS-ALL-TAB-01", "title": "Tabelle", "fallback": True, "editions": []},
+        {
+            "type": "VS-ALL-TAB-01",
+            "title": "Tabelle",
+            "fallback": True,
+            "editions": [{"version": "2026-12.1", "schema": {"type": "object"}}],
+        },
     ]
 }
 _PDF = b"%PDF-1.7\n%rendered\n"
@@ -84,7 +96,7 @@ def settings(migrated: tuple[str, str]) -> Settings:
 @pytest.fixture
 async def seed(maker: async_sessionmaker[AsyncSession]) -> GuestSeed:
     async with maker() as session:
-        for person in (_MANAGER, _VIEWER, _STRANGER):
+        for person in (_MANAGER, _VIEWER, _STRANGER, _ADMIN):
             await session.execute(
                 insert(PrincipalRow)
                 .values(sub=person.sub, email=f"{person.sub}@example.org", active=True)
@@ -313,3 +325,92 @@ async def test_an_unknown_upload_is_a_new_document_without_a_source(
     )
     refused = api.post("/api/documents", json={"type": "VS-NOPE-01", "edition": "1", "data": {}})
     assert (refused.status_code, refused.json()["code"]) == (422, "document_type_unknown")
+
+
+def _sent(service: respx.MockRouter) -> dict[str, Any]:
+    return json.loads(service.calls.last.request.content)
+
+
+async def test_an_antrag_without_a_form_mapping_fills_the_fallback_type(
+    migrated: tuple[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    maker: async_sessionmaker[AsyncSession],
+    seed: GuestSeed,
+    service: respx.MockRouter,
+) -> None:
+    """(spec 003311): no mapping, so the fallback type with all answers."""
+    api = _client(migrated, settings, monkeypatch, _MANAGER, MemoryStorage())
+    app_id = await _antrag(maker, seed)
+    made = api.post(f"/api/applications/{app_id}/documents", json={})
+    assert made.status_code == 201, made.text
+    assert (made.json()["type"], made.json()["from"]["id"]) == ("VS-ALL-TAB-01", str(app_id))
+    assert _sent(service)["data"] == {"title": "Kasse"}
+    viewer = _client(migrated, settings, monkeypatch, _VIEWER, MemoryStorage())
+    assert viewer.post(f"/api/applications/{app_id}/documents", json={}).status_code == 403
+
+
+async def test_the_admin_maps_a_form_and_a_type(
+    migrated: tuple[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    maker: async_sessionmaker[AsyncSession],
+    seed: GuestSeed,
+    service: respx.MockRouter,
+) -> None:
+    """(spec 003310) + (spec 003311) + (spec 003312): the mappings and their fill."""
+    admin = _client(migrated, settings, monkeypatch, _ADMIN, MemoryStorage())
+    manager = _client(migrated, settings, monkeypatch, _MANAGER, MemoryStorage())
+    base = "/api/admin/documents/mappings"
+    assert manager.get(base).status_code == 403
+
+    fields = {
+        "zweck": {"var": "answers.title"},
+        "person.name": {"cat": ["Antrag: ", {"var": "application.title"}]},
+    }
+    unknown = admin.put(f"{base}/types", json={"type": "VS-NOPE", "edition": "1", "fields": {}})
+    assert (unknown.status_code, unknown.json()["code"]) == (422, "document_type_unknown")
+    wrong = admin.put(
+        f"{base}/types",
+        json={"type": "VS-FIN-KAS-01", "edition": "2026-12.1", "fields": {"x": {"map": []}}},
+    )
+    assert (wrong.status_code, wrong.json()["code"]) == (422, "document_mapping_invalid")
+    typed = admin.put(
+        f"{base}/types", json={"type": "VS-FIN-KAS-01", "edition": "2026-12.1", "fields": fields}
+    )
+    assert typed.status_code == 200, typed.text
+    assert typed.json()["applicationTypeId"] is None
+
+    app_id = await _antrag(maker, seed)
+    prefill = manager.get(
+        f"/api/applications/{app_id}/documents/prefill",
+        params={"type": "VS-FIN-KAS-01", "edition": "2026-12.1"},
+    )
+    assert prefill.status_code == 200, prefill.text
+    assert prefill.json()["data"] == {"zweck": "Kasse", "person": {"name": "Antrag: Kasse"}}
+
+    form = admin.put(
+        f"{base}/forms/{seed.type_id}",
+        json={
+            "type": "VS-FIN-KAS-01",
+            "edition": "2026-12.1",
+            "fields": {"z": {"var": "answers.title"}},
+        },
+    )
+    assert form.status_code == 200, form.text
+    made = manager.post(f"/api/applications/{app_id}/documents", json={"title": "Kasse"})
+    assert made.status_code == 201, made.text
+    assert made.json()["type"] == "VS-FIN-KAS-01"
+    assert _sent(service)["data"] == {"z": "Kasse"}
+
+    listed = admin.get(base).json()
+    assert {m["id"] for m in listed} >= {typed.json()["id"], form.json()["id"]}
+    assert admin.delete(f"{base}/{form.json()['id']}").status_code == 204
+    assert admin.delete(f"{base}/{form.json()['id']}").status_code == 404
+    async with maker() as session:
+        actions = list(
+            await session.scalars(
+                select(AuditEntry.action).where(AuditEntry.target_type == "document_mapping")
+            )
+        )
+    assert actions.count("document_mapping") >= 3

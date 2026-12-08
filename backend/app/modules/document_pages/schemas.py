@@ -115,3 +115,49 @@ class PublicKeyOut(FrozenCamelModel, frozen=True):
     name: str
     algorithm: Literal["Ed25519"]
     key: str
+
+
+MappingSource = Literal["application"]
+
+
+class MappingOut(FrozenCamelModel, frozen=True):
+    """One mapping of a document type or of a form (spec 003310, 003311)."""
+
+    id: UUID
+    doc_type: str = Field(alias="type")
+    edition: str
+    source_kind: MappingSource = Field(alias="sourceKind")
+    application_type_id: UUID | None = Field(alias="applicationTypeId")
+    fields: dict[str, Any]
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class TypeMappingIn(FrozenStrictCamelModel, frozen=True):
+    """The mapping of a document type and edition for one kind of source (spec 003310)."""
+
+    doc_type: str = Field(alias="type", min_length=1, max_length=40)
+    edition: str = Field(min_length=1, max_length=20)
+    source_kind: MappingSource = Field(default="application", alias="sourceKind")
+    fields: dict[str, Any]
+
+
+class FormMappingIn(FrozenStrictCamelModel, frozen=True):
+    """The document type of the form of an Antragsart and its mapping (spec 003311)."""
+
+    doc_type: str = Field(alias="type", min_length=1, max_length=40)
+    edition: str = Field(min_length=1, max_length=20)
+    fields: dict[str, Any]
+
+
+class PrefillOut(FrozenCamelModel, frozen=True):
+    """The ``data`` that the mapping reads from a source (spec 003312, 003313)."""
+
+    doc_type: str = Field(alias="type")
+    edition: str
+    data: dict[str, Any]
+
+
+class ApplicationDocumentCreate(FrozenStrictCamelModel, frozen=True):
+    """Make the document of an Antrag from its form mapping (spec 003311)."""
+
+    title: str | None = Field(default=None, max_length=300)

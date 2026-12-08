@@ -20,6 +20,7 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -124,4 +125,56 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         CheckConstraint(f"signature IN ({_in(SIGNATURE_STATES)})", name="signature"),
         CheckConstraint("number >= 1", name="number"),
         Index("ix_document_version_document_id", "document_id"),
+    )
+
+
+#: The kinds of source element that a mapping reads (spec 003312: the Antrag first).
+MAPPING_SOURCES: tuple[str, ...] = ("application",)
+
+
+class DocumentMapping(UUIDPkMixin, TimestampMixin, Base):
+    """The fields of a document type, read from the data of the platform (spec 003310).
+
+    A row without ``application_type_id`` maps a type and edition for one kind of source
+    (spec 003310). A row with it is the mapping of the form of that Antragsart (spec
+    003311); each Antragsart has at most one.
+
+    Attributes:
+        doc_type: The number of the document type.
+        edition: The edition of the document type.
+        source_kind: The kind of the source element.
+        application_type_id: The Antragsart of a form mapping, else NULL.
+        fields: The JsonLogic expression of each field, by its dot path (spec 003312).
+        updated_by: The account of the last change, else NULL.
+    """
+
+    __tablename__ = "document_mapping"
+
+    doc_type: Mapped[str] = mapped_column("type", Text)
+    edition: Mapped[str] = mapped_column(Text)
+    source_kind: Mapped[str] = mapped_column(Text, default="application")
+    application_type_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("application_type.id", ondelete="CASCADE"), nullable=True
+    )
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
+    )
+
+    __table_args__ = (
+        CheckConstraint(f"source_kind IN ({_in(MAPPING_SOURCES)})", name="source_kind"),
+        Index(
+            "uq_document_mapping_type",
+            "type",
+            "edition",
+            "source_kind",
+            unique=True,
+            postgresql_where=text("application_type_id IS NULL"),
+        ),
+        Index(
+            "uq_document_mapping_form",
+            "application_type_id",
+            unique=True,
+            postgresql_where=text("application_type_id IS NOT NULL"),
+        ),
     )
