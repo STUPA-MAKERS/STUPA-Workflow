@@ -604,6 +604,46 @@ describe('TodoCardDetailComponent', () => {
     expect(api.patchCard).toHaveBeenCalledTimes(2);
   });
 
+  /** Spec 003297: the blur after Enter does not send the same text again. */
+  it('sends a rename once when the field loses the focus after Enter', async () => {
+    const { cmp, api, detect } = await setup();
+    const held = new Subject<TodoCardDetail>();
+    api.patchCard.mockReturnValueOnce(held);
+    cmp.startTitle();
+    cmp.titleDraft.set('Raum D buchen');
+    cmp.saveTitle(true);
+    cmp.saveTitle(false);
+    expect(api.patchCard).toHaveBeenCalledTimes(1);
+
+    const item = cmp.items()[1];
+    const heldItem = new Subject<TodoCardDetail>();
+    api.patchCheckItem.mockReturnValueOnce(heldItem);
+    cmp.startItem(item);
+    cmp.itemEditDraft.set('Raum E anfragen');
+    cmp.renameItem(item);
+    cmp.renameItem(item, false);
+    expect(api.patchCheckItem).toHaveBeenCalledTimes(1);
+
+    cmp.leaveAddItem();
+    expect(api.addCheckItem).not.toHaveBeenCalled();
+    detect();
+  });
+
+  it('leaves a checklist item unchanged on a blur and gives the new text back when the add fails', async () => {
+    const { cmp, api } = await setup();
+    const item = cmp.items()[1];
+    cmp.startItem(item);
+    cmp.renameItem(item, false);
+    expect(cmp.editingItem()).toBeNull();
+    expect(api.patchCheckItem).not.toHaveBeenCalled();
+
+    api.addCheckItem.mockReturnValueOnce(http(500));
+    cmp.startAddItem();
+    cmp.itemDraft.set('Schlüssel holen');
+    cmp.addItem();
+    expect(cmp.itemDraft()).toBe('Schlüssel holen');
+  });
+
   /** Spec 003297: a checklist item is renamed and added in the same field. */
   it('renames and adds checklist items in place', async () => {
     const { cmp, api, detect } = await setup();
