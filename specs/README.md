@@ -684,13 +684,13 @@ specs/
 | [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
 | [003303](requirements/functional/integrations/documents/003303_from.md) | A document names the element it was made from | approved |
 | [003304](requirements/functional/integrations/documents/003304_rights.md) | Who may see and change a document | approved |
-| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | approved |
+| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | draft |
 | [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
 | [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and replaces its document | approved |
 | [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | approved |
 | [003309](requirements/functional/integrations/documents/003309_versions.md) | A replaced PDF stays as an earlier version | approved |
 | [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | approved |
-| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | Each form has its own mapping to a document type | approved |
+| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | Each form has its own mapping to a document type | draft |
 | [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | approved |
 | [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists, makes and takes documents | approved |
 | [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
