@@ -1,4 +1,6 @@
-"""The mapping of the fields of a document type to the data of the platform (spec 003310-003312).
+"""The mapping of the fields of a document type to the data of the platform.
+
+The rules: (spec 003310, 003311, 003312).
 
 A mapping holds one JsonLogic expression per field, by the dot path of the field in the
 ``data`` of the type (``kasse.betrag``). :func:`fill` evaluates each expression against

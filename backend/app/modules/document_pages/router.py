@@ -1,4 +1,7 @@
-"""Routes of the documents (spec 003299-003313).
+"""Routes of the documents.
+
+The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003305, 003306, 003307,
+003308, 003309, 003313).
 
 - ``GET /.well-known/document-key`` answers the public key without a login (spec 003301).
 - ``GET /documents`` lists the documents that the caller reads (spec 003304, 003313);

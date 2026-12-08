@@ -1,4 +1,4 @@
-"""The mapping of the fields of a document type (spec 003310-003312).
+"""The mapping of the fields of a document type (spec 003310, 003311, 003312).
 
 (spec 003312) a path and a ``cat`` expression read the view of an Antrag; a field without
 an expression, a failed expression and ``null`` stay out. ``cat`` is a mapping operator

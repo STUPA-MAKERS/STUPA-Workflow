@@ -128,7 +128,7 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     )
 
 
-#: The kinds of source element that a mapping reads (spec 003312: the Antrag first).
+#: The kinds of source element that a mapping reads (spec 003312), the Antrag first.
 MAPPING_SOURCES: tuple[str, ...] = ("application",)
 
 

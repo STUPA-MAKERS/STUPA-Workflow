@@ -1,4 +1,6 @@
-"""Make, take, replace, restore and delete documents (spec 003302-003309, 003314).
+"""Make, take, replace, restore and delete documents.
+
+The rules: (spec 003302, 003303, 003306, 003307, 003308, 003309, 003314).
 
 The service writes the dataset with the own address of the document as ``uri``, signs
 ``data`` and lets the document service render the PDF (spec 003306). An upload goes to

@@ -1,4 +1,4 @@
-"""The mappings of the document types and of the forms (spec 003310-003312).
+"""The mappings of the document types and of the forms (spec 003310, 003311, 003312).
 
 - ``GET /admin/documents/mappings`` lists each mapping.
 - ``PUT /admin/documents/mappings/types`` stores the mapping of a type and edition for one
