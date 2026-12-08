@@ -66,7 +66,7 @@ class CatalogEdition(_Wire):
 
 
 class CatalogType(_Wire):
-    """One document type of the catalog (spec 003305, rule 000049 of STUPA-MAKERS/templates)."""
+    """One document type of the catalog (rule 000049 of STUPA-MAKERS/templates; spec 003305)."""
 
     type: str = Field(alias="number")
     title: str
