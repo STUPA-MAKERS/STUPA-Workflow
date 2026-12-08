@@ -111,7 +111,7 @@ specs/
 | [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Gremien have no link to the Gruppen-Zuordnung | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | draft |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | approved |
 | [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page Rollen & Rechte shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
@@ -893,7 +893,7 @@ specs/
 | [000419](requirements/functional/meetings/meetings/000419_gremium-delete.md) | A Gremium delete deletes its meetings | approved |
 | [000448](requirements/functional/meetings/meetings/000448_vote-deleted-timeline.md) | The timeline shows a deleted vote | approved |
 | [000449](requirements/functional/meetings/meetings/000449_delete-vote-count.md) | A meeting delete names the vote count | approved |
-| [000450](requirements/functional/meetings/meetings/000450_no-global-meeting-key.md) | No global key manages meetings | draft |
+| [000450](requirements/functional/meetings/meetings/000450_no-global-meeting-key.md) | No global key manages meetings | approved |
 | [000574](requirements/functional/meetings/meetings/000574_live-viewers-avatar.md) | A live viewer shows with the own avatar | approved |
 | [000861](requirements/functional/meetings/meetings/000861_freetext-top-description.md) | A free-text TOP takes a description that opens its text as a quote | approved |
 | [000903](requirements/functional/meetings/meetings/000903_meeting-kind.md) | A meeting has a kind | approved |
@@ -927,7 +927,7 @@ specs/
 | [001804](requirements/functional/meetings/meetings/001804_vote-tab-final-protocol.md) | The vote tab shows for every person, always | approved |
 | [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
-| [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | draft |
+| [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |

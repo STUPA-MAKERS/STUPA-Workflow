@@ -2,7 +2,7 @@
 id: "003318"
 title: A global right edits every meeting
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 tests:
