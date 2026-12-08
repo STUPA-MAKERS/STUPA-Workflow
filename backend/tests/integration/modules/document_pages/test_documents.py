@@ -54,19 +54,15 @@ _ADMIN = Principal(
 )
 _STRANGER = Principal(sub="doc-stranger", roles=["member"], permissions=set())
 _CATALOG = {
+    "fallback": {"schema": {"type": "object"}},
     "types": [
         {
-            "type": "VS-FIN-KAS-01",
+            "number": "VS-FIN-KAS-01",
             "title": "Ausgabe Handkasse",
-            "editions": [{"version": "2026-12.1", "schema": {"type": "object"}}],
+            "newest": "2026-12.1",
+            "editions": [{"edition": "2026-12.1", "schema": {"type": "object"}}],
         },
-        {
-            "type": "VS-ALL-TAB-01",
-            "title": "Tabelle",
-            "fallback": True,
-            "editions": [{"version": "2026-12.1", "schema": {"type": "object"}}],
-        },
-    ]
+    ],
 }
 _PDF = b"%PDF-1.7\n%rendered\n"
 _SCAN = b"%PDF-1.7\n%signed scan\n"
@@ -331,7 +327,7 @@ def _sent(service: respx.MockRouter) -> dict[str, Any]:
     return json.loads(service.calls.last.request.content)
 
 
-async def test_an_antrag_without_a_form_mapping_fills_the_fallback_type(
+async def test_an_antrag_without_a_form_mapping_fills_the_fallback_document(
     migrated: tuple[str, str],
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
@@ -339,13 +335,16 @@ async def test_an_antrag_without_a_form_mapping_fills_the_fallback_type(
     seed: GuestSeed,
     service: respx.MockRouter,
 ) -> None:
-    """(spec 003311): no mapping, so the fallback type with all answers."""
+    """(spec 003311): no mapping, so the fallback document without a type."""
     api = _client(migrated, settings, monkeypatch, _MANAGER, MemoryStorage())
     app_id = await _antrag(maker, seed)
     made = api.post(f"/api/applications/{app_id}/documents", json={})
     assert made.status_code == 201, made.text
-    assert (made.json()["type"], made.json()["from"]["id"]) == ("VS-ALL-TAB-01", str(app_id))
-    assert _sent(service)["data"] == {"title": "Kasse"}
+    assert (made.json()["type"], made.json()["from"]["id"]) == (None, str(app_id))
+    sent = _sent(service)
+    assert "type" not in sent and "version" not in sent
+    assert sent["data"]["title"] == "Kasse"
+    assert sent["data"]["sections"][0]["kind"] == "fields"
     viewer = _client(migrated, settings, monkeypatch, _VIEWER, MemoryStorage())
     assert viewer.post(f"/api/applications/{app_id}/documents", json={}).status_code == 403
 

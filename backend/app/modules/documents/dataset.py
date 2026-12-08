@@ -4,7 +4,7 @@ The view of an Antrag is what the reader sees of it: ``application`` holds its f
 ``answers`` the answers of its form without the fields that the reader may not read. A
 mapping reads both with JsonLogic (``{"var": "answers.title"}``). The form of an
 Antragsart has its own mapping; without one the Antrag fills the fallback type of the
-catalog with all its answers as ``data`` (spec 003311).
+catalog: its answers as sections of fields (spec 003311).
 """
 
 from __future__ import annotations
@@ -17,15 +17,16 @@ from app.modules.document_store.client import Catalog
 from app.modules.document_store.mapping import fill
 from app.modules.document_store.models import DocumentMapping
 from app.modules.documents.application_markdown import ApplicationDoc, DecisionView
+from app.modules.documents.fallback import application_fallback
 from app.shared.errors import ValidationProblem
 
 
 @dataclass(frozen=True, slots=True)
 class Filled:
-    """The type, the edition and the ``data`` of a document."""
+    """The type, the edition and the ``data`` of a document; no type is the fallback."""
 
-    doc_type: str
-    edition: str
+    doc_type: str | None
+    edition: str | None
     data: dict[str, Any]
 
 
@@ -74,10 +75,10 @@ def application_view(doc: ApplicationDoc) -> dict[str, Any]:
 def application_data(
     doc: ApplicationDoc, form_mapping: DocumentMapping | None, catalog: Catalog
 ) -> Filled:
-    """The document of an Antrag: its form mapping, else the fallback type (spec 003311).
+    """The document of an Antrag: its form mapping, else the fallback document (spec 003311).
 
     Raises:
-        ValidationProblem: ``document_type_unknown`` when the catalog has no fallback type.
+        ValidationProblem: ``document_type_unknown`` when the catalog has no fallback.
     """
     if form_mapping is not None:
         return Filled(
@@ -85,11 +86,10 @@ def application_data(
             form_mapping.edition,
             fill(form_mapping.fields, application_view(doc)),
         )
-    fallback = catalog.fallback
-    if fallback is None or not fallback.editions:
+    if catalog.fallback is None:
         raise ValidationProblem(
-            "The catalog has no fallback type.",
+            "The catalog has no fallback document.",
             code="document_type_unknown",
             errors=[{"field": "type", "msg": "document_type_unknown"}],
         )
-    return Filled(fallback.type, fallback.newest.version, answers_of(doc))
+    return Filled(None, None, application_fallback(doc))

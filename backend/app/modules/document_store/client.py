@@ -61,37 +61,39 @@ class _Wire(BaseModel):
 class CatalogEdition(_Wire):
     """One edition of a document type with the schema of its ``data``."""
 
-    version: str
+    version: str = Field(alias="edition")
     json_schema: dict[str, Any] = Field(alias="schema")
 
 
 class CatalogType(_Wire):
-    """One document type of the catalog (spec 003305)."""
+    """One document type of the catalog (spec 003305, rule 000049 of STUPA-MAKERS/templates)."""
 
-    type: str
+    type: str = Field(alias="number")
     title: str
-    fallback: bool = False
+    newest: str
     editions: tuple[CatalogEdition, ...]
 
-    @property
-    def newest(self) -> CatalogEdition:
-        """The newest edition: the editions sort by year, month and counter."""
-        return max(self.editions, key=lambda e: _edition_key(e.version))
+
+class CatalogFallback(_Wire):
+    """The fallback document: a document without a type (rule 000050 of STUPA-MAKERS/templates)."""
+
+    json_schema: dict[str, Any] = Field(alias="schema")
 
 
 class Catalog(_Wire):
     """The answer of ``GET /documents``."""
 
     types: tuple[CatalogType, ...]
+    fallback: CatalogFallback | None = None
 
     def find(self, doc_type: str) -> CatalogType | None:
         """Return the type with the number ``doc_type``, else None."""
         return next((t for t in self.types if t.type == doc_type), None)
 
-    @property
-    def fallback(self) -> CatalogType | None:
-        """The type that the catalog marks as the fallback type (spec 003311)."""
-        return next((t for t in self.types if t.fallback), None)
+    def has(self, doc_type: str, edition: str) -> bool:
+        """Tell if the catalog has the type with this edition."""
+        found = self.find(doc_type)
+        return found is not None and any(e.version == edition for e in found.editions)
 
 
 class ReadAnswer(_Wire):
@@ -106,16 +108,6 @@ class ReadAnswer(_Wire):
     read_date: date | None = Field(default=None, alias="date")
     signature: Literal["valid", "invalid", "unknown_key", "absent"] = "absent"
     dataset: dict[str, Any] | None = None
-
-
-def _edition_key(version: str) -> tuple[int, int, int]:
-    """Sort key of an edition ``YYYY-MM.N``; an edition of another form sorts first."""
-    try:
-        month, counter = version.split(".", 1)
-        year, mon = month.split("-", 1)
-        return int(year), int(mon), int(counter)
-    except ValueError:
-        return 0, 0, 0
 
 
 def _detail(response: httpx.Response) -> str:

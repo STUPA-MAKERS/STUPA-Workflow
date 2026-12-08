@@ -80,15 +80,15 @@ class CatalogTypeOut(FrozenCamelModel, frozen=True):
 
     doc_type: str = Field(alias="type")
     title: str
-    fallback: bool
     newest: str
     editions: tuple[CatalogEditionOut, ...]
 
 
 class CatalogOut(FrozenCamelModel, frozen=True):
-    """The catalog of the document types."""
+    """The catalog of the document types and the schema of the fallback document."""
 
     types: tuple[CatalogTypeOut, ...]
+    fallback_schema: dict[str, Any] | None = Field(alias="fallbackSchema")
 
 
 class DocumentCreate(FrozenStrictCamelModel, frozen=True):

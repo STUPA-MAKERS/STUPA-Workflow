@@ -463,6 +463,17 @@ def _shown(fdef: FormFieldDef, ctx: dict[str, object]) -> bool:
     return fdef.key not in _HEAD_KEYS and fdef.type not in _NOT_SHOWN and _visible(fdef, ctx)
 
 
+def shown_field(fdef: FormFieldDef, ctx: dict[str, object]) -> bool:
+    """Tell if the document shows a field: not the title, no layout field, visible."""
+    return _shown(fdef, ctx)
+
+
+def answer_context(doc: ApplicationDoc) -> dict[str, object]:
+    """The context of ``visibleIf`` and the computed values of an Antrag."""
+    fields = [f for section in doc.sections for f in section.fields]
+    return {**doc.context, **with_computed(fields, doc.data, doc.context)}
+
+
 def _section_lines(doc: ApplicationDoc, section: FormSection, ctx: dict[str, object]) -> list[str]:
     """Write one section: its heading and its table, or nothing without an answer."""
     body = [
@@ -559,8 +570,7 @@ def _frontmatter(doc: ApplicationDoc) -> list[str]:
 
 def build_application_document(doc: ApplicationDoc) -> str:
     """Build the Markdown of the Antrag PDF: the frontmatter and the body."""
-    fields = [f for section in doc.sections for f in section.fields]
-    ctx: dict[str, object] = {**doc.context, **with_computed(fields, doc.data, doc.context)}
+    ctx = answer_context(doc)
     body = [
         *_head_lines(doc),
         *(line for section in doc.sections for line in _section_lines(doc, section, ctx)),

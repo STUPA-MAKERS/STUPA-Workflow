@@ -22,31 +22,33 @@ from app.shared.errors import ServiceUnavailableError
 
 _BASE = "http://docs:8080"
 _CATALOG = {
+    "fallback": {"schema": {"type": "object", "title": "Fallback-Dokument"}},
     "types": [
         {
-            "type": "VS-FIN-KAS-01",
+            "number": "VS-FIN-KAS-01",
             "title": "Ausgabe Handkasse",
+            "newest": "2027-01.2",
             "editions": [
-                {"version": "2026-12.1", "schema": {"type": "object"}},
-                {"version": "2027-01.2", "schema": {"type": "object", "title": "neu"}},
-                {"version": "2027-01.10", "schema": {"type": "object", "title": "neuer"}},
+                {"edition": "2027-01.2", "schema": {"type": "object", "title": "neu"}},
+                {"edition": "2026-12.1", "schema": {"type": "object"}},
             ],
         },
-        {"type": "VS-ALL-TAB-01", "title": "Tabelle", "fallback": True, "editions": []},
     ],
     "extra": "ignored",
 }
 
 
 @respx.mock
-async def test_the_catalog_reads_types_and_the_newest_edition() -> None:
+async def test_the_catalog_reads_types_editions_and_the_fallback() -> None:
     respx.get(f"{_BASE}/documents").mock(return_value=httpx.Response(200, json=_CATALOG))
     catalog = await DocumentServiceClient(_BASE).catalog()
     kas = catalog.find("VS-FIN-KAS-01")
     assert kas is not None
-    assert kas.newest.version == "2027-01.10"
+    assert kas.newest == "2027-01.2"
+    assert catalog.has("VS-FIN-KAS-01", "2026-12.1")
+    assert not catalog.has("VS-FIN-KAS-01", "2025-01.1")
     assert catalog.fallback is not None
-    assert catalog.fallback.type == "VS-ALL-TAB-01"
+    assert catalog.fallback.json_schema["title"] == "Fallback-Dokument"
     assert catalog.find("VS-XXX-YYY-01") is None
 
 

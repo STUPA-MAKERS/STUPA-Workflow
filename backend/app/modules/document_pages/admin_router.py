@@ -6,7 +6,7 @@
 - ``PUT /admin/documents/mappings/forms/{application_type_id}`` stores the type of the
   form of an Antragsart and its mapping (spec 003311).
 - ``DELETE /admin/documents/mappings/{mapping_id}`` deletes a mapping; a form without one
-  uses the fallback type again.
+  uses the fallback document again.
 
 Each route needs ``admin.documents``. A type or an edition that the catalog does not have
 answers 422 ``document_type_unknown``.
@@ -66,8 +66,7 @@ def _out(row: DocumentMapping) -> MappingOut:
 
 async def _known(store: DocumentStore, doc_type: str, edition: str) -> None:
     """Refuse a type or an edition that the catalog does not have."""
-    found = (await store.catalog()).find(doc_type)
-    if found is None or all(e.version != edition for e in found.editions):
+    if not (await store.catalog()).has(doc_type, edition):
         raise ValidationProblem(
             "The catalog has no such document type or edition.",
             code="document_type_unknown",

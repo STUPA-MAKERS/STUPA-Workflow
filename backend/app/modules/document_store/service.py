@@ -67,10 +67,13 @@ def not_found() -> NotFoundError:
 
 @dataclass(frozen=True, slots=True)
 class NewDocument:
-    """The values of a document to make (spec 003306)."""
+    """The values of a document to make (spec 003306).
 
-    doc_type: str
-    edition: str
+    Without a type and an edition it is the fallback document of the catalog.
+    """
+
+    doc_type: str | None
+    edition: str | None
     data: dict[str, Any]
     title: str | None = None
     correspondent: str | None = None
@@ -171,17 +174,25 @@ class DocumentStore:
             ValidationProblem: ``document_type_unknown``, or the errors of the service.
         """
         catalog = await self.catalog()
-        found = catalog.find(new.doc_type)
-        if found is None or all(e.version != new.edition for e in found.editions):
+        found = catalog.find(new.doc_type) if new.doc_type else None
+        known = (
+            catalog.has(new.doc_type, new.edition or "")
+            if new.doc_type
+            else catalog.fallback is not None and new.edition is None
+        )
+        if not known:
             raise ValidationProblem(
                 "The catalog has no such document type or edition.",
                 code="document_type_unknown",
                 errors=[{"field": "type", "msg": "document_type_unknown"}],
             )
+        fallback_title = new.data.get("title")
         document = Document(
             doc_type=new.doc_type,
             edition=new.edition,
-            title=new.title or found.title,
+            title=new.title
+            or (found.title if found else None)
+            or (fallback_title if isinstance(fallback_title, str) else None),
             correspondent=new.correspondent,
             from_kind=new.source[0] if new.source else None,
             from_id=new.source[1] if new.source else None,
@@ -221,10 +232,12 @@ class DocumentStore:
     async def _render(
         self, document: Document, data: dict[str, Any], actor: uuid.UUID | None, *, number: int
     ) -> DocumentVersion:
+        typed = (
+            {"type": document.doc_type, "version": document.edition} if document.doc_type else {}
+        )
         dataset = {
             "uri": self.uri_of(document),
-            "type": document.doc_type,
-            "version": document.edition,
+            **typed,
             "correspondent": document.correspondent,
             "data": data,
             "signature": sign_data(data, self.settings),

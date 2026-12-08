@@ -1,7 +1,7 @@
 """The ``data`` of the document of an Antrag (spec 003311, 003312).
 
-(spec 003311) without a form mapping the Antrag fills the fallback type with all answers
-that the reader may read; with one it fills the chosen type. (spec 003312) the view holds
+(spec 003311) without a form mapping the Antrag fills the fallback document with the
+answers that the reader may read; with one it fills the chosen type. (spec 003312) the view holds
 the fields of the Antrag and its answers.
 """
 
@@ -19,22 +19,15 @@ from app.shared.errors import ValidationProblem
 
 _CATALOG = Catalog.model_validate(
     {
+        "fallback": {"schema": {"type": "object"}},
         "types": [
             {
-                "type": "VS-FIN-KAS-01",
+                "number": "VS-FIN-KAS-01",
                 "title": "Kasse",
-                "editions": [{"version": "2026-12.1", "schema": {}}],
+                "newest": "2026-12.1",
+                "editions": [{"edition": "2026-12.1", "schema": {}}],
             },
-            {
-                "type": "VS-ALL-TAB-01",
-                "title": "Tabelle",
-                "fallback": True,
-                "editions": [
-                    {"version": "2026-12.1", "schema": {}},
-                    {"version": "2026-12.2", "schema": {}},
-                ],
-            },
-        ]
+        ],
     }
 )
 _DOC = ApplicationDoc(
@@ -59,10 +52,17 @@ def test_the_view_holds_the_fields_and_the_readable_answers() -> None:
     assert view["application"]["applicant"] == "Luis Meyer"
 
 
-def test_without_a_form_mapping_the_fallback_type_takes_all_answers() -> None:
+def test_without_a_form_mapping_the_fallback_document_takes_the_answers() -> None:
     filled = application_data(_DOC, None, _CATALOG)
-    assert (filled.doc_type, filled.edition) == ("VS-ALL-TAB-01", "2026-12.2")
-    assert filled.data == {"title": "Stifte", "betrag": 12.5}
+    assert (filled.doc_type, filled.edition) == (None, None)
+    assert filled.data["title"] == "Stifte"
+    assert filled.data["date"] == "2026-12-08"
+    head = filled.data["sections"][0]
+    assert head["kind"] == "fields"
+    assert {"label": "Antragsart", "value": "Finanzantrag"} in head["fields"]
+    others = filled.data["sections"][-1]
+    assert others["fields"] == [{"label": "betrag", "value": "12.5"}]
+    assert "signatures" not in filled.data
 
 
 def test_a_form_mapping_fills_the_chosen_type() -> None:
@@ -78,6 +78,7 @@ def test_a_form_mapping_fills_the_chosen_type() -> None:
 
 def test_without_a_fallback_type_the_catalog_refuses() -> None:
     bare = Catalog.model_validate({"types": []})
+    assert bare.fallback is None
     with pytest.raises(ValidationProblem) as refused:
         application_data(_DOC, None, bare)
     assert refused.value.code == "document_type_unknown"

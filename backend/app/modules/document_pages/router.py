@@ -20,7 +20,7 @@ The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003305, 003306,
   included (spec 003304).
 - ``GET /applications/{id}/documents/prefill?type=&edition=`` answers the ``data`` that the
   mappings read from the Antrag (spec 003312); ``POST /applications/{id}/documents`` makes
-  the document of the Antrag from its form mapping or the fallback type (spec 003311). Both
+  the document of the Antrag from its form mapping or the fallback document (spec 003311). Both
   need ``document.manage``.
 
 Every write needs ``document.manage``. A document that the caller does not read answers
@@ -65,7 +65,7 @@ from app.modules.document_store.models import Document, DocumentVersion, format_
 from app.modules.document_store.service import DocumentStore, NewDocument, not_found
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.documents.application_markdown import ApplicationDoc
-from app.modules.documents.dataset import answers_of, application_data, application_view
+from app.modules.documents.dataset import application_data, application_view
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
@@ -251,8 +251,7 @@ async def read_catalog(store: StoreDep, principal: CatalogReader) -> CatalogOut:
                 {
                     "type": t.type,
                     "title": t.title,
-                    "fallback": t.fallback,
-                    "newest": t.newest.version,
+                    "newest": t.newest,
                     "editions": tuple(
                         CatalogEditionOut.model_validate(
                             {"version": e.version, "schema": e.json_schema}
@@ -262,7 +261,8 @@ async def read_catalog(store: StoreDep, principal: CatalogReader) -> CatalogOut:
                 }
             )
             for t in catalog.types
-        )
+        ),
+        fallbackSchema=catalog.fallback.json_schema if catalog.fallback else None,
     )
 
 
@@ -498,12 +498,10 @@ async def prefill_application_document(
     """The ``data`` of a type that the mappings read from an Antrag (spec 003312, 003313).
 
     The form mapping of the Antragsart wins when it names this type and edition, then the
-    mapping of the type; the fallback type takes all answers; else ``data`` stays empty.
+    mapping of the type; else ``data`` stays empty.
     """
     _manager_of(access)
-    catalog = await store.catalog()
-    found = catalog.find(doc_type)
-    if found is None or all(e.version != edition for e in found.editions):
+    if not (await store.catalog()).has(doc_type, edition):
         raise ValidationProblem(
             "The catalog has no such document type or edition.",
             code="document_type_unknown",
@@ -518,13 +516,7 @@ async def prefill_application_document(
         if form is not None and (form.doc_type, form.edition) == (doc_type, edition)
         else await mappings.of_type(doc_type, edition, "application")
     )
-    data = (
-        fill(chosen.fields, application_view(doc))
-        if chosen is not None
-        else answers_of(doc)
-        if found.fallback
-        else {}
-    )
+    data = fill(chosen.fields, application_view(doc)) if chosen is not None else {}
     return PrefillOut.model_validate({"type": doc_type, "edition": edition, "data": data})
 
 
