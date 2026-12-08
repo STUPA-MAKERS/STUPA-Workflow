@@ -3,11 +3,11 @@
 `render_protocol` builds the `ProtocolService` from the `ctx` dependencies (the document
 service, typst for the plan Anlagen, MinIO and the mail queue). It runs the render after
 the router set the protocol to `rendering` and enqueued the job. A transient error (an
-outage of a service, storage) raises `arq.Retry` with a linear backoff up to `pdf_max_tries`. A permanent error resets
-the protocol to `draft`. The protocol is then finalizable again and never stays stuck in
-`rendering`. The finalization sends no mail: the send is an action of its own
-(spec 003019). After a success and after a rollback the task broadcasts `meeting_state` on
-`meeting:{id}`, so live followers see the status change.
+outage of a service, storage) raises `arq.Retry` with a linear backoff up to
+`pdf_max_tries`. A permanent error resets the protocol to `draft`. The protocol is then
+finalizable again and never stays stuck in `rendering`. The finalization sends no mail:
+the send is an action of its own (spec 003019). After a success and after a rollback the
+task broadcasts `meeting_state` on `meeting:{id}`, so live followers see the status change.
 """
 
 from __future__ import annotations
@@ -104,9 +104,7 @@ async def _broadcast_meeting_state(ctx: dict[str, Any], protocol_id: UUID) -> No
     try:
         await RedisBroker(redis).publish(meeting_channel(meeting.id), event.dump())
     except Exception as exc:
-        logger.warning(
-            "meeting_state broadcast failed (protocol=%s): %s", protocol_id, exc
-        )
+        logger.warning("meeting_state broadcast failed (protocol=%s): %s", protocol_id, exc)
 
 
 async def render_protocol(ctx: dict[str, Any], protocol_id: str) -> str:
@@ -149,9 +147,7 @@ async def render_protocol(ctx: dict[str, Any], protocol_id: str) -> str:
         await _broadcast_meeting_state(ctx, pid)
         return "dead"
     except Exception as exc:
-        logger.error(
-            "protocol render failed permanently (protocol=%s): %s", protocol_id, exc
-        )
+        logger.error("protocol render failed permanently (protocol=%s): %s", protocol_id, exc)
         await _revert_to_draft(ctx, pid)
         await _broadcast_meeting_state(ctx, pid)
         return "failed"
@@ -233,9 +229,7 @@ async def _heal_one(
     """
     try:
         async with maker() as session:
-            result = await _service(ctx, session).backfill_public(
-                gremium_id, retry_failed=False
-            )
+            result = await _service(ctx, session).backfill_public(gremium_id, retry_failed=False)
     except Exception:
         logger.exception("public heal failed (gremium=%s)", gremium_id)
         return (0, 1)

@@ -210,7 +210,9 @@ def _pdf_name(document: Document, version: int) -> str:
     return f"{format_document_number(document.number)}_v{version}.pdf"
 
 
-@well_known_router.get("/.well-known/document-key", response_model=PublicKeyOut)
+@well_known_router.get(
+    "/.well-known/document-key", response_model=PublicKeyOut, responses=_errors(404)
+)
 async def document_key(settings: Configured) -> PublicKeyOut:
     """The public key of the documents and its name (spec 003301)."""
     return PublicKeyOut.model_validate(

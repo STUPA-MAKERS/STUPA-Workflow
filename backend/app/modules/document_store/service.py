@@ -233,9 +233,7 @@ class DocumentStore:
         document, _ = await self.make_pdf(new, actor)
         return document
 
-    async def make_pdf(
-        self, new: NewDocument, actor: uuid.UUID | None
-    ) -> tuple[Document, bytes]:
+    async def make_pdf(self, new: NewDocument, actor: uuid.UUID | None) -> tuple[Document, bytes]:
         """Make a document as `make` does, and return the PDF of its first version too.
 
         Raises:

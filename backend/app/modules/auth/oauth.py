@@ -26,7 +26,9 @@ a gremium role grants them, and the scope only lets them through. The meeting le
 (``session.manage``) includes the votes of the gremium, so a ``meetings:write`` token of a
 lead can manage those votes without ``votes:write``. ``read`` holds the global read keys
 ``meeting.view_all``, ``gremium.view_all`` and ``todo.read_all``, so an admin token keeps
-the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph".
+the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph", and
+``document.view``, the page "Dokumente". ``applications:write`` holds ``document.manage``,
+the writes of the documents, and ``admin:write`` holds ``admin.documents``, their mappings.
 ``todos:write`` holds ``todo.all``, the global write key of
 the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
 ``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``.
@@ -67,6 +69,7 @@ SCOPES: dict[str, frozenset[str]] = {
             "gremium.view_all",
             "todo.read_all",
             "graph.view",
+            "document.view",
         }
     ),
     "applications:write": frozenset(
@@ -75,6 +78,7 @@ SCOPES: dict[str, frozenset[str]] = {
             "application.manage",
             "application.create_on_behalf",
             "application.change_type",
+            "document.manage",
         }
     ),
     "votes:write": frozenset({"vote.manage"}),
@@ -104,6 +108,7 @@ SCOPES: dict[str, frozenset[str]] = {
             "admin.calendars",
             "admin.order_statuses",
             "admin.event_statuses",
+            "admin.documents",
             "webhook.manage",
         }
     ),

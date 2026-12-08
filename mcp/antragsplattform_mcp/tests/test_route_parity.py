@@ -133,6 +133,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/public/meetings/{}/me"),
         ("PATCH", "/public/meetings/{}/me"),
         ("DELETE", "/public/meetings/{}/me"),
+        # The public key of the documents: a machine reads it without a login (spec 003301).
+        ("GET", "/.well-known/document-key"),
         # Browser assets: branding images, manifest, page head, texts, avatars, health.
         ("GET", "/branding/favicon"),
         ("GET", "/branding/icons/{}"),
