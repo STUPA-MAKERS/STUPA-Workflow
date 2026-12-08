@@ -448,7 +448,7 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            data: { none: { icon: 'document', heading: '', emptyHeading: '' } },
+            data: { none: { icon: 'file', heading: '', emptyHeading: '' } },
             loadComponent: () =>
               import('./pages/documents/document-none').then((m) => m.DocumentNoneComponent),
           },

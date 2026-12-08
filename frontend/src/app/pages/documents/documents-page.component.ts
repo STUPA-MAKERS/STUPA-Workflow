@@ -119,7 +119,7 @@ export class DocumentsPageComponent {
       case 'ready':
         return rows.length
           ? { state: 'ready', data: rows, more: rows.length < this.total() }
-          : { state: 'empty', heading: t('documents.page.empty'), icon: 'document' };
+          : { state: 'empty', heading: t('documents.page.empty'), icon: 'file' };
     }
   });
 
