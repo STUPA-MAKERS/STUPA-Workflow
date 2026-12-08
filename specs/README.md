@@ -694,9 +694,9 @@ specs/
 | [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | approved |
 | [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists, makes and takes documents | approved |
 | [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
-| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service and is a document | draft |
+| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service and is a document | approved |
 | [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | approved |
-| [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | draft |
+| [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
