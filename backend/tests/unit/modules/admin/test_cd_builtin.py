@@ -48,13 +48,6 @@ from tests.unit.modules.admin.test_cd_variants import (
 )
 
 _PACKAGE_DIR = Path(cd_builtin.__file__).parent
-_SUBMODULE = Path(__file__).resolve().parents[5] / "typst" / "vendor" / "hsrtreport-typst" / "src"
-
-
-def _submodule_path(name: str) -> Path:
-    if name == "Skyline":
-        return _SUBMODULE / "assets" / "images" / "Skyline.svg"
-    return _SUBMODULE / "assets" / "images" / "logos" / f"{name}.svg"
 
 
 def test_manifest_covers_every_vendored_name() -> None:
@@ -74,15 +67,6 @@ def test_bundled_file_matches_its_pinned_hash(name: str) -> None:
     data = (_PACKAGE_DIR / entry.file_name).read_bytes()
     assert hashlib.sha256(data).hexdigest() == entry.sha256
     assert sniff_cd_logo(data) == BUILTIN_LOGO_MIME
-
-
-@pytest.mark.parametrize("name", VENDORED_LOGO_NAMES)
-def test_bundled_file_equals_the_submodule_copy(name: str) -> None:
-    """The copy must not go stale. The test skips when the submodule is not checked out."""
-    source = _submodule_path(name)
-    if not source.is_file():
-        pytest.skip("typst/vendor/hsrtreport-typst is not checked out")
-    assert source.read_bytes() == (_PACKAGE_DIR / BUILTIN_LOGOS[name].file_name).read_bytes()
 
 
 def test_builtin_logo_bytes_loads_and_checks() -> None:

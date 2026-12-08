@@ -5,12 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-13
-tests:
-  - "typst/tests/test_integration.py:test_a_black_bar_sits_on_the_baseline"
-implementation:
-  - typst/template/protocol.typ
+implementation: null
 scope:
-  - typst/
+  - backend/app/modules/document_store
 ---
 
 # A black bar in the PDF sits on the baseline of its line

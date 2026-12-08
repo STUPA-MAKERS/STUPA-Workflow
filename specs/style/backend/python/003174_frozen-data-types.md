@@ -12,7 +12,6 @@ scope:
   - backend/app/
   - backend/worker/
   - mcp/
-  - typst/typst_service/
 ---
 
 # A Python data type is a frozen dataclass or a frozen Pydantic model

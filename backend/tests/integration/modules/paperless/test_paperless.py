@@ -59,7 +59,6 @@ from tests._support.guest_apps import (
 )
 from tests._support.memory_storage import MemoryStorage
 from tests._support.paperless_fakes import BASE_URL, HOST, TOKEN, FakePaperless
-from tests._support.pdf_fakes import FakeTypst
 from tests.unit.modules.media.test_media_documents import make_pdf
 from worker.paperless import process_paperless_filings
 
@@ -113,7 +112,6 @@ def ctx(
     return {
         "settings": settings,
         "object_storage": storage,
-        "typst_client": FakeTypst(pdf=b"%PDF-1.7 fake"),
         "document_printer": printer(FakeDocumentClient(), settings),
         "paperless_sessionmaker": maker,
         "paperless_client_factory": fake.client,

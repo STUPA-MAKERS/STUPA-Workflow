@@ -5,12 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-16
-tests:
-  - "typst/tests/test_plan.py:test_the_head_line_sits_tight_between_the_title_and_the_table"
-implementation:
-  - typst/template/plan.typ
+implementation: null
 scope:
-  - typst/template/plan.typ
+  - backend/app/modules/document_store
 ---
 
 # The head line of the plan PDF sits tight between the title and the table

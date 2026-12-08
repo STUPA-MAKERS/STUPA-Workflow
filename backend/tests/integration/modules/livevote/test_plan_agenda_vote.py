@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -25,12 +24,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.deps import get_current_principal
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
+from app.modules.budget.plan_document import PLAN_TYPE
 from app.modules.budget.plan_models import BudgetPlanLine, BudgetPlanVersion
 from app.modules.budget.plan_schemas import PlanLineSet, PlanStateSet
 from app.modules.budget.tree.service import BudgetTreeService
+from app.modules.document_store.models import Document
 from app.modules.files.storage import ObjectStorage
 from app.modules.meetings.models import MeetingAgendaItem
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
@@ -358,26 +358,9 @@ class _Storage:
         return self.blobs[key]
 
 
-class _Typst:
-    """Keeps each request. A plan gives a real PDF, because the platform stores it."""
-
-    def __init__(self) -> None:
-        self.plans: list[str] = []
-        self.protocols: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        if variant != "plan":
-            self.protocols.append(markdown)
-            return b"%PDF-protocol"
-        self.plans.append(json.dumps(config, ensure_ascii=False))
-        return _pdf()
+def _plan_answer(dataset: dict[str, Any]) -> bytes | None:
+    """A plan gives a real PDF, because the platform stores it as a document."""
+    return _pdf() if dataset.get("type") == PLAN_TYPE else None
 
 
 async def _set_first_expense(
@@ -430,13 +413,13 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
     await _set_first_expense(maker, voted, "11.11")
     await _set_first_expense(maker, reading, "22.22")
 
-    storage, typst, client = _Storage(), _Typst(), FakeDocumentClient(echo=True)
+    storage = _Storage()
+    client = FakeDocumentClient(echo=True, answer=_plan_answer)
     assert s.protocol_id is not None
     async with maker() as session:
         svc = ProtocolService(
             session,
             storage=cast("ObjectStorage", storage),
-            typst=cast("TypstClient", typst),
             printer=echo_printer(client),
         )
         await svc.finalize(s.protocol_id, now=datetime.now(UTC))
@@ -457,11 +440,20 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
         assert plain.plan_document_id is None
         assert of_vote.plan_document_id is not None
         assert of_reading.plan_document_id is not None
-    by_vote, by_reading = typst.plans
+        plans = (
+            await session.scalars(select(Document).where(Document.from_kind == "plan_version"))
+        ).all()
+        assert {d.from_id for d in plans} == {voted, reading}
+        assert {d.doc_type for d in plans} == {PLAN_TYPE}
+    by_vote, by_reading = (
+        json.dumps(d["data"], ensure_ascii=False)
+        for d in client.datasets
+        if d.get("type") == PLAN_TYPE
+    )
     assert "60,00" in by_vote and "11,11" not in by_vote
     assert "22,22" in by_reading
-    assert '"mark": "Beschluss"' in by_vote and '"mark": "Entwurf"' in by_reading
-    internal = client.datasets[0]["data"]
+    assert '"watermark": "Beschluss"' in by_vote and '"watermark": "Entwurf"' in by_reading
+    internal = next(d for d in client.datasets if d.get("type") != PLAN_TYPE)["data"]
     for row in (of_vote, of_reading):
         assert f"(doc-{row.plan_document_id}.pdf)" in internal["body"]
         assert f"media/documents/{row.plan_document_id}" in storage.blobs

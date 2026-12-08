@@ -60,8 +60,6 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "specs/structures/*",
         # The translations module reads the UI text catalog of the frontend.
         "frontend/src/app/core/i18n/catalog/*",
-        # test_cd_builtin reads the HSRT design of the typst submodule.
-        "typst/vendor/*",
     ),
     # fe-unit. Its functional step reads the frontend baseline of the ratchet.
     "frontend": (
@@ -81,7 +79,6 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "mcp/*",
         "backend/app/*",
     ),
-    "typst": ("typst/*",),
     "admin_cli": ("admin-cli/*",),
     "compose": ("deploy/*",),
     # The functional ratchet, the other ratchets and the build pins read all code, no spec.
@@ -89,7 +86,6 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         "backend/*",
         "frontend/*",
         "mcp/*",
-        "typst/*",
         "admin-cli/*",
         "deploy/*",
         "scripts/*",

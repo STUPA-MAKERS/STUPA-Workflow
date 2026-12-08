@@ -20,7 +20,6 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.queue import MailQueue
 from app.modules.notifications.recipients import RecipientResolver
 from app.modules.notifications.service import filter_recipients_by_preference
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.approval import approval_fields
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.common import is_sent
@@ -37,7 +36,6 @@ class ProtocolServiceBase:
         session: AsyncSession,
         *,
         storage: ObjectStorage | None = None,
-        typst: TypstClient | None = None,
         printer: Printer | None = None,
         mail_queue: MailQueue | None = None,
         settings: Settings | None = None,
@@ -45,7 +43,6 @@ class ProtocolServiceBase:
         """Bind the service to a session and its optional backends."""
         self.session = session
         self.storage = storage
-        self.typst = typst
         self.printer: Printer | None = printer
         self.mail_queue = mail_queue
         self.settings = settings

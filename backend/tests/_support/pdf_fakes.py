@@ -1,15 +1,13 @@
-"""Test fakes for the PDF unit tests. They use no real typst, MinIO, Redis or database.
+"""Test fakes for the PDF unit tests. They use no real service, MinIO, Redis or database.
 
 `FakePdfSession` serves the database methods that `PdfService` and `RenderPipeline` call
 (`get`, `scalar`, `add`, `flush`, `commit`) from an in-memory store. `FakeSessionmaker`
-hands that session out as an async context manager. `FakeTypst` returns fixed results or
-raises a configured error. `FakeRenderQueue` collects the enqueued job ids.
+hands that session out as an async context manager. `FakeRenderQueue` collects the enqueued job ids.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from typing import Any
 
 
@@ -61,37 +59,6 @@ class FakeSessionmaker:
 
     async def __aexit__(self, *_exc: object) -> None:
         return None
-
-
-class FakeTypst:
-    """Fake typst client. It returns fixed PDF bytes or raises a given error."""
-
-    def __init__(self, *, pdf: bytes = b"%PDF-1.4 fake", error: Exception | None = None) -> None:
-        """Set up the call records.
-
-        The fake records the corporate-design config and the logo assets of each call. A
-        render without a CD variant records ``None`` for both.
-        """
-        self.pdf = pdf
-        self.error = error
-        self.calls: list[tuple[str, str | None]] = []
-        self.configs: list[Mapping[str, object] | None] = []
-        self.assets: list[Mapping[str, bytes] | None] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append((markdown, variant))
-        self.configs.append(config)
-        self.assets.append(assets)
-        if self.error is not None:
-            raise self.error
-        return self.pdf
 
 
 class FakeRenderQueue:

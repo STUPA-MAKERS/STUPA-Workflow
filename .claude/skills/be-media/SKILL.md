@@ -1,6 +1,6 @@
 ---
 name: be-media
-description: Markdown images — upload, clean and serve the images of the Markdown texts (protocol TOPs, to-do cards, chat messages). One canonical reference `![alt](/api/media/images/<uuid>)`; ClamAV scan of the client bytes before the decode, then a Pillow re-encode (EXIF/GPS stripped, ≤ 2400 px, same format); table markdown_image (no uploader column); routes POST/GET /api/media/images and the public GET /api/public/protocols/{id}/images/{image_id}; the protocol render sends the images to typst as `img-<uuid>.<ext>` assets within a budget. Use when working on image upload, the canonical image path, image headers, MarkdownImage, MediaService, render_assets, or images in the protocol PDF in backend/app/modules/media.
+description: Markdown images — upload, clean and serve the images of the Markdown texts (protocol TOPs, to-do cards, chat messages). One canonical reference `![alt](/api/media/images/<uuid>)`; ClamAV scan of the client bytes before the decode, then a Pillow re-encode (EXIF/GPS stripped, ≤ 2400 px, same format); table markdown_image (no uploader column); routes POST/GET /api/media/images and the public GET /api/public/protocols/{id}/images/{image_id}; the protocol render sends the images as `img-<uuid>.<ext>` attachments within a budget. Use when working on image upload, the canonical image path, image headers, MarkdownImage, MediaService, render_assets, or images in the protocol PDF in backend/app/modules/media.
 ---
 
 # Media — `backend/app/modules/media`
@@ -9,7 +9,7 @@ description: Markdown images — upload, clean and serve the images of the Markd
 metadata block, scales it down and encodes it again in its own format. It stores the
 result in the attachment bucket and answers the canonical Markdown path. It streams the
 image to any session, and the image of a public protocol without login. It collects the
-images of a protocol for the typst render.
+images of a protocol for the render.
 
 **Key files:**
 - `refs.py` — the canonical reference. `IMAGE_PATH_RE`
@@ -123,4 +123,4 @@ images of a protocol for the typst render.
   skipped PDF prints "Anlage nicht eingebunden" in typst and never fails the render.
   The typst side is `typst/typst_service/appendix.py`.
 
-**Related:** be-files, be-protocol, typst, be-antiabuse, deploy, frontend
+**Related:** be-files, be-protocol, be-antiabuse, deploy, frontend

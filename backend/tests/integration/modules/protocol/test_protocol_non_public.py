@@ -12,14 +12,14 @@ The dual render in `finalize` writes both PDFs, the internal one and the public 
 internal Markdown carries the body of the agenda item. The public Markdown carries the
 placeholder. The mail carries the public variant only.
 
-The test builds local fakes for storage, typst and mail. `finalize` needs a
+The test builds local fakes for storage, the document service and mail. `finalize` needs a
 deterministic backend that records the Markdown bytes it gets.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
 
@@ -33,7 +33,6 @@ from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from tests._support.document_service import echo_printer
 
@@ -80,25 +79,6 @@ class _FakeStorage:
     async def remove(self, key: str) -> None:
         self.removed.append(key)
         self.blobs.pop(key, None)
-
-
-class _FakeTypst:
-    """Fake typst client that returns deterministic bytes and records the Markdown."""
-
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        """Record the call and return PDF bytes that differ for each render."""
-        self.calls.append(markdown)
-        return f"%PDF-{len(self.calls)}::{markdown}".encode()
 
 
 class _FakeMailQueue:
@@ -303,13 +283,11 @@ async def test_finalize_dual_render(session: AsyncSession) -> None:
     await session.commit()
 
     storage = _FakeStorage()
-    typst = _FakeTypst()
     mail_queue = _FakeMailQueue()
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
         printer=echo_printer(),
-        typst=cast("TypstClient", typst),
         mail_queue=mail_queue,
     )
 

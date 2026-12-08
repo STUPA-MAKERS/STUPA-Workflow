@@ -18,6 +18,7 @@ from app.deps import Principal, SettingsDep, require_principal
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.budget import plan_export
+from app.modules.budget.plan_document import plan_pdf
 from app.modules.budget.plan_export import PlanExport
 from app.modules.budget.plan_schemas import (
     PlanCreate,
@@ -38,19 +39,13 @@ from app.modules.budget.plan_schemas import (
 )
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_router import ServiceDep, _errors, _require_node_view
-from app.modules.files.pdf_branding import (
-    active_pdf_branding,
-    export_render_assets,
-    export_render_config,
-)
+from app.modules.document_store.client import build_document_client
+from app.modules.document_store.service import DocumentStore
 from app.modules.paperless.queue import request_filing
-from app.modules.pdf.typst_client import TypstError, build_typst_client
 from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import (
-    BadRequestError,
     ForbiddenError,
     NotFoundError,
-    ServiceUnavailableError,
 )
 from app.shared.filenames import content_disposition
 from app.shared.preview import file_response
@@ -203,32 +198,26 @@ async def export_plan_pdf(
 ) -> Response:
     """Return a version of a Haushaltsplan as a PDF, for each reader of the plan.
 
-    The PDF carries the export logo of the branding.
+    The PDF is a document of the type VS-FIN-HHP-01 from the document service, with
+    ``from`` = the version (spec 003315). A second export with the same figures gives the
+    stored PDF.
 
-    Rules: (spec 000875), (spec 000891).
+    Rules: (spec 000875), (spec 003315).
 
     Raises:
-        BadRequestError: `render_failed` (400) when the render service refuses the plan.
-        ServiceUnavailableError: The render service does not answer (503).
+        ValidationProblem: The service refuses the data, or has no plan type (422).
+        ServiceUnavailableError: The document service does not answer (503).
     """
     export = await _export_of(service, principal, version_id, "pdf")
-    branding = await active_pdf_branding(service.session, service.storage)
-    try:
-        pdf = await build_typst_client(settings).render_pdf(
-            plan_export.pdf_source(export),
-            variant="plan",
-            config={
-                **export_render_config(branding, footer=False),
-                **plan_export.pdf_config(export),
-            },
-            assets=export_render_assets(branding),
-        )
-    except TypstError as exc:
-        if not exc.retryable:
-            raise BadRequestError(
-                f"The plan could not be rendered: {exc}", code="render_failed"
-            ) from exc
-        raise ServiceUnavailableError("PDF rendering temporarily unavailable.") from exc
+    store = DocumentStore(
+        service.session,
+        storage=service.storage,
+        client=build_document_client(settings),
+        settings=settings,
+        link_kinds=("plan_version",),
+    )
+    pdf = await plan_pdf(store, plan_export.plan_file(export), version_id, export.head.exported_on)
+    await service.session.commit()
     name = plan_export.export_filename(export.head, "pdf")
     return file_response(pdf, name=name, mime="application/pdf", inline=inline)
 

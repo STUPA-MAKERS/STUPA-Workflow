@@ -1,6 +1,6 @@
 """Unit tests for ProtocolService: lifecycle, vote embedding and finalize.
 
-The suite runs without a database, typst, MinIO or Redis. `session.get` reads from a
+The suite runs without a database, a document service, MinIO or Redis. `session.get` reads from a
 store and `execute` reads from an ordered result queue, which gives the branch
 coverage. The integration suite covers the real DB constraints, the UNIQUE meeting_id
 and the UNIQUE vote_ref.
@@ -21,7 +21,8 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService, protocol_storage_key
 from app.settings import get_settings
 from app.shared.errors import ConflictError, NotFoundError, ServiceUnavailableError
-from tests._support.pdf_fakes import FakeProtocolRender, FakeTypst
+from tests._support.document_service import echo_printer
+from tests._support.pdf_fakes import FakeProtocolRender
 from tests._support.protocol_fakes import FakeMailQueue, FakeSession, FakeStorage, result
 
 NOW = datetime(2026, 6, 12, 19, 0, tzinfo=UTC)
@@ -359,13 +360,11 @@ async def test_protocol_mail_hides_a_withheld_public_version() -> None:
 async def test_finalize_without_storage_degrades(_no_audit: list[dict[str, Any]]) -> None:
     """Without storage the render is skipped, and the send refuses: no PDF is stored."""
     proto = _protocol()
-    typst = FakeTypst()
     session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
-    out = await _service(session, storage=None, typst=typst).finalize(PID, now=NOW)
+    out = await _service(session, storage=None, printer=echo_printer()).finalize(PID, now=NOW)
     assert out.status == "final"
     assert out.pdf_url is None
     assert proto.pdf_storage_key is None
-    assert typst.calls == []
     mail = FakeMailQueue()
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium("stupa")},
@@ -383,15 +382,13 @@ async def test_finalize_idempotent_when_already_final() -> None:
     """A final protocol comes back with a URL freshly signed from the existing key."""
     proto = _protocol(status="final", pdf_storage_key="pdf/protocol/x.pdf")
     storage = FakeStorage()
-    typst = FakeTypst()
     mail = FakeMailQueue()
     session = FakeSession(results=[result(proto)])
-    out = await _service(session, storage=storage, typst=typst, mail_queue=mail).finalize(
-        PID, now=NOW
-    )
+    service = _service(session, storage=storage, printer=echo_printer(), mail_queue=mail)
+    out = await service.finalize(PID, now=NOW)
     assert out.status == "final"
     assert out.pdf_url is not None
-    assert storage.puts == [] and typst.calls == [] and mail.sent == []
+    assert storage.puts == [] and mail.sent == []
 
 
 async def test_finalize_render_error_raises_503(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -404,8 +401,9 @@ async def test_finalize_render_error_raises_503(monkeypatch: pytest.MonkeyPatch)
     assert proto.status == "draft"
 
 
-async def test_finalize_no_recipients_skips_mail() -> None:
+async def test_finalize_no_recipients_skips_mail(monkeypatch: pytest.MonkeyPatch) -> None:
     """No member address and no extra recipient sends no mail."""
+    FakeProtocolRender(build=True).install(monkeypatch)
     proto = _protocol()
     mail = FakeMailQueue()
     session = FakeSession(
@@ -413,7 +411,7 @@ async def test_finalize_no_recipients_skips_mail() -> None:
         results=[result(proto), result()],
     )
     out = await _service(
-        session, storage=FakeStorage(), typst=FakeTypst(), mail_queue=mail
+        session, storage=FakeStorage(), printer=echo_printer(), mail_queue=mail
     ).finalize(PID, now=NOW)
     assert out.status == "final"
     assert mail.sent == []
@@ -436,7 +434,7 @@ async def test_finalize_without_mail_queue_skips_send(monkeypatch: pytest.Monkey
     proto = _protocol()
     session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
     out = await _service(
-        session, storage=FakeStorage(), typst=FakeTypst(), mail_queue=None
+        session, storage=FakeStorage(), printer=echo_printer(), mail_queue=None
     ).finalize(PID, now=NOW)
     assert out.status == "final"
     assert out.pdf_url is not None
@@ -567,15 +565,16 @@ async def test_embed_votes_while_rendering_conflict() -> None:
         await _service(session).embed_votes(PID, [VID])
 
 
-async def test_finalize_from_rendering_completes() -> None:
+async def test_finalize_from_rendering_completes(monkeypatch: pytest.MonkeyPatch) -> None:
     """The worker path: the status `rendering` renders through to `final`."""
+    FakeProtocolRender(build=True).install(monkeypatch)
     proto = _protocol(status="rendering")
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},
         results=[result(proto), result(), result(), result("a@x.de"), result()],
     )
     out = await _service(
-        session, storage=FakeStorage(), typst=FakeTypst(), mail_queue=FakeMailQueue()
+        session, storage=FakeStorage(), printer=echo_printer(), mail_queue=FakeMailQueue()
     ).finalize(PID, now=NOW)
     assert out.status == "final"
 

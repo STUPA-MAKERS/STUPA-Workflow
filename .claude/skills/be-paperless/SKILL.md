@@ -48,4 +48,4 @@ Each document gets the name of its Gremium as a tag and the address of its eleme
 
 **Frontend:** `pages/admin/paperless` (kit settings screen with no own styles: connection, switches, actions, and the failed filings as action rows with the icon "Erneut versuchen", which asks first), `core/api/paperless.service.ts` (`paperlessLink(kind, idSignal)`, `openInPaperless`), the menu entry `paperless.open` in the Antrag detail, the plan page and the meeting page (final protocol).
 
-**Related:** be-protocol, be-applications, be-budget, be-files, be-pdf, be-webhooks (same SSRF concern), be-privacy, deploy
+**Related:** be-protocol, be-applications, be-budget, be-files, be-webhooks (same SSRF concern), be-privacy, deploy

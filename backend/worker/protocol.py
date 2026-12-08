@@ -1,7 +1,7 @@
 """arq worker task: finalize a protocol asynchronously, so `finalize` never blocks.
 
 `render_protocol` builds the `ProtocolService` from the `ctx` dependencies (the document
-service, typst for the plan Anlagen, MinIO and the mail queue). It runs the render after
+service for the protocol and the plan Anlagen, MinIO and the mail queue). It runs the render after
 the router set the protocol to `rendering` and enqueued the job. A transient error (an
 outage of a service, storage) raises `arq.Retry` with a linear backoff up to
 `pdf_max_tries`. A permanent error resets the protocol to `draft`. The protocol is then
@@ -31,7 +31,6 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.queue import ArqMailQueue, MailQueue
 from app.modules.paperless.queue import request_filing
-from app.modules.pdf.typst_client import build_typst_client
 from app.modules.protocol.service import ProtocolService
 from app.modules.site_config.features import Feature
 from app.settings import Settings, load_settings
@@ -57,7 +56,6 @@ def _service(ctx: dict[str, Any], session: AsyncSession) -> ProtocolService:
     return ProtocolService(
         session,
         storage=ctx.get("object_storage"),
-        typst=ctx.get("typst_client"),
         printer=ctx.get("document_printer"),
         mail_queue=_mail_queue(ctx),
         settings=ctx.get("settings"),
@@ -160,7 +158,7 @@ async def backfill_public_protocols(ctx: dict[str, Any], gremium_id: str) -> str
     """Build the missing public versions of the final protocols of a gremium.
 
     The admin router enqueues the job when a gremium switches `protocols_public` on.
-    A protocol that hit a transient error (typst 5xx, transport, storage) makes the
+    A protocol that hit a transient error (service 5xx, transport, storage) makes the
     job retry with a linear backoff up to `pdf_max_tries`. A permanent error of one
     protocol does not retry: that protocol stays hidden.
 
@@ -239,13 +237,12 @@ async def _heal_one(
 async def on_startup(ctx: dict[str, Any]) -> None:
     """Build the render dependencies once per worker.
 
-    Protocols render through the document service and store into the object storage;
-    the typst client renders the plan Anlagen. All three are built here.
+    Protocols and the plan Anlagen render through the document service and store into
+    the object storage. Both are built here.
     """
     settings = load_settings()
     ctx.update(
         settings=settings,
-        typst_client=build_typst_client(settings),
         document_printer=build_printer(settings),
         object_storage=build_object_storage(settings),
     )

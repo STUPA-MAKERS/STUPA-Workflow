@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
@@ -23,7 +22,6 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
 from tests._support.document_service import echo_printer
@@ -46,18 +44,6 @@ class _Storage:
         self.blobs.pop(key, None)
 
 
-class _Typst:
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        return b"%PDF-final"
-
-
 class _Queue:
     def __init__(self) -> None:
         self.sent: list[MailMessage] = []
@@ -71,7 +57,6 @@ def _service(session: AsyncSession, storage: _Storage, queue: _Queue) -> Protoco
         session,
         storage=cast("ObjectStorage", storage),
         printer=echo_printer(),
-        typst=cast("TypstClient", _Typst()),
         mail_queue=queue,
     )
 

@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from datetime import date as _date
 from typing import cast
@@ -28,7 +27,6 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.notifications.models import NotificationPreference
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.draft_mail import WATERMARK, DraftMailer
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
@@ -47,22 +45,6 @@ class _Storage:
 
     async def remove(self, key: str) -> None:
         return None
-
-
-class _Typst:
-    def __init__(self) -> None:
-        self.configs: list[Mapping[str, object]] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.configs.append(dict(config or {}))
-        return b"%PDF-draft"
 
 
 class _Queue:
@@ -110,14 +92,13 @@ async def test_draft_mail_goes_to_the_members_and_keeps_the_draft(
             NotificationPreference(principal_id=people["ben"].id, kind="protocol", enabled=False)
         )
         await session.commit()
-    typst, queue, client = _Typst(), _Queue(), FakeDocumentClient()
+    queue, client = _Queue(), FakeDocumentClient()
     now = datetime.now(UTC)
     async with maker() as session:
         service = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
             printer=echo_printer(client),
-            typst=cast("TypstClient", typst),
             mail_queue=queue,
         )
         sent = await DraftMailer(service).send(s.protocol_id, now=now, actor=ADMIN_SUB)
@@ -151,14 +132,13 @@ async def test_draft_mail_without_a_reader_sends_nothing_and_needs_a_draft(
     s = await seed(maker, status="closed", items=0, protocol="draft")
     final = await seed(maker, status="closed", items=0, protocol="final")
     assert s.protocol_id is not None and final.protocol_id is not None
-    typst, queue, client = _Typst(), _Queue(), FakeDocumentClient()
+    queue, client = _Queue(), FakeDocumentClient()
     now = datetime.now(UTC)
     async with maker() as session:
         service = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
             printer=echo_printer(client),
-            typst=cast("TypstClient", typst),
             mail_queue=queue,
         )
         mailer = DraftMailer(service)
@@ -172,7 +152,6 @@ async def test_draft_mail_without_a_reader_sends_nothing_and_needs_a_draft(
                     session,
                     storage=cast("ObjectStorage", _Storage()),
                     printer=echo_printer(),
-                    typst=cast("TypstClient", typst),
                 )
             ).send(s.protocol_id, now=now, actor=ADMIN_SUB)
     assert queue.sent == []
@@ -219,14 +198,13 @@ async def test_draft_pdf_gives_both_variants_and_stores_nothing(
     live = await seed(maker, status="live", items=0, protocol="draft")
     assert s.protocol_id is not None and final.protocol_id is not None
     assert live.protocol_id is not None
-    typst, client = _Typst(), FakeDocumentClient()
+    client = FakeDocumentClient()
     async with maker() as session:
         mailer = DraftMailer(
             ProtocolService(
                 session,
                 storage=cast("ObjectStorage", _Storage()),
                 printer=echo_printer(client),
-                typst=cast("TypstClient", typst),
             )
         )
         internal, name = await mailer.preview(s.protocol_id, public=False)

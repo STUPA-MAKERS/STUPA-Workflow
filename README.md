@@ -19,7 +19,8 @@ Full documentation in the [Wiki](https://github.com/STUPA-MAKERS/STUPA-Workflow/
   @ngx-formly, RxJS, signals.
 - **Data** — PostgreSQL 16 (config and submissions as versioned JSONB), Redis 7 (arq
   broker, rate limit, ALTCHA replay), MinIO (S3 attachments and receipts), ClamAV.
-- **PDF** — `typst`, an internal Markdown→PDF render service (Typst, HSRT design), isolated from egress.
+- **PDF** — the document service of STUPA-MAKERS/templates, a service of its own outside
+  the stack; the platform signs each dataset with an Ed25519 key.
 - **Captcha** — ALTCHA Sentinel (self-hosted, proof of work).
 
 ## Features
@@ -52,7 +53,7 @@ It implements:
   without a quorum can allow public participation: guests join with a QR code (`/j/:code`),
   the meeting lead admits them, and they watch or vote. Each person gets an ICS calendar feed.
 - **Protocol** — meeting protocol (Markdown), votes as snippets, an async PDF render
-  (typst → MinIO) and a mail dispatch when you finalize it.
+  (document service → MinIO) and a mail dispatch when you finalize it.
 - **Delegations** — meeting-bound vote and representation delegations plus a per-Gremium
   substitute pool. During a live meeting the meeting lead can enter a substitute from the pool
   for a missing member.
@@ -99,7 +100,6 @@ only. Liveness: `/healthz` (web) and `/api/health` (api).
 ```
 backend/    FastAPI app, arq worker, modules, migrations, tests
 frontend/   Angular SPA + design system
-typst/      Markdown→PDF render service (FastAPI + Typst)
 mcp/        MCP server (agent/API access)
 admin-cli/  terminal admin tool that works on the database directly
 deploy/     docker-compose.yml, web/ (nginx + multi-stage build), .env.example

@@ -145,7 +145,9 @@ class FinalizeOps(RenderOps):
 
         mail_public = await self._mails_public(protocol)
         gremium = await self.session.get(Gremium, protocol.gremium_id)
-        await attach_plans(self.session, self.storage, self.typst, protocol.meeting_id, now.date())
+        await attach_plans(
+            self.session, self.storage, self.printer, protocol.meeting_id, now.date()
+        )
         uploads, _ = (
             await self._render_both(protocol, mail_public=mail_public)
             if mail_public or bool(getattr(gremium, "protocols_public", False))

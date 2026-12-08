@@ -9,13 +9,11 @@ implementation:
   - backend/
   - frontend/
   - mcp/
-  - typst/
   - deploy/
 scope:
   - backend/
   - frontend/
   - mcp/
-  - typst/
   - deploy/
 ---
 

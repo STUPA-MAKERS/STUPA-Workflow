@@ -12,7 +12,7 @@ marker stops the finalize with `blackout_unclosed`.
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
 
@@ -25,7 +25,6 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.public import PublicSnapshot
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ValidationProblem
@@ -58,22 +57,6 @@ class _FakeStorage:
 
     async def remove(self, key: str) -> None:
         self.blobs.pop(key, None)
-
-
-class _FakeTypst:
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append(markdown)
-        return f"%PDF-{len(self.calls)}::{markdown}".encode()
 
 
 class _FakeMailQueue:
@@ -171,7 +154,6 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
         session,
         storage=cast("ObjectStorage", storage),
         printer=echo_printer(),
-        typst=cast("TypstClient", _FakeTypst()),
         mail_queue=mail_queue,
     )
 
@@ -198,7 +180,6 @@ async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSess
         session,
         storage=cast("ObjectStorage", storage),
         printer=echo_printer(),
-        typst=cast("TypstClient", _FakeTypst()),
         mail_queue=_FakeMailQueue(),
     )
     await svc.finalize(protocol.id, now=datetime.now(UTC))

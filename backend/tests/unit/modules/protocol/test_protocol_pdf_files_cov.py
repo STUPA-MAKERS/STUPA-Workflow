@@ -6,8 +6,8 @@ public PDF variant, plus `_quorate`, `_header_meta` and `_local_end_time`. Final
 covers the `AttachmentService` operations `list_for_application`, `delete` and
 `delete_for_application`.
 
-The suite runs without a database, typst, MinIO or Redis. The sessions are fakes with
-a store and ordered result queues. The storage, typst and mail fakes come from
+The suite runs without a database, a document service, MinIO or Redis. The sessions are fakes with
+a store and ordered result queues. The storage and mail fakes come from
 `tests._support`.
 """
 
@@ -39,9 +39,10 @@ from app.shared.errors import (
     ServiceUnavailableError,
     ValidationProblem,
 )
+from tests._support.document_service import echo_printer
 from tests._support.files_fakes import FailingStorage, FakeScanQueue, FakeStorage
 from tests._support.notifications_fakes import FakeSession as NotifSession
-from tests._support.pdf_fakes import FakeProtocolRender, FakeTypst
+from tests._support.pdf_fakes import FakeProtocolRender
 from tests._support.protocol_fakes import (
     FakeMailQueue,
     FakeSession,
@@ -328,9 +329,8 @@ async def test_assemble_from_agenda_builds_blocks_with_votes(
         ],
     )
     session.scalar_results = [0, None, 0]
-    out = await _service(session, storage=storage, typst=FakeTypst(), mail_queue=None).finalize(
-        PID, now=NOW
-    )
+    service = _service(session, storage=storage, printer=echo_printer(), mail_queue=None)
+    out = await service.finalize(PID, now=NOW)
     assert out.status == "final"
     rendered_md = render.markdowns[0]
     assert "# Haushalt" in rendered_md
@@ -372,7 +372,7 @@ async def test_assemble_public_redacts_non_public_top(monkeypatch: pytest.Monkey
         ],
     )
     session.scalar_results = [1, None, 0, None, 0, "StuPa"]
-    await _service(session, storage=storage, typst=FakeTypst(), mail_queue=None).finalize(
+    await _service(session, storage=storage, printer=echo_printer(), mail_queue=None).finalize(
         PID, now=NOW
     )
     internal_md = render.markdowns[0]

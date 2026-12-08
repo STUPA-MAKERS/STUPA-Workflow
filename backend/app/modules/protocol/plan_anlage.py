@@ -16,26 +16,20 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.modules.budget.plan_export import PlanFile
+from app.modules.budget.plan_document import plan_pdf
 from app.modules.budget.tree.service import BudgetTreeService
-from app.modules.files.pdf_branding import (
-    active_pdf_branding,
-    export_render_assets,
-    export_render_config,
-)
+from app.modules.document_store.service import DocumentStore
 from app.modules.media.refs import document_path
 from app.modules.media.service import MediaService
 from app.modules.meetings.agenda_service import agenda_order
 from app.modules.meetings.models import MeetingAgendaItem
-from app.modules.pdf.typst_client import TypstError
 from app.modules.voting.models import Vote
-from app.shared.errors import BadRequestError, ServiceUnavailableError
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from app.modules.document_store.service import Printer
     from app.modules.files.storage import ObjectStorage
-    from app.modules.pdf.typst_client import TypstClient
 
 
 def plan_reference(name: str, document_id: UUID) -> str:
@@ -57,35 +51,10 @@ async def _vote_ids(session: AsyncSession, item_id: UUID) -> Sequence[UUID]:
     ).all()
 
 
-async def _render(
-    typst: TypstClient, session: AsyncSession, storage: ObjectStorage, file: PlanFile
-) -> bytes:
-    """Render the PDF of a plan with the export logo of the branding (spec 000891).
-
-    Raises:
-        BadRequestError: typst reported a permanent error (400).
-        ServiceUnavailableError: typst failed for a short time (503).
-    """
-    branding = await active_pdf_branding(session, storage)
-    try:
-        return await typst.render_pdf(
-            file.source,
-            variant="plan",
-            config={**export_render_config(branding, footer=False), **file.config},
-            assets=export_render_assets(branding),
-        )
-    except TypstError as exc:
-        if not exc.retryable:
-            raise BadRequestError(
-                f"The plan could not be rendered: {exc}", code="render_failed"
-            ) from exc
-        raise ServiceUnavailableError("PDF rendering temporarily unavailable.") from exc
-
-
 async def attach_plans(
     session: AsyncSession,
     storage: ObjectStorage | None,
-    typst: TypstClient | None,
+    printer: Printer | None,
     meeting_id: UUID,
     today: date,
 ) -> None:
@@ -93,15 +62,23 @@ async def attach_plans(
 
     A plan with a vote gives the file that the open of the vote kept, a plan for a
     reading its state of now. The stored object is written before the commit of the
-    finalize, because the render of the protocol reads it from the storage. Without a
-    storage or a render service the method does nothing, like the render itself.
+    finalize, because the render of the protocol reads it from the storage. The PDF is
+    the document of the plan version from the document service (spec 003315). Without a
+    storage or a document service the method does nothing, like the render itself.
 
     Raises:
-        BadRequestError: typst refused a plan (400).
-        ServiceUnavailableError: typst or the storage failed (503).
+        ValidationProblem: The document service refused a plan (422).
+        ServiceUnavailableError: The document service or the storage failed (503).
     """
-    if storage is None or typst is None:
+    if storage is None or printer is None:
         return
+    store = DocumentStore(
+        session,
+        storage=storage,
+        client=printer.client,
+        settings=printer.settings,
+        link_kinds=("plan_version",),
+    )
     items = (
         await session.scalars(
             select(MeetingAgendaItem)
@@ -117,8 +94,6 @@ async def attach_plans(
             version_id, await _vote_ids(session, item.id), today
         )
         if file is not None:
-            pdf = await _render(typst, session, storage, file)
-            item.plan_document_id = (
-                await media.add_document(pdf, file.name, meeting_id)
-            ).id
+            pdf = await plan_pdf(store, file, version_id, today)
+            item.plan_document_id = (await media.add_document(pdf, file.name, meeting_id)).id
     await session.flush()

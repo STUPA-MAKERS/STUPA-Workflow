@@ -14,7 +14,6 @@ scope:
   - frontend/
   - frontend/vendor/ui-kit
   - mcp/
-  - typst/
   - .github/workflows
 ---
 

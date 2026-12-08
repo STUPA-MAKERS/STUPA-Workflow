@@ -7,9 +7,7 @@ owner: frederikbeimgraben
 updated: 2026-11-06
 implementation:
   - deploy/docker-compose.yml
-  - typst/Dockerfile
 scope:
-  - typst/
   - deploy/
 ---
 

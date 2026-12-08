@@ -23,24 +23,19 @@ from app.modules.applications.models import Application
 from app.modules.applications.service import ApplicationsService
 from app.modules.auth.principal import Principal
 from app.modules.budget import plan_export
+from app.modules.budget.plan_document import plan_pdf
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
-from app.modules.document_store.service import Printer
+from app.modules.document_store.service import DocumentStore, Printer
 from app.modules.documents.router import application_pdf_filename
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.models import Attachment
-from app.modules.files.pdf_branding import (
-    active_pdf_branding,
-    export_render_assets,
-    export_render_config,
-)
 from app.modules.files.storage import ObjectStorage, StorageError
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.paperless.models import PaperlessFiling
 from app.modules.paperless_filing.sources import application_title
-from app.modules.pdf.typst_client import TypstClient, TypstError
 from app.modules.protocol.filename import protocol_pdf_filename
 from app.modules.protocol.public import meeting_day
 from app.settings import Settings
@@ -94,7 +89,6 @@ class FileBuilder:
 
     session: AsyncSession
     storage: ObjectStorage | None
-    typst: TypstClient | None
     settings: Settings
     printer: Printer | None = None
 
@@ -226,7 +220,7 @@ class FileBuilder:
 
     async def _plan(self, filing: PaperlessFiling) -> Prepared:
         """The PDF of a plan version as the export renders it now."""
-        if self.typst is None:
+        if self.printer is None:
             raise BuildError("render", final=False)
         service = BudgetTreeService(self.session, storage=self.storage, settings=self.settings)
         try:
@@ -234,19 +228,19 @@ class FileBuilder:
             export = await service.plan_export(filing.source_id, self._day(filing.source_at))
         except NotFoundError as exc:
             raise BuildError("source_missing", final=True) from exc
-        branding = await active_pdf_branding(self.session, self.storage)
+        store = DocumentStore(
+            self.session,
+            storage=self.storage,
+            client=self.printer.client,
+            settings=self.printer.settings,
+            link_kinds=("plan_version",),
+        )
         try:
-            content = await self.typst.render_pdf(
-                plan_export.pdf_source(export),
-                variant="plan",
-                config={
-                    **export_render_config(branding, footer=False),
-                    **plan_export.pdf_config(export),
-                },
-                assets=export_render_assets(branding),
+            content = await plan_pdf(
+                store, plan_export.plan_file(export), filing.source_id, export.head.exported_on
             )
-        except TypstError as exc:
-            raise BuildError("render", final=not exc.retryable) from exc
+        except AppError as exc:
+            raise BuildError("render", final=exc.status < 500) from exc
         gremium_id = await self.session.scalar(
             select(Budget.gremium_id).where(Budget.id == plan.budget_id)
         )

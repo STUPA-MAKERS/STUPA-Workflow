@@ -16,7 +16,8 @@ from arq import Retry
 from app.modules.meetings.protocol_models import Protocol
 from app.settings import load_settings
 from app.shared.errors import ServiceUnavailableError, ValidationProblem
-from tests._support.pdf_fakes import FakeProtocolRender, FakeSessionmaker, FakeTypst
+from tests._support.document_service import echo_printer
+from tests._support.pdf_fakes import FakeProtocolRender, FakeSessionmaker
 from tests._support.protocol_fakes import FakeSession, FakeStorage, result
 from worker.protocol import render_protocol
 
@@ -35,9 +36,7 @@ _DOWN = ServiceUnavailableError("down")
 _REFUSED = ValidationProblem("refused", code="document_data_invalid")
 
 
-def _ctx(
-    session: FakeSession, *, typst: FakeTypst, storage: object | None, job_try: int = 1
-) -> dict[str, Any]:
+def _ctx(session: FakeSession, *, storage: object | None, job_try: int = 1) -> dict[str, Any]:
     """Build the worker context.
 
     The context has no "redis" key, so the mail queue stays None and the worker skips the
@@ -45,22 +44,23 @@ def _ctx(
     """
     return {
         "settings": load_settings(pdf_max_tries=3, pdf_retry_backoff_seconds=10),
-        "typst_client": typst,
+        "document_printer": echo_printer(),
         "object_storage": storage,
         "protocol_sessionmaker": FakeSessionmaker(session),  # type: ignore[arg-type]
         "job_try": job_try,
     }
 
 
-async def test_render_protocol_success_finalizes() -> None:
+async def test_render_protocol_success_finalizes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Finalize the protocol after a successful render.
 
     The execute calls run ``_get``, then ``_assemble_from_agenda`` with no agenda. The
     context has no mail queue, so no mail goes out and the protocol has no ``sent_at``.
     """
+    FakeProtocolRender(build=True).install(monkeypatch)
     proto = _protocol()
     session = FakeSession(store={}, results=[result(proto), result()])
-    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage())
+    ctx = _ctx(session, storage=FakeStorage())
     assert await render_protocol(ctx, str(PID)) == "final"
     assert proto.status == "final"
     assert proto.finalized_at is not None
@@ -80,12 +80,12 @@ async def test_a_final_protocol_asks_for_a_paperless_filing_run(
     draft = _protocol()
     broken = FakeSession(store={}, results=[result(draft), result(), result(draft)])
     render = FakeProtocolRender(error=_REFUSED).install(monkeypatch)
-    failed = _ctx(broken, typst=FakeTypst(), storage=FakeStorage())
+    failed = _ctx(broken, storage=FakeStorage())
     assert await render_protocol(failed, str(PID)) == "failed"
     assert asked == []
     render.error = None
     session = FakeSession(store={}, results=[result(_protocol()), result()])
-    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage())
+    ctx = _ctx(session, storage=FakeStorage())
     assert await render_protocol(ctx, str(PID)) == "final"
     assert asked == [None]
 
@@ -95,7 +95,7 @@ async def test_render_protocol_transient_retries(monkeypatch: pytest.MonkeyPatch
     proto = _protocol()
     FakeProtocolRender(error=_DOWN).install(monkeypatch)
     session = FakeSession(store={}, results=[result(proto), result()])
-    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=1)
+    ctx = _ctx(session, storage=FakeStorage(), job_try=1)
     with pytest.raises(Retry):
         await render_protocol(ctx, str(PID))
     assert proto.status == "rendering"
@@ -113,7 +113,7 @@ async def test_render_protocol_exhausted_reverts_to_draft(
     proto = _protocol()
     FakeProtocolRender(error=_DOWN).install(monkeypatch)
     session = FakeSession(store={}, results=[result(proto), result(), result(proto)])
-    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=3)
+    ctx = _ctx(session, storage=FakeStorage(), job_try=3)
     assert await render_protocol(ctx, str(PID)) == "dead"
     assert proto.status == "draft"
 
@@ -125,7 +125,7 @@ async def test_render_protocol_permanent_error_reverts_to_draft(
     proto = _protocol()
     FakeProtocolRender(error=_REFUSED).install(monkeypatch)
     session = FakeSession(store={}, results=[result(proto), result(), result(proto)])
-    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=1)
+    ctx = _ctx(session, storage=FakeStorage(), job_try=1)
     assert await render_protocol(ctx, str(PID)) == "failed"
     assert proto.status == "draft"
 
@@ -133,11 +133,9 @@ async def test_render_protocol_permanent_error_reverts_to_draft(
 async def test_render_protocol_already_final_is_noop() -> None:
     """Skip the second render for a job that runs twice, because `finalize` is idempotent."""
     proto = _protocol(status="final")
-    typst = FakeTypst()
     session = FakeSession(store={}, results=[result(proto)])
-    ctx = _ctx(session, typst=typst, storage=FakeStorage())
+    ctx = _ctx(session, storage=FakeStorage())
     assert await render_protocol(ctx, str(PID)) == "final"
-    assert typst.calls == []
 
 
 async def test_backfill_job_reports_and_retries(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,14 +149,14 @@ async def test_backfill_job_reports_and_retries(monkeypatch: pytest.MonkeyPatch)
         return outcome
 
     monkeypatch.setattr(ProtocolService, "backfill_public", _backfill)
-    ctx = _ctx(FakeSession(), typst=FakeTypst(), storage=FakeStorage())
+    ctx = _ctx(FakeSession(), storage=FakeStorage())
     gid = str(uuid4())
     assert await backfill_public_protocols(ctx, gid) == "done=2 transient=0 failed=0"
 
     outcome = BackfillResult(done=1, transient=1)
     with pytest.raises(Retry):
         await backfill_public_protocols(ctx, gid)
-    ctx = _ctx(FakeSession(), typst=FakeTypst(), storage=FakeStorage(), job_try=3)
+    ctx = _ctx(FakeSession(), storage=FakeStorage(), job_try=3)
     assert await backfill_public_protocols(ctx, gid) == "done=1 transient=1 failed=0"
 
 
@@ -186,7 +184,7 @@ async def test_heal_job_runs_the_backfill_per_gremium(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(ProtocolService, "gremien_missing_public", _three)
     monkeypatch.setattr(ProtocolService, "backfill_public", _backfill)
-    ctx = _ctx(FakeSession(), typst=FakeTypst(), storage=FakeStorage())
+    ctx = _ctx(FakeSession(), storage=FakeStorage())
     assert await heal_public_protocols(ctx) == "gremien=3 done=1 failed=2"
     assert seen == [g1, g3, g2]
 

@@ -13,7 +13,6 @@ scope:
   - backend/app/modules/livevote
   - backend/app/modules/applications
   - backend/app/modules/documents
-  - typst
 ---
 
 # The public Anlage blacks out the personal data

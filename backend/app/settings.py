@@ -175,7 +175,7 @@ class Settings(BaseSettings):
         `attachment_draft_max_bytes` bytes. `markdown_image_max_bytes` caps the
         uploaded image and the encoded result (413 beyond).
         `markdown_document_max_bytes` caps an embedded PDF of a protocol (413
-        beyond); the typst service takes an asset of at most 20 MiB.
+        beyond).
 
     Backups:
         An archive holds the pg_dump and a mirror of the attachment bucket,
@@ -241,11 +241,6 @@ class Settings(BaseSettings):
         private seed of 32 bytes in Base64 that signs the `data` of each dataset, and
         `document_signing_key_name` is the name under which the service knows its public
         key. Without all three the documents are off. A wrong key stops the start.
-
-    typst:
-        `api` and `worker` call only `/render` on the internal container at
-        `typst_url`. A protocol renders in well under a second; the timeout leaves
-        room for a long protocol on a busy host.
 
     Body caps (anti-DoS, 413 beyond):
         `max_application_payload_bytes` applies to the serialized field values of
@@ -499,8 +494,6 @@ class Settings(BaseSettings):
             and self.document_signing_key_name
         )
 
-    typst_url: str = "http://typst:8099"
-    typst_timeout_seconds: int = 60
     pdf_max_tries: int = 4
     pdf_retry_backoff_seconds: int = 30
 

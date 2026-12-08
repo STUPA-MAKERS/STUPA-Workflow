@@ -11,8 +11,8 @@ merge gremium-role permissions into `principal.permissions`, so the router
 delegates to the service.
 
 The router wires the service with the shared render infrastructure. Object
-storage and the arq mail pool come from the app state. The typst client comes
-from the settings. The endpoints declare their errors as `ProblemDetail`
+storage and the arq mail pool come from the app state. The client of the document
+service comes from the settings. The endpoints declare their errors as `ProblemDetail`
 (problem+json).
 """
 
@@ -36,7 +36,6 @@ from app.modules.document_store.service import build_printer
 from app.modules.files.storage import ObjectStorage
 from app.modules.livevote.service import BrokerPublisher, MeetingService
 from app.modules.notifications.queue import ArqMailQueue, MailQueue
-from app.modules.pdf.typst_client import build_typst_client
 from app.modules.protocol.draft_mail import DraftMailer
 from app.modules.protocol.known_names import known_names
 from app.modules.protocol.queue import enqueue_public_backfill, protocol_render_queue_from_pool
@@ -80,7 +79,6 @@ def get_protocol_service(
     return ProtocolService(
         session,
         storage=storage,
-        typst=build_typst_client(settings),
         printer=build_printer(settings),
         mail_queue=_mail_queue(request),
         settings=settings,
@@ -112,7 +110,6 @@ async def schedule_public_backfill(
     service = ProtocolService(
         session,
         storage=storage,
-        typst=build_typst_client(settings),
         printer=build_printer(settings),
         settings=settings,
     )
@@ -275,7 +272,7 @@ async def finalize_protocol(
     `protocol_finalize`. The optional body `{publicWithheld}` holds back the
     protocol from the public protocols page.
 
-    The call does not block, because the typst render runs in the arq worker.
+    The call does not block, because the render runs in the arq worker.
     The worker sets `final`. It sends no mail: `POST /protocols/{id}/send` does
     (spec 003019). A permanent failure falls back
     to `draft`, and a new call starts again. Without Redis the request renders

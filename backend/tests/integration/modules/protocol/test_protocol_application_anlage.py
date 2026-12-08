@@ -12,8 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import uuid
-from collections.abc import AsyncIterator, Mapping
-from dataclasses import dataclass, field
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -33,7 +32,6 @@ from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import FormVersionCreate
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.pdf.typst_client import TypstError
 from app.modules.protocol.dataset import PROTOCOL_TYPE
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
@@ -89,29 +87,6 @@ class _Storage:
 
     async def remove(self, key: str) -> None:
         self.blobs.pop(key, None)
-
-
-@dataclass
-class _Typst:
-    """Record each render; an Antrag render answers its Markdown as the PDF bytes."""
-
-    calls: list[tuple[str, Mapping[str, bytes]]] = field(
-        default_factory=list[tuple[str, Mapping[str, bytes]]]
-    )
-    fail_antrag: bool = False
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        if self.fail_antrag and "typ: antrag" in markdown:
-            raise TypstError("down", retryable=True)
-        self.calls.append((markdown, dict(assets or {})))
-        return markdown.encode()
 
 
 async def _application(session: AsyncSession, seed: GuestSeed, *, zweck: str) -> uuid.UUID:

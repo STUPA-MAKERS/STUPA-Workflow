@@ -125,7 +125,7 @@ layers = [
     "voting : budget : applications : flow : meetings : delegations",
     "document_store",
     "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud",
-    "gremien : site_config : audit : auth : antiabuse : pdf",
+    "gremien : site_config : audit : auth : antiabuse",
 ]
 
 [[tool.importlinter.contracts]]

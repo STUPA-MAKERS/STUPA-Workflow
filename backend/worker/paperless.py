@@ -50,7 +50,6 @@ def _runner(ctx: dict[str, Any], session: AsyncSession, client: PaperlessClient)
     builder = FileBuilder(
         session,
         storage=ctx.get("object_storage"),
-        typst=ctx.get("typst_client"),
         settings=settings,
         printer=ctx.get("document_printer"),
     )

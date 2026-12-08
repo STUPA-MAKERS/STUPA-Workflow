@@ -1,7 +1,7 @@
 """Integration tests of the public protocols page (real Postgres, real app wiring).
 
-The tests finalize protocols through `ProtocolService` with fake storage and typst,
-then read them through the public API without login. They check the fail-closed
+The tests finalize protocols through `ProtocolService` with fake storage and a fake
+document service, then read them through the public API without login. They check the fail-closed
 visibility (non-public gremium, draft, held back: 404), that a non-public TOP keeps
 its number only, that no name of any person reaches a public answer, the
 `X-Robots-Tag: noindex` header, the search, the semester filter, the PDF stream,
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from datetime import date as _date
 from typing import Any
@@ -65,22 +64,6 @@ class _Storage:
 
     async def get(self, key: str) -> bytes:
         return self.blobs[key]
-
-
-class _Typst:
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append(markdown)
-        return f"%PDF-{len(self.calls)}::{markdown}".encode()
 
 
 async def _seed(
@@ -171,7 +154,7 @@ async def _finalize(
     withheld: bool = False,
 ) -> None:
     async with maker() as session:
-        svc = ProtocolService(session, storage=storage, typst=_Typst(), printer=echo_printer())  # type: ignore[arg-type]
+        svc = ProtocolService(session, storage=storage, printer=echo_printer())  # type: ignore[arg-type]
         await svc.start_finalize(protocol_id, actor="admin-p5a", public_withheld=withheld)
         await svc.finalize(protocol_id, now=datetime.now(UTC))
 
@@ -182,11 +165,10 @@ def _enter(client: TestClient, api: FastAPI, storage: _Storage | None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _fake_typst(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Route the API render calls (finalize, inline backfill) to the fake typst."""
+def _fake_printer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Route the API render calls (finalize, inline backfill) to the fake document service."""
     from app.modules.protocol import router as protocol_router
 
-    monkeypatch.setattr(protocol_router, "build_typst_client", lambda _settings: _Typst())
     monkeypatch.setattr(protocol_router, "build_printer", lambda _settings: echo_printer())
 
 
