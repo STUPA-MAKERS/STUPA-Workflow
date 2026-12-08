@@ -87,6 +87,11 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
     Feature.MOLLIE: (("GET", "/api/admin/mollie"), ("GET", "/api/admin/mollie/failed-bookings")),
     #: (spec 003253).
     Feature.NEXTCLOUD: (("GET", "/api/nextcloud/accounts"),),
+    #: (spec 003300).
+    Feature.DOCUMENTS: (
+        ("GET", "/api/documents"),
+        ("GET", f"/api/applications/{uuid.uuid4()}/documents"),
+    ),
     #: Each public page also needs the feature of its records, so these routes close with
     #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (

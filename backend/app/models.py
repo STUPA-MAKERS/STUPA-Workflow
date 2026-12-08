@@ -55,6 +55,7 @@ from app.modules.calendar.models import ExternalEntry as CalendarExternalEntry
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.event_sales.models import SalesSyncState
 from app.modules.events.models import Event
 from app.modules.files.models import Attachment, AttachmentDraftToken
@@ -118,6 +119,8 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 
 __all__ = [
+    "Document",
+    "DocumentVersion",
     "ApplicationBudgetSkip",
     "ApplicationOrderEvent",
     "Event",

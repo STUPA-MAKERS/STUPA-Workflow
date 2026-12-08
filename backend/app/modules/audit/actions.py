@@ -168,6 +168,21 @@ class AuditAction(StrEnum):
             the new status and dates, so the entry is revertable.
         ORDER_DELETE: A person deleted a Bestellung. ``data`` holds its last values. A
             delete is not revertable.
+        DOCUMENT_CREATE: A person made a document through the document service
+            (spec 003314). The target is the document (``document``). ``data`` holds the
+            number, the type, the edition and the source, never ``data`` of the dataset.
+        DOCUMENT_UPLOAD: A person uploaded a PDF that became a new document. ``data``
+            holds the number, the read source and the state of the signature.
+        DOCUMENT_REPLACE: An upload or a new render added a version to a document.
+            ``data`` holds the number, the version and the state of the signature.
+        DOCUMENT_RESTORE: A person made an earlier version the current one. ``data``
+            holds the old and the new version.
+        DOCUMENT_UPDATE: A person changed the title or the source of a document. ``data``
+            holds the old and the new values.
+        DOCUMENT_DELETE: A person deleted a document. ``data`` holds the number and the
+            type.
+        DOCUMENT_MAPPING: An admin changed the mapping of a document type or of a form
+            (spec 003310, 003311). ``data`` holds the type, the edition and the form.
         LINK_ADD: A link between two elements added through ``/api/links`` or with a new
             card (spec 002923). The target is the link. ``data`` holds
             both ends as ``{"kind", "id"}``, a Paperless end also with its ``number``,
@@ -332,6 +347,13 @@ class AuditAction(StrEnum):
     ORDER_UPDATE = "order_update"
     ORDER_STATUS = "order_status"
     ORDER_DELETE = "order_delete"
+    DOCUMENT_CREATE = "document_create"
+    DOCUMENT_UPLOAD = "document_upload"
+    DOCUMENT_REPLACE = "document_replace"
+    DOCUMENT_RESTORE = "document_restore"
+    DOCUMENT_UPDATE = "document_update"
+    DOCUMENT_DELETE = "document_delete"
+    DOCUMENT_MAPPING = "document_mapping"
     LINK_ADD = "link_add"
     LINK_REMOVE = "link_remove"
 

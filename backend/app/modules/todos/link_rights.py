@@ -14,6 +14,7 @@ one of them. The change right of an end is the right that changes the element it
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
 * budget — ``budget.structure``;
+* document — ``document.manage`` (spec 003304);
 * todo — the write right on the board of the card, or an own assignment with the role
   ``read`` (``BoardAccess.can_edit_card``, spec 003294);
 * paperless — no person changes a Paperless document, so the other end gives the right.
@@ -52,6 +53,7 @@ GLOBAL_RIGHT: dict[str, tuple[str, ...]] = {
     "expense": ("budget.book",),
     "order": ("order.manage",),
     "budget": ("budget.structure",),
+    "document": ("document.manage",),
 }
 #: The rights of which one is needed for any link with an end of the kind (spec 001410).
 GATE_RIGHTS: dict[str, tuple[str, ...]] = {

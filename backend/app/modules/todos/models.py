@@ -97,6 +97,7 @@ LINK_KINDS: tuple[str, ...] = (
     "event",
     "budget",
     "todo",
+    "document",
     "paperless",
     "nextcloud",
 )
@@ -114,6 +115,7 @@ LINK_TABLES: dict[str, str] = {
     "event": "event",
     "budget": "budget",
     "todo": "todo_card",
+    "document": "document",
     "paperless": "paperless_document",
     "nextcloud": "nextcloud_file",
 }

@@ -135,6 +135,13 @@ Keys that need a note:
 - `paperless.use`: open the filed document of an element in Paperless and insert a
   document from Paperless. The holder reads what the account of the platform reads in
   Paperless, so no seeded role but the admin holds it and no OAuth scope carries it.
+- `document.view`: read every document of the page "Dokumente" (/documents,
+  spec 003304). A person without it reads the documents of the elements that the person
+  reads.
+- `document.manage`: make, upload, replace, restore and delete a document
+  (spec 003304).
+- `admin.documents`: map the fields of the document types and of the forms to the data of
+  the platform on the page /admin/documents (spec 003310).
 """
 
 from __future__ import annotations
@@ -203,6 +210,9 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "admin.pretix",
     "admin.mollie",
     "pretix.use",
+    "document.view",
+    "document.manage",
+    "admin.documents",
 )
 
 

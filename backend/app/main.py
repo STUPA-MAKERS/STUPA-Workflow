@@ -62,6 +62,9 @@ from app.modules.calendar.router import admin_router as calendar_admin_router
 from app.modules.calendar.router import router as calendar_router
 from app.modules.config_revision.router import router as config_revision_router
 from app.modules.delegations.router import router as delegations_router
+from app.modules.document_pages.router import application_router as application_documents_router
+from app.modules.document_pages.router import router as documents_router
+from app.modules.document_pages.router import well_known_router as document_key_router
 from app.modules.documents.router import router as application_pdf_router
 from app.modules.event_sales.router import mollie_admin_router, pretix_admin_router, pretix_router
 from app.modules.event_sales.router import router as event_sales_router
@@ -143,6 +146,8 @@ api_router.include_router(application_links_router)
 api_router.include_router(application_amend_router)
 api_router.include_router(application_observers_router)
 api_router.include_router(application_pdf_router)
+api_router.include_router(application_documents_router)
+api_router.include_router(documents_router)
 api_router.include_router(flow_router)
 api_router.include_router(forced_status_router)
 api_router.include_router(voting_router)
@@ -337,6 +342,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(api_router, dependencies=[Depends(feature_gate)])
     app.include_router(oauth_well_known_router)
+    app.include_router(document_key_router)
     use_problem_json_contract(app)
     return app
 

@@ -74,6 +74,7 @@ from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.appointments import readable as appointment_readable
 from app.modules.calendar.models import Appointment
+from app.modules.document_store.models import Document, format_document_number
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
@@ -110,6 +111,7 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import TodoLinkDetail, TodoLinkTarget
 from app.modules.voting.listing import read_scope as vote_read_scope
 from app.modules.voting.models import Vote
+from app.settings import get_settings
 from app.shared.errors import ForbiddenError, ServiceUnavailableError
 from app.shared.search import dialect_of, escape_like, trigram_rank
 
@@ -145,6 +147,7 @@ LINK_FEATURE: dict[str, Feature] = {
     "event": Feature.EVENTS,
     "expense": Feature.BUDGET,
     "budget": Feature.BUDGET,
+    "document": Feature.DOCUMENTS,
     PAPERLESS: Feature.PAPERLESS,
     NEXTCLOUD: Feature.NEXTCLOUD,
 }
@@ -281,6 +284,23 @@ def _event_target(event: Event) -> Resolved:
     )
 
 
+#: The kind of a document (spec 003303).
+DOCUMENT = "document"
+#: The right that reads every document (spec 003304).
+DOCUMENT_VIEW = "document.view"
+
+
+def _document_target_of(doc: Document) -> Resolved:
+    """A document of the platform with its number and type (spec 003302)."""
+    number = format_document_number(doc.number)
+    return Resolved(
+        accessible=True,
+        title=doc.title or number,
+        url=f"/documents/{number}",
+        detail=TodoLinkDetail(number=number, document_type=doc.doc_type),
+    )
+
+
 def card_url(card_id: uuid.UUID) -> str:
     """The app route of a card: the card id only.
 
@@ -338,6 +358,7 @@ async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     off = {
         *((PAPERLESS,) if PAPERLESS in kinds and not await links_part_on(session) else ()),
         *((NEXTCLOUD,) if not nextcloud_clouds() else ()),
+        *((DOCUMENT,) if not get_settings().documents_configured else ()),
     }
     return tuple(k for k in kinds if k not in off)
 
@@ -466,6 +487,7 @@ class LinkResolver:
             "event": self._events,
             "budget": self._budgets,
             "todo": self._todos,
+            DOCUMENT: self._documents,
             PAPERLESS: self._paperless,
             NEXTCLOUD: self._nextcloud,
         }
@@ -914,6 +936,40 @@ class LinkResolver:
             if event.id in open_ids or event.team_id in teams
         }
 
+    async def _documents(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve the documents: ``document.view`` or the read of the source (spec 003304)."""
+        docs = (await self.session.scalars(select(Document).where(Document.id.in_(ids)))).all()
+        every = principal.has(DOCUMENT_VIEW)
+        return {
+            doc.id: _document_target_of(doc)
+            for doc in docs
+            if doc.id in open_ids or every or await self.source_readable(doc, principal)
+        }
+
+    async def source_readable(self, doc: Document, principal: Principal) -> bool:
+        """Tell if the principal reads the source element of a document (spec 003304)."""
+        if doc.from_kind is None or doc.from_id is None or doc.from_kind == DOCUMENT:
+            return False
+        if doc.from_kind not in LINK_KINDS:
+            return False
+        return await self.readable(doc.from_kind, doc.from_id, principal)
+
+    async def _document_candidates(self, term: str) -> list[uuid.UUID]:
+        """The newest documents whose number or title holds the term."""
+        pattern = f"%{escape_like(term.removeprefix('D-').removeprefix('d-'))}%"
+        rows = await self.session.scalars(
+            select(Document.id)
+            .where(or_(Document.number.ilike(pattern), Document.title.ilike(pattern)))
+            .order_by(Document.created_at.desc())
+            .limit(PER_KIND * 4)
+        )
+        return list(rows.all())
+
     async def _reads_as_member(self, application_id: uuid.UUID, principal: Principal) -> bool:
         """Tell whether the principal reads the Antrag in the member view."""
         try:
@@ -1077,6 +1133,8 @@ class LinkResolver:
                 return await self._event_candidates(pattern, principal)
             case "budget":
                 return await self._budget_candidates(pattern, principal)
+            case "document":
+                return await self._document_candidates(term)
             case _:
                 return await self._todo_candidates(pattern, principal, exclude_card_id)
 

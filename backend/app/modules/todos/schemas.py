@@ -36,6 +36,7 @@ TodoLinkKind = Literal[
     "event",
     "budget",
     "todo",
+    "document",
     "paperless",
     "nextcloud",
 ]
