@@ -1010,7 +1010,7 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(screen.getByLabelText('Sichtbar wenn (JsonLogic)')).toHaveAttribute('placeholder', 'leer: immer sichtbar');
   });
 
-  /** The required switch is a settings row (spec github.com/STUPA-MAKERS/ui-kit:003323); it takes its value once the model settles. */
+  /** The required switch is a settings row; it takes its value once the model settles. */
   it('the required switch sets the flag of the question', async () => {
     const { c } = await setup(draft(TWO_GROUPS));
     const boxes = screen.getAllByRole('switch', { name: 'Pflichtfeld' });
@@ -1278,7 +1278,7 @@ describe('group serialize/deserialize round-trip', () => {
       severity: 'block' as const,
     };
 
-    it('loads, changes, orders and saves the rules through the rule dialog (spec github.com/STUPA-MAKERS/ui-kit:003323)', async () => {
+    it('loads, changes, orders and saves the rules through the rule dialog', async () => {
       const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
       const { c, v, fixture, createFormVersion } = await setup(d);
       v.page.set('rules');
