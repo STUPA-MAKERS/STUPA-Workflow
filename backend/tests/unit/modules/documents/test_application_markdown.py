@@ -6,7 +6,6 @@ service draws as tables of two columns.
 
 from __future__ import annotations
 
-import base64
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -14,9 +13,6 @@ from typing import Any
 
 import pytest
 
-from app.modules.document_store.catalog import CATALOG_CACHE
-from app.modules.document_store.client import Catalog
-from app.modules.document_store.service import Printer
 from app.modules.documents import service as documents_service
 from app.modules.documents.application_markdown import (
     BAR,
@@ -364,56 +360,9 @@ def test_more_field_types() -> None:
     assert row("Cond", "sichtbar") in md
 
 
-class _Client:
-    """The document service: a catalog with the fallback, and a PDF for each dataset."""
-
-    def __init__(self) -> None:
-        self.datasets: list[dict[str, Any]] = []
-
-    async def catalog(self) -> Catalog:
-        return Catalog.model_validate({"types": [], "fallback": {"schema": {}}})
-
-    async def render(self, dataset: dict[str, Any]) -> bytes:
-        self.datasets.append(dataset)
-        return b"%PDF"
-
-
-class _Session:
-    """No Antragsart, so no form mapping."""
-
-    async def scalar(self, _stmt: object) -> None:
-        return None
-
-
-async def test_an_antrag_without_mapping_prints_as_the_fallback_document() -> None:
-    """Rule: (spec 003311, 003315). The PDF comes from the service, as the fallback."""
-    CATALOG_CACHE.clear()
-    client = _Client()
-    settings = get_settings().model_copy(
-        update={
-            "document_signing_key": base64.b64encode(b"k" * 32).decode(),
-            "document_signing_key_name": "test",
-        }
-    )
-    pdfs = documents_service.ApplicationPdfService(
-        _Session(),  # type: ignore[arg-type]
-        storage=None,
-        printer=Printer(client, settings),  # type: ignore[arg-type]
-        settings=settings,
-    )
-    app_id = uuid.uuid4()
-    assert await pdfs.render(_doc(), app_id) == b"%PDF"
-    dataset = client.datasets[0]
-    assert "type" not in dataset and "version" not in dataset
-    assert dataset["uri"].endswith(f"/applications/{app_id}")
-    assert dataset["data"]["title"].startswith("Exkursion")
-    assert dataset["signature"]["algorithm"] == "Ed25519"
-    CATALOG_CACHE.clear()
-
-
 async def test_an_antrag_pdf_needs_the_service() -> None:
     pdfs = documents_service.ApplicationPdfService(
-        _Session(),  # type: ignore[arg-type]
+        object(),  # type: ignore[arg-type]
         storage=None,
         printer=None,
         settings=get_settings(),

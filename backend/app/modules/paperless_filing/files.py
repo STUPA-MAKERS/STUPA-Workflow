@@ -25,7 +25,7 @@ from app.modules.auth.principal import Principal
 from app.modules.budget import plan_export
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
-from app.modules.document_store.service import build_printer
+from app.modules.document_store.service import Printer
 from app.modules.documents.router import application_pdf_filename
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.models import Attachment
@@ -96,6 +96,7 @@ class FileBuilder:
     storage: ObjectStorage | None
     typst: TypstClient | None
     settings: Settings
+    printer: Printer | None = None
 
     def _day(self, moment: datetime) -> date:
         """The local day of an event."""
@@ -175,7 +176,7 @@ class FileBuilder:
         pdfs = ApplicationPdfService(
             self.session,
             storage=self.storage,
-            printer=build_printer(self.settings),
+            printer=self.printer,
             settings=self.settings,
         )
         access = Access(

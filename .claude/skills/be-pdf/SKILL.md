@@ -1,6 +1,6 @@
 ---
 name: be-pdf
-description: The HTTP client to the internal typst render service — TypstClient.render_pdf, TypstError, build_typst_client, variants and the multipart logo channel. The callers are the protocols, the export of a Haushaltsplan and the Antrag PDF (documents module, also the Antrag Anlage of a protocol). Use when working on the render call, its error and retry discipline, or the render settings in backend/app/modules/pdf.
+description: The HTTP client to the internal typst render service — TypstClient.render_pdf, TypstError, build_typst_client, variants and the multipart logo channel. The only callers are the export of a Haushaltsplan and its Anlage in a protocol; the protocol and the Antrag PDF go through the document service (module document_store, spec 003315). Use when working on the render call, its error and retry discipline, or the render settings in backend/app/modules/pdf.
 ---
 
 # typst client — `backend/app/modules/pdf`

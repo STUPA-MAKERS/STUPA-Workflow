@@ -32,6 +32,7 @@ from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.draft_mail import WATERMARK, DraftMailer
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
+from tests._support.document_service import PDF, FakeDocumentClient, echo_printer
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -109,26 +110,27 @@ async def test_draft_mail_goes_to_the_members_and_keeps_the_draft(
             NotificationPreference(principal_id=people["ben"].id, kind="protocol", enabled=False)
         )
         await session.commit()
-    typst, queue = _Typst(), _Queue()
+    typst, queue, client = _Typst(), _Queue(), FakeDocumentClient()
     now = datetime.now(UTC)
     async with maker() as session:
         service = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
+            printer=echo_printer(client),
             typst=cast("TypstClient", typst),
             mail_queue=queue,
         )
         sent = await DraftMailer(service).send(s.protocol_id, now=now, actor=ADMIN_SUB)
         await session.commit()
     assert sent == 1
-    assert typst.configs[-1]["watermark"] == WATERMARK
+    assert client.datasets[-1]["data"]["watermark"] == WATERMARK
     assert len(queue.sent) == 1
     message = queue.sent[0]
     assert message.to == (people["anna"].email,)
     assert message.subject.startswith("Protokollentwurf G")
     assert "20.06.2026" in message.subject
     assert [a.filename.startswith("Entwurf ") for a in message.attachments] == [True]
-    assert message.attachments[0].content == b"%PDF-draft"
+    assert message.attachments[0].content == PDF
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None
@@ -149,12 +151,13 @@ async def test_draft_mail_without_a_reader_sends_nothing_and_needs_a_draft(
     s = await seed(maker, status="closed", items=0, protocol="draft")
     final = await seed(maker, status="closed", items=0, protocol="final")
     assert s.protocol_id is not None and final.protocol_id is not None
-    typst, queue = _Typst(), _Queue()
+    typst, queue, client = _Typst(), _Queue(), FakeDocumentClient()
     now = datetime.now(UTC)
     async with maker() as session:
         service = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
+            printer=echo_printer(client),
             typst=cast("TypstClient", typst),
             mail_queue=queue,
         )
@@ -168,6 +171,7 @@ async def test_draft_mail_without_a_reader_sends_nothing_and_needs_a_draft(
                 ProtocolService(
                     session,
                     storage=cast("ObjectStorage", _Storage()),
+                    printer=echo_printer(),
                     typst=cast("TypstClient", typst),
                 )
             ).send(s.protocol_id, now=now, actor=ADMIN_SUB)
@@ -215,12 +219,13 @@ async def test_draft_pdf_gives_both_variants_and_stores_nothing(
     live = await seed(maker, status="live", items=0, protocol="draft")
     assert s.protocol_id is not None and final.protocol_id is not None
     assert live.protocol_id is not None
-    typst = _Typst()
+    typst, client = _Typst(), FakeDocumentClient()
     async with maker() as session:
         mailer = DraftMailer(
             ProtocolService(
                 session,
                 storage=cast("ObjectStorage", _Storage()),
+                printer=echo_printer(client),
                 typst=cast("TypstClient", typst),
             )
         )
@@ -230,8 +235,8 @@ async def test_draft_pdf_gives_both_variants_and_stores_nothing(
             await mailer.preview(final.protocol_id, public=False)
         with pytest.raises(ConflictError):
             await mailer.preview(live.protocol_id, public=False)
-    assert (internal, public) == (b"%PDF-draft", b"%PDF-draft")
-    assert [c["watermark"] for c in typst.configs] == [WATERMARK, WATERMARK]
+    assert (internal, public) == (PDF, PDF)
+    assert [d["data"]["watermark"] for d in client.datasets] == [WATERMARK, WATERMARK]
     assert name.startswith("Entwurf_Protokoll_") and "oeffentlich" not in name
     assert public_name.endswith("_oeffentlich.pdf")
     async with maker() as session:

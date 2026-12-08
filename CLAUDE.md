@@ -83,8 +83,8 @@ Backend domain modules (`backend/app/modules/<module>`):
 - **be-files** — MinIO attachments, ClamAV scan, downloads streamed through the API
 - **be-media** — Markdown images: upload, Pillow re-encode, canonical `/api/media/images/<id>`,
   public protocol images, images in the protocol PDF
-- **be-pdf** — client to the typst render service (protocols, the plan export, and the Antrag PDF
-  of the `documents` module)
+- **be-pdf** — client to the typst render service (only the plan export and its protocol Anlage; the
+  protocol and the Antrag PDF go through the document service, spec 003315)
 - **be-privacy** — DSGVO/GDPR anonymization, export/erasure
 - **be-calendar** — calendar/ICS feed for meetings
 - **be-avatars** — Gravatar proxy for person avatars (`/principals/{id}/avatar`), Redis cache,

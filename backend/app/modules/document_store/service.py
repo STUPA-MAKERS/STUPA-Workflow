@@ -230,6 +230,17 @@ class DocumentStore:
         Raises:
             ValidationProblem: ``document_type_unknown``, or the errors of the service.
         """
+        document, _ = await self.make_pdf(new, actor)
+        return document
+
+    async def make_pdf(
+        self, new: NewDocument, actor: uuid.UUID | None
+    ) -> tuple[Document, bytes]:
+        """Make a document as `make` does, and return the PDF of its first version too.
+
+        Raises:
+            ValidationProblem: ``document_type_unknown``, or the errors of the service.
+        """
         catalog = await self.catalog()
         found = catalog.find(new.doc_type) if new.doc_type else None
         known = (
@@ -259,7 +270,7 @@ class DocumentStore:
         )
         self.session.add(document)
         await self.session.flush()
-        await self._render(document, new.data, actor, number=1)
+        _, pdf = await self._render(document, new.data, actor, number=1)
         await link_source(self.session, document, actor, self.link_kinds)
         await record(
             self.session,
@@ -274,21 +285,25 @@ class DocumentStore:
                 "from": _source_data(document),
             },
         )
-        return document
+        return document, pdf
 
     async def render_again(
         self, document: Document, data: dict[str, Any], actor: uuid.UUID | None
-    ) -> DocumentVersion:
-        """Render a document again and add the PDF as its current version (spec 003315)."""
+    ) -> tuple[DocumentVersion, bytes]:
+        """Render a document again and add the PDF as its current version (spec 003315).
+
+        Returns:
+            The new version and its PDF.
+        """
         number = await self._next_number(document)
-        version = await self._render(document, data, actor, number=number)
+        version, pdf = await self._render(document, data, actor, number=number)
         document.current = number
         await self._replaced(document, version, actor)
-        return version
+        return version, pdf
 
     async def _render(
         self, document: Document, data: dict[str, Any], actor: uuid.UUID | None, *, number: int
-    ) -> DocumentVersion:
+    ) -> tuple[DocumentVersion, bytes]:
         printed = await Printer(self._client(), self.settings).print(
             Print(
                 uri=self.uri_of(document),
@@ -298,7 +313,7 @@ class DocumentStore:
                 data=data,
             )
         )
-        return await self._store(
+        version = await self._store(
             document,
             printed.pdf,
             number=number,
@@ -307,6 +322,7 @@ class DocumentStore:
             signature="valid",
             actor=actor,
         )
+        return version, printed.pdf
 
     async def _store(
         self,

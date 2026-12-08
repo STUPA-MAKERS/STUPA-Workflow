@@ -160,9 +160,7 @@ async def test_finalize_public_gremium_renders_public_version(
         return "public" if public else "internal"
 
     async def _render(protocol: Protocol, *, public: bool = False) -> bytes:
-        key = (
-            protocol_public_storage_key(protocol.id) if public else protocol_storage_key(protocol.id)
-        )
+        key = (protocol_public_storage_key if public else protocol_storage_key)(protocol.id)
         setattr(protocol, "public_pdf_storage_key" if public else "pdf_storage_key", key)
         pdf = f"%PDF-{'public' if public else 'internal'}".encode()
         await svc.storage.put(key, pdf, "application/pdf")  # type: ignore[union-attr]

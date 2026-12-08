@@ -50,6 +50,7 @@ from app.modules.paperless.schemas import ConnectionIn
 from app.modules.paperless_filing.router import get_connection_service
 from app.modules.site_config.models import SiteConfigVersion
 from app.settings import Settings
+from tests._support.document_service import FakeDocumentClient, printer
 from tests._support.guest_apps import (
     build_api,
     create_guest_application,
@@ -58,7 +59,7 @@ from tests._support.guest_apps import (
 )
 from tests._support.memory_storage import MemoryStorage
 from tests._support.paperless_fakes import BASE_URL, HOST, TOKEN, FakePaperless
-from tests.integration.modules.documents.test_application_pdf import FakeTypst
+from tests._support.pdf_fakes import FakeTypst
 from tests.unit.modules.media.test_media_documents import make_pdf
 from worker.paperless import process_paperless_filings
 
@@ -112,7 +113,8 @@ def ctx(
     return {
         "settings": settings,
         "object_storage": storage,
-        "typst_client": FakeTypst(),
+        "typst_client": FakeTypst(pdf=b"%PDF-1.7 fake"),
+        "document_printer": printer(FakeDocumentClient(), settings),
         "paperless_sessionmaker": maker,
         "paperless_client_factory": fake.client,
     }

@@ -35,6 +35,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
+from tests._support.document_service import echo_printer
 
 pytestmark = pytest.mark.integration
 
@@ -307,6 +308,7 @@ async def test_finalize_dual_render(session: AsyncSession) -> None:
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
+        printer=echo_printer(),
         typst=cast("TypstClient", typst),
         mail_queue=mail_queue,
     )

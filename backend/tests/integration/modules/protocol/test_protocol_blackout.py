@@ -29,6 +29,7 @@ from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.public import PublicSnapshot
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ValidationProblem
+from tests._support.document_service import echo_printer
 
 pytestmark = pytest.mark.integration
 
@@ -169,6 +170,7 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
+        printer=echo_printer(),
         typst=cast("TypstClient", _FakeTypst()),
         mail_queue=mail_queue,
     )
@@ -195,6 +197,7 @@ async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSess
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
+        printer=echo_printer(),
         typst=cast("TypstClient", _FakeTypst()),
         mail_queue=_FakeMailQueue(),
     )

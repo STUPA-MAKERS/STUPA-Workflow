@@ -1,9 +1,9 @@
 """arq worker task: finalize a protocol asynchronously, so `finalize` never blocks.
 
-`render_protocol` builds the `ProtocolService` from the `ctx` dependencies (typst, MinIO
-and the mail queue). It runs the render after the router set the protocol
-to `rendering` and enqueued the job. A transient error (typst 5xx, transport, storage)
-raises `arq.Retry` with a linear backoff up to `pdf_max_tries`. A permanent error resets
+`render_protocol` builds the `ProtocolService` from the `ctx` dependencies (the document
+service, typst for the plan Anlagen, MinIO and the mail queue). It runs the render after
+the router set the protocol to `rendering` and enqueued the job. A transient error (an
+outage of a service, storage) raises `arq.Retry` with a linear backoff up to `pdf_max_tries`. A permanent error resets
 the protocol to `draft`. The protocol is then finalizable again and never stays stuck in
 `rendering`. The finalization sends no mail: the send is an action of its own
 (spec 003019). After a success and after a rollback the task broadcasts `meeting_state` on

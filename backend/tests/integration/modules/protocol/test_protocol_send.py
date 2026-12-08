@@ -26,6 +26,7 @@ from app.modules.notifications.mail import MailMessage
 from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
+from tests._support.document_service import echo_printer
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -69,6 +70,7 @@ def _service(session: AsyncSession, storage: _Storage, queue: _Queue) -> Protoco
     return ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
+        printer=echo_printer(),
         typst=cast("TypstClient", _Typst()),
         mail_queue=queue,
     )
@@ -113,7 +115,7 @@ async def test_send_mails_the_final_pdf(maker: async_sessionmaker[AsyncSession])
     assert count >= 1 and out.is_sent is True
     assert len(queue.sent) == 1
     assert "verteiler@example.org" in queue.sent[0].to
-    assert [a.content for a in queue.sent[0].attachments] == [b"%PDF-final"]
+    assert [a.content[:4] for a in queue.sent[0].attachments] == [b"%PDF"]
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None and protocol.sent_at == now + timedelta(minutes=5)

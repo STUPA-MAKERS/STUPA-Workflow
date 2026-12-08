@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import select
 
-from app.modules.document_store.models import Document
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.document_store.service import DocumentStore, NewDocument, Print
 from app.modules.files.storage import StorageError
 from app.modules.meetings.protocol_models import Protocol
@@ -88,7 +89,7 @@ class RenderOps(DatasetOps):
             self.session,
             storage=self.storage,
             client=self.printer.client,
-            settings=self._settings(),
+            settings=self.printer.settings,
             link_kinds=("protocol",),
         )
         variant = "public" if public else "internal"
@@ -99,27 +100,32 @@ class RenderOps(DatasetOps):
                 Document.variant == variant,
             )
         )
-        version = (
+        version, pdf = (
             await store.render_again(found, data, None)
             if found is not None
-            else await store.version(
-                await store.make(
-                    NewDocument(
-                        doc_type=PROTOCOL_TYPE,
-                        edition=PROTOCOL_EDITION,
-                        data=data,
-                        source=("protocol", protocol.id),
-                        variant=variant,
-                    ),
-                    None,
-                )
-            )
+            else await self._first_version(store, protocol, data, variant)
         )
         if public:
             protocol.public_pdf_storage_key = version.storage_key
         else:
             protocol.pdf_storage_key = version.storage_key
-        return await store.pdf(version)
+        return pdf
+
+    async def _first_version(
+        self, store: DocumentStore, protocol: Protocol, data: dict[str, Any], variant: str
+    ) -> tuple[DocumentVersion, bytes]:
+        """Make the document of a variant and return its first version and PDF."""
+        document, pdf = await store.make_pdf(
+            NewDocument(
+                doc_type=PROTOCOL_TYPE,
+                edition=PROTOCOL_EDITION,
+                data=data,
+                source=("protocol", protocol.id),
+                variant=variant,
+            ),
+            None,
+        )
+        return await store.version(document), pdf
 
     async def _store(self, uploads: Sequence[tuple[str, bytes]]) -> None:
         """Upload the rendered PDFs to object storage AFTER a successful commit.

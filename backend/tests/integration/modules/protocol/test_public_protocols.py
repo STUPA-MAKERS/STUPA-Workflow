@@ -39,6 +39,7 @@ from app.modules.meetings.models import (
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
+from tests._support.document_service import echo_printer
 from tests.integration.modules.livevote.conftest import CONFIG
 
 pytestmark = pytest.mark.integration
@@ -170,7 +171,7 @@ async def _finalize(
     withheld: bool = False,
 ) -> None:
     async with maker() as session:
-        svc = ProtocolService(session, storage=storage, typst=_Typst())  # type: ignore[arg-type]
+        svc = ProtocolService(session, storage=storage, typst=_Typst(), printer=echo_printer())  # type: ignore[arg-type]
         await svc.start_finalize(protocol_id, actor="admin-p5a", public_withheld=withheld)
         await svc.finalize(protocol_id, now=datetime.now(UTC))
 
@@ -186,6 +187,7 @@ def _fake_typst(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.modules.protocol import router as protocol_router
 
     monkeypatch.setattr(protocol_router, "build_typst_client", lambda _settings: _Typst())
+    monkeypatch.setattr(protocol_router, "build_printer", lambda _settings: echo_printer())
 
 
 def _assert_no_names(payload: Any) -> None:

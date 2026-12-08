@@ -34,6 +34,7 @@ from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
+from tests._support.document_service import FakeDocumentClient, echo_printer
 from tests._support.statute import set_statute_rules
 from tests.integration.modules.budget.test_budget_plan import (
     _balanced_draft,
@@ -429,11 +430,14 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
     await _set_first_expense(maker, voted, "11.11")
     await _set_first_expense(maker, reading, "22.22")
 
-    storage, typst = _Storage(), _Typst()
+    storage, typst, client = _Storage(), _Typst(), FakeDocumentClient(echo=True)
     assert s.protocol_id is not None
     async with maker() as session:
         svc = ProtocolService(
-            session, storage=cast("ObjectStorage", storage), typst=cast("TypstClient", typst)
+            session,
+            storage=cast("ObjectStorage", storage),
+            typst=cast("TypstClient", typst),
+            printer=echo_printer(client),
         )
         await svc.finalize(s.protocol_id, now=datetime.now(UTC))
     async with maker() as session:
@@ -457,8 +461,12 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
     assert "60,00" in by_vote and "11,11" not in by_vote
     assert "22,22" in by_reading
     assert '"mark": "Beschluss"' in by_vote and '"mark": "Entwurf"' in by_reading
-    internal = typst.protocols[0]
+    internal = client.datasets[0]["data"]
     for row in (of_vote, of_reading):
-        assert f"(/api/media/documents/{row.plan_document_id})" in internal
+        assert f"(doc-{row.plan_document_id}.pdf)" in internal["body"]
         assert f"media/documents/{row.plan_document_id}" in storage.blobs
-    assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in internal
+    assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in internal["body"]
+    assert {a["name"] for a in internal["attachments"]} == {
+        f"doc-{of_vote.plan_document_id}.pdf",
+        f"doc-{of_reading.plan_document_id}.pdf",
+    }
