@@ -58,6 +58,7 @@ import {
   FilterSelectComponent,
   type FilterSelectOption,
   IconComponent,
+  InlineEditComponent,
   MEDIA,
   mediaQuery,
   NoteComponent,
@@ -176,6 +177,7 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
     IconComponent,
     MarkdownImageUploadDirective,
     MarkdownViewComponent,
+    InlineEditComponent,
     TodoLinkViewComponent,
     NoteComponent,
     RowMenuComponent,
@@ -267,6 +269,9 @@ export class TodoCardDetailComponent {
   readonly transferring = signal(false);
 
   private seq = 0;
+  /** The title and the item text in flight: the blur after `Enter` must not send them again. */
+  private titleSent: string | null = null;
+  private itemSent: string | null = null;
   /** Counts the fresh loads: a write answer from before the card changed is dropped. */
   private gen = 0;
   /** The patches that wait for the answer of the one in flight, which carries the next version. */
@@ -963,19 +968,36 @@ export class TodoCardDetailComponent {
   }
 
   startTitle(): void {
+    this.titleSent = null;
     this.titleDraft.set(this.card()?.title ?? '');
     this.editingTitle.set(true);
   }
 
-  saveTitle(): void {
+  /**
+   * `Enter` and a blur save the title (spec 003297). An empty or unchanged title ends the edit
+   * without a save. Only `Enter` brings the focus back to the title: a blur leaves it where
+   * the person put it.
+   */
+  saveTitle(refocus: boolean): void {
     const c = this.card();
+    if (!c || !this.editingTitle()) return;
     const title = this.titleDraft().trim();
-    if (!c || !title) return;
-    if (title === c.title) {
-      this.editingTitle.set(false);
+    if (title === this.titleSent) return;
+    if (!title || title === c.title) {
+      this.endTitle(refocus);
       return;
     }
-    this.patch(c, { title }, () => this.editingTitle.set(false));
+    this.titleSent = title;
+    this.patch(c, { title }, () => this.endTitle(refocus));
+  }
+
+  cancelTitle(): void {
+    this.endTitle(true);
+  }
+
+  private endTitle(refocus: boolean): void {
+    this.editingTitle.set(false);
+    if (refocus) this.focusSoon('#cd-title');
   }
 
   /**
@@ -1019,11 +1041,20 @@ export class TodoCardDetailComponent {
     this.write(this.api.patchCheckItem(c.id, item.id, { done: !item.done }));
   }
 
+  /** `Enter` adds the item and keeps the field open, empty, for the next one (spec 003297). */
   addItem(): void {
     const c = this.card();
     const text = this.itemDraft().trim();
     if (!c || !text) return;
-    this.write(this.api.addCheckItem(c.id, text), () => this.itemDraft.set(''));
+    this.itemDraft.set('');
+    this.write(this.api.addCheckItem(c.id, text), undefined, false, () => this.itemDraft.set(text));
+  }
+
+  /** Leaving the field adds a text that is not empty and closes the field. */
+  leaveAddItem(): void {
+    if (!this.addingItem()) return;
+    this.addItem();
+    this.addingItem.set(false);
   }
 
   startAddItem(): void {
@@ -1038,24 +1069,29 @@ export class TodoCardDetailComponent {
   }
 
   startItem(item: TodoCheckItem): void {
+    this.itemSent = null;
     this.itemEditDraft.set(item.text);
     this.editingItem.set(item.id);
     this.focusSoon('[data-focus="item-edit"]');
   }
 
-  cancelRename(item: TodoCheckItem): void {
+  cancelRename(item: TodoCheckItem, refocus = true): void {
     this.editingItem.set(null);
-    this.focusSoon(`[data-rename="${item.id}"] button`);
+    if (refocus) this.focusSoon(`[data-rename="${item.id}"] button`);
   }
 
-  renameItem(item: TodoCheckItem): void {
+  /** `Enter` and a blur save the text; only `Enter` moves the focus back to the row. */
+  renameItem(item: TodoCheckItem, refocus = true): void {
     const c = this.card();
+    if (!c || this.editingItem() !== item.id) return;
     const text = this.itemEditDraft().trim();
-    if (!c || !text || text === item.text) {
-      this.cancelRename(item);
+    if (text === this.itemSent) return;
+    if (!text || text === item.text) {
+      this.cancelRename(item, refocus);
       return;
     }
-    this.write(this.api.patchCheckItem(c.id, item.id, { text }), () => this.cancelRename(item));
+    this.itemSent = text;
+    this.write(this.api.patchCheckItem(c.id, item.id, { text }), () => this.cancelRename(item, refocus));
   }
 
   /** The focus goes to the next item, else the previous one, else the add toggle. */
