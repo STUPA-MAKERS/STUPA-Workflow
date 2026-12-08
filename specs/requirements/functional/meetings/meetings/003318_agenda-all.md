@@ -23,6 +23,6 @@ The global permission `meeting.agenda_all` must let its holder change the agenda
 
 The permission must include the read of every meeting, as `meeting.view_all` does. It must not give the meeting status, the current agenda item, the done mark, the votes, the attendance, the settings of the meeting or the finalization of the protocol. These stay with the rights of the Gremium (spec 000345). The OAuth scope `meetings:write` must carry it. No seeded role but the admin holds it.
 
-Reason: A person who prepares the agendas of all Gremien, for example the office of a student government, needs no role in each Gremium. The right covers the agenda items only, so the holder never runs a meeting of another Gremium.
+Reason: A person who prepares the agendas of all Gremien, for example a central office, needs no role in each Gremium. The right covers the agenda items only, so the holder never runs a meeting of another Gremium.
 
 Test: An integration test in which a person with `meeting.agenda_all` and no role in the Gremium reads a meeting, adds, renames, moves and removes an agenda item and writes its text, and gets 403 for the meeting status and the done mark. A frontend unit test in which the agenda of a meeting shows the edit controls for the flag `canEditAgenda`.
