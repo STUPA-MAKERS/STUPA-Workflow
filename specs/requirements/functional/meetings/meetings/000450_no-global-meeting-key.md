@@ -2,7 +2,7 @@
 id: "000450"
 title: No global key manages meetings
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation:
