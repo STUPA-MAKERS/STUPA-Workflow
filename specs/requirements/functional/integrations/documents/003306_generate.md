@@ -2,7 +2,7 @@
 id: "003306"
 title: The platform makes a signed PDF through the service
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

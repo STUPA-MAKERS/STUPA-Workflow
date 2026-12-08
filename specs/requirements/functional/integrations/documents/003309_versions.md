@@ -2,7 +2,7 @@
 id: "003309"
 title: A replaced PDF stays as an earlier version
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

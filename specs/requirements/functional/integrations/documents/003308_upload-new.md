@@ -2,7 +2,7 @@
 id: "003308"
 title: An upload without a document becomes a new document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

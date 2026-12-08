@@ -2,7 +2,7 @@
 id: "003301"
 title: The platform publishes the public key of its documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

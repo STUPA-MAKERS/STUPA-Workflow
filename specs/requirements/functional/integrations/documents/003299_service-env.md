@@ -2,7 +2,7 @@
 id: "003299"
 title: The document service and the signing key come from the environment
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

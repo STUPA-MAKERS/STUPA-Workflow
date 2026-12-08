@@ -2,7 +2,7 @@
 id: "003311"
 title: Each form has its own mapping to a document type
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

@@ -2,7 +2,7 @@
 id: "003302"
 title: A document is an element with a number
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null
