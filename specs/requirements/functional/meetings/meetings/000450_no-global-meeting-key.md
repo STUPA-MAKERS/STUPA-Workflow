@@ -2,7 +2,7 @@
 id: "000450"
 title: No global key manages meetings
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation:
@@ -14,4 +14,4 @@ scope:
 
 # No global key manages meetings
 
-There must be no global meeting permission except `meeting.view_all`, which only reads, `meeting.delete_finalized`, which deletes a meeting with a final protocol, and `meeting.agenda_all`, which edits the agenda items (spec 003318).
+There must be no global meeting permission except `meeting.view_all`, which only reads, `meeting.delete_finalized`, which deletes a meeting with a final protocol, and `meeting.edit_all`, which creates meetings and edits their settings and agenda items (spec 003318).

@@ -2,7 +2,7 @@
 id: "003017"
 title: Every global permission has a German and an English name
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-08
 tests:
@@ -40,7 +40,7 @@ The names are:
 | `flow.configure` | Flow bearbeiten | Edit the flow |
 | `meeting.view_all` | Alle Sitzungen lesen | Read all meetings |
 | `meeting.delete_finalized` | Abgeschlossene Sitzungen löschen | Delete finalized meetings |
-| `meeting.agenda_all` | TOPs in allen Sitzungen bearbeiten | Edit agenda items in all meetings |
+| `meeting.edit_all` | Alle Sitzungen bearbeiten | Edit all meetings |
 | `gremium.view_all` | Alle Gremien lesen | Read all Gremien |
 | `budget.view` | Haushalt lesen | Read the budget |
 | `budget.structure` | Haushalt aufbauen | Build the budget |
