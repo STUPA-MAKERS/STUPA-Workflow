@@ -143,8 +143,11 @@ export class MeetingSessionService implements OnDestroy {
   readonly canWrite = computed(() => this.meeting()?.canWrite ?? false);
   readonly canManageVotes = computed(() => this.meeting()?.canManageVotes ?? false);
   readonly canVote = computed(() => this.meeting()?.canVote ?? false);
-  /** Global READ permission. It only adds rights: it shows every meeting read-only. */
-  readonly canViewAll = computed(() => this.auth.can('meeting.view_all'));
+  /** Global read of every meeting: `meeting.view_all`, or `meeting.edit_all`, which reads
+   *  every meeting it edits (spec 003318). */
+  readonly canViewAll = computed(
+    () => this.auth.can('meeting.view_all') || this.auth.can('meeting.edit_all'),
+  );
   /** The server resolves this. The FE only knows `principal.sub`, not the principal id. */
   readonly isProtokollant = computed(() => this.meeting()?.isProtokollant ?? false);
   /**
@@ -161,7 +164,8 @@ export class MeetingSessionService implements OnDestroy {
    */
   readonly canEditProtocol = computed(() => {
     const m = this.meeting();
-    if (!m?.canWrite) return false;
+    // `meeting.edit_all` writes the agenda item texts too (spec 003318).
+    if (!m || (!m.canWrite && !this.auth.can('meeting.edit_all'))) return false;
     if (m.status !== 'live') return true;
     return !m.protokollantId || this.isProtokollant();
   });

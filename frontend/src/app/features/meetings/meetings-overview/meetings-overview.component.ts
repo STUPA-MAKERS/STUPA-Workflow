@@ -25,7 +25,10 @@ export class MeetingsOverviewComponent {
 
   /** "Neue Sitzung": an admin, or `session.manage` in at least one Gremium. */
   readonly canCreate = computed(
-    () => this.auth.isAdmin() || this.auth.sessionManageGremien().length > 0,
+    () =>
+      this.auth.isAdmin() ||
+      this.auth.can('meeting.edit_all') ||
+      this.auth.sessionManageGremien().length > 0,
   );
   readonly createOpen = signal(false);
 }

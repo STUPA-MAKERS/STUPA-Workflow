@@ -124,9 +124,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'users',
     /**
      * Meetings are gremium business. The admin passes through `canInAnyGremium`. The only
-     * global key is the read right `meeting.view_all`.
+     * global keys are the read right `meeting.view_all` and `meeting.edit_all`.
      */
-    permissions: ['meeting.view_all'],
+    permissions: ['meeting.view_all', 'meeting.edit_all'],
     gremiumPermissions: ['session.manage', 'protocol.write'],
     inAnyCommittee: true,
     feature: 'meetings',

@@ -2018,6 +2018,9 @@ export interface MeetingOutWire {
   readonly canManage?: boolean;
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite?: boolean;
+  /** Change the settings and the agenda items: `canManage` or the global
+   *  `meeting.edit_all` (spec 003318). */
+  readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes?: boolean;
   /** Eligible to vote in this meeting. The user needs a role with `vote.cast`. */
@@ -2252,6 +2255,9 @@ export interface Meeting {
   readonly canManage: boolean;
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite: boolean;
+  /** Change the settings and the agenda items: `canManage` or the global
+   *  `meeting.edit_all` (spec 003318). The mapper fills it; a mock may leave it out. */
+  readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes: boolean;
   /** Eligible to vote in this meeting. */

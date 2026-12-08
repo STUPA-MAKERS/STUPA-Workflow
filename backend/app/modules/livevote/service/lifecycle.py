@@ -114,11 +114,12 @@ class LifecycleOps(HandoverOps):
     async def create(self, payload: MeetingCreate, principal: Principal) -> MeetingOut:
         """Create a meeting in status ``planned``.
 
-        Only a meeting manager (``session.manage``) may create a meeting.
+        Only a meeting manager (``session.manage``) or the holder of the global
+        ``meeting.edit_all`` may create a meeting (spec 003318).
 
         A public meeting gets its join link at once, so the link can go into the invitation.
         """
-        if not await self.can_manage(payload.gremium_id, principal):
+        if not await self.can_edit_settings(payload.gremium_id, principal):
             raise ForbiddenError("not allowed to create meetings for this committee")
         protokollant_id = await self._resolve_protokollant(
             payload.gremium_id, payload.protokollant_id
@@ -283,7 +284,7 @@ class LifecycleOps(HandoverOps):
                 or wants_public
             ),
         )
-        if wants_manage and not await self.can_manage(meeting.gremium_id, principal):
+        if wants_manage and not await self.can_edit_settings(meeting.gremium_id, principal):
             raise ForbiddenError("only a session manager may plan this meeting")
         if wants_write and not await self.can_write(meeting, principal):
             raise ForbiddenError("not allowed to control this meeting")

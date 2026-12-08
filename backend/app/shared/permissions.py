@@ -43,6 +43,10 @@ Keys that need a note:
   agenda, protocol, vote results). The holder never writes and never votes.
 - `meeting.delete_finalized`: delete a meeting with a finalized protocol, separate
   from `session.manage`. The audit log records each delete as meeting_delete.
+- `meeting.edit_all`: add, change, move and remove the agenda items of every meeting
+  of every Gremium, and read every meeting (spec 003318). It gives no meeting status,
+  no current item, no done mark, no vote, no attendance and no finalization. The
+  OAuth scope `meetings:write` carries it.
 - `gremium.view_all`: additive global read of every Gremium in the tab "Gremien": its
   members with their e-mail addresses, its meetings and the attendance per member and
   month. Without it a member sees the own Gremien only. The decisions of a Gremium keep
@@ -156,6 +160,7 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "flow.configure",
     "meeting.view_all",
     "meeting.delete_finalized",
+    "meeting.edit_all",
     "gremium.view_all",
     "budget.view",
     "budget.structure",
