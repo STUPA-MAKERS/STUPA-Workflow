@@ -90,11 +90,11 @@ class RecommendedForm:
 
     def slots(self) -> tuple[str, ...]:
         """The keys of each slot that a mapping can fill, in the order of the document."""
-        keys: list[str] = ["date"]
-        for i, section in enumerate(self.sections):
-            keys += _section_slots(i, section)
-        keys += [f"g{k}.name" for k in range(len(self.signatures))]
-        return tuple(keys)
+        return (
+            "date",
+            *(key for i, s in enumerate(self.sections) for key in _section_slots(i, s)),
+            *(f"g{k}.name" for k in range(len(self.signatures))),
+        )
 
 
 def _section_slots(i: int, section: Section) -> list[str]:
@@ -264,18 +264,16 @@ def _row(columns: tuple[Column, ...], entry: object) -> dict[str, Any]:
 
 
 def _column_out(column: Column) -> dict[str, Any]:
-    out: dict[str, Any] = {"key": column.key, "label": column.label}
-    if column.align:
-        out["align"] = column.align
-    if column.width is not None:
-        out["width"] = column.width
-    return out
+    return {
+        "key": column.key,
+        "label": column.label,
+        **({"align": column.align} if column.align else {}),
+        **({"width": column.width} if column.width is not None else {}),
+    }
 
 
 def _section_data(i: int, section: Section, values: Mapping[str, object]) -> dict[str, Any]:
-    head: dict[str, Any] = {"kind": section.kind}
-    if section.title:
-        head["title"] = section.title
+    head = {"kind": section.kind, **({"title": section.title} if section.title else {})}
     match section.kind:
         case "fields":
             fields = [
@@ -298,7 +296,7 @@ def _section_data(i: int, section: Section, values: Mapping[str, object]) -> dic
                 **total,
             }
         case "sums":
-            rows = [
+            lines = [
                 {
                     "label": r.label,
                     "value": _plain(values.get(f"s{i}.r{j}")),
@@ -306,7 +304,7 @@ def _section_data(i: int, section: Section, values: Mapping[str, object]) -> dic
                 }
                 for j, r in enumerate(section.rows)
             ]
-            return {**head, "rows": rows}
+            return {**head, "rows": lines}
         case "text":
             return {**head, "body": _plain(values.get(f"s{i}.body")) or ""}
 

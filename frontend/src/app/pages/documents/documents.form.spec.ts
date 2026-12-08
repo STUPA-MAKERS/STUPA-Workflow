@@ -32,7 +32,7 @@ const FORM: RecommendedForm = {
   signatures: [{ role: 'Empfang', statement: null }],
   slots: [],
 };
-const TEXTS = { date: 'Datum des Dokuments', signatures: 'Unterschriften', text: 'Text', addRow: 'Zeile hinzufügen' };
+const TEXTS = { date: 'Datum des Dokuments', signatures: 'Unterschriften', text: 'Text', addRow: 'Zeile hinzufügen', rows: 'Zeilen' };
 
 describe('recommendedForm', () => {
   it('keeps the sections and labels and gives each value its kind', () => {
@@ -40,7 +40,7 @@ describe('recommendedForm', () => {
     expect(def.sections.map((s) => [s.key, s.label])).toEqual([
       ['date', undefined],
       ['s0', 'Angaben'],
-      ['s1', undefined],
+      ['s1', 'Positionen'],
       ['s3', undefined],
       ['s4', undefined],
       ['s5', undefined],
@@ -50,10 +50,10 @@ describe('recommendedForm', () => {
     expect(def.sections[2]?.fields).toEqual([
       {
         key: 's1.rows',
-        label: 'Positionen',
+        label: 'Zeilen',
         kind: 'repeat',
         addLabel: 'Zeile hinzufügen',
-        fields: [{ key: 'name', label: 'Bezeichnung', kind: 'text' }],
+        fields: [{ key: 'name', label: 'Bezeichnung', kind: 'text', width: 'full' }],
       },
       { key: 's1.total', label: 'Summe EUR', kind: 'text' },
     ]);
@@ -62,7 +62,8 @@ describe('recommendedForm', () => {
     expect(def.sections[6]?.fields).toEqual([{ key: 'g0.name', label: 'Empfang', kind: 'text' }]);
     const plain = recommendedForm({ ...FORM, sections: [{ ...FORM.sections[1]!, title: null, total: null }], signatures: [] }, TEXTS);
     expect(plain.sections.map((s) => s.key)).toEqual(['date', 's0']);
-    expect(plain.sections[1]?.fields[0]?.label).toBe('');
+    expect(plain.sections[1]?.label).toBeUndefined();
+    expect(plain.sections[1]?.fields[0]?.label).toBe('Zeilen');
   });
 });
 

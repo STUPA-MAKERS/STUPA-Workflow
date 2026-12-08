@@ -84,18 +84,28 @@ export class DocumentFormComponent {
     return this.makeable().find((t) => t.type === key) ?? null;
   });
 
-  private readonly typeForm = computed<FormDef>(() => {
+  private readonly texts = computed(() => ({
+    date: this.i18n.translate('documents.form.date'),
+    signatures: this.i18n.translate('documents.form.signatures'),
+    text: this.i18n.translate('documents.form.text'),
+    addRow: this.i18n.translate('documents.form.addEntry'),
+    rows: this.i18n.translate('documents.form.rows'),
+  }));
+
+  private readonly recommended = computed(() => {
     const type = this.chosen();
-    const form = type?.editions.find((e) => e.version === type.newest)?.form;
-    return form
-      ? recommendedForm(form, {
-          date: this.i18n.translate('documents.form.date'),
-          signatures: this.i18n.translate('documents.form.signatures'),
-          text: this.i18n.translate('documents.form.text'),
-          addRow: this.i18n.translate('documents.form.addEntry'),
-        })
-      : { sections: [] };
+    return type?.editions.find((e) => e.version === type.newest)?.form ?? null;
   });
+
+  private readonly typeForm = computed<FormDef>(() => {
+    const form = this.recommended();
+    return form ? recommendedForm(form, this.texts()) : { sections: [] };
+  });
+
+  /** The date of the document stands with the type and the source. */
+  private readonly head = computed(
+    () => this.typeForm().sections.find((s) => s.key === 'date') ?? { key: 'date', fields: [] },
+  );
 
   protected readonly form = computed<FormDef>(() => ({
     sections: [
@@ -111,9 +121,10 @@ export class DocumentFormComponent {
             options: this.makeable().map((t) => ({ value: t.type, label: `${t.title} (${t.type})` })),
           },
           { key: '__source', kind: 'slot', label: this.i18n.translate('documents.field.source') },
+          ...this.head().fields,
         ],
       },
-      ...this.typeForm().sections,
+      ...this.typeForm().sections.filter((s) => s.key !== 'date'),
     ],
   }));
 

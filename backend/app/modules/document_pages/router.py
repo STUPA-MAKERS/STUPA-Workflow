@@ -549,10 +549,10 @@ async def prefill_application_document(
     doc = await _reader_doc(pdfs, access)
     mappings = MappingStore(store.session)
     application = await store.session.get(Application, access.application_id)
-    form = await mappings.of_form(application.type_id) if application else None
+    own = await mappings.of_form(application.type_id) if application else None
     chosen = (
-        form
-        if form is not None and (form.doc_type, form.edition) == (doc_type, edition)
+        own
+        if own is not None and (own.doc_type, own.edition) == (doc_type, edition)
         else await mappings.of_type(doc_type, edition, "application")
     )
     edition_of = (await store.catalog()).edition(doc_type, edition)

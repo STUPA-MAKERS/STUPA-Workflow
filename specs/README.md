@@ -1144,7 +1144,7 @@ specs/
 | [002811](requirements/non-functional/security/integrity/002811_secrets-key.md) | The key of the sealed secrets comes from the deploy | approved |
 | [000182](requirements/non-functional/security/network/000182_webhook-ssrf.md) | The webhook SSRF guard runs at send time | approved |
 | [000335](requirements/non-functional/security/network/000335_avatar-fetch.md) | The avatar fetch is fixed and limited | approved |
-| [000389](requirements/non-functional/security/network/000389_typst-isolated.md) | The render service has no network egress | approved |
+| [000389](requirements/non-functional/security/network/000389_typst-isolated.md) | The render service has no network egress | removed |
 | [000391](requirements/non-functional/security/network/000391_host-ports.md) | Only two ports are bound on the host | approved |
 | [000392](requirements/non-functional/security/network/000392_forwarded-ips.md) | Forwarded headers come only from the proxy | approved |
 | [000454](requirements/non-functional/security/network/000454_api-security-headers.md) | The API sends strict security headers and no CORS | approved |
@@ -1257,7 +1257,7 @@ specs/
 | [000437](style/shared/functional/000437_functional-ratchet.md) | A CI ratchet keeps the functional style from getting worse | approved |
 | [000043](style/shared/git/000043_mcp-version.md) | The MCP version rises with the tool set | approved |
 | [000057](style/shared/git/000057_release-notes.md) | Release notes list migrations and steps | approved |
-| [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | approved |
+| [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | removed |
 | [000434](style/shared/git/000434_environments.md) | Dev follows development, production follows tags | approved |
 | [000477](style/shared/git/000477_readme-links-git-specs.md) | The README links to the git specs | approved |
 | [000044](style/shared/testing/000044_test-first.md) | A change comes with its tests | approved |
@@ -1274,9 +1274,9 @@ specs/
 | [001240](style/shared/testing/001240_changed-parts.md) | CI runs only the jobs of the changed parts | approved |
 | [001241](style/shared/testing/001241_green-base.md) | The base of a change is the newest green CI run before it | approved |
 | [001242](style/shared/testing/001242_full-runs.md) | Main, a manual run and a change of the CI run every job | approved |
-| [001243](style/shared/testing/001243_part-table.md) | A part also runs for a change of a file that it reads | draft |
+| [001243](style/shared/testing/001243_part-table.md) | A part also runs for a change of a file that it reads | approved |
 | [001244](style/shared/testing/001244_gate-job.md) | One gate job sums up the CI run | approved |
-| [000067](style/shared/tooling/000067_nix-dev-shell.md) | Commands run in the Nix dev shell | draft |
+| [000067](style/shared/tooling/000067_nix-dev-shell.md) | Commands run in the Nix dev shell | approved |
 | [000015](style/specs/content/000015_only-the-rule.md) | A spec contains only the rule | removed |
 | [000016](style/specs/content/000016_one-thing.md) | One rule controls one thing | removed |
 | [000017](style/specs/content/000017_examinable.md) | A rule can be examined | removed |

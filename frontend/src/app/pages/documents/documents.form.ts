@@ -17,6 +17,7 @@ export interface FormTexts {
   readonly signatures: string;
   readonly text: string;
   readonly addRow: string;
+  readonly rows: string;
 }
 
 type Values = Readonly<Record<string, unknown>>;
@@ -46,10 +47,15 @@ function sectionFields(i: number, section: RecommendedSection, texts: FormTexts)
         ? [
             {
               key: `s${i}.rows`,
-              label: section.title ?? '',
+              label: texts.rows,
               kind: 'repeat',
               addLabel: texts.addRow,
-              fields: section.columns.map((c) => ({ key: c.key, label: c.label, kind: 'text' as const })),
+              fields: section.columns.map((c, j) => ({
+                key: c.key,
+                label: c.label,
+                kind: 'text' as const,
+                width: halfWidth(j, section.columns.length) ? ('half' as const) : ('full' as const),
+              })),
             },
             ...(section.total ? [{ key: `s${i}.total`, label: section.total, kind: 'text' as const }] : []),
           ]
@@ -61,15 +67,21 @@ function sectionFields(i: number, section: RecommendedSection, texts: FormTexts)
   }
 }
 
+/** The columns of a row stand two in a line; an odd last column takes the whole line. */
+function halfWidth(j: number, count: number): boolean {
+  return count > 1 && !(count % 2 === 1 && j === count - 1);
+}
+
 /**
- * The sections of the form: the date, each section of the recommended content with its
- * title, and the signature fields. A table carries its title on its list, not twice.
+ * The sections of the form: the date (section `date`, which the page puts with the type
+ * and the source), each section of the recommended content with its title, and the
+ * signature fields. The rows of a table are a list below the title of the table.
  */
 export function recommendedForm(form: RecommendedForm, texts: FormTexts): FormDef {
   const sections = form.sections
     .map((section, i) => ({
       key: `s${i}`,
-      label: section.kind === 'table' || section.kind === 'text' ? undefined : (section.title ?? undefined),
+      label: section.kind === 'text' ? undefined : (section.title ?? undefined),
       fields: sectionFields(i, section, texts),
     }))
     .filter((s) => s.fields.length);

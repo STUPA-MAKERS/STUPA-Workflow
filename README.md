@@ -143,7 +143,6 @@ section only links to them:
 - [(spec github.com/STUPA-MAKERS/ui-kit:000053)](specs/style/shared/git/000053_release-tags.md): Only the owner tags a release
 - [(spec 000057)](specs/style/shared/git/000057_release-notes.md): Release notes list migrations and steps
 - [(spec 000434)](specs/style/shared/git/000434_environments.md): Dev follows development, production follows tags
-- [(spec 000390)](specs/style/shared/git/000390_typst-pin.md): The typst version is pinned in two places
 - [(spec 000068)](specs/style/backend/database/000068_hash-revision.md): A migration has a hash ID
 - [(spec 000069)](specs/style/backend/database/000069_one-head.md): Alembic has one head
 - [(spec 000071)](specs/style/backend/database/000071_data-revision.md): A data change has its own revision

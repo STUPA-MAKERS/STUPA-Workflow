@@ -5491,6 +5491,7 @@
   "documents.page.search": "Search documents",
   "documents.form.date": "Date of the document",
   "documents.form.signatures": "Signatures",
+  "documents.form.rows": "Rows",
   "documents.form.text": "Text",
   "admin.documents.rows": "Rows (list)",
   "admin.documents.column": "Column {name}: field of the entry",

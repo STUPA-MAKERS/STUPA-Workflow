@@ -5491,6 +5491,7 @@
   "documents.page.search": "Dokumente durchsuchen",
   "documents.form.date": "Datum des Dokuments",
   "documents.form.signatures": "Unterschriften",
+  "documents.form.rows": "Zeilen",
   "documents.form.text": "Text",
   "admin.documents.rows": "Zeilen (Liste)",
   "admin.documents.column": "Spalte {name}: Feld im Eintrag",

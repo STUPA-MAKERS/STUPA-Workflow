@@ -70,7 +70,8 @@ describe('DocumentFormComponent', () => {
       { value: 'VS-FIN-KAS-01', label: 'Ausgabe (VS-FIN-KAS-01)' },
     ]);
     pickType(cmp);
-    expect(cmp.form().sections.map((s: { key: string }) => s.key)).toEqual(['type', 'date', 's0', 's1']);
+    expect(cmp.form().sections.map((s: { key: string }) => s.key)).toEqual(['type', 's0', 's1']);
+    expect(cmp.form().sections[0].fields.map((f: { key: string }) => f.key)).toEqual(['__type', '__source', 'date']);
     expect(cmp.value()).toMatchObject({ __type: 'VS-FIN-KAS-01', 's0.f0': '', 's1.rows': [] });
     pickType(cmp, 'VS-OLD');
     expect(cmp.form().sections).toHaveLength(1);

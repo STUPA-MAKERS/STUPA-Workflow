@@ -2,11 +2,9 @@
 id: "000389"
 title: The render service has no network egress
 kind: non-functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - deploy/docker-compose.yml
+updated: 2026-12-08
 scope:
   - deploy/
 ---

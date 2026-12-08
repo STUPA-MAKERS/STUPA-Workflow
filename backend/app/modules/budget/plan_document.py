@@ -81,30 +81,62 @@ def _columns(
 
 def _note(cells: Sequence[str], headers: Sequence[str]) -> str:
     """The Vermerke, the blocked amount and the Erläuterung of a line, as one text."""
-    parts = []
-    for i, header in enumerate(headers):
-        text = cells[i] if i < len(cells) else ""
-        if header in _NOTES and text:
-            parts.append(f"gesperrt {text}" if header == "Gesperrt" else text)
-    return " · ".join(parts)
+    texts = ((h, cells[i] if i < len(cells) else "") for i, h in enumerate(headers))
+    return " · ".join(
+        f"gesperrt {text}" if header == "Gesperrt" else text
+        for header, text in texts
+        if header in _NOTES and text
+    )
 
 
 def _row(
     row: Mapping[str, Any], keys: Sequence[tuple[int, str]], headers: Sequence[str]
 ) -> dict[str, Any]:
     cells = _cells(row)
-    kind = row.get("kind")
-    depth = row.get("depth")
-    depth = depth if isinstance(depth, int) and depth > 0 else 0
-    style = "total" if kind == "sum" else ("group" if depth == 0 else None)
-    out: dict[str, Any] = {k: cells[i] if i < len(cells) else "" for i, k in keys}
+    raw = row.get("depth")
+    depth = raw if isinstance(raw, int) and raw > 0 else 0
+    style = "total" if row.get("kind") == "sum" else ("group" if depth == 0 else None)
+    out = {k: cells[i] if i < len(cells) else "" for i, k in keys}
     note = _note(cells, headers)
-    if note:
-        out[_NAME] = {"text": out.get(_NAME) or "", "note": note}
     return {
         **({"style": style} if style else {}),
         **({"indent": min(depth, 6)} if depth else {}),
         **out,
+        **({_NAME: {"text": out.get(_NAME) or "", "note": note}} if note else {}),
+    }
+
+
+def _name_cell(row: Mapping[str, Any]) -> str:
+    cells = _cells(row)
+    return cells[1] if len(cells) > 1 else ""
+
+
+def _sides(
+    rows: Sequence[Mapping[str, Any]], keys: Sequence[tuple[int, str]], headers: Sequence[str]
+) -> list[dict[str, Any]]:
+    """A table per group row of the sheet, with the lines and the sum that follow it."""
+    starts = [i for i, r in enumerate(rows) if r.get("kind") == "group"]
+    ends = [*starts[1:], len(rows)][: len(starts)]
+    return [
+        {
+            "kind": "table",
+            "title": _name_cell(rows[start]),
+            "rows": [
+                _row(r, keys, headers)
+                for r in rows[start + 1 : end]
+                if r.get("kind") in ("line", "sum")
+            ],
+        }
+        for start, end in zip(starts, ends, strict=True)
+    ]
+
+
+def _balance(row: Mapping[str, Any], year: str) -> dict[str, Any]:
+    cells = _cells(row)
+    return {
+        "label": f"{_name_cell(row)} {year}".strip() or "Saldo",
+        "value": cells[2] if len(cells) > 2 else "",
+        "style": "total",
     }
 
 
@@ -114,8 +146,8 @@ def plan_data(file: PlanFile, today: date) -> dict[str, Any]:
     It follows the recommended content of the type (rule 000051 of STUPA-MAKERS/templates):
     the section Angaben, a table per side with the keys of the columns, and the balance.
     """
-    plan = file.config.get("plan")
-    plan = plan if isinstance(plan, Mapping) else {}
+    found = file.config.get("plan")
+    plan: Mapping[str, Any] = found if isinstance(found, Mapping) else {}
     head = plan.get("head")
     pairs = [
         (str(pair[0]), str(pair[1]))
@@ -130,21 +162,9 @@ def plan_data(file: PlanFile, today: date) -> dict[str, Any]:
     headers = [str(h) for h in plan.get("headers") or []]
     money = {m for m in plan.get("money") or [] if isinstance(m, int)}
     keys = [(i, k) for i, h in enumerate(headers) if (k := _key_of(i, h))][:MAX_COLUMNS]
-    tables: list[dict[str, Any]] = []
-    sums: list[dict[str, Any]] = []
-    for row in _rows(plan):
-        kind = row.get("kind")
-        cells = _cells(row)
-        name = cells[1] if len(cells) > 1 else ""
-        if kind == "group":
-            tables.append({"kind": "table", "title": name, "rows": []})
-        elif kind == "balance":
-            label = f"{name} {year}".strip() or "Saldo"
-            sums.append(
-                {"label": label, "value": cells[2] if len(cells) > 2 else "", "style": "total"}
-            )
-        elif tables:
-            tables[-1]["rows"].append(_row(row, keys, headers))
+    rows = _rows(plan)
+    tables = _sides(rows, keys, headers)
+    sums = [_balance(r, year) for r in rows if r.get("kind") == "balance"]
     columns = _columns(keys, headers, money)
     mark = str(plan.get("mark") or "")[:_WATERMARK]
     return {
@@ -202,7 +222,7 @@ async def plan_pdf(
         else None
     )
     if found is None:
-        _, pdf = await store.make_pdf(
+        made = await store.make_pdf(
             NewDocument(
                 doc_type=PLAN_TYPE,
                 edition=found_type.newest,
@@ -212,13 +232,12 @@ async def plan_pdf(
             ),
             None,
         )
-        return pdf
+        return made[1]
     current = await store.version(found)
     stored = current.dataset.get("data") if current.dataset else None
     if isinstance(stored, Mapping) and _stable(stored) == _stable(data):
         return await store.pdf(current)
-    _, pdf = await store.render_again(found, data, None)
-    return pdf
+    return (await store.render_again(found, data, None))[1]
 
 
 def _title(file: PlanFile) -> str | None:

@@ -2,11 +2,9 @@
 id: "000390"
 title: The typst version is pinned in two places
 kind: style
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - .github/workflows/ci.yml
+updated: 2026-12-08
 scope:
   - .github/workflows
 ---
