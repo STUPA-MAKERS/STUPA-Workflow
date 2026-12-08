@@ -181,8 +181,10 @@ export class MeetingSettingsDialogComponent {
     ];
   });
 
-  /** Only the meeting lead (`canManage`) changes the public participation. */
-  readonly publicLocked = computed(() => this.closedMeeting() || !this.meeting()?.canManage);
+  /** The meeting lead and `meeting.edit_all` (`canEdit`) change the public participation. */
+  readonly publicLocked = computed(
+    () => this.closedMeeting() || !(this.meeting()?.canEdit ?? this.meeting()?.canManage),
+  );
   /** The counts that the confirmation names: open requests and admitted guests. */
   readonly offCounts = computed(() => ({
     pending: this.meeting()?.pendingGuests ?? 0,

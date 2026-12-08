@@ -345,6 +345,7 @@ export function mapMeeting(wire: MeetingOutWire): Meeting {
     isProtokollant: wire.isProtokollant ?? false,
     canControl: wire.canControl ?? canWrite,
     canManage: wire.canManage ?? false,
+    canEdit: wire.canEdit ?? wire.canManage ?? false,
     canWrite,
     canManageVotes: wire.canManageVotes ?? false,
     canVote: wire.canVote ?? false,

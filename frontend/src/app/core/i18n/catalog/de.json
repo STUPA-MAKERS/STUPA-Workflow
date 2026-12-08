@@ -2397,6 +2397,7 @@
   "admin.perm.flow.configure": "Flow bearbeiten",
   "admin.perm.meeting.view_all": "Alle Sitzungen lesen",
   "admin.perm.meeting.delete_finalized": "Abgeschlossene Sitzungen löschen",
+  "admin.perm.meeting.edit_all": "Alle Sitzungen bearbeiten",
   "admin.perm.gremium.view_all": "Alle Gremien lesen",
   "admin.perm.budget.view": "Haushalt lesen",
   "admin.perm.budget.structure": "Haushalt aufbauen",
