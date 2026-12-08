@@ -1,0 +1,47 @@
+<app-detail-screen [head]="head()" [state]="state()" [actions]="actions()" (action)="onAction($event.key)">
+  <ng-template screenBody>
+    @if (doc(); as current) {
+      <app-section [heading]="'documents.detail.facts' | t" [hideHeading]="true">
+        <app-field-group>
+          @for (fact of facts(); track fact.label) {
+            <app-field-row data-testid="dd-fact" [label]="fact.label" [mono]="!!fact.mono">
+              @if (fact.link) {
+                <a [routerLink]="fact.link">{{ fact.value }}</a>
+              } @else {
+                {{ fact.value }}
+              }
+            </app-field-row>
+          }
+        </app-field-group>
+      </app-section>
+      <app-section [heading]="'documents.detail.versions' | t">
+        <app-field-group>
+          @for (version of versions(); track version.number) {
+            <app-list-item
+              data-testid="dd-version"
+              [title]="versionTitle(version)"
+              [sub]="versionSub(version)"
+              [href]="pdfHref(version.number)"
+            >
+              <app-button-group menu>
+                <app-row-menu
+                  [label]="'documents.detail.versionMenu' | t: { n: version.number }"
+                  [sections]="versionMenu(version)"
+                  (selected)="onVersion(version, $event.id)"
+                />
+              </app-button-group>
+            </app-list-item>
+          }
+        </app-field-group>
+      </app-section>
+      <app-todo-linked-list
+        kind="document"
+        headingId="dd-linked"
+        [targetId]="current.id"
+        [actions]="current.canManage"
+        [linkLabel]="title()"
+      />
+    }
+  </ng-template>
+</app-detail-screen>
+<app-todo-link-picker [(open)]="picking" (picked)="setSource($event)" />

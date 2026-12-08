@@ -1,0 +1,185 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import {
+  DOCUMENT_SEGMENTS,
+  type DocumentItem,
+  type DocumentSegment,
+  DocumentsApiService,
+} from '@core/api/documents.service';
+import { AuthService } from '@core/auth/auth.service';
+import { I18nService } from '@core/i18n/i18n.service';
+import { TranslatePipe } from '@core/i18n/translate.pipe';
+import type { TranslationKey } from '@core/i18n/translations';
+import {
+  type Action,
+  type FilterDef,
+  type ListQuery,
+  type ListRow,
+  type LoadState,
+  ToastService,
+} from '@stupa-makers/ui-kit';
+import { ListDetailScreenComponent, type ScreenAction } from '@stupa-makers/ui-kit/screens';
+import { DocumentsRefresh } from './documents-refresh';
+import { documentRow } from './documents.util';
+
+/** How many rows one read of the list brings. */
+export const DOCUMENTS_PAGE_SIZE = 50;
+
+const SEGMENT_LABEL: Readonly<Record<DocumentSegment, TranslationKey>> = {
+  all: 'documents.segment.all',
+  unassigned: 'documents.segment.unassigned',
+};
+
+const isSegment = (value: unknown): value is DocumentSegment =>
+  DOCUMENT_SEGMENTS.includes(value as DocumentSegment);
+
+/** The refusals of an upload that have words of their own. */
+const UPLOAD_ERROR: Readonly<Record<string, TranslationKey>> = {
+  document_unreadable: 'documents.error.unreadable',
+  payload_too_large: 'documents.error.tooLarge',
+  documents_service_unavailable: 'documents.error.service',
+};
+
+/**
+ * The tab "Dokumente" (spec 003313): the documents that the person reads, the newest
+ * first, as a list with the detail beside it. The first chip picks the segment: every
+ * document, or those without a source (spec 003308). A person with `document.manage` makes
+ * a document in the pane and uploads a PDF; the upload replaces its document or becomes a
+ * new one, and the pane then shows it (spec 003307).
+ */
+@Component({
+  selector: 'app-documents-page',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, ListDetailScreenComponent],
+  templateUrl: './documents-page.component.html',
+})
+export class DocumentsPageComponent {
+  private readonly api = inject(DocumentsApiService);
+  private readonly auth = inject(AuthService);
+  private readonly i18n = inject(I18nService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly refresh = inject(DocumentsRefresh);
+
+  protected readonly canManage = computed(() => this.auth.can('document.manage'));
+
+  private readonly documents = signal<readonly DocumentItem[]>([]);
+  private readonly total = signal(0);
+  private readonly phase = signal<'loading' | 'ready' | 'error'>('loading');
+  private readonly segment = signal<DocumentSegment>('all');
+  private readonly uploading = signal(false);
+  /** Counts the reads, so an answer of an older segment is dropped. */
+  private seq = 0;
+
+  protected readonly filters = computed<readonly FilterDef[]>(() => [
+    {
+      key: 'segment',
+      label: this.i18n.translate('documents.filter.segment'),
+      kind: 'single',
+      options: DOCUMENT_SEGMENTS.map((value) => ({
+        value,
+        label: this.i18n.translate(SEGMENT_LABEL[value]),
+      })),
+      value: 'all',
+    },
+  ]);
+
+  protected readonly actions = computed<readonly Action[]>(() =>
+    this.canManage()
+      ? [
+          {
+            key: 'new',
+            label: this.i18n.translate('documents.page.new'),
+            icon: 'plus',
+            priority: 'fab',
+            route: { commands: ['/documents', 'new'] },
+          },
+          {
+            key: 'upload',
+            label: this.i18n.translate('documents.page.upload'),
+            icon: 'upload',
+            priority: 'head',
+            busy: this.uploading(),
+          },
+        ]
+      : [],
+  );
+
+  protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
+    const t = (key: TranslationKey): string => this.i18n.translate(key);
+    const locale = this.i18n.formatLocale();
+    const rows = this.documents().map((doc) => documentRow(doc, locale, t));
+    switch (this.phase()) {
+      case 'loading':
+        return rows.length ? { state: 'loading', previous: rows } : { state: 'loading' };
+      case 'error':
+        return { state: 'error', message: t('documents.page.error'), retry: () => this.load() };
+      case 'ready':
+        return rows.length
+          ? { state: 'ready', data: rows, more: rows.length < this.total() }
+          : { state: 'empty', heading: t('documents.page.empty'), icon: 'document' };
+    }
+  });
+
+  constructor() {
+    this.refresh.changed.pipe(takeUntilDestroyed()).subscribe(() => this.load());
+  }
+
+  protected onQuery(query: ListQuery): void {
+    const wanted = query.filters['segment'];
+    this.segment.set(isSegment(wanted) ? wanted : 'all');
+    this.load();
+  }
+
+  protected onAction({ key }: ScreenAction): void {
+    if (key === 'upload') document.querySelector<HTMLInputElement>('[data-testid="documents-upload"]')?.click();
+  }
+
+  /** Upload the picked PDF and open its document. */
+  protected upload(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (!file || this.uploading()) return;
+    this.uploading.set(true);
+    this.api.upload(file).subscribe({
+      next: ({ document: doc, created }) => {
+        this.uploading.set(false);
+        this.toast.show(
+          this.i18n.translate(created ? 'documents.upload.created' : 'documents.upload.replaced'),
+          'success',
+        );
+        this.load();
+        void this.router.navigate(['/documents', doc.id]);
+      },
+      error: (err: { error?: { code?: string } | null }) => {
+        this.uploading.set(false);
+        const key = UPLOAD_ERROR[err.error?.code ?? ''] ?? 'documents.error.upload';
+        this.toast.show(this.i18n.translate(key), 'error');
+      },
+    });
+  }
+
+  /** Read the next rows of the segment. */
+  protected more(): void {
+    this.load(this.documents().length);
+  }
+
+  /** Read the segment; `offset` above 0 adds the next rows. */
+  protected load(offset = 0): void {
+    this.seq += 1;
+    const seq = this.seq;
+    this.phase.set('loading');
+    this.api.page(this.segment(), offset, DOCUMENTS_PAGE_SIZE).subscribe({
+      next: (page) => {
+        if (seq !== this.seq) return;
+        this.documents.update((old) => (offset ? [...old, ...page.items] : page.items));
+        this.total.set(page.total);
+        this.phase.set('ready');
+      },
+      error: () => {
+        if (seq === this.seq) this.phase.set('error');
+      },
+    });
+  }
+}

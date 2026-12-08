@@ -438,6 +438,36 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'documents',
+        canMatch: [featureMatch('documents')],
+        data: { title: 'nav.documents', wide: true },
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/documents/documents-page.component').then((m) => m.DocumentsPageComponent),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            data: { none: { icon: 'document', heading: '', emptyHeading: '' } },
+            loadComponent: () =>
+              import('./pages/documents/document-none').then((m) => m.DocumentNoneComponent),
+          },
+          {
+            path: 'new',
+            data: { permission: ['document.manage'] },
+            canActivate: [authGuard],
+            canDeactivate: [leaveUnsaved],
+            loadComponent: () =>
+              import('./pages/documents/document-form.component').then((m) => m.DocumentFormComponent),
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./pages/documents/document-detail.component').then((m) => m.DocumentDetailComponent),
+          },
+        ],
+      },
+      {
         path: 'events',
         canMatch: [featureMatch('events')],
         data: { title: 'nav.events', wide: true },
@@ -726,6 +756,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/features/features.component').then(
                 (m) => m.FeaturesComponent,
+              ),
+          },
+          {
+            path: 'documents',
+            canMatch: [featureMatch('documents')],
+            data: { title: 'admin.documents.title', permission: ['admin.documents'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/documents-admin.component').then(
+                (m) => m.DocumentsAdminComponent,
               ),
           },
           {

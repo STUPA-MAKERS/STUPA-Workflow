@@ -1,0 +1,19 @@
+<app-form-screen
+  [head]="{ title: 'admin.documents.title' | t }"
+  icon="document"
+  [form]="form()"
+  [value]="value()"
+  [errors]="errors()"
+  [submit]="{ label: 'action.save' | t, busy: saving() }"
+  (valueChange)="onValue($event)"
+  (submit)="save($event)"
+  (cancel)="close()"
+/>
+@if (current(); as stored) {
+  <app-button-group>
+    <app-button variant="text" size="sm" data-testid="da-remove" [disabled]="saving()" (click)="remove(stored.id)">
+      <app-icon name="trash" />
+      {{ 'admin.documents.remove' | t }}
+    </app-button>
+  </app-button-group>
+}
