@@ -32,7 +32,7 @@ async function setup(doc = documentItem()) {
     update: jest.fn(() => of(documentItem({ from: { kind: 'order', id: 'o-1' } }))),
     remove: jest.fn(() => of(undefined)),
   };
-  const todos = { links: jest.fn(() => of([])), linkSearch: jest.fn(() => of({ hits: [] })) };
+  const todos = { links: jest.fn(() => of({ canLink: false, links: [] })), boards: jest.fn(() => of([])), linkSearch: jest.fn(() => of({ hits: [] })) };
   const view = await render(DocumentDetailComponent, {
     providers: [
       provideRouter([]),

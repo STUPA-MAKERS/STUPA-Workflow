@@ -25,7 +25,7 @@ import {
   ToastService,
   downloadBlob,
 } from '@stupa-makers/ui-kit';
-import { DetailScreenComponent } from '@stupa-makers/ui-kit/screens';
+import { DetailScreenComponent, ScreenBodyDirective } from '@stupa-makers/ui-kit/screens';
 import { TodoLinkPickerComponent } from '../../features/todos/link-picker/todo-link-picker.component';
 import { TodoLinkedListComponent } from '../../features/todos/linked-list/todo-linked-list.component';
 import { pageItemTitle } from '../../layout/page-title.service';
@@ -71,6 +71,7 @@ const SOURCE_PAGE: Readonly<Record<string, string>> = {
     FieldRowComponent,
     ListItemComponent,
     RowMenuComponent,
+    ScreenBodyDirective,
     SectionComponent,
     TodoLinkPickerComponent,
     TodoLinkedListComponent,

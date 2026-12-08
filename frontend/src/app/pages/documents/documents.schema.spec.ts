@@ -20,6 +20,7 @@ const SCHEMA = {
     day: { type: ['string', 'null'], format: 'date' },
     note: { type: 'string', maxLength: 2000 },
     free: { type: 'string' },
+    code: { type: 'string', pattern: '^[0-9]+$' },
     mail: { type: 'string', format: 'email' },
     site: { type: 'string', format: 'uri' },
     paid: { type: 'boolean' },
@@ -74,6 +75,7 @@ describe('schemaForm', () => {
     expect(field('day')?.kind).toBe('date');
     expect(field('note')?.kind).toBe('textarea');
     expect(field('free')?.kind).toBe('textarea');
+    expect(field('code')?.kind).toBe('text');
     expect(field('mail')?.kind).toBe('email');
     expect(field('site')?.kind).toBe('url');
     expect(field('paid')?.kind).toBe('checkbox');
@@ -172,6 +174,7 @@ describe('mappingPaths', () => {
       'day',
       'note',
       'free',
+      'code',
       'mail',
       'site',
       'paid',

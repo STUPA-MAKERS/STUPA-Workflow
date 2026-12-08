@@ -45,10 +45,11 @@ export function sourceLabel(doc: DocumentItem, t: Translate): string {
 /** One row of the list of the tab. */
 export function documentRow(doc: DocumentItem, locale: string, t: Translate): ListRow {
   const type = doc.type ? [doc.type, doc.edition].filter(Boolean).join(' ') : '';
+  const title = documentTitle(doc);
   return {
     id: doc.id,
-    title: documentTitle(doc),
-    meta: [doc.number, type, sourceLabel(doc, t) || t('documents.page.unassigned')].filter(
+    title,
+    meta: [title === doc.number ? '' : doc.number, type, sourceLabel(doc, t) || t('documents.page.unassigned')].filter(
       (part): part is string => !!part,
     ),
     trailing: dayMonthYear(doc.updatedAt, locale) || undefined,

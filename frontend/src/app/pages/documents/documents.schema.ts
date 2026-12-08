@@ -89,7 +89,7 @@ function valueField(key: string, label: string, schema: Schema, required: boolea
   if (format === 'email') return { ...base, kind: 'email' };
   if (format === 'uri') return { ...base, kind: 'url' };
   const maxLength = numberOf(schema['maxLength']);
-  const long = maxLength === undefined || maxLength > 300;
+  const long = pattern === '' && (maxLength === undefined || maxLength > 300);
   return { ...base, kind: long ? 'textarea' : 'text', maxLength };
 }
 

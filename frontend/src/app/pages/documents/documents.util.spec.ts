@@ -27,5 +27,8 @@ describe('documents.util', () => {
     expect(
       documentRow(documentItem({ type: null, from: null, updatedAt: '' }), 'de-DE', t),
     ).toMatchObject({ meta: ['D-7K3QX9MD', 'documents.page.unassigned'], trailing: undefined });
+    expect(documentRow(documentItem({ title: null, type: null }), 'de-DE', t).meta).toEqual([
+      'todos.linkKind.application',
+    ]);
   });
 });
