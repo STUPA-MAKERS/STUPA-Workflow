@@ -14,7 +14,7 @@ specs/
       applications/    applications, dashboard, flow, forms
       collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos
       finance/         budget, invoices, orders
-      integrations/    external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
+      integrations/    documents, external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
       meetings/        calendar, delegations, meetings, protocols, voting
       public/          public-pages
     non-functional/
@@ -678,6 +678,24 @@ specs/
 | [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | approved |
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
+| [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
+| [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
+| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
+| [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
+| [003303](requirements/functional/integrations/documents/003303_from.md) | A document names the element it was made from | approved |
+| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who may see and change a document | approved |
+| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | approved |
+| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
+| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and replaces its document | approved |
+| [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | approved |
+| [003309](requirements/functional/integrations/documents/003309_versions.md) | A replaced PDF stays as an earlier version | approved |
+| [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | approved |
+| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | Each form has its own mapping to a document type | approved |
+| [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | approved |
+| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists, makes and takes documents | approved |
+| [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
+| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service and is a document | approved |
+| [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
