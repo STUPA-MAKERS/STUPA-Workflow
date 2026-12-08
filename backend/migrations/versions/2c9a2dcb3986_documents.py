@@ -4,9 +4,11 @@ The upgrade (spec 003302, 003303, 003304, 003309):
 
 1. creates ``document``: one row per document with its number, type, edition, title,
    correspondent, source element (``from_kind``, ``from_id``), variant and current version.
-2. creates ``document_version``: one row per PDF of a document.
-3. adds the kind ``document`` to the kind checks of ``link`` and the trigger
-   ``link_drop_ends`` to ``document``, so a deleted document takes its links with it.
+2. creates ``document_version``: one row per PDF of a document, and ``document_mapping``:
+   the mappings of the document types and the forms (spec 003310, 003311).
+3. adds the kinds ``document``, ``protocol`` and ``plan_version`` (spec 003317) to the
+   kind checks of ``link`` and the trigger ``link_drop_ends`` to ``document``,
+   ``protocol`` and ``budget_plan_version``, so a deleted row takes its links with it.
 4. grants ``document.view``, ``document.manage`` and ``admin.documents`` to the ``admin``
    role.
 
@@ -49,7 +51,21 @@ _OLD: tuple[str, ...] = (
     "paperless",
     "nextcloud",
 )
-_NEW: tuple[str, ...] = (*_OLD[:12], "document", *_OLD[12:])
+_NEW: tuple[str, ...] = (
+    *_OLD[:3],
+    "protocol",
+    *_OLD[3:11],
+    "plan_version",
+    _OLD[11],
+    "document",
+    *_OLD[12:],
+)
+#: The tables of the new link kinds; a trigger on each drops the links of a deleted row.
+_TABLES: dict[str, str] = {
+    "document": "document",
+    "protocol": "protocol",
+    "plan_version": "budget_plan_version",
+}
 _PERMISSIONS: tuple[str, ...] = ("document.view", "document.manage", "admin.documents")
 
 
@@ -152,11 +168,12 @@ def upgrade() -> None:
         "ON document_mapping (application_type_id) WHERE application_type_id IS NOT NULL"
     )
     _kind_checks(_NEW)
-    op.execute("DROP TRIGGER IF EXISTS link_drop_ends ON document")
-    op.execute(
-        "CREATE TRIGGER link_drop_ends AFTER DELETE ON document "
-        "FOR EACH ROW EXECUTE FUNCTION link_drop_ends('document')"
-    )
+    for kind, table in _TABLES.items():
+        op.execute(f"DROP TRIGGER IF EXISTS link_drop_ends ON {table}")
+        op.execute(
+            f"CREATE TRIGGER link_drop_ends AFTER DELETE ON {table} "
+            f"FOR EACH ROW EXECUTE FUNCTION link_drop_ends('{kind}')"
+        )
     for permission in _PERMISSIONS:
         op.execute(
             "INSERT INTO role_permission (role_id, permission) "
@@ -169,7 +186,10 @@ def downgrade() -> None:
     """Downgrade the schema from this revision."""
     listed = ", ".join(f"'{p}'" for p in _PERMISSIONS)
     op.execute(f"DELETE FROM role_permission WHERE permission IN ({listed})")
-    op.execute("DELETE FROM link WHERE a_kind = 'document' OR b_kind = 'document'")
+    new = ", ".join(f"'{kind}'" for kind in _TABLES)
+    op.execute(f"DELETE FROM link WHERE a_kind IN ({new}) OR b_kind IN ({new})")
+    for table in ("protocol", "budget_plan_version"):
+        op.execute(f"DROP TRIGGER IF EXISTS link_drop_ends ON {table}")
     _kind_checks(_OLD)
     op.execute("DROP TABLE IF EXISTS document_mapping")
     op.execute("DROP TABLE IF EXISTS document_version")

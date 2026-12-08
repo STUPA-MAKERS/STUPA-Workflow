@@ -5396,5 +5396,16 @@
   "admin.audit.action.mollie_connection": "Mollie connection changed",
   "sales.mollie.title": "Payments",
   "sales.link.action": "Link pretix event",
-  "sales.section": "Sales and payments"
+  "sales.section": "Sales and payments",
+  "admin.features.documents": "Documents",
+  "todos.linkKind.document": "Document",
+  "todos.picker.documents": "Documents",
+  "search.group.document": "Documents",
+  "admin.audit.targetType.document": "Document",
+  "admin.audit.targetType.document_mapping": "Document mapping",
+  "nav.documents": "Documents",
+  "todos.linkKind.protocol": "Protocol",
+  "todos.linkKind.plan_version": "Budget plan",
+  "todos.picker.protocols": "Protocols",
+  "todos.picker.planVersions": "Budget plans"
 }

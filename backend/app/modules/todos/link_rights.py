@@ -4,7 +4,8 @@ A person adds or removes a link when the person reads both ends and may change a
 one of them. The change right of an end is the right that changes the element itself:
 
 * application — the edit right of the Antrag (``require_app_edit``);
-* meeting, agenda_item — ``session.manage`` in the Gremium of the meeting;
+* meeting, agenda_item, protocol — ``session.manage`` in the Gremium of the meeting
+  (spec 003317);
 * vote — ``vote.manage`` or ``session.manage`` in the Gremium of the vote (its meeting,
   else its eligible group);
 * appointment — the creator of the Termin or ``calendar.manage`` (``rules.can_edit``);
@@ -14,6 +15,7 @@ one of them. The change right of an end is the right that changes the element it
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
 * budget — ``budget.structure``;
+* plan_version (a Haushaltsplan) — ``budget.structure`` (spec 003317);
 * document — ``document.manage`` (spec 003304);
 * todo — the write right on the board of the card, or an own assignment with the role
   ``read`` (``BoardAccess.can_edit_card``, spec 003294);
@@ -41,6 +43,7 @@ from app.modules.calendar.models import Appointment
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.protocol_models import Protocol
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.voting.models import Vote
@@ -54,6 +57,7 @@ GLOBAL_RIGHT: dict[str, tuple[str, ...]] = {
     "order": ("order.manage",),
     "budget": ("budget.structure",),
     "document": ("document.manage",),
+    "plan_version": ("budget.structure",),
 }
 #: The rights of which one is needed for any link with an end of the kind (spec 001410).
 GATE_RIGHTS: dict[str, tuple[str, ...]] = {
@@ -97,6 +101,9 @@ class LinkRights:
             case "agenda_item":
                 item = await self.session.get(MeetingAgendaItem, target_id)
                 return item is not None and await self._meeting(item.meeting_id, principal)
+            case "protocol":
+                protocol = await self.session.get(Protocol, target_id)
+                return protocol is not None and await self._meeting(protocol.meeting_id, principal)
             case "vote":
                 return await self._vote(target_id, principal)
             case "appointment":

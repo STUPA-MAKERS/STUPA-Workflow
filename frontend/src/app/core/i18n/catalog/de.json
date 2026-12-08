@@ -5396,5 +5396,16 @@
   "admin.audit.action.mollie_connection": "Mollie-Verbindung geändert",
   "sales.mollie.title": "Zahlungen",
   "sales.link.action": "Pretix-Veranstaltung verknüpfen",
-  "sales.section": "Verkauf und Zahlungen"
+  "sales.section": "Verkauf und Zahlungen",
+  "admin.features.documents": "Dokumente",
+  "todos.linkKind.document": "Dokument",
+  "todos.picker.documents": "Dokumente",
+  "search.group.document": "Dokumente",
+  "admin.audit.targetType.document": "Dokument",
+  "admin.audit.targetType.document_mapping": "Dokument-Zuordnung",
+  "nav.documents": "Dokumente",
+  "todos.linkKind.protocol": "Protokoll",
+  "todos.linkKind.plan_version": "Haushaltsplan",
+  "todos.picker.protocols": "Protokolle",
+  "todos.picker.planVersions": "Haushaltspläne"
 }

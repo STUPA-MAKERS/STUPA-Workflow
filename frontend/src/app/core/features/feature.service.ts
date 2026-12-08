@@ -18,6 +18,7 @@ export const FEATURES = [
   'pretix',
   'mollie',
   'nextcloud',
+  'documents',
 ] as const;
 
 /** The key of a feature with a switch. */

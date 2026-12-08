@@ -1,4 +1,7 @@
-"""``LinkRights``: the change right of each link kind (spec 001404)."""
+"""``LinkRights``: the change right of each link kind (spec 001404).
+
+(spec 003317) a protocol follows its Sitzung, a plan version needs ``budget.structure``.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +14,7 @@ from app.modules.auth.principal import Principal
 from app.modules.calendar.models import Appointment
 from app.modules.calendar.rules import Viewer
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.protocol_models import Protocol
 from app.modules.todos import link_rights
 from app.modules.todos.link_rights import LinkRights
 from app.modules.voting.models import Vote
@@ -34,6 +38,7 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
         ("expense", "budget.book"),
         ("order", "order.manage"),
         ("budget", "budget.structure"),
+        ("plan_version", "budget.structure"),
     ],
 )
 async def test_global_rights(kind: str, perm: str) -> None:
@@ -77,17 +82,20 @@ async def test_meeting_item_and_vote_use_the_gremium_rights(
     session = ScriptedSession()
     meeting = Meeting(id=uuid.uuid4(), gremium_id=GREMIUM)
     item = MeetingAgendaItem(id=uuid.uuid4(), meeting_id=meeting.id)
+    protocol = Protocol(id=uuid.uuid4(), meeting_id=meeting.id, gremium_id=GREMIUM)
     in_meeting = Vote(id=uuid.uuid4(), meeting_id=meeting.id, eligible_group="x")
     standalone = Vote(id=uuid.uuid4(), meeting_id=None, eligible_group=str(GREMIUM))
     broken = Vote(id=uuid.uuid4(), meeting_id=None, eligible_group="stupa")
-    session.put(meeting, item, in_meeting, standalone, broken)
+    session.put(meeting, item, protocol, in_meeting, standalone, broken)
     rights = _rights(session)
     who = Principal(sub="a")
-    for kind, target in (("meeting", meeting.id), ("agenda_item", item.id)):
+    ends = (("meeting", meeting.id), ("agenda_item", item.id), ("protocol", protocol.id))
+    for kind, target in ends:
         assert await rights.can_change(kind, target, who) is False
     held.add("session.manage")
-    for kind, target in (("meeting", meeting.id), ("agenda_item", item.id)):
+    for kind, target in ends:
         assert await rights.can_change(kind, target, who) is True
+    assert await rights.can_change("protocol", uuid.uuid4(), who) is False
     assert await rights.can_change("agenda_item", uuid.uuid4(), who) is False
     held.clear()
     held.add("vote.manage")

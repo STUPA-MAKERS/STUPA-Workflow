@@ -27,6 +27,7 @@ export const AUTO_NODES = 300;
 export const KIND_FEATURE: Readonly<Partial<Record<GraphKind, FeatureKey>>> = {
   meeting: 'meetings',
   agenda_item: 'meetings',
+  protocol: 'meetings',
   vote: 'voting',
   appointment: 'calendar',
   invoice: 'invoices',
@@ -34,8 +35,10 @@ export const KIND_FEATURE: Readonly<Partial<Record<GraphKind, FeatureKey>>> = {
   event: 'events',
   expense: 'budget',
   budget: 'budget',
+  plan_version: 'budget',
   paperless: 'paperless',
   nextcloud: 'nextcloud',
+  document: 'documents',
 };
 
 /** The key of a node: its kind and its id. */

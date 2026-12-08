@@ -901,6 +901,7 @@ export const MOCK_FEATURES: FeatureSwitches = {
   pretix: true,
   mollie: true,
   nextcloud: true,
+  documents: true,
 };
 
 /** The SSO login lifetimes of the mock: the defaults of the server. */

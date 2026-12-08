@@ -7,6 +7,7 @@ of its own module:
 * application — the application read access (``resolve_app_read``), confirmed only;
 * meeting — the meeting read scope (``meeting_read_scope``);
 * agenda_item — the read scope of its meeting;
+* protocol — the read scope of its meeting (spec 003317);
 * vote — the read scope of the vote list (``voting.listing.read_scope``, the SQL form
   of ``VotingService.assert_can_read``);
 * appointment (a Termin) — the read rule of the Termine (``calendar.appointments.readable``:
@@ -23,6 +24,9 @@ of its own module:
 * budget (a cost centre) — every reader of the card sees its name and path key (spec
   000552); the url to the cost centre page and the link picker follow the gate of the
   budget pages (``has_budget_read``), so only a budget reader links one;
+* plan_version (a Haushaltsplan) — the read of its Haushalt: the full budget read or a
+  Gremium that views the cost centre (spec 000890, 003317);
+* document — ``document.view`` or the read of its source element (spec 003304);
 * todo — the board read rule (``BoardAccess``);
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
@@ -70,7 +74,8 @@ from app.modules.applications.service.service_base import _title_of
 from app.modules.auth.policy import gremium_view_scope
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import has_budget_read
-from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
+from app.modules.budget.plan_models import BudgetPlan, BudgetPlanVersion
+from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear, Invoice
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.appointments import readable as appointment_readable
 from app.modules.calendar.models import Appointment
@@ -80,6 +85,7 @@ from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
 from app.modules.nextcloud.files import LINK_KIND as NEXTCLOUD
 from app.modules.nextcloud.files import FileLinks, FileView
@@ -140,6 +146,7 @@ GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
 LINK_FEATURE: dict[str, Feature] = {
     "meeting": Feature.MEETINGS,
     "agenda_item": Feature.MEETINGS,
+    "protocol": Feature.MEETINGS,
     "vote": Feature.VOTING,
     "appointment": Feature.CALENDAR,
     "invoice": Feature.INVOICES,
@@ -147,6 +154,7 @@ LINK_FEATURE: dict[str, Feature] = {
     "event": Feature.EVENTS,
     "expense": Feature.BUDGET,
     "budget": Feature.BUDGET,
+    "plan_version": Feature.BUDGET,
     "document": Feature.DOCUMENTS,
     PAPERLESS: Feature.PAPERLESS,
     NEXTCLOUD: Feature.NEXTCLOUD,
@@ -478,6 +486,7 @@ class LinkResolver:
             "application": self._applications,
             "meeting": self._meetings,
             "agenda_item": self._agenda_items,
+            "protocol": self._protocols,
             "vote": self._votes,
             "appointment": self._appointments,
             "gremium": self._gremien,
@@ -486,6 +495,7 @@ class LinkResolver:
             "order": self._orders,
             "event": self._events,
             "budget": self._budgets,
+            "plan_version": self._plan_versions,
             "todo": self._todos,
             DOCUMENT: self._documents,
             PAPERLESS: self._paperless,
@@ -1005,6 +1015,105 @@ class LinkResolver:
             for bid, name, path_key in rows
         }
 
+    async def _protocols(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve protocols under the read scope of their meeting (spec 003317)."""
+        rows = (
+            await self.session.execute(
+                select(Protocol.id, Meeting)
+                .join(Meeting, Meeting.id == Protocol.meeting_id)
+                .where(Protocol.id.in_(ids))
+            )
+        ).all()
+        return {
+            pid: Resolved(
+                accessible=True,
+                title=m.title,
+                url=f"/meetings/{m.id}",
+                detail=TodoLinkDetail(date=_iso(m.date)),
+            )
+            for pid, m in rows
+            if pid in open_ids or await self._meeting_visible(m, principal)
+        }
+
+    async def _plan_versions(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve plan versions under the read of their Haushalt (spec 000890, 003317)."""
+        rows = (
+            await self.session.execute(
+                select(BudgetPlanVersion, FiscalYear, Budget)
+                .join(BudgetPlan, BudgetPlan.id == BudgetPlanVersion.plan_id)
+                .join(FiscalYear, FiscalYear.id == BudgetPlan.fiscal_year_id)
+                .join(Budget, Budget.id == FiscalYear.budget_id)
+                .where(BudgetPlanVersion.id.in_(ids))
+            )
+        ).all()
+        return {
+            version.id: Resolved(
+                accessible=True,
+                title=f"{budget.name} {fy.year}",
+                url=f"/budget/plan?budget={budget.id}&fy={fy.id}",
+                detail=TodoLinkDetail(
+                    cost_centre=budget.path_key,
+                    number=str(version.number),
+                    date=_iso(version.in_force_at or version.created_at),
+                ),
+            )
+            for version, fy, budget in rows
+            if version.id in open_ids or await self._budget_viewable(budget.id, principal)
+        }
+
+    async def _budget_viewable(self, budget_id: uuid.UUID, principal: Principal) -> bool:
+        """The read of a Haushalt: the full budget read or a Gremium that views it."""
+        if has_budget_read(principal):
+            return True
+        from app.modules.budget.tree.service import BudgetTreeService
+        from app.modules.gremien.gremium_roles import gremium_reader_ids
+
+        member = await gremium_reader_ids(self.session, principal.sub)
+        return bool(member) and await BudgetTreeService(self.session).can_view_node(
+            budget_id, member
+        )
+
+    async def _protocol_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
+        """The protocols of the meetings whose title holds the term, in the meeting scope."""
+        scope = await self._meeting_scope_condition(principal)
+        stmt = (
+            select(Protocol.id)
+            .join(Meeting, Meeting.id == Protocol.meeting_id)
+            .where(Meeting.title.ilike(pattern, escape="\\"), *_present(scope))
+            .order_by(Meeting.date.desc().nulls_last(), Protocol.id)
+            .limit(PER_KIND)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def _plan_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
+        """The plan versions of the cost centres whose name or key holds the term."""
+        stmt = (
+            select(BudgetPlanVersion.id)
+            .join(BudgetPlan, BudgetPlan.id == BudgetPlanVersion.plan_id)
+            .join(FiscalYear, FiscalYear.id == BudgetPlan.fiscal_year_id)
+            .join(Budget, Budget.id == FiscalYear.budget_id)
+            .where(
+                or_(
+                    Budget.name.ilike(pattern, escape="\\"),
+                    Budget.path_key.ilike(pattern, escape="\\"),
+                    cast(FiscalYear.year, String).ilike(pattern, escape="\\"),
+                )
+            )
+            .order_by(FiscalYear.year.desc(), BudgetPlanVersion.number.desc())
+            .limit(PER_KIND * 4)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
     async def _todos(
         self,
         ids: AbstractSet[uuid.UUID],
@@ -1133,6 +1242,10 @@ class LinkResolver:
                 return await self._event_candidates(pattern, principal)
             case "budget":
                 return await self._budget_candidates(pattern, principal)
+            case "protocol":
+                return await self._protocol_candidates(pattern, principal)
+            case "plan_version":
+                return await self._plan_candidates(pattern, principal)
             case "document":
                 return await self._document_candidates(term)
             case _:
