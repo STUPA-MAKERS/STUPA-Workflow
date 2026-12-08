@@ -2483,6 +2483,9 @@ class _FakeMeetingService:
     async def can_manage(self, gremium_id: UUID, principal: Principal) -> bool:
         return self._can_manage
 
+    async def can_edit_settings(self, gremium_id: UUID, principal: Principal) -> bool:
+        return self._can_manage
+
     async def create(self, payload: Any, principal: Principal) -> Any:
         out = _meeting_out(status="planned")
         self.created.append(out)
