@@ -7,6 +7,8 @@ mark, which stay with the rights of the Gremium.
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -19,16 +21,14 @@ from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
 
-EDITOR_SUB = "edit-all-p003318"
-
 
 async def _editor(maker: async_sessionmaker[AsyncSession], api: FastAPI, perms: set[str]) -> None:
+    """Sign in a new person without a Gremium role who holds ``perms``."""
+    sub = f"edit-all-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
-        session.add(PrincipalRow(sub=EDITOR_SUB, display_name="E", email="e3318@x.de"))
+        session.add(PrincipalRow(sub=sub, display_name="E", email=f"{sub}@x.de"))
         await session.commit()
-    api.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub=EDITOR_SUB, permissions=perms
-    )
+    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub, permissions=perms)
 
 
 async def test_edit_all_edits_every_meeting(
