@@ -13,7 +13,7 @@ import uuid
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlsplit
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
@@ -23,6 +23,7 @@ from app.modules.todos.links import DOCUMENT_VIEW, LinkResolver
 from app.modules.todos.models import LINK_KINDS
 from app.modules.todos.service import TodoService
 from app.settings import Settings
+from app.shared.search import escape_like
 
 #: The right that changes documents (spec 003304).
 DOCUMENT_MANAGE = "document.manage"
@@ -112,8 +113,14 @@ class DocumentReader:
         source: SourceRef | None,
         limit: int,
         offset: int,
+        query: str = "",
     ) -> tuple[list[Document], int]:
-        """A page of the documents that the principal reads, the newest first."""
+        """A page of the documents that the principal reads, the newest first.
+
+        A query keeps the documents whose number, title, type or correspondent holds it
+        (spec 003320).
+        """
+        like = f"%{escape_like(query.strip())}%"
         stmt = (
             select(Document)
             .where(
@@ -121,6 +128,18 @@ class DocumentReader:
                 *(
                     (Document.from_kind == source[0], Document.from_id == source[1])
                     if source is not None
+                    else ()
+                ),
+                *(
+                    (
+                        or_(
+                            Document.number.ilike(like, escape="\\"),
+                            Document.title.ilike(like, escape="\\"),
+                            Document.doc_type.ilike(like, escape="\\"),
+                            Document.correspondent.ilike(like, escape="\\"),
+                        ),
+                    )
+                    if query.strip()
                     else ()
                 ),
             )

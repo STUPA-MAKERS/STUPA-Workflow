@@ -23,7 +23,7 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -35,6 +35,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Applicant, Principal
 from app.modules.document_store.catalog import CATALOG_CACHE
+from app.modules.document_store.models import Document
 from app.modules.document_store.signing import verify
 from app.settings import Settings
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
@@ -413,3 +414,39 @@ async def test_the_admin_maps_a_form_and_a_type(
             )
         )
     assert actions.count("document_mapping") >= 3
+
+
+async def test_the_list_searches_the_documents_that_the_person_sees(
+    migrated: tuple[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    maker: async_sessionmaker[AsyncSession],
+    seed: GuestSeed,
+    service: respx.MockRouter,
+) -> None:
+    """(spec 003320): number, title and type, in a segment, only what the person reads."""
+    storage = MemoryStorage()
+    manager = _client(migrated, settings, monkeypatch, _MANAGER, storage)
+    app_id = await _antrag(maker, seed)
+    of_app = _make(manager, app_id)
+    loose = _make(manager, None)
+    async with maker() as session:
+        await session.execute(
+            update(Document)
+            .where(Document.id == uuid.UUID(loose["id"]))
+            .values(title="Kasse 100% Sommerfest")
+        )
+        await session.commit()
+
+    def found(api: TestClient, **params: str) -> set[str]:
+        return {d["id"] for d in api.get("/api/documents", params=params).json()["items"]}
+
+    viewer = _client(migrated, settings, monkeypatch, _VIEWER, storage)
+    assert found(viewer, q="sommerFEST") == {loose["id"]}
+    assert found(viewer, q="100%") == {loose["id"]}
+    assert found(viewer, q="0_") == set()
+    assert found(viewer, q=of_app["number"][2:]) == {of_app["id"]}
+    assert {of_app["id"], loose["id"]} <= found(viewer, q="fin-kas")
+    assert found(viewer, q="sommerfest", segment="unassigned") == {loose["id"]}
+    assert found(manager, q="sommerfest") == set()
+    assert of_app["id"] in found(manager, q="FIN-KAS")

@@ -232,10 +232,16 @@ async def list_documents(
     segment: Segment = "all",
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[str, Query(max_length=200)] = "",
 ) -> DocumentsOut:
-    """The documents that the caller reads, the newest first (spec 003313)."""
+    """The documents that the caller reads, the newest first (spec 003313, 003320)."""
     docs, total = await reader.page(
-        principal, unassigned=segment == "unassigned", source=None, limit=limit, offset=offset
+        principal,
+        unassigned=segment == "unassigned",
+        source=None,
+        limit=limit,
+        offset=offset,
+        query=q,
     )
     return DocumentsOut(
         items=tuple([_out(doc, await store.version(doc), principal) for doc in docs]),
