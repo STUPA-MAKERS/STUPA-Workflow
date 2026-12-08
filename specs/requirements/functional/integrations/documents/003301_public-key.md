@@ -17,4 +17,4 @@ scope:
 
 Reason: The operator of the document service puts this key with its name into the key list (`--keys`) of the service (spec github.com/STUPA-MAKERS/templates:000041). Each other reader can check a signature too.
 
-Test: A unit test reads the address, derives the private key from nothing in the answer, and checks a signature of the platform with the answered key.
+Test: A unit test reads the address, finds no private key in the answer, and checks a signature of the platform with the answered key.
