@@ -80,14 +80,14 @@ async def document_create(
     `document_data_invalid` otherwise. `from_kind` and `from_id` set the source, a link
     kind and the id of an element that the caller reads. Audited.
     """
-    body: dict[str, Any] = {"type": doc_type, "edition": edition, "data": data}
-    if title is not None:
-        body["title"] = title
-    if correspondent is not None:
-        body["correspondent"] = correspondent
-    source = _source(from_kind, from_id)
-    if source is not None:
-        body["from"] = source
+    body = params(
+        type=doc_type,
+        edition=edition,
+        data=data,
+        title=title,
+        correspondent=correspondent,
+        **{"from": _source(from_kind, from_id)},
+    )
     return await api().post("/documents", json=body)
 
 
@@ -153,12 +153,7 @@ async def document_update(
 
     A field left null stays as it is. Audited.
     """
-    body: dict[str, Any] = {}
-    if title is not None:
-        body["title"] = title
-    source = _source(from_kind, from_id)
-    if source is not None:
-        body["from"] = source
+    body = params(title=title, **{"from": _source(from_kind, from_id)})
     return await api().patch(f"/documents/{document_id}", json=body)
 
 
@@ -219,8 +214,7 @@ async def application_document_create(application_id: str, title: str | None = N
 
     Requires `document.manage`. The document has the Antrag as its source. Audited.
     """
-    body: dict[str, Any] = {} if title is None else {"title": title}
-    return await api().post(f"/applications/{application_id}/documents", json=body)
+    return await api().post(f"/applications/{application_id}/documents", json=params(title=title))
 
 
 @group.tool
