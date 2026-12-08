@@ -32,6 +32,7 @@ from app.deps import (
     require_principal,
 )
 from app.modules.auth.principal import Principal
+from app.modules.document_store.service import build_printer
 from app.modules.files.storage import ObjectStorage
 from app.modules.livevote.service import BrokerPublisher, MeetingService
 from app.modules.notifications.queue import ArqMailQueue, MailQueue
@@ -74,12 +75,13 @@ def _mail_queue(request: Request) -> MailQueue | None:
 def get_protocol_service(
     session: DbSession, request: Request, settings: SettingsDep
 ) -> ProtocolService:
-    """Wire the service: storage and mail from the app state, typst from settings."""
+    """Wire the service: storage and mail from the app state, the renders from settings."""
     storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
     return ProtocolService(
         session,
         storage=storage,
         typst=build_typst_client(settings),
+        printer=build_printer(settings),
         mail_queue=_mail_queue(request),
         settings=settings,
     )
@@ -108,7 +110,11 @@ async def schedule_public_backfill(
         return
     storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
     service = ProtocolService(
-        session, storage=storage, typst=build_typst_client(settings), settings=settings
+        session,
+        storage=storage,
+        typst=build_typst_client(settings),
+        printer=build_printer(settings),
+        settings=settings,
     )
     try:
         await service.backfill_public(gremium_id)

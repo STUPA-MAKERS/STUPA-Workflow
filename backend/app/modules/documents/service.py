@@ -1,8 +1,8 @@
-"""Collect the data of an Antrag PDF and render it with the typst service.
+"""Collect the data of an Antrag PDF and let the document service make it.
 
-`ApplicationPdfService` reads an Antrag the way a reader sees it, builds the Markdown
-with `build_application_document` and renders it in the design of the Gremium of the
-Antrag. Two callers use it:
+`ApplicationPdfService` reads an Antrag the way a reader sees it and sends it through
+the form mapping of its Antragsart, else as the fallback document, to the document
+service (spec 003311, 003315). Two callers use it:
 
 * The export route (`GET /api/applications/{id}/pdf`) renders the current version for
   the reader. It reads through `ApplicationsService.get_for`, so the PDF shows the same
@@ -33,28 +33,25 @@ from app.modules.applications.models import Applicant, Application, SubmissionVe
 from app.modules.applications.schemas import ApplicationOut
 from app.modules.applications.service import ApplicationsService
 from app.modules.applications.service.service_base import pii_keys_for_type
+from app.modules.document_store.catalog import CATALOG_CACHE
+from app.modules.document_store.mapping import MappingStore
+from app.modules.document_store.service import Print, Printer
 from app.modules.documents.application_markdown import (
     ApplicationDoc,
     DecisionView,
     FormSection,
     anlage_link,
-    build_application_document,
 )
+from app.modules.documents.dataset import application_data
 from app.modules.files.models import Attachment
-from app.modules.files.pdf_branding import (
-    active_pdf_branding,
-    export_render_assets,
-    export_render_config,
-)
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import EffectiveFormOut
 from app.modules.gremien.models import Gremium
 from app.modules.media.refs import document_path
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.pdf.typst_client import TypstClient, TypstError
 from app.modules.voting.models import Vote
 from app.settings import Settings
-from app.shared.errors import BadRequestError, NotFoundError, ServiceUnavailableError
+from app.shared.errors import AppError, NotFoundError, ServiceUnavailableError
 from app.shared.i18n import resolve_i18n
 
 LANG = "de"
@@ -132,15 +129,15 @@ class ApplicationPdfService:
 
     Attributes:
         session: The database session of the request.
-        storage: The object storage, for the PDF branding.
-        typst: The client of the render service, or `None` when it is not configured.
+        storage: The object storage.
+        printer: The printer of the document service, or `None` when it is not configured.
         settings: The settings, for the local time zone.
     """
 
     session: AsyncSession
     _: KW_ONLY
     storage: ObjectStorage | None
-    typst: TypstClient | None
+    printer: Printer | None
     settings: Settings
 
     def _received_on(self, app: Application) -> date:
@@ -409,34 +406,42 @@ class ApplicationPdfService:
         if doc is None:
             return None
         try:
-            return await self.render(doc)
-        except (BadRequestError, ServiceUnavailableError):
+            return await self.render(doc, item.application_id)
+        except AppError:
             logger.warning(
                 "antrag anlage not rendered", extra={"application_id": str(item.application_id)}
             )
             return None
 
-    async def render(self, doc: ApplicationDoc) -> bytes:
-        """Render a document with the export logo and the footer graphic (spec 000891, 000892).
+    async def render(self, doc: ApplicationDoc, application_id: uuid.UUID) -> bytes:
+        """Make the PDF of a document through the document service (spec 003311, 003315).
+
+        The form mapping of the Antragsart fills its type; without one the Antrag is the
+        fallback document. The ``uri`` is the address of the Antrag on the platform.
 
         Raises:
-            ServiceUnavailableError: The render service is not configured or failed for
-                a short time (503).
-            BadRequestError: The render service refused the document (400).
+            ServiceUnavailableError: The service is not configured or does not answer (503).
+            ValidationProblem: The service refused the data (422).
         """
-        if self.typst is None:
-            raise ServiceUnavailableError("PDF rendering is not available.")
-        branding = await active_pdf_branding(self.session, self.storage)
-        try:
-            return await self.typst.render_pdf(
-                build_application_document(doc),
-                variant=None,
-                config=export_render_config(branding, footer=True),
-                assets=export_render_assets(branding),
+        if self.printer is None:
+            raise ServiceUnavailableError(
+                "PDF rendering is not available.", code="documents_not_configured"
             )
-        except TypstError as exc:
-            if not exc.retryable:
-                raise BadRequestError(
-                    f"Application could not be rendered: {exc}", code="render_failed"
-                ) from exc
-            raise ServiceUnavailableError("PDF rendering temporarily unavailable.") from exc
+        type_id = await self.session.scalar(
+            select(Application.type_id).where(Application.id == application_id)
+        )
+        filled = application_data(
+            doc,
+            await MappingStore(self.session).of_form(type_id) if type_id is not None else None,
+            await CATALOG_CACHE.get(self.printer.client),
+        )
+        base = self.settings.public_base_url.rstrip("/")
+        printed = await self.printer.print(
+            Print(
+                uri=f"{base}/applications/{application_id}",
+                doc_type=filled.doc_type,
+                edition=filled.edition,
+                data=filled.data,
+            )
+        )
+        return printed.pdf

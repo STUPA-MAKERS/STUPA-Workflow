@@ -224,8 +224,7 @@ class DraftOps(ProtocolServiceBase):
         tz = self._tz()
         views = [await voting.get(other.id) for other in votes]
         snippets = [
-            _snippet(view, _vote_title(view.application_id, view.question), tz=tz)
-            for view in views
+            _snippet(view, _vote_title(view.application_id, view.question), tz=tz) for view in views
         ]
         index = next(i for i, other in enumerate(votes) if other.id == vote.id)
         protocol.markdown = drop_vote_block(protocol.markdown, snippets, index)

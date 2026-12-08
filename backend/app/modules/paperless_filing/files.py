@@ -25,6 +25,7 @@ from app.modules.auth.principal import Principal
 from app.modules.budget import plan_export
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
+from app.modules.document_store.service import build_printer
 from app.modules.documents.router import application_pdf_filename
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.models import Attachment
@@ -172,14 +173,17 @@ class FileBuilder:
     async def _application(self, filing: PaperlessFiling) -> Prepared:
         """The PDF of an Antrag as the export renders it now."""
         pdfs = ApplicationPdfService(
-            self.session, storage=self.storage, typst=self.typst, settings=self.settings
+            self.session,
+            storage=self.storage,
+            printer=build_printer(self.settings),
+            settings=self.settings,
         )
         access = Access(
             application_id=filing.element_id, principal=_system_reader(), applicant=None
         )
         try:
             doc = await pdfs.reader_doc(ApplicationsService(self.session), access)
-            content = await pdfs.render(doc)
+            content = await pdfs.render(doc, filing.element_id)
         except NotFoundError as exc:
             raise BuildError("source_missing", final=True) from exc
         except AppError as exc:

@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
+from app.modules.document_store.service import build_printer
 from app.modules.files.storage import build_object_storage
 from app.modules.livevote.broker import RedisBroker
 from app.modules.livevote.events import MeetingStateEvent
@@ -57,6 +58,7 @@ def _service(ctx: dict[str, Any], session: AsyncSession) -> ProtocolService:
         session,
         storage=ctx.get("object_storage"),
         typst=ctx.get("typst_client"),
+        printer=ctx.get("document_printer"),
         mail_queue=_mail_queue(ctx),
         settings=ctx.get("settings"),
     )
@@ -243,12 +245,13 @@ async def _heal_one(
 async def on_startup(ctx: dict[str, Any]) -> None:
     """Build the render dependencies once per worker.
 
-    Protocols render through the typst client and store into the object storage, so
-    both are built here.
+    Protocols render through the document service and store into the object storage;
+    the typst client renders the plan Anlagen. All three are built here.
     """
     settings = load_settings()
     ctx.update(
         settings=settings,
         typst_client=build_typst_client(settings),
+        document_printer=build_printer(settings),
         object_storage=build_object_storage(settings),
     )

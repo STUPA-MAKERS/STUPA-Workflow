@@ -17,4 +17,4 @@ def _no_pdf_branding(monkeypatch: pytest.MonkeyPatch) -> None:
     async def empty(_session: object, _storage: object) -> PdfBranding:
         return PdfBranding()
 
-    monkeypatch.setattr("app.modules.protocol.service.render.active_pdf_branding", empty)
+    monkeypatch.setattr("app.modules.files.pdf_branding.active_pdf_branding", empty)

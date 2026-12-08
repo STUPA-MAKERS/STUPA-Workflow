@@ -465,7 +465,7 @@ def get_application_pdfs(
 ) -> ApplicationPdfService:
     """The builder of the view of an Antrag; it renders nothing here."""
     storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
-    return ApplicationPdfService(session, storage=storage, typst=None, settings=settings)
+    return ApplicationPdfService(session, storage=storage, printer=None, settings=settings)
 
 
 ApplicationPdfs = Annotated[ApplicationPdfService, Depends(get_application_pdfs)]

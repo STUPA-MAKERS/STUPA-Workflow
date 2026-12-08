@@ -33,6 +33,7 @@ from app.modules.document_store.client import (
     DocumentServiceClient,
     DocumentServiceError,
     ReadAnswer,
+    build_document_client,
 )
 from app.modules.document_store.models import Document, DocumentVersion, format_document_number
 from app.modules.document_store.signing import sign_data
@@ -79,6 +80,62 @@ class NewDocument:
     correspondent: str | None = None
     source: SourceRef | None = None
     variant: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Print:
+    """A dataset to print: no type and no edition is the fallback document (spec 003306)."""
+
+    uri: str
+    doc_type: str | None
+    edition: str | None
+    data: dict[str, Any]
+    correspondent: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Printed:
+    """The signed dataset and the PDF that the service made of it."""
+
+    dataset: dict[str, Any]
+    pdf: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class Printer:
+    """Sign a dataset and let the document service make its PDF (spec 003306, 003315).
+
+    It stores nothing; `DocumentStore` stores the PDF of a document.
+    """
+
+    client: DocumentServiceClient
+    settings: Settings
+
+    async def print(self, job: Print) -> Printed:
+        """Make the PDF of a dataset.
+
+        Raises:
+            ValidationProblem: ``document_data_invalid`` with the errors of the service.
+            ServiceUnavailableError: ``documents_service_unavailable``.
+        """
+        typed = {"type": job.doc_type, "version": job.edition} if job.doc_type else {}
+        dataset = {
+            "uri": job.uri,
+            **typed,
+            "correspondent": job.correspondent,
+            "data": job.data,
+            "signature": sign_data(job.data, self.settings),
+        }
+        try:
+            return Printed(dataset, await self.client.render(dataset))
+        except DatasetRejected as exc:
+            raise ValidationProblem(
+                "The data does not match the schema of the document type.",
+                code="document_data_invalid",
+                errors=[{"field": _pointer_field(e.path), "msg": e.message} for e in exc.errors],
+            ) from exc
+        except DocumentServiceError as exc:
+            raise service_unavailable() from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,32 +289,21 @@ class DocumentStore:
     async def _render(
         self, document: Document, data: dict[str, Any], actor: uuid.UUID | None, *, number: int
     ) -> DocumentVersion:
-        typed = (
-            {"type": document.doc_type, "version": document.edition} if document.doc_type else {}
+        printed = await Printer(self._client(), self.settings).print(
+            Print(
+                uri=self.uri_of(document),
+                doc_type=document.doc_type,
+                edition=document.edition,
+                correspondent=document.correspondent,
+                data=data,
+            )
         )
-        dataset = {
-            "uri": self.uri_of(document),
-            **typed,
-            "correspondent": document.correspondent,
-            "data": data,
-            "signature": sign_data(data, self.settings),
-        }
-        try:
-            pdf = await self._client().render(dataset)
-        except DatasetRejected as exc:
-            raise ValidationProblem(
-                "The data does not match the schema of the document type.",
-                code="document_data_invalid",
-                errors=[{"field": _pointer_field(e.path), "msg": e.message} for e in exc.errors],
-            ) from exc
-        except DocumentServiceError as exc:
-            raise service_unavailable() from exc
         return await self._store(
             document,
-            pdf,
+            printed.pdf,
             number=number,
             origin="generated",
-            dataset=dataset,
+            dataset=printed.dataset,
             signature="valid",
             actor=actor,
         )
@@ -512,3 +558,9 @@ def _source_data(document: Document) -> dict[str, str] | None:
     if document.from_kind is None or document.from_id is None:
         return None
     return {"kind": document.from_kind, "id": str(document.from_id)}
+
+
+def build_printer(settings: Settings) -> Printer | None:
+    """Return the printer of the configured document service, else None (spec 003299)."""
+    client = build_document_client(settings)
+    return Printer(client, settings) if client is not None else None

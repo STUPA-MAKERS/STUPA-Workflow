@@ -14,9 +14,9 @@ import pytest
 from arq import Retry
 
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.pdf.typst_client import TypstError
 from app.settings import load_settings
-from tests._support.pdf_fakes import FakeSessionmaker, FakeTypst
+from app.shared.errors import ServiceUnavailableError, ValidationProblem
+from tests._support.pdf_fakes import FakeProtocolRender, FakeSessionmaker, FakeTypst
 from tests._support.protocol_fakes import FakeSession, FakeStorage, result
 from worker.protocol import render_protocol
 
@@ -26,11 +26,13 @@ GID = uuid4()
 
 
 def _protocol(status: str = "rendering") -> Protocol:
-    proto = Protocol(
-        meeting_id=MID, gremium_id=GID, markdown="# Body", status=status
-    )
+    proto = Protocol(meeting_id=MID, gremium_id=GID, markdown="# Body", status=status)
     proto.id = PID
     return proto
+
+
+_DOWN = ServiceUnavailableError("down")
+_REFUSED = ValidationProblem("refused", code="document_data_invalid")
 
 
 def _ctx(
@@ -76,53 +78,54 @@ async def test_a_final_protocol_asks_for_a_paperless_filing_run(
 
     monkeypatch.setattr("worker.protocol.request_filing", _request)
     draft = _protocol()
-    broken = FakeSession(store={}, results=[result(draft), result(), result(), result(draft)])
-    typst = FakeTypst(error=TypstError("bad markup", status=400, retryable=False))
-    failed = _ctx(broken, typst=typst, storage=FakeStorage())
+    broken = FakeSession(store={}, results=[result(draft), result(), result(draft)])
+    render = FakeProtocolRender(error=_REFUSED).install(monkeypatch)
+    failed = _ctx(broken, typst=FakeTypst(), storage=FakeStorage())
     assert await render_protocol(failed, str(PID)) == "failed"
     assert asked == []
+    render.error = None
     session = FakeSession(store={}, results=[result(_protocol()), result()])
     ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage())
     assert await render_protocol(ctx, str(PID)) == "final"
     assert asked == [None]
 
 
-async def test_render_protocol_transient_retries() -> None:
+async def test_render_protocol_transient_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the protocol in rendering after a transient error, because a retry follows."""
     proto = _protocol()
-    typst = FakeTypst(error=TypstError("5xx", status=503, retryable=True))
+    FakeProtocolRender(error=_DOWN).install(monkeypatch)
     session = FakeSession(store={}, results=[result(proto), result()])
-    ctx = _ctx(session, typst=typst, storage=FakeStorage(), job_try=1)
+    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=1)
     with pytest.raises(Retry):
         await render_protocol(ctx, str(PID))
     assert proto.status == "rendering"
 
 
-async def test_render_protocol_exhausted_reverts_to_draft() -> None:
+async def test_render_protocol_exhausted_reverts_to_draft(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Revert the protocol to draft when the tries are exhausted.
 
-    The execute calls run ``_get`` for finalize, the items of ``attach_plans``,
-    ``_assemble``, then ``_get`` for revert_to_draft. The protocol is ready for a new
+    The execute calls run ``_get`` for finalize, the items of ``attach_plans``, then
+    ``_get`` for revert_to_draft. The protocol is ready for a new
     finalize and never stays in rendering.
     """
     proto = _protocol()
-    typst = FakeTypst(error=TypstError("5xx", status=503, retryable=True))
-    session = FakeSession(
-        store={}, results=[result(proto), result(), result(), result(proto)]
-    )
-    ctx = _ctx(session, typst=typst, storage=FakeStorage(), job_try=3)
+    FakeProtocolRender(error=_DOWN).install(monkeypatch)
+    session = FakeSession(store={}, results=[result(proto), result(), result(proto)])
+    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=3)
     assert await render_protocol(ctx, str(PID)) == "dead"
     assert proto.status == "draft"
 
 
-async def test_render_protocol_permanent_error_reverts_to_draft() -> None:
-    """Roll back at once on a typst 4xx compile error, because that error is permanent."""
+async def test_render_protocol_permanent_error_reverts_to_draft(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Roll back at once when the service refuses the dataset, because that is permanent."""
     proto = _protocol()
-    typst = FakeTypst(error=TypstError("bad markup", status=400, retryable=False))
-    session = FakeSession(
-        store={}, results=[result(proto), result(), result(), result(proto)]
-    )
-    ctx = _ctx(session, typst=typst, storage=FakeStorage(), job_try=1)
+    FakeProtocolRender(error=_REFUSED).install(monkeypatch)
+    session = FakeSession(store={}, results=[result(proto), result(), result(proto)])
+    ctx = _ctx(session, typst=FakeTypst(), storage=FakeStorage(), job_try=1)
     assert await render_protocol(ctx, str(PID)) == "failed"
     assert proto.status == "draft"
 

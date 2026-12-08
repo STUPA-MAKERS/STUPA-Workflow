@@ -18,11 +18,10 @@ import pytest
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.pdf.typst_client import TypstError
 from app.modules.protocol.service import ProtocolService, protocol_storage_key
 from app.settings import get_settings
 from app.shared.errors import ConflictError, NotFoundError, ServiceUnavailableError
-from tests._support.pdf_fakes import FakeTypst
+from tests._support.pdf_fakes import FakeProtocolRender, FakeTypst
 from tests._support.protocol_fakes import FakeMailQueue, FakeSession, FakeStorage, result
 
 NOW = datetime(2026, 6, 12, 19, 0, tzinfo=UTC)
@@ -276,26 +275,24 @@ async def test_embed_votes_on_final_conflict() -> None:
         await _service(session).embed_votes(PID, [VID])
 
 
-async def test_finalize_renders_and_stores_without_a_mail() -> None:
-    """(spec 003019): the finalization renders and stores, and sends nothing."""
+async def test_finalize_renders_and_stores_without_a_mail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """(spec 003019, 003315): the finalization renders the document, and sends nothing."""
+    render = FakeProtocolRender(pdf=b"%PDF-1.4 ok").install(monkeypatch)
     proto = _protocol()
-    storage = FakeStorage()
-    typst = FakeTypst(pdf=b"%PDF-1.4 ok")
     mail = FakeMailQueue()
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium("stupa")},
         results=[result(proto), result(), result(), result("a@x.de", "b@x.de"), result()],
     )
-    out = await _service(session, storage=storage, typst=typst, mail_queue=mail).finalize(
-        PID, now=NOW
-    )
+    out = await _service(session, storage=FakeStorage(), mail_queue=mail).finalize(PID, now=NOW)
 
     assert out.status == "final"
     assert out.sent_at is None and out.is_sent is False
     assert proto.finalized_at == NOW
-    assert proto.pdf_storage_key == protocol_storage_key(PID)
-    assert storage.puts and storage.puts[0][2] == "application/pdf"
-    assert typst.calls and typst.calls[0][1] == "protocol-stupa"
+    assert proto.pdf_storage_key == render.key(proto, public=False)
+    assert [c["public"] for c in render.calls] == [False]
     assert out.pdf_url is not None
     assert mail.sent == []
 
@@ -359,68 +356,6 @@ async def test_protocol_mail_hides_a_withheld_public_version() -> None:
     assert "/protocols/" not in mail.sent[0].text
 
 
-async def test_the_design_never_decides_the_document_shape() -> None:
-    """The shape comes from the document, the design only from the Gremium.
-
-    Passing the design to typst as the shape once put every application of a
-    protocol-designed Gremium out as a meeting protocol. One Gremium renders both kinds,
-    so the two must stay separate: `cd_variant` picks `protocol-stupa` here, and it is
-    the protocol shape because a protocol is what is being rendered.
-    """
-    typst = FakeTypst(pdf=b"%PDF")
-    session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
-        results=[result(_protocol()), result(), result(), result()],
-    )
-    await _service(session, storage=FakeStorage(), typst=typst).finalize(PID, now=NOW)
-
-    assert typst.calls[0][1] == "protocol-stupa"
-
-
-async def test_finalize_uploads_only_after_commit() -> None:
-    """The storage put runs after the commit, and the finalization queues no mail.
-
-    Exactly one put (single render) runs, on the post-commit path.
-    """
-    proto = _protocol()
-    storage = FakeStorage()
-    typst = FakeTypst(pdf=b"%PDF-1.4 ok")
-    mail = FakeMailQueue()
-    session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
-        results=[result(proto), result(), result(), result("a@x.de"), result()],
-    )
-    await _service(session, storage=storage, typst=typst, mail_queue=mail).finalize(PID, now=NOW)
-    assert session.committed == 1
-    assert [p[0] for p in storage.puts] == [protocol_storage_key(PID)]
-    assert mail.sent == []
-
-
-async def test_finalize_storage_error_after_commit_raises_503() -> None:
-    """A transient failure of the post-commit storage `put` gives a 503.
-
-    The protocol is already committed as `final`, so a retry is an idempotent no-op.
-
-    The commit ran before the storage put.
-    """
-
-    class _BoomStorage(FakeStorage):
-        async def put(self, key: str, data: bytes, content_type: str) -> None:
-            from app.modules.files.storage import StorageError
-
-            raise StorageError("minio down")
-
-    proto = _protocol()
-    session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
-        results=[result(proto), result()],
-    )
-    with pytest.raises(ServiceUnavailableError):
-        await _service(session, storage=_BoomStorage(), typst=FakeTypst()).finalize(PID, now=NOW)
-    assert session.committed == 1
-    assert proto.status == "final"
-
-
 async def test_finalize_without_storage_degrades(_no_audit: list[dict[str, Any]]) -> None:
     """Without storage the render is skipped, and the send refuses: no PDF is stored."""
     proto = _protocol()
@@ -459,13 +394,13 @@ async def test_finalize_idempotent_when_already_final() -> None:
     assert storage.puts == [] and typst.calls == [] and mail.sent == []
 
 
-async def test_finalize_render_error_raises_503() -> None:
+async def test_finalize_render_error_raises_503(monkeypatch: pytest.MonkeyPatch) -> None:
     """A render error gives 503, and the draft stays."""
+    FakeProtocolRender(error=ServiceUnavailableError("down")).install(monkeypatch)
     proto = _protocol()
-    typst = FakeTypst(error=TypstError("boom", retryable=True))
     session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
     with pytest.raises(ServiceUnavailableError):
-        await _service(session, storage=FakeStorage(), typst=typst).finalize(PID, now=NOW)
+        await _service(session, storage=FakeStorage()).finalize(PID, now=NOW)
     assert proto.status == "draft"
 
 
@@ -496,7 +431,8 @@ async def test_send_members_receive_without_extra_recipients(
     assert mail.sent[0].to == ("a@x.de", "b@x.de")
 
 
-async def test_finalize_without_mail_queue_skips_send() -> None:
+async def test_finalize_without_mail_queue_skips_send(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeProtocolRender().install(monkeypatch)
     proto = _protocol()
     session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
     out = await _service(

@@ -6,12 +6,17 @@ service draws as tables of two columns.
 
 from __future__ import annotations
 
+import base64
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from app.modules.document_store.catalog import CATALOG_CACHE
+from app.modules.document_store.client import Catalog
+from app.modules.document_store.service import Printer
 from app.modules.documents import service as documents_service
 from app.modules.documents.application_markdown import (
     BAR,
@@ -27,8 +32,9 @@ from app.modules.documents.application_markdown import (
     offer_name,
 )
 from app.modules.documents.router import application_pdf_filename
-from app.modules.files.pdf_branding import PdfBranding, RenderGraphic
+from app.settings import get_settings
 from app.shared.config_schemas import FormFieldDef
+from app.shared.errors import ServiceUnavailableError
 
 
 def _field(**kwargs: Any) -> FormFieldDef:
@@ -358,51 +364,62 @@ def test_more_field_types() -> None:
     assert row("Cond", "sichtbar") in md
 
 
-class _RecordingTypst:
-    """Record the variant, the config and the assets of each render."""
+class _Client:
+    """The document service: a catalog with the fallback, and a PDF for each dataset."""
 
     def __init__(self) -> None:
-        self.calls: list[tuple[str | None, Any, Any]] = []
+        self.datasets: list[dict[str, Any]] = []
 
-    async def render_pdf(
-        self, markdown: str, *, variant: str | None, config: Any, assets: Any
-    ) -> bytes:
-        self.calls.append((variant, config, assets))
+    async def catalog(self) -> Catalog:
+        return Catalog.model_validate({"types": [], "fallback": {"schema": {}}})
+
+    async def render(self, dataset: dict[str, Any]) -> bytes:
+        self.datasets.append(dataset)
         return b"%PDF"
 
 
-async def test_the_pdf_carries_the_export_logo(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Rule: (spec 000891). The export logo is the only logo of the Antrag.
+class _Session:
+    """No Antragsart, so no form mapping."""
 
-    It goes in the footer, and without one the render gets empty logo lists, so the render
-    service adds no logo of its own.
-    """
-    brandings = [
-        PdfBranding(RenderGraphic("export-logo.png", b"png"), RenderGraphic("Skyline")),
-        PdfBranding(),
-    ]
+    async def scalar(self, _stmt: object) -> None:
+        return None
 
-    async def branding(_session: object, _storage: object) -> PdfBranding:
-        return brandings.pop(0)
 
-    monkeypatch.setattr(documents_service, "active_pdf_branding", branding)
-    typst = _RecordingTypst()
-    pdfs = documents_service.ApplicationPdfService(
-        object(),  # type: ignore[arg-type]
-        storage=None,
-        typst=typst,  # type: ignore[arg-type]
-        settings=object(),  # type: ignore[arg-type]
+async def test_an_antrag_without_mapping_prints_as_the_fallback_document() -> None:
+    """Rule: (spec 003311, 003315). The PDF comes from the service, as the fallback."""
+    CATALOG_CACHE.clear()
+    client = _Client()
+    settings = get_settings().model_copy(
+        update={
+            "document_signing_key": base64.b64encode(b"k" * 32).decode(),
+            "document_signing_key_name": "test",
+        }
     )
-    await pdfs.render(_doc())
-    await pdfs.render(_doc())
-    assert typst.calls == [
-        (
-            None,
-            {"logos": [], "footer_logos": ["export-logo.png"], "footer_graphic": "Skyline"},
-            {"export-logo.png": b"png"},
-        ),
-        (None, {"logos": [], "footer_logos": [], "footer_graphic": ""}, None),
-    ]
+    pdfs = documents_service.ApplicationPdfService(
+        _Session(),  # type: ignore[arg-type]
+        storage=None,
+        printer=Printer(client, settings),  # type: ignore[arg-type]
+        settings=settings,
+    )
+    app_id = uuid.uuid4()
+    assert await pdfs.render(_doc(), app_id) == b"%PDF"
+    dataset = client.datasets[0]
+    assert "type" not in dataset and "version" not in dataset
+    assert dataset["uri"].endswith(f"/applications/{app_id}")
+    assert dataset["data"]["title"].startswith("Exkursion")
+    assert dataset["signature"]["algorithm"] == "Ed25519"
+    CATALOG_CACHE.clear()
+
+
+async def test_an_antrag_pdf_needs_the_service() -> None:
+    pdfs = documents_service.ApplicationPdfService(
+        _Session(),  # type: ignore[arg-type]
+        storage=None,
+        printer=None,
+        settings=get_settings(),
+    )
+    with pytest.raises(ServiceUnavailableError):
+        await pdfs.render(_doc(), uuid.uuid4())
 
 
 def test_computed_values_show_in_their_format() -> None:
