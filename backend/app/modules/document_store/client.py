@@ -63,6 +63,7 @@ class CatalogEdition(_Wire):
 
     version: str = Field(alias="edition")
     json_schema: dict[str, Any] = Field(alias="schema")
+    recommended: dict[str, Any] | None = None
 
 
 class CatalogType(_Wire):
@@ -89,6 +90,11 @@ class Catalog(_Wire):
     def find(self, doc_type: str) -> CatalogType | None:
         """Return the type with the number ``doc_type``, else None."""
         return next((t for t in self.types if t.type == doc_type), None)
+
+    def edition(self, doc_type: str, edition: str) -> CatalogEdition | None:
+        """Return the edition of the type, else None."""
+        found = self.find(doc_type)
+        return next((e for e in found.editions if e.version == edition), None) if found else None
 
     def has(self, doc_type: str, edition: str) -> bool:
         """Tell if the catalog has the type with this edition."""

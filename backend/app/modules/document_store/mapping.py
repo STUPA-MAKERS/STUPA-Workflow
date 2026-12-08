@@ -1,12 +1,14 @@
-"""The mapping of the fields of a document type to the data of the platform.
+"""The mapping of the values of a document type to the data of the platform.
 
 The rules: (spec 003310, 003311, 003312).
 
-A mapping holds one JsonLogic expression per field, by the dot path of the field in the
-``data`` of the type (``kasse.betrag``). :func:`fill` evaluates each expression against
-the view of the source element and nests the values by their paths. A field without an
-expression, an expression that fails and a value ``null`` stay out of ``data`` (spec
-003312). The store reads and writes the rows and records each change (spec 003314).
+A mapping holds one JsonLogic expression per slot of the recommended content of the type
+(``s0.f1``, see :mod:`app.modules.document_store.recommended`). :func:`values_of`
+evaluates each expression against the view of the source element; the source of the rows
+of a table gives a list, and each column reads one entry of it. :func:`fill` builds the
+``data`` from these values. A type without a recommended content nests the values by
+their dot paths instead. An expression that fails gives no value (spec 003312). The
+store reads and writes the rows and records each change (spec 003314).
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record
 from app.modules.document_store.models import DocumentMapping
+from app.modules.document_store.recommended import RecommendedForm, build
 from app.shared.errors import NotFoundError, ValidationProblem
 from app.shared.jsonlogic import (
     MAPPING_OPERATORS,
@@ -58,8 +61,43 @@ def nest(values: Mapping[str, object]) -> dict[str, Any]:
     }
 
 
-def fill(fields: Mapping[str, object], view: Mapping[str, object]) -> dict[str, Any]:
-    """The ``data`` of a document from the view of its source (spec 003312)."""
+def values_of(
+    fields: Mapping[str, object], view: Mapping[str, object], form: RecommendedForm
+) -> dict[str, object]:
+    """The value of each slot of the form that the mapping fills (spec 003312)."""
+    tables = {
+        f"s{i}.rows": section.columns
+        for i, section in enumerate(form.sections)
+        if section.kind == "table" and section.columns
+    }
+
+    def rows(key: str) -> list[dict[str, object]]:
+        listed = _value(fields[key], view)
+        head = key.removesuffix("rows")
+        return [
+            {
+                c.key: _value(fields[f"{head}c.{c.key}"], entry)
+                for c in tables[key]
+                if f"{head}c.{c.key}" in fields and isinstance(entry, Mapping)
+            }
+            for entry in (listed if isinstance(listed, list) else [])
+        ]
+
+    return {
+        key: rows(key) if key in tables else _value(expr, view)
+        for key, expr in fields.items()
+        if key in form.slots() and ".c." not in key
+    }
+
+
+def fill(
+    fields: Mapping[str, object],
+    view: Mapping[str, object],
+    form: RecommendedForm | None = None,
+) -> dict[str, Any]:
+    """The ``data`` of a document from the view of its source (spec 003310, 003312)."""
+    if form is not None:
+        return build(form, values_of(fields, view, form))
     values = {path: _value(expr, view) for path, expr in fields.items()}
     return nest({path: value for path, value in values.items() if value is not None})
 

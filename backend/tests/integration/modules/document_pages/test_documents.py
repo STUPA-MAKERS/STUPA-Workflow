@@ -63,6 +63,41 @@ _CATALOG = {
             "newest": "2026-12.1",
             "editions": [{"edition": "2026-12.1", "schema": {"type": "object"}}],
         },
+        {
+            "number": "VS-FIN-ERS-01",
+            "title": "Erstattung",
+            "newest": "2026-12.1",
+            "editions": [
+                {
+                    "edition": "2026-12.1",
+                    "schema": {"type": "object"},
+                    "recommended": {
+                        "properties": {
+                            "sections": {
+                                "prefixItems": [
+                                    {
+                                        "properties": {
+                                            "kind": {"const": "fields"},
+                                            "title": {"const": "Angaben"},
+                                            "fields": {
+                                                "prefixItems": [
+                                                    {"properties": {"label": {"const": "Antrag"}}}
+                                                ]
+                                            },
+                                        }
+                                    }
+                                ]
+                            },
+                            "signatures": {
+                                "prefixItems": [
+                                    {"properties": {"role": {"const": "Antragsteller:in"}}}
+                                ]
+                            },
+                        }
+                    },
+                }
+            ],
+        },
     ],
 }
 _PDF = b"%PDF-1.7\n%rendered\n"
@@ -450,3 +485,59 @@ async def test_the_list_searches_the_documents_that_the_person_sees(
     assert found(viewer, q="sommerfest", segment="unassigned") == {loose["id"]}
     assert found(manager, q="sommerfest") == set()
     assert of_app["id"] in found(manager, q="FIN-KAS")
+
+
+async def test_a_type_with_a_recommended_content_fills_its_slots(
+    migrated: tuple[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    maker: async_sessionmaker[AsyncSession],
+    seed: GuestSeed,
+    service: respx.MockRouter,
+) -> None:
+    """(spec 003305, 003310, 003313): the catalog gives the form; values and the mapping fill it."""
+    admin = _client(migrated, settings, monkeypatch, _ADMIN, MemoryStorage())
+    manager = _client(migrated, settings, monkeypatch, _MANAGER, MemoryStorage())
+    types = {t["type"]: t for t in manager.get("/api/documents/catalog").json()["types"]}
+    form = types["VS-FIN-ERS-01"]["editions"][0]["form"]
+    assert form["slots"] == ["date", "s0.f0", "g0.name"]
+    assert form["sections"][0]["fields"] == [{"label": "Antrag", "kind": "text"}]
+    assert types["VS-FIN-KAS-01"]["editions"][0]["form"] is None
+
+    made = manager.post(
+        "/api/documents",
+        json={"type": "VS-FIN-ERS-01", "edition": "2026-12.1", "values": {"s0.f0": "A-1"}},
+    )
+    assert made.status_code == 201, made.text
+    assert _sent(service)["data"] == {
+        "sections": [
+            {"kind": "fields", "title": "Angaben", "fields": [{"label": "Antrag", "value": "A-1"}]}
+        ],
+        "signatures": [{"name": None, "role": "Antragsteller:in"}],
+    }
+    for body in (
+        {"type": "VS-FIN-KAS-01", "edition": "2026-12.1", "values": {}},
+        {"type": "VS-FIN-ERS-01", "edition": "2026-12.1"},
+    ):
+        refused = manager.post("/api/documents", json=body)
+        assert (refused.status_code, refused.json()["code"]) == (422, "document_data_invalid")
+
+    mapped = admin.put(
+        "/api/admin/documents/mappings/types",
+        json={
+            "type": "VS-FIN-ERS-01",
+            "edition": "2026-12.1",
+            "fields": {
+                "s0.f0": {"var": "application.title"},
+                "g0.name": {"var": "application.applicant"},
+            },
+        },
+    )
+    assert mapped.status_code == 200, mapped.text
+    app_id = await _antrag(maker, seed)
+    prefill = manager.get(
+        f"/api/applications/{app_id}/documents/prefill",
+        params={"type": "VS-FIN-ERS-01", "edition": "2026-12.1"},
+    ).json()
+    assert prefill["values"] == {"s0.f0": "Kasse", "g0.name": "Luis Meyer"}
+    assert prefill["data"]["signatures"] == [{"name": "Luis Meyer", "role": "Antragsteller:in"}]

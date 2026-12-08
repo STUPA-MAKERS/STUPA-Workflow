@@ -68,7 +68,8 @@ async def document_catalog() -> dict:
 async def document_create(
     doc_type: str,
     edition: str,
-    data: dict[str, Any],
+    data: dict[str, Any] | None = None,
+    values: dict[str, Any] | None = None,
     title: str | None = None,
     correspondent: str | None = None,
     from_kind: str | None = None,
@@ -76,14 +77,17 @@ async def document_create(
 ) -> dict:
     """Make a document through the service and store its PDF. Requires `document.manage`.
 
-    `data` must fit the schema of the edition (see `document_catalog`); 422
-    `document_data_invalid` otherwise. `from_kind` and `from_id` set the source, a link
+    Give `values`, the value of each slot of the recommended content of the edition
+    (`form.slots` in `document_catalog`, for example `s0.f1`, a table as `s1.rows`), or
+    the full `data`; it must fit the schema of the edition, else 422
+    `document_data_invalid`. `from_kind` and `from_id` set the source, a link
     kind and the id of an element that the caller reads. Audited.
     """
     body = params(
         type=doc_type,
         edition=edition,
         data=data,
+        values=values,
         title=title,
         correspondent=correspondent,
         **{"from": _source(from_kind, from_id)},

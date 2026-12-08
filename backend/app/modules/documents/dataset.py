@@ -16,6 +16,7 @@ from typing import Any
 from app.modules.document_store.client import Catalog
 from app.modules.document_store.mapping import fill
 from app.modules.document_store.models import DocumentMapping
+from app.modules.document_store.recommended import form_of
 from app.modules.documents.application_markdown import ApplicationDoc, DecisionView
 from app.modules.documents.fallback import application_fallback
 from app.shared.errors import ValidationProblem
@@ -81,10 +82,15 @@ def application_data(
         ValidationProblem: ``document_type_unknown`` when the catalog has no fallback.
     """
     if form_mapping is not None:
+        edition = catalog.edition(form_mapping.doc_type, form_mapping.edition)
         return Filled(
             form_mapping.doc_type,
             form_mapping.edition,
-            fill(form_mapping.fields, application_view(doc)),
+            fill(
+                form_mapping.fields,
+                application_view(doc),
+                form_of(edition.recommended if edition else None),
+            ),
         )
     if catalog.fallback is None:
         raise ValidationProblem(

@@ -60,8 +60,9 @@ from app.modules.document_pages.schemas import (
     VersionOut,
 )
 from app.modules.document_store.client import build_document_client
-from app.modules.document_store.mapping import MappingStore, fill
+from app.modules.document_store.mapping import MappingStore, fill, values_of
 from app.modules.document_store.models import Document, DocumentVersion, format_document_number
+from app.modules.document_store.recommended import build, form_json, form_of
 from app.modules.document_store.service import DocumentStore, NewDocument, not_found
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.documents.application_markdown import ApplicationDoc
@@ -262,7 +263,11 @@ async def read_catalog(store: StoreDep, principal: CatalogReader) -> CatalogOut:
                     "newest": t.newest,
                     "editions": tuple(
                         CatalogEditionOut.model_validate(
-                            {"version": e.version, "schema": e.json_schema}
+                            {
+                                "version": e.version,
+                                "schema": e.json_schema,
+                                "form": form_json(form_of(e.recommended)),
+                            }
                         )
                         for e in t.editions
                     ),
@@ -271,6 +276,32 @@ async def read_catalog(store: StoreDep, principal: CatalogReader) -> CatalogOut:
             for t in catalog.types
         ),
         fallbackSchema=catalog.fallback.json_schema if catalog.fallback else None,
+    )
+
+
+async def _data_of(store: DocumentStore, payload: DocumentCreate) -> dict[str, Any]:
+    """The ``data`` of a new document: given, or built from the values of its slots.
+
+    Raises:
+        ValidationProblem: ``document_data_invalid`` without both, or for values of a type
+            without a recommended content (spec 003313).
+    """
+    if payload.values is None:
+        if payload.data is None:
+            raise _data_missing()
+        return payload.data
+    edition = (await store.catalog()).edition(payload.doc_type, payload.edition)
+    form = form_of(edition.recommended if edition else None)
+    if form is None:
+        raise _data_missing()
+    return build(form, payload.values)
+
+
+def _data_missing() -> ValidationProblem:
+    return ValidationProblem(
+        "The document has no data.",
+        code="document_data_invalid",
+        errors=[{"field": "data", "msg": "document_data_invalid"}],
     )
 
 
@@ -289,7 +320,7 @@ async def make_document(
         NewDocument(
             doc_type=payload.doc_type,
             edition=payload.edition,
-            data=payload.data,
+            data=await _data_of(store, payload),
             title=payload.title,
             correspondent=payload.correspondent,
             source=source,
@@ -524,8 +555,14 @@ async def prefill_application_document(
         if form is not None and (form.doc_type, form.edition) == (doc_type, edition)
         else await mappings.of_type(doc_type, edition, "application")
     )
-    data = fill(chosen.fields, application_view(doc)) if chosen is not None else {}
-    return PrefillOut.model_validate({"type": doc_type, "edition": edition, "data": data})
+    edition_of = (await store.catalog()).edition(doc_type, edition)
+    form = form_of(edition_of.recommended if edition_of else None)
+    view = application_view(doc)
+    values = values_of(chosen.fields, view, form) if chosen is not None and form else {}
+    data = fill(chosen.fields, view, form) if chosen is not None else {}
+    return PrefillOut.model_validate(
+        {"type": doc_type, "edition": edition, "values": values, "data": data}
+    )
 
 
 @application_router.post(

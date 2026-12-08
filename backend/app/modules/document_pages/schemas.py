@@ -73,6 +73,7 @@ class CatalogEditionOut(FrozenCamelModel, frozen=True):
 
     version: str
     json_schema: dict[str, Any] = Field(alias="schema")
+    form: dict[str, Any] | None = None
 
 
 class CatalogTypeOut(FrozenCamelModel, frozen=True):
@@ -96,7 +97,8 @@ class DocumentCreate(FrozenStrictCamelModel, frozen=True):
 
     doc_type: str = Field(alias="type", min_length=1, max_length=40)
     edition: str = Field(min_length=1, max_length=20)
-    data: dict[str, Any]
+    data: dict[str, Any] | None = None
+    values: dict[str, Any] | None = None
     title: str | None = Field(default=None, max_length=300)
     correspondent: str | None = Field(default=None, max_length=100)
     source: SourceRef | None = Field(default=None, alias="from")
@@ -150,10 +152,11 @@ class FormMappingIn(FrozenStrictCamelModel, frozen=True):
 
 
 class PrefillOut(FrozenCamelModel, frozen=True):
-    """The ``data`` that the mapping reads from a source (spec 003312, 003313)."""
+    """The values of the slots and the ``data`` that the mapping reads (spec 003312, 003313)."""
 
     doc_type: str = Field(alias="type")
     edition: str
+    values: dict[str, Any]
     data: dict[str, Any]
 
 
