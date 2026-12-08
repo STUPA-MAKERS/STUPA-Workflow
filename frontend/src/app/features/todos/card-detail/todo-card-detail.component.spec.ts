@@ -557,18 +557,124 @@ describe('TodoCardDetailComponent', () => {
     expect(screen.getByRole('textbox', { name: 'Titel' })).toBeInTheDocument();
     expect(cmp.titleDraft()).toBe('Raum buchen');
     cmp.titleDraft.set('   ');
-    cmp.saveTitle();
+    cmp.saveTitle(true);
     expect(api.patchCard).not.toHaveBeenCalled();
     cmp.titleDraft.set('Raum buchen');
-    cmp.saveTitle();
+    cmp.saveTitle(true);
     expect(cmp.editingTitle()).toBe(false);
     expect(api.patchCard).not.toHaveBeenCalled();
     cmp.startTitle();
     cmp.titleDraft.set(' Raum A 101 buchen ');
-    cmp.saveTitle();
+    cmp.saveTitle(true);
     expect(api.patchCard).toHaveBeenCalledWith('k-1', { version: 1, title: 'Raum A 101 buchen' });
     expect(cmp.editingTitle()).toBe(false);
     expect(cmp.card()?.version).toBe(2);
+  });
+
+  /** Spec 003297: the title turns into a field in place; Enter and a blur save, Escape cancels. */
+  it('renames the title in place with Enter, a blur and Escape', async () => {
+    const { cmp, api, detect } = await setup();
+    cmp.onMenu({ id: 'rename', label: '' });
+    detect();
+    await new Promise((r) => setTimeout(r));
+    const field = screen.getByRole('textbox', { name: 'Titel' });
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
+    fireEvent.input(field, { target: { value: 'Raum\nB buchen' } });
+    expect(cmp.titleDraft()).toBe('Raum B buchen');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(api.patchCard).toHaveBeenCalledWith('k-1', { version: 1, title: 'Raum B buchen' });
+    expect(cmp.editingTitle()).toBe(false);
+
+    cmp.startTitle();
+    detect();
+    const again = screen.getByRole('textbox', { name: 'Titel' });
+    fireEvent.input(again, { target: { value: 'Weg damit' } });
+    fireEvent.keyDown(again, { key: 'Escape' });
+    expect(cmp.editingTitle()).toBe(false);
+    expect(api.patchCard).toHaveBeenCalledTimes(1);
+
+    cmp.startTitle();
+    detect();
+    const third = screen.getByRole('textbox', { name: 'Titel' });
+    fireEvent.input(third, { target: { value: 'Raum C buchen' } });
+    fireEvent.blur(third);
+    expect(api.patchCard).toHaveBeenLastCalledWith('k-1', { version: 2, title: 'Raum C buchen' });
+    expect(api.patchCard).toHaveBeenCalledTimes(2);
+  });
+
+  /** Spec 003297: the blur after Enter does not send the same text again. */
+  it('sends a rename once when the field loses the focus after Enter', async () => {
+    const { cmp, api, detect } = await setup();
+    const held = new Subject<TodoCardDetail>();
+    api.patchCard.mockReturnValueOnce(held);
+    cmp.startTitle();
+    cmp.titleDraft.set('Raum D buchen');
+    cmp.saveTitle(true);
+    cmp.saveTitle(false);
+    expect(api.patchCard).toHaveBeenCalledTimes(1);
+
+    const item = cmp.items()[1];
+    const heldItem = new Subject<TodoCardDetail>();
+    api.patchCheckItem.mockReturnValueOnce(heldItem);
+    cmp.startItem(item);
+    cmp.itemEditDraft.set('Raum E anfragen');
+    cmp.renameItem(item);
+    cmp.renameItem(item, false);
+    expect(api.patchCheckItem).toHaveBeenCalledTimes(1);
+
+    cmp.leaveAddItem();
+    expect(api.addCheckItem).not.toHaveBeenCalled();
+    detect();
+  });
+
+  it('leaves a checklist item unchanged on a blur and gives the new text back when the add fails', async () => {
+    const { cmp, api } = await setup();
+    const item = cmp.items()[1];
+    cmp.startItem(item);
+    cmp.renameItem(item, false);
+    expect(cmp.editingItem()).toBeNull();
+    expect(api.patchCheckItem).not.toHaveBeenCalled();
+
+    api.addCheckItem.mockReturnValueOnce(http(500));
+    cmp.startAddItem();
+    cmp.itemDraft.set('Schlüssel holen');
+    cmp.addItem();
+    expect(cmp.itemDraft()).toBe('Schlüssel holen');
+  });
+
+  /** Spec 003297: a checklist item is renamed and added in the same field. */
+  it('renames and adds checklist items in place', async () => {
+    const { cmp, api, detect } = await setup();
+    fireEvent.click(screen.getByRole('button', { name: '„Raum anfragen“ umbenennen' }));
+    detect();
+    await new Promise((r) => setTimeout(r));
+    const field = screen.getByRole('textbox', { name: 'Text des Punkts' });
+    expect(field).toHaveFocus();
+    fireEvent.input(field, { target: { value: 'Raum B anfragen' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(api.patchCheckItem).toHaveBeenLastCalledWith('k-1', 'i-2', { text: 'Raum B anfragen' });
+    expect(cmp.editingItem()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Punkt hinzufügen' }));
+    detect();
+    const add = screen.getByRole('textbox', { name: 'Neuer Punkt' });
+    fireEvent.input(add, { target: { value: 'Schlüssel holen' } });
+    fireEvent.keyDown(add, { key: 'Enter' });
+    expect(api.addCheckItem).toHaveBeenLastCalledWith('k-1', 'Schlüssel holen');
+    expect(cmp.addingItem()).toBe(true);
+    expect(cmp.itemDraft()).toBe('');
+    fireEvent.input(add, { target: { value: 'Tür abschließen' } });
+    fireEvent.blur(add);
+    expect(api.addCheckItem).toHaveBeenLastCalledWith('k-1', 'Tür abschließen');
+    expect(cmp.addingItem()).toBe(false);
+
+    cmp.startAddItem();
+    detect();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Neuer Punkt' }), { key: 'Escape' });
+    expect(cmp.addingItem()).toBe(false);
+    expect(api.addCheckItem).toHaveBeenCalledTimes(2);
   });
 
   /** The image button opens the file dialog of the upload directive. */
@@ -611,7 +717,7 @@ describe('TodoCardDetailComponent', () => {
     cmp.setDue(null);
     cmp.startTitle();
     cmp.titleDraft.set('Anders');
-    cmp.saveTitle();
+    cmp.saveTitle(true);
     refused.error(new HttpErrorResponse({ status: 409, error: { code: 'card_version_conflict' } }));
     expect(api.patchCard).toHaveBeenCalledTimes(3);
     cmp.setDue('2026-11-02');
@@ -642,6 +748,8 @@ describe('TodoCardDetailComponent', () => {
     expect(cmp.itemDraft()).toBe('');
     cmp.cancelItem();
     expect(cmp.addingItem()).toBe(false);
+    detect();
+    await new Promise((r) => setTimeout(r));
 
     fireEvent.click(screen.getByRole('button', { name: '„Raum anfragen“ umbenennen' }));
     detect();
@@ -1021,7 +1129,7 @@ describe('TodoCardDetailComponent', () => {
     cmp.setDue(null);
     cmp.addLabel('l-1');
     cmp.removeLabel('l-1');
-    cmp.saveTitle();
+    cmp.saveTitle(true);
     cmp.startTitle();
     cmp.saveDesc();
     cmp.startDesc();
