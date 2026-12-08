@@ -206,7 +206,10 @@ export class CreateMeetingDialogComponent {
       next: (opts) => {
         const managed = new Set(this.auth.sessionManageGremien());
         this.gremiumOptions.set(
-          this.auth.isAdmin() ? opts : opts.filter((o) => managed.has(o.value)),
+          // `meeting.edit_all` creates a meeting in every Gremium (spec 003318).
+          this.auth.isAdmin() || this.auth.can('meeting.edit_all')
+            ? opts
+            : opts.filter((o) => managed.has(o.value)),
         );
         this.optionsLoaded.set(true);
         this.keepKnownGremium();

@@ -2397,6 +2397,7 @@
   "admin.perm.flow.configure": "Edit the flow",
   "admin.perm.meeting.view_all": "Read all meetings",
   "admin.perm.meeting.delete_finalized": "Delete finalized meetings",
+  "admin.perm.meeting.edit_all": "Edit all meetings",
   "admin.perm.gremium.view_all": "Read all Gremien",
   "admin.perm.budget.view": "Read the budget",
   "admin.perm.budget.structure": "Build the budget",

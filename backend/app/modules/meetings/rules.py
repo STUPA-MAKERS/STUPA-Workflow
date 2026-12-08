@@ -5,8 +5,8 @@ gremium role (`session.manage`, `protocol.write`, `vote.manage`,
 `protocol.finalize`). The admin role bypasses the gremium check. The OAuth scope cap
 applies to all of these rights, the admin bypass included. The `meeting.view_all`
 permission is global, read-only, and purely additive. The global `meeting.edit_all`
-changes the agenda items of every meeting and reads every meeting, nothing more
-(spec 003318).
+creates meetings, changes their settings and agenda items and reads every meeting;
+it never runs a meeting (spec 003318).
 
 `MeetingRules` is the class for a caller that needs only the rules (`voting`, `flow`).
 `livevote.service.MeetingService` takes the same methods through `MeetingRuleOps`
@@ -38,7 +38,7 @@ def _reads_all(principal: Principal) -> bool:
     """Check for a global read of every meeting: `meeting.view_all` or `meeting.edit_all`.
 
     The holder of `meeting.edit_all` reads every meeting, because the right edits
-    their agenda items (spec 003318). Both go through `Principal.has`, so the OAuth scope
+    them (spec 003318). Both go through `Principal.has`, so the OAuth scope
     cap applies.
     """
     return principal.has("meeting.view_all") or principal.has("meeting.edit_all")
@@ -121,6 +121,17 @@ class MeetingRuleOps(MeetingReads):
         return await has_gremium_permission(
             self.session, principal, "protocol.write", meeting.gremium_id
         )
+
+    async def can_edit_settings(self, gremium_id: UUID, principal: Principal) -> bool:
+        """Check who creates a meeting of a Gremium and changes its settings.
+
+        The meeting manager (`can_manage`) passes, and so does the holder of the global
+        `meeting.edit_all` (spec 003318). That right goes through `Principal.has`, so the
+        OAuth scope cap applies.
+        """
+        if principal.has("meeting.edit_all"):
+            return True
+        return await self.can_manage(gremium_id, principal)
 
     async def can_edit_agenda(self, meeting: Meeting, principal: Principal) -> bool:
         """Check who adds, changes, moves and removes the agenda items of a meeting.

@@ -31,6 +31,21 @@ class ReadOps(ProtocolServiceBase):
         if not await self._meeting_service().can_write(meeting, principal):
             raise ForbiddenError("not allowed to write this meeting's minutes")
 
+    async def authorize_text_meeting(self, meeting_id: UUID, principal: Principal) -> None:
+        """Check the right to write the text of an agenda item of a meeting.
+
+        A writer of the minutes passes (`can_write`), and so does the holder of the global
+        `meeting.edit_all`, who edits the agenda items of every meeting (spec 003318).
+        The routes that serve the editor of an item text use this check: the known names
+        of the blackout and the PDFs embedded in a text.
+
+        Raises:
+            ForbiddenError: The principal must not write the texts of this meeting.
+        """
+        meeting = await self._meeting(meeting_id)
+        if not await self._meeting_service().can_edit_agenda(meeting, principal):
+            raise ForbiddenError("not allowed to write this meeting's minutes")
+
     async def authorize_write(self, protocol_id: UUID, principal: Principal) -> None:
         """Check the write access to an existing protocol (PATCH or embed votes)."""
         protocol = await self._get(protocol_id)

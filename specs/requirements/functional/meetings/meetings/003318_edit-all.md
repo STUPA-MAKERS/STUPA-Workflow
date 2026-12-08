@@ -5,6 +5,10 @@ kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-12-08
+tests:
+  - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_edit_all_edits_every_meeting"
+  - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_without_edit_all_no_foreign_meeting"
+  - "frontend/src/app/features/meetings/agenda-pane/agenda-pane.component.spec.ts:editAll"
 implementation:
   - backend/app/modules/meetings/rules.py
   - backend/app/modules/livevote/router.py
