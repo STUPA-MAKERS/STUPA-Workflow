@@ -81,7 +81,9 @@ SCOPES: dict[str, frozenset[str]] = {
     "budget:write": frozenset(
         {"budget.structure", "budget.book", "order.manage", "invoice.manage"}
     ),
-    "meetings:write": frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
+    "meetings:write": frozenset(
+        {"session.manage", "protocol.write", "protocol.finalize", "meeting.edit_all"}
+    ),
     "todos:write": frozenset({"todo.write", "todo.configure", "todo.all", "todo.create_board"}),
     "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
     "paperless:use": frozenset({"paperless.use"}),

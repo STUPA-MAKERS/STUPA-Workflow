@@ -2,9 +2,11 @@
 
 The server scopes management, write access, vote management and finalization per
 gremium role (`session.manage`, `protocol.write`, `vote.manage`,
-`protocol.finalize`). No global permission grants them. The admin role bypasses the
-gremium check. The OAuth scope cap applies to all of these rights, the admin bypass
-included. The `meeting.view_all` permission is global, read-only, and purely additive.
+`protocol.finalize`). The admin role bypasses the gremium check. The OAuth scope cap
+applies to all of these rights, the admin bypass included. The `meeting.view_all`
+permission is global, read-only, and purely additive. The global `meeting.edit_all`
+changes the agenda items of every meeting and reads every meeting, nothing more
+(spec 003318).
 
 `MeetingRules` is the class for a caller that needs only the rules (`voting`, `flow`).
 `livevote.service.MeetingService` takes the same methods through `MeetingRuleOps`
@@ -30,6 +32,16 @@ from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.voting.service import manages_votes_in_gremium
 from app.shared.errors import ForbiddenError, NotFoundError
+
+
+def _reads_all(principal: Principal) -> bool:
+    """Check for a global read of every meeting: `meeting.view_all` or `meeting.edit_all`.
+
+    The holder of `meeting.edit_all` reads every meeting, because the right edits
+    their agenda items (spec 003318). Both go through `Principal.has`, so the OAuth scope
+    cap applies.
+    """
+    return principal.has("meeting.view_all") or principal.has("meeting.edit_all")
 
 
 class MeetingReads:
@@ -109,6 +121,18 @@ class MeetingRuleOps(MeetingReads):
         return await has_gremium_permission(
             self.session, principal, "protocol.write", meeting.gremium_id
         )
+
+    async def can_edit_agenda(self, meeting: Meeting, principal: Principal) -> bool:
+        """Check who adds, changes, moves and removes the agenda items of a meeting.
+
+        A writer of the meeting (`can_write`) passes, and so does the holder of the
+        global `meeting.edit_all` (spec 003318). That right goes through
+        `Principal.has`, so the OAuth scope cap applies. The windows of the agenda and the
+        live rule of the item text are separate checks.
+        """
+        if principal.has("meeting.edit_all"):
+            return True
+        return await self.can_write(meeting, principal)
 
     async def can_write_meeting(self, meeting_id: UUID, principal: Principal) -> bool:
         """Load the meeting and run `can_write` (the meeting lead check).
@@ -248,7 +272,7 @@ class MeetingRuleOps(MeetingReads):
         read would give a narrowly scoped token the cross-gremium roster, which carries
         names and email addresses.
         """
-        if principal.has("meeting.view_all"):
+        if _reads_all(principal):
             return True
         return gremium_id in await gremium_member_ids(self.session, principal.sub)
 
@@ -264,7 +288,7 @@ class MeetingRuleOps(MeetingReads):
         """
         if await self.is_member(gremium_id, principal):
             return True
-        if principal.has("meeting.view_all"):
+        if _reads_all(principal):
             return True
         return meeting_id in await self._delegated_meeting_ids(principal.sub)
 
@@ -333,7 +357,7 @@ class MeetingRuleOps(MeetingReads):
         Returns:
             The visible gremium ids, or `None` for all gremien.
         """
-        if principal.has("meeting.view_all") or admin_bypass(principal, "session.manage"):
+        if _reads_all(principal) or admin_bypass(principal, "session.manage"):
             return None
         member = await gremium_member_ids(self.session, principal.sub)
         pool = await self._substitute_pool_gremium_ids(principal.sub)
