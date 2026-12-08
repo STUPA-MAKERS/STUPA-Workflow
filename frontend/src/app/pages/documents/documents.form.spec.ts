@@ -65,6 +65,21 @@ describe('recommendedForm', () => {
     expect(plain.sections[1]?.label).toBeUndefined();
     expect(plain.sections[1]?.fields[0]?.label).toBe('Zeilen');
   });
+
+  it('puts two columns in a line and gives an odd last column the whole line', () => {
+    const columns = [
+      { key: 'a', label: 'A' },
+      { key: 'b', label: 'B' },
+      { key: 'c', label: 'C' },
+    ];
+    const def3 = recommendedForm(
+      { ...FORM, sections: [{ ...FORM.sections[1]!, columns, total: null }], signatures: [] },
+      TEXTS,
+    );
+    const rows = def3.sections[1]?.fields[0];
+    expect(rows?.kind === 'repeat' ? rows.fields.map((f) => f.width) : []).toEqual(['half', 'half', 'full']);
+    expect(def3.sections[1]?.fields).toHaveLength(1);
+  });
 });
 
 describe('formValues and slotValues', () => {
