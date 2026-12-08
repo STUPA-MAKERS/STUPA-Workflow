@@ -1,26 +1,33 @@
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { render } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
-import { type DocumentCatalog, DocumentsApiService } from '@core/api/documents.service';
+import { type DocumentCatalog, DocumentsApiService, type RecommendedForm } from '@core/api/documents.service';
 import { TodosApiService } from '@core/api/todos.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { documentItem } from '../../../testing/document-fixtures';
-import { DocumentFormComponent, errorField } from './document-form.component';
+import { DocumentFormComponent } from './document-form.component';
 import { DocumentsRefresh } from './documents-refresh';
 
-const SCHEMA = {
-  type: 'object',
-  required: ['place'],
-  properties: {
-    place: { type: 'string', maxLength: 100 },
-    value: { type: 'integer', enum: [1, 2] },
-    rows: { type: 'array', items: { type: 'object', properties: { n: { type: 'string', maxLength: 9 } } } },
-  },
+const FORM: RecommendedForm = {
+  sections: [
+    { kind: 'fields', title: 'Angaben', fields: [{ label: 'Ort', kind: 'text' }], columns: [], total: null, rows: [] },
+    {
+      kind: 'table',
+      title: 'Positionen',
+      fields: [],
+      columns: [{ key: 'n', label: 'Nr.' }],
+      total: null,
+      rows: [],
+    },
+  ],
+  signatures: [],
+  slots: ['date', 's0.f0', 's1.rows', 's1.c.n'],
 };
 
 const CATALOG: DocumentCatalog = {
   types: [
-    { type: 'VS-FIN-KAS-01', title: 'Ausgabe', newest: '2026-12.1', editions: [{ version: '2026-12.1', schema: SCHEMA }] },
+    { type: 'VS-FIN-KAS-01', title: 'Ausgabe', newest: '2026-12.1', editions: [{ version: '2026-12.1', schema: {}, form: FORM }] },
+    { type: 'VS-GRE-PRO-01', title: 'Protokoll', newest: '1', editions: [{ version: '1', schema: {}, form: null }] },
     { type: 'VS-OLD', title: 'Alt', newest: '9', editions: [] },
   ],
   fallbackSchema: null,
@@ -31,7 +38,7 @@ async function setup(query: Record<string, string> = {}, failCatalog = false) {
   jest.spyOn(ToastService.prototype, 'show').mockImplementation(() => undefined as never);
   const api = {
     catalog: jest.fn(() => (failCatalog ? throwError(() => ({ status: 503 })) : of(CATALOG))),
-    prefill: jest.fn(() => of({ type: 'VS-FIN-KAS-01', edition: '2026-12.1', data: { place: 'Reutlingen', value: 2 } })),
+    prefill: jest.fn(() => of({ type: 'VS-FIN-KAS-01', edition: '2026-12.1', values: { 's0.f0': 'Reutlingen', 's1.rows': [{ n: 1 }] }, data: {} })),
     create: jest.fn(() => of(documentItem({ id: 'd-5' }))),
   };
   const view = await render(DocumentFormComponent, {
@@ -61,11 +68,10 @@ describe('DocumentFormComponent', () => {
     expect(cmp.form().sections).toHaveLength(1);
     expect(cmp.form().sections[0].fields[0].options).toEqual([
       { value: 'VS-FIN-KAS-01', label: 'Ausgabe (VS-FIN-KAS-01)' },
-      { value: 'VS-OLD', label: 'Alt (VS-OLD)' },
     ]);
     pickType(cmp);
-    expect(cmp.form().sections.map((s: { key: string }) => s.key)).toEqual(['type', 'main', 'rows']);
-    expect(cmp.value()).toMatchObject({ __type: 'VS-FIN-KAS-01', place: '', rows: [] });
+    expect(cmp.form().sections.map((s: { key: string }) => s.key)).toEqual(['type', 'date', 's0', 's1']);
+    expect(cmp.value()).toMatchObject({ __type: 'VS-FIN-KAS-01', 's0.f0': '', 's1.rows': [] });
     pickType(cmp, 'VS-OLD');
     expect(cmp.form().sections).toHaveLength(1);
   });
@@ -75,12 +81,12 @@ describe('DocumentFormComponent', () => {
     expect(cmp.source()).toEqual({ kind: 'application', id: 'a-1', title: 'Technik' });
     pickType(cmp);
     expect(api.prefill).toHaveBeenCalledWith('a-1', 'VS-FIN-KAS-01', '2026-12.1');
-    expect(cmp.value()).toMatchObject({ place: 'Reutlingen', value: '2' });
-    cmp.onValue({ ...cmp.value(), place: 'Tübingen' });
+    expect(cmp.value()).toMatchObject({ 's0.f0': 'Reutlingen', 's1.rows': [{ n: '1' }] });
+    cmp.onValue({ ...cmp.value(), 's0.f0': 'Tübingen' });
     expect(api.prefill).toHaveBeenCalledTimes(1);
     api.prefill.mockReturnValueOnce(throwError(() => ({ status: 403 })));
     cmp.setSource({ kind: 'application', targetId: 'a-2', title: 'Zwei', detail: {} });
-    expect(cmp.value()).toMatchObject({ place: '' });
+    expect(cmp.value()).toMatchObject({ 's0.f0': '' });
   });
 
   it('drops an older answer of the mappings', async () => {
@@ -93,9 +99,9 @@ describe('DocumentFormComponent', () => {
     api.prefill.mockReturnValueOnce({ subscribe: (o: { error: (e: unknown) => void }) => (fail = o.error) } as never);
     cmp.setSource({ kind: 'application', targetId: 'a-2', title: 'Zwei', detail: {} });
     cmp.setSource({ kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
-    reply?.({ data: { place: 'Alt' } });
+    reply?.({ values: { 's0.f0': 'Alt' } });
     fail?.({});
-    expect(cmp.value()).toMatchObject({ place: '' });
+    expect(cmp.value()).toMatchObject({ 's0.f0': '' });
     cmp.setSource(null);
     expect(cmp.source()).toBeNull();
   });
@@ -106,17 +112,17 @@ describe('DocumentFormComponent', () => {
     expect(api.create).not.toHaveBeenCalled();
     cmp.setSource({ kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
     pickType(cmp);
-    cmp.save({ ...cmp.value(), place: 'Reutlingen', value: '1' });
+    cmp.save({ ...cmp.value(), 's0.f0': 'Reutlingen', 's1.rows': [{ n: '7' }, { n: '' }] });
     expect(api.create).toHaveBeenCalledWith({
       type: 'VS-FIN-KAS-01',
       edition: '2026-12.1',
-      data: { place: 'Reutlingen', value: 1 },
+      values: { 's0.f0': 'Reutlingen', 's1.rows': [{ n: '7' }] },
       from: { kind: 'order', id: 'o-1' },
     });
     expect(refresh.touch).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith(['/documents', 'd-5']);
     cmp.setSource(null);
-    cmp.save({ ...cmp.value(), place: 'X' });
+    cmp.save({ ...cmp.value(), 's0.f0': 'X' });
     expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ from: null }));
     cmp.saving.set(true);
     api.create.mockClear();
@@ -129,11 +135,18 @@ describe('DocumentFormComponent', () => {
     pickType(cmp);
     api.create.mockReturnValueOnce(
       throwError(() => ({
-        error: { code: 'document_data_invalid', errors: [{ field: 'rows.0.n', msg: 'too long' }, { field: 'data', msg: 'bad' }] },
+        error: {
+          code: 'document_data_invalid',
+          errors: [
+            { field: 'sections.1.rows.0.n', msg: 'too long' },
+            { field: 'sections.0.fields.0.value', msg: 'empty' },
+            { field: 'data', msg: 'bad' },
+          ],
+        },
       })),
     );
     cmp.save(cmp.value());
-    expect(cmp.errors()).toEqual({ rows: 'too long', __type: 'bad' });
+    expect(cmp.errors()).toEqual({ 's1.rows': 'too long', 's0.f0': 'empty', __type: 'bad' });
     api.create.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_data_invalid' } })));
     cmp.save(cmp.value());
     expect(toast.show).toHaveBeenLastCalledWith('Das konnte nicht gespeichert werden.', 'error');
@@ -153,17 +166,5 @@ describe('DocumentFormComponent', () => {
     expect(toast.show).toHaveBeenCalledWith('Die Dokumenttypen konnten nicht geladen werden.', 'error');
     cmp.close();
     expect(router.navigate).toHaveBeenCalledWith(['/documents']);
-  });
-});
-
-describe('errorField', () => {
-  it('finds the longest field key of a path', () => {
-    const fields = [
-      { key: 'a', label: 'a', kind: 'text' },
-      { key: 'a.b', label: 'b', kind: 'text' },
-    ] as const;
-    expect(errorField(fields, 'a.b.0')).toBe('a.b');
-    expect(errorField(fields, 'a')).toBe('a');
-    expect(errorField(fields, 'z')).toBe('__type');
   });
 });

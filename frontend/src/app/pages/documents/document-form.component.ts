@@ -12,16 +12,15 @@ import {
   ButtonComponent,
   ButtonGroupComponent,
   ChipComponent,
-  type FieldDef,
+  FieldRowComponent,
   type FormDef,
   IconComponent,
-  SectionComponent,
   ToastService,
 } from '@stupa-makers/ui-kit';
-import { FormScreenComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
+import { FormScreenComponent, FormSlotDirective, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { TodoLinkPickerComponent } from '../../features/todos/link-picker/todo-link-picker.component';
 import { DocumentsRefresh } from './documents-refresh';
-import { formData, formFields, formValue, numericChoices, schemaForm } from './documents.schema';
+import { errorSlot, formValues, recommendedForm, slotValues } from './documents.form';
 
 /** The key of the field of the type in the form. */
 const TYPE = '__type';
@@ -31,18 +30,13 @@ interface Source extends DocumentSource {
   readonly title: string;
 }
 
-/** The field of a server error: the longest field key that the dotted path starts with. */
-export function errorField(fields: readonly FieldDef[], path: string): string {
-  const keys = fields.map((f) => f.key).sort((a, b) => b.length - a.length);
-  return keys.find((key) => path === key || path.startsWith(`${key}.`)) ?? TYPE;
-}
-
 /**
  * "Dokument erstellen" in the pane of the tab "Dokumente" (spec 003313). The person picks a
- * type of the catalog and, as an option, a source element; the form of the type comes from
- * its `schema.json`. For an Antrag as the source, the mappings fill the form first (spec
- * 003310, 003311); the person changes what is wrong and makes the PDF. The newest edition
- * of the type is used. A refusal of the service shows on its field (spec 003306).
+ * type of the catalog and, as an option, a source element; the form of the type is its
+ * recommended content, with its sections and labels. For an Antrag as the source, the
+ * mappings fill the form first (spec 003310, 003311); the person changes what is wrong and
+ * makes the PDF. The newest edition of the type is used, and only a type with a
+ * recommended content is offered. A refusal of the service shows on its field (spec 003306).
  *
  * The address `/documents/new?from=<kind>&id=<id>` sets the source.
  */
@@ -55,9 +49,10 @@ export function errorField(fields: readonly FieldDef[], path: string): string {
     ButtonComponent,
     ButtonGroupComponent,
     ChipComponent,
+    FieldRowComponent,
     FormScreenComponent,
+    FormSlotDirective,
     IconComponent,
-    SectionComponent,
     TodoLinkPickerComponent,
   ],
   templateUrl: './document-form.component.html',
@@ -79,22 +74,28 @@ export class DocumentFormComponent {
   /** Counts the reads of the mappings, so an older answer is dropped. */
   private seq = 0;
 
+  /** The types that the tab can make: each type whose newest edition has a recommended content. */
+  private readonly makeable = computed(() =>
+    this.types().filter((t) => t.editions.find((e) => e.version === t.newest)?.form),
+  );
+
   private readonly chosen = computed(() => {
     const key = String(this.value()[TYPE] ?? '');
-    return this.types().find((t) => t.type === key) ?? null;
-  });
-
-  private readonly schema = computed(() => {
-    const type = this.chosen();
-    return type?.editions.find((e) => e.version === type.newest)?.schema ?? null;
+    return this.makeable().find((t) => t.type === key) ?? null;
   });
 
   private readonly typeForm = computed<FormDef>(() => {
-    const schema = this.schema();
-    return schema ? schemaForm(schema, this.i18n.translate('documents.form.addEntry')) : { sections: [] };
+    const type = this.chosen();
+    const form = type?.editions.find((e) => e.version === type.newest)?.form;
+    return form
+      ? recommendedForm(form, {
+          date: this.i18n.translate('documents.form.date'),
+          signatures: this.i18n.translate('documents.form.signatures'),
+          text: this.i18n.translate('documents.form.text'),
+          addRow: this.i18n.translate('documents.form.addEntry'),
+        })
+      : { sections: [] };
   });
-
-  private readonly fields = computed(() => formFields(this.typeForm()));
 
   protected readonly form = computed<FormDef>(() => ({
     sections: [
@@ -107,8 +108,9 @@ export class DocumentFormComponent {
             label: this.i18n.translate('documents.field.type'),
             required: true,
             search: true,
-            options: this.types().map((t) => ({ value: t.type, label: `${t.title} (${t.type})` })),
+            options: this.makeable().map((t) => ({ value: t.type, label: `${t.title} (${t.type})` })),
           },
+          { key: '__source', kind: 'slot', label: this.i18n.translate('documents.field.source') },
         ],
       },
       ...this.typeForm().sections,
@@ -148,30 +150,29 @@ export class DocumentFormComponent {
     if (!type) return;
     const keep = { [TYPE]: type.type };
     if (source?.kind !== 'application') {
-      this.value.set({ ...keep, ...formValue(this.fields(), {}) });
+      this.value.set({ ...keep, ...formValues(this.typeForm(), {}) });
       return;
     }
     this.api.prefill(source.id, type.type, type.newest).subscribe({
       next: (filled) => {
-        if (seq === this.seq) this.value.set({ ...keep, ...formValue(this.fields(), filled.data) });
+        if (seq === this.seq) this.value.set({ ...keep, ...formValues(this.typeForm(), filled.values) });
       },
       error: () => {
-        if (seq === this.seq) this.value.set({ ...keep, ...formValue(this.fields(), {}) });
+        if (seq === this.seq) this.value.set({ ...keep, ...formValues(this.typeForm(), {}) });
       },
     });
   }
 
   protected save(value: FormValue): void {
     const type = this.chosen();
-    const schema = this.schema();
-    if (!type || !schema || this.saving()) return;
+    if (!type || this.saving()) return;
     const source = this.source();
     this.saving.set(true);
     this.api
       .create({
         type: type.type,
         edition: type.newest,
-        data: formData(this.fields(), value, numericChoices(schema)),
+        values: slotValues(this.typeForm(), value),
         from: source ? { kind: source.kind, id: source.id } : null,
       })
       .subscribe({
@@ -187,7 +188,7 @@ export class DocumentFormComponent {
           const problems = err.error?.code === 'document_data_invalid' ? (err.error.errors ?? []) : [];
           if (problems.length) {
             this.errors.set(
-              Object.fromEntries(problems.map((p) => [errorField(this.fields(), p.field), p.msg])),
+              Object.fromEntries(problems.map((p) => [errorSlot(p.field) ?? TYPE, p.msg])),
             );
             return;
           }

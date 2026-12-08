@@ -69,6 +69,33 @@ export type JsonSchema = Readonly<Record<string, unknown>>;
 export interface CatalogEdition {
   readonly version: string;
   readonly schema: JsonSchema;
+  /** The recommended content of the edition, read by the server; null without one. */
+  readonly form?: RecommendedForm | null;
+}
+
+/** The kind of a value of a data field (rule 000058, 000060 of STUPA-MAKERS/templates). */
+export type ValueKind = 'text' | 'date' | 'iban' | 'bic' | 'student-id' | 'amount';
+
+/** One section of the recommended content of a type (spec 003310, 003313). */
+export interface RecommendedSection {
+  readonly kind: 'fields' | 'table' | 'sums' | 'text';
+  readonly title: string | null;
+  readonly fields: readonly { readonly label: string; readonly kind: ValueKind }[];
+  readonly columns: readonly {
+    readonly key: string;
+    readonly label: string;
+    readonly align?: string;
+    readonly width?: number;
+  }[];
+  readonly total: string | null;
+  readonly rows: readonly { readonly label: string; readonly style: string | null }[];
+}
+
+/** The recommended content of an edition: its sections, signatures and slots. */
+export interface RecommendedForm {
+  readonly sections: readonly RecommendedSection[];
+  readonly signatures: readonly { readonly role: string; readonly statement: string | null }[];
+  readonly slots: readonly string[];
 }
 
 /** One type of the catalog (spec 003305). */
@@ -89,7 +116,9 @@ export interface DocumentCatalog {
 export interface DocumentCreate {
   readonly type: string;
   readonly edition: string;
-  readonly data: Readonly<Record<string, unknown>>;
+  /** The values of the slots of the recommended content; the server builds `data`. */
+  readonly values?: Readonly<Record<string, unknown>>;
+  readonly data?: Readonly<Record<string, unknown>>;
   readonly title?: string | null;
   readonly from?: DocumentSource | null;
 }
@@ -104,6 +133,7 @@ export interface DocumentUpload {
 export interface DocumentPrefill {
   readonly type: string;
   readonly edition: string;
+  readonly values: Readonly<Record<string, unknown>>;
   readonly data: Readonly<Record<string, unknown>>;
 }
 

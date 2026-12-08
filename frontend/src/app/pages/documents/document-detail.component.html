@@ -1,6 +1,7 @@
 <app-detail-screen [head]="head()" [state]="state()" [actions]="actions()" (action)="onAction($event.key)">
   <ng-template screenBody>
     @if (doc(); as current) {
+     <app-section [heading]="title()" [hideHeading]="true">
       <app-section [heading]="'documents.detail.facts' | t" [hideHeading]="true">
         <app-field-group>
           @for (fact of facts(); track fact.label) {
@@ -41,6 +42,7 @@
         [actions]="current.canManage"
         [linkLabel]="title()"
       />
+     </app-section>
     }
   </ng-template>
 </app-detail-screen>
