@@ -8,8 +8,8 @@ import { documentItem } from '../../../testing/document-fixtures';
 import { DOCUMENTS_PAGE_SIZE, DocumentsPageComponent } from './documents-page.component';
 import { DocumentsRefresh } from './documents-refresh';
 
-const query = (filters: Record<string, unknown> = {}): ListQuery =>
-  ({ search: '', filters, sort: null }) as unknown as ListQuery;
+const query = (filters: Record<string, unknown> = {}, search = ''): ListQuery =>
+  ({ search, filters, sort: null }) as unknown as ListQuery;
 
 async function setup(permissions: readonly string[] = ['document.manage']) {
   localStorage.setItem('ap.locale', 'de');
@@ -42,12 +42,12 @@ describe('DocumentsPageComponent', () => {
   it('reads the segment of the chip and pages the list', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query({ segment: 'unassigned' }));
-    expect(api.page).toHaveBeenLastCalledWith('unassigned', 0, DOCUMENTS_PAGE_SIZE);
+    expect(api.page).toHaveBeenLastCalledWith('unassigned', 0, DOCUMENTS_PAGE_SIZE, '');
     expect(rows()).toMatchObject({ state: 'ready', more: true });
     cmp.more();
-    expect(api.page).toHaveBeenLastCalledWith('unassigned', 1, DOCUMENTS_PAGE_SIZE);
-    cmp.onQuery(query({ segment: 'nope' }));
-    expect(api.page).toHaveBeenLastCalledWith('all', 0, DOCUMENTS_PAGE_SIZE);
+    expect(api.page).toHaveBeenLastCalledWith('unassigned', 1, DOCUMENTS_PAGE_SIZE, '');
+    cmp.onQuery(query({ segment: 'nope' }, 'Sommerfest'));
+    expect(api.page).toHaveBeenLastCalledWith('all', 0, DOCUMENTS_PAGE_SIZE, 'Sommerfest');
     expect(cmp.filters()[0].options.map((o: { value: string }) => o.value)).toEqual(['all', 'unassigned']);
   });
 

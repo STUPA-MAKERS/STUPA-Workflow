@@ -69,6 +69,7 @@ export class DocumentsPageComponent {
   private readonly total = signal(0);
   private readonly phase = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly segment = signal<DocumentSegment>('all');
+  private readonly search = signal('');
   private readonly uploading = signal(false);
   /** Counts the reads, so an answer of an older segment is dropped. */
   private seq = 0;
@@ -130,6 +131,7 @@ export class DocumentsPageComponent {
   protected onQuery(query: ListQuery): void {
     const wanted = query.filters['segment'];
     this.segment.set(isSegment(wanted) ? wanted : 'all');
+    this.search.set(query.search);
     this.load();
   }
 
@@ -170,7 +172,7 @@ export class DocumentsPageComponent {
     this.seq += 1;
     const seq = this.seq;
     this.phase.set('loading');
-    this.api.page(this.segment(), offset, DOCUMENTS_PAGE_SIZE).subscribe({
+    this.api.page(this.segment(), offset, DOCUMENTS_PAGE_SIZE, this.search()).subscribe({
       next: (page) => {
         if (seq !== this.seq) return;
         this.documents.update((old) => (offset ? [...old, ...page.items] : page.items));

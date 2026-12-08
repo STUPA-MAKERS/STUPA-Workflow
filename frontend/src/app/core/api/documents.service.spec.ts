@@ -24,6 +24,8 @@ describe('DocumentsApiService', () => {
     http.expectOne('/api/documents?segment=unassigned&offset=50&limit=50').flush({ items: [], total: 0 });
     svc.page('all').subscribe();
     http.expectOne('/api/documents?segment=all&offset=0&limit=50').flush({ items: [], total: 0 });
+    svc.page('all', 0, 50, ' Kasse ').subscribe();
+    http.expectOne('/api/documents?segment=all&offset=0&limit=50&q=Kasse').flush({ items: [], total: 0 });
     svc.get('D-1').subscribe();
     http.expectOne('/api/documents/D-1').flush(documentItem());
     svc.versions('d-1').subscribe();

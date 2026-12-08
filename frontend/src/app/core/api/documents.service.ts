@@ -135,9 +135,9 @@ export class DocumentsApiService {
   private readonly base = inject(API_BASE_URL);
 
   /** The documents that the person reads, the newest first (spec 003313). */
-  page(segment: DocumentSegment, offset = 0, limit = 50): Observable<DocumentPage> {
+  page(segment: DocumentSegment, offset = 0, limit = 50, q = ''): Observable<DocumentPage> {
     return this.http.get<DocumentPage>(`${this.base}/documents`, {
-      params: httpParams({ segment, offset, limit }),
+      params: httpParams({ segment, offset, limit, q: q.trim() || undefined }),
       context: skipLoading(),
     });
   }

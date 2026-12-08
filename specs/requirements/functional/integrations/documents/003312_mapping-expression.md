@@ -2,7 +2,7 @@
 id: "003312"
 title: A mapping reads a field with a JsonLogic expression
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null

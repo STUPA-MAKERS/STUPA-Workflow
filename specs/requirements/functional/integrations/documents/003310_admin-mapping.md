@@ -2,7 +2,7 @@
 id: "003310"
 title: The admin page maps the fields of a document type to the data of the platform
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 implementation: null
