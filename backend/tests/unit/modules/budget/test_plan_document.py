@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
+import uuid
 from datetime import date
+from types import SimpleNamespace
 from typing import Any
 
-from app.modules.budget.plan_document import _stable, plan_data
+import pytest
+
+from app.modules.budget.plan_document import _stable, plan_data, plan_pdf
 from app.modules.budget.plan_export import PlanFile
+from app.shared.errors import ValidationProblem
 
 _HEADERS = [
     "Schlüssel",
@@ -115,3 +121,88 @@ def test_the_day_of_the_export_does_not_change_the_document() -> None:
     assert one != two
     assert _stable(one) == _stable(two)
     assert _stable(one) != _stable(plan_data(_file(mark="Beschlossen"), date(2026, 12, 8)))
+
+
+class _Catalog:
+    def __init__(self, known: bool) -> None:
+        self.known = known
+
+    def find(self, doc_type: str) -> Any:
+        return SimpleNamespace(newest="2026-12.1") if self.known else None
+
+
+class _Store:
+    """A DocumentStore stand-in that records which path `plan_pdf` takes."""
+
+    def __init__(self, *, known: bool = True, found: Any = None, dataset: Any = None) -> None:
+        self.known = known
+        self.found = found
+        self.dataset = dataset
+        self.calls: list[str] = []
+        self.made: Any = None
+        self.session = SimpleNamespace(scalar=self._scalar)
+
+    async def _scalar(self, _query: Any) -> Any:
+        self.calls.append("scalar")
+        return self.found
+
+    async def catalog(self) -> _Catalog:
+        return _Catalog(self.known)
+
+    async def make_pdf(self, new: Any, _by: Any) -> tuple[Any, bytes]:
+        self.made = new
+        return (None, b"made")
+
+    async def version(self, _doc: Any) -> Any:
+        return SimpleNamespace(dataset=self.dataset)
+
+    async def pdf(self, _version: Any) -> bytes:
+        return b"stored"
+
+    async def render_again(self, _doc: Any, _data: Any, _by: Any) -> tuple[Any, bytes]:
+        return (None, b"again")
+
+
+_TODAY = date(2027, 1, 2)
+
+
+def _pdf(store: _Store, file: PlanFile | None = None, version: uuid.UUID | None = None) -> bytes:
+    return asyncio.run(plan_pdf(store, file or _file(), version, _TODAY))  # pyright: ignore[reportArgumentType]
+
+
+def test_a_catalog_without_the_plan_type_refuses() -> None:
+    with pytest.raises(ValidationProblem):
+        _pdf(_Store(known=False))
+
+
+def test_a_file_without_a_version_makes_a_document_without_a_source() -> None:
+    store = _Store()
+    assert _pdf(store) == b"made"
+    assert store.calls == []
+    assert store.made.source is None
+    assert store.made.title == "Haushaltsplan X 2027/28"
+
+
+def test_a_new_version_makes_its_document() -> None:
+    store = _Store()
+    version = uuid.uuid4()
+    assert _pdf(store, version=version) == b"made"
+    assert store.made.source == ("plan_version", version)
+
+
+def test_the_same_data_gives_the_stored_pdf_and_new_data_a_new_render() -> None:
+    data = plan_data(_file(), date(2026, 1, 1))
+    same = _Store(found=object(), dataset={"data": data})
+    assert _pdf(same, version=uuid.uuid4()) == b"stored"
+    changed = _Store(found=object(), dataset={"data": plan_data(_file("Beschlossen"), _TODAY)})
+    assert _pdf(changed, version=uuid.uuid4()) == b"again"
+    assert _pdf(_Store(found=object(), dataset=None), version=uuid.uuid4()) == b"again"
+    assert _pdf(_Store(found=object(), dataset={"data": []}), version=uuid.uuid4()) == b"again"
+
+
+def test_a_plan_without_a_title_has_no_title() -> None:
+    store = _Store()
+    _pdf(store, PlanFile(source="", config={"plan": {"title": 3}}, name="plan.pdf"))
+    assert store.made.title is None
+    _pdf(store, PlanFile(source="", config={"plan": []}, name="plan.pdf"))
+    assert store.made.title is None
