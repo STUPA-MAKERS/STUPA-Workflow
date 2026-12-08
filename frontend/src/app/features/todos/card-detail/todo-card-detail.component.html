@@ -64,8 +64,8 @@
             @if (editingTitle()) {
               <div appSheetBarTitle class="sheet-title cd__title cd__titleEdit">
                 <h2 id="cd-title" class="sr-only">{{ card.title }}</h2>
-                <app-todo-inline-field
-                  testId="title-edit"
+                <app-inline-edit
+                  focusKey="title-edit"
                   [label]="'todos.card.titleLabel' | t"
                   [(value)]="titleDraft"
                   (committed)="saveTitle(true)"
@@ -478,8 +478,8 @@
         @if (addingItem()) {
           <div class="cd__itemEdit cd__itemEdit--add">
             <app-icon name="box" [size]="17" />
-            <app-todo-inline-field
-              testId="item-new"
+            <app-inline-edit
+              focusKey="item-new"
               enterHint="enter"
               [maxlength]="500"
               [label]="'todos.card.newItem' | t"
@@ -507,8 +507,8 @@
     @if (editingItem() === item.id) {
       <div class="cd__itemEdit">
         <app-icon [name]="item.done ? 'check' : 'box'" [size]="17" />
-        <app-todo-inline-field
-          testId="item-edit"
+        <app-inline-edit
+          focusKey="item-edit"
           enterHint="done"
           [maxlength]="500"
           [label]="'todos.card.itemText' | t"

@@ -48,7 +48,7 @@
 // On the phone the title opens the scroll area: the field keeps room above it for the outer
 // focus ring of very high contrast.
 @include bp.phone {
-  .cd__titleEdit app-todo-inline-field {
+  .cd__titleEdit app-inline-edit {
     padding-top: 3px;
   }
 }
@@ -378,7 +378,7 @@ button.cd__linkOpen {
   flex: none;
   color: var(--color-text-muted);
 }
-.cd__itemEdit app-todo-inline-field {
+.cd__itemEdit app-inline-edit {
   flex: 1 1 auto;
 }
 .cd__check {

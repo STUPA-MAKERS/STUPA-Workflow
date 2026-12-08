@@ -58,6 +58,7 @@ import {
   FilterSelectComponent,
   type FilterSelectOption,
   IconComponent,
+  InlineEditComponent,
   MEDIA,
   mediaQuery,
   NoteComponent,
@@ -77,7 +78,6 @@ import {
 } from '@stupa-makers/ui-kit';
 import { TodoAgendaDialogComponent } from '../agenda-dialog/todo-agenda-dialog.component';
 import { TodoLinkPickerComponent, linkKey } from '../link-picker/todo-link-picker.component';
-import { TodoInlineFieldComponent } from '../inline-field/todo-inline-field.component';
 import { TodoLinkViewComponent } from '../link-view/todo-link-view.component';
 import {
   TodoDueChipViewComponent,
@@ -177,7 +177,7 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
     IconComponent,
     MarkdownImageUploadDirective,
     MarkdownViewComponent,
-    TodoInlineFieldComponent,
+    InlineEditComponent,
     TodoLinkViewComponent,
     NoteComponent,
     RowMenuComponent,
