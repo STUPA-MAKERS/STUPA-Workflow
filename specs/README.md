@@ -727,7 +727,7 @@ specs/
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
 | [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
 | [003349](requirements/functional/integrations/documents/003349_protocol-first-page.md) | The first page of a protocol shows configured facts of the Sitzung | approved |
-| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | draft |
+| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | approved |
 | [003351](requirements/functional/integrations/documents/003351_protocol-minutes.md) | The platform writes a protocol as a dataset of the format minutes | approved |
 | [003352](requirements/functional/integrations/documents/003352_protocol-two-documents.md) | A protocol has an internal and a public document | approved |
 | [003353](requirements/functional/integrations/documents/003353_protocol-public-content.md) | The public document of a protocol holds no name and no marked text | approved |
