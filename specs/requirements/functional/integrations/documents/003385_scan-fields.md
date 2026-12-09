@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
+implementation:
+  - backend/app/modules/document_pages/router.py
+  - backend/app/modules/document_store/service.py
+  - frontend/src/app/pages/documents/document-detail.component.html
+  - mcp/antragsplattform_mcp/tools/documents.py
+  - backend/tests/integration/modules/document_pages/test_documents.py
+  - frontend/src/app/pages/documents/document-detail.component.spec.ts
 scope:
   - backend/app/
   - frontend/src/app/pages/documents

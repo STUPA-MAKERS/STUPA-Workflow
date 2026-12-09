@@ -30,7 +30,8 @@ def test_worker_settings_registers_tasks() -> None:
     task reminders, the daily DSGVO retention, the nightly backup, the hourly draft purge,
     the nightly audit-chain check, the hourly heal of the public protocols, the daily to-do
     archive, the hourly draft reminders, the pretix read every 15 minutes, the hourly
-    Mollie read and the rerender of the marked documents every five minutes.
+    Mollie read, the rerender of the marked documents every five minutes and the
+    examination of the scans every minute.
     """
     assert ping in WorkerSettings.functions
     assert refresh_budget_stats in WorkerSettings.functions
@@ -38,7 +39,11 @@ def test_worker_settings_registers_tasks() -> None:
     assert process_retention in WorkerSettings.functions
     assert purge_draft_attachments in WorkerSettings.functions
     assert WorkerSettings.redis_settings is not None
-    assert len(WorkerSettings.cron_jobs) == 15
+    assert len(WorkerSettings.cron_jobs) == 16
+    from worker.documents import examine_scans
+
+    assert examine_scans in WorkerSettings.functions
+    assert any(job.coroutine is examine_scans for job in WorkerSettings.cron_jobs)
     from worker.event_sales import read_mollie_money, read_pretix_sales
 
     assert read_pretix_sales in WorkerSettings.functions

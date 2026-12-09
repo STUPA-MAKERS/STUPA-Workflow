@@ -44,6 +44,8 @@ export function documentVersion(over: Partial<DocumentVersion> = {}): DocumentVe
     fields: [],
     printedVersion: null,
     pages: [],
+    scanState: null,
+    scanFields: [],
     createdBy: 'Ada Admin',
     createdAt: '2026-12-01T10:00:00Z',
     current: false,

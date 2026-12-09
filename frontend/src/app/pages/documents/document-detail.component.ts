@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   type DocumentField,
   type DocumentItem,
+  type DocumentScanField,
   type DocumentVersion,
   DocumentsApiService,
 } from '@core/api/documents.service';
@@ -19,6 +20,7 @@ import {
   DialogComponent,
   FieldGroupComponent,
   FieldRowComponent,
+  ImageThumbComponent,
   InlineEditComponent,
   ListItemComponent,
   type LoadState,
@@ -57,7 +59,8 @@ interface Fact {
  * a document of an element as a link, its versions with their PDFs in the file viewer of
  * the kit (spec 003309) and its links (spec 003360). Each version shows the edition of its
  * revision (spec 003373), an upload also the source of the read and its form fields
- * (spec 003332). A person with `document.manage` changes the title (spec 003324), makes
+ * (spec 003332), a scan the state of its examination and its fields with handwriting with
+ * their images (spec 003384, 003385). A person with `document.manage` changes the title (spec 003324), makes
  * an earlier version current again and deletes a document without an element
  * (spec 003359).
  */
@@ -74,6 +77,7 @@ interface Fact {
     DialogComponent,
     FieldGroupComponent,
     FieldRowComponent,
+    ImageThumbComponent,
     InlineEditComponent,
     ListItemComponent,
     NoteComponent,
@@ -222,8 +226,21 @@ export class DocumentDetailComponent {
       .join(' · ');
   }
 
-  protected fieldValue(field: DocumentField): string {
-    return typeof field.value === 'string' ? field.value : field.value.join(', ');
+  protected fieldValue(field: DocumentField | DocumentScanField): string {
+    return typeof field.value === 'string' ? field.value : (field.value ?? []).join(', ');
+  }
+
+  protected fieldImage(version: number, index: number): string {
+    return this.api.fieldImageUrl(this.id, version, index);
+  }
+
+  /** The sentence of a scan that waits for its examination or that failed (spec 003385). */
+  protected scanNote(version: DocumentVersion): TranslationKey | null {
+    return version.scanState === null || version.scanState === 'done'
+      ? null
+      : version.scanState === 'pending'
+        ? 'documents.scan.pending'
+        : 'documents.scan.failed';
   }
 
   protected pdfHref(version: number): string {

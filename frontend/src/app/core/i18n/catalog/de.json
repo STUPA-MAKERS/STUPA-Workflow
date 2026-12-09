@@ -5408,6 +5408,8 @@
   "documents.detail.download": "PDF herunterladen",
   "documents.version.current": "Version {n} (aktuell)",
   "documents.version.title": "Version {n}",
+  "documents.scan.pending": "Die Plattform wertet den Scan aus.",
+  "documents.scan.failed": "Die Plattform konnte den Scan nicht auswerten.",
   "documents.version.restore": "Wiederherstellen",
   "documents.delete.title": "Dokument löschen?",
   "documents.delete.body": "„{title}“ wird mit allen Versionen gelöscht.",

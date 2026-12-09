@@ -3,7 +3,9 @@
 The platform calls two routes at ``DOCUMENT_SERVICE_URL`` (spec 003299):
 
 * ``POST /documents``: a dataset in, the PDF out (spec 003306);
-* ``POST /documents/read``: a PDF in, its facts out (spec 003307).
+* ``POST /documents/read``: a PDF in, its facts out (spec 003307);
+* ``POST /documents/scan``: a scan and its dataset in, the fields with handwriting out
+  (spec 003384).
 
 The service has no authentication; the operator lets only the platform reach it
 (spec 003316). An error answer is ``application/problem+json``. A 422 of a dataset lists
@@ -13,6 +15,7 @@ the form. Every other failure is :class:`DocumentServiceError`.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
@@ -89,6 +92,33 @@ class ReadAnswer(_Wire):
     pages: tuple[ReadPage, ...] = ()
 
 
+class ScanPage(_Wire):
+    """One image of a scan and the page of the document that it shows (rule 000073)."""
+
+    page: int | None = None
+    aligned: bool = False
+
+
+class ScanField(_Wire):
+    """One field of a scanned document (rule 000073 of STUPA-MAKERS/templates; spec 003384)."""
+
+    path: str
+    kind: Literal["text", "choice", "signature"]
+    page: int
+    state: Literal["read", "missing"]
+    filled: bool | None = None
+    value: str | list[str] | None = None
+    ink: float | list[float] | None = None
+    image: str | None = None
+
+
+class ScanAnswer(_Wire):
+    """The answer of ``POST /documents/scan`` (rule 000073 of STUPA-MAKERS/templates)."""
+
+    pages: tuple[ScanPage, ...] = ()
+    fields: tuple[ScanField, ...] = ()
+
+
 def _detail(response: httpx.Response) -> str:
     try:
         body = response.json()
@@ -158,6 +188,28 @@ class DocumentServiceClient:
             return ReadAnswer.model_validate_json(response.content)
         except ValidationError as exc:
             raise DocumentServiceError("the read answer has a wrong form") from exc
+
+    async def scan(self, pdf: bytes, dataset: dict[str, Any]) -> ScanAnswer:
+        """Send a scan and the dataset of its printed copy; return its fields (spec 003384).
+
+        Raises:
+            DocumentServiceError: The service failed or refused the request; ``status``
+                tells a refusal (4xx) from a failure.
+        """
+        response = await self._send(
+            "POST",
+            "/documents/scan",
+            files={
+                "scan": ("scan.pdf", pdf, _PDF),
+                "dataset": ("dataset.json", json.dumps(dataset).encode(), "application/json"),
+            },
+        )
+        if response.status_code != httpx.codes.OK:
+            raise DocumentServiceError(_detail(response), status=response.status_code)
+        try:
+            return ScanAnswer.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise DocumentServiceError("the scan answer has a wrong form") from exc
 
 
 def build_document_client(settings: Settings) -> DocumentServiceClient | None:

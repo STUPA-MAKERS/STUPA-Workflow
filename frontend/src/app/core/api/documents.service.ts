@@ -63,6 +63,22 @@ export interface DocumentField {
   readonly value: string | readonly string[];
 }
 
+/**
+ * One field of a scan that shows handwriting (spec 003385). `index` names its image; a
+ * signature field is in the list too.
+ */
+export interface DocumentScanField {
+  readonly index: number;
+  readonly label: string;
+  readonly kind: 'text' | 'choice' | 'signature';
+  readonly page: number;
+  readonly value: string | readonly string[] | null;
+  readonly image: boolean;
+}
+
+/** The state of the examination of a scan (spec 003384). */
+export type DocumentScanState = 'pending' | 'done' | 'failed' | 'unreadable';
+
 /** One page of a scan: its page number in the document and its alignment (spec 003383). */
 export interface DocumentPage {
   readonly page: number | null;
@@ -83,6 +99,10 @@ export interface DocumentVersion {
   readonly printedVersion: number | null;
   /** The page number and the alignment of each page of a scan (spec 003383). */
   readonly pages: readonly DocumentPage[];
+  /** The state of the examination of a scan, else null (spec 003384). */
+  readonly scanState: DocumentScanState | null;
+  /** The fields of a scan that show handwriting (spec 003385). */
+  readonly scanFields: readonly DocumentScanField[];
   readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
   readonly current: boolean;
@@ -291,6 +311,11 @@ export class DocumentsApiService {
     return this.http.get<readonly DocumentVersion[]>(`${this.base}/documents/${id}/versions`, {
       context: skipLoading(),
     });
+  }
+
+  /** The address of the image of a field of a scan (spec 003385). */
+  fieldImageUrl(id: Uuid, version: number, index: number): string {
+    return `${this.base}/documents/${id}/versions/${version}/fields/${index}/image`;
   }
 
   /** The address of the PDF of a version; the current one without `version`. */

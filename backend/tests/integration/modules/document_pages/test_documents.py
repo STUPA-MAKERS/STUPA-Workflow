@@ -9,11 +9,14 @@ UUID adds a version, an upload without it is a new document. (spec 003382) image
 become one PDF. (spec 003383) a scan shows one printed copy, in the sequence of its
 pages. (spec 003309) an earlier version comes back. (spec 003324) the title changes.
 (spec 003359) only a document without an element is deleted. (spec 003365) the empty
-print. (spec 003311) the assignments of the Antragsarten.
+print. (spec 003311) the assignments of the Antragsarten. (spec 003384) the job examines
+a scan with the dataset of its printed copy. (spec 003385) the fields with handwriting and
+their images.
 """
 
 from __future__ import annotations
 
+import base64
 import io
 import uuid
 from collections.abc import AsyncIterator
@@ -35,7 +38,12 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.document_pages.router import get_store
-from app.modules.document_store.client import ReadAnswer, ReadField
+from app.modules.document_store.client import (
+    DocumentServiceError,
+    ReadAnswer,
+    ReadField,
+    ScanAnswer,
+)
 from app.modules.document_store.models import Document
 from app.modules.document_store.service import DocumentStore
 from app.modules.documents.router import get_pdf_service
@@ -44,6 +52,7 @@ from app.settings import Settings
 from tests._support.document_service import FakeDocumentClient, printer, signing
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
 from tests._support.memory_storage import MemoryStorage
+from worker.documents import examine_scans
 
 pytestmark = pytest.mark.integration
 
@@ -530,3 +539,171 @@ async def test_the_protocol_keeps_a_chair_signer(api: _Api, seed: GuestSeed) -> 
     saved = http.put(url, json={"protocol": {"signatures": [{"role": "V", "signer": "chair"}]}})
     assert saved.status_code == 200, saved.text
     assert saved.json()["protocol"]["signatures"][0]["signer"] == "chair"
+
+
+def _stroke() -> str:
+    out = io.BytesIO()
+    Image.new("L", (40, 12), "white").save(out, "PNG")
+    return base64.b64encode(out.getvalue()).decode()
+
+
+def _scan_answer(pages: list[int | None]) -> ScanAnswer:
+    image = _stroke()
+    return ScanAnswer.model_validate(
+        {
+            "pages": [{"page": page, "aligned": page is not None} for page in pages],
+            "fields": [
+                {
+                    "path": "/sections/0/fields/0/value",
+                    "kind": "text",
+                    "page": 1,
+                    "state": "read",
+                    "filled": True,
+                    "ink": 0.04,
+                    "image": image,
+                },
+                {
+                    "path": "/sections/0/fields/1/value",
+                    "kind": "text",
+                    "page": 1,
+                    "state": "read",
+                    "filled": False,
+                    "ink": 0.0,
+                },
+                {
+                    "path": "/sections/0/fields/1/value#long",
+                    "kind": "choice",
+                    "page": 1,
+                    "state": "read",
+                    "filled": True,
+                    "value": ["Bar"],
+                    "ink": [0.2, 0.0],
+                    "image": image,
+                },
+                {
+                    "path": "/signatures/0",
+                    "kind": "signature",
+                    "page": 1,
+                    "state": "read",
+                    "filled": True,
+                    "ink": 0.03,
+                    "image": image,
+                },
+            ],
+        }
+    )
+
+
+async def _examine(api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]) -> int:
+    assert api.client is not None
+    ctx: dict[str, Any] = {
+        "document_printer": printer(api.client, settings),
+        "object_storage": api.storage,
+        "settings": settings,
+        "documents_sessionmaker": maker,
+    }
+    return await examine_scans(ctx)
+
+
+async def test_a_scan_is_examined_and_shows_its_fields_with_handwriting(
+    api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    doc = _make(api, _form(api)["id"])
+    assert api.client is not None
+    client = api.client
+    printed = client.datasets[-1]
+    scan = _blank(1)
+    client.reads[scan] = _markers(api, [1])
+    assert _send(api, ("scan.pdf", scan, "application/pdf")).status_code == 200
+    http = api.as_(_MANAGER)
+    versions = http.get(f"/api/documents/{doc['id']}/versions").json()
+    assert versions[0]["scanState"] == "pending"
+    assert versions[0]["scanFields"] == []
+    assert versions[1]["scanState"] is None
+
+    client.scan_answer = _scan_answer([1])
+    assert await _examine(api, settings, maker) == 1
+    sent_pdf, sent = client.scan_calls[-1]
+    assert sent == printed
+    assert sent_pdf == http.get(f"/api/documents/{doc['id']}/pdf", params={"version": 2}).content
+    versions = http.get(f"/api/documents/{doc['id']}/versions").json()
+    assert versions[0]["scanState"] == "done"
+    fields = versions[0]["scanFields"]
+    assert [(f["index"], f["kind"], f["image"]) for f in fields] == [
+        (0, "text", True),
+        (2, "choice", True),
+        (3, "signature", True),
+    ]
+    assert fields[0]["label"] == "Zweck"
+    assert fields[1]["value"] == ["Bar"]
+    assert all("ink" not in f for f in fields)
+
+    image = http.get(f"/api/documents/{doc['id']}/versions/2/fields/3/image")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert http.get(f"/api/documents/{doc['id']}/versions/2/fields/1/image").status_code == 404
+    stranger = api.as_(_STRANGER)
+    assert stranger.get(f"/api/documents/{doc['id']}/versions/2/fields/3/image").status_code == 404
+
+    assert await _examine(api, settings, maker) == 0
+    assert api.as_(_MANAGER).delete(f"/api/documents/{doc['id']}").status_code == 204
+    assert all(doc["id"] not in key for key in api.storage.blobs)
+
+
+async def test_a_scan_of_an_empty_print_is_examined_with_the_dataset_of_its_revision(
+    api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    form = _form(api)
+    api.as_(_MANAGER).post(f"/api/documents/forms/{form['id']}/print")
+    assert api.client is not None
+    client = api.client
+    scan = _blank(1)
+    found = dict(client.datasets[-1]["metadata"])
+    client.reads[scan] = ReadAnswer.model_validate(
+        {
+            "source": "markers",
+            "type": "VS-FIN-KAS-01",
+            "version": "2026-12.1",
+            "metadata": found,
+            "pages": [{"number": 1, "aligned": True, "symbol": {"page": 1, "data": found}}],
+        }
+    )
+    got = _send(api, ("scan.pdf", scan, "application/pdf"))
+    assert got.status_code == 200, got.text
+    client.scan_answer = _scan_answer([1])
+    assert await _examine(api, settings, maker) == 1
+    _, sent = client.scan_calls[-1]
+    assert "d" not in sent["metadata"]
+    assert (sent["type"], sent["version"]) == ("VS-FIN-KAS-01", "2026-12.1")
+
+
+async def test_a_scan_that_fails_five_times_or_shows_no_page_gets_its_state(
+    api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    doc = _make(api, _form(api)["id"])
+    assert api.client is not None
+    client = api.client
+    scan = _blank(1)
+    client.reads[scan] = _markers(api, [1])
+    assert _send(api, ("scan.pdf", scan, "application/pdf")).status_code == 200
+    client.scan_error = DocumentServiceError("down", status=500)
+    for _ in range(5):
+        await _examine(api, settings, maker)
+    http = api.as_(_MANAGER)
+    assert http.get(f"/api/documents/{doc['id']}/versions").json()[0]["scanState"] == "failed"
+    assert len(client.scan_calls) == 5
+
+    other = _blank(2)
+    client.reads[other] = _markers(api, [1])
+    assert _send(api, ("scan.pdf", other, "application/pdf")).status_code == 200
+    client.scan_error = None
+    client.scan_answer = _scan_answer([None])
+    await _examine(api, settings, maker)
+    assert http.get(f"/api/documents/{doc['id']}/versions").json()[0]["scanState"] == "unreadable"
+
+    third = _blank(3)
+    client.reads[third] = _markers(api, [1])
+    assert _send(api, ("scan.pdf", third, "application/pdf")).status_code == 200
+    client.scan_error = DocumentServiceError("refused", status=422)
+    await _examine(api, settings, maker)
+    assert http.get(f"/api/documents/{doc['id']}/versions").json()[0]["scanState"] == "unreadable"

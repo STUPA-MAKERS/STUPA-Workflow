@@ -45,6 +45,7 @@ from app.modules.document_pages.schemas import (
     FieldOut,
     FormOut,
     PublicKeyOut,
+    ScanFieldOut,
     Segment,
     SourceRef,
     UploadOut,
@@ -59,6 +60,7 @@ from app.modules.document_store.service import (
     DocumentStore,
     Revision,
     build_printer,
+    field_key,
     not_found,
 )
 from app.modules.document_store.signing import ALGORITHM, public_key
@@ -173,6 +175,28 @@ def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, 
     )
 
 
+def _scan_fields(version: DocumentVersion, known: dict[str, str]) -> tuple[ScanFieldOut, ...]:
+    """The fields of a scan that show handwriting, with their label (spec 003385).
+
+    A signature field is in the list too; ``ink`` is not.
+    """
+    return tuple(
+        ScanFieldOut.model_validate(
+            {
+                "index": index,
+                "label": label_of(path, known) or path,
+                "kind": raw.get("kind"),
+                "page": raw.get("page"),
+                "value": raw.get("value"),
+                "image": bool(raw.get("image")),
+            }
+        )
+        for index, raw in enumerate(version.scan_fields or [])
+        if raw.get("filled") is True
+        for path in (str(raw.get("path") or ""),)
+    )
+
+
 async def _versions(store: DocumentStore, document: Document) -> list[VersionOut]:
     versions = await store.versions(document)
     stored = next((v.dataset for v in versions if v.dataset), None)
@@ -209,6 +233,8 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
                 "fields": _fields(version, known(revision)),
                 "printedVersion": version.printed_version,
                 "pages": version.pages or [],
+                "scanState": version.scan_state,
+                "scanFields": _scan_fields(version, known(revision)),
                 "createdBy": names.get(version.created_by) if version.created_by else None,
                 "createdAt": version.created_at,
                 "current": version.number == document.current,
@@ -378,6 +404,34 @@ async def download_pdf(
     document = await _readable(store, reader, document_id, principal)
     found = await store.version(document, version)
     return _pdf(await store.pdf(found), _pdf_name(document, found.number), inline=inline)
+
+
+@router.get(
+    "/{document_id}/versions/{number}/fields/{index}/image",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}, **_errors(401, 404, 503)},
+)
+async def field_image(
+    document_id: uuid.UUID,
+    number: int,
+    index: int,
+    store: StoreDep,
+    reader: ReaderDep,
+    principal: Member,
+) -> Response:
+    """The image of a field of a scan that shows handwriting (spec 003385)."""
+    document = await _readable(store, reader, document_id, principal)
+    found = await store.version(document, number)
+    fields = found.scan_fields or []
+    if not 0 <= index < len(fields) or not fields[index].get("image"):
+        raise NotFoundError("Image not found.", code="document_field_image_not_found")
+    content = await store.file(field_key(document.id, number, index))
+    return file_response(
+        content,
+        name=f"{number_of(document.number)}_v{number}_{index}.png",
+        mime="image/png",
+        inline=True,
+    )
 
 
 @router.post(

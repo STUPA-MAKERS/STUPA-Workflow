@@ -122,6 +122,8 @@ async def document_versions(document_id: str) -> list:
     Each has `number`, `origin`, `size`, `signature`, `edition`, `readSource`,
     `readDate`, `fields` (`label`, `kind`, `value`), `printedVersion` (the version that the
     printed copy of an upload shows), `pages` (`page`, `aligned` for each page of a scan),
+    `scanState` (`pending`, `done`, `failed`, `unreadable` or null), `scanFields` (the
+    fields of a scan with handwriting: `index`, `label`, `kind`, `page`, `value`, `image`),
     `createdBy`, `createdAt`, and `current`.
     """
     return await api().get(f"/documents/{document_id}/versions")
@@ -146,6 +148,29 @@ async def document_download(
         overwrite=overwrite,
         fallback=f"{document_id}.pdf",
         query=params(version=version),
+    )
+
+
+@group.tool
+async def document_field_image(
+    document_id: str,
+    number: int,
+    index: int,
+    target_path: str,
+    overwrite: bool = False,
+) -> dict:
+    """Save the image of a field with handwriting of a scan to a local PNG file.
+
+    `number` is the version and `index` the `index` of the field in `scanFields`.
+    `target_path` is a file or an existing directory. Returns `path`, `filename`, `mime`
+    and `size`.
+    """
+    return await download_to(
+        "GET",
+        f"/documents/{document_id}/versions/{number}/fields/{index}/image",
+        target_path,
+        overwrite=overwrite,
+        fallback=f"{document_id}_v{number}_{index}.png",
     )
 
 

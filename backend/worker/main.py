@@ -34,7 +34,7 @@ from worker.cd_builtin import migrate_builtin_cd_logos
 from worker.cd_builtin import on_startup as cd_builtin_on_startup
 from worker.deadlines import on_startup as deadlines_on_startup
 from worker.deadlines import process_deadlines
-from worker.documents import rerender_documents
+from worker.documents import examine_scans, rerender_documents
 from worker.drafts import process_draft_reminders
 from worker.event_sales import read_mollie_money, read_pretix_sales
 from worker.files_drafts import purge_draft_attachments
@@ -156,7 +156,8 @@ class WorkerSettings:
     duplicate sends. Draft reminders run hourly too; ``draft_reminder_at`` sends each
     draft one reminder at most. Expired wizard drafts go hourly with their objects. The public
     protocol heal builds the public versions that a failed or raced backfill left out,
-    so they appear without a new switch of the gremium flag. The backup at 04:00 runs
+    so they appear without a new switch of the gremium flag. The examination of the
+    uploaded scans runs every minute at second 45 (spec 003384). The backup at 04:00 runs
     after retention, so the archive holds the anonymized state rather than PII that
     retention is about to drop. The audit-chain check at 04:30 does not depend on the
     backup and runs also when backups are off or failed. The pretix sales run every 15
@@ -188,6 +189,7 @@ class WorkerSettings:
         migrate_builtin_cd_logos,
         fetch_external_calendars,
         rerender_documents,
+        examine_scans,
         read_pretix_sales,
         read_mollie_money,
     ]
@@ -199,6 +201,7 @@ class WorkerSettings:
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),
         cron(rerender_documents, minute=set(range(0, 60, 5)), second=50),
+        cron(examine_scans, second=45),
         cron(process_task_reminders, minute=10),
         cron(process_draft_reminders, minute=15),
         cron(purge_draft_attachments, minute=20),

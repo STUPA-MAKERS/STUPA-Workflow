@@ -3,7 +3,8 @@
 `FakeDocumentClient` records each dataset and answers a small PDF, or fails as the
 service does. Each PDF is unique, and a read of a PDF that it rendered answers the
 dataset of that PDF with its metadata, as the attachment of a real PDF does. `reads`
-gives the answer for another PDF, for example a scan. `printer` binds the client with a
+gives the answer for another PDF, for example a scan, and `scan_answer` the answer of
+the examination of a scan. `printer` binds the client with a
 signing key, and `rows` reads the field rows of a form.
 """
 
@@ -15,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.modules.document_store.client import DocumentServiceError, ReadAnswer
+from app.modules.document_store.client import DocumentServiceError, ReadAnswer, ScanAnswer
 from app.modules.document_store.service import Printer
 from app.settings import Settings
 
@@ -39,6 +40,12 @@ class FakeDocumentClient:
     """An answer for a PDF that `reads` does not hold, for example a part of a scan."""
     read_calls: list[bytes] = field(default_factory=list[bytes])
     rendered: dict[bytes, dict[str, Any]] = field(default_factory=dict[bytes, dict[str, Any]])
+    scan_answer: ScanAnswer | None = None
+    """The answer of each scan request; without it a scan answers 500."""
+    scan_error: Exception | None = None
+    scan_calls: list[tuple[bytes, dict[str, Any]]] = field(
+        default_factory=list[tuple[bytes, dict[str, Any]]]
+    )
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
         if self.error is not None:
@@ -75,6 +82,14 @@ class FakeDocumentClient:
                 "dataset": dataset,
             }
         )
+
+    async def scan(self, pdf: bytes, dataset: dict[str, Any]) -> ScanAnswer:
+        self.scan_calls.append((pdf, dataset))
+        if self.scan_error is not None:
+            raise self.scan_error
+        if self.scan_answer is None:
+            raise DocumentServiceError("no scan answer", status=500)
+        return self.scan_answer
 
 
 def signing(settings: Settings) -> Settings:

@@ -1,7 +1,8 @@
 """The client of the document service.
 
 (spec 003306) a 422 of the service names the fields. (spec 003307, 003332) the read
-answers the facts of a PDF with its metadata and its form fields.
+answers the facts of a PDF with its metadata and its form fields. (spec 003384) the scan
+sends the scan and the dataset as two parts and answers the fields.
 """
 
 from __future__ import annotations
@@ -100,3 +101,44 @@ def test_no_client_without_the_configuration() -> None:
     )
     assert client is not None
     assert client.base_url == _BASE
+
+
+@respx.mock
+async def test_the_scan_sends_two_parts_and_answers_the_fields() -> None:
+    route = respx.post(f"{_BASE}/documents/scan")
+    route.mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "pages": [{"page": 1, "aligned": True}],
+                "fields": [
+                    {
+                        "path": "/signatures/0",
+                        "kind": "signature",
+                        "page": 1,
+                        "state": "read",
+                        "filled": True,
+                        "value": None,
+                        "ink": 0.02,
+                        "image": "iVBORw0KGgo=",
+                        "later": "ignored",
+                    }
+                ],
+            },
+        )
+    )
+    client = DocumentServiceClient(_BASE)
+    answer = await client.scan(b"%PDF-1.7", {"format": "form"})
+    body = route.calls.last.request.content
+    assert b'name="scan"' in body
+    assert b'name="dataset"' in body
+    assert b'{"format": "form"}' in body
+    assert answer.pages[0].page == 1
+    assert answer.fields[0].kind == "signature"
+    route.mock(return_value=httpx.Response(422, json={"status": 422}))
+    with pytest.raises(DocumentServiceError) as refused:
+        await client.scan(b"%PDF-1.7", {})
+    assert refused.value.status == 422
+    route.mock(return_value=httpx.Response(200, json={"fields": [{"path": 3}]}))
+    with pytest.raises(DocumentServiceError):
+        await client.scan(b"%PDF-1.7", {})

@@ -82,6 +82,23 @@ def storage_key(document_id: uuid.UUID, number: int) -> str:
     return f"documents/{document_id}/{number}.pdf"
 
 
+def field_key(document_id: uuid.UUID, number: int, index: int) -> str:
+    """The key of the image of a field of a scan, beside the PDF of its version (spec 003385)."""
+    return f"documents/{document_id}/{number}/fields/{index}.png"
+
+
+def version_keys(version: DocumentVersion) -> list[str]:
+    """The keys of a version: its PDF and the images of the fields of its scan."""
+    return [
+        version.storage_key,
+        *(
+            field_key(version.document_id, version.number, index)
+            for index, field in enumerate(version.scan_fields or [])
+            if field.get("image")
+        ),
+    ]
+
+
 def _pointer_field(path: str) -> str:
     """Turn the JSON pointer of a service error into the dotted field of a form."""
     return ".".join(part for part in path.removeprefix("/data").split("/") if part) or "data"
@@ -318,6 +335,14 @@ class DocumentStore:
             raise ServiceUnavailableError("No object storage.", code="storage_unavailable")
         return self.storage
 
+    def required_printer(self) -> Printer:
+        """The printer, else 503 ``documents_not_configured``."""
+        return self._printer()
+
+    def required_storage(self) -> ObjectStorage:
+        """The object storage, else 503 ``storage_unavailable``."""
+        return self._storage()
+
     def uri_of(self, document_id: uuid.UUID | None) -> str:
         """The address of a document, or of the documents without an id (spec 003306)."""
         base = f"{self.settings.public_base_url.rstrip('/')}{DOCUMENT_PATH}"
@@ -367,6 +392,15 @@ class DocumentStore:
         except StorageError as exc:
             raise ServiceUnavailableError(
                 "The PDF is not readable.", code="storage_unavailable"
+            ) from exc
+
+    async def file(self, key: str) -> bytes:
+        """The bytes of a stored object of a document, e.g. the image of a field."""
+        try:
+            return await self._storage().get(key)
+        except StorageError as exc:
+            raise ServiceUnavailableError(
+                "The file is not readable.", code="storage_unavailable"
             ) from exc
 
     async def revision(self, revision_id: uuid.UUID | None) -> Revision | None:
@@ -579,19 +613,21 @@ class DocumentStore:
         )
         return Rendered(document, version, pdf)
 
-    async def print_empty(self, type_id: uuid.UUID) -> bytes:
-        """Print an active document form empty; nothing is stored (spec 003365)."""
-        printer = self._printer()
-        revision = await self._active_form(type_id)
+    def empty_dataset(self, revision: Revision) -> dict[str, Any]:
+        """The dataset of an empty print of a revision of a document form (spec 003365)."""
         title = revision.title or revision.key or ""
-        dataset = printer.dataset(
+        return self._printer().dataset(
             uri=self.uri_of(None),
             revision=revision,
             correspondent=None,
             content=Content("form", build_data(read_content(revision.content), title, None, None)),
             document_id=None,
         )
-        return await printer.print(dataset)
+
+    async def print_empty(self, type_id: uuid.UUID) -> bytes:
+        """Print an active document form empty; nothing is stored (spec 003365)."""
+        revision = await self._active_form(type_id)
+        return await self._printer().print(self.empty_dataset(revision))
 
     # ---- versions ------------------------------------------------------------------------
 
@@ -642,6 +678,7 @@ class DocumentStore:
                 printed_version(read.answer.metadata or {}) if read is not None else None
             ),
             pages=read.pages if read is not None else None,
+            scan_state="pending" if read is not None and read.answer.source == "markers" else None,
             created_by=actor,
         )
         self.session.add(version)
@@ -880,7 +917,7 @@ class DocumentStore:
         The caller decides the right: `delete` for a document form (spec 003359), the
         erasure list (spec 003367) and the delete of the element (spec 003364).
         """
-        keys = [v.storage_key for v in await self.versions(document)]
+        keys = [key for v in await self.versions(document) for key in version_keys(v)]
         link = Base.metadata.tables["link"]
         await self.session.execute(
             delete(link).where(

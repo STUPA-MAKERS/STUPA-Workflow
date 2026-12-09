@@ -65,6 +65,20 @@ class FieldOut(FrozenCamelModel, frozen=True):
     value: str | list[str]
 
 
+class ScanFieldOut(FrozenCamelModel, frozen=True):
+    """One field of a scan that shows handwriting (spec 003385).
+
+    ``index`` names the image at ``/documents/{id}/versions/{n}/fields/{index}/image``.
+    """
+
+    index: int
+    label: str
+    kind: Literal["text", "choice", "signature"]
+    page: int
+    value: str | list[str] | None
+    image: bool
+
+
 class PageOut(FrozenCamelModel, frozen=True):
     """One page of a scan: its page number in the document and its alignment (spec 003383)."""
 
@@ -85,6 +99,8 @@ class VersionOut(FrozenCamelModel, frozen=True):
     fields: tuple[FieldOut, ...]
     printed_version: int | None = Field(alias="printedVersion")
     pages: tuple[PageOut, ...]
+    scan_state: Literal["pending", "done", "failed", "unreadable"] | None = Field(alias="scanState")
+    scan_fields: tuple[ScanFieldOut, ...] = Field(alias="scanFields")
     created_by: str | None = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     current: bool

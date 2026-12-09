@@ -40,6 +40,8 @@ READ_SOURCES: tuple[str, ...] = ("attachment", "markers", "none")
 #: The states of a signature: the read states (rule 000041 of STUPA-MAKERS/templates) and
 #: ``signed`` for a version that the platform made (spec 003309).
 SIGNATURE_STATES: tuple[str, ...] = ("signed", "valid", "invalid", "unknown_key", "absent")
+#: The states of the examination of a scan (spec 003384).
+SCAN_STATES: tuple[str, ...] = ("pending", "done", "failed", "unreadable")
 #: The formats of a dataset (rule 000029 of STUPA-MAKERS/templates).
 FORMATS: tuple[str, ...] = ("form", "minutes")
 #: The kinds of a document type (spec 003368).
@@ -188,6 +190,10 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         printed_version: ``v`` of the printed copy of an upload (spec 003307), else NULL.
         pages: For each page of a scan its page number and its alignment (spec 003383),
             else NULL.
+        scan_state: The state of the examination of a scan (spec 003384), else NULL.
+        scan_tries: The failed tries of the examination of a scan (spec 003384).
+        scan_fields: The fields of the examined scan without their images (spec 003385),
+            else NULL.
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.
     """
@@ -210,6 +216,9 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     read_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     printed_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pages: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    scan_state: Mapped[str | None] = mapped_column(Text, nullable=True)
+    scan_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    scan_fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )
@@ -221,6 +230,14 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
             f"read_source IS NULL OR read_source IN ({_in(READ_SOURCES)})", name="read_source"
         ),
         CheckConstraint(f"signature IN ({_in(SIGNATURE_STATES)})", name="signature"),
+        CheckConstraint(
+            f"scan_state IS NULL OR scan_state IN ({_in(SCAN_STATES)})", name="scan_state"
+        ),
         CheckConstraint("number >= 1", name="number"),
         Index("ix_document_version_document_id", "document_id"),
+        Index(
+            "ix_document_version_scan_pending",
+            "created_at",
+            postgresql_where=text("scan_state = 'pending'"),
+        ),
     )

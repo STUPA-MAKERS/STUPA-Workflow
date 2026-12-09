@@ -5408,6 +5408,8 @@
   "documents.detail.download": "Download PDF",
   "documents.version.current": "Version {n} (current)",
   "documents.version.title": "Version {n}",
+  "documents.scan.pending": "The platform examines the scan.",
+  "documents.scan.failed": "The platform could not examine the scan.",
   "documents.version.restore": "Restore",
   "documents.delete.title": "Delete document?",
   "documents.delete.body": "“{title}” is deleted with all its versions.",

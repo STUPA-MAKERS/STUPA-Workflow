@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
+implementation:
+  - backend/app/modules/document_store/examination.py
+  - backend/app/modules/document_store/client.py
+  - backend/worker/documents.py
+  - backend/migrations/versions/5c8d1e7a3f26_document_scan.py
+  - backend/tests/integration/modules/document_pages/test_documents.py
+  - backend/tests/unit/modules/document_store/test_examination.py
 scope:
   - backend/app/
   - backend/worker/

@@ -58,6 +58,17 @@
               @for (field of version.fields; track $index) {
                 <app-field-row data-testid="dd-field" [label]="field.label">{{ fieldValue(field) }}</app-field-row>
               }
+              @if (scanNote(version); as note) {
+                <app-note data-testid="dd-scan-state">{{ note | t }}</app-note>
+              }
+              @for (field of version.scanFields; track field.index) {
+                <app-field-row data-testid="dd-scan-field" [label]="field.label">
+                  {{ fieldValue(field) }}
+                  @if (field.image) {
+                    <app-image-thumb [src]="fieldImage(version.number, field.index)" [alt]="field.label" />
+                  }
+                </app-field-row>
+              }
             }
           </app-field-group>
         </app-section>

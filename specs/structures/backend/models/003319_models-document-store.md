@@ -70,6 +70,9 @@ classDiagram
     +read_date: DATE NULL
     +printed_version: INTEGER NULL
     +pages: JSONB NULL
+    +scan_state: TEXT NULL
+    +scan_tries: INTEGER
+    +scan_fields: JSONB NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME

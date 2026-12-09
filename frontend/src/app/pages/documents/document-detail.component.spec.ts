@@ -22,6 +22,12 @@ const VERSIONS = [
       { label: 'Name', kind: 'text', value: 'Ada' },
       { label: 'Art', kind: 'choice', value: ['Bar', 'Karte'] },
     ],
+    scanState: 'done',
+    scanFields: [
+      { index: 0, label: 'Zweck', kind: 'text', page: 1, value: null, image: true },
+      { index: 2, label: 'Art', kind: 'choice', page: 1, value: ['Bar'], image: true },
+      { index: 3, label: 'Kassenwart', kind: 'signature', page: 2, value: null, image: false },
+    ],
   }),
 ];
 
@@ -35,6 +41,7 @@ async function setup(doc = documentItem()) {
     get: jest.fn(() => of(doc)),
     versions: jest.fn(() => of(VERSIONS)),
     pdfUrl: jest.fn((id: string, v?: number) => `/api/documents/${id}/pdf${v ? `?version=${v}` : ''}`),
+    fieldImageUrl: jest.fn((id: string, v: number, i: number) => `/api/documents/${id}/versions/${v}/fields/${i}/image`),
     restore: jest.fn(() => of(documentItem({ current: 1 }))),
     rename: jest.fn(() => of(documentItem({ title: 'Neu' }))),
     remove: jest.fn(() => of(undefined)),
@@ -96,6 +103,28 @@ describe('DocumentDetailComponent', () => {
   it('shows the form fields of an upload', async () => {
     const { cmp } = await setup();
     expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual(['Ada', 'Bar, Karte']);
+  });
+
+  it('shows the fields with handwriting of a scan and the state of its examination', async () => {
+    const { cmp, fixture } = await setup();
+    const rows = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"]');
+    expect(rows).toHaveLength(3);
+    const images = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"] img');
+    expect([...images].map((img: HTMLImageElement) => [img.getAttribute('src'), img.alt])).toEqual([
+      ['/api/documents/d-1/versions/1/fields/0/image', 'Zweck'],
+      ['/api/documents/d-1/versions/1/fields/2/image', 'Art'],
+    ]);
+    expect(VERSIONS[1]!.scanFields.map((f) => cmp.fieldValue(f))).toEqual(['', 'Bar', '']);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-state"]')).toHaveLength(0);
+    const scan = (scanState: 'pending' | 'done' | 'failed' | 'unreadable' | null) =>
+      cmp.scanNote(documentVersion({ scanState }));
+    expect([scan(null), scan('done'), scan('pending'), scan('failed'), scan('unreadable')]).toEqual([
+      null,
+      null,
+      'documents.scan.pending',
+      'documents.scan.failed',
+      'documents.scan.failed',
+    ]);
   });
 
   it('shows a document without type, edition and element', async () => {
