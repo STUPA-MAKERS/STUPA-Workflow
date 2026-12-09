@@ -342,5 +342,7 @@ def downgrade() -> None:
     op.execute("ALTER TABLE paperless_settings DROP COLUMN IF EXISTS file_documents")
     op.execute("DROP TABLE IF EXISTS document_version")
     op.execute("DROP TABLE IF EXISTS document")
-    op.execute("DELETE FROM config_revision WHERE entity_type = 'document_type'")
     op.execute("DROP TABLE IF EXISTS document_type")
+    op.execute("ALTER TABLE config_revision DISABLE TRIGGER trg_config_revision_no_delete")
+    op.execute("DELETE FROM config_revision WHERE entity_type = 'document_type'")
+    op.execute("ALTER TABLE config_revision ENABLE TRIGGER trg_config_revision_no_delete")
