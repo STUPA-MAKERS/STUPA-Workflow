@@ -74,8 +74,10 @@ export class DocumentAssignmentComponent {
   });
 
   protected readonly form = computed(() =>
-    assignmentForm(this.row()?.kind === 'protocol', (key, params) =>
-      this.i18n.translate(key as TranslationKey, { ...params }),
+    assignmentForm(
+      this.row()?.kind === 'protocol',
+      (key, params) => this.i18n.translate(key as TranslationKey, { ...params }),
+      this.row()?.roleKeys,
     ),
   );
 

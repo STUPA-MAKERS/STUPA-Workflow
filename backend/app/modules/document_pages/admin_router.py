@@ -37,6 +37,7 @@ from app.modules.document_pages.schemas import (
 )
 from app.modules.document_pages.types import DocumentTypes, TypeTexts
 from app.modules.document_store.models import DocumentType
+from app.modules.gremien.models import GremiumRole
 from app.modules.site_config.features import Feature, feature_on
 from app.shared.errors import NotFoundError, ProblemDetail, ValidationProblem
 from app.shared.i18n import resolve_i18n
@@ -157,7 +158,15 @@ async def _assignment(session: DbSession, row: DocumentType) -> AssignmentOut:
             "title": row.title,
             "protocol": content if row.kind == "protocol" else None,
             "revision": await _revision(session, row),
+            "roleKeys": await _role_keys(session) if row.kind == "protocol" else (),
         }
+    )
+
+
+async def _role_keys(session: DbSession) -> tuple[str, ...]:
+    """The distinct keys of the Gremium roles, for the signer ``role`` (spec 003350)."""
+    return tuple(
+        (await session.scalars(select(GremiumRole.key).distinct().order_by(GremiumRole.key))).all()
     )
 
 

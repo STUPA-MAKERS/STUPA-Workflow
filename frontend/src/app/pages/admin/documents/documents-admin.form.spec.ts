@@ -77,13 +77,17 @@ describe('documents-admin.form', () => {
     const plain = assignmentForm(false, t);
     expect(plain.sections.map((s) => s.key)).toEqual(['head']);
     expect(plain.sections[0]!.fields.every((f) => !f.required)).toBe(true);
-    const protocol = assignmentForm(true, t);
+    const protocol = assignmentForm(true, t, ['chair']);
     expect(protocol.sections.map((s) => s.key)).toEqual(['head', 'firstPage', 'signatures']);
     const sections = protocol.sections[1]!.fields[0] as RepeatFieldDef;
     expect(fieldKeys(sections.fields)).toEqual(['title', 'rows']);
     expect(fieldKeys((sections.fields[1] as RepeatFieldDef).fields)).toEqual(['label', 'fact']);
     const signatures = protocol.sections[2]!.fields[0] as RepeatFieldDef;
     expect(signatures.max).toBe(6);
-    expect(fieldKeys(signatures.fields)).toEqual(['role', 'statement', 'signer']);
+    expect(fieldKeys(signatures.fields)).toEqual(['role', 'statement', 'signer', 'roleKey']);
+    expect(signatures.fields[3]).toMatchObject({
+      shownWhen: { field: 'signer', values: ['role'] },
+      options: [{ value: 'chair', label: 'chair' }],
+    });
   });
 });

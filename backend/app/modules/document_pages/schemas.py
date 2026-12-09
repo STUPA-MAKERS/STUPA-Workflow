@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.modules.document_store.forms import FormContent
 from app.modules.paperless.schemas import ElementDocumentOut
@@ -176,7 +176,16 @@ class ProtocolSignature(FrozenStrictCamelModel, frozen=True):
 
     role: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     statement: Annotated[str, StringConstraints(min_length=1, max_length=300)] | None = None
-    signer: Literal["keepers", "none"] = "none"
+    signer: Literal["keepers", "role", "none"] = "none"
+    role_key: Annotated[str, StringConstraints(min_length=1, max_length=100)] | None = Field(
+        default=None, alias="roleKey"
+    )
+
+    @model_validator(mode="after")
+    def _role_needs_key(self) -> ProtocolSignature:
+        if self.signer == "role" and self.role_key is None:
+            raise ValueError("A signer role needs the key of a Gremium role.")
+        return self
 
 
 class ProtocolContent(FrozenStrictCamelModel, frozen=True):
@@ -207,3 +216,6 @@ class AssignmentOut(FrozenCamelModel, frozen=True):
     title: str | None
     protocol: ProtocolContent | None
     revision: int
+    #: The keys of the Gremium roles that a signature field of the protocol can name
+    #: (spec 003350); empty for the other kinds.
+    role_keys: tuple[str, ...] = Field(default=(), alias="roleKeys")

@@ -5532,6 +5532,8 @@
   "admin.documents.saveError": "This could not be saved.",
   "admin.documents.section": "Section {n}",
   "admin.documents.signatures": "Signatures",
+  "admin.documents.signer.role": "Chair",
+  "admin.documents.field.roleKey": "Committee role",
   "admin.documents.signer.none": "Empty",
   "admin.documents.signer.keepers": "Minute takers",
   "admin.documents.style.row": "Row",

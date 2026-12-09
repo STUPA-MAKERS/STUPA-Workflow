@@ -7,15 +7,19 @@ new content adds a version to the document of its variant (spec 003333).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import cast
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.document_store.models import Document, DocumentVersion
+from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.document_pages.types import DocumentTypes, TypeTexts
+from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
+from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.dataset import NAME_BAR
 from app.modules.protocol.service import ProtocolService
@@ -143,3 +147,53 @@ async def test_a_draft_render_is_no_document(maker: async_sessionmaker[AsyncSess
     assert client.datasets[0]["data"]["watermark"] == "Entwurf"
     assert client.datasets[0]["uri"].endswith(f"/meetings/{s.meeting_id}")
     assert "d" not in client.datasets[0]["metadata"]
+
+
+async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """(spec 003350): the finalization stores the holder; a later render keeps the name."""
+    s = await seed(maker, status="closed", items=1, protocol="draft")
+    assert s.protocol_id is not None
+    tag = uuid4().hex[:8]
+    async with maker() as session:
+        ada = PrincipalRow(sub=f"ada-{tag}", display_name="Ada", email=f"ada-{tag}@x.de")
+        bo = PrincipalRow(sub=f"bo-{tag}", display_name="Bo", email=f"bo-{tag}@x.de")
+        role = GremiumRole(
+            gremium_id=s.gremium_id, key=f"chair-{tag}", name_i18n={}, permissions=[]
+        )
+        session.add_all([ada, bo, role])
+        await session.flush()
+        session.add(
+            GremiumMembership(principal_id=ada.id, gremium_id=s.gremium_id, gremium_role_id=role.id)
+        )
+        row = await session.scalar(select(DocumentType).where(DocumentType.kind == "protocol"))
+        assert row is not None
+        signature = {"role": "Vorsitz", "signer": "role", "role_key": f"chair-{tag}"}
+        await DocumentTypes(session).save(
+            row, TypeTexts(None, None, None, {"signatures": [signature]}), "admin"
+        )
+        await session.commit()
+        ids = (ada.id, bo.id, role.id)
+    storage, client = _Storage(), FakeDocumentClient(echo=True)
+    async with maker() as session:
+        await _service(session, storage, client).finalize(s.protocol_id, now=datetime.now(UTC))
+    async with maker() as session:
+        member = await session.scalar(
+            select(GremiumMembership).where(GremiumMembership.principal_id == ids[0])
+        )
+        assert member is not None
+        await session.delete(member)
+        session.add(
+            GremiumMembership(principal_id=ids[1], gremium_id=s.gremium_id, gremium_role_id=ids[2])
+        )
+        await session.commit()
+    async with maker() as session:
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None and protocol.status == "final"
+        await _service(session, storage, client)._render_both(
+            protocol, mail_public=False, compare=False
+        )
+        await session.commit()
+    internal = [d for d in client.datasets if d["data"].get("signatures")]
+    assert [d["data"]["signatures"][0]["name"] for d in internal] == ["Ada", None, "Ada", None]

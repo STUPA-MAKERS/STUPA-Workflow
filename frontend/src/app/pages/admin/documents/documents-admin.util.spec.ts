@@ -120,23 +120,35 @@ describe('documents-admin.util', () => {
   it('writes the protocol part and reads it back', () => {
     const protocol = {
       sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' as const }] }],
-      signatures: [{ role: 'Protokoll', statement: null, signer: 'keepers' as const }],
+      signatures: [
+        { role: 'Protokoll', statement: null, signer: 'keepers' as const },
+        { role: 'Vorsitz', statement: null, signer: 'role' as const, roleKey: 'chair' },
+      ],
     };
     const value = protocolValue(protocol);
     expect(value).toEqual({
       sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' }] }],
-      signatures: [{ role: 'Protokoll', statement: '', signer: 'keepers' }],
+      signatures: [
+        { role: 'Protokoll', statement: '', signer: 'keepers', roleKey: '' },
+        { role: 'Vorsitz', statement: '', signer: 'role', roleKey: 'chair' },
+      ],
     });
     expect(protocolOf(value)).toEqual(protocol);
     expect(protocolValue(null)).toEqual({ sections: [], signatures: [] });
     expect(
       protocolOf({
         sections: [{ title: '', rows: [{ label: 'X', fact: '' }] }],
-        signatures: [{ role: 'R', signer: 'x' }],
+        signatures: [
+          { role: 'R', signer: 'x' },
+          { role: 'V', signer: 'role' },
+        ],
       }),
     ).toEqual({
       sections: [{ title: null, rows: [{ label: 'X', fact: 'gremium' }] }],
-      signatures: [{ role: 'R', statement: null, signer: 'none' }],
+      signatures: [
+        { role: 'R', statement: null, signer: 'none' },
+        { role: 'V', statement: null, signer: 'role', roleKey: null },
+      ],
     });
   });
 

@@ -15,6 +15,7 @@ The upgrade (spec 003302, 003303, 003304, 003309, 003368, 003371):
 5. adds the kinds ``document``, ``protocol`` and ``plan_version`` (spec 003317) to the
    kind checks of ``link`` and the trigger ``link_drop_ends`` to the three tables.
 6. grants ``document.view``, ``document.manage`` and ``admin.documents`` to ``admin``.
+7. adds ``protocol.signer_names`` for the names of the role signers (spec 003350).
 
 Every step is idempotent. A fresh database gets the tables from the ``create_all``
 baseline (0001), because the models sit in ``app.models``; the data steps still run.
@@ -307,6 +308,7 @@ def upgrade() -> None:
     _types()
     _protocol_documents()
     _paperless()
+    op.execute("ALTER TABLE protocol ADD COLUMN IF NOT EXISTS signer_names JSONB")
     _kind_checks(_NEW)
     for kind, table in _TABLES.items():
         op.execute(f"DROP TRIGGER IF EXISTS link_drop_ends ON {table}")
@@ -331,6 +333,7 @@ def downgrade() -> None:
     for table in ("protocol", "budget_plan_version"):
         op.execute(f"DROP TRIGGER IF EXISTS link_drop_ends ON {table}")
     _kind_checks(_OLD)
+    op.execute("ALTER TABLE protocol DROP COLUMN IF EXISTS signer_names")
     op.execute("DELETE FROM paperless_filing WHERE kind = 'document'")
     op.execute("ALTER TABLE paperless_filing DROP CONSTRAINT IF EXISTS ck_paperless_filing_kind")
     op.execute(

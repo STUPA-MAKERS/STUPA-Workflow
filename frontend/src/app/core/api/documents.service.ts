@@ -232,7 +232,8 @@ export interface ProtocolContent {
   readonly signatures: readonly {
     readonly role: string;
     readonly statement?: string | null;
-    readonly signer: 'keepers' | 'none';
+    readonly signer: 'keepers' | 'role' | 'none';
+    readonly roleKey?: string | null;
   }[];
 }
 
@@ -247,6 +248,7 @@ export interface DocumentAssignment {
   readonly title: string | null;
   readonly protocol: ProtocolContent | null;
   readonly revision: number;
+  readonly roleKeys: readonly string[];
 }
 
 /** The values of an assignment; three nulls remove it. */

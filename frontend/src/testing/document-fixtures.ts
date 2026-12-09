@@ -107,6 +107,7 @@ export function documentAssignment(over: Partial<DocumentAssignment> = {}): Docu
     title: 'Förderantrag',
     protocol: null,
     revision: 1,
+    roleKeys: [],
     ...over,
   };
 }

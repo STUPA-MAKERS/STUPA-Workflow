@@ -406,3 +406,19 @@ async def test_the_assignments_name_each_antragsart(api: _Api, seed: GuestSeed) 
     assert ("application", str(seed.type_id)) in kinds
     assert ("protocol", None) in kinds
     assert api.as_(_MANAGER).get("/api/admin/documents/assignments").status_code == 403
+
+
+async def test_a_role_signer_of_the_protocol_needs_a_role_key(api: _Api, seed: GuestSeed) -> None:
+    """(spec 003350): the protocol lists the role keys; a role signer without a key is 422."""
+    http = api.as_(_ADMIN)
+    rows = http.get("/api/admin/documents/assignments").json()
+    protocol = next(a for a in rows if a["kind"] == "protocol")
+    assert isinstance(protocol["roleKeys"], list)
+    assert all(a["roleKeys"] == [] for a in rows if a["kind"] != "protocol")
+    url = f"/api/admin/documents/assignments/{protocol['typeId']}"
+    field = {"role": "Vorsitz", "signer": "role"}
+    refused = http.put(url, json={"protocol": {"signatures": [field]}})
+    assert refused.status_code == 422, refused.text
+    saved = http.put(url, json={"protocol": {"signatures": [{**field, "roleKey": "chair"}]}})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["protocol"]["signatures"][0]["roleKey"] == "chair"

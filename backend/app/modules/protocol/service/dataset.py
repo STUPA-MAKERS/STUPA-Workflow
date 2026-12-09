@@ -19,10 +19,11 @@ from sqlalchemy import select
 
 from app.modules.applications.models import Application
 from app.modules.applications.service import ApplicationsService
+from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_store.service import Revision
 from app.modules.documents.service import ANLAGE_MARK, ApplicationPdfService, anlage_reference
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
-from app.modules.gremien.models import Gremium
+from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.livevote.guests import GuestService
 from app.modules.media.models import MarkdownDocument
 from app.modules.media.service import MediaService
@@ -154,8 +155,10 @@ class DatasetOps(DocumentOps):
             .strip()[:120]
         )
         sections = ds.first_page(content.get("sections") or [], facts, public=public)
+        rows = content.get("signatures") or []
+        holders = await self._holders(protocol, ds.role_keys(rows))
         signatures = ds.signature_fields(
-            content.get("signatures") or [], [k.name for k in header.keepers], public=public
+            rows, [k.name for k in header.keepers], holders, public=public
         )
         title = (revision.title if revision is not None else None) or texts.get(
             ds.TEXTS + "title", "-"
@@ -174,6 +177,34 @@ class DatasetOps(DocumentOps):
             **({"watermark": watermark[:40]} if watermark else {}),
             **({"signatures": signatures} if content.get("signatures") else {}),
         }
+
+    async def _holders(self, protocol: Protocol, keys: frozenset[str]) -> dict[str, str | None]:
+        """The names of the role signers (spec 003350).
+
+        A final protocol uses the names that its finalization stored. A render of a draft,
+        also the render of the finalization, reads the members of the Gremium and stores
+        the names on the protocol, so the finalization keeps them.
+        """
+        if protocol.status == "final" and protocol.signer_names is not None:
+            return {k: protocol.signer_names.get(k) for k in keys}
+        rows = (
+            await self.session.execute(
+                select(GremiumRole.key, PrincipalRow.display_name, PrincipalRow.email)
+                .join(GremiumMembership, GremiumMembership.gremium_role_id == GremiumRole.id)
+                .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
+                .where(
+                    GremiumMembership.gremium_id == protocol.gremium_id,
+                    GremiumRole.key.in_(keys),
+                )
+            )
+        ).all()
+        holders = {
+            key: ds.one_holder([name or email for k, name, email in rows if k == key])
+            for key in keys
+        }
+        if protocol.status != "final":
+            protocol.signer_names = holders
+        return holders
 
     async def _facts(
         self,

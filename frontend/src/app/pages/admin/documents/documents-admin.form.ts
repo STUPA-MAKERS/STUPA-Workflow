@@ -20,6 +20,8 @@ const ALIGNS = ['left', 'right'] as const;
 /** The settings of a row that only one value kind uses (spec 003340). */
 const CHOICE = { field: 'kind', values: ['choice'] } as const;
 const BOXES = { field: 'kind', values: ['boxes'] } as const;
+/** The Gremium role of a signature field with the signer `role` (spec 003350). */
+const ROLE = { field: 'signer', values: ['role'] } as const;
 const SUM_STYLES = ['row', 'result', 'total'] as const;
 
 function options(values: readonly string[], prefix: string, t: Translate) {
@@ -270,7 +272,11 @@ export function editorForm(value: FormValue, t: Translate): FormDef {
  * that the platform gives the service, all three or none; for the protocol also the first
  * page and the signature fields (spec 003349, 003350).
  */
-export function assignmentForm(protocol: boolean, t: Translate): FormDef {
+export function assignmentForm(
+  protocol: boolean,
+  t: Translate,
+  roleKeys: readonly string[] = [],
+): FormDef {
   return {
     sections: [
       { key: 'head', fields: headFields(t, false) },
@@ -341,7 +347,15 @@ export function assignmentForm(protocol: boolean, t: Translate): FormDef {
                       kind: 'select',
                       label: t('admin.documents.field.signer'),
                       required: true,
-                      options: options(['none', 'keepers'], 'admin.documents.signer', t),
+                      options: options(['none', 'keepers', 'role'], 'admin.documents.signer', t),
+                    },
+                    {
+                      key: 'roleKey',
+                      kind: 'select',
+                      label: t('admin.documents.field.roleKey'),
+                      required: true,
+                      shownWhen: ROLE,
+                      options: roleKeys.map((value) => ({ value, label: value })),
                     },
                   ],
                 },
