@@ -2,7 +2,7 @@
 id: "002521"
 title: A new current version becomes a new Paperless document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

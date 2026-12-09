@@ -2,7 +2,7 @@
 id: "002519"
 title: A filed document carries title, type, correspondent, Gremium, number and link
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

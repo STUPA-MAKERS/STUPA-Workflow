@@ -2,7 +2,7 @@
 id: "002525"
 title: An element or a document with a filed document links to Paperless
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

@@ -2,7 +2,7 @@
 id: "003374"
 title: A document without an element is filed in Paperless
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

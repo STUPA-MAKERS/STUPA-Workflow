@@ -2,7 +2,7 @@
 id: "003378"
 title: An existing filing belongs to the first version of its document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

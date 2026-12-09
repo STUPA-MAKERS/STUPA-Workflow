@@ -2,7 +2,7 @@
 id: "003335"
 title: A document of an element is made by an action on the element
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

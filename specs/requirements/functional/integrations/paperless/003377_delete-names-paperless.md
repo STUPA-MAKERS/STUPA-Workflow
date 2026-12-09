@@ -2,7 +2,7 @@
 id: "003377"
 title: The delete of a document names its Paperless documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "002520"
 title: A version or an attachment is filed only once
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

@@ -2,7 +2,7 @@
 id: "003375"
 title: A filing of an element files the current version of its document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null
