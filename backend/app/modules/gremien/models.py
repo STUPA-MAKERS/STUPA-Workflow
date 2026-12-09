@@ -88,6 +88,17 @@ class Gremium(UUIDPkMixin, CreatedAtMixin, Base):
     protocol_recipients: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     #: The signature lines that end the protocol PDF, in order (spec 003007).
     protocol_signatures: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    #: The role of this Gremium whose one holder signs as the Vorsitz (spec 003381).
+    #: NULL = no Vorsitz role. The delete of the role clears it.
+    chair_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(
+            "gremium_role.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_gremium_chair_role_id_gremium_role",
+        ),
+        nullable=True,
+    )
 
     __table_args__ = (
         CheckConstraint(

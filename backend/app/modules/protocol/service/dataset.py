@@ -23,7 +23,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_store.service import Revision
 from app.modules.documents.service import ANLAGE_MARK, ApplicationPdfService, anlage_reference
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium, GremiumMembership
 from app.modules.livevote.guests import GuestService
 from app.modules.media.models import MarkdownDocument
 from app.modules.media.service import MediaService
@@ -156,9 +156,13 @@ class DatasetOps(DocumentOps):
         )
         sections = ds.first_page(content.get("sections") or [], facts, public=public)
         rows = content.get("signatures") or []
-        holders = await self._holders(protocol, ds.role_keys(rows))
+        chair = (
+            await self._chair(protocol)
+            if any(isinstance(r, Mapping) and r.get("signer") == "chair" for r in rows)
+            else None
+        )
         signatures = ds.signature_fields(
-            rows, [k.name for k in header.keepers], holders, public=public
+            rows, [k.name for k in header.keepers], chair, public=public
         )
         title = (revision.title if revision is not None else None) or texts.get(
             ds.TEXTS + "title", "-"
@@ -178,33 +182,37 @@ class DatasetOps(DocumentOps):
             **({"signatures": signatures} if content.get("signatures") else {}),
         }
 
-    async def _holders(self, protocol: Protocol, keys: frozenset[str]) -> dict[str, str | None]:
-        """The names of the role signers (spec 003350).
+    async def _chair(self, protocol: Protocol) -> str | None:
+        """The name of the one holder of the Vorsitz role of the Gremium (spec 003350, 003381).
 
-        A final protocol uses the names that its finalization stored. A render of a draft,
+        A final protocol uses the name that its finalization stored. A render of a draft,
         also the render of the finalization, reads the members of the Gremium and stores
-        the names on the protocol, so the finalization keeps them.
+        the name on the protocol, so the finalization keeps it.
         """
         if protocol.status == "final" and protocol.signer_names is not None:
-            return {k: protocol.signer_names.get(k) for k in keys}
+            stored = protocol.signer_names.get("chair")
+            return stored if isinstance(stored, str) else None
+        role_id = await self.session.scalar(
+            select(Gremium.chair_role_id).where(Gremium.id == protocol.gremium_id)
+        )
         rows = (
-            await self.session.execute(
-                select(GremiumRole.key, PrincipalRow.display_name, PrincipalRow.email)
-                .join(GremiumMembership, GremiumMembership.gremium_role_id == GremiumRole.id)
-                .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-                .where(
-                    GremiumMembership.gremium_id == protocol.gremium_id,
-                    GremiumRole.key.in_(keys),
+            (
+                await self.session.execute(
+                    select(PrincipalRow.display_name, PrincipalRow.email)
+                    .join(GremiumMembership, GremiumMembership.principal_id == PrincipalRow.id)
+                    .where(
+                        GremiumMembership.gremium_id == protocol.gremium_id,
+                        GremiumMembership.gremium_role_id == role_id,
+                    )
                 )
-            )
-        ).all()
-        holders = {
-            key: ds.one_holder([name or email for k, name, email in rows if k == key])
-            for key in keys
-        }
+            ).all()
+            if role_id is not None
+            else []
+        )
+        chair = ds.one_holder([name or email for name, email in rows])
         if protocol.status != "final":
-            protocol.signer_names = holders
-        return holders
+            protocol.signer_names = {"chair": chair}
+        return chair
 
     async def _facts(
         self,

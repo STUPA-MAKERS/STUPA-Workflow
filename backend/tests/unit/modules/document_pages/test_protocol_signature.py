@@ -1,4 +1,4 @@
-"""A signature field of the protocol with the signer ``role`` needs a role key (spec 003350)."""
+"""The signature fields of the protocol (spec 003350)."""
 
 from __future__ import annotations
 
@@ -8,13 +8,11 @@ from pydantic import ValidationError
 from app.modules.document_pages.schemas import ProtocolContent, ProtocolSignature
 
 
-def test_a_role_signer_needs_a_role_key() -> None:
+def test_the_signers_are_keepers_chair_and_none() -> None:
+    for signer in ("keepers", "chair", "none"):
+        assert ProtocolSignature.model_validate({"role": "R", "signer": signer}).signer == signer
     with pytest.raises(ValidationError):
-        ProtocolSignature.model_validate({"role": "Vorsitz", "signer": "role"})
-    field = ProtocolSignature.model_validate(
-        {"role": "Vorsitz", "signer": "role", "roleKey": "chair"}
-    )
-    assert field.model_dump(mode="json", exclude_none=True)["role_key"] == "chair"
+        ProtocolSignature.model_validate({"role": "R", "signer": "role"})
 
 
 def test_at_most_six_signature_fields() -> None:

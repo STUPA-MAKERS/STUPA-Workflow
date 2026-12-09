@@ -48,6 +48,7 @@ classDiagram
     +protocols_public: BOOLEAN
     +protocol_recipients: ARRAY
     +protocol_signatures: ARRAY
+    +chair_role_id: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
   }
@@ -88,6 +89,7 @@ classDiagram
   DelegationSubstitute "*" --> "1" Principal : member_principal_id, CASCADE
   DelegationSubstitute "*" --> "1" Principal : substitute_principal_id, CASCADE
   Gremium "*" --> "1" CdVariant : cd_variant_id, RESTRICT
+  Gremium "*" --> "1" GremiumRole : chair_role_id, SET NULL
   GremiumInfo "*" --> "1" Principal : updated_by, SET NULL
   GremiumInfo "1" --> "1" Gremium : gremium_id, CASCADE
   GremiumMembership "*" --> "1" Gremium : gremium_id, CASCADE

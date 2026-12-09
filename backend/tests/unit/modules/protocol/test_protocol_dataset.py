@@ -114,20 +114,18 @@ def test_the_media_type_comes_from_the_name() -> None:
     assert ds.media_type("noext") is None
 
 
-def test_the_signature_fields_name_the_keepers_and_the_one_role_holder() -> None:
-    """(spec 003350): keepers, the one holder of a role, and an empty line."""
+def test_the_signature_fields_name_the_keepers_and_the_chair() -> None:
+    """(spec 003350): keepers, the one holder of the Vorsitz role, and an empty line."""
     rows = [
         {"role": "Schriftführung", "signer": "keepers"},
-        {"role": "Vorsitz", "signer": "role", "role_key": "chair", "statement": "geprüft"},
+        {"role": "Vorsitz", "signer": "chair", "statement": "geprüft"},
         {"role": "Zeuge", "signer": "none"},
         {"signer": "keepers"},
     ]
-    assert ds.role_keys(rows) == frozenset({"chair"})
-    holders = {"chair": ds.one_holder(["Ada"])}
-    fields = ds.signature_fields(rows, ["Bo", "Cy", "Bo"], holders, public=False)
+    fields = ds.signature_fields(rows, ["Bo", "Cy", "Bo"], ds.one_holder(["Ada"]), public=False)
     assert [f["name"] for f in fields] == ["Bo, Cy", "Ada", None]
     assert fields[1]["statement"] == "geprüft"
-    public = ds.signature_fields(rows, ["Bo"], holders, public=True)
+    public = ds.signature_fields(rows, ["Bo"], "Ada", public=True)
     assert [f["name"] for f in public] == [None, None, None]
 
 
@@ -136,5 +134,5 @@ def test_a_role_with_no_or_two_holders_gives_an_empty_line() -> None:
     assert ds.one_holder([]) is None
     assert ds.one_holder(["Ada", "Bo"]) is None
     assert ds.one_holder([None]) is None
-    rows = [{"role": "Vorsitz", "signer": "role", "role_key": "chair"}]
-    assert ds.signature_fields(rows, [], {}, public=False)[0]["name"] is None
+    rows = [{"role": "Vorsitz", "signer": "chair"}]
+    assert ds.signature_fields(rows, [], None, public=False)[0]["name"] is None

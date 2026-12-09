@@ -152,7 +152,7 @@ async def test_a_draft_render_is_no_document(maker: async_sessionmaker[AsyncSess
 async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """(spec 003350): the finalization stores the holder; a later render keeps the name."""
+    """(spec 003350, 003381): the finalization stores the chair; a later render keeps it."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
     tag = uuid4().hex[:8]
@@ -167,9 +167,12 @@ async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
         session.add(
             GremiumMembership(principal_id=ada.id, gremium_id=s.gremium_id, gremium_role_id=role.id)
         )
+        gremium = await session.get(Gremium, s.gremium_id)
+        assert gremium is not None
+        gremium.chair_role_id = role.id
         row = await session.scalar(select(DocumentType).where(DocumentType.kind == "protocol"))
         assert row is not None
-        signature = {"role": "Vorsitz", "signer": "role", "role_key": f"chair-{tag}"}
+        signature = {"role": "Vorsitz", "signer": "chair"}
         await DocumentTypes(session).save(
             row, TypeTexts(None, None, None, {"signatures": [signature]}), "admin"
         )

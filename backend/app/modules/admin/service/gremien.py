@@ -62,7 +62,13 @@ def _gremium_out(row: Gremium) -> GremiumOut:
         term_start_month=row.term_start_month,
         protocols_public=bool(row.protocols_public),
         protocol_signatures=list(row.protocol_signatures or []),
+        chair_role_id=row.chair_role_id,
     )
+
+
+def _set_chair_role(row: Gremium, role_id: UUID | None) -> None:
+    """Write the Vorsitz role of the gremium (spec 003381)."""
+    row.chair_role_id = role_id
 
 
 def _guests_vote(row: Gremium, watch_with_quorum: bool) -> bool:
@@ -297,6 +303,9 @@ class GremiumOps(ConfigServiceBase):
         if data is not None and publish is not None:
             row.protocols_public = publish
         _set_protocol_signatures(row, payload.protocol_signatures)
+        if "chair_role_id" in payload.model_fields_set:
+            await self._require_own_role(row.id, payload.chair_role_id)
+            _set_chair_role(row, payload.chair_role_id)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "gremium", row.id, data)
         await self.session.commit()
         return _gremium_out(row)
@@ -553,6 +562,22 @@ class GremiumOps(ConfigServiceBase):
             raise ValidationProblem(
                 "Unknown CD variant.",
                 errors=[{"field": "cdVariantId", "msg": f"{variant_id} does not exist"}],
+            )
+
+    async def _require_own_role(self, gremium_id: UUID, role_id: UUID | None) -> None:
+        """Check that the Vorsitz role is a role of this gremium (spec 003381).
+
+        Raises:
+            ValidationProblem: The role does not exist or is a role of a different
+                gremium (422).
+        """
+        if role_id is None:
+            return
+        role = await self.session.get(GremiumRole, role_id)
+        if role is None or role.gremium_id != gremium_id:
+            raise ValidationProblem(
+                "The Vorsitz role is no role of this gremium.",
+                errors=[{"field": "chairRoleId", "msg": "not_a_role_of_this_gremium"}],
             )
 
     async def _gremium_by_slug(self, slug: str) -> Gremium | None:

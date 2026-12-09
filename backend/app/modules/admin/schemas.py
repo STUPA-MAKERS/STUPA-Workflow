@@ -190,6 +190,8 @@ class GremiumOut(FrozenCamelModel, frozen=True):
     protocol_signatures: list[str] = Field(
         default_factory=list[str], serialization_alias="protocolSignatures"
     )
+    #: The role of the gremium whose one holder signs as the Vorsitz (spec 003381).
+    chair_role_id: UUID | None = Field(default=None, serialization_alias="chairRoleId")
 
 
 class GremiumAdminOut(GremiumOut, frozen=True):
@@ -268,6 +270,8 @@ class GremiumUpdate(FrozenCamelModel, frozen=True):
     protocol_signatures: list[SignatureLine] | None = Field(
         default=None, alias="protocolSignatures", max_length=MAX_SIGNATURE_ROWS
     )
+    #: Clearable to null: a role of this gremium, or no Vorsitz role (spec 003381).
+    chair_role_id: UUID | None = Field(default=None, alias="chairRoleId")
 
 
 class GremiumPublicPreview(FrozenCamelModel, frozen=True):

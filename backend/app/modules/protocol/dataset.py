@@ -41,7 +41,7 @@ FACTS: Final[tuple[str, ...]] = (
 #: The facts that name a person: the public document shows a count or nothing (spec 003353).
 _NAME_FACTS: Final = frozenset({"present", "excused", "absent"})
 #: The signers of a signature field (spec 003350).
-SIGNERS: Final[tuple[str, ...]] = ("keepers", "role", "none")
+SIGNERS: Final[tuple[str, ...]] = ("keepers", "chair", "none")
 
 #: The most Anlagen of one protocol (rule 000034 of STUPA-MAKERS/templates).
 MAX_ATTACHMENTS: Final = 20
@@ -237,47 +237,23 @@ def _fact(fact: object, facts: Mapping[str, str | None], *, public: bool) -> str
 
 
 def signature_fields(
-    config: Sequence[Mapping[str, Any]],
-    keepers: Sequence[str],
-    holders: Mapping[str, str | None],
-    *,
-    public: bool,
+    config: Sequence[Mapping[str, Any]], keepers: Sequence[str], chair: str | None, *, public: bool
 ) -> list[dict[str, Any]]:
     """The configured signature fields (spec 003350, 003353).
 
-    ``holders`` maps the key of a Gremium role to the name of its one holder.
+    ``chair`` is the name of the one holder of the Vorsitz role of the Gremium.
     """
     names = ", ".join(dict.fromkeys(k for k in keepers if k))[:200] or None
+    signers = {"keepers": names, "chair": chair}
     return [
         {
-            "name": None if public else _signer_name(row, names, holders),
+            "name": None if public else signers.get(str(row.get("signer"))),
             "role": str(row["role"]),
             **({"statement": row["statement"]} if row.get("statement") else {}),
         }
         for row in config
         if isinstance(row, Mapping) and row.get("role")
     ]
-
-
-def _signer_name(
-    row: Mapping[str, Any], keepers: str | None, holders: Mapping[str, str | None]
-) -> str | None:
-    match row.get("signer"):
-        case "keepers":
-            return keepers
-        case "role":
-            return holders.get(str(row.get("role_key")))
-        case _:
-            return None
-
-
-def role_keys(config: Sequence[Mapping[str, Any]]) -> frozenset[str]:
-    """The keys of the Gremium roles that the signature fields name (spec 003350)."""
-    return frozenset(
-        str(row["role_key"])
-        for row in config
-        if isinstance(row, Mapping) and row.get("signer") == "role" and row.get("role_key")
-    )
 
 
 def one_holder(names: Sequence[str | None]) -> str | None:
