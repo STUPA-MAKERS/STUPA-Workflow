@@ -83,14 +83,14 @@ async def test_revert_status_passes_the_status_event(
                 "decisionUndoneId": "00000000-0000-0000-0000-000000000001",
                 "decisionRestoredId": None,
             },
-            DecisionSwap(undone_id=None, restored_id=uuid.UUID(int=1)),
+            DecisionSwap(undone_id=uuid.UUID(int=1), restored_id=None),
         ),
         (
             {
                 "decisionUndoneId": "00000000-0000-0000-0000-000000000001",
                 "decisionRestoredId": "00000000-0000-0000-0000-000000000002",
             },
-            DecisionSwap(undone_id=uuid.UUID(int=2), restored_id=uuid.UUID(int=1)),
+            DecisionSwap(undone_id=uuid.UUID(int=1), restored_id=uuid.UUID(int=2)),
         ),
         ({}, None),
     ],

@@ -95,8 +95,8 @@ async def restore_repeated_decision(
     data = entry.data or {}
     swap = (
         DecisionSwap(
-            undone_id=_uuid_or_none(data.get("decisionRestoredId")),
-            restored_id=_uuid_or_none(data.get("decisionUndoneId")),
+            undone_id=_uuid_or_none(data.get("decisionUndoneId")),
+            restored_id=_uuid_or_none(data.get("decisionRestoredId")),
         )
         if "decisionUndoneId" in data or "decisionRestoredId" in data
         else None

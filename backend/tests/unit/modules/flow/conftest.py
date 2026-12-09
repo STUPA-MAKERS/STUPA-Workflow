@@ -68,3 +68,22 @@ def _stored_cost_centres(monkeypatch: pytest.MonkeyPatch) -> None:
     """Let the stored cost centres of the actions apply as they are, in the year "2026"."""
     monkeypatch.setattr(extras_mod.FlowExtrasActionDispatcher, "_stored_now", _stored_as_is)
     monkeypatch.setattr(extras_mod, "_year_text", lambda _top, _fy: "2026")
+
+
+async def _clear_from_fake(session: Any, app: Any, **kw: Any) -> Any:
+    """Record the clear of an approval on the fake session and return its `clear_swap`.
+
+    The fakes hold no decision rows, so `clear_decision` has its own unit tests.
+    """
+    calls = getattr(session, "cleared", None)
+    if calls is not None:
+        calls.append({"app": app, **kw})
+    return getattr(session, "clear_swap", None)
+
+
+@pytest.fixture(autouse=True)
+def _clear_decision(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let a move out of the approved states clear through the fake (spec 003380)."""
+    from app.modules.flow import service as flow_service
+
+    monkeypatch.setattr(flow_service, "clear_decision", _clear_from_fake)

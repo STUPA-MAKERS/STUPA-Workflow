@@ -194,8 +194,8 @@ specs/
 | [001611](requirements/functional/applications/applications/001611_vote-stores-amount.md) | A vote that approves stores the approved amount | approved |
 | [001612](requirements/functional/applications/applications/001612_both-amounts-shown.md) | List, detail and export show the requested and the approved amount | approved |
 | [001613](requirements/functional/applications/applications/001613_backfill-approved-amount.md) | Existing approvals get their approved amount | approved |
-| [001620](requirements/functional/applications/applications/001620_amend-approved-amount.md) | An approved Antrag takes a new approved amount | approved |
-| [001621](requirements/functional/applications/applications/001621_amend-shows-old-and-new.md) | The timeline and the audit show the old and the new approved amount | approved |
+| [001620](requirements/functional/applications/applications/001620_amend-approved-amount.md) | An approved Antrag takes a changed approval | approved |
+| [001621](requirements/functional/applications/applications/001621_amend-shows-old-and-new.md) | The timeline and the audit show the old and the new approval | approved |
 | [001622](requirements/functional/applications/applications/001622_amend-above-requested.md) | A changed approved amount can be higher than the requested amount | approved |
 | [001660](requirements/functional/applications/applications/001660_change-application-type.md) | A submitted Antrag can change its Antragsart | approved |
 | [001661](requirements/functional/applications/applications/001661_change-type-missing-fields.md) | A change of the Antragsart sends missing required fields to the applicant | approved |
@@ -255,6 +255,7 @@ specs/
 | [003134](requirements/functional/applications/flow/003134_flow-layout-from-initial-state.md) | The flow layout runs from the initial state to the terminal states | approved |
 | [003137](requirements/functional/applications/flow/003137_flow-selection-in-view.md) | A selected item of the flow moves into view | approved |
 | [003173](requirements/functional/applications/flow/003173_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | approved |
+| [003380](requirements/functional/applications/flow/003380_leave-approval-clears-decision.md) | A manual move out of the approved states clears the approval | approved |
 | [000133](requirements/functional/applications/forms/000133_positions-shape.md) | A positions answer has label and offers | approved |
 | [000134](requirements/functional/applications/forms/000134_offer-limits.md) | Offer counts have limits | approved |
 | [000135](requirements/functional/applications/forms/000135_funding-field.md) | The requested funding is separate from the costs | approved |

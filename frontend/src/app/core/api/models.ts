@@ -572,7 +572,7 @@ export interface TimelineEventOutWire {
   readonly voteDeleted?: boolean;
   /** The decision that this status change carried. */
   readonly decision?: TimelineDecision | null;
-  /** `amountChange`: a later change of the approved amount; the state stays. */
+  /** `amountChange`: a later change of the approval; the state stays. */
   readonly kind?: TimelineKind;
   /** A person forced this state. */
   readonly forced?: boolean;
@@ -580,7 +580,7 @@ export interface TimelineEventOutWire {
   readonly forceReason?: string | null;
   /** The decision made outside the platform that fired this branch. */
   readonly outsideDecision?: OutsideDecision | null;
-  /** The change of the approved amount of an `amountChange` entry. */
+  /** The change of the approval of an `amountChange` entry. */
   readonly amountChange?: AmountChange | null;
   /** The event of a Bestellung of an `order` entry. */
   readonly order?: TimelineOrderEvent | null;
@@ -632,6 +632,9 @@ export interface OutsideDecision {
 export interface AmountChange {
   readonly previousAmount?: string | null;
   readonly approvedAmount?: string | null;
+  /** The conditions before the change; null for a change before spec 001621. */
+  readonly previousConditions?: readonly string[] | null;
+  readonly conditions?: readonly string[];
   /** The reason; null in the applicant view. */
   readonly reason?: string | null;
   readonly decisionDate?: string | null;
@@ -898,18 +901,22 @@ export interface OutsideDecisionBody {
   readonly decision?: DecisionProposal | null;
 }
 
-/** `POST /applications/{id}/approved-amount`: a later change of the approved amount. */
+/** `POST /applications/{id}/approved-amount`: a later change of the approval. */
 export interface AmendAmountBody {
   readonly approvedAmount: string;
+  /** The new conditions; left out keeps the conditions (spec 001620). */
+  readonly conditions?: readonly string[];
   readonly reason: string;
   readonly decisionDate: string;
   readonly gremiumId: Uuid;
 }
 
-/** The answer of a change of the approved amount. */
+/** The answer of a change of the approval. */
 export interface AmendAmountResult {
   readonly previousAmount: string | null;
   readonly approvedAmount: string;
+  readonly previousConditions?: readonly string[];
+  readonly conditions?: readonly string[];
   readonly decidedAt: IsoDateTime;
 }
 

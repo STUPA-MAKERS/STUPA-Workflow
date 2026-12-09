@@ -56,6 +56,7 @@ from app.modules.applications.decision import (
     check_amount_given,
     check_approved_amount,
     check_decision_target,
+    clear_decision,
     record_decision,
     redo_decision_swap,
     revert_decision_for_event,
@@ -135,9 +136,9 @@ def _transition_out(
 ) -> TransitionOut:
     """Map a transition to its API shape.
 
-    `allows_decision` tells that the target is an approved state: a fire then takes a
-    `decision`. `to_terminal` tells that the target is a terminal state.
-    `decision`. `requires_amount` tells that the decision must name the approved
+    `allows_decision` tells that the target is an approved state and the source is not
+    one: a fire then takes a `decision`. `to_terminal` tells that the target is a
+    terminal state. `requires_amount` tells that the decision must name the approved
     amount (`amount_required`).
 
     `gremium_id` is the agenda Gremium (`FlowService._agenda_gremium`). It is set only
@@ -161,6 +162,16 @@ def _transition_out(
         requiresAmount=requires_amount,
         offerOnOrderStatus=t.offer_on_order_status,
     )
+
+
+def _swap_data(swap: DecisionSwap | None) -> dict[str, Any]:
+    """Return the decision swap as `status_change` audit data, so a revert swaps it back."""
+    if swap is None:
+        return {}
+    return {
+        "decisionUndoneId": None if swap.undone_id is None else str(swap.undone_id),
+        "decisionRestoredId": None if swap.restored_id is None else str(swap.restored_id),
+    }
 
 
 def _meeting_problem(msg: str) -> ValidationProblem:
@@ -251,6 +262,33 @@ class FlowService:
         approved = await self.session.scalar(select(State.is_approved).where(State.id == state_id))
         return bool(approved)
 
+    async def _clear_on_leave(
+        self,
+        app: Application,
+        target: State | None,
+        *,
+        manual: bool,
+        actor: str,
+        status_event_id: UUID,
+    ) -> DecisionSwap | None:
+        """Clear the approval when a manual move enters a state that is not approved.
+
+        A transition by a vote or by the system keeps the approval (spec 003380).
+        """
+        if not manual or (target is not None and target.is_approved):
+            return None
+        return await clear_decision(self.session, app, actor=actor, status_event_id=status_event_id)
+
+    async def _allows_decision(self, from_state_id: UUID | None, target: State | None) -> bool:
+        """Tell whether a move into `target` takes a decision (specs 000572, 001610).
+
+        Only a move from a state that is not approved into an approved state takes one.
+        A move between two approved states keeps the approval as it is.
+        """
+        if target is None or not target.is_approved:
+            return False
+        return not await self._is_approved_state(from_state_id)
+
     async def _amount_required(
         self, from_state_id: UUID | None, target: State | None, app: Application
     ) -> bool:
@@ -330,7 +368,8 @@ class FlowService:
 
         A transition into a vote state whose Gremium does not resolve stays hidden
         (fail closed, the fire would give 409 `no_vote_gremium`). A transition into an
-        approved state carries `allowsDecision` (spec 000572).
+        approved state from a state that is not approved carries `allowsDecision`
+        (specs 000572, 001610).
         """
         outs = [await self._firable_out(app, t) for t in transitions]
         return [o for o in outs if o is not None]
@@ -343,7 +382,7 @@ class FlowService:
         return _transition_out(
             transition,
             await self._agenda_gremium(transition, target, app.budget_id),
-            allows_decision=target is not None and target.is_approved,
+            allows_decision=await self._allows_decision(transition.from_state_id, target),
             to_terminal=target is not None and target.is_terminal,
             requires_amount=await self._amount_required(transition.from_state_id, target, app),
         )
@@ -902,7 +941,9 @@ class FlowService:
         old_approved: Decimal | None = app.approved_amount if decision is not None else None
         if decision is not None:
             target_state = await self._load_state(transition.to_state_id)
-            check_decision_target(target_state)
+            check_decision_target(
+                target_state, was_approved=await self._is_approved_state(transition.from_state_id)
+            )
             check_approved_amount(app.amount, decision.approved_amount)
             app.approved_amount = decision.approved_amount
         ctx = await flow_context.build_context(
@@ -975,6 +1016,9 @@ class FlowService:
             else ()
         )
         replaced = await self._close_replaced(app, from_state_id, actor=principal.sub)
+        cleared = await self._clear_on_leave(
+            app, target, manual=manual, actor=principal.sub, status_event_id=status_event_id
+        )
 
         await AuditService(self.session).record(
             actor=principal.sub,
@@ -989,6 +1033,7 @@ class FlowService:
                 "manual": manual,
                 "hasNote": note is not None,
                 **({"outsideDecision": True} if outside_decision is not None else {}),
+                **_swap_data(cleared),
             },
         )
         if decision is not None:
@@ -1227,14 +1272,7 @@ class FlowService:
                 self.session, app, reverted_status_event_id, actor=actor
             )
         )
-        swap_data: dict[str, Any] = (
-            {}
-            if swap is None
-            else {
-                "decisionUndoneId": None if swap.undone_id is None else str(swap.undone_id),
-                "decisionRestoredId": (None if swap.restored_id is None else str(swap.restored_id)),
-            }
-        )
+        swap_data = _swap_data(swap)
         await AuditService(self.session).record(
             actor=actor,
             action=AuditAction.STATUS_CHANGE,
@@ -1399,6 +1437,9 @@ class FlowService:
             left_state_id=from_state_id,
             entered_state_id=target_state_id,
         )
+        cleared = await self._clear_on_leave(
+            app, target, manual=True, actor=principal.sub, status_event_id=status_event_id
+        )
         await AuditService(self.session).record(
             actor=principal.sub,
             action=AuditAction.STATUS_CHANGE,
@@ -1413,6 +1454,7 @@ class FlowService:
                 "hasNote": note is not None,
                 "forced": True,
                 "forceReason": reason,
+                **_swap_data(cleared),
             },
         )
         if approval is not None:
