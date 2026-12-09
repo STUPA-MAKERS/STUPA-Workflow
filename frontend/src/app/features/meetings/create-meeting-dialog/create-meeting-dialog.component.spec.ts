@@ -24,15 +24,22 @@ const MEMBERS: MeetingMember[] = [
   { principalId: 'p-4', displayName: null, email: null, canKeepProtocol: true },
 ];
 
-function fakeAuth(admin: boolean, managed: string[]): Partial<AuthService> {
+function fakeAuth(admin: boolean, managed: string[], perms: string[] = []): Partial<AuthService> {
   return {
     isAdmin: (() => admin) as unknown as AuthService['isAdmin'],
+    can: ((perm: string) => perms.includes(perm)) as unknown as AuthService['can'],
     sessionManageGremien: (() => managed) as unknown as AuthService['sessionManageGremien'],
   };
 }
 
 async function setup(
-  opts: { admin?: boolean; managed?: string[]; gremiumId?: string; open?: boolean } = {},
+  opts: {
+    admin?: boolean;
+    managed?: string[];
+    perms?: string[];
+    gremiumId?: string;
+    open?: boolean;
+  } = {},
 ) {
   const closed = jest.fn();
   const navigate = jest.fn(() => Promise.resolve(true));
@@ -43,7 +50,10 @@ async function setup(
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: USE_MOCK_API, useValue: false },
-      { provide: AuthService, useValue: fakeAuth(opts.admin ?? true, opts.managed ?? []) },
+      {
+        provide: AuthService,
+        useValue: fakeAuth(opts.admin ?? true, opts.managed ?? [], opts.perms ?? []),
+      },
       { provide: Router, useValue: { navigate } },
     ],
   });
@@ -204,6 +214,15 @@ describe('CreateMeetingDialogComponent', () => {
     const { http, fixture } = await setup({ admin: false, managed: ['g-2'] });
     flushGremien(http, fixture);
     expect(await optionLabels(screen.getByLabelText(/Gremium/))).toEqual(['Finanzausschuss']);
+  });
+
+  /** (spec 003318) */
+  it('offers every Gremium to meeting.edit_all', async () => {
+    const { http, fixture } = await setup({ admin: false, perms: ['meeting.edit_all'] });
+    flushGremien(http, fixture);
+    const labels = await optionLabels(screen.getByLabelText(/Gremium/));
+    expect(labels).toContain('Finanzausschuss');
+    expect(labels.length).toBeGreaterThan(1);
   });
 
   it('says so when there is no Gremium to choose, also when the list fails', async () => {

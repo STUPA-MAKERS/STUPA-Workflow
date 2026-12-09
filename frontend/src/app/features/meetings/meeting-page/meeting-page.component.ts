@@ -515,7 +515,7 @@ export class MeetingPageComponent {
     // planned meeting has no item open (no agenda yet).
     const noDock = this.phone() && m.status === 'planned' && !this.top();
     const keeper =
-      (m.status === 'planned' && m.canManage) ||
+      (m.status === 'planned' && (m.canEdit ?? m.canManage)) ||
       (m.status === 'live' && (m.canManage || m.isProtokollant));
     const main: readonly RowMenuItem[] = [
       ...when(this.phone() && this.mainAction() === 'open', {
@@ -535,7 +535,11 @@ export class MeetingPageComponent {
         label: t('todos.linked.top'),
         icon: 'link',
       }),
-      ...when(m.canManage, { id: 'settings', label: t('meetings.settings.title'), icon: 'edit' }),
+      ...when(m.canEdit ?? m.canManage, {
+        id: 'settings',
+        label: t('meetings.settings.title'),
+        icon: 'edit',
+      }),
       ...when(!this.phone() || noDock, {
         id: 'attendance',
         label: t('meetings.page.recordAttendance'),

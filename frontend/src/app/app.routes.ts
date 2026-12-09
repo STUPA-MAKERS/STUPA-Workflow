@@ -300,7 +300,7 @@ export const routes: Routes = [
         canMatch: [featureMatch('meetings')],
         data: {
           title: 'nav.meetings',
-          permission: ['meeting.view_all'],
+          permission: ['meeting.view_all', 'meeting.edit_all'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           wide: true,
@@ -315,7 +315,7 @@ export const routes: Routes = [
         data: {
           title: 'meetings.detailCrumb',
           parent: ['meetings'],
-          permission: ['meeting.view_all'],
+          permission: ['meeting.view_all', 'meeting.edit_all'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           allowAuthenticated: true,

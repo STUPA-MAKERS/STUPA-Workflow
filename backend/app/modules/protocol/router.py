@@ -168,7 +168,7 @@ async def get_known_names(
     Only a person who can write a protocol text of the meeting reads the list. The
     answer holds only pairs of first and last name.
     """
-    await service.authorize_write_meeting(meeting_id, principal)
+    await service.authorize_text_meeting(meeting_id, principal)
     return [
         KnownNameOut(first=first, last=last)
         for first, last in await known_names(session, meeting_id)

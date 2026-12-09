@@ -300,7 +300,7 @@ export const MOCK_FORMS: readonly FormOverviewItem[] = [
 
 /** Application types/forms for the forms builder — mock until the backend is real. */
 export const MOCK_APP_TYPES: readonly ApplicationTypeFull[] = [
-  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0 },
+  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
   { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1 },
   { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
 ];
@@ -326,6 +326,10 @@ export const MOCK_FORM_DRAFTS: Record<string, FormDraft> = {
     formVersionId: 'fv-foerderung-3',
     version: 3,
     active: true,
+    rules: [
+      { logic: { '>=': [{ var: 'amount' }, 500] }, message: { de: 'Ab 500 € braucht der Antrag drei Angebote.', en: 'From 500 € the application needs three offers.' }, severity: 'warn' },
+      { logic: { '<=': [{ var: 'amount' }, 0] }, message: { de: 'Der Betrag muss größer als 0 € sein.', en: 'The amount must be above 0 €.' }, severity: 'block' },
+    ],
     description: {
       de: 'Bitte beschreibe dein Förderprojekt möglichst genau.\n\nAnträge werden im STUPA beraten.',
       en: 'Please describe your funding project as precisely as possible.',

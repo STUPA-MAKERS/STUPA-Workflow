@@ -242,8 +242,8 @@ async def create_meeting(
     """Create a meeting in status ``planned``.
 
     The caller must hold the gremium permission ``session.manage`` in the Gremium of
-    the meeting, or the admin role. The service raises 403 when the principal may not
-    manage the Gremium. The members of the Gremium receive a meeting mail.
+    the meeting, the global ``meeting.edit_all`` or the admin role. The service raises
+    403 otherwise. The members of the Gremium receive a meeting mail.
     """
     meeting = await service.create(payload, principal)
     pool = getattr(request.app.state, "arq_pool", None)
@@ -264,12 +264,12 @@ async def list_meeting_members(
 ) -> list[MeetingMemberOut]:
     """List the current Gremium members as protokollant candidates.
 
-    The caller must be able to manage the Gremium (``session.manage`` or admin).
-    The list fills the protokollant picker in the create dialog before a roster
-    exists. ``canKeepProtocol`` marks the members with ``protocol.write``: only
-    they can be the protokollant.
+    The caller must be able to create a meeting of the Gremium (``session.manage``,
+    ``meeting.edit_all`` or admin). The list fills the protokollant picker in the create
+    dialog before a roster exists. ``canKeepProtocol`` marks the members with
+    ``protocol.write``: only they can be the protokollant.
     """
-    if not await service.can_manage(gremium_id, principal):
+    if not await service.can_edit_settings(gremium_id, principal):
         raise ForbiddenError("not allowed to manage meetings for this committee")
     return await attendance.members(gremium_id)
 
@@ -286,10 +286,10 @@ async def get_meeting_defaults(
 
     Guests vote only where the Gremium allows it and, while ``guestsWatchWithQuorum`` is
     on, has no quorum (spec 000905); the create dialog
-    reads it before the meeting exists. The caller must manage the gremium (``session.manage``
-    or admin).
+    reads it before the meeting exists. The caller must be able to create a meeting of the
+    gremium (``session.manage``, ``meeting.edit_all`` or admin).
     """
-    if not await service.can_manage(gremium_id, principal):
+    if not await service.can_edit_settings(gremium_id, principal):
         raise ForbiddenError("not allowed to manage meetings for this committee")
     quorum = await service.gremium_quorum_percent(gremium_id)
     periods = await load_meeting_settings(service.session)
@@ -934,7 +934,7 @@ async def list_assignable_plans(
     plans that the Gremium did not see yet.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     on_agenda = {item.plan_version_id for item in await agenda.list(meeting_id)}
     budget = BudgetTreeService(agenda.session, actor=principal.sub)
@@ -980,7 +980,7 @@ async def add_agenda_item(
     the commit.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     if payload.todo_id is not None:
         todos = TodoService(agenda.session)
@@ -1046,7 +1046,7 @@ async def remove_agenda_item(
     ``DELETE /meetings/{id}/votes/{voteId}``, else 403.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     return await agenda.remove(
         meeting_id,
@@ -1074,7 +1074,7 @@ async def reorder_agenda(
     409 ``meeting_closed``.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     return await agenda.reorder(meeting_id, payload.item_ids, actor=principal.sub)
 
@@ -1110,7 +1110,7 @@ async def set_agenda_body(
     the visibility of the votes again on it.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     if payload.body is not None:
         _assert_live_minutes_writer(meeting)
@@ -1149,7 +1149,7 @@ async def set_agenda_duration(
     the agenda reads the durations (spec 001141). Sends ``agenda_changed``.
     """
     meeting = await service.get(meeting_id, principal)
-    if not meeting.can_write:
+    if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     await agenda.set_duration_in_tx(meeting_id, item_id, payload.minutes, actor=principal.sub)
     await agenda.session.commit()

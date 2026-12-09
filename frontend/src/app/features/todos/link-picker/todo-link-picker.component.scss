@@ -2,6 +2,7 @@
 @use 'frosted' as *;
 @use 'press';
 @use 'breakpoints' as bp;
+@use 'option-menu' as om;
 :host {
   display: contents;
 }
@@ -12,16 +13,15 @@
   gap: var(--space-3);
   min-width: 0;
 }
+/* The scrim is a popover in the top layer, above a dialog or a sheet of the kit, which is
+   there too; the panel sits in it. */
 .lp__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-dialog) + 1);
+  @include om.layer;
   /* The scrim of the global search (spec github.com/STUPA-MAKERS/ui-kit:001977). */
   background: color-mix(in srgb, var(--color-scrim) 60%, transparent);
 }
 .lp--pop {
   position: fixed;
-  z-index: calc(var(--z-dialog) + 2);
   top: 96px;
   left: 50%;
   transform: translateX(-50%);

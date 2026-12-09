@@ -44,6 +44,7 @@ export class MeetingsTimelineService {
     () =>
       this.auth.isAdmin() ||
       this.auth.can('meeting.view_all') ||
+      this.auth.can('meeting.edit_all') ||
       this.auth.gremien().length > 0 ||
       this.auth.inSubstitutePool(),
   );
@@ -85,7 +86,10 @@ export class MeetingsTimelineService {
   readonly filterPending = computed(
     () =>
       !this.filterGremienLoaded() &&
-      (this.auth.isAdmin() || this.auth.can('meeting.view_all') || this.auth.gremien().length > 1),
+      (this.auth.isAdmin() ||
+        this.auth.can('meeting.view_all') ||
+        this.auth.can('meeting.edit_all') ||
+        this.auth.gremien().length > 1),
   );
   readonly filterGremiumOptions = computed<SelectOption[]>(() => [
     { value: '', label: this.i18n.translate('meetings.list.allCommittees') },

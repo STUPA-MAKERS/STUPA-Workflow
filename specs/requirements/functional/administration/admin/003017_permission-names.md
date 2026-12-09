@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-08
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -40,6 +40,7 @@ The names are:
 | `flow.configure` | Flow bearbeiten | Edit the flow |
 | `meeting.view_all` | Alle Sitzungen lesen | Read all meetings |
 | `meeting.delete_finalized` | Abgeschlossene Sitzungen löschen | Delete finalized meetings |
+| `meeting.edit_all` | Alle Sitzungen bearbeiten | Edit all meetings |
 | `gremium.view_all` | Alle Gremien lesen | Read all Gremien |
 | `budget.view` | Haushalt lesen | Read the budget |
 | `budget.structure` | Haushalt aufbauen | Build the budget |

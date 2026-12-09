@@ -76,6 +76,23 @@ describe('TodoLinkPickerComponent', () => {
     expect(document.querySelector('.lp-layer')).toBeNull();
   });
 
+  /** A ui-kit dialog or sheet is in the top layer, so the scrim goes there too, after it. */
+  it('puts its scrim into the top layer, above a dialog that is open', async () => {
+    const show = jest.fn();
+    const proto = HTMLElement.prototype as HTMLElement & { showPopover?: () => void };
+    const before = proto.showPopover;
+    proto.showPopover = show;
+    try {
+      const { open } = await setup();
+      await open();
+      const scrim = document.querySelector<HTMLElement>('.lp__scrim');
+      expect(scrim?.getAttribute('popover')).toBe('manual');
+      expect(show.mock.contexts).toContain(scrim);
+    } finally {
+      proto.showPopover = before;
+    }
+  });
+
   it('opens on the first render when open is true from the start', async () => {
     const linkSearch = jest.fn(() => of(found(HITS)));
     await render(TodoLinkPickerComponent, {
