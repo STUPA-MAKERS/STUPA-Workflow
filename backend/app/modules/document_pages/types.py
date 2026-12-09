@@ -228,7 +228,15 @@ class DocumentTypes:
         await self.session.flush()
 
     async def made_with_application_type(self, application_type_id: uuid.UUID, actor: str) -> None:
-        """Make the type of a new Antragsart, without an assignment (spec 003368)."""
+        """Make the type of a new Antragsart, without an assignment (spec 003368).
+
+        An Antragsart that has its type already keeps it.
+        """
+        found = await self.session.scalar(
+            select(DocumentType.id).where(DocumentType.application_type_id == application_type_id)
+        )
+        if found is not None:
+            return
         await self.create(
             "application",
             TypeTexts(None, None, None, {}),
