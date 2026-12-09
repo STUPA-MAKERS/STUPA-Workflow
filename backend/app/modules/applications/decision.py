@@ -11,6 +11,9 @@ A decision holds an approved amount (NULL = as requested) and a list of conditio
 * a later change of the approved amount (`app.modules.applications.amend`, spec
   001620), which keeps the conditions and the state.
 
+A manual move into a state that is not approved clears the approval
+(`clear_decision`, spec 003380): no decision is valid after it.
+
 The valid decision is the newest `application_decision` row with
 `superseded_at IS NULL`. `application.approved_amount` is its denormalized copy. A new
 decision supersedes the old one; nobody edits a row. An audit revert of the status
@@ -402,6 +405,40 @@ async def revert_decision_for_event(
         app,
         undone,
         previous,
+        actor=actor,
+        status_event_id=status_event_id,
+        stamp=now or datetime.now(UTC),
+    )
+
+
+async def clear_decision(
+    session: AsyncSession,
+    app: Application,
+    *,
+    actor: str | None,
+    status_event_id: UUID,
+    now: datetime | None = None,
+) -> DecisionSwap | None:
+    """Clear the approval of an application that left the approved states (no commit).
+
+    A manual move into a state that is not approved (spec 003380) supersedes the valid
+    decision and empties `application.approved_amount`; no decision is valid after it.
+    The caller stores the returned swap in the `status_change` audit entry of the move,
+    so that a revert of the move makes the decision valid again (`redo_decision_swap`).
+
+    Returns:
+        The swap (`undone_id` = the cleared decision, `restored_id` = None), or None when
+        nothing was approved.
+    """
+    await _lock_application(session, app)
+    current = await valid_decision(session, app.id)
+    if current is None and app.approved_amount is None:
+        return None
+    return await _swap(
+        session,
+        app,
+        current,
+        None,
         actor=actor,
         status_event_id=status_event_id,
         stamp=now or datetime.now(UTC),

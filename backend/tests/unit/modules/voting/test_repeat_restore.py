@@ -132,8 +132,8 @@ async def test_the_restore_moves_back_and_swaps_the_decisions(
     assert call["reverted_audit_id"] == 41
     assert call["reverted_status_event_id"] == event.id
     assert call["note"] == REPEAT_CANCELLED_NOTE and call["actor"] == "p"
-    assert call["decision_swap"].restored_id == first
-    assert call["decision_swap"].undone_id == before
+    assert call["decision_swap"].undone_id == first
+    assert call["decision_swap"].restored_id == before
 
 
 @pytest.mark.parametrize("data", [None, {}, {"decisionUndoneId": None}])
