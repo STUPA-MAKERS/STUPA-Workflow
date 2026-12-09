@@ -132,7 +132,7 @@ export class DocumentFormEditorComponent {
 
   protected readonly form = computed(() =>
     editorForm(this.value(), (key, params) =>
-      this.i18n.translate(key as TranslationKey, params ? { ...params } : undefined),
+      this.i18n.translate(key as TranslationKey, { ...params }),
     ),
   );
 

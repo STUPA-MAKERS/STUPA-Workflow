@@ -172,4 +172,29 @@ describe('documents-admin.util', () => {
     expect(formErrorField('edition')).toBe('edition');
     expect(formErrorField('')).toBe('');
   });
+
+  it('writes sparse rows and reads a head without values', () => {
+    const value = formValue(
+      {},
+      {
+        sections: [
+          { kind: 'fields', rows: [{ label: 'A' } as never] },
+          { kind: 'sums', sums: [{ label: 'S' } as never] },
+        ],
+        signatures: [],
+      },
+    );
+    expect((value['s0.rows'] as readonly Record<string, unknown>[])[0]).toMatchObject({ kind: 'text' });
+    expect((value['s1.sums'] as readonly Record<string, unknown>[])[0]).toEqual({ label: 'S', style: '' });
+    expect(contentOf({ 's0.kind': 'sums', 's0.sums': [{ label: 'S', style: '' }] }).sections[0]).toEqual({
+      kind: 'sums',
+      title: null,
+      sums: [{ label: 'S', style: null }],
+    });
+    expect(headOf({})).toEqual({ key: '', edition: '', title: '', active: true });
+    expect(protocolValue({ sections: [{ rows: [] }], signatures: [] })).toEqual({
+      sections: [{ title: '', rows: [] }],
+      signatures: [],
+    });
+  });
 });

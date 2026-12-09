@@ -89,6 +89,8 @@ describe('DocumentFormComponent', () => {
     cmp.print();
     expect(api.create).not.toHaveBeenCalled();
     expect(api.printEmpty).not.toHaveBeenCalled();
+    cmp.onValue({});
+    expect(cmp.value()).toEqual({});
     cmp.onValue({ __form: 'f-1' });
     cmp.saving.set(true);
     cmp.save({});
@@ -114,6 +116,9 @@ describe('DocumentFormComponent', () => {
     api.create.mockReturnValueOnce(throwError(() => ({ error: { code: 'documents_service_unavailable' } })));
     cmp.save({ __form: 'f-1' });
     expect(toast.show).toHaveBeenLastCalledWith(expect.stringContaining('Dokumentdienst'), 'error');
+    api.create.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_data_invalid' } })));
+    cmp.save({ __form: 'f-1' });
+    expect(toast.show).toHaveBeenCalledTimes(2);
     api.create.mockReturnValueOnce(throwError(() => ({ error: null })));
     cmp.save({ __form: 'f-1' });
     expect(toast.show).toHaveBeenLastCalledWith('Das konnte nicht gespeichert werden.', 'error');

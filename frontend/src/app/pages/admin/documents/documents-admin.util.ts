@@ -250,7 +250,7 @@ export function formErrorField(path: string): string {
   if (section) return `s${section[1]}.kind`;
   const signature = /^content\.signatures\.(\d+)/.exec(path);
   if (signature) return `g${signature[1]}.role`;
-  return path.split('.')[0] ?? 'key';
+  return path.replace(/\..*$/su, '');
 }
 
 const HEAD_KEYS = ['key', 'edition', 'title'] as const;

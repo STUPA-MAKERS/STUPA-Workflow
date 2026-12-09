@@ -1,16 +1,22 @@
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { render } from '@testing-library/angular';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { DocumentsApiService } from '@core/api/documents.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { FORM_CONTENT, documentForm } from '../../../../testing/document-fixtures';
 import { DocumentFormEditorComponent } from './document-form-editor.component';
 
-async function setup(id = 'f-1', fail = false) {
+async function setup(id: string | null = 'f-1', fail: boolean | 'never' = false) {
   localStorage.setItem('ap.locale', 'de');
   jest.spyOn(ToastService.prototype, 'show').mockImplementation(() => undefined as never);
   const api = {
-    adminForm: jest.fn(() => (fail ? throwError(() => ({ status: 404 })) : of(documentForm()))),
+    adminForm: jest.fn(() =>
+      fail === 'never'
+        ? NEVER
+        : fail
+          ? throwError(() => ({ status: 404 }))
+          : of(documentForm()),
+    ),
     createForm: jest.fn(() => of(documentForm({ id: 'f-9' }))),
     saveForm: jest.fn(() => of(documentForm({ title: 'Neu' }))),
     setFormActive: jest.fn(() => of(documentForm({ active: false }))),
@@ -20,7 +26,7 @@ async function setup(id = 'f-1', fail = false) {
     providers: [
       provideRouter([]),
       { provide: DocumentsApiService, useValue: api },
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === null ? {} : { id }) } } },
     ],
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -162,6 +168,17 @@ describe('DocumentFormEditorComponent', () => {
     api.deleteForm.mockClear();
     cmp.remove();
     expect(api.deleteForm).not.toHaveBeenCalled();
+  });
+
+  it('starts a new form without an id in the address', async () => {
+    const { cmp, api } = await setup(null);
+    expect(api.adminForm).not.toHaveBeenCalled();
+    expect(cmp.heading()).toBe('Neues Formular');
+  });
+
+  it('shows the loading state while the form loads', async () => {
+    const { cmp } = await setup('f-1', 'never');
+    expect(cmp.state()).toEqual({ state: 'loading' });
   });
 
   it('does not delete a new form', async () => {

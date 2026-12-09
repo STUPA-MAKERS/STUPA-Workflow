@@ -198,6 +198,19 @@ describe('DocumentDetailComponent', () => {
     expect(api.restore).not.toHaveBeenCalled();
   });
 
+  it('reads a document without title, Paperless address or loaded data', async () => {
+    const { cmp, files } = await setup(documentItem({ title: null }));
+    expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: '' });
+    cmp.onAction('rename');
+    expect(cmp.draft()).toBe('');
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    cmp.onVersion(VERSIONS[1], 'paperless');
+    expect(open).toHaveBeenCalledWith('', '_blank', 'noopener');
+    cmp.doc.set(null);
+    cmp.onVersion(VERSIONS[1], 'open');
+    expect(files.open).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'document_v1.pdf' }));
+  });
+
   it('renames the document in place', async () => {
     const { cmp, api } = await setup();
     cmp.rename();

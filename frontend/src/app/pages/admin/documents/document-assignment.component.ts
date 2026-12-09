@@ -75,7 +75,7 @@ export class DocumentAssignmentComponent {
 
   protected readonly form = computed(() =>
     assignmentForm(this.row()?.kind === 'protocol', (key, params) =>
-      this.i18n.translate(key as TranslationKey, params ? { ...params } : undefined),
+      this.i18n.translate(key as TranslationKey, { ...params }),
     ),
   );
 
@@ -137,7 +137,7 @@ export class DocumentAssignmentComponent {
         const problems = err.error?.errors ?? [];
         if (problems.length) {
           this.errors.set(
-            Object.fromEntries(problems.map((p) => [p.field.split('.')[0] ?? 'key', p.msg])),
+            Object.fromEntries(problems.map((p) => [p.field.replace(/\..*$/su, ''), p.msg])),
           );
           return;
         }

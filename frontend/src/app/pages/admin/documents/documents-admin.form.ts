@@ -191,7 +191,7 @@ function kindFields(i: number, kind: SectionKind, t: Translate): readonly FieldD
 }
 
 function sectionForm(value: FormValue, i: number, t: Translate): FormSection {
-  const kind = (String(value[`s${i}.kind`] ?? '') || 'fields') as SectionKind;
+  const kind = String(value[`s${i}.kind`] || 'fields') as SectionKind;
   return {
     key: `s${i}`,
     label: t('admin.documents.section', { n: i + 1 }),

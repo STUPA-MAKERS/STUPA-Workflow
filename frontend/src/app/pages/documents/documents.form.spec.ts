@@ -93,4 +93,24 @@ describe('documents.form', () => {
     expect(errorField('signatures.0.name')).toBe('g0');
     expect(errorField('title')).toBeNull();
   });
+
+  it('reads sparse sections with defaults', () => {
+    const content = {
+      sections: [
+        { kind: 'fields' as const, rows: [{ label: 'A' } as never, { label: 'B', value: { kind: 'choice' as const } }] },
+        { kind: 'fields' as const },
+        { kind: 'table' as const },
+        { kind: 'sums' as const },
+      ],
+      signatures: [],
+    };
+    const form = documentForm(content, TEXTS);
+    expect(form.sections.map((s) => s.key)).toEqual(['s0', 's2']);
+    expect(form.sections[0]!.fields.map((f) => f.kind)).toEqual(['text', 'multi-select']);
+    expect(form.sections[0]!.fields[1]).toMatchObject({ options: [] });
+    expect(documentValues(content, { 's0.f0': 'x' })).toEqual({
+      sections: [{ values: ['x', []] }, { values: [] }, { rows: [], total: null }, { values: [] }],
+      signatures: [],
+    });
+  });
 });

@@ -17,7 +17,7 @@ const ROWS = [
   documentAssignment({ typeId: 't-3', kind: 'plan', name: null }),
 ];
 
-async function setup(typeId = 't-1', fail = false) {
+async function setup(typeId: string | null = 't-1', fail = false) {
   localStorage.setItem('ap.locale', 'de');
   jest.spyOn(ToastService.prototype, 'show').mockImplementation(() => undefined as never);
   const api = {
@@ -32,7 +32,7 @@ async function setup(typeId = 't-1', fail = false) {
       { provide: DocumentsApiService, useValue: api },
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ typeId }) } },
+        useValue: { snapshot: { paramMap: convertToParamMap(typeId === null ? {} : { typeId }) } },
       },
     ],
   });
@@ -121,6 +121,11 @@ describe('DocumentAssignmentComponent', () => {
     const { cmp } = await setup('t-x');
     expect(cmp.state()).toMatchObject({ state: 'error' });
     expect(cmp.heading()).toBe('');
+  });
+
+  it('shows the error state without a type in the address', async () => {
+    const { cmp } = await setup(null);
+    expect(cmp.state()).toMatchObject({ state: 'error' });
   });
 
   it('shows the error state and reads again', async () => {
