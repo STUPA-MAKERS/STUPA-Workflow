@@ -269,15 +269,19 @@ class FlowService:
         *,
         manual: bool,
         actor: str,
-        status_event_id: UUID,
-    ) -> DecisionSwap | None:
+        event: StatusEvent,
+    ) -> None:
         """Clear the approval when a manual move enters a state that is not approved.
 
-        A transition by a vote or by the system keeps the approval (spec 003380).
+        A transition by a vote or by the system keeps the approval (spec 003380). The
+        status event of the move names the cleared decision, so a revert of the move
+        makes it valid again.
         """
         if not manual or (target is not None and target.is_approved):
-            return None
-        return await clear_decision(self.session, app, actor=actor, status_event_id=status_event_id)
+            return
+        cleared = await clear_decision(self.session, app, actor=actor, status_event_id=event.id)
+        if cleared is not None:
+            event.cleared_decision_id = cleared.undone_id
 
     async def _cleared_swap(self, status_event_id: UUID) -> DecisionSwap | None:
         """Return the swap that brings back the decision a status event cleared (spec 003380).
@@ -1030,11 +1034,7 @@ class FlowService:
             else ()
         )
         replaced = await self._close_replaced(app, from_state_id, actor=principal.sub)
-        cleared = await self._clear_on_leave(
-            app, target, manual=manual, actor=principal.sub, status_event_id=status_event_id
-        )
-        if cleared is not None:
-            event.cleared_decision_id = cleared.undone_id
+        await self._clear_on_leave(app, target, manual=manual, actor=principal.sub, event=event)
 
         await AuditService(self.session).record(
             actor=principal.sub,
@@ -1282,11 +1282,14 @@ class FlowService:
             left_state_id=to_state_id,
             entered_state_id=from_state_id,
         )
-        if decision_swap is None and reverted_status_event_id is not None:
-            decision_swap = await self._cleared_swap(reverted_status_event_id)
+        redo = (
+            await self._cleared_swap(reverted_status_event_id)
+            if decision_swap is None and reverted_status_event_id is not None
+            else decision_swap
+        )
         swap = (
-            await redo_decision_swap(self.session, app, decision_swap, actor=actor)
-            if decision_swap is not None
+            await redo_decision_swap(self.session, app, redo, actor=actor)
+            if redo is not None
             else await revert_decision_for_event(
                 self.session, app, reverted_status_event_id, actor=actor
             )
@@ -1456,11 +1459,7 @@ class FlowService:
             left_state_id=from_state_id,
             entered_state_id=target_state_id,
         )
-        cleared = await self._clear_on_leave(
-            app, target, manual=True, actor=principal.sub, status_event_id=status_event_id
-        )
-        if cleared is not None:
-            event.cleared_decision_id = cleared.undone_id
+        await self._clear_on_leave(app, target, manual=True, actor=principal.sub, event=event)
         await AuditService(self.session).record(
             actor=principal.sub,
             action=AuditAction.STATUS_CHANGE,
