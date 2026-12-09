@@ -140,8 +140,8 @@ specs/
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
-| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | approved |
-| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | approved |
+| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | draft |
+| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | draft |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
@@ -712,7 +712,7 @@ specs/
 | [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | approved |
 | [003333](requirements/functional/integrations/documents/003333_equal-content.md) | A render with equal content adds no version | approved |
 | [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | approved |
-| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | approved |
+| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | draft |
 | [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | approved |
 | [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | approved |
 | [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | approved |
@@ -791,23 +791,23 @@ specs/
 | [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | approved |
 | [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
-| [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
+| [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | draft |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
-| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | approved |
+| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | draft |
 | [002517](requirements/functional/integrations/paperless/002517_file-decided-antrag.md) | The PDF of an Antrag is filed at each decision | replaced |
-| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | approved |
-| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries type, date, Gremium and link | approved |
-| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A file is filed only once | approved |
-| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new version becomes a new document | approved |
+| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | draft |
+| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries title, type, correspondent, Gremium, number and link | draft |
+| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A version or an attachment is filed only once | draft |
+| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new current version becomes a new Paperless document | draft |
 | [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform deletes no document in Paperless | approved |
 | [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | approved |
 | [002524](requirements/functional/integrations/paperless/002524_permission-use.md) | One permission gives the use of Paperless | approved |
-| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element with a filed document links to Paperless | approved |
+| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element or a document with a filed document links to Paperless | draft |
 | [002526](requirements/functional/integrations/paperless/002526_failed-filings.md) | The admin page lists the filings that failed | approved |
 | [002527](requirements/functional/integrations/paperless/002527_insert-slash-command.md) | The command Paperless opens the Paperless search in a protocol text | approved |
 | [002528](requirements/functional/integrations/paperless/002528_insert-copies.md) | An insert from Paperless copies the document as an embedded PDF | approved |
 | [002529](requirements/functional/integrations/paperless/002529_search-outage.md) | The Paperless search tells an outage and keeps the editor | approved |
-| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | approved |
+| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | draft |
 | [002531](requirements/functional/integrations/paperless/002531_audit.md) | Each filing and each insert has an audit entry | approved |
 | [002534](requirements/functional/integrations/paperless/002534_search-like-global-search.md) | The Paperless search looks like the global search | approved |
 | [002535](requirements/functional/integrations/paperless/002535_file-antrag-attachments.md) | The attachments of an Antrag are filed with its PDF | approved |
@@ -820,8 +820,13 @@ specs/
 | [002768](requirements/functional/integrations/paperless/002768_link-graph.md) | The graph shows linked Paperless documents | approved |
 | [002813](requirements/functional/integrations/paperless/002813_address-change-needs-token.md) | A change of the Paperless address needs the token again | approved |
 | [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | approved |
-| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | approved |
+| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | draft |
 | [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | approved |
+| [003374](requirements/functional/integrations/paperless/003374_file-documents-without-element.md) | A document without an element is filed in Paperless | draft |
+| [003375](requirements/functional/integrations/paperless/003375_file-current-version.md) | A filing of an element files the current version of its document | draft |
+| [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | draft |
+| [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | draft |
+| [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | draft |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |
