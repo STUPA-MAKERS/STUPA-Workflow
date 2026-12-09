@@ -2,6 +2,7 @@ import type {
   DocumentItem,
   DocumentOrigin,
   DocumentSignature,
+  DocumentVersion,
 } from '@core/api/documents.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear } from '@shared/date-format';
@@ -11,8 +12,9 @@ import type { TodoLinkKind } from '@core/api/todos.service';
 
 type Translate = (key: TranslationKey) => string;
 
-/** The words of the state of a signature (rule 000041 of templates). */
+/** The words of the state of a signature (rule 000041 of STUPA-MAKERS/templates). */
 export const SIGNATURE_LABEL: Readonly<Record<DocumentSignature, TranslationKey>> = {
+  signed: 'documents.signature.signed',
   valid: 'documents.signature.valid',
   invalid: 'documents.signature.invalid',
   unknown_key: 'documents.signature.unknownKey',
@@ -21,6 +23,7 @@ export const SIGNATURE_LABEL: Readonly<Record<DocumentSignature, TranslationKey>
 
 /** The tone of the state of a signature. */
 export const SIGNATURE_TONE: Readonly<Record<DocumentSignature, StatusKind>> = {
+  signed: 'accent',
   valid: 'accent',
   invalid: 'error',
   unknown_key: 'warn',
@@ -33,26 +36,53 @@ export const ORIGIN_LABEL: Readonly<Record<DocumentOrigin, TranslationKey>> = {
   uploaded: 'documents.origin.uploaded',
 };
 
-/** The name of a document: its title, else its type, else its number. */
+/** The words of where the read of an upload found its facts (spec 003332). */
+export const READ_SOURCE_LABEL: Readonly<
+  Record<NonNullable<DocumentVersion['readSource']>, TranslationKey>
+> = {
+  attachment: 'documents.read.attachment',
+  markers: 'documents.read.markers',
+  none: 'documents.read.none',
+};
+
+/** The pages of the elements of a document; a kind without a page shows as text. */
+const SOURCE_PAGE: Readonly<Record<string, string>> = {
+  application: '/applications',
+  order: '/orders',
+  event: '/events',
+};
+
+/** The name of a document: its title, else its ID, else its number. */
 export const documentTitle = (doc: DocumentItem): string => doc.title || doc.type || doc.number;
 
-/** The words of the kind of the source of a document; empty for a kind the app does not know. */
+/** The words of the kind of the element of a document; empty for a kind the app does not know. */
 export function sourceLabel(doc: DocumentItem, t: Translate): string {
   const kind = doc.from?.kind as TodoLinkKind | undefined;
   return kind && kind in LINK_KIND_LABEL ? t(LINK_KIND_LABEL[kind]) : '';
 }
 
-/** One row of the list of the tab. */
+/** The route of the element of a document, when its kind has a page. */
+export function sourcePage(doc: DocumentItem): readonly string[] | undefined {
+  const page = doc.from ? SOURCE_PAGE[doc.from.kind] : undefined;
+  return page && doc.from ? [page, doc.from.id] : undefined;
+}
+
+/**
+ * One row of the list of the tab (spec 003313): the number, the title, the ID, the
+ * correspondent and the date; a document of an element also names its element.
+ */
 export function documentRow(doc: DocumentItem, locale: string, t: Translate): ListRow {
-  const type = doc.type ? [doc.type, doc.edition].filter(Boolean).join(' ') : '';
   const title = documentTitle(doc);
   return {
     id: doc.id,
     title,
-    meta: [title === doc.number ? '' : doc.number, type, sourceLabel(doc, t) || t('documents.page.unassigned')].filter(
-      (part): part is string => !!part,
-    ),
-    trailing: dayMonthYear(doc.updatedAt, locale) || undefined,
+    meta: [
+      title === doc.number ? '' : doc.number,
+      doc.type ?? '',
+      doc.correspondent ?? '',
+      doc.from ? doc.fromTitle || sourceLabel(doc, t) : '',
+    ].filter((part): part is string => !!part),
+    trailing: dayMonthYear(doc.date, locale) || undefined,
     link: { commands: ['/documents', doc.id] },
   };
 }

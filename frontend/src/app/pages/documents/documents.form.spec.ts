@@ -1,124 +1,96 @@
-import type { RecommendedForm } from '@core/api/documents.service';
-import { errorSlot, formValues, recommendedForm, slotValues } from './documents.form';
+import type { FieldDef, RepeatFieldDef } from '@stupa-makers/ui-kit';
+import { FORM_CONTENT } from '../../../testing/document-fixtures';
+import { documentForm, documentValues, errorField } from './documents.form';
 
-const FORM: RecommendedForm = {
-  sections: [
-    {
-      kind: 'fields',
-      title: 'Angaben',
-      fields: [
-        { label: 'Ort', kind: 'text' },
-        { label: 'Datum', kind: 'date' },
-        { label: 'Betrag', kind: 'amount' },
-        { label: 'IBAN', kind: 'iban' },
-      ],
-      columns: [],
-      total: null,
-      rows: [],
-    },
-    {
-      kind: 'table',
-      title: 'Positionen',
-      fields: [],
-      columns: [{ key: 'name', label: 'Bezeichnung' }],
-      total: 'Summe EUR',
-      rows: [],
-    },
-    { kind: 'table', title: null, fields: [], columns: [], total: null, rows: [] },
-    { kind: 'sums', title: null, fields: [], columns: [], total: null, rows: [{ label: 'Quote', style: null }] },
-    { kind: 'text', title: null, fields: [], columns: [], total: null, rows: [] },
-    { kind: 'text', title: 'Begründung', fields: [], columns: [], total: null, rows: [] },
-  ],
-  signatures: [{ role: 'Empfang', statement: null }],
-  slots: [],
-};
-const TEXTS = { date: 'Datum des Dokuments', signatures: 'Unterschriften', text: 'Text', addRow: 'Zeile hinzufügen', rows: 'Zeilen' };
+const TEXTS = { signatures: 'Unterschriften', addRow: 'Zeile hinzufügen', rows: 'Zeilen' };
 
-describe('recommendedForm', () => {
-  it('keeps the sections and labels and gives each value its kind', () => {
-    const def = recommendedForm(FORM, TEXTS);
-    expect(def.sections.map((s) => [s.key, s.label])).toEqual([
-      ['date', undefined],
+describe('documents.form', () => {
+  it('builds one field for each value of the form and skips a text section', () => {
+    const form = documentForm(FORM_CONTENT, TEXTS);
+    expect(form.sections.map((s) => [s.key, s.label])).toEqual([
       ['s0', 'Angaben'],
-      ['s1', 'Positionen'],
-      ['s3', undefined],
-      ['s4', undefined],
-      ['s5', undefined],
+      ['s1', 'Posten'],
+      ['s2', undefined],
       ['g', 'Unterschriften'],
     ]);
-    expect(def.sections[1]?.fields.map((f) => f.kind)).toEqual(['text', 'date', 'money', 'iban']);
-    expect(def.sections[2]?.fields).toEqual([
-      {
-        key: 's1.rows',
-        label: 'Zeilen',
-        kind: 'repeat',
-        addLabel: 'Zeile hinzufügen',
-        fields: [{ key: 'name', label: 'Bezeichnung', kind: 'text', width: 'full' }],
-      },
-      { key: 's1.total', label: 'Summe EUR', kind: 'text' },
+    const kinds = form.sections[0]!.fields.map((f: FieldDef) => [f.key, f.label, f.kind]);
+    expect(kinds).toEqual([
+      ['s0.f0', 'Name', 'text'],
+      ['s0.f1', 'Betrag', 'money'],
+      ['s0.f2', 'Am', 'date'],
+      ['s0.f3', 'Art', 'multi-select'],
+      ['s0.f4', 'Matrikel', 'text'],
     ]);
-    expect(def.sections[4]?.fields[0]).toEqual({ key: 's4.body', label: 'Text', kind: 'markdown' });
-    expect(def.sections[5]?.fields[0]?.label).toBe('Begründung');
-    expect(def.sections[6]?.fields).toEqual([{ key: 'g0.name', label: 'Empfang', kind: 'text' }]);
-    const plain = recommendedForm({ ...FORM, sections: [{ ...FORM.sections[1]!, title: null, total: null }], signatures: [] }, TEXTS);
-    expect(plain.sections.map((s) => s.key)).toEqual(['date', 's0']);
-    expect(plain.sections[1]?.label).toBeUndefined();
-    expect(plain.sections[1]?.fields[0]?.label).toBe('Zeilen');
+    const table = form.sections[1]!.fields;
+    const rows = table[0] as RepeatFieldDef;
+    expect(rows).toMatchObject({ key: 's1.rows', label: 'Zeilen', addLabel: 'Zeile hinzufügen' });
+    expect(rows.fields.map((f) => [f.key, f.label, f.width])).toEqual([
+      ['c1', 'Was', 'half'],
+      ['c2', 'Betrag', 'half'],
+    ]);
+    expect(table[1]).toMatchObject({ key: 's1.total', label: 'Summe' });
+    expect(form.sections[2]!.fields[0]).toMatchObject({ key: 's2.r0', label: 'Gesamt' });
+    expect(form.sections[3]!.fields).toEqual([{ key: 'g0', label: 'Kassenwart', kind: 'text' }]);
   });
 
-  it('puts two columns in a line and gives an odd last column the whole line', () => {
-    const columns = [
-      { key: 'a', label: 'A' },
-      { key: 'b', label: 'B' },
-      { key: 'c', label: 'C' },
-    ];
-    const def3 = recommendedForm(
-      { ...FORM, sections: [{ ...FORM.sections[1]!, columns, total: null }], signatures: [] },
-      TEXTS,
-    );
-    const rows = def3.sections[1]?.fields[0];
-    expect(rows?.kind === 'repeat' ? rows.fields.map((f) => f.width) : []).toEqual(['half', 'half', 'full']);
-    expect(def3.sections[1]?.fields).toHaveLength(1);
+  it('gives an odd last column the whole line and needs no signature section', () => {
+    const content = {
+      sections: [
+        {
+          kind: 'table' as const,
+          columns: [
+            { label: 'A', align: null, width: null },
+            { label: 'B', align: null, width: null },
+            { label: 'C', align: null, width: null },
+          ],
+          total: null,
+          emptyRows: 0,
+        },
+        { kind: 'fields' as const, rows: [{ label: 'X', value: { kind: 'iban' as const } }, { label: 'Y', value: { kind: 'markdown' as const } }] },
+      ],
+      signatures: [],
+    };
+    const form = documentForm(content, TEXTS);
+    expect(form.sections.map((s) => s.key)).toEqual(['s0', 's1']);
+    const rows = form.sections[0]!.fields[0] as RepeatFieldDef;
+    expect(rows.fields.map((f) => f.width)).toEqual(['half', 'half', 'full']);
+    expect(form.sections[0]!.fields).toHaveLength(1);
+    expect(form.sections[1]!.fields.map((f) => f.kind)).toEqual(['iban', 'markdown']);
   });
-});
 
-describe('formValues and slotValues', () => {
-  const def = recommendedForm(FORM, TEXTS);
-  it('reads the values of the slots into the form', () => {
-    const value = formValues(def, {
-      date: '2026-12-07T10:00:00Z',
-      's0.f0': 'Reutlingen',
-      's0.f2': '12,50',
-      's1.rows': [{ name: 'Stifte' }, null],
-      's3.r0': 3,
+  it('types the values by section: cents, lists, rows without empty ones', () => {
+    const values = documentValues(FORM_CONTENT, {
+      's0.f0': ' Ada ',
+      's0.f1': 12.5,
+      's0.f2': '2026-12-01',
+      's0.f3': ['Bar'],
+      's0.f4': '',
+      's1.rows': [{ c1: 'Brot', c2: '3,00' }, { c1: ' ', c2: null }],
+      's1.total': '3,00',
+      's2.r0': '3,00',
+      g0: 'Bert',
     });
-    expect(value).toMatchObject({
-      date: '2026-12-07',
-      's0.f0': 'Reutlingen',
-      's0.f1': '',
-      's0.f2': 12.5,
-      's0.f3': '',
-      's1.rows': [{ name: 'Stifte' }, { name: '' }],
-      's1.total': '',
-      's3.r0': '3',
+    expect(values).toEqual({
+      sections: [
+        { values: ['Ada', 1250, '2026-12-01', ['Bar'], null] },
+        { rows: [['Brot', '3,00']], total: '3,00' },
+        { values: ['3,00'] },
+        {},
+      ],
+      signatures: ['Bert'],
     });
-    expect(formValues(def, { 's0.f2': 'viel', 's1.rows': 'x' })).toMatchObject({ 's0.f2': null, 's1.rows': [] });
+    const empty = documentValues(FORM_CONTENT, { 's0.f1': 'x', 's0.f3': 'Bar', 's1.rows': null });
+    expect(empty.sections[0]).toEqual({ values: [null, null, null, [], null] });
+    expect(empty.sections[1]).toEqual({ rows: [], total: null });
+    expect(empty.signatures).toEqual([null]);
   });
-  it('gives the values of the filled slots', () => {
-    expect(
-      slotValues(def, { 's0.f0': 'Reutlingen', 's0.f1': '', 's0.f2': null, 's1.rows': [{ name: 'A' }, { name: '' }], 'g0.name': 'Kim' }),
-    ).toEqual({ 's0.f0': 'Reutlingen', 's1.rows': [{ name: 'A' }], 'g0.name': 'Kim' });
-    expect(slotValues(def, {})).toEqual({ 's1.rows': [] });
-  });
-});
 
-describe('errorSlot', () => {
-  it('finds the slot of a path of data', () => {
-    expect(errorSlot('sections.0.fields.2.value')).toBe('s0.f2');
-    expect(errorSlot('sections.1.rows.0.name')).toBe('s1.rows');
-    expect(errorSlot('sections.1.total.value')).toBe('s1.total');
-    expect(errorSlot('signatures.0.name')).toBe('g0.name');
-    expect(errorSlot('date')).toBe('date');
-    expect(errorSlot('watermark')).toBeNull();
+  it('maps an error of the service to its field', () => {
+    expect(errorField('sections.0.fields.1.value')).toBe('s0.f1');
+    expect(errorField('sections.2.rows.0.value')).toBe('s2.r0');
+    expect(errorField('sections.1.rows.3.cells')).toBe('s1.rows');
+    expect(errorField('sections.1.total')).toBe('s1.total');
+    expect(errorField('signatures.0.name')).toBe('g0');
+    expect(errorField('title')).toBeNull();
   });
 });

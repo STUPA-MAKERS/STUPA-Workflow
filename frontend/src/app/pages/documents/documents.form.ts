@@ -1,69 +1,48 @@
 /**
- * The form of a document type from its recommended content (spec 003313).
+ * The dialog of a document form (spec 003343, 003344).
  *
- * The catalog gives each edition the recommended content of STUPA-MAKERS/templates, read
- * by the server into sections, labels and slots (spec 003305). A slot is one value of the
- * document: `date`, `s<i>.f<j>` (a field), `s<i>.rows` (the rows of a table), `s<i>.total`,
- * `s<i>.r<j>` (a row of sums), `s<i>.body` (a text) and `g<k>.name` (a signature). The form
- * keeps each section and label; the person fills the values and the rows of a table. The
- * server builds the `data` of the document from the values of the slots.
+ * The dialog shows each section of the form with its title and one field for each value,
+ * with the label of the form: `s<i>.f<j>` (a row of `fields`), `s<i>.rows` (the rows of a
+ * table), `s<i>.total`, `s<i>.r<j>` (a row of `sums`) and `g<k>` (a signature field). A
+ * section `text` has no value. The typed values go to the server by section; the server
+ * builds `data`.
  */
 import type { FieldDef, FormDef } from '@stupa-makers/ui-kit';
-import type { RecommendedForm, RecommendedSection, ValueKind } from '@core/api/documents.service';
+import type {
+  DocumentValues,
+  FormContent,
+  FormSectionDef,
+  ValueKind,
+} from '@core/api/documents.service';
 
-/** The texts of the form that the app gives. */
+/** The texts of the dialog that the app gives. */
 export interface FormTexts {
-  readonly date: string;
   readonly signatures: string;
-  readonly text: string;
   readonly addRow: string;
   readonly rows: string;
 }
 
 type Values = Readonly<Record<string, unknown>>;
 
-const FIELD_KIND: Readonly<Record<ValueKind, FieldDef['kind']>> = {
-  text: 'text',
-  date: 'date',
-  iban: 'iban',
-  bic: 'text',
-  'student-id': 'text',
-  amount: 'money',
-};
-
-function valueField(key: string, label: string, kind: ValueKind): FieldDef {
-  const def = FIELD_KIND[kind];
-  return def === 'money'
-    ? { key, label, kind: 'money', currency: 'EUR' }
-    : ({ key, label, kind: def } as FieldDef);
-}
-
-function sectionFields(i: number, section: RecommendedSection, texts: FormTexts): readonly FieldDef[] {
-  switch (section.kind) {
-    case 'fields':
-      return section.fields.map((f, j) => valueField(`s${i}.f${j}`, f.label, f.kind));
-    case 'table':
-      return section.columns.length
-        ? [
-            {
-              key: `s${i}.rows`,
-              label: texts.rows,
-              kind: 'repeat',
-              addLabel: texts.addRow,
-              fields: section.columns.map((c, j) => ({
-                key: c.key,
-                label: c.label,
-                kind: 'text' as const,
-                width: halfWidth(j, section.columns.length) ? ('half' as const) : ('full' as const),
-              })),
-            },
-            ...(section.total ? [{ key: `s${i}.total`, label: section.total, kind: 'text' as const }] : []),
-          ]
-        : [];
-    case 'sums':
-      return section.rows.map((r, j) => ({ key: `s${i}.r${j}`, label: r.label, kind: 'text' as const }));
-    case 'text':
-      return [{ key: `s${i}.body`, label: section.title ?? texts.text, kind: 'markdown' }];
+function valueField(key: string, label: string, value: ValueKind | undefined): FieldDef {
+  switch (value?.kind ?? 'text') {
+    case 'amount':
+      return { key, label, kind: 'money', currency: 'EUR' };
+    case 'date':
+      return { key, label, kind: 'date' };
+    case 'iban':
+      return { key, label, kind: 'iban' };
+    case 'markdown':
+      return { key, label, kind: 'markdown' };
+    case 'choice':
+      return {
+        key,
+        label,
+        kind: 'multi-select',
+        options: (value?.options ?? []).map((o) => ({ value: o, label: o })),
+      };
+    default:
+      return { key, label, kind: 'text' };
   }
 }
 
@@ -72,87 +51,120 @@ function halfWidth(j: number, count: number): boolean {
   return count > 1 && !(count % 2 === 1 && j === count - 1);
 }
 
-/**
- * The sections of the form: the date (section `date`, which the page puts with the type
- * and the source), each section of the recommended content with its title, and the
- * signature fields. The rows of a table are a list below the title of the table.
- */
-export function recommendedForm(form: RecommendedForm, texts: FormTexts): FormDef {
-  const sections = form.sections
+function sectionFields(i: number, section: FormSectionDef, texts: FormTexts): readonly FieldDef[] {
+  switch (section.kind) {
+    case 'fields':
+      return (section.rows ?? []).map((row, j) => valueField(`s${i}.f${j}`, row.label, row.value));
+    case 'table': {
+      const columns = section.columns ?? [];
+      return [
+        {
+          key: `s${i}.rows`,
+          label: texts.rows,
+          kind: 'repeat',
+          addLabel: texts.addRow,
+          fields: columns.map((c, j) => ({
+            key: `c${j + 1}`,
+            label: c.label,
+            kind: 'text' as const,
+            width: halfWidth(j, columns.length) ? ('half' as const) : ('full' as const),
+          })),
+        },
+        ...(section.total ? [{ key: `s${i}.total`, label: section.total, kind: 'text' as const }] : []),
+      ];
+    }
+    case 'sums':
+      return (section.sums ?? []).map((row, j) => ({
+        key: `s${i}.r${j}`,
+        label: row.label,
+        kind: 'text' as const,
+      }));
+    case 'text':
+      return [];
+  }
+}
+
+/** The sections of the dialog: each section of the form with a value, then the signatures. */
+export function documentForm(content: FormContent, texts: FormTexts): FormDef {
+  const sections = content.sections
     .map((section, i) => ({
       key: `s${i}`,
-      label: section.kind === 'text' ? undefined : (section.title ?? undefined),
+      label: section.title ?? undefined,
       fields: sectionFields(i, section, texts),
     }))
     .filter((s) => s.fields.length);
-  const signatures = form.signatures.map((g, k) => ({ key: `g${k}.name`, label: g.role, kind: 'text' as const }));
+  const signatures = content.signatures.map((g, k) => ({
+    key: `g${k}`,
+    label: g.role,
+    kind: 'text' as const,
+  }));
   return {
     sections: [
-      { key: 'date', fields: [{ key: 'date', label: texts.date, kind: 'date' }] },
       ...sections,
       ...(signatures.length ? [{ key: 'g', label: texts.signatures, fields: signatures }] : []),
     ],
   };
 }
 
-function text(value: unknown): string {
-  return value === undefined || value === null ? '' : String(value);
+function text(value: unknown): string | null {
+  const found = value === undefined || value === null ? '' : String(value).trim();
+  return found || null;
 }
 
-function amount(value: unknown): number | null {
-  const parsed = Number(text(value).replace(/\s/g, '').replace(',', '.'));
-  return text(value) !== '' && Number.isFinite(parsed) ? parsed : null;
+/** An amount of the dialog in euro as cents (rule 000060). */
+function cents(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value * 100) : null;
 }
 
-/** The value of the form from the values of the slots, for example of a prefill. */
-export function formValues(def: FormDef, values: Values): Record<string, unknown> {
-  return Object.fromEntries(
-    def.sections.flatMap((section) =>
-      section.fields.map((field): [string, unknown] => {
-        const v = values[field.key];
-        if (field.kind === 'repeat') {
-          const rows = Array.isArray(v) ? (v as readonly Values[]) : [];
-          return [
-            field.key,
-            rows.map((row) => Object.fromEntries(field.fields.map((c) => [c.key, text(row?.[c.key])]))),
-          ];
-        }
-        if (field.kind === 'money') return [field.key, amount(v)];
-        if (field.kind === 'date') return [field.key, text(v).slice(0, 10)];
-        return [field.key, text(v)];
-      }),
-    ),
-  );
+function typedValue(value: ValueKind | undefined, raw: unknown): unknown {
+  switch (value?.kind ?? 'text') {
+    case 'amount':
+      return cents(raw);
+    case 'choice':
+      return Array.isArray(raw) ? raw : [];
+    default:
+      return text(raw);
+  }
 }
 
-/** The values of the slots from the value of the form; an empty value stays out. */
-export function slotValues(def: FormDef, value: Values): Record<string, unknown> {
-  return Object.fromEntries(
-    def.sections.flatMap((section) =>
-      section.fields.flatMap((field): readonly [string, unknown][] => {
-        const v = value[field.key];
-        if (field.kind === 'repeat') {
-          const rows = (Array.isArray(v) ? (v as readonly Values[]) : [])
-            .map((row) => Object.fromEntries(field.fields.map((c) => [c.key, text(row?.[c.key]) || null])))
-            .filter((row) => Object.values(row).some((cell) => cell !== null));
-          return [[field.key, rows]];
-        }
-        return v === undefined || v === null || v === '' ? [] : [[field.key, v]];
-      }),
-    ),
-  );
+function typedSection(i: number, section: FormSectionDef, value: Values): DocumentValues['sections'][number] {
+  switch (section.kind) {
+    case 'fields':
+      return { values: (section.rows ?? []).map((row, j) => typedValue(row.value, value[`s${i}.f${j}`])) };
+    case 'table': {
+      const columns = section.columns ?? [];
+      const raw = value[`s${i}.rows`];
+      const rows = (Array.isArray(raw) ? (raw as readonly Values[]) : [])
+        .map((row) => columns.map((_, j) => text(row?.[`c${j + 1}`])))
+        .filter((row) => row.some((cell) => cell !== null));
+      return { rows, total: text(value[`s${i}.total`]) };
+    }
+    case 'sums':
+      return { values: (section.sums ?? []).map((_, j) => text(value[`s${i}.r${j}`])) };
+    case 'text':
+      return {};
+  }
+}
+
+/** The typed values of the dialog, by section of the form (spec 003344). */
+export function documentValues(content: FormContent, value: Values): DocumentValues {
+  return {
+    sections: content.sections.map((section, i) => typedSection(i, section, value)),
+    signatures: content.signatures.map((_, k) => text(value[`g${k}`])),
+  };
 }
 
 /**
- * The slot of an error of the service: its path in `data` (`sections.0.fields.1.value`)
- * names a section and a value of the recommended content; null for another path.
+ * The field of an error of the service: its path in `data` (`sections.0.fields.1.value`)
+ * names a section and a value of the form; null for another path.
  */
-export function errorSlot(path: string): string | null {
+export function errorField(path: string): string | null {
   const field = /^sections\.(\d+)\.fields\.(\d+)/.exec(path);
   if (field) return `s${field[1]}.f${field[2]}`;
-  const part = /^sections\.(\d+)\.(rows|total|body)/.exec(path);
+  const sums = /^sections\.(\d+)\.rows\.(\d+)\.value/.exec(path);
+  if (sums) return `s${sums[1]}.r${sums[2]}`;
+  const part = /^sections\.(\d+)\.(rows|total)/.exec(path);
   if (part) return `s${part[1]}.${part[2]}`;
   const signature = /^signatures\.(\d+)/.exec(path);
-  if (signature) return `g${signature[1]}.name`;
-  return path.startsWith('date') ? 'date' : null;
+  return signature ? `g${signature[1]}` : null;
 }

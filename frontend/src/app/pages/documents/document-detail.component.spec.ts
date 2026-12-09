@@ -3,22 +3,36 @@ import { render } from '@testing-library/angular';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { DocumentsApiService } from '@core/api/documents.service';
 import { TodosApiService } from '@core/api/todos.service';
+import { FileOpenService } from '@shared/viewer/file-open.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { documentItem, documentVersion } from '../../../testing/document-fixtures';
 import { DocumentDetailComponent } from './document-detail.component';
 import { DocumentsRefresh } from './documents-refresh';
 
-jest.mock('@stupa-makers/ui-kit', () => ({
-  ...jest.requireActual('@stupa-makers/ui-kit'),
-  downloadBlob: jest.fn(),
-}));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { downloadBlob } = require('@stupa-makers/ui-kit') as { downloadBlob: jest.Mock };
+const VERSIONS = [
+  documentVersion({
+    number: 2,
+    current: true,
+    paperless: { url: 'https://paperless.example/documents/7/details', documentId: 7 },
+  }),
+  documentVersion({
+    number: 1,
+    origin: 'uploaded',
+    signature: 'unknown_key',
+    edition: null,
+    createdBy: null,
+    readSource: 'markers',
+    fields: [
+      { label: 'Name', kind: 'text', value: 'Ada' },
+      { label: 'Art', kind: 'choice', value: ['Bar', 'Karte'] },
+      { label: 'Unterschrift', kind: 'signature', value: true },
+      { label: 'Zweite', kind: 'signature', value: false },
+    ],
+  }),
+];
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const source = (cmp: any): unknown => cmp.facts().find((f: { label: string }) => f.label === 'Quelle');
-
-const VERSIONS = [documentVersion({ number: 2, current: true }), documentVersion({ number: 1, origin: 'uploaded', signature: 'unknown_key' })];
+const keys = (items: readonly { key?: string; id?: string }[]): (string | undefined)[] =>
+  items.map((i) => i.key ?? i.id);
 
 async function setup(doc = documentItem()) {
   localStorage.setItem('ap.locale', 'de');
@@ -26,19 +40,31 @@ async function setup(doc = documentItem()) {
   const api = {
     get: jest.fn(() => of(doc)),
     versions: jest.fn(() => of(VERSIONS)),
-    pdfUrl: jest.fn((id: string, v?: number, inline?: boolean) => `/api/documents/${id}/pdf?v=${v ?? ''}&i=${!!inline}`),
-    pdf: jest.fn(() => of(new Blob(['%PDF']))),
+    pdfUrl: jest.fn((id: string, v?: number) => `/api/documents/${id}/pdf${v ? `?version=${v}` : ''}`),
     restore: jest.fn(() => of(documentItem({ current: 1 }))),
-    update: jest.fn(() => of(documentItem({ from: { kind: 'order', id: 'o-1' } }))),
+    rename: jest.fn(() => of(documentItem({ title: 'Neu' }))),
     remove: jest.fn(() => of(undefined)),
   };
-  const todos = { links: jest.fn(() => of({ canLink: false, links: [] })), boards: jest.fn(() => of([])), linkSearch: jest.fn(() => of({ hits: [] })) };
+  const files = { open: jest.fn(), click: jest.fn() };
+  const todos = {
+    links: jest.fn(() => of({ canLink: false, links: [] })),
+    boards: jest.fn(() => of([])),
+    linkSearch: jest.fn(() => of({ hits: [] })),
+  };
   const view = await render(DocumentDetailComponent, {
     providers: [
       provideRouter([]),
       { provide: DocumentsApiService, useValue: api },
       { provide: TodosApiService, useValue: todos },
-      { provide: ActivatedRoute, useValue: { paramMap: params, snapshot: { queryParamMap: convertToParamMap({}) }, queryParamMap: of(convertToParamMap({})) } },
+      { provide: FileOpenService, useValue: files },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          paramMap: params,
+          snapshot: { queryParamMap: convertToParamMap({}) },
+          queryParamMap: of(convertToParamMap({})),
+        },
+      },
     ],
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,42 +75,50 @@ async function setup(doc = documentItem()) {
   jest.spyOn(toast, 'show');
   jest.spyOn(router, 'navigate').mockResolvedValue(true);
   jest.spyOn(refresh, 'touch');
-  return { ...view, cmp, api, toast, router, refresh, params };
+  return { ...view, cmp, api, files, toast, router, refresh, params };
 }
 
 describe('DocumentDetailComponent', () => {
   it('shows the head, the facts and the versions', async () => {
-    const { cmp } = await setup(documentItem({ correspondent: 'AStA', variant: 'public' }));
+    const { cmp, fixture } = await setup(documentItem({ correspondent: 'AStA' }));
     expect(cmp.head()).toMatchObject({
       title: 'Ausgabe Handkasse',
       kicker: 'D-7K3QX9MD',
-      status: { label: 'Signatur gültig', kind: 'accent' },
-      meta: [{ label: 'public' }],
+      status: { label: 'Signiert', kind: 'accent' },
     });
-    expect(cmp.facts().map((f: { label: string }) => f.label)).toEqual([
-      'Nummer',
-      'Dokumenttyp',
-      'Korrespondent',
-      'Quelle',
-      'Herkunft',
-      'Geändert',
-    ]);
-    expect(cmp.facts()[3]).toMatchObject({ value: 'Antrag', link: ['/applications', 'a-1'] });
+    expect(keys(cmp.facts())).toEqual(['number', 'title', 'type', 'edition', 'correspondent', 'date', 'from']);
+    expect(cmp.facts()[6]).toMatchObject({ value: 'Antrag Sommerfest', link: ['/applications', 'a-1'] });
+    expect(cmp.facts()[5]).toMatchObject({ value: '02.12.2026' });
     expect(cmp.versionTitle(VERSIONS[0])).toBe('Version 2 (aktuell)');
     expect(cmp.versionTitle(VERSIONS[1])).toBe('Version 1');
-    expect(cmp.versionSub(VERSIONS[1])).toBe('Hochgeladen · 01.12.2026 · Schlüssel unbekannt');
-    expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?v=1&i=true');
+    expect(cmp.versionSub(VERSIONS[0])).toContain('Erstellt · Ada Admin · ');
+    expect(cmp.versionSub(VERSIONS[0])).toContain('Signiert · Ausgabe 2026-12.1');
+    expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
+    expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(4);
   });
 
-  it('shows a document without type and source', async () => {
-    const { cmp } = await setup(documentItem({ type: null, from: { kind: 'protocol', id: 'p-1' }, canManage: false }));
-    expect(cmp.facts().map((f: { label: string }) => f.label)).not.toContain('Dokumenttyp');
-    expect(cmp.facts()[1]).toMatchObject({ value: 'Protokoll', link: undefined });
-    expect(cmp.actions().map((a: { key: string }) => a.key)).toEqual(['open', 'download']);
-    expect(cmp.versionMenu(VERSIONS[1])[0].items.map((i: { id: string }) => i.id)).toEqual(['download']);
+  it('shows the form fields of an upload', async () => {
+    const { cmp } = await setup();
+    expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual([
+      'Ada',
+      'Bar, Karte',
+      'Unterschrieben',
+      'Nicht unterschrieben',
+    ]);
+  });
+
+  it('shows a document without type, edition and element', async () => {
+    const { cmp } = await setup(
+      documentItem({ type: null, edition: null, from: { kind: 'protocol', id: 'p-1' }, fromTitle: null, canManage: false }),
+    );
+    expect(keys(cmp.facts())).toEqual(['number', 'title', 'date', 'from']);
+    expect(cmp.facts()[3]).toMatchObject({ value: 'Protokoll', link: undefined });
+    expect(keys(cmp.actions())).toEqual(['open', 'download']);
+    expect(keys(cmp.versionMenu(VERSIONS[1])[0].items)).toEqual(['open']);
     cmp.doc.set(documentItem({ from: null }));
-    expect(source(cmp)).toMatchObject({ value: 'Ohne Quelle' });
+    expect(keys(cmp.facts())).not.toContain('from');
   });
 
   it('shows the loading and error states and reads again', async () => {
@@ -114,6 +148,8 @@ describe('DocumentDetailComponent', () => {
     cmp.load();
     api.versions.mockReturnValueOnce({ subscribe: (o: { next: (v: unknown) => void }) => (versions = o.next) } as never);
     cmp.loadVersions();
+    api.versions.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.loadVersions();
     cmp.id = 'other';
     reply?.(documentItem({ title: 'Alt' }));
     fail?.({});
@@ -123,37 +159,43 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.failed()).toBe(false);
   });
 
-  it('downloads the current PDF and an earlier version', async () => {
-    const { cmp, api, toast } = await setup();
-    cmp.onAction('download');
-    expect(api.pdf).toHaveBeenLastCalledWith('d-1', undefined);
-    expect(downloadBlob).toHaveBeenLastCalledWith(expect.any(Blob), 'D-7K3QX9MD.pdf');
-    cmp.onVersion(VERSIONS[1], 'download');
-    expect(downloadBlob).toHaveBeenLastCalledWith(expect.any(Blob), 'D-7K3QX9MD_v1.pdf');
-    api.pdf.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onAction('download');
-    expect(toast.show).toHaveBeenCalledWith('Das PDF konnte nicht geladen werden.', 'error');
-    cmp.doc.set(null);
-    api.pdf.mockClear();
-    cmp.onAction('download');
-    expect(api.pdf).not.toHaveBeenCalled();
+  it('opens the current PDF and a version in the file viewer', async () => {
+    const { cmp, files } = await setup();
+    cmp.onAction('open');
+    expect(files.open).toHaveBeenLastCalledWith({
+      name: 'D-7K3QX9MD.pdf',
+      url: '/api/documents/d-1/pdf',
+      mime: 'application/pdf',
+    });
+    cmp.onVersion(VERSIONS[1], 'open');
+    expect(files.open).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'D-7K3QX9MD_v1.pdf' }));
+    const click = { target: document.createElement('div') } as unknown as MouseEvent;
+    cmp.openVersion(click, 2);
+    expect(files.click).toHaveBeenCalledWith(click, expect.objectContaining({ name: 'D-7K3QX9MD_v2.pdf' }));
+    const menu = document.createElement('app-row-menu');
+    const inner = document.createElement('button');
+    menu.appendChild(inner);
+    cmp.openVersion({ target: inner } as unknown as MouseEvent, 2);
+    expect(files.click).toHaveBeenCalledTimes(1);
+    expect(cmp.actions().find((a: { key: string }) => a.key === 'download').href).toBe('/api/documents/d-1/pdf');
   });
 
-  it('restores an earlier version and sets the source', async () => {
+  it('opens the Paperless document of a filed version', async () => {
+    const { cmp } = await setup();
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    expect(keys(cmp.versionMenu(VERSIONS[0])[0].items)).toEqual(['open', 'paperless']);
+    cmp.onVersion(VERSIONS[0], 'paperless');
+    expect(open).toHaveBeenCalledWith('https://paperless.example/documents/7/details', '_blank', 'noopener');
+  });
+
+  it('restores an earlier version', async () => {
     const { cmp, api, refresh, toast } = await setup();
-    expect(cmp.actions().map((a: { key: string }) => a.key)).toEqual(['open', 'download', 'source', 'delete']);
-    expect(cmp.versionMenu(VERSIONS[0])[0].items.map((i: { id: string }) => i.id)).toEqual(['download']);
-    expect(cmp.versionMenu(VERSIONS[1])[0].items.map((i: { id: string }) => i.id)).toEqual(['download', 'restore']);
+    expect(keys(cmp.actions())).toEqual(['open', 'download', 'rename']);
+    expect(keys(cmp.versionMenu(VERSIONS[1])[0].items)).toEqual(['open', 'restore']);
     cmp.onVersion(VERSIONS[1], 'restore');
     expect(api.restore).toHaveBeenCalledWith('d-1', 1);
     expect(refresh.touch).toHaveBeenCalled();
     cmp.onVersion(VERSIONS[1], 'other');
-    cmp.onAction('source');
-    expect(cmp.picking()).toBe(true);
-    cmp.setSource({ kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
-    expect(api.update).toHaveBeenCalledWith('d-1', { from: { kind: 'order', id: 'o-1' } });
-    expect(cmp.picking()).toBe(false);
-    expect(source(cmp)).toMatchObject({ link: ['/orders', 'o-1'] });
     api.restore.mockReturnValueOnce(throwError(() => ({ status: 500 })));
     cmp.onVersion(VERSIONS[1], 'restore');
     expect(toast.show).toHaveBeenCalledWith('Das konnte nicht gespeichert werden.', 'error');
@@ -163,18 +205,44 @@ describe('DocumentDetailComponent', () => {
     expect(api.restore).not.toHaveBeenCalled();
   });
 
-  it('deletes the document and goes back to the list', async () => {
-    const { cmp, api, router, toast } = await setup();
+  it('renames the document in place', async () => {
+    const { cmp, api } = await setup();
+    cmp.rename();
+    expect(api.rename).not.toHaveBeenCalled();
+    cmp.onAction('rename');
+    expect(cmp.renaming()).toBe(true);
+    expect(cmp.draft()).toBe('Ausgabe Handkasse');
+    cmp.rename();
+    expect(api.rename).not.toHaveBeenCalled();
+    cmp.onAction('rename');
+    cmp.draft.set('  ');
+    cmp.rename();
+    expect(api.rename).not.toHaveBeenCalled();
+    cmp.onAction('rename');
+    cmp.draft.set(' Neu ');
+    cmp.rename();
+    expect(api.rename).toHaveBeenCalledWith('d-1', 'Neu');
+    expect(cmp.doc().title).toBe('Neu');
+    expect(cmp.renaming()).toBe(false);
+  });
+
+  it('deletes a document without an element and names its Paperless documents', async () => {
+    const { cmp, api, router, toast } = await setup(documentItem({ from: null, canDelete: true }));
+    expect(keys(cmp.actions())).toContain('delete');
+    expect(cmp.copies()).toEqual([VERSIONS[0]!.paperless]);
     cmp.onAction('other');
     cmp.onAction('delete');
+    expect(cmp.deleting()).toBe(true);
+    cmp.remove();
     expect(api.remove).toHaveBeenCalledWith('d-1');
+    expect(cmp.deleting()).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/documents'], { queryParamsHandling: 'preserve' });
     api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onAction('delete');
+    cmp.remove();
     expect(toast.show).toHaveBeenCalledWith('Das konnte nicht gelöscht werden.', 'error');
     cmp.busy.set(true);
     api.remove.mockClear();
-    cmp.onAction('delete');
+    cmp.remove();
     expect(api.remove).not.toHaveBeenCalled();
   });
 

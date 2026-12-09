@@ -9,25 +9,12 @@
   (submit)="save($event)"
   (cancel)="close()"
 >
-  <ng-template appFormSlot="__source" let-field>
-    <app-field-row [label]="field.label">
-    @if (source(); as chosen) {
-      <app-chip
-        [removable]="true"
-        [removeLabel]="'documents.form.sourceRemove' | t: { title: chosen.title }"
-        (remove)="setSource(null)"
-      >
-        {{ chosen.title }}
-      </app-chip>
-    } @else {
-      <app-button-group>
-        <app-button variant="text" size="sm" (click)="picking.set(true)">
-          <app-icon name="link" />
-          {{ 'documents.form.sourcePick' | t }}
-        </app-button>
-      </app-button-group>
-    }
-    </app-field-row>
+  <ng-template appFormSlot="__print">
+    <app-button-group>
+      <app-button variant="text" size="sm" [loading]="printing()" (click)="print()">
+        <app-icon name="download" />
+        {{ 'documents.form.print' | t }}
+      </app-button>
+    </app-button-group>
   </ng-template>
 </app-form-screen>
-<app-todo-link-picker [(open)]="picking" (picked)="setSource($event)" />

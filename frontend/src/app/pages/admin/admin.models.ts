@@ -1467,6 +1467,7 @@ export interface PaperlessConnection {
   readonly fileProtocols: boolean;
   readonly fileApplications: boolean;
   readonly filePlans: boolean;
+  readonly fileDocuments: boolean;
   readonly insertEnabled: boolean;
   readonly linkEnabled: boolean;
   /** The hosts of the deploy setting `PAPERLESS_HOST_ALLOWLIST`. */
@@ -1481,6 +1482,7 @@ export interface PaperlessConnectionIn {
   readonly fileProtocols: boolean;
   readonly fileApplications: boolean;
   readonly filePlans: boolean;
+  readonly fileDocuments: boolean;
   readonly insertEnabled: boolean;
   readonly linkEnabled: boolean;
 }
@@ -1497,7 +1499,8 @@ export type PaperlessFilingKind =
   | 'protocol_public'
   | 'application'
   | 'attachment'
-  | 'plan';
+  | 'plan'
+  | 'document';
 
 /** A filing whose job failed for the last time (`GET /admin/paperless/failed-filings`). */
 export interface PaperlessFailedFiling {

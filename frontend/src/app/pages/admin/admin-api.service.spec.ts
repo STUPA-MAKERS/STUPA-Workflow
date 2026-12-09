@@ -138,6 +138,7 @@ describe('AdminApiService — mock mode', () => {
         fileProtocols: true,
         fileApplications: false,
         filePlans: false,
+        fileDocuments: false,
         insertEnabled: false,
       linkEnabled: false,
       }),
@@ -468,6 +469,7 @@ describe('AdminApiService — real mode (contract)', () => {
       fileProtocols: true,
       fileApplications: false,
       filePlans: false,
+      fileDocuments: false,
       insertEnabled: false,
       linkEnabled: false,
     };

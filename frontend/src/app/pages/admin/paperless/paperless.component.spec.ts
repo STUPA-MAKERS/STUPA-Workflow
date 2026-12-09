@@ -20,6 +20,7 @@ const STORED: PaperlessConnection = {
   fileProtocols: true,
   fileApplications: false,
   filePlans: false,
+  fileDocuments: false,
   insertEnabled: false,
   linkEnabled: false,
   allowedHosts: ['paperless.example.org'],
@@ -161,6 +162,7 @@ describe('PaperlessComponent', () => {
       fileProtocols: false,
       fileApplications: true,
       filePlans: false,
+      fileDocuments: false,
       insertEnabled: false,
       linkEnabled: false,
     });
@@ -442,7 +444,7 @@ describe('PaperlessComponent', () => {
     api.listPaperlessFailed.mockReturnValueOnce(new Subject<PaperlessFailedFiling[]>());
     await setup({ api });
     expect(screen.queryByLabelText(/Adresse von Paperless/)).toBeNull();
-    expect(document.querySelectorAll('.sts__skelSwitch')).toHaveLength(5);
+    expect(document.querySelectorAll('.sts__skelSwitch')).toHaveLength(6);
   });
 
   it('saves the switch of the links to Paperless (spec 002767)', async () => {

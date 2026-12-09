@@ -101,6 +101,8 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/webhooks'),
   fixed('admin/help'),
   fixed('admin/documents'),
+  { path: 'admin/documents/forms/:id', url: () => '/admin/documents/forms/new' },
+  { path: 'admin/documents/assignments/:typeId', url: () => `/admin/documents/assignments/${MISSING}` },
   fixed('admin/paperless'),
   fixed('admin/pretix'),
   fixed('admin/mollie'),

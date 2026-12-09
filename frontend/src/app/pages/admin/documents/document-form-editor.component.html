@@ -1,0 +1,68 @@
+<app-settings-screen
+  [head]="{ title: heading() }"
+  [groups]="groups()"
+  [state]="state()"
+  [save]="{ dirty: dirty(), busy: saving() }"
+  (action)="act($event.key)"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <ng-template screenGroup="form">
+    <app-form [form]="form()" [value]="value()" [errors]="errors()" [slots]="slots()" (valueChange)="onValue($event)" />
+  </ng-template>
+</app-settings-screen>
+
+@for (i of sectionIndexes(); track i) {
+  <ng-template [appFormSlot]="'s' + i + '.tools'">
+    <app-button-group>
+      <app-button variant="text" size="sm" [disabled]="i === 0" (click)="moveSection(i, i - 1)">
+        <app-icon name="up" />
+        {{ 'admin.documents.up' | t }}
+      </app-button>
+      <app-button variant="text" size="sm" [disabled]="i === sectionIndexes().length - 1" (click)="moveSection(i, i + 1)">
+        <app-icon name="down" />
+        {{ 'admin.documents.down' | t }}
+      </app-button>
+      <app-button variant="text" size="sm" (click)="removeSection(i)">
+        <app-icon name="trash" />
+        {{ 'admin.documents.removeSection' | t: { n: i + 1 } }}
+      </app-button>
+    </app-button-group>
+  </ng-template>
+}
+@for (k of signatureIndexes(); track k) {
+  <ng-template [appFormSlot]="'g' + k + '.tools'">
+    <app-button-group>
+      <app-button variant="text" size="sm" [disabled]="k === 0" (click)="moveSignature(k, k - 1)">
+        <app-icon name="up" />
+        {{ 'admin.documents.up' | t }}
+      </app-button>
+      <app-button variant="text" size="sm" [disabled]="k === signatureIndexes().length - 1" (click)="moveSignature(k, k + 1)">
+        <app-icon name="down" />
+        {{ 'admin.documents.down' | t }}
+      </app-button>
+      <app-button variant="text" size="sm" (click)="removeSignature(k)">
+        <app-icon name="trash" />
+        {{ 'admin.documents.removeSignature' | t: { n: k + 1 } }}
+      </app-button>
+    </app-button-group>
+  </ng-template>
+}
+<ng-template appFormSlot="__addSection">
+  <app-add-row data-testid="dfe-add-section" (add)="addSection()">{{ 'admin.documents.addSection' | t }}</app-add-row>
+</ng-template>
+<ng-template appFormSlot="__addSignature">
+  @if (signatureIndexes().length < maxSignatures) {
+    <app-add-row data-testid="dfe-add-signature" (add)="addSignature()">{{ 'admin.documents.addSignature' | t }}</app-add-row>
+  }
+</ng-template>
+
+<app-confirm-dialog
+  [open]="confirming()"
+  [title]="'admin.documents.deleteTitle' | t"
+  [body]="'admin.documents.deleteBody' | t: { title: original()?.title ?? '' }"
+  [confirmLabel]="'action.delete' | t"
+  [busy]="saving()"
+  (confirm)="remove()"
+  (cancel)="confirming.set(false)"
+/>

@@ -769,6 +769,34 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'documents/forms/:id',
+            canMatch: [featureMatch('documents')],
+            data: {
+              title: 'admin.documents.formTitle',
+              permission: ['admin.documents'],
+              parent: ['admin', 'admin/documents'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/document-form-editor.component').then(
+                (m) => m.DocumentFormEditorComponent,
+              ),
+          },
+          {
+            path: 'documents/assignments/:typeId',
+            canMatch: [featureMatch('documents')],
+            data: {
+              title: 'admin.documents.assignmentTitle',
+              permission: ['admin.documents'],
+              parent: ['admin', 'admin/documents'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/document-assignment.component').then(
+                (m) => m.DocumentAssignmentComponent,
+              ),
+          },
+          {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
             data: { title: 'admin.paperless.title', permission: ['admin.paperless'], parent: ['admin'] },

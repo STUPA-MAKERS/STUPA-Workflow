@@ -2,61 +2,66 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  type DocumentField,
   type DocumentItem,
   type DocumentVersion,
   DocumentsApiService,
+  type PaperlessCopy,
 } from '@core/api/documents.service';
-import type { TodoLinkTarget } from '@core/api/todos.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear, weekdayDate } from '@shared/date-format';
+import { FileOpenService } from '@shared/viewer/file-open.service';
 import {
   type Action,
   ButtonGroupComponent,
+  DialogBodyDirective,
+  DialogComponent,
   FieldGroupComponent,
   FieldRowComponent,
+  InlineEditComponent,
   ListItemComponent,
   type LoadState,
+  NoteComponent,
   type RowMenuSection,
   type ScreenHead,
   RowMenuComponent,
   SectionComponent,
   ToastService,
-  downloadBlob,
 } from '@stupa-makers/ui-kit';
 import { DetailScreenComponent, ScreenBodyDirective } from '@stupa-makers/ui-kit/screens';
-import { TodoLinkPickerComponent } from '../../features/todos/link-picker/todo-link-picker.component';
 import { TodoLinkedListComponent } from '../../features/todos/linked-list/todo-linked-list.component';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { DocumentsRefresh } from './documents-refresh';
 import {
   ORIGIN_LABEL,
+  READ_SOURCE_LABEL,
   SIGNATURE_LABEL,
   SIGNATURE_TONE,
   documentTitle,
   sourceLabel,
+  sourcePage,
 } from './documents.util';
 
 /** One line of the facts of a document. */
 interface Fact {
+  readonly key: string;
   readonly label: string;
   readonly value: string;
   readonly mono?: boolean;
   readonly link?: readonly string[];
 }
 
-/** The pages of the elements that a source can link to; a kind without a page shows as text. */
-const SOURCE_PAGE: Readonly<Record<string, string>> = {
-  application: '/applications',
-  order: '/orders',
-  event: '/events',
-};
-
 /**
- * One document in the pane of the tab "Dokumente" (spec 003313): its facts, its versions
- * with their PDFs (spec 003309) and its links. A person with `document.manage` sets the
- * source, makes an earlier version current again and deletes the document.
+ * One document in the pane of the tab "Dokumente" (spec 003345): its facts, the element of
+ * a document of an element as a link, its versions with their PDFs in the file viewer of
+ * the kit (spec 003309) and its links (spec 003360). Each version shows the edition of its
+ * revision (spec 003373), an upload also the source of the read and its form fields
+ * (spec 003332), and a filed version opens its Paperless document (spec 002525). A person
+ * with `document.manage` changes the title (spec 003324), makes an earlier version current
+ * again and deletes a document without an element (spec 003359); the delete names the
+ * Paperless documents, which stay (spec 003377).
  */
 @Component({
   selector: 'app-document-detail',
@@ -67,13 +72,16 @@ const SOURCE_PAGE: Readonly<Record<string, string>> = {
     RouterLink,
     ButtonGroupComponent,
     DetailScreenComponent,
+    DialogBodyDirective,
+    DialogComponent,
     FieldGroupComponent,
     FieldRowComponent,
+    InlineEditComponent,
     ListItemComponent,
+    NoteComponent,
     RowMenuComponent,
     ScreenBodyDirective,
     SectionComponent,
-    TodoLinkPickerComponent,
     TodoLinkedListComponent,
   ],
   templateUrl: './document-detail.component.html',
@@ -85,12 +93,15 @@ export class DocumentDetailComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(DocumentsRefresh);
+  private readonly files = inject(FileOpenService);
 
   protected readonly doc = signal<DocumentItem | null>(null);
   protected readonly versions = signal<readonly DocumentVersion[]>([]);
   private readonly failed = signal(false);
-  private readonly busy = signal(false);
-  protected readonly picking = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly renaming = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly draft = signal('');
   private id = '';
 
   private readonly t = (key: TranslationKey, params?: Record<string, string | number>): string =>
@@ -100,6 +111,11 @@ export class DocumentDetailComponent {
     const doc = this.doc();
     return doc ? documentTitle(doc) : '';
   });
+
+  /** The Paperless documents of the filed versions (spec 003377). */
+  protected readonly copies = computed<readonly PaperlessCopy[]>(() =>
+    this.versions().flatMap((v) => (v.paperless?.documentId ? [v.paperless] : [])),
+  );
 
   protected readonly state = computed<LoadState<DocumentItem>>(() => {
     const doc = this.doc();
@@ -116,7 +132,6 @@ export class DocumentDetailComponent {
       title: documentTitle(doc),
       kicker: doc.number,
       status: { label: this.t(SIGNATURE_LABEL[doc.signature]), kind: SIGNATURE_TONE[doc.signature] },
-      meta: doc.variant ? [{ label: doc.variant }] : [],
       back: null,
     };
   });
@@ -124,57 +139,61 @@ export class DocumentDetailComponent {
   protected readonly actions = computed<readonly Action[]>(() => {
     const doc = this.doc();
     if (!doc) return [];
-    const open: Action = {
-      key: 'open',
-      label: this.t('documents.detail.open'),
-      icon: 'ext',
-      priority: 'head',
-      href: this.api.pdfUrl(doc.id, undefined, true),
-    };
-    const download: Action = {
-      key: 'download',
-      label: this.t('documents.detail.download'),
-      icon: 'download',
-      priority: 'menu',
-    };
-    if (!doc.canManage) return [open, download];
-    return [
-      open,
-      download,
-      { key: 'source', label: this.t('documents.detail.setSource'), icon: 'link', priority: 'menu' },
+    const read: readonly Action[] = [
+      { key: 'open', label: this.t('documents.detail.open'), icon: 'ext', priority: 'head' },
       {
-        key: 'delete',
-        label: this.t('action.delete'),
-        icon: 'trash',
-        kind: 'danger',
+        key: 'download',
+        label: this.t('documents.detail.download'),
+        icon: 'download',
         priority: 'menu',
-        confirm: {
-          title: this.t('documents.delete.title'),
-          text: this.t('documents.delete.body', { title: documentTitle(doc) }),
-          confirmLabel: this.t('action.delete'),
-        },
+        href: this.api.pdfUrl(doc.id),
       },
     ];
+    const manage: readonly Action[] = doc.canManage
+      ? [{ key: 'rename', label: this.t('documents.detail.rename'), icon: 'edit', priority: 'menu' }]
+      : [];
+    const remove: readonly Action[] = doc.canDelete
+      ? [
+          {
+            key: 'delete',
+            label: this.t('action.delete'),
+            icon: 'trash',
+            kind: 'danger',
+            priority: 'menu',
+          },
+        ]
+      : [];
+    return [...read, ...manage, ...remove];
   });
 
   protected readonly facts = computed<readonly Fact[]>(() => {
     const doc = this.doc();
     if (!doc) return [];
     const locale = this.i18n.formatLocale();
-    const page = doc.from ? SOURCE_PAGE[doc.from.kind] : undefined;
-    const rows: (Fact | null)[] = [
-      { label: this.t('documents.field.number'), value: doc.number, mono: true },
-      doc.type
-        ? { label: this.t('documents.field.type'), value: [doc.type, doc.edition].filter(Boolean).join(' ') }
+    const page = sourcePage(doc);
+    const rows: readonly (Fact | null)[] = [
+      { key: 'number', label: this.t('documents.field.number'), value: doc.number, mono: true },
+      { key: 'title', label: this.t('documents.field.title'), value: doc.title ?? '' },
+      doc.type ? { key: 'type', label: this.t('documents.field.type'), value: doc.type } : null,
+      doc.edition
+        ? { key: 'edition', label: this.t('documents.field.edition'), value: doc.edition }
         : null,
-      doc.correspondent ? { label: this.t('documents.field.correspondent'), value: doc.correspondent } : null,
-      {
-        label: this.t('documents.field.source'),
-        value: sourceLabel(doc, this.t) || this.t('documents.page.unassigned'),
-        link: page && doc.from ? [page, doc.from.id] : undefined,
-      },
-      { label: this.t('documents.field.origin'), value: this.t(ORIGIN_LABEL[doc.origin]) },
-      { label: this.t('documents.field.updated'), value: weekdayDate(doc.updatedAt, locale, { time: true }) },
+      doc.correspondent
+        ? {
+            key: 'correspondent',
+            label: this.t('documents.field.correspondent'),
+            value: doc.correspondent,
+          }
+        : null,
+      { key: 'date', label: this.t('documents.field.date'), value: dayMonthYear(doc.date, locale) },
+      doc.from
+        ? {
+            key: 'from',
+            label: this.t('documents.field.source'),
+            value: doc.fromTitle ?? sourceLabel(doc, this.t),
+            link: doc.fromTitle ? page : undefined,
+          }
+        : null,
     ];
     return rows.filter((row): row is Fact => row !== null);
   });
@@ -185,6 +204,7 @@ export class DocumentDetailComponent {
       this.id = params.get('id') ?? '';
       this.doc.set(null);
       this.versions.set([]);
+      this.renaming.set(false);
       this.load();
     });
   }
@@ -199,15 +219,31 @@ export class DocumentDetailComponent {
     const locale = this.i18n.formatLocale();
     return [
       this.t(ORIGIN_LABEL[version.origin]),
-      dayMonthYear(version.createdAt, locale),
+      version.createdBy ?? '',
+      weekdayDate(version.createdAt, locale, { time: true }),
       this.t(SIGNATURE_LABEL[version.signature]),
+      version.edition ? this.t('documents.version.edition', { edition: version.edition }) : '',
+      version.readSource ? this.t(READ_SOURCE_LABEL[version.readSource]) : '',
     ]
       .filter(Boolean)
       .join(' · ');
   }
 
+  protected fieldValue(field: DocumentField): string {
+    if (typeof field.value === 'boolean') {
+      return this.t(field.value ? 'documents.field.signed' : 'documents.field.unsigned');
+    }
+    return Array.isArray(field.value) ? field.value.join(', ') : String(field.value);
+  }
+
   protected pdfHref(version: number): string {
-    return this.api.pdfUrl(this.id, version, true);
+    return this.api.pdfUrl(this.id, version);
+  }
+
+  /** A click on a version opens its PDF in the file viewer of the kit. */
+  protected openVersion(event: MouseEvent, version: number): void {
+    if ((event.target as Element | null)?.closest('app-row-menu')) return;
+    this.files.click(event, this.file(version));
   }
 
   protected versionMenu(version: DocumentVersion): readonly RowMenuSection[] {
@@ -215,7 +251,10 @@ export class DocumentDetailComponent {
     return [
       {
         items: [
-          { id: 'download', label: this.t('documents.detail.download'), icon: 'download' },
+          { id: 'open', label: this.t('documents.detail.open'), icon: 'ext' },
+          ...(version.paperless?.url
+            ? [{ id: 'paperless', label: this.t('documents.version.paperless'), icon: 'ext' as const }]
+            : []),
           ...(canRestore
             ? [{ id: 'restore', label: this.t('documents.version.restore'), icon: 'history' as const }]
             : []),
@@ -225,42 +264,45 @@ export class DocumentDetailComponent {
   }
 
   protected onVersion(version: DocumentVersion, key: string): void {
-    if (key === 'download') this.download(version.number);
-    else if (key === 'restore') this.restore(version.number);
+    switch (key) {
+      case 'open':
+        return this.files.open(this.file(version.number));
+      case 'paperless':
+        window.open(version.paperless?.url ?? '', '_blank', 'noopener');
+        return;
+      case 'restore':
+        return this.write(() => this.api.restore(this.id, version.number));
+    }
   }
 
   protected onAction(key: string): void {
     switch (key) {
-      case 'download':
-        return this.download();
-      case 'source':
-        return this.picking.set(true);
+      case 'open':
+        return this.files.open(this.file());
+      case 'rename':
+        this.draft.set(this.doc()?.title ?? '');
+        return this.renaming.set(true);
       case 'delete':
-        return this.remove();
+        return this.deleting.set(true);
     }
   }
 
-  /** Set the picked element as the source of the document. */
-  protected setSource(target: TodoLinkTarget): void {
-    this.picking.set(false);
-    this.write(() => this.api.update(this.id, { from: { kind: target.kind, id: target.targetId } }));
+  /** Store the typed title; an empty or unchanged title changes nothing. */
+  protected rename(): void {
+    if (!this.renaming()) return;
+    this.renaming.set(false);
+    const title = this.draft().trim();
+    if (!title || title === this.doc()?.title) return;
+    this.write(() => this.api.rename(this.id, title));
   }
 
-  private download(version?: number): void {
+  private file(version?: number): { readonly name: string; readonly url: string; readonly mime: string } {
     const doc = this.doc();
-    if (!doc) return;
-    const name = `${doc.number}${version ? `_v${version}` : ''}.pdf`;
-    this.api.pdf(doc.id, version).subscribe({
-      next: (blob) => downloadBlob(blob, name),
-      error: () => this.toast.show(this.t('documents.error.download'), 'error'),
-    });
+    const name = `${doc?.number ?? 'document'}${version ? `_v${version}` : ''}.pdf`;
+    return { name, url: this.api.pdfUrl(this.id, version), mime: 'application/pdf' };
   }
 
-  private restore(version: number): void {
-    this.write(() => this.api.restore(this.id, version));
-  }
-
-  private write(call: () => ReturnType<DocumentsApiService['update']>): void {
+  private write(call: () => ReturnType<DocumentsApiService['rename']>): void {
     if (this.busy()) return;
     this.busy.set(true);
     call().subscribe({
@@ -277,12 +319,13 @@ export class DocumentDetailComponent {
     });
   }
 
-  private remove(): void {
+  protected remove(): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.api.remove(this.id).subscribe({
       next: () => {
         this.busy.set(false);
+        this.deleting.set(false);
         this.refresh.touch();
         void this.router.navigate(['/documents'], { queryParamsHandling: 'preserve' });
       },

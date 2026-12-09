@@ -858,6 +858,7 @@ export const MOCK_PAPERLESS: PaperlessConnection = {
   fileProtocols: true,
   fileApplications: false,
   filePlans: false,
+  fileDocuments: false,
   insertEnabled: false,
   linkEnabled: false,
   allowedHosts: ['paperless.example.org'],

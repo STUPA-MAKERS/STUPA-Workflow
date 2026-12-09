@@ -1,76 +1,175 @@
-import { EXPRESSION, expressionOf, expressionOfSource, expressionText, mappingSlots, sourceOf } from './documents-admin.util';
+import { FORM_CONTENT, documentAssignment } from '../../../../testing/document-fixtures';
+import {
+  assignmentChange,
+  assignmentValue,
+  contentOf,
+  countOf,
+  formChange,
+  formErrorField,
+  formValue,
+  headOf,
+  missingHead,
+  moved,
+  protocolOf,
+  protocolValue,
+  without,
+} from './documents-admin.util';
 
-describe('expressionText', () => {
-  it('shows a plain path for a var of a path and JSON for anything else', () => {
-    expect(expressionText(undefined)).toBe('');
-    expect(expressionText(null)).toBe('');
-    expect(expressionText({ var: 'answers.title' })).toBe('answers.title');
-    expect(expressionText({ var: 'a b' })).toBe('{"var":"a b"}');
-    expect(expressionText({ var: 1 })).toBe('{"var":1}');
-    expect(expressionText({ cat: ['a', 'b'] })).toBe('{"cat":["a","b"]}');
-    expect(expressionText(['x'])).toBe('["x"]');
-  });
-});
+const HEAD = { key: 'K', edition: 'E', title: 'T', active: true };
 
-describe('expressionOf', () => {
-  it('reads a path, JSON, an empty text and a wrong text', () => {
-    expect(expressionOf('  ')).toBeUndefined();
-    expect(expressionOf('answers.title')).toEqual({ var: 'answers.title' });
-    expect(expressionOf('{"cat": ["a", {"var": "b"}]}')).toEqual({ cat: ['a', { var: 'b' }] });
-    expect(expressionOf('{oops')).toBeNull();
-  });
-});
-
-describe('sourceOf and expressionOfSource', () => {
-  const known = new Set(['application.title', 'answers.place']);
-  it('reads a known path as a source and anything else as an expression', () => {
-    expect(sourceOf(undefined, known)).toEqual({ source: '', expr: '' });
-    expect(sourceOf({ var: 'application.title' }, known)).toEqual({ source: 'application.title', expr: '' });
-    expect(sourceOf({ var: 'answers.other' }, known)).toEqual({ source: EXPRESSION, expr: 'answers.other' });
-    expect(sourceOf({ cat: ['a'] }, known)).toEqual({ source: EXPRESSION, expr: '{"cat":["a"]}' });
-  });
-  it('gives the stored expression of a field', () => {
-    expect(expressionOfSource({ source: '', expr: '' })).toBeUndefined();
-    expect(expressionOfSource({ source: 'answers.place', expr: '' })).toEqual({ var: 'answers.place' });
-    expect(expressionOfSource({ source: EXPRESSION, expr: '{"cat":["a"]}' })).toEqual({ cat: ['a'] });
-    expect(expressionOfSource({ source: EXPRESSION, expr: '' })).toBeNull();
-    expect(expressionOfSource({ source: EXPRESSION, expr: '{oops' })).toBeNull();
-  });
-});
-
-describe('mappingSlots', () => {
-  const texts = {
-    date: 'Datum',
-    rows: 'Zeilen',
-    column: (l: string) => `Spalte ${l}`,
-    total: 'Summe',
-    text: 'Text',
-    signature: (r: string) => `Unterschrift ${r}`,
-  };
-  it('labels each slot with its section', () => {
-    const form = {
+describe('documents-admin.util', () => {
+  it('writes a form as a flat value and reads it back', () => {
+    const value = formValue(HEAD, FORM_CONTENT);
+    expect(value).toMatchObject({
+      key: 'K',
+      's0.kind': 'fields',
+      's0.title': 'Angaben',
+      's1.kind': 'table',
+      's1.emptyRows': 3,
+      's2.kind': 'sums',
+      's3.body': 'Bitte **vollständig** ausfüllen.',
+      'g0.role': 'Kassenwart',
+    });
+    expect((value['s0.rows'] as readonly Record<string, unknown>[])[3]).toEqual({
+      label: 'Art',
+      kind: 'choice',
+      options: 'Bar, Karte',
+      groups: '',
+      between: '',
+      after: '',
+    });
+    expect((value['s0.rows'] as readonly Record<string, unknown>[])[4]).toMatchObject({
+      groups: '4 4',
+      between: '-',
+    });
+    expect(countOf(value, 's', 'kind')).toBe(4);
+    expect(countOf(value, 'g', 'role')).toBe(1);
+    expect(contentOf(value)).toEqual({
       sections: [
-        { kind: 'fields', title: null, fields: [{ label: 'Ort', kind: 'text' }], columns: [], total: null, rows: [] },
-        { kind: 'table', title: 'T', fields: [], columns: [{ key: 'n', label: 'Nr.' }], total: null, rows: [] },
-        { kind: 'sums', title: 'S', fields: [], columns: [], total: null, rows: [{ label: 'Quote', style: null }] },
-        { kind: 'text', title: null, fields: [], columns: [], total: null, rows: [] },
+        {
+          ...FORM_CONTENT.sections[0],
+          rows: FORM_CONTENT.sections[0]!.rows!.map((row) =>
+            row.value?.kind === 'boxes' ? { ...row, value: { ...row.value, after: null } } : row,
+          ),
+        },
+        FORM_CONTENT.sections[1],
+        FORM_CONTENT.sections[2],
+        FORM_CONTENT.sections[3],
       ],
-      signatures: [],
-      slots: ['date', 's0.f0', 's0.f9', 's1.rows', 's1.c.n', 's1.c.x', 's1.total', 's2.r0', 's2.r5', 's3.body', 'g0.name', 's9.f0'],
-    } as const;
-    expect(mappingSlots(form as never, texts).map((s) => s.label)).toEqual([
-      'Datum',
-      'Ort',
-      's0.f9',
-      'T › Zeilen',
-      'T › Spalte Nr.',
-      'T › Spalte x',
-      'T › Summe',
-      'S › Quote',
-      'S › s2.r5',
-      'Text',
-      'Unterschrift ',
-      'Datum',
-    ]);
+      signatures: FORM_CONTENT.signatures,
+    });
+    expect(formChange(value)).toEqual({
+      key: 'K',
+      edition: 'E',
+      title: 'T',
+      content: contentOf(value),
+    });
+  });
+
+  it('reads a sparse value with defaults', () => {
+    const content = contentOf({
+      's0.kind': '',
+      's0.rows': [{ label: ' A ', kind: '' }],
+      's1.kind': 'table',
+      's1.columns': [{ label: 'X', align: '', width: 'wide' }],
+      's1.emptyRows': 99,
+      's2.kind': 'table',
+      's2.emptyRows': -1,
+      's3.kind': 'sums',
+      's3.sums': 'nope',
+      'g0.role': null,
+    });
+    expect(content.sections[0]).toEqual({
+      kind: 'fields',
+      title: null,
+      rows: [{ label: 'A', value: { kind: 'text' } }],
+    });
+    expect(content.sections[1]).toMatchObject({
+      columns: [{ label: 'X', align: null, width: null }],
+      emptyRows: 40,
+    });
+    expect(content.sections[2]).toMatchObject({ columns: [], total: null, emptyRows: 0 });
+    expect(content.sections[3]).toEqual({ kind: 'sums', title: null, sums: [] });
+    expect(content.signatures).toEqual([{ role: '', statement: null }]);
+    expect(formValue({}, { sections: [{ kind: 'text' }], signatures: [] })).toMatchObject({
+      's0.title': '',
+      's0.rows': [],
+      's0.columns': [],
+      's0.sums': [],
+      's0.emptyRows': 0,
+      's0.body': '',
+    });
+  });
+
+  it('keeps the head and moves or removes an entry', () => {
+    expect(headOf({ key: 'K', other: 1 })).toEqual({
+      key: 'K',
+      edition: '',
+      title: '',
+      active: true,
+    });
+    expect(headOf(HEAD)).toEqual(HEAD);
+    expect(moved(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+    expect(moved(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+    const items = ['a'];
+    expect(moved(items, 0, 1)).toBe(items);
+    expect(moved(items, -1, 0)).toBe(items);
+    expect(without(['a', 'b'], 0)).toEqual(['b']);
+  });
+
+  it('writes the protocol part and reads it back', () => {
+    const protocol = {
+      sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' as const }] }],
+      signatures: [{ role: 'Protokoll', statement: null, signer: 'keepers' as const }],
+    };
+    const value = protocolValue(protocol);
+    expect(value).toEqual({
+      sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' }] }],
+      signatures: [{ role: 'Protokoll', statement: '', signer: 'keepers' }],
+    });
+    expect(protocolOf(value)).toEqual(protocol);
+    expect(protocolValue(null)).toEqual({ sections: [], signatures: [] });
+    expect(
+      protocolOf({
+        sections: [{ title: '', rows: [{ label: 'X', fact: '' }] }],
+        signatures: [{ role: 'R', signer: 'x' }],
+      }),
+    ).toEqual({
+      sections: [{ title: null, rows: [{ label: 'X', fact: 'gremium' }] }],
+      signatures: [{ role: 'R', statement: null, signer: 'none' }],
+    });
+  });
+
+  it('writes an assignment and checks all or none', () => {
+    expect(assignmentValue(documentAssignment())).toEqual({
+      key: 'VS-ANT-FOE-01',
+      edition: '2026-12.1',
+      title: 'Förderantrag',
+    });
+    const protocol = assignmentValue(
+      documentAssignment({ kind: 'protocol', key: null, edition: null, title: null }),
+    );
+    expect(protocol).toEqual({ key: '', edition: '', title: '', sections: [], signatures: [] });
+    expect(missingHead({ key: '', edition: '', title: '' })).toEqual([]);
+    expect(missingHead({ key: 'K', edition: ' ', title: '' })).toEqual(['edition', 'title']);
+    expect(missingHead({ key: 'K', edition: 'E', title: 'T' })).toEqual([]);
+    expect(assignmentChange({ key: ' K ', edition: 'E', title: 'T' }, false)).toEqual({
+      key: 'K',
+      edition: 'E',
+      title: 'T',
+    });
+    expect(assignmentChange(protocol, true)).toEqual({
+      key: null,
+      edition: null,
+      title: null,
+      protocol: { sections: [], signatures: [] },
+    });
+  });
+
+  it('maps an error of the server to its field', () => {
+    expect(formErrorField('content.sections.2.rows.0.label')).toBe('s2.kind');
+    expect(formErrorField('content.signatures.1.role')).toBe('g1.role');
+    expect(formErrorField('edition')).toBe('edition');
+    expect(formErrorField('')).toBe('');
   });
 });

@@ -36,6 +36,7 @@ export interface PaperlessDraft {
   readonly fileProtocols: boolean;
   readonly fileApplications: boolean;
   readonly filePlans: boolean;
+  readonly fileDocuments: boolean;
   readonly insertEnabled: boolean;
   readonly linkEnabled: boolean;
 }
@@ -45,6 +46,7 @@ const SWITCHES = [
   { key: 'fileProtocols', label: 'admin.paperless.fileProtocols', group: 'filing' },
   { key: 'fileApplications', label: 'admin.paperless.fileApplications', group: 'filing' },
   { key: 'filePlans', label: 'admin.paperless.filePlans', group: 'filing' },
+  { key: 'fileDocuments', label: 'admin.paperless.fileDocuments', group: 'filing' },
   { key: 'insertEnabled', label: 'admin.paperless.insertEnabled', group: 'insert' },
   { key: 'linkEnabled', label: 'admin.paperless.linkEnabled', group: 'link' },
 ] as const satisfies readonly {
@@ -79,6 +81,7 @@ const KIND_TEXT: Readonly<Record<PaperlessFilingKind, TranslationKey>> = {
   application: 'admin.paperless.kind.application',
   attachment: 'admin.paperless.kind.attachment',
   plan: 'admin.paperless.kind.plan',
+  document: 'admin.paperless.kind.document',
 };
 
 /** The prefix of the action key of "Erneut versuchen"; the id of the filing follows. */
@@ -164,6 +167,7 @@ export class PaperlessComponent {
       fileProtocols: s.fileProtocols,
       fileApplications: s.fileApplications,
       filePlans: s.filePlans,
+      fileDocuments: s.fileDocuments,
       insertEnabled: s.insertEnabled,
       linkEnabled: s.linkEnabled,
     }),
@@ -174,6 +178,7 @@ export class PaperlessComponent {
       fileProtocols: false,
       fileApplications: false,
       filePlans: false,
+      fileDocuments: false,
       insertEnabled: false,
       linkEnabled: false,
     },
@@ -187,6 +192,7 @@ export class PaperlessComponent {
         fileProtocols: d.fileProtocols,
         fileApplications: d.fileApplications,
         filePlans: d.filePlans,
+        fileDocuments: d.fileDocuments,
         insertEnabled: d.insertEnabled,
         linkEnabled: d.linkEnabled,
       };

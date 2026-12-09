@@ -28,7 +28,8 @@ export const DOCUMENTS_PAGE_SIZE = 50;
 
 const SEGMENT_LABEL: Readonly<Record<DocumentSegment, TranslationKey>> = {
   all: 'documents.segment.all',
-  unassigned: 'documents.segment.unassigned',
+  forms: 'documents.segment.forms',
+  elements: 'documents.segment.elements',
 };
 
 const isSegment = (value: unknown): value is DocumentSegment =>
@@ -36,17 +37,19 @@ const isSegment = (value: unknown): value is DocumentSegment =>
 
 /** The refusals of an upload that have words of their own. */
 const UPLOAD_ERROR: Readonly<Record<string, TranslationKey>> = {
-  document_unreadable: 'documents.error.unreadable',
+  document_not_recognized: 'documents.error.unreadable',
+  document_signature_invalid: 'documents.error.signature',
   payload_too_large: 'documents.error.tooLarge',
   documents_service_unavailable: 'documents.error.service',
 };
 
 /**
  * The tab "Dokumente" (spec 003313): the documents that the person reads, the newest
- * first, as a list with the detail beside it. The first chip picks the segment: every
- * document, or those without a source (spec 003308). A person with `document.manage` makes
- * a document in the pane and uploads a PDF; the upload replaces its document or becomes a
- * new one, and the pane then shows it (spec 003307).
+ * first, as a list with the detail beside it, with a search on the server (spec 003320).
+ * The first chip picks the filter: every document, the documents of document forms or the
+ * documents of elements. A person with `document.manage` makes a document from a document
+ * form in the pane (spec 003343) and uploads a PDF: it becomes a version of its document or
+ * a new document, and the pane then shows it (spec 003307, 003366).
  */
 @Component({
   selector: 'app-documents-page',

@@ -1,7 +1,8 @@
 /**
- * The documents of the document service (spec 003305, 003306, 003307, 003309, 003310,
- * 003311, 003313): the list of the tab Dokumente, one document with its versions, the
- * catalog of the types, the make, the upload, and the mappings of the admin page.
+ * The documents of the platform (spec 003302, 003309, 003313, 003320, 003343, 003345,
+ * 003359, 003365, 003366) and the page /admin/documents (spec 003311, 003338, 003348,
+ * 003354): the list of the tab Dokumente, one document with its versions, the document
+ * forms, the make, the empty print, the upload and the assignments.
  */
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -11,37 +12,42 @@ import type { IsoDateTime, Uuid } from '@core/api/models';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { httpParams } from './http-params';
 
-/** A segment of the tab: every document, or those without a source (spec 003308). */
-export type DocumentSegment = 'all' | 'unassigned';
-export const DOCUMENT_SEGMENTS: readonly DocumentSegment[] = ['all', 'unassigned'];
+/** The filter of the tab: every document, the documents of forms, of elements (spec 003313). */
+export type DocumentSegment = 'all' | 'forms' | 'elements';
+export const DOCUMENT_SEGMENTS: readonly DocumentSegment[] = ['all', 'forms', 'elements'];
 
-/** The state of the signature of a version (rule 000041 of templates). */
-export type DocumentSignature = 'valid' | 'invalid' | 'unknown_key' | 'absent';
-/** How a version came: made by the service, or uploaded. */
+/** The state of the signature of a version (rule 000041 of STUPA-MAKERS/templates). */
+export type DocumentSignature = 'signed' | 'valid' | 'invalid' | 'unknown_key' | 'absent';
+/** How a version came: made by the platform, or uploaded. */
 export type DocumentOrigin = 'generated' | 'uploaded';
 
-/** The source of a document: a link kind and the id of the element (spec 003303). */
+/** The element of a document: a link kind and the id of the element (spec 003303). */
 export interface DocumentSource {
   readonly kind: string;
   readonly id: Uuid;
 }
 
-/** One document. */
+/** One document (spec 003302, 003345). */
 export interface DocumentItem {
   readonly id: Uuid;
   readonly number: string;
+  readonly format: 'form' | 'minutes';
   readonly type: string | null;
   readonly edition: string | null;
   readonly title: string | null;
   readonly correspondent: string | null;
   readonly from: DocumentSource | null;
+  /** The name of the element, for a person who reads it; else null. */
+  readonly fromTitle: string | null;
   readonly variant: string | null;
   readonly current: number;
   readonly origin: DocumentOrigin;
   readonly signature: DocumentSignature;
+  readonly date: string;
   readonly createdAt: IsoDateTime;
   readonly updatedAt: IsoDateTime;
   readonly canManage: boolean;
+  readonly canDelete: boolean;
 }
 
 /** One page of the list. */
@@ -50,77 +56,134 @@ export interface DocumentPage {
   readonly total: number;
 }
 
-/** One version of a document (spec 003309). */
+/** One form field of an upload that has a value (spec 003332). */
+export interface DocumentField {
+  readonly label: string;
+  readonly kind: 'text' | 'choice' | 'signature';
+  readonly value: string | readonly string[] | boolean;
+}
+
+/** The Paperless document of a filed version (spec 002525, 003377). */
+export interface PaperlessCopy {
+  readonly url: string | null;
+  readonly documentId: number | null;
+}
+
+/** One version of a document (spec 003309, 003345). */
 export interface DocumentVersion {
   readonly number: number;
   readonly origin: DocumentOrigin;
   readonly size: number;
   readonly signature: DocumentSignature;
+  readonly edition: string | null;
   readonly readSource: 'attachment' | 'markers' | 'none' | null;
   readonly readDate: string | null;
+  readonly fields: readonly DocumentField[];
+  readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
   readonly current: boolean;
+  readonly paperless?: PaperlessCopy | null;
 }
 
-/** A JSON schema of the service, as it sends it. */
-export type JsonSchema = Readonly<Record<string, unknown>>;
+/** The kind of a value of a row of `fields` (rules 000058 to 000070 of templates). */
+export type ValueKindName =
+  | 'text'
+  | 'boxes'
+  | 'date'
+  | 'iban'
+  | 'bic'
+  | 'student-id'
+  | 'amount'
+  | 'choice'
+  | 'markdown';
+export const VALUE_KINDS: readonly ValueKindName[] = [
+  'text',
+  'boxes',
+  'date',
+  'iban',
+  'bic',
+  'student-id',
+  'amount',
+  'choice',
+  'markdown',
+];
 
-/** One edition of a type of the catalog. */
-export interface CatalogEdition {
-  readonly version: string;
-  readonly schema: JsonSchema;
-  /** The recommended content of the edition, read by the server; null without one. */
-  readonly form?: RecommendedForm | null;
+/** The value kind of a row with its settings (spec 003340). */
+export interface ValueKind {
+  readonly kind: ValueKindName;
+  readonly groups?: readonly number[] | null;
+  readonly between?: string | null;
+  readonly after?: string | null;
+  readonly options?: readonly string[] | null;
 }
 
-/** The kind of a value of a data field (rule 000058, 000060 of STUPA-MAKERS/templates). */
-export type ValueKind = 'text' | 'date' | 'iban' | 'bic' | 'student-id' | 'amount';
+/** The kind of a section of the form language (rules 000054 to 000057). */
+export type SectionKind = 'fields' | 'table' | 'sums' | 'text';
+export const SECTION_KINDS: readonly SectionKind[] = ['fields', 'table', 'sums', 'text'];
 
-/** One section of the recommended content of a type (spec 003310, 003313). */
-export interface RecommendedSection {
-  readonly kind: 'fields' | 'table' | 'sums' | 'text';
-  readonly title: string | null;
-  readonly fields: readonly { readonly label: string; readonly kind: ValueKind }[];
-  readonly columns: readonly {
-    readonly key: string;
-    readonly label: string;
-    readonly align?: string;
-    readonly width?: number;
-  }[];
-  readonly total: string | null;
-  readonly rows: readonly { readonly label: string; readonly style: string | null }[];
-}
-
-/** The recommended content of an edition: its sections, signatures and slots. */
-export interface RecommendedForm {
-  readonly sections: readonly RecommendedSection[];
-  readonly signatures: readonly { readonly role: string; readonly statement: string | null }[];
-  readonly slots: readonly string[];
-}
-
-/** One type of the catalog (spec 003305). */
-export interface CatalogType {
-  readonly type: string;
-  readonly title: string;
-  readonly newest: string;
-  readonly editions: readonly CatalogEdition[];
-}
-
-/** The catalog of the service. */
-export interface DocumentCatalog {
-  readonly types: readonly CatalogType[];
-  readonly fallbackSchema: JsonSchema | null;
-}
-
-/** The fields of a new document. */
-export interface DocumentCreate {
-  readonly type: string;
-  readonly edition: string;
-  /** The values of the slots of the recommended content; the server builds `data`. */
-  readonly values?: Readonly<Record<string, unknown>>;
-  readonly data?: Readonly<Record<string, unknown>>;
+/** One section of a document form (spec 003340). */
+export interface FormSectionDef {
+  readonly kind: SectionKind;
   readonly title?: string | null;
-  readonly from?: DocumentSource | null;
+  readonly rows?: readonly { readonly label: string; readonly value?: ValueKind }[] | null;
+  readonly columns?:
+    | readonly {
+        readonly label: string;
+        readonly align?: 'left' | 'right' | null;
+        readonly width?: number | null;
+      }[]
+    | null;
+  readonly total?: string | null;
+  readonly emptyRows?: number;
+  readonly sums?:
+    | readonly { readonly label: string; readonly style?: 'row' | 'result' | 'total' | null }[]
+    | null;
+  readonly body?: string | null;
+}
+
+/** A signature field of a document form (spec 003341). */
+export interface SignatureDef {
+  readonly role: string;
+  readonly statement?: string | null;
+}
+
+/** The content of a document form: its sections and signature fields. */
+export interface FormContent {
+  readonly sections: readonly FormSectionDef[];
+  readonly signatures: readonly SignatureDef[];
+}
+
+/** One document form (spec 003338, 003339). */
+export interface DocumentForm {
+  readonly id: Uuid;
+  readonly key: string;
+  readonly edition: string;
+  readonly title: string;
+  readonly content: FormContent;
+  readonly active: boolean;
+  readonly revision: number;
+  readonly updatedAt: IsoDateTime;
+}
+
+/** The values of a document form that an admin saves. */
+export interface DocumentFormChange {
+  readonly key: string;
+  readonly edition: string;
+  readonly title: string;
+  readonly content: FormContent;
+}
+
+/**
+ * The typed values of a dialog (spec 003344): one entry for each section, in the sequence
+ * of the form, and the names of the signature fields.
+ */
+export interface DocumentValues {
+  readonly sections: readonly (
+    | { readonly values: readonly unknown[] }
+    | { readonly rows: readonly (readonly (string | null)[])[]; readonly total?: string | null }
+    | Readonly<Record<string, never>>
+  )[];
+  readonly signatures: readonly (string | null)[];
 }
 
 /** The answer of an upload: the document and whether the upload made it. */
@@ -129,34 +192,77 @@ export interface DocumentUpload {
   readonly created: boolean;
 }
 
-/** The `data` that the mappings read from an Antrag (spec 003312). */
-export interface DocumentPrefill {
-  readonly type: string;
-  readonly edition: string;
-  readonly values: Readonly<Record<string, unknown>>;
-  readonly data: Readonly<Record<string, unknown>>;
+/** A fact of the first page of a protocol (spec 003349). */
+export type ProtocolFact =
+  | 'gremium'
+  | 'date'
+  | 'time'
+  | 'duration'
+  | 'kind'
+  | 'form'
+  | 'place'
+  | 'keepers'
+  | 'quorum'
+  | 'present'
+  | 'excused'
+  | 'absent'
+  | 'guests';
+export const PROTOCOL_FACTS: readonly ProtocolFact[] = [
+  'gremium',
+  'date',
+  'time',
+  'duration',
+  'kind',
+  'form',
+  'place',
+  'keepers',
+  'quorum',
+  'present',
+  'excused',
+  'absent',
+  'guests',
+];
+
+/** The first page and the signature fields of the protocol (spec 003349, 003350). */
+export interface ProtocolContent {
+  readonly sections: readonly {
+    readonly title?: string | null;
+    readonly rows: readonly { readonly label: string; readonly fact: ProtocolFact }[];
+  }[];
+  readonly signatures: readonly {
+    readonly role: string;
+    readonly statement?: string | null;
+    readonly signer: 'keepers' | 'none';
+  }[];
 }
 
-/** The kind of source element of a mapping; the Antrag first (spec 003312). */
-export type MappingSource = 'application';
-
-/** One mapping of a type, or of the form of an Antragsart (spec 003310, 003311). */
-export interface DocumentMapping {
-  readonly id: Uuid;
-  readonly type: string;
-  readonly edition: string;
-  readonly sourceKind: MappingSource;
+/** The assignment of an Antragsart, of the protocol or of the plan (spec 003311). */
+export interface DocumentAssignment {
+  readonly typeId: Uuid;
+  readonly kind: 'application' | 'protocol' | 'plan';
   readonly applicationTypeId: Uuid | null;
-  /** The JsonLogic expression of each field, by the dot path of the field. */
-  readonly fields: Readonly<Record<string, unknown>>;
-  readonly updatedAt: IsoDateTime;
+  readonly name: string | null;
+  readonly key: string | null;
+  readonly edition: string | null;
+  readonly title: string | null;
+  readonly protocol: ProtocolContent | null;
+  readonly revision: number;
 }
 
-/** The fields of a stored mapping. */
-export interface MappingChange {
-  readonly type: string;
-  readonly edition: string;
-  readonly fields: Readonly<Record<string, unknown>>;
+/** The values of an assignment; three nulls remove it. */
+export interface AssignmentChange {
+  readonly key: string | null;
+  readonly edition: string | null;
+  readonly title: string | null;
+  readonly protocol?: ProtocolContent | null;
+}
+
+/** A refusal of the server on a document call: its code and the errors of its fields. */
+export interface DocumentRefusal {
+  readonly error?: {
+    readonly code?: string;
+    readonly errors?: readonly { readonly field: string; readonly msg: string }[];
+  } | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -164,7 +270,7 @@ export class DocumentsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** The documents that the person reads, the newest first (spec 003313). */
+  /** The documents that the person reads, the newest first (spec 003313, 003320). */
   page(segment: DocumentSegment, offset = 0, limit = 50, q = ''): Observable<DocumentPage> {
     return this.http.get<DocumentPage>(`${this.base}/documents`, {
       params: httpParams({ segment, offset, limit, q: q.trim() || undefined }),
@@ -172,9 +278,9 @@ export class DocumentsApiService {
     });
   }
 
-  /** One document by its id or its number. */
-  get(ref: string): Observable<DocumentItem> {
-    return this.http.get<DocumentItem>(`${this.base}/documents/${ref}`, { context: skipLoading() });
+  /** One document. */
+  get(id: Uuid): Observable<DocumentItem> {
+    return this.http.get<DocumentItem>(`${this.base}/documents/${id}`, { context: skipLoading() });
   }
 
   /** The versions of a document, the newest first (spec 003309). */
@@ -193,27 +299,26 @@ export class DocumentsApiService {
     return `${this.base}/documents/${id}/pdf${query.length ? `?${query.join('&')}` : ''}`;
   }
 
-  /** The PDF of a version as a file. */
-  pdf(id: Uuid, version?: number): Observable<Blob> {
-    return this.http.get(`${this.base}/documents/${id}/pdf`, {
-      params: httpParams({ version }),
-      responseType: 'blob',
-    });
-  }
-
-  /** The types of the service with their schemas (spec 003305). */
-  catalog(): Observable<DocumentCatalog> {
-    return this.http.get<DocumentCatalog>(`${this.base}/documents/catalog`, {
+  /** The active document forms that the tab offers (spec 003343). */
+  forms(): Observable<readonly DocumentForm[]> {
+    return this.http.get<readonly DocumentForm[]>(`${this.base}/documents/forms`, {
       context: skipLoading(),
     });
   }
 
-  /** Make a document through the service (spec 003306). */
-  create(body: DocumentCreate): Observable<DocumentItem> {
-    return this.http.post<DocumentItem>(`${this.base}/documents`, body);
+  /** Make a document from a document form (spec 003343). */
+  create(formId: Uuid, values: DocumentValues): Observable<DocumentItem> {
+    return this.http.post<DocumentItem>(`${this.base}/documents`, { formId, values });
   }
 
-  /** Upload a PDF: it replaces its document or becomes a new one (spec 003307, 003308). */
+  /** Print a document form empty; nothing is stored (spec 003365). */
+  printEmpty(formId: Uuid): Observable<Blob> {
+    return this.http.post(`${this.base}/documents/forms/${formId}/print`, null, {
+      responseType: 'blob',
+    });
+  }
+
+  /** Upload a PDF: a version of its document or a new document (spec 003307, 003366). */
   upload(file: File): Observable<DocumentUpload> {
     const body = new FormData();
     body.append('file', file, file.name);
@@ -228,52 +333,65 @@ export class DocumentsApiService {
     );
   }
 
-  /** Set the title or the source of a document. */
-  update(
-    id: Uuid,
-    body: { readonly title?: string | null; readonly from?: DocumentSource | null },
-  ): Observable<DocumentItem> {
-    return this.http.patch<DocumentItem>(`${this.base}/documents/${id}`, body);
+  /** Change the title of a document (spec 003324). */
+  rename(id: Uuid, title: string): Observable<DocumentItem> {
+    return this.http.patch<DocumentItem>(`${this.base}/documents/${id}`, { title });
   }
 
-  /** Delete a document with its versions. */
+  /** Delete a document without an element (spec 003359). */
   remove(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/documents/${id}`);
   }
 
-  /** The `data` of a type that the mappings read from an Antrag (spec 003312). */
-  prefill(applicationId: Uuid, type: string, edition: string): Observable<DocumentPrefill> {
-    return this.http.get<DocumentPrefill>(
-      `${this.base}/applications/${applicationId}/documents/prefill`,
-      { params: httpParams({ type, edition }), context: skipLoading() },
-    );
-  }
-
-  /** Each mapping of the admin page (spec 003310). */
-  mappings(): Observable<readonly DocumentMapping[]> {
-    return this.http.get<readonly DocumentMapping[]>(`${this.base}/admin/documents/mappings`, {
+  /** Each document form that is not deleted (spec 003338). */
+  adminForms(): Observable<readonly DocumentForm[]> {
+    return this.http.get<readonly DocumentForm[]>(`${this.base}/admin/documents/forms`, {
       context: skipLoading(),
     });
   }
 
-  /** Store the mapping of a type and edition (spec 003310). */
-  putTypeMapping(change: MappingChange): Observable<DocumentMapping> {
-    return this.http.put<DocumentMapping>(`${this.base}/admin/documents/mappings/types`, {
-      ...change,
-      sourceKind: 'application',
+  /** One document form. */
+  adminForm(id: Uuid): Observable<DocumentForm> {
+    return this.http.get<DocumentForm>(`${this.base}/admin/documents/forms/${id}`, {
+      context: skipLoading(),
     });
   }
 
-  /** Store the document type of the form of an Antragsart and its mapping (spec 003311). */
-  putFormMapping(applicationTypeId: Uuid, change: MappingChange): Observable<DocumentMapping> {
-    return this.http.put<DocumentMapping>(
-      `${this.base}/admin/documents/mappings/forms/${applicationTypeId}`,
-      change,
+  /** Make a document form (spec 003338, 003368). */
+  createForm(change: DocumentFormChange): Observable<DocumentForm> {
+    return this.http.post<DocumentForm>(`${this.base}/admin/documents/forms`, change);
+  }
+
+  /** Save a document form; only a change makes a revision (spec 003369). */
+  saveForm(id: Uuid, change: DocumentFormChange): Observable<DocumentForm> {
+    return this.http.put<DocumentForm>(`${this.base}/admin/documents/forms/${id}`, change);
+  }
+
+  /** Switch a document form active or not active (spec 003338). */
+  setFormActive(id: Uuid, active: boolean): Observable<DocumentForm> {
+    return this.http.put<DocumentForm>(`${this.base}/admin/documents/forms/${id}/active`, {
+      active,
+    });
+  }
+
+  /** Delete a document form; its documents stay (spec 003372). */
+  deleteForm(id: Uuid): Observable<void> {
+    return this.http.delete<void>(`${this.base}/admin/documents/forms/${id}`);
+  }
+
+  /** The assignments of the Antragsarten, of the protocol and of the plan (spec 003311). */
+  assignments(): Observable<readonly DocumentAssignment[]> {
+    return this.http.get<readonly DocumentAssignment[]>(
+      `${this.base}/admin/documents/assignments`,
+      { context: skipLoading() },
     );
   }
 
-  /** Delete a mapping; a form without one makes the fallback document again. */
-  removeMapping(id: Uuid): Observable<void> {
-    return this.http.delete<void>(`${this.base}/admin/documents/mappings/${id}`);
+  /** Save one assignment (spec 003311, 003348, 003354). */
+  saveAssignment(typeId: Uuid, change: AssignmentChange): Observable<DocumentAssignment> {
+    return this.http.put<DocumentAssignment>(
+      `${this.base}/admin/documents/assignments/${typeId}`,
+      change,
+    );
   }
 }

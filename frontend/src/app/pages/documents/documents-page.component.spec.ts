@@ -41,14 +41,14 @@ const picked = (file: File | null): HTMLInputElement =>
 describe('DocumentsPageComponent', () => {
   it('reads the segment of the chip and pages the list', async () => {
     const { cmp, api, rows } = await setup();
-    cmp.onQuery(query({ segment: 'unassigned' }));
-    expect(api.page).toHaveBeenLastCalledWith('unassigned', 0, DOCUMENTS_PAGE_SIZE, '');
+    cmp.onQuery(query({ segment: 'forms' }));
+    expect(api.page).toHaveBeenLastCalledWith('forms', 0, DOCUMENTS_PAGE_SIZE, '');
     expect(rows()).toMatchObject({ state: 'ready', more: true });
     cmp.more();
-    expect(api.page).toHaveBeenLastCalledWith('unassigned', 1, DOCUMENTS_PAGE_SIZE, '');
+    expect(api.page).toHaveBeenLastCalledWith('forms', 1, DOCUMENTS_PAGE_SIZE, '');
     cmp.onQuery(query({ segment: 'nope' }, 'Sommerfest'));
     expect(api.page).toHaveBeenLastCalledWith('all', 0, DOCUMENTS_PAGE_SIZE, 'Sommerfest');
-    expect(cmp.filters()[0].options.map((o: { value: string }) => o.value)).toEqual(['all', 'unassigned']);
+    expect(cmp.filters()[0].options.map((o: { value: string }) => o.value)).toEqual(['all', 'forms', 'elements']);
   });
 
   it('shows the loading, empty and error states and reads again on a change', async () => {
@@ -115,9 +115,12 @@ describe('DocumentsPageComponent', () => {
   it('says why an upload failed and takes one upload at a time', async () => {
     const { cmp, api, toast } = await setup();
     const file = new File(['x'], 'x.pdf');
-    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_unreadable' } })));
+    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_not_recognized' } })));
     cmp.upload(picked(file));
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF konnte nicht gelesen werden.', 'error');
+    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_signature_invalid' } })));
+    cmp.upload(picked(file));
+    expect(toast.show).toHaveBeenLastCalledWith('Die Signatur des PDFs ist ungültig.', 'error');
     api.upload.mockReturnValueOnce(throwError(() => ({ error: null })));
     cmp.upload(picked(file));
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF konnte nicht hochgeladen werden.', 'error');
