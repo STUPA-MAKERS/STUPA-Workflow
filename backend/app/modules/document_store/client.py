@@ -64,6 +64,14 @@ class ReadField(_Wire):
     value: str | list[str] | bool | None = None
 
 
+class ReadPage(_Wire):
+    """One page that the read examined for a symbol (rule 000041 version 3; spec 003383)."""
+
+    number: int
+    aligned: bool = False
+    symbol: dict[str, Any] | None = None
+
+
 class ReadAnswer(_Wire):
     """The answer of ``POST /documents/read`` (rule 000041 of STUPA-MAKERS/templates)."""
 
@@ -78,6 +86,7 @@ class ReadAnswer(_Wire):
     signature: Literal["valid", "invalid", "unknown_key", "absent"] = "absent"
     dataset: dict[str, Any] | None = None
     fields: tuple[ReadField, ...] = ()
+    pages: tuple[ReadPage, ...] = ()
 
 
 def _detail(response: httpx.Response) -> str:

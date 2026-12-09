@@ -35,6 +35,9 @@ class FakeDocumentClient:
     reads: dict[bytes, ReadAnswer] = field(default_factory=dict[bytes, ReadAnswer])
     """The read answer of a PDF that this client did not render."""
     read_error: Exception | None = None
+    read_by: Callable[[bytes], ReadAnswer | None] | None = None
+    """An answer for a PDF that `reads` does not hold, for example a part of a scan."""
+    read_calls: list[bytes] = field(default_factory=list[bytes])
     rendered: dict[bytes, dict[str, Any]] = field(default_factory=dict[bytes, dict[str, Any]])
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
@@ -50,8 +53,12 @@ class FakeDocumentClient:
     async def read(self, pdf: bytes) -> ReadAnswer:
         if self.read_error is not None:
             raise self.read_error
+        self.read_calls.append(pdf)
         if pdf in self.reads:
             return self.reads[pdf]
+        own = self.read_by(pdf) if self.read_by is not None else None
+        if own is not None:
+            return own
         dataset = self.rendered.get(pdf)
         if dataset is None:
             raise DocumentServiceError("no dataset", status=422)

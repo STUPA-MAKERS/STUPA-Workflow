@@ -39,6 +39,8 @@ const isSegment = (value: unknown): value is DocumentSegment =>
 const UPLOAD_ERROR: Readonly<Record<string, TranslationKey>> = {
   document_not_recognized: 'documents.error.unreadable',
   document_signature_invalid: 'documents.error.signature',
+  document_scan_mixed: 'documents.error.mixed',
+  document_scan_too_long: 'documents.error.tooLong',
   payload_too_large: 'documents.error.tooLarge',
   documents_service_unavailable: 'documents.error.service',
 };
@@ -142,12 +144,12 @@ export class DocumentsPageComponent {
     if (key === 'upload') document.querySelector<HTMLInputElement>('[data-testid="documents-upload"]')?.click();
   }
 
-  /** Upload the picked PDF and open its document. */
+  /** Upload the picked PDF or images of one printed copy and open its document (spec 003382). */
   protected upload(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    if (!file || this.uploading()) return;
+    const files = Array.from(input.files ?? []);
+    if (!files.length || this.uploading()) return;
     this.uploading.set(true);
-    this.api.upload(file).subscribe({
+    this.api.upload(files).subscribe({
       next: ({ document: doc, created }) => {
         this.uploading.set(false);
         this.toast.show(

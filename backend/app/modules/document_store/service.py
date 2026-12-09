@@ -37,6 +37,7 @@ from app.modules.document_store.dataset import (
     decode_uuid,
     fitted_correspondent,
     metadata,
+    printed_version,
 )
 from app.modules.document_store.forms import build_data, read_content
 from app.modules.document_store.models import (
@@ -44,6 +45,19 @@ from app.modules.document_store.models import (
     DocumentType,
     DocumentVersion,
     format_document_number,
+)
+from app.modules.document_store.scans import (
+    MAX_IMAGES,
+    MAX_SCAN_PAGES,
+    READ_PAGES,
+    ScanError,
+    ScanPage,
+    images_to_pdf,
+    order_pages,
+    page_count,
+    part,
+    reorder,
+    sniff,
 )
 from app.modules.document_store.signing import sign_data
 from app.modules.files.scanner import scan_or_raise
@@ -92,8 +106,31 @@ def service_unavailable() -> ServiceUnavailableError:
 
 def _not_recognized() -> ValidationProblem:
     return ValidationProblem(
-        "The PDF is no paper of a document of the platform.", code="document_not_recognized"
+        "The upload is no printed copy of a document of the platform.",
+        code="document_not_recognized",
     )
+
+
+def _one_pdf(files: list[bytes]) -> bytes:
+    """The PDF of an upload: one PDF, or one PDF made from 1 to 20 images (spec 003382)."""
+    kinds = [sniff(data) for data in files]
+    if kinds == ["pdf"]:
+        return files[0]
+    if not 1 <= len(files) <= MAX_IMAGES or not all(k in {"png", "jpeg"} for k in kinds):
+        raise _not_recognized()
+    try:
+        return images_to_pdf(files)
+    except ScanError as exc:
+        raise _not_recognized() from exc
+
+
+@dataclass(frozen=True, slots=True)
+class Upload:
+    """The PDF of an upload in the sequence of its pages and the facts of its read."""
+
+    pdf: bytes
+    answer: ReadAnswer
+    pages: list[dict[str, Any]] | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,6 +228,7 @@ class Printer:
         correspondent: str | None,
         content: Content,
         document_id: uuid.UUID | None,
+        version: int | None = None,
     ) -> dict[str, Any]:
         """The signed dataset of a PDF (spec 003306).
 
@@ -204,7 +242,7 @@ class Printer:
             "uri": uri,
             **typed,
             "correspondent": correspondent,
-            "metadata": metadata(revision.type_id, revision.revision_id, document_id),
+            "metadata": metadata(revision.type_id, revision.revision_id, document_id, version),
             "data": content.data,
         }
         return unsigned | {
@@ -433,6 +471,7 @@ class DocumentStore:
                 correspondent=element.correspondent,
                 content=content,
                 document_id=document.id,
+                version=await self._next_number(document),
             )
             digest = content_hash(dataset)
             newest = await self._newest_generated(document) if compare else None
@@ -518,6 +557,7 @@ class DocumentStore:
                 correspondent=None,
                 content=content,
                 document_id=document.id,
+                version=1,
             )
             pdf = await printer.print(dataset)
             version = await self._add_version(
@@ -555,6 +595,15 @@ class DocumentStore:
 
     # ---- versions ------------------------------------------------------------------------
 
+    async def _next_number(self, document: Document) -> int:
+        """The number of the next version of a locked document (spec 003309, 003328)."""
+        last = await self.session.scalar(
+            select(func.max(DocumentVersion.number)).where(
+                DocumentVersion.document_id == document.id
+            )
+        )
+        return (last or 0) + 1
+
     async def _add_version(
         self,
         document: Document,
@@ -565,15 +614,10 @@ class DocumentStore:
         actor: uuid.UUID | None,
         content_hash: str | None = None,
         data: dict[str, Any] | None = None,
-        read: ReadAnswer | None = None,
+        read: Upload | None = None,
     ) -> DocumentVersion:
         """Store a PDF as the newest version and make it the current one (spec 003309)."""
-        last = await self.session.scalar(
-            select(func.max(DocumentVersion.number)).where(
-                DocumentVersion.document_id == document.id
-            )
-        )
-        number = (last or 0) + 1
+        number = await self._next_number(document)
         key = storage_key(document.id, number)
         try:
             await self._storage().put(key, pdf, _PDF)
@@ -590,10 +634,14 @@ class DocumentStore:
             revision_id=revision.revision_id if revision else None,
             content_hash=content_hash,
             dataset=data,
-            fields=[f.model_dump() for f in read.fields] if read is not None else None,
-            read_source=read.source if read is not None else None,
-            signature=read.signature if read is not None else "signed",
-            read_date=read.read_date if read is not None else None,
+            fields=[f.model_dump() for f in read.answer.fields] if read is not None else None,
+            read_source=read.answer.source if read is not None else None,
+            signature=read.answer.signature if read is not None else "signed",
+            read_date=read.answer.read_date if read is not None else None,
+            printed_version=(
+                printed_version(read.answer.metadata or {}) if read is not None else None
+            ),
+            pages=read.pages if read is not None else None,
             created_by=actor,
         )
         self.session.add(version)
@@ -648,18 +696,59 @@ class DocumentStore:
                 raise _not_recognized() from exc
             raise service_unavailable() from exc
 
-    async def take(self, pdf: bytes, actor: uuid.UUID | None) -> tuple[Document, bool]:
-        """Scan, read and match an upload (spec 003307, 003330, 003331, 003366).
+    async def _pages(self, pdf: bytes, answer: ReadAnswer) -> list[ScanPage]:
+        """The pages of each part of 20 pages of a scan (spec 003383)."""
+        try:
+            count = page_count(pdf)
+        except ScanError as exc:
+            raise _not_recognized() from exc
+        if count > MAX_SCAN_PAGES:
+            raise ValidationProblem(
+                "The scan has more than 100 pages.", code="document_scan_too_long"
+            )
+        rest = [
+            (start, await self._read(part(pdf, start, min(start + READ_PAGES, count))))
+            for start in range(READ_PAGES, count, READ_PAGES)
+        ]
+        return [
+            ScanPage(page.number + start, page.aligned, page.symbol)
+            for start, read in [(0, answer), *rest]
+            for page in read.pages
+        ]
+
+    async def _one_copy(self, pdf: bytes, answer: ReadAnswer) -> Upload:
+        """Check that a scan shows one printed copy and sort its pages (spec 003383)."""
+        if answer.source != "markers" or not answer.pages:
+            return Upload(pdf, answer, None)
+        ordered = order_pages(await self._pages(pdf, answer))
+        if ordered.foreign:
+            raise ValidationProblem(
+                "The upload shows more than one printed copy.",
+                code="document_scan_mixed",
+                errors=[
+                    {"field": f"pages.{position}", "msg": "another printed copy"}
+                    for position in ordered.foreign
+                ],
+            )
+        keep = list(ordered.sequence) == sorted(ordered.sequence)
+        return Upload(pdf if keep else reorder(pdf, ordered.sequence), answer, list(ordered.pages))
+
+    async def take(self, files: list[bytes], actor: uuid.UUID | None) -> tuple[Document, bool]:
+        """Scan, read and match an upload (spec 003307, 003330, 003331, 003366, 003382, 003383).
 
         Returns:
             The document and whether the upload made it new.
 
         Raises:
-            ValidationProblem: ``document_not_recognized`` or ``document_signature_invalid``.
+            ValidationProblem: ``document_not_recognized``, ``document_signature_invalid``,
+                ``document_scan_mixed`` or ``document_scan_too_long``.
         """
         self._printer()
-        await scan_or_raise(pdf, self.settings)
-        answer = await self._read(pdf)
+        for data in files:
+            await scan_or_raise(data, self.settings)
+        pdf = _one_pdf(files)
+        upload = await self._one_copy(pdf, await self._read(pdf))
+        answer = upload.answer
         found = answer.metadata or {}
         type_id, revision_id = decode_uuid(found.get("t")), decode_uuid(found.get("r"))
         if answer.source == "none" or type_id is None or revision_id is None:
@@ -673,15 +762,14 @@ class DocumentStore:
                 code="document_signature_invalid",
             )
         if "d" in found:
-            return await self._take_version(found.get("d"), pdf, revision, answer, actor), False
-        return await self._take_new(pdf, revision, answer, actor), True
+            return await self._take_version(found.get("d"), upload, revision, actor), False
+        return await self._take_new(upload, revision, actor), True
 
     async def _take_version(
         self,
         raw: object,
-        pdf: bytes,
+        upload: Upload,
         revision: Revision,
-        answer: ReadAnswer,
         actor: uuid.UUID | None,
     ) -> Document:
         document_id = decode_uuid(raw)
@@ -703,13 +791,13 @@ class DocumentStore:
         if not known:
             raise _not_recognized()
         version = await self._add_version(
-            document, pdf, origin="uploaded", revision=revision, actor=actor, read=answer
+            document, upload.pdf, origin="uploaded", revision=revision, actor=actor, read=upload
         )
         await self._audit_version(document, version, actor)
         return document
 
     async def _take_new(
-        self, pdf: bytes, revision: Revision, answer: ReadAnswer, actor: uuid.UUID | None
+        self, upload: Upload, revision: Revision, actor: uuid.UUID | None
     ) -> Document:
         if revision.kind != "form":
             raise _not_recognized()
@@ -727,7 +815,7 @@ class DocumentStore:
         self.session.add(document)
         await self.session.flush()
         await self._add_version(
-            document, pdf, origin="uploaded", revision=revision, actor=actor, read=answer
+            document, upload.pdf, origin="uploaded", revision=revision, actor=actor, read=upload
         )
         await record(
             self.session,
@@ -737,8 +825,8 @@ class DocumentStore:
             target_id=str(document.id),
             data={
                 "number": format_document_number(document.number),
-                "source": answer.source,
-                "signature": answer.signature,
+                "source": upload.answer.source,
+                "signature": upload.answer.signature,
             },
         )
         return document

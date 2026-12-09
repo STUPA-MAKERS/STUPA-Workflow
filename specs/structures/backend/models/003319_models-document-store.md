@@ -68,6 +68,8 @@ classDiagram
     +read_source: TEXT NULL
     +signature: TEXT in signed, valid, invalid, unknown_key, absent
     +read_date: DATE NULL
+    +printed_version: INTEGER NULL
+    +pages: JSONB NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME

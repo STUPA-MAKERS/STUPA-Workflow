@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
+implementation:
+  - backend/app/modules/document_store/scans.py
+  - backend/app/modules/document_store/service.py
+  - backend/migrations/versions/b6e2f49a0d13_document_version_pages.py
 scope:
   - backend/app/
 ---

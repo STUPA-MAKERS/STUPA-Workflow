@@ -1,7 +1,8 @@
 """The metadata, the correspondent and the content hash of a dataset.
 
 (spec 003328) the metadata holds the Type UUID, the Revision UUID and the document UUID
-in base64url. (spec 003329) the correspondent is cut with "…" until the symbol fits.
+in base64url and the version number. (spec 003329) the correspondent is cut with "…"
+until the symbol fits.
 (spec 003333) the hash covers the content and not the metadata or the address.
 """
 
@@ -18,6 +19,7 @@ from app.modules.document_store.dataset import (
     encode_uuid,
     fitted_correspondent,
     metadata,
+    printed_version,
 )
 
 _TYPE = uuid.UUID("2b9d6c1e-8f40-4a37-b5c2-91e0d3a47f68")
@@ -40,7 +42,25 @@ def test_the_metadata_has_a_document_only_for_a_version() -> None:
     assert set(empty) == {"t", "r"}
     full = metadata(_TYPE, revision, document)
     assert decode_uuid(full["d"]) == document
-    assert len(str(full).replace("'", '"').replace(" ", "")) <= 88
+    assert full["v"] == 1
+
+
+def test_the_metadata_of_version_1_has_94_bytes() -> None:
+    found = metadata(
+        uuid.UUID("2b9d6c1e-8f40-4a37-b5c2-91e0d3a47f68"),
+        uuid.UUID("c4a1e7d2-3b56-4f89-a0cd-5e6f7a8b9c0d"),
+        uuid.UUID("7f3c2a10-5b1e-4c7a-9d2f-0a1b2c3d4e5f"),
+        1,
+    )
+    text = json.dumps(found, separators=(",", ":"))
+    assert text == (
+        '{"t":"K51sHo9ASje1wpHg06R_aA","r":"xKHn0jtWT4mgzV5veoucDQ",'
+        '"d":"fzwqEFseTHqdLwobLD1OXw","v":1}'
+    )
+    assert len(text.encode()) == 94
+    assert printed_version(found) == 1
+    assert printed_version({"v": True}) is None
+    assert printed_version({"v": 0}) is None
 
 
 def _dataset(correspondent: str | None) -> dict[str, object]:

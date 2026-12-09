@@ -185,6 +185,9 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         read_source: Where the read of an upload found the facts, else NULL.
         signature: The state of the signature of the dataset.
         read_date: The date that the read found, else NULL.
+        printed_version: ``v`` of the printed copy of an upload (spec 003307), else NULL.
+        pages: For each page of a scan its page number and its alignment (spec 003383),
+            else NULL.
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.
     """
@@ -205,6 +208,8 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     read_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     signature: Mapped[str] = mapped_column(Text)
     read_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    printed_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pages: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )

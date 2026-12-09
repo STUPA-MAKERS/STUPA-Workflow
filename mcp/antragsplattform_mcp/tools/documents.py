@@ -26,6 +26,7 @@ from .meetings import _local_file, download_to
 group = ToolGroup()
 
 _DOCUMENT_MAX = 20 * 1024 * 1024
+_UPLOAD_TYPES = {".pdf", ".png", ".jpg", ".jpeg"}
 
 
 @group.tool
@@ -95,15 +96,23 @@ async def document_form_print(form_id: str, target_path: str, overwrite: bool = 
 
 
 @group.tool
-async def document_upload(file_path: str) -> dict:
-    """Upload a local PDF. Requires `document.manage`.
+async def document_upload(file_path: str, more_paths: list[str] | None = None) -> dict:
+    """Upload a local PDF, or 1 to 20 PNG or JPEG images of one printed copy.
 
-    A PDF whose symbol names a document becomes its new version; a scan of an empty form
-    becomes a new document; another PDF is refused with 422. The file is scanned for
-    viruses. At most 20 MiB. The answer has `document` and `created`.
+    Requires `document.manage`. Give the first file in `file_path` and the other images in
+    `more_paths`, in the sequence of the pages. The platform makes one PDF from images. A
+    PDF whose symbol names a document becomes its new version; a scan of an empty form
+    becomes a new document; another file is refused with 422 (`document_not_recognized`,
+    `document_scan_mixed` for more than one printed copy, `document_scan_too_long` for more
+    than 100 pages). The files are scanned for viruses. At most 20 MiB together. The answer
+    has `document` and `created`.
     """
-    name, data, _ = _local_file(file_path, _DOCUMENT_MAX, {".pdf"})
-    return await api().post("/documents/upload", files={"file": (name, data, "application/pdf")})
+    files = [
+        _local_file(path, _DOCUMENT_MAX, _UPLOAD_TYPES) for path in [file_path, *(more_paths or [])]
+    ]
+    return await api().post(
+        "/documents/upload", files=[("file", (name, data, mime)) for name, data, mime in files]
+    )
 
 
 @group.tool
@@ -111,8 +120,9 @@ async def document_versions(document_id: str) -> list:
     """List the versions of a document, the newest first.
 
     Each has `number`, `origin`, `size`, `signature`, `edition`, `readSource`,
-    `readDate`, `fields` (`path`, `label`, `kind`, `value`), `createdBy`, `createdAt`,
-    and `current`.
+    `readDate`, `fields` (`label`, `kind`, `value`), `printedVersion` (the version that the
+    printed copy of an upload shows), `pages` (`page`, `aligned` for each page of a scan),
+    `createdBy`, `createdAt`, and `current`.
     """
     return await api().get(f"/documents/{document_id}/versions")
 

@@ -60,9 +60,9 @@ describe('DocumentsApiService', () => {
     expect(print.request.responseType).toBe('blob');
     print.flush(new Blob(['%PDF']));
 
-    svc.upload(new File(['%PDF'], 'scan.pdf')).subscribe();
+    svc.upload([new File(['a'], 'a.png'), new File(['b'], 'b.png')]).subscribe();
     const upload = http.expectOne('/api/documents/upload');
-    expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
+    expect((upload.request.body as FormData).getAll('file')).toHaveLength(2);
     upload.flush({ document: documentItem(), created: true });
 
     svc.restore('d-1', 1).subscribe();

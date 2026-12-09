@@ -65,6 +65,13 @@ class FieldOut(FrozenCamelModel, frozen=True):
     value: str | list[str]
 
 
+class PageOut(FrozenCamelModel, frozen=True):
+    """One page of a scan: its page number in the document and its alignment (spec 003383)."""
+
+    page: int | None
+    aligned: bool
+
+
 class VersionOut(FrozenCamelModel, frozen=True):
     """One version of a document (spec 003309, 003345)."""
 
@@ -76,6 +83,8 @@ class VersionOut(FrozenCamelModel, frozen=True):
     read_source: Literal["attachment", "markers", "none"] | None = Field(alias="readSource")
     read_date: date | None = Field(alias="readDate")
     fields: tuple[FieldOut, ...]
+    printed_version: int | None = Field(alias="printedVersion")
+    pages: tuple[PageOut, ...]
     created_by: str | None = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     current: bool

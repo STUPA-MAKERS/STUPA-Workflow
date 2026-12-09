@@ -1,7 +1,7 @@
 """The parts of a dataset that the platform computes (spec 003306, 003328, 003329, 003333).
 
 * ``metadata``: the Type UUID, the Revision UUID and the UUID of the document, each as
-  16 bytes in base64url without padding (spec 003328).
+  16 bytes in base64url without padding, and the number of the version (spec 003328).
 * The correspondent that fits the symbol of the ID field (spec 003329; rule 000040 of
   STUPA-MAKERS/templates).
 * The hash of the content of a dataset (spec 003333).
@@ -45,14 +45,23 @@ def decode_uuid(text: object) -> uuid.UUID | None:
 
 
 def metadata(
-    type_id: uuid.UUID, revision_id: uuid.UUID, document_id: uuid.UUID | None
-) -> dict[str, str]:
-    """The object ``metadata`` with ``t``, ``r`` and, for a version, ``d`` (spec 003328)."""
+    type_id: uuid.UUID,
+    revision_id: uuid.UUID,
+    document_id: uuid.UUID | None,
+    version: int | None = None,
+) -> dict[str, str | int]:
+    """The object ``metadata``: ``t``, ``r`` and, for a version, ``d`` and ``v`` (spec 003328)."""
     return {
         "t": encode_uuid(type_id),
         "r": encode_uuid(revision_id),
-        **({"d": encode_uuid(document_id)} if document_id is not None else {}),
+        **({"d": encode_uuid(document_id), "v": version or 1} if document_id is not None else {}),
     }
+
+
+def printed_version(found: dict[str, Any]) -> int | None:
+    """The number ``v`` of the metadata of a read, else None (spec 003307, 003328)."""
+    value = found.get("v")
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else None
 
 
 def _symbol_bytes(dataset: dict[str, Any], correspondent: str | None) -> int:

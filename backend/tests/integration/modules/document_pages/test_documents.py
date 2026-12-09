@@ -5,14 +5,16 @@
 (spec 003304) the read: ``document.view`` or the read of the element. (spec 003313,
 003320) the filter and the search of the tab. (spec 003338, 003343) a document from an
 active document form, without ``from``. (spec 003307, 003366) an upload with the document
-UUID adds a version, an upload without it is a new document. (spec 003309) an earlier
-version comes back. (spec 003324) the title changes. (spec 003359) only a document
-without an element is deleted. (spec 003365) the empty print. (spec 003311) the
-assignments of the Antragsarten.
+UUID adds a version, an upload without it is a new document. (spec 003382) images
+become one PDF. (spec 003383) a scan shows one printed copy, in the sequence of its
+pages. (spec 003309) an earlier version comes back. (spec 003324) the title changes.
+(spec 003359) only a document without an element is deleted. (spec 003365) the empty
+print. (spec 003311) the assignments of the Antragsarten.
 """
 
 from __future__ import annotations
 
+import io
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -20,6 +22,8 @@ from typing import Any
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
+from PIL import Image
+from pypdf import PdfReader, PdfWriter
 from sqlalchemy import Engine, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -243,7 +247,8 @@ async def test_a_form_makes_a_document_without_an_element(
     assert api.client is not None
     dataset = api.client.datasets[-1]
     assert dataset["uri"] == f"https://workflow.example.org/documents/{doc['id']}"
-    assert set(dataset["metadata"]) == {"t", "r", "d"}
+    assert set(dataset["metadata"]) == {"t", "r", "d", "v"}
+    assert dataset["metadata"]["v"] == 1
     assert dataset["data"]["signatures"] == [{"name": "Luis Meyer", "role": "Kassenwart"}]
     pdf = api.as_(_VIEWER).get(f"/api/documents/{doc['id']}/pdf")
     assert pdf.status_code == 200
@@ -333,6 +338,113 @@ async def test_an_unknown_or_changed_upload_is_refused(api: _Api) -> None:
     changed = _upload(api)
     assert changed.status_code == 422
     assert changed.json()["code"] == "document_signature_invalid"
+
+
+def _blank(count: int) -> bytes:
+    writer = PdfWriter()
+    for index in range(count):
+        writer.add_blank_page(width=100 + index, height=100)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def _png() -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (20, 10), "white").save(out, "PNG")
+    return out.getvalue()
+
+
+def _markers(api: _Api, numbers: list[int | None], *, offset: int = 0) -> ReadAnswer:
+    """A read of a scan whose pages show the pages ``numbers`` of the last rendered dataset."""
+    assert api.client is not None
+    found = dict(api.client.datasets[-1]["metadata"])
+    return ReadAnswer.model_validate(
+        {
+            "source": "markers",
+            "metadata": found,
+            "pages": [
+                {
+                    "number": index + 1,
+                    "aligned": True,
+                    "symbol": {"page": number + offset, "data": found} if number else None,
+                }
+                for index, number in enumerate(numbers)
+            ],
+        }
+    )
+
+
+def _send(api: _Api, *files: tuple[str, bytes, str]) -> Any:
+    return api.as_(_MANAGER).post("/api/documents/upload", files=[("file", item) for item in files])
+
+
+async def test_images_become_one_pdf_of_a_version(api: _Api) -> None:
+    doc = _make(api, _form(api)["id"])
+    assert api.client is not None
+    client = api.client
+    client.read_by = lambda pdf: _markers(api, [1, None]) if pdf.startswith(b"%PDF") else None
+    got = _send(api, ("a.png", _png(), "image/png"), ("b.png", _png(), "image/png"))
+    assert got.status_code == 200, got.text
+    assert len(PdfReader(io.BytesIO(client.read_calls[-1])).pages) == 2
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert versions[0]["printedVersion"] == 1
+    assert versions[0]["pages"] == [{"page": 1, "aligned": True}, {"page": None, "aligned": True}]
+    stored = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/pdf")
+    assert len(PdfReader(io.BytesIO(stored.content)).pages) == 2
+
+
+async def test_a_mix_or_a_false_image_is_refused(api: _Api) -> None:
+    _make(api, _form(api)["id"])
+    mixed = _send(api, ("a.pdf", _blank(1), "application/pdf"), ("b.png", _png(), "image/png"))
+    assert mixed.json()["code"] == "document_not_recognized"
+    false = _send(api, ("scan.png", b"not an image at all", "image/png"))
+    assert false.json()["code"] == "document_not_recognized"
+    assert api.as_(_MANAGER).get("/api/documents").json()["total"] == 1
+
+
+async def test_two_printed_copies_are_refused_and_nothing_is_stored(api: _Api) -> None:
+    form = _form(api)
+    api.as_(_MANAGER).post(f"/api/documents/forms/{form['id']}/print")
+    scan = _blank(4)
+    assert api.client is not None
+    answer = _markers(api, [1, 2, 1, 2])
+    api.client.reads[scan] = answer
+    got = _send(api, ("scan.pdf", scan, "application/pdf"))
+    assert got.status_code == 422
+    assert got.json()["code"] == "document_scan_mixed"
+    assert [e["field"] for e in got.json()["errors"]] == ["pages.3", "pages.4"]
+    assert api.as_(_MANAGER).get("/api/documents").json()["total"] == 0
+
+
+async def test_the_pages_of_a_scan_are_sorted(api: _Api) -> None:
+    doc = _make(api, _form(api)["id"])
+    scan = _blank(2)
+    assert api.client is not None
+    api.client.reads[scan] = _markers(api, [2, 1])
+    assert _send(api, ("scan.pdf", scan, "application/pdf")).status_code == 200
+    stored = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/pdf").content
+    widths = [float(p.mediabox.width) for p in PdfReader(io.BytesIO(stored)).pages]
+    assert widths == [101.0, 100.0]
+
+
+async def test_a_long_scan_is_read_in_parts_and_a_too_long_one_is_refused(api: _Api) -> None:
+    doc = _make(api, _form(api)["id"])
+    assert api.client is not None
+    client = api.client
+    long_scan = _blank(25)
+    client.reads[long_scan] = _markers(api, list(range(1, 21)))
+    client.read_by = lambda pdf: _markers(api, [1, 2, 3, 4, 5], offset=20)
+    client.read_calls.clear()
+    got = _send(api, ("scan.pdf", long_scan, "application/pdf"))
+    assert got.status_code == 200, got.text
+    assert len(client.read_calls) == 2
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert [p["page"] for p in versions[0]["pages"]] == list(range(1, 26))
+    too_long = _blank(101)
+    client.reads[too_long] = _markers(api, list(range(1, 21)))
+    refused = _send(api, ("scan.pdf", too_long, "application/pdf"))
+    assert refused.json()["code"] == "document_scan_too_long"
 
 
 async def test_an_earlier_version_comes_back_and_the_title_changes(api: _Api) -> None:

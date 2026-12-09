@@ -99,7 +99,7 @@ async def test_the_render_makes_one_document_per_variant_and_a_change_a_version(
     internal = client.datasets[0]
     public = client.datasets[1]
     assert internal["format"] == "minutes"
-    assert set(internal["metadata"]) == {"t", "r", "d"}
+    assert set(internal["metadata"]) == {"t", "r", "d", "v"}
     assert internal["uri"].endswith(f"/documents/{documents[0].id}")
     assert internal["data"]["date"]
     assert all(row.get("name") in (None, NAME_BAR) for row in public["data"].get("signatures", []))

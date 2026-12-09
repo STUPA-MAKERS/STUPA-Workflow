@@ -2,14 +2,14 @@
 
 The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003307, 003309, 003313, 003320,
 003324, 003325, 003326, 003330, 003331, 003332, 003333, 003334, 003343, 003345, 003356, 003359,
-003365, 003366, 003367).
+003365, 003366, 003367, 003382, 003383).
 
 - ``GET /.well-known/document-key`` answers the public key without a login (spec 003301).
 - ``GET /documents`` lists the documents that the caller reads (spec 003313, 003320).
 - ``GET /documents/forms`` lists the active document forms for the tab (spec 003343).
 - ``POST /documents`` makes a document from a document form (spec 003343).
 - ``POST /documents/forms/{id}/print`` prints a document form empty (spec 003365).
-- ``POST /documents/upload`` takes a PDF (spec 003307, 003366).
+- ``POST /documents/upload`` takes a PDF or 1 to 20 images (spec 003307, 003366, 003382).
 - ``GET /documents/{id}``, ``/versions`` and ``/pdf?version=`` read a document.
 - ``POST /documents/{id}/versions/{n}/restore`` makes an earlier version current.
 - ``PATCH /documents/{id}`` changes the title; ``DELETE /documents/{id}`` deletes a
@@ -54,6 +54,7 @@ from app.modules.document_pages.types import DocumentTypes
 from app.modules.document_store.forms import data_labels, label_of, labels, read_content
 from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.document_store.models import format_document_number as number_of
+from app.modules.document_store.scans import MAX_IMAGES
 from app.modules.document_store.service import (
     DocumentStore,
     Revision,
@@ -65,7 +66,7 @@ from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
-from app.shared.errors import ConflictError, NotFoundError, ProblemDetail
+from app.shared.errors import ConflictError, NotFoundError, PayloadTooLargeError, ProblemDetail
 from app.shared.preview import file_response
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -206,6 +207,8 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
                 "readSource": version.read_source,
                 "readDate": version.read_date,
                 "fields": _fields(version, known(revision)),
+                "printedVersion": version.printed_version,
+                "pages": version.pages or [],
                 "createdBy": names.get(version.created_by) if version.created_by else None,
                 "createdAt": version.created_at,
                 "current": version.number == document.current,
@@ -322,11 +325,20 @@ async def print_empty_form(form_id: uuid.UUID, store: StoreDep, principal: Manag
 
 @router.post("/upload", response_model=UploadOut, responses=_errors(401, 403, 413, 415, 422, 503))
 async def upload_document(
-    store: StoreDep, reader: ReaderDep, principal: Manager, file: Annotated[UploadFile, File()]
+    store: StoreDep,
+    reader: ReaderDep,
+    principal: Manager,
+    file: Annotated[list[UploadFile], File()],
 ) -> UploadOut:
-    """Take a PDF: a version of its document or a new document (spec 003307, 003366)."""
-    pdf = await read_capped(file, store.settings.document_max_bytes)
-    document, created = await store.take(pdf, await reader.actor(principal))
+    """Take a PDF or images: a version of its document or a new document (spec 003307).
+
+    The files of one upload have at most ``DOCUMENT_MAX_BYTES`` together (spec 003382).
+    """
+    cap = store.settings.document_max_bytes
+    files = [await read_capped(part, cap) for part in file[: MAX_IMAGES + 1]]
+    if sum(len(data) for data in files) > cap:
+        raise PayloadTooLargeError("The upload is too large.")
+    document, created = await store.take(files, await reader.actor(principal))
     await store.session.commit()
     return UploadOut(document=await _fresh(store, reader, document, principal), created=created)
 

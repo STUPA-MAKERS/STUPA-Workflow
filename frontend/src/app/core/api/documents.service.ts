@@ -63,6 +63,12 @@ export interface DocumentField {
   readonly value: string | readonly string[];
 }
 
+/** One page of a scan: its page number in the document and its alignment (spec 003383). */
+export interface DocumentPage {
+  readonly page: number | null;
+  readonly aligned: boolean;
+}
+
 /** One version of a document (spec 003309, 003345). */
 export interface DocumentVersion {
   readonly number: number;
@@ -73,6 +79,10 @@ export interface DocumentVersion {
   readonly readSource: 'attachment' | 'markers' | 'none' | null;
   readonly readDate: string | null;
   readonly fields: readonly DocumentField[];
+  /** The version that the printed copy of an upload shows (spec 003307). */
+  readonly printedVersion: number | null;
+  /** The page number and the alignment of each page of a scan (spec 003383). */
+  readonly pages: readonly DocumentPage[];
   readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
   readonly current: boolean;
@@ -311,10 +321,13 @@ export class DocumentsApiService {
     });
   }
 
-  /** Upload a PDF: a version of its document or a new document (spec 003307, 003366). */
-  upload(file: File): Observable<DocumentUpload> {
+  /**
+   * Upload one PDF or 1 to 20 images of one printed copy: a version of its document or a new
+   * document (spec 003307, 003366, 003382).
+   */
+  upload(files: readonly File[]): Observable<DocumentUpload> {
     const body = new FormData();
-    body.append('file', file, file.name);
+    files.forEach((file) => body.append('file', file, file.name));
     return this.http.post<DocumentUpload>(`${this.base}/documents/upload`, body);
   }
 
