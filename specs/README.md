@@ -741,7 +741,7 @@ specs/
 | [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | approved |
 | [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | approved |
 | [003364](requirements/functional/integrations/documents/003364_element-delete.md) | The delete of an element deletes its documents | approved |
-| [003365](requirements/functional/integrations/documents/003365_empty-print.md) | The tab Dokumente prints a document form for filling by hand | draft |
+| [003365](requirements/functional/integrations/documents/003365_empty-print.md) | The tab Dokumente prints a document form for filling by hand | approved |
 | [003366](requirements/functional/integrations/documents/003366_empty-form-upload.md) | An upload of an empty form becomes a new document | approved |
 | [003368](requirements/functional/integrations/documents/003368_type-uuid.md) | Each document type of the platform has a UUID that does not change | approved |
 | [003369](requirements/functional/integrations/documents/003369_type-revisions.md) | Each saved change of a document type makes a revision | approved |
