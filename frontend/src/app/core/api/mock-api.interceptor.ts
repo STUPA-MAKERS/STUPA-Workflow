@@ -2005,6 +2005,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         linkTtlDays: null,
         attachmentLimits: null,
         branding: null,
+        webLinks: true,
       };
       return ok(config);
     }

@@ -12,6 +12,7 @@ import {
   DOCUMENT,
   DestroyRef,
   Injector,
+  afterNextRender,
   type TemplateRef,
   ViewContainerRef,
   computed,
@@ -388,7 +389,9 @@ export class TodoLinkPickerComponent {
     if (hit.kind === 'url' && !this.isLinked(hit)) {
       this.typedTitle.set('');
       this.naming.set(hit);
-      queueMicrotask(() => this.panelRoot().querySelector<HTMLInputElement>('.lp__name input')?.focus());
+      afterNextRender(() => this.panelRoot().querySelector<HTMLInputElement>('.lp__name input')?.focus(), {
+        injector: this.injector,
+      });
       return;
     }
     this.picked.emit(hit);
