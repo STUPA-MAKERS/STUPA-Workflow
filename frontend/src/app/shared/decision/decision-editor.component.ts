@@ -2,23 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, model } fr
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import {
-  ButtonComponent,
-  ButtonGroupComponent,
-  CurrencyInputComponent,
-  IconComponent,
-  MoveButtonsComponent,
-  moveItem,
-  SwitchComponent,
-  ErrorTextComponent,
-} from '@stupa-makers/ui-kit';
-import {
-  MAX_CONDITIONS,
-  MAX_CONDITION_LENGTH,
-  type DecisionDraft,
-  draftError,
-  formatDiff,
-} from './decision.util';
+import { CurrencyInputComponent, SwitchComponent } from '@stupa-makers/ui-kit';
+import { ConditionsEditorComponent } from './conditions-editor.component';
+import { type DecisionDraft, draftError, formatDiff } from './decision.util';
 import { formatMoney } from '../format-money';
 
 /**
@@ -32,7 +18,7 @@ import { formatMoney } from '../format-money';
   selector: 'app-decision-editor',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorTextComponent, MoveButtonsComponent, FormsModule, TranslatePipe, ButtonComponent, ButtonGroupComponent, CurrencyInputComponent, IconComponent, SwitchComponent],
+  imports: [ConditionsEditorComponent, FormsModule, TranslatePipe, CurrencyInputComponent, SwitchComponent],
   templateUrl: './decision-editor.component.html',
   styleUrl: './decision-editor.component.scss',
 })
@@ -48,8 +34,6 @@ export class DecisionEditorComponent {
   /** The move must name the approved amount: no switch, the draft stays on (spec 001610). */
   readonly required = input(false);
 
-  readonly maxLength = MAX_CONDITION_LENGTH;
-  readonly canAdd = computed(() => this.draft().conditions.length < MAX_CONDITIONS);
   readonly error = computed(() => draftError(this.draft(), this.requested(), this.required()));
 
   /** "Beantragt: 1.250,00 € · Abweichung −350,00 €". */
@@ -73,13 +57,6 @@ export class DecisionEditorComponent {
       : '';
   });
 
-  readonly listError = computed(() => {
-    const err = this.error();
-    return err === 'decision.error.conditionLength' || err === 'decision.error.conditionCount'
-      ? this.i18n.translate(err, { max: MAX_CONDITION_LENGTH, count: MAX_CONDITIONS })
-      : '';
-  });
-
   private patch(change: Partial<DecisionDraft>): void {
     this.draft.set({ ...this.draft(), ...change });
   }
@@ -92,25 +69,7 @@ export class DecisionEditorComponent {
     this.patch({ amount: amount ?? '' });
   }
 
-  setCondition(index: number, text: string): void {
-    const old = this.draft().conditions;
-    const conditions = [...old.slice(0, index), text, ...old.slice(index + 1)];
+  setConditions(conditions: readonly string[]): void {
     this.patch({ conditions });
-  }
-
-  addCondition(): void {
-    if (!this.canAdd()) return;
-    this.patch({ conditions: [...this.draft().conditions, ''] });
-  }
-
-  removeCondition(index: number): void {
-    this.patch({ conditions: this.draft().conditions.filter((_, i) => i !== index) });
-  }
-
-  /** Move a condition one place up (`-1`) or down (`+1`). */
-  moveCondition(index: number, step: -1 | 1): void {
-    const target = index + step;
-    if (target < 0 || target >= this.draft().conditions.length) return;
-    this.patch({ conditions: moveItem(this.draft().conditions, index, step) });
   }
 }

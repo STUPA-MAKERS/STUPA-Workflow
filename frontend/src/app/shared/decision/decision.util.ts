@@ -81,7 +81,14 @@ export function draftError(
     }
     if (amount > req) return 'decision.error.amountExceeds';
   }
-  const conditions = cleanConditions(draft.conditions);
+  return conditionsError(draft.conditions);
+}
+
+/** Check a list of conditions as the server does: at most 20, each at most 1000 characters. */
+export function conditionsError(
+  list: readonly string[],
+): 'decision.error.conditionCount' | 'decision.error.conditionLength' | null {
+  const conditions = cleanConditions(list);
   if (conditions.length > MAX_CONDITIONS) return 'decision.error.conditionCount';
   if (conditions.some((c) => c.length > MAX_CONDITION_LENGTH)) {
     return 'decision.error.conditionLength';

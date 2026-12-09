@@ -1530,8 +1530,8 @@ describe('ApplicationsDetailComponent', () => {
     expect(failed.link).toBeNull();
     expect(forced.body).toBe('Status erzwungen · Korrektur eines Fehlers\nDoppelt');
     expect(oldForced.body).toBe('Status erzwungen · Ohne Grund');
-    expect(change.title).toBe('Genehmigter Betrag geändert');
-    expect(change.body).toBe('Bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
+    expect(change.title).toBe('Bewilligung geändert');
+    expect(change.body).toBe('Betrag bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
     flushAttachments(http);
     http.verify();
   });

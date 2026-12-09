@@ -16,6 +16,7 @@ import { kindSpies } from '../../../../testing/toast';
       [applicationId]="'app-1'"
       [requested]="requested()"
       [approved]="approved()"
+      [conditions]="conditions()"
       [gremiumId]="gremiumId()"
       [(open)]="open"
       (done)="done = done + 1"
@@ -25,6 +26,7 @@ import { kindSpies } from '../../../../testing/toast';
 class Host {
   readonly requested = signal<string | null>('250.00');
   readonly approved = signal<string | null>('200.00');
+  readonly conditions = signal<readonly string[]>(['Belege einreichen']);
   readonly gremiumId = signal<string | null>('g1');
   readonly open = signal(false);
   done = 0;
@@ -62,6 +64,7 @@ describe('AmendAmountDialogComponent', () => {
     openIt();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(cmp.amount()).toBe('200.00');
+    expect(cmp.conditionsDraft()).toEqual(['Belege einreichen']);
     expect(cmp.gremium()).toBe('g1');
     expect(cmp.gremiumOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
   });
@@ -77,7 +80,8 @@ describe('AmendAmountDialogComponent', () => {
   it('checks the amount, the reason and the date', async () => {
     const { http, cmp, openIt, fill } = await setup();
     openIt();
-    expect(cmp.amountError()).toBe('Der neue Betrag ist gleich dem bisherigen.');
+    expect(cmp.unchanged()).toBe(true);
+    expect(screen.getByText('Betrag und Auflagen sind unverändert.')).toBeInTheDocument();
     cmp.amount.set('-1');
     expect(cmp.amountError()).not.toBe('');
     cmp.amount.set('');
@@ -107,6 +111,7 @@ describe('AmendAmountDialogComponent', () => {
     const post = http.expectOne((r) => r.method === 'POST' && r.url === URL);
     expect(post.request.body).toEqual({
       approvedAmount: '300.00',
+      conditions: ['Belege einreichen'],
       reason: 'Mehrkosten Druck',
       decisionDate: '2026-11-18',
       gremiumId: 'g1',
@@ -115,6 +120,27 @@ describe('AmendAmountDialogComponent', () => {
     expect(host.open()).toBe(false);
     expect(host.done).toBe(1);
     expect(success).toHaveBeenCalled();
+  });
+
+  /** Spec 001620: a change of only the conditions still needs reason, date and Gremium. */
+  it('sends a change of only the conditions', async () => {
+    const { http, cmp, openIt } = await setup();
+    openIt();
+    cmp.conditionsDraft.set(['Belege einreichen', '  Bericht bis Jahresende ', '']);
+    expect(cmp.unchanged()).toBe(false);
+    expect(cmp.ready()).toBe(false);
+    cmp.reason.set('Auflage ergänzt');
+    cmp.date.set('2026-11-18');
+    expect(cmp.ready()).toBe(true);
+    cmp.submit();
+    const post = http.expectOne(URL);
+    expect(post.request.body).toEqual({
+      approvedAmount: '200.00',
+      conditions: ['Belege einreichen', 'Bericht bis Jahresende'],
+      reason: 'Auflage ergänzt',
+      decisionDate: '2026-11-18',
+      gremiumId: 'g1',
+    });
   });
 
   it('shows a refusal of the server in the dialog', async () => {

@@ -30,6 +30,10 @@
           'amendAmount.aboveRequested' | t
         }}</app-note>
       }
+      <app-conditions-editor idPrefix="aad" [(conditions)]="conditionsDraft" />
+      @if (unchanged()) {
+        <app-error-text [inset]="true">{{ 'amendAmount.error.unchanged' | t }}</app-error-text>
+      }
       <div class="aad__note">
         <app-textarea [label]="'amendAmount.reason' | t" [invalid]="reasonShort()">
           <textarea
