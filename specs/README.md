@@ -144,6 +144,8 @@ specs/
 | [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | approved |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | draft |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -362,6 +364,7 @@ specs/
 | [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
+| [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | draft |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
@@ -678,26 +681,73 @@ specs/
 | [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | approved |
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
-| [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
-| [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
-| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
-| [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
-| [003303](requirements/functional/integrations/documents/003303_from.md) | A document names the element it was made from | approved |
-| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who may see and change a document | approved |
-| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | approved |
-| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
-| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and replaces its document | approved |
-| [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | approved |
-| [003309](requirements/functional/integrations/documents/003309_versions.md) | A replaced PDF stays as an earlier version | approved |
-| [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | approved |
-| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | Each form has its own mapping to a document type | draft |
-| [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | approved |
-| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists, makes and takes documents | approved |
-| [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
-| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service and is a document | approved |
-| [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | approved |
-| [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | approved |
-| [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | approved |
+| [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | draft |
+| [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | draft |
+| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | draft |
+| [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | draft |
+| [003303](requirements/functional/integrations/documents/003303_from.md) | A document of an element names its element | draft |
+| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | draft |
+| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | removed |
+| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | draft |
+| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | draft |
+| [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | removed |
+| [003309](requirements/functional/integrations/documents/003309_versions.md) | Each PDF of a document is a version | draft |
+| [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | removed |
+| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | An Antragsart has an assignment for its documents | draft |
+| [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | removed |
+| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists the documents that a person sees | draft |
+| [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | draft |
+| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service | draft |
+| [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | draft |
+| [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | draft |
+| [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | draft |
+| [003324](requirements/functional/integrations/documents/003324_document-title.md) | The title of a document names its element or its form | draft |
+| [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | draft |
+| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | draft |
+| [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | draft |
+| [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | draft |
+| [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | draft |
+| [003330](requirements/functional/integrations/documents/003330_upload-refused.md) | The platform refuses an upload that it cannot match | draft |
+| [003331](requirements/functional/integrations/documents/003331_upload-signature-invalid.md) | The platform refuses an upload with a wrong signature | draft |
+| [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | draft |
+| [003333](requirements/functional/integrations/documents/003333_equal-content.md) | A render with equal content adds no version | draft |
+| [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | draft |
+| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | draft |
+| [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | draft |
+| [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | draft |
+| [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | draft |
+| [003339](requirements/functional/integrations/documents/003339_form-id-edition-title.md) | A document form has an ID, an edition and a title | draft |
+| [003340](requirements/functional/integrations/documents/003340_form-sections.md) | A document form has the sections and values of the form language | draft |
+| [003341](requirements/functional/integrations/documents/003341_form-signatures.md) | A document form has signature fields | draft |
+| [003342](requirements/functional/integrations/documents/003342_form-change-keeps-documents.md) | A change of a document form does not change a document | draft |
+| [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | draft |
+| [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | draft |
+| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | draft |
+| [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | draft |
+| [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | draft |
+| [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | draft |
+| [003349](requirements/functional/integrations/documents/003349_protocol-first-page.md) | The first page of a protocol shows configured facts of the Sitzung | draft |
+| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | draft |
+| [003351](requirements/functional/integrations/documents/003351_protocol-minutes.md) | The platform writes a protocol as a dataset of the format minutes | draft |
+| [003352](requirements/functional/integrations/documents/003352_protocol-two-documents.md) | A protocol has an internal and a public document | draft |
+| [003353](requirements/functional/integrations/documents/003353_protocol-public-content.md) | The public document of a protocol holds no name and no marked text | draft |
+| [003354](requirements/functional/integrations/documents/003354_plan-assignment.md) | The Haushaltsplan has an assignment for its documents | draft |
+| [003355](requirements/functional/integrations/documents/003355_plan-content.md) | The document of a Haushaltsplan is built from the plan | draft |
+| [003356](requirements/functional/integrations/documents/003356_not-configured-503.md) | A PDF action answers 503 without the document service | draft |
+| [003357](requirements/functional/integrations/documents/003357_protocol-render-fails.md) | A protocol stays a draft when its render fails | draft |
+| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | draft |
+| [003361](requirements/functional/integrations/documents/003361_rerender-migration.md) | A migration marks the documents of elements for a new render | draft |
+| [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | draft |
+| [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | draft |
+| [003364](requirements/functional/integrations/documents/003364_element-delete.md) | The delete of an element deletes its documents | draft |
+| [003365](requirements/functional/integrations/documents/003365_empty-print.md) | The tab Dokumente prints a document form empty | draft |
+| [003366](requirements/functional/integrations/documents/003366_empty-form-upload.md) | An upload of an empty form becomes a new document | draft |
+| [003368](requirements/functional/integrations/documents/003368_type-uuid.md) | Each document type of the platform has a UUID that does not change | draft |
+| [003369](requirements/functional/integrations/documents/003369_type-revisions.md) | Each saved change of a document type makes a revision | draft |
+| [003370](requirements/functional/integrations/documents/003370_edition-text.md) | The edition of a document type is a text of its revision | draft |
+| [003371](requirements/functional/integrations/documents/003371_revision-config-revision.md) | A revision of a document type is a config revision | draft |
+| [003372](requirements/functional/integrations/documents/003372_deleted-type-kept.md) | The platform keeps a deleted document type and its revisions | draft |
+| [003373](requirements/functional/integrations/documents/003373_version-revision.md) | Each version of a document names its revision | draft |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |

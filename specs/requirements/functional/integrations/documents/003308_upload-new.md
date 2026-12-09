@@ -2,10 +2,9 @@
 id: "003308"
 title: An upload without a document becomes a new document
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-08
-implementation: null
+updated: 2026-12-09
 scope:
   - backend/app/
   - frontend/src/app/

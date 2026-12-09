@@ -2,9 +2,9 @@
 id: "003316"
 title: The document service runs outside the stack of the platform
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-08
+updated: 2026-12-09
 implementation: null
 scope:
   - deploy/
@@ -12,8 +12,8 @@ scope:
 
 # The document service runs outside the stack of the platform
 
-The compose stack of the platform (`deploy/`) must not hold the document service. The stack must pass `DOCUMENT_SERVICE_URL`, `DOCUMENT_SIGNING_KEY` and `DOCUMENT_SIGNING_KEY_NAME` (spec 003299) from `.env` to the API and the worker. The operator must run the document service as its own service and must make sure that only the platform can reach it, because the service has no authentication (rule 000033 of STUPA-MAKERS/templates).
+The compose stack of the platform (`deploy/`) must not hold the document service. The stack must pass `DOCUMENT_SERVICE_URL`, `DOCUMENT_SIGNING_KEY` and `DOCUMENT_SIGNING_KEY_NAME` (spec 003299) from `.env` to the API and to the worker. `deploy/.env.example` must say three things: the document service has no authentication, it receives personal data, and only the platform must be able to reach it.
 
-Reason: The document service is its own product with its own releases, and other programs can use it too.
+Reason: The document service is a product of its own with its own releases. The platform cannot protect a service outside its stack, so the operator must know the risk.
 
-Test: `docker compose config` lists no document service and passes the three values to `api` and `worker`.
+Test: `docker compose config` lists no document service and passes the three values to `api` and `worker`. A test finds the three statements in `deploy/.env.example`.

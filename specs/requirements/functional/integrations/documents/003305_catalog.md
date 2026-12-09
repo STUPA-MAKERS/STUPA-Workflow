@@ -2,10 +2,9 @@
 id: "003305"
 title: The platform reads the document types from the catalog of the service
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-08
-implementation: null
+updated: 2026-12-09
 scope:
   - backend/app/
   - frontend/src/app/

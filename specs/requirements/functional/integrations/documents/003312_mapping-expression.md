@@ -2,10 +2,9 @@
 id: "003312"
 title: A mapping reads a field with a JsonLogic expression
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-08
-implementation: null
+updated: 2026-12-09
 scope:
   - backend/app/
   - frontend/src/app/
