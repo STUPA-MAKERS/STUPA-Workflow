@@ -1049,7 +1049,7 @@ specs/
 | [002780](requirements/functional/meetings/protocols/002780_selection-format-bar.md) | A text selection shows a format bar | approved |
 | [002781](requirements/functional/meetings/protocols/002781_selection-bar-formats.md) | The format bar holds the inline formats | approved |
 | [002782](requirements/functional/meetings/protocols/002782_selection-bar-place.md) | The format bar shows below the selection | approved |
-| [003007](requirements/functional/meetings/protocols/003007_protocol-signature-lines.md) | The signature lines of the protocol PDF are a setting of the Gremium | approved |
+| [003007](requirements/functional/meetings/protocols/003007_protocol-signature-lines.md) | The signature lines of the protocol PDF are a setting of the Gremium | removed |
 | [003019](requirements/functional/meetings/protocols/003019_finalize-and-send-apart.md) | Finalize and send are two actions | approved |
 | [003153](requirements/functional/meetings/protocols/003153_protocol-names-delegates.md) | The protocol names a delegate with the represented members | approved |
 | [000024](requirements/functional/meetings/voting/000024_every-vote-is-secret.md) | Every vote is secret | approved |

@@ -232,8 +232,6 @@ class ProtocolDoc:
         form: The form of the meeting (`presence`, `hybrid`, `video`).
         quorate: The quorum from the present members against the active members. `None`
             means no statement.
-        signatures: The signature lines of the Gremium, in order (spec 003007). The
-            renderer sets one line per entry for a hand signature; none gives no line.
     """
 
     title: str
@@ -254,7 +252,6 @@ class ProtocolDoc:
     form: str | None = None
     datalines: Sequence[str] = ()
     quorate: bool | None = None
-    signatures: Sequence[str] = ()
 
 
 #: The German names of the meeting kinds and forms in the protocol header.
@@ -320,8 +317,7 @@ def _frontmatter(doc: ProtocolDoc) -> list[str]:
 
     `datum` fills the protocol header with date and time, and `date` fills the report
     title page. The renderer sets `beginn` and `ende` into the "Zeit: Start – Ende" data
-    line. The quorum is a title-page data line. The renderer sets one signature line per
-    entry of `unterschriften`.
+    line. The quorum is a title-page data line.
     """
     quorate = None if doc.quorate is None else ("Gegeben" if doc.quorate else "Nicht gegeben")
     return [
@@ -345,7 +341,6 @@ def _frontmatter(doc: ProtocolDoc) -> list[str]:
         *_yaml_list("abwesend", doc.absent),
         *_yaml_entry("beschlussfaehigkeit", quorate),
         *_yaml_list("datalines", doc.datalines),
-        *_yaml_list("unterschriften", doc.signatures),
         "---",
     ]
 

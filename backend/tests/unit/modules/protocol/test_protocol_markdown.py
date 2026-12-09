@@ -133,23 +133,11 @@ def test_votes_in_body_matches_the_marker_line_only() -> None:
     assert votes_in_body("", [snippet]) == [False]
 
 
-def test_frontmatter_has_signatures_and_quorum_dataline() -> None:
-    """The quorum gets its own frontmatter key.
-
-    The typst wrapper renders it as a data line on the title page.
-    """
-    md = build_protocol_document(
-        _doc(quorate=True, datalines=["Ort: R 1"], signatures=("Kasse", "Vorsitz"))
-    )
-    block = md.split("---")[1]
-    assert "unterschriften:" in block
-    assert block.index('- "Kasse"') < block.index('- "Vorsitz"')
+def test_frontmatter_has_the_quorum_dataline() -> None:
+    """The quorum gets its own frontmatter key; the frontmatter has no signature lines."""
+    block = build_protocol_document(_doc(quorate=True, datalines=["Ort: R 1"])).split("---")[1]
     assert 'beschlussfaehigkeit: "Gegeben"' in block
-
-
-def test_signature_lines_come_from_the_gremium() -> None:
-    """(spec 003007): the configured lines in order, and no block for an empty list."""
-    assert "unterschriften:" not in build_protocol_document(_doc())
+    assert "unterschriften:" not in block
 
 
 def test_frontmatter_quorum_not_given() -> None:

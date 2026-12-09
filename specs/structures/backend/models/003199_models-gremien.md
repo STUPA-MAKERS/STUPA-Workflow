@@ -47,7 +47,6 @@ classDiagram
     +guests_may_vote: BOOLEAN
     +protocols_public: BOOLEAN
     +protocol_recipients: ARRAY
-    +protocol_signatures: ARRAY
     +chair_role_id: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
