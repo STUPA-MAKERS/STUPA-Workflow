@@ -2,9 +2,9 @@
 id: "001409"
 title: The links have their own API
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-09
 implementation:
   - backend/app/modules/todos/links_router.py
   - mcp/antragsplattform_mcp/tools/links.py
@@ -20,7 +20,7 @@ The API must have these routes for links:
 | Route | Use |
 | --- | --- |
 | `GET /api/links?kind=&id=` | the links of an element, resolved for the reader |
-| `POST /api/links` | add a link, body `{a: {kind, id}, b: {kind, id}}` |
+| `POST /api/links` | add a link, body `{a: {kind, id}, b: {kind, id}}`; a web address end is `{kind: "url", url, title}` without an id (spec 003390) |
 | `DELETE /api/links/{id}` | remove a link |
 | `GET /api/links/targets?q=&kind=&excludeKind=&excludeId=` | the search of (spec 001408) |
 | `GET /api/links/{id}/view` | the read-only view of a granted end (spec 000487) |
