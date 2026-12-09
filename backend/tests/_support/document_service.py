@@ -11,10 +11,13 @@ signing key, and `rows` reads the field rows of a form.
 from __future__ import annotations
 
 import base64
+import io
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
+
+from pypdf import PdfWriter
 
 from app.modules.document_store.client import DocumentServiceError, ReadAnswer, ScanAnswer
 from app.modules.document_store.service import Printer
@@ -46,6 +49,8 @@ class FakeDocumentClient:
     scan_calls: list[tuple[bytes, dict[str, Any]]] = field(
         default_factory=list[tuple[bytes, dict[str, Any]]]
     )
+    pages: int | None = None
+    """With `pages`, each rendered PDF is a real PDF of so many blank pages."""
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
         if self.error is not None:
@@ -53,7 +58,8 @@ class FakeDocumentClient:
         self.datasets.append(dataset)
         own = self.answer(dataset) if self.answer is not None else None
         body = json.dumps(dataset["data"], ensure_ascii=False).encode() if self.echo else b""
-        pdf = own if own is not None else PDF + body + f" #{len(self.datasets)}".encode()
+        fake = PDF + body + f" #{len(self.datasets)}".encode()
+        pdf = own if own is not None else _real(fake, self.pages) if self.pages else fake
         self.rendered[pdf] = dataset
         return pdf
 
@@ -90,6 +96,17 @@ class FakeDocumentClient:
         if self.scan_answer is None:
             raise DocumentServiceError("no scan answer", status=500)
         return self.scan_answer
+
+
+def _real(mark: bytes, pages: int) -> bytes:
+    """A PDF of `pages` blank pages that holds `mark`, so each PDF stays unique."""
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=100, height=100)
+    writer.add_metadata({"/Subject": mark.decode(errors="replace")})
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
 
 
 def signing(settings: Settings) -> Settings:

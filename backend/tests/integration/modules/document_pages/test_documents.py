@@ -158,7 +158,7 @@ def api(
     migrated: tuple[str, str], settings: Settings, monkeypatch: pytest.MonkeyPatch, seed: GuestSeed
 ) -> _Api:
     del seed
-    return _Api(migrated, settings, monkeypatch, FakeDocumentClient(echo=True))
+    return _Api(migrated, settings, monkeypatch, FakeDocumentClient(echo=True, pages=1))
 
 
 def _form(api: _Api, body: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -454,6 +454,53 @@ async def test_a_long_scan_is_read_in_parts_and_a_too_long_one_is_refused(api: _
     client.reads[too_long] = _markers(api, list(range(1, 21)))
     refused = _send(api, ("scan.pdf", too_long, "application/pdf"))
     assert refused.json()["code"] == "document_scan_too_long"
+
+
+async def test_a_scan_without_each_page_of_its_printed_copy_is_refused(api: _Api) -> None:
+    assert api.client is not None
+    client = api.client
+    client.pages = 3
+    doc = _make(api, _form(api)["id"])
+    scan = _blank(2)
+    client.reads[scan] = _markers(api, [1, 2])
+    got = _send(api, ("scan.pdf", scan, "application/pdf"))
+    assert got.status_code == 422
+    assert got.json()["code"] == "document_scan_incomplete"
+    assert [e["field"] for e in got.json()["errors"]] == ["pages.3"]
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert len(versions) == 1
+
+
+async def test_a_whole_scan_of_an_empty_print_makes_a_new_document(api: _Api) -> None:
+    assert api.client is not None
+    client = api.client
+    client.pages = 2
+    form = _form(api)
+    api.as_(_MANAGER).post(f"/api/documents/forms/{form['id']}/print")
+    scan = _blank(2)
+    client.reads[scan] = _markers(api, [2, 1])
+    got = _send(api, ("scan.pdf", scan, "application/pdf"))
+    assert got.status_code == 200, got.text
+    assert got.json()["created"] is True
+
+
+async def test_a_printed_copy_without_page_numbers_is_not_checked(api: _Api) -> None:
+    assert api.client is not None
+    client = api.client
+    client.pages = 3
+    doc = _make(api, _form(api)["id"])
+    found = dict(client.datasets[-1]["metadata"])
+    scan = _blank(1)
+    client.reads[scan] = ReadAnswer.model_validate(
+        {
+            "source": "markers",
+            "metadata": found,
+            "pages": [{"number": 1, "aligned": True, "symbol": {"data": found}}],
+        }
+    )
+    assert _send(api, ("scan.pdf", scan, "application/pdf")).status_code == 200
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert len(versions) == 2
 
 
 async def test_an_earlier_version_comes_back_and_the_title_changes(api: _Api) -> None:

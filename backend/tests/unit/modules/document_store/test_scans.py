@@ -3,7 +3,7 @@
 (spec 003382) a file is a PDF, a PNG or a JPEG by its bytes; images become one PDF with one
 page each and without EXIF data. (spec 003383) the pages of one printed copy go into the
 sequence of their numbers; a page without a symbol stays behind its page; a second copy
-or a second document is found.
+or a second document is found. (spec 003386) the absent pages of a printed copy are found.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from app.modules.document_store import scans
 from app.modules.document_store.scans import (
     ScanError,
     ScanPage,
+    absent_pages,
     images_to_pdf,
     order_pages,
     page_count,
@@ -133,3 +134,17 @@ def test_a_symbol_without_a_number_has_no_page() -> None:
     assert ScanPage(1, True, {"page": "1"}).number is None
     assert ScanPage(1, True, {"data": "x"}).name == (None, None, None, None)
     assert ScanPage(1, True, None).name is None
+
+
+def test_the_absent_pages_of_a_printed_copy_are_found() -> None:
+    gap = order_pages([ScanPage(1, True, _symbol(1)), ScanPage(2, True, _symbol(3))])
+    assert gap.numbered
+    assert absent_pages(gap.pages, 3) == (2,)
+    end = order_pages([ScanPage(1, True, _symbol(2)), ScanPage(2, True, _symbol(1))])
+    assert absent_pages(end.pages, 3) == (3,)
+    assert absent_pages(end.pages, 2) == ()
+
+
+def test_a_copy_without_page_numbers_is_not_numbered() -> None:
+    old = order_pages([ScanPage(1, True, {"data": {"t": "A"}}), ScanPage(2, True, None)])
+    assert not old.numbered

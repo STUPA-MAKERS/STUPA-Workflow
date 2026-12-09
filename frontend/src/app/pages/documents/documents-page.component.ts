@@ -41,9 +41,23 @@ const UPLOAD_ERROR: Readonly<Record<string, TranslationKey>> = {
   document_signature_invalid: 'documents.error.signature',
   document_scan_mixed: 'documents.error.mixed',
   document_scan_too_long: 'documents.error.tooLong',
+  document_scan_incomplete: 'documents.error.incomplete',
   payload_too_large: 'documents.error.tooLarge',
   documents_service_unavailable: 'documents.error.service',
 };
+
+/** The body of a refused upload. */
+interface UploadProblem {
+  readonly code?: string;
+  readonly errors?: readonly { readonly field?: string }[];
+}
+
+/** The page numbers that a refused scan does not show, as a list (spec 003386). */
+const absentPages = (problem: UploadProblem | null | undefined): string =>
+  (problem?.errors ?? [])
+    .map((e) => e.field?.replace(/^pages\./u, '') ?? '')
+    .filter(Boolean)
+    .join(', ');
 
 /**
  * The tab "Dokumente" (spec 003313): the documents that the person reads, the newest
@@ -159,10 +173,10 @@ export class DocumentsPageComponent {
         this.load();
         void this.router.navigate(['/documents', doc.id]);
       },
-      error: (err: { error?: { code?: string } | null }) => {
+      error: (err: { error?: UploadProblem | null }) => {
         this.uploading.set(false);
         const key = UPLOAD_ERROR[err.error?.code ?? ''] ?? 'documents.error.upload';
-        this.toast.show(this.i18n.translate(key), 'error');
+        this.toast.show(this.i18n.translate(key, { pages: absentPages(err.error) }), 'error');
       },
     });
   }

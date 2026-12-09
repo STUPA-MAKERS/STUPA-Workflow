@@ -5557,6 +5557,7 @@
   "documents.detail.rename": "Rename",
   "documents.error.forms": "The forms could not be loaded.",
   "documents.error.signature": "The signature of the PDF is not valid.",
+  "documents.error.incomplete": "The scan lacks pages of the printed copy: {pages}. Please scan the whole printed copy.",
   "documents.error.tooLong": "The scan has more than 100 pages.",
   "documents.error.mixed": "The file shows more than one printed copy. Upload each printed copy on its own.",
   "documents.field.date": "Date",

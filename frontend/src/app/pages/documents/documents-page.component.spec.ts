@@ -129,6 +129,19 @@ describe('DocumentsPageComponent', () => {
       'Die Datei zeigt mehr als einen Ausdruck. Bitte jeden Ausdruck einzeln hochladen.',
       'error',
     );
+    api.upload.mockReturnValueOnce(
+      throwError(() => ({
+        error: {
+          code: 'document_scan_incomplete',
+          errors: [{ field: 'pages.2' }, { field: 'pages.4' }, {}],
+        },
+      })),
+    );
+    cmp.upload(picked(file));
+    expect(toast.show).toHaveBeenLastCalledWith(
+      'Dem Scan fehlen Seiten des Ausdrucks: 2, 4. Bitte den ganzen Ausdruck scannen.',
+      'error',
+    );
     api.upload.mockReturnValueOnce(throwError(() => ({ error: null })));
     cmp.upload(picked(file));
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF konnte nicht hochgeladen werden.', 'error');
