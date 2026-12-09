@@ -20,7 +20,8 @@ import {
   DialogComponent,
   FieldGroupComponent,
   FieldRowComponent,
-  ImageThumbComponent,
+  ButtonComponent,
+  IconComponent,
   InlineEditComponent,
   ListItemComponent,
   type LoadState,
@@ -77,7 +78,8 @@ interface Fact {
     DialogComponent,
     FieldGroupComponent,
     FieldRowComponent,
-    ImageThumbComponent,
+    ButtonComponent,
+    IconComponent,
     InlineEditComponent,
     ListItemComponent,
     NoteComponent,
@@ -230,17 +232,14 @@ export class DocumentDetailComponent {
     return typeof field.value === 'string' ? field.value : (field.value ?? []).join(', ');
   }
 
-  protected fieldImage(version: number, index: number): string {
-    return this.api.fieldImageUrl(this.id, version, index);
-  }
-
-  /** The sentence of a scan that waits for its examination or that failed (spec 003385). */
-  protected scanNote(version: DocumentVersion): TranslationKey | null {
-    return version.scanState === null || version.scanState === 'done'
-      ? null
-      : version.scanState === 'pending'
-        ? 'documents.scan.pending'
-        : 'documents.scan.failed';
+  /** The image of a filled field of a scan opens in the file viewer of the kit (spec 003385). */
+  protected openFieldImage(version: number, field: DocumentScanField): void {
+    this.files.open({
+      name: field.label,
+      url: this.api.fieldImageUrl(this.id, version, field.index),
+      mime: 'image/png',
+      kind: 'image',
+    });
   }
 
   protected pdfHref(version: number): string {

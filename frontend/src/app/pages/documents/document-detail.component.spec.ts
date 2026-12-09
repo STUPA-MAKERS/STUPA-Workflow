@@ -105,26 +105,30 @@ describe('DocumentDetailComponent', () => {
     expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual(['Ada', 'Bar, Karte']);
   });
 
-  it('shows the fields with handwriting of a scan and the state of its examination', async () => {
-    const { cmp, fixture } = await setup();
+  it('shows the fields with handwriting of a scan with a button for each image', async () => {
+    const { cmp, fixture, files } = await setup();
     const rows = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"]');
     expect(rows).toHaveLength(3);
-    const images = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"] img');
-    expect([...images].map((img: HTMLImageElement) => [img.getAttribute('src'), img.alt])).toEqual([
-      ['/api/documents/d-1/versions/1/fields/0/image', 'Zweck'],
-      ['/api/documents/d-1/versions/1/fields/2/image', 'Art'],
-    ]);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"] img')).toHaveLength(0);
+    const buttons = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-image"] button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Bild von „Zweck“ ansehen');
+    buttons[1].click();
+    expect(files.open).toHaveBeenCalledWith({
+      name: 'Art',
+      url: '/api/documents/d-1/versions/1/fields/2/image',
+      mime: 'image/png',
+      kind: 'image',
+    });
     expect(VERSIONS[1]!.scanFields.map((f) => cmp.fieldValue(f))).toEqual(['', 'Bar', '']);
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-state"]')).toHaveLength(0);
-    const scan = (scanState: 'pending' | 'done' | 'failed' | 'unreadable' | null) =>
-      cmp.scanNote(documentVersion({ scanState }));
-    expect([scan(null), scan('done'), scan('pending'), scan('failed'), scan('unreadable')]).toEqual([
-      null,
-      null,
-      'documents.scan.pending',
-      'documents.scan.failed',
-      'documents.scan.failed',
-    ]);
+  });
+
+  it.each(['pending', 'done', 'failed'] as const)('shows no text about the scan state %s', async (scanState) => {
+    VERSIONS.push(documentVersion({ number: 9, scanState, scanFields: [] }));
+    const { fixture } = await setup();
+    VERSIONS.pop();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).not.toMatch(/wertet|auswerten/u);
   });
 
   it('shows a document without type, edition and element', async () => {

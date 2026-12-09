@@ -58,16 +58,23 @@
               @for (field of version.fields; track $index) {
                 <app-field-row data-testid="dd-field" [label]="field.label">{{ fieldValue(field) }}</app-field-row>
               }
-              @if (scanNote(version); as note) {
-                <app-note data-testid="dd-scan-state">{{ note | t }}</app-note>
-              }
               @for (field of version.scanFields; track field.index) {
-                <app-field-row data-testid="dd-scan-field" [label]="field.label">
-                  {{ fieldValue(field) }}
+                <app-list-item data-testid="dd-scan-field" [title]="field.label" [sub]="fieldValue(field)" [subWrap]="true">
                   @if (field.image) {
-                    <app-image-thumb [src]="fieldImage(version.number, field.index)" [alt]="field.label" />
+                    <app-button-group trail>
+                      <app-button
+                        data-testid="dd-scan-image"
+                        variant="tonal"
+                        size="sm"
+                        [iconOnly]="true"
+                        [ariaLabel]="'documents.scan.image' | t: { label: field.label }"
+                        (click)="openFieldImage(version.number, field)"
+                      >
+                        <app-icon name="image" />
+                      </app-button>
+                    </app-button-group>
                   }
-                </app-field-row>
+                </app-list-item>
               }
             }
           </app-field-group>
