@@ -61,8 +61,20 @@
       <article class="cd" aria-labelledby="cd-title">
         <header class="sheet-head cd__head">
           <app-sheet-bar [bleed]="mode() === 'pane' && split()">
-            @if (!editingTitle()) {
-              <h2 appSheetBarTitle id="cd-title" class="sheet-title cd__title">{{ card.title }}</h2>
+            @if (editingTitle()) {
+              <div appSheetBarTitle class="sheet-title cd__title cd__titleEdit">
+                <h2 id="cd-title" class="sr-only">{{ card.title }}</h2>
+                <app-inline-edit
+                  focusKey="title-edit"
+                  [label]="'todos.card.titleLabel' | t"
+                  [(value)]="titleDraft"
+                  (committed)="saveTitle(true)"
+                  (cancelled)="cancelTitle()"
+                  (left)="saveTitle(false)"
+                />
+              </div>
+            } @else {
+              <h2 appSheetBarTitle id="cd-title" class="sheet-title cd__title" tabindex="-1">{{ card.title }}</h2>
             }
             @if (mode() === 'pane' && !phone() && boardLink(); as link) {
               <app-button-group class="cd__boardLink">
@@ -98,26 +110,6 @@
             }
           </app-sheet-bar>
 
-          @if (editingTitle()) {
-            <h2 id="cd-title" class="sr-only">{{ card.title }}</h2>
-            <form class="cd__titleForm" (submit)="$event.preventDefault(); saveTitle()">
-              <input
-                class="cd__titleInput"
-                name="title"
-                maxlength="300"
-                [attr.aria-label]="'todos.card.titleLabel' | t"
-                [ngModel]="titleDraft()"
-                (ngModelChange)="titleDraft.set($event)"
-                (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); editingTitle.set(false)"
-              />
-              <app-button-group [main]="true">
-                <app-button variant="text" (click)="editingTitle.set(false)">{{ 'action.cancel' | t }}</app-button>
-                <app-button variant="fill" [loading]="busy()" [disabled]="!titleDraft().trim()" (click)="saveTitle()">
-                  {{ 'action.save' | t }}
-                </app-button>
-              </app-button-group>
-            </form>
-          }
           <p class="sheet-line cd__created">
             @for (part of createdParts(); track $index; let last = $last) {
               @if (last) {
@@ -484,22 +476,19 @@
       }
       @if (canEdit()) {
         @if (addingItem()) {
-          <form class="cd__itemForm cd__itemForm--add" (submit)="$event.preventDefault(); addItem()">
-            <input
-              class="cd__itemInput"
-              data-focus="item-new"
-              name="item"
-              maxlength="500"
-              [attr.aria-label]="'todos.card.newItem' | t"
-              [ngModel]="itemDraft()"
-              (ngModelChange)="itemDraft.set($event)"
-              (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); cancelItem()"
+          <div class="cd__itemEdit cd__itemEdit--add">
+            <app-icon name="box" [size]="17" />
+            <app-inline-edit
+              focusKey="item-new"
+              enterHint="enter"
+              [maxlength]="500"
+              [label]="'todos.card.newItem' | t"
+              [(value)]="itemDraft"
+              (committed)="addItem()"
+              (cancelled)="cancelItem()"
+              (left)="leaveAddItem()"
             />
-            <app-button-group [main]="true">
-              <app-button variant="text" (click)="cancelItem()">{{ 'action.cancel' | t }}</app-button>
-              <app-button variant="fill" [disabled]="!itemDraft().trim()" (click)="addItem()">{{ 'todos.card.addItem' | t }}</app-button>
-            </app-button-group>
-          </form>
+          </div>
         } @else {
           <app-button-group>
             <app-button class="cd__addItem" variant="text" size="sm" data-focus="item-add" (click)="startAddItem()">
@@ -516,21 +505,19 @@
 <ng-template #itemRow let-item>
   <li class="cd__item" [class.cd__item--done]="item.done">
     @if (editingItem() === item.id) {
-      <form class="cd__itemForm" (submit)="$event.preventDefault(); renameItem(item)">
-        <input
-          class="cd__itemInput"
-          data-focus="item-edit"
-          name="itemEdit"
-          maxlength="500"
-          [attr.aria-label]="'todos.card.itemText' | t"
-          [ngModel]="itemEditDraft()"
-          (ngModelChange)="itemEditDraft.set($event)"
-          (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); cancelRename(item)"
+      <div class="cd__itemEdit">
+        <app-icon [name]="item.done ? 'check' : 'box'" [size]="17" />
+        <app-inline-edit
+          focusKey="item-edit"
+          enterHint="done"
+          [maxlength]="500"
+          [label]="'todos.card.itemText' | t"
+          [(value)]="itemEditDraft"
+          (committed)="renameItem(item)"
+          (cancelled)="cancelRename(item)"
+          (left)="renameItem(item, false)"
         />
-        <app-button-group [main]="true">
-          <app-button variant="fill" (click)="renameItem(item)">{{ 'action.save' | t }}</app-button>
-        </app-button-group>
-      </form>
+      </div>
     } @else {
       <button
         type="button"

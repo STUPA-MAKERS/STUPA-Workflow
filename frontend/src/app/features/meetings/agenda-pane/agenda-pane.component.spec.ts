@@ -342,6 +342,14 @@ describe('AgendaPaneComponent', () => {
       expect(within(menu).queryByRole('menuitem', { name: 'Als erledigt markieren' })).toBeNull();
     });
 
+    /** (spec 003318) (editAll) */
+    it('opens the menu and the add for a person who edits every meeting', async () => {
+      await setup({ meeting: meeting({ canWrite: false, canEdit: true }) });
+      expect(screen.getByRole('button', { name: 'TOP hinzufügen' })).toBeTruthy();
+      const menu = await openMenu(0);
+      expect(within(menu).getByRole('menuitem', { name: 'TOP umbenennen' })).toBeTruthy();
+    });
+
     it('has no menu for a reader', async () => {
       await setup({ meeting: meeting({ canWrite: false }) });
       expect(screen.queryByRole('button', { name: /Aktionen für/ })).toBeNull();

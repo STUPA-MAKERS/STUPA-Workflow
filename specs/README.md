@@ -927,6 +927,7 @@ specs/
 | [001804](requirements/functional/meetings/meetings/001804_vote-tab-final-protocol.md) | The vote tab shows for every person, always | approved |
 | [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
+| [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |
@@ -1147,6 +1148,7 @@ specs/
 | [002581](requirements/non-functional/usability/controls/002581_select-in-form-fills-row.md) | A multiple choice in a form fills its row and names its values | approved |
 | [002582](requirements/non-functional/usability/controls/002582_webhook-needs-name.md) | The webhook dialog saves only with a name and a valid URL | approved |
 | [003284](requirements/non-functional/usability/controls/003284_multi-select-lists.md) | The lists with a multiple selection | approved |
+| [003297](requirements/non-functional/usability/controls/003297_todo-rename-in-place.md) | A to-do title and a checklist item are renamed in place | approved |
 | [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | approved |
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |

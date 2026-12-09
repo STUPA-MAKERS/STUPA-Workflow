@@ -240,6 +240,9 @@ class _Protocols:
         if not self.allowed:
             raise ForbiddenError("not allowed to write this meeting's minutes")
 
+    async def authorize_text_meeting(self, meeting_id: uuid.UUID, _principal: object) -> None:
+        await self.authorize_write_meeting(meeting_id, _principal)
+
 
 def _same_session(session: MediaSession) -> Callable[[], AsyncIterator[MediaSession]]:
     async def dependency() -> AsyncIterator[MediaSession]:
