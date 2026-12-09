@@ -3345,7 +3345,6 @@
   "expenses.field.application": "Antrag",
   "expenses.field.costCentreFree": "{amount} frei",
   "expenses.field.costCentreActual": "Ist {actual}",
-  "expenses.field.costCentreActualOf": "Ist {actual} von {planned}",
   "expenses.field.costCentreNoHit": "Keine Kostenstelle gefunden.",
   "expenses.field.costCentreSearch": "Kostenstellen durchsuchen",
   "expenses.form.assignment": "Zuordnung",

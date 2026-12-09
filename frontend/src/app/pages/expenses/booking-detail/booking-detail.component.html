@@ -232,7 +232,9 @@
             <span class="mono fd__ccPath">{{ path() }}</span>
           </div>
           @if (figures(); as f) {
-            <app-seg-bar [segments]="f.segments" [total]="f.total" [label]="usageLabel(f)" />
+            @if (!f.income) {
+              <app-seg-bar [segments]="f.segments" [total]="f.total" [label]="usageLabel(f)" />
+            }
             <dl class="fd__figs">
               @for (v of f.values; track v.label) {
                 <div>

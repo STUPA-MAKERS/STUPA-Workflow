@@ -65,7 +65,7 @@ export interface CostCentreChoice {
   readonly color: string | null;
   /** 0 for a top-level budget (the head of its group), else the depth below it. */
   readonly depth: number;
-  /** "2.750,00 € frei" or for an income node "Ist 120,00 € von 500,00 €"; null when the
+  /** "2.750,00 € frei" or for an income node "Ist 120,00 €"; null when the
    *  tree has no figures for the fiscal year. */
   readonly free: string | null;
   readonly negative: boolean;
@@ -468,18 +468,13 @@ export class CostCentreSelectComponent {
   }
 
   /**
-   * The amount of a row: the free amount, or for an income node its Ist and Ansatz
+   * The amount of a row: the free amount, or for an income node its Ist
    * (spec 003386).
    */
   private amountText(f: CostCentreFigures): string {
     const money = (v: number): string => formatMoney(v, this.i18n.formatLocale());
     if (!f.income) return this.i18n.translate('expenses.field.costCentreFree', { amount: money(f.available) });
-    return f.planned === null
-      ? this.i18n.translate('expenses.field.costCentreActual', { actual: money(f.incomeActual) })
-      : this.i18n.translate('expenses.field.costCentreActualOf', {
-          actual: money(f.incomeActual),
-          planned: money(f.planned),
-        });
+    return this.i18n.translate('expenses.field.costCentreActual', { actual: money(f.incomeActual) });
   }
 
   /** The figures of a cost centre in the fiscal year of the form, or null. */

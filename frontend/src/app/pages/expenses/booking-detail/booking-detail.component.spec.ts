@@ -346,11 +346,7 @@ describe('BookingDetailComponent', () => {
     await setup({ tree: over });
     expect(screen.getByText(/-50,00/).classList.contains('fd__neg')).toBe(true);
   });
-  it.each([
-    { actual: '620', planned: '500', label: 'Mehreinnahmen', diff: /120,00/, tone: 'fd__pos', reached: '124' },
-    { actual: '100', planned: null, label: 'Mehreinnahmen', diff: /^\s*100,00/, tone: 'fd__pos', reached: '0' },
-    { actual: '200', planned: '500', label: 'Mindereinnahmen', diff: /-300,00/, tone: 'fd__neg', reached: '40' },
-  ])('shows Ansatz, Ist and $label for an income Titel (spec 001260)', async ({ actual, planned, label, diff, tone, reached }) => {
+  it('shows only the Ist of an income Titel (spec 003385)', async () => {
     const [top, ...otherTops] = TREE;
     const [mid, ...otherMids] = top.children;
     const [leaf, ...otherLeaves] = mid.children;
@@ -358,20 +354,17 @@ describe('BookingDetailComponent', () => {
     const incomeLeaf = {
       ...leaf,
       incomeIn: ['fy'],
-      byFiscalYear: [{ ...fy, incomeActual: actual, planned }, ...otherFys],
+      byFiscalYear: [{ ...fy, incomeActual: '620', planned: '500' }, ...otherFys],
     };
     const tree: BudgetTreeNode[] = [
       { ...top, children: [{ ...mid, children: [incomeLeaf, ...otherLeaves] }, ...otherMids] },
       ...otherTops,
     ];
     await setup({ tree });
-    expect(screen.getByText('Ansatz')).toBeInTheDocument();
-    expect(screen.getByText('Ist')).toBeInTheDocument();
-    const dt = screen.getByText(label);
-    expect(dt.nextElementSibling?.textContent).toMatch(diff);
-    expect(dt.nextElementSibling?.classList.contains(tone)).toBe(true);
-    expect(screen.queryByText('Verfügbar')).toBeNull();
-    expect(screen.queryByText('Gebunden')).toBeNull();
-    expect(screen.getByRole('img', { name: new RegExp(`\\(${reached} % erreicht\\)`) })).toBeInTheDocument();
+    expect(screen.getByText('Ist').nextElementSibling?.textContent).toMatch(/620,00/);
+    for (const label of ['Ansatz', 'Ausgegeben', 'Gebunden', 'Verfügbar', 'Mehreinnahmen']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    expect(document.querySelector('.bd__cc app-seg-bar')).toBeNull();
   });
 });

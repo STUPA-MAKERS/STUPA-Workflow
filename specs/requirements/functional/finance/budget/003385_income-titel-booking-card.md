@@ -1,6 +1,6 @@
 ---
 id: "003385"
-title: The Kostenstelle card of a booking shows an income Titel by Ansatz and Ist
+title: The Kostenstelle card of a booking shows only the Ist of an income Titel
 kind: functional
 status: draft
 owner: frederikbeimgraben
@@ -16,15 +16,10 @@ scope:
   - frontend/src/app/pages/expenses/booking-detail
 ---
 
-# The Kostenstelle card of a booking shows an income Titel by Ansatz and Ist
+# The Kostenstelle card of a booking shows only the Ist of an income Titel
 
-When the Kostenstelle of a booking is income in the fiscal year of the booking (spec 001260), the card "Kostenstelle" of the booking must show the same figures as the Haushalt page:
+When the Kostenstelle of a booking is income in the fiscal year of the booking (spec 001260), the card "Kostenstelle" of the booking must show one value: **Ist**, the booked income minus the Rückzahlungen (spec 001261). The card must show no bar and no other value: not "Ausgegeben", "Gebunden" or "Verfügbar", and not "Ansatz" or the deviation. A Kostenstelle on the expense side stays as it is.
 
-- The bar shows `Ist / Ansatz`, full at 100 % and above, with the label "Ist: {actual} von {planned} ({percent} % erreicht)" (spec 001263).
-- Three values: **Ansatz**, **Ist** (spec 001261) and **Mehreinnahmen** or **Mindereinnahmen** (`Ist − Ansatz`; "Abweichung" at 0). A negative deviation has the error colour.
+Reason: The card showed an income Titel with the expense figures, all 0 €. The Ist is the figure that a booking of an income Titel changes; the Haushalt page shows the Ansatz and the deviation.
 
-The card must not show "Ausgegeben", "Gebunden" or "Verfügbar" for such a Kostenstelle. A Kostenstelle on the expense side stays as it is.
-
-Reason: The card showed an income Titel with the expense figures, all 0 €, while the Haushalt page shows Ansatz and Ist. The same Titel must read the same in each place.
-
-Test: The page test reads the bar label, the three values and the label of the deviation of an income Titel, with and without an Ansatz.
+Test: The page test reads the Ist of an income Titel and finds no bar and no other value.

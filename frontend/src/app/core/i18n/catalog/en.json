@@ -3345,7 +3345,6 @@
   "expenses.field.application": "Application",
   "expenses.field.costCentreFree": "{amount} free",
   "expenses.field.costCentreActual": "Actual {actual}",
-  "expenses.field.costCentreActualOf": "Actual {actual} of {planned}",
   "expenses.field.costCentreNoHit": "No cost centre found.",
   "expenses.field.costCentreSearch": "Search cost centres",
   "expenses.form.assignment": "Assignment",

@@ -340,7 +340,7 @@ describe('currentFiscalYear', () => {
     expect(currentFiscalYear([fys[0], { ...fys[0], id: 'c' }], today)).toBeNull();
     expect(currentFiscalYear([])).toBeNull();
   });
-  /** Spec 001260: an income Titel shows its Ist after the transfer, not a free amount. */
+  /** Spec 003387: an income Titel shows its Ist after the transfer, not a free amount. */
   it('shows the Ist after the transfer for an income Titel', async () => {
     const { host, view } = await setup('create');
     host.dialogs.tFromId.set('ein');
