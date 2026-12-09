@@ -66,7 +66,7 @@ class FieldOut(FrozenCamelModel, frozen=True):
 
 
 class ScanFieldOut(FrozenCamelModel, frozen=True):
-    """One field of a scan that shows handwriting (spec 003385).
+    """One field of a scan that shows handwriting (spec 003388).
 
     ``index`` names the image at ``/documents/{id}/versions/{n}/fields/{index}/image``.
     """

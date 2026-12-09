@@ -1,4 +1,4 @@
-"""The answer of a scan examination (spec 003384, 003385).
+"""The answer of a scan examination (spec 003384, 003388).
 
 A good answer keeps each field without its image and names the images of the filled
 fields; an answer without a page of the document makes the scan unreadable.

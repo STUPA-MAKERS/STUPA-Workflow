@@ -1,5 +1,5 @@
 ---
-id: "003386"
+id: "003389"
 title: The platform refuses a scan that does not show each page of its printed copy
 kind: functional
 status: approved

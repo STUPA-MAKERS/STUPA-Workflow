@@ -192,7 +192,7 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
             else NULL.
         scan_state: The state of the examination of a scan (spec 003384), else NULL.
         scan_tries: The failed tries of the examination of a scan (spec 003384).
-        scan_fields: The fields of the examined scan without their images (spec 003385),
+        scan_fields: The fields of the examined scan without their images (spec 003388),
             else NULL.
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.

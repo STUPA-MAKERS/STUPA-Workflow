@@ -3,7 +3,7 @@
 (spec 003382) a file is a PDF, a PNG or a JPEG by its bytes; images become one PDF with one
 page each and without EXIF data. (spec 003383) the pages of one printed copy go into the
 sequence of their numbers; a page without a symbol stays behind its page; a second copy
-or a second document is found. (spec 003386) the absent pages of a printed copy are found.
+or a second document is found. (spec 003389) the absent pages of a printed copy are found.
 """
 
 from __future__ import annotations

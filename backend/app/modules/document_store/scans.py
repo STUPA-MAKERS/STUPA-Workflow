@@ -1,4 +1,4 @@
-"""The pure parts of an upload of a scan (spec 003382, 003383, 003386).
+"""The pure parts of an upload of a scan (spec 003382, 003383, 003389).
 
 * :func:`sniff` finds the type of a file from its first bytes.
 * :func:`images_to_pdf` makes one PDF from the images of an upload, without EXIF data.
@@ -148,7 +148,7 @@ class Ordered:
         foreign: The positions of the pages of a second printed copy; empty if none.
         sequence: The positions of the pages in the sequence of their page numbers.
         pages: For each page of ``sequence``, its page number and its alignment.
-        numbered: Each page with a symbol has a page number (spec 003386).
+        numbered: Each page with a symbol has a page number (spec 003389).
     """
 
     foreign: tuple[int, ...]
@@ -197,6 +197,6 @@ def order_pages(pages: Sequence[ScanPage]) -> Ordered:
 
 
 def absent_pages(pages: Sequence[dict[str, Any]], count: int) -> tuple[int, ...]:
-    """The page numbers from 1 to ``count`` that no page of a scan shows (spec 003386)."""
+    """The page numbers from 1 to ``count`` that no page of a scan shows (spec 003389)."""
     shown = {page.get("page") for page in pages}
     return tuple(number for number in range(1, count + 1) if number not in shown)

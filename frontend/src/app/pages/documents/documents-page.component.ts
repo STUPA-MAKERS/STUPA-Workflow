@@ -52,7 +52,7 @@ interface UploadProblem {
   readonly errors?: readonly { readonly field?: string }[];
 }
 
-/** The page numbers that a refused scan does not show, as a list (spec 003386). */
+/** The page numbers that a refused scan does not show, as a list (spec 003389). */
 const absentPages = (problem: UploadProblem | null | undefined): string =>
   (problem?.errors ?? [])
     .map((e) => e.field?.replace(/^pages\./u, '') ?? '')

@@ -177,7 +177,7 @@ def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, 
 
 
 def _scan_fields(version: DocumentVersion, known: dict[str, str]) -> tuple[ScanFieldOut, ...]:
-    """The fields of a scan that show handwriting, with their label (spec 003385).
+    """The fields of a scan that show handwriting, with their label (spec 003388).
 
     A signature field is in the list too; ``ink`` is not.
     """
@@ -425,7 +425,7 @@ async def field_image(
     reader: ReaderDep,
     principal: Member,
 ) -> Response:
-    """The image of a field of a scan that shows handwriting (spec 003385)."""
+    """The image of a field of a scan that shows handwriting (spec 003388)."""
     document = await _readable(store, reader, document_id, principal)
     found = await store.version(document, number)
     fields = found.scan_fields or []

@@ -1,4 +1,4 @@
-"""The examination of a scan: the fields that show handwriting (spec 003384, 003385).
+"""The examination of a scan: the fields that show handwriting (spec 003384, 003388).
 
 A worker job sends the PDF of a version of a scan and the dataset of its printed copy to
 ``POST /documents/scan`` (rule 000073 of STUPA-MAKERS/templates). The dataset comes from:
@@ -76,7 +76,7 @@ def _row(field: ScanField, has_image: bool) -> dict[str, Any]:
 
 
 def examined(answer: ScanAnswer) -> Examined:
-    """The fields of a good answer and the images of the filled fields (spec 003385).
+    """The fields of a good answer and the images of the filled fields (spec 003388).
 
     Raises:
         Unreadable: No image of the scan shows a page of the document.

@@ -1,5 +1,5 @@
 ---
-id: "003385"
+id: "003388"
 title: The detail of a scan shows each field with handwriting
 kind: functional
 status: approved

@@ -2,7 +2,7 @@
 
 The upgrade adds three columns to ``document_version``: ``scan_state`` (``pending``,
 ``done``, ``failed`` or ``unreadable``), ``scan_tries`` and ``scan_fields``, the fields of
-the examined scan without their images (spec 003384, 003385). A partial index finds the
+the examined scan without their images (spec 003384, 003388). A partial index finds the
 pending versions. The versions that exist get no state. Each step is idempotent.
 
 The downgrade drops the index and the three columns.

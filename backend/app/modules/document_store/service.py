@@ -84,7 +84,7 @@ def storage_key(document_id: uuid.UUID, number: int) -> str:
 
 
 def field_key(document_id: uuid.UUID, number: int, index: int) -> str:
-    """The key of the image of a field of a scan, beside the PDF of its version (spec 003385)."""
+    """The key of the image of a field of a scan, beside the PDF of its version (spec 003388)."""
     return f"documents/{document_id}/{number}/fields/{index}.png"
 
 
@@ -784,7 +784,7 @@ class DocumentStore:
         )
 
     async def _printed_pdf(self, found: dict[str, Any], revision: Revision) -> bytes:
-        """The PDF from which a printed copy with page numbers was made (spec 003386)."""
+        """The PDF from which a printed copy with page numbers was made (spec 003389)."""
         if "d" not in found:
             if revision.kind != "form":
                 raise _not_recognized()
@@ -800,7 +800,7 @@ class DocumentStore:
         return await self.pdf(version)
 
     async def _printed_pages(self, found: dict[str, Any], revision: Revision) -> int | None:
-        """The page count of the PDF of a printed copy, else None (spec 003386).
+        """The page count of the PDF of a printed copy, else None (spec 003389).
 
         With ``d`` and ``v`` it is the PDF of that version, without ``d`` the empty print of
         the revision. A copy with ``d`` and without ``v`` is older than the check.
@@ -814,7 +814,7 @@ class DocumentStore:
             raise service_unavailable() from exc
 
     async def _complete(self, upload: Upload, found: dict[str, Any], revision: Revision) -> None:
-        """Refuse a scan that does not show each page of its printed copy (spec 003386)."""
+        """Refuse a scan that does not show each page of its printed copy (spec 003389)."""
         if upload.pages is None or not upload.numbered:
             return
         count = await self._printed_pages(found, revision)
@@ -827,7 +827,7 @@ class DocumentStore:
             )
 
     async def take(self, files: list[bytes], actor: uuid.UUID | None) -> tuple[Document, bool]:
-        """Scan, read and match an upload (spec 003307, 003330, 003366, 003382, 003383, 003386).
+        """Scan, read and match an upload (spec 003307, 003330, 003366, 003382, 003383, 003389).
 
         Returns:
             The document and whether the upload made it new.

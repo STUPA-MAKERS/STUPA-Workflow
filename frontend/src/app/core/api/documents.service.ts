@@ -64,7 +64,7 @@ export interface DocumentField {
 }
 
 /**
- * One field of a scan that shows handwriting (spec 003385). `index` names its image; a
+ * One field of a scan that shows handwriting (spec 003388). `index` names its image; a
  * signature field is in the list too.
  */
 export interface DocumentScanField {
@@ -101,7 +101,7 @@ export interface DocumentVersion {
   readonly pages: readonly DocumentPage[];
   /** The state of the examination of a scan, else null (spec 003384). */
   readonly scanState: DocumentScanState | null;
-  /** The fields of a scan that show handwriting (spec 003385). */
+  /** The fields of a scan that show handwriting (spec 003388). */
   readonly scanFields: readonly DocumentScanField[];
   readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
@@ -313,7 +313,7 @@ export class DocumentsApiService {
     });
   }
 
-  /** The address of the image of a field of a scan (spec 003385). */
+  /** The address of the image of a field of a scan (spec 003388). */
   fieldImageUrl(id: Uuid, version: number, index: number): string {
     return `${this.base}/documents/${id}/versions/${version}/fields/${index}/image`;
   }

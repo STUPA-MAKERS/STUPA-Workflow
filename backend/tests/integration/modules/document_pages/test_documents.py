@@ -10,7 +10,7 @@ become one PDF. (spec 003383) a scan shows one printed copy, in the sequence of 
 pages. (spec 003309) an earlier version comes back. (spec 003324) the title changes.
 (spec 003359) only a document without an element is deleted. (spec 003365) the empty
 print. (spec 003311) the assignments of the Antragsarten. (spec 003384) the job examines
-a scan with the dataset of its printed copy. (spec 003385) the fields with handwriting and
+a scan with the dataset of its printed copy. (spec 003388) the fields with handwriting and
 their images.
 """
 
