@@ -2,15 +2,9 @@
 id: "002519"
 title: A filed document carries title, type, correspondent, Gremium, number and link
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
-tests:
-  - "backend/tests/integration/modules/paperless/test_paperless.py:test_a_final_protocol_is_filed_once_in_both_variants"
-  - "backend/tests/unit/modules/paperless/test_client.py:test_set_link_keeps_the_other_custom_fields"
-implementation:
-  - backend/app/modules/paperless_filing/files.py
-  - backend/app/modules/paperless_filing/runner.py
 scope:
   - backend/app/
   - frontend/src/app/

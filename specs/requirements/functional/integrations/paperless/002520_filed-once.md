@@ -2,14 +2,9 @@
 id: "002520"
 title: A version or an attachment is filed only once
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
-tests:
-  - "backend/tests/integration/modules/paperless/test_paperless.py:test_a_final_protocol_is_filed_once_in_both_variants"
-implementation:
-  - backend/app/modules/paperless/filings.py
-  - backend/app/modules/paperless/models.py
 scope:
   - backend/app/
   - frontend/src/app/

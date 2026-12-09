@@ -2,10 +2,9 @@
 id: "003378"
 title: An existing filing belongs to the first version of its document
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
 scope:
   - backend/migrations/
   - backend/app/
@@ -13,7 +12,7 @@ scope:
 
 # An existing filing belongs to the first version of its document
 
-The migration that makes the documents of the existing protocols, Anträge and Haushaltspläne must bind each existing filing of such an element to the version of its document that holds the filed PDF. The platform must then not file that version again (spec 002520), also not in the backfill (spec 002530).
+The migration that makes the documents of the existing protocols, Anträge and Haushaltspläne must bind each existing filing of such an element to the version of its document that holds the filed PDF. The platform must then not file that version again, also not in the backfill.
 
 Reason: The archive already holds these PDFs. A second copy of each one would help nobody.
 

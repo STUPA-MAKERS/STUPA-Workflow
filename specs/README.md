@@ -141,11 +141,11 @@ specs/
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
-| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | approved |
-| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | approved |
+| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | removed |
+| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | removed |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
-| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | draft |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
@@ -690,13 +690,13 @@ specs/
 | [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | approved |
 | [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | removed |
 | [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
-| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | approved |
+| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | draft |
 | [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | removed |
 | [003309](requirements/functional/integrations/documents/003309_versions.md) | Each PDF of a document is a version | approved |
 | [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | removed |
 | [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | An Antragsart has an assignment for its documents | approved |
 | [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | removed |
-| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists the documents that a person sees | approved |
+| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists the documents that a person sees | draft |
 | [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
 | [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service | approved |
 | [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | approved |
@@ -706,14 +706,14 @@ specs/
 | [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | approved |
 | [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | approved |
 | [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | approved |
-| [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | approved |
-| [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | approved |
-| [003330](requirements/functional/integrations/documents/003330_upload-refused.md) | The platform refuses an upload that it cannot match | approved |
+| [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | draft |
+| [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | draft |
+| [003330](requirements/functional/integrations/documents/003330_upload-refused.md) | The platform refuses an upload that it cannot match | draft |
 | [003331](requirements/functional/integrations/documents/003331_upload-signature-invalid.md) | The platform refuses an upload with a wrong signature | approved |
-| [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | approved |
+| [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | draft |
 | [003333](requirements/functional/integrations/documents/003333_equal-content.md) | A render with equal content adds no version | approved |
 | [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | approved |
-| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | approved |
+| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | draft |
 | [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | approved |
 | [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | approved |
 | [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | approved |
@@ -723,7 +723,7 @@ specs/
 | [003342](requirements/functional/integrations/documents/003342_form-change-keeps-documents.md) | A change of a document form does not change a document | approved |
 | [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | approved |
 | [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | approved |
-| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | approved |
+| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | draft |
 | [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | approved |
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
 | [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
@@ -749,6 +749,11 @@ specs/
 | [003371](requirements/functional/integrations/documents/003371_revision-config-revision.md) | A revision of a document type is a config revision | approved |
 | [003372](requirements/functional/integrations/documents/003372_deleted-type-kept.md) | The platform keeps a deleted document type and its revisions | approved |
 | [003373](requirements/functional/integrations/documents/003373_version-revision.md) | Each version of a document names its revision | approved |
+| [003382](requirements/functional/integrations/documents/003382_image-upload.md) | An upload of images becomes one PDF | draft |
+| [003383](requirements/functional/integrations/documents/003383_one-printed-copy.md) | An upload shows one printed copy | draft |
+| [003384](requirements/functional/integrations/documents/003384_scan-examination.md) | The platform examines the handwriting of a scan with the dataset of its printed copy | draft |
+| [003385](requirements/functional/integrations/documents/003385_scan-fields.md) | The detail of a scan shows each field with handwriting | draft |
+| [003386](requirements/functional/integrations/documents/003386_missing-pages.md) | A scan with a missing page is stored and shows the missing pages | draft |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
@@ -762,9 +767,9 @@ specs/
 | [001200](requirements/functional/integrations/mcp/001200_mcp-parity.md) | The MCP server has a tool for every app function | approved |
 | [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | approved |
 | [001232](requirements/functional/integrations/mcp/001232_mcp-name.md) | The MCP server presents itself as workflow | approved |
-| [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only paperless.use | approved |
+| [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only paperless.use | draft |
 | [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
-| [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
+| [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | draft |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
@@ -792,42 +797,42 @@ specs/
 | [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | approved |
 | [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
-| [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
+| [002512](requirements/functional/integrations/paperless/002512_switch.md) | The insert from Paperless has its own switch | draft |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
-| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | approved |
-| [002517](requirements/functional/integrations/paperless/002517_file-decided-antrag.md) | The PDF of an Antrag is filed at each decision | replaced |
-| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | approved |
-| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries title, type, correspondent, Gremium, number and link | approved |
-| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A version or an attachment is filed only once | approved |
-| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new current version becomes a new Paperless document | approved |
-| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform deletes no document in Paperless | approved |
-| [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | approved |
-| [002524](requirements/functional/integrations/paperless/002524_permission-use.md) | One permission gives the use of Paperless | approved |
-| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element or a document with a filed document links to Paperless | approved |
-| [002526](requirements/functional/integrations/paperless/002526_failed-filings.md) | The admin page lists the filings that failed | approved |
+| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | removed |
+| [002517](requirements/functional/integrations/paperless/002517_file-decided-antrag.md) | The PDF of an Antrag is filed at each decision | removed |
+| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | removed |
+| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries title, type, correspondent, Gremium, number and link | removed |
+| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A version or an attachment is filed only once | removed |
+| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new current version becomes a new Paperless document | removed |
+| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform only reads from Paperless | draft |
+| [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | removed |
+| [002524](requirements/functional/integrations/paperless/002524_permission-use.md) | One permission gives the use of Paperless | draft |
+| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element or a document with a filed document links to Paperless | removed |
+| [002526](requirements/functional/integrations/paperless/002526_failed-filings.md) | The admin page lists the filings that failed | removed |
 | [002527](requirements/functional/integrations/paperless/002527_insert-slash-command.md) | The command Paperless opens the Paperless search in a protocol text | approved |
 | [002528](requirements/functional/integrations/paperless/002528_insert-copies.md) | An insert from Paperless copies the document as an embedded PDF | approved |
 | [002529](requirements/functional/integrations/paperless/002529_search-outage.md) | The Paperless search tells an outage and keeps the editor | approved |
-| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | approved |
-| [002531](requirements/functional/integrations/paperless/002531_audit.md) | Each filing and each insert has an audit entry | approved |
+| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | removed |
+| [002531](requirements/functional/integrations/paperless/002531_audit.md) | Each insert and each change of the connection has an audit entry | draft |
 | [002534](requirements/functional/integrations/paperless/002534_search-like-global-search.md) | The Paperless search looks like the global search | approved |
-| [002535](requirements/functional/integrations/paperless/002535_file-antrag-attachments.md) | The attachments of an Antrag are filed with its PDF | approved |
-| [002762](requirements/functional/integrations/paperless/002762_feature-switch.md) | Paperless has a feature switch | approved |
+| [002535](requirements/functional/integrations/paperless/002535_file-antrag-attachments.md) | The attachments of an Antrag are filed with its PDF | removed |
+| [002762](requirements/functional/integrations/paperless/002762_feature-switch.md) | Paperless has a feature switch | draft |
 | [002763](requirements/functional/integrations/paperless/002763_link-kind.md) | A Paperless document is a kind of link end | approved |
-| [002764](requirements/functional/integrations/paperless/002764_link-permission.md) | A Paperless link needs the Paperless permission | approved |
+| [002764](requirements/functional/integrations/paperless/002764_link-permission.md) | A Paperless link needs the Paperless permission | draft |
 | [002765](requirements/functional/integrations/paperless/002765_link-title-stored.md) | A Paperless link keeps the title from the moment of the link | approved |
-| [002766](requirements/functional/integrations/paperless/002766_link-search.md) | The link search finds Paperless documents | approved |
-| [002767](requirements/functional/integrations/paperless/002767_link-switch.md) | The links to Paperless have their own switch | approved |
-| [002768](requirements/functional/integrations/paperless/002768_link-graph.md) | The graph shows linked Paperless documents | approved |
+| [002766](requirements/functional/integrations/paperless/002766_link-search.md) | The link search finds Paperless documents | draft |
+| [002767](requirements/functional/integrations/paperless/002767_link-switch.md) | The links to Paperless have their own switch | removed |
+| [002768](requirements/functional/integrations/paperless/002768_link-graph.md) | The graph shows linked Paperless documents | draft |
 | [002813](requirements/functional/integrations/paperless/002813_address-change-needs-token.md) | A change of the Paperless address needs the token again | approved |
-| [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | approved |
-| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | approved |
-| [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | approved |
-| [003374](requirements/functional/integrations/paperless/003374_file-documents-without-element.md) | A document without an element is filed in Paperless | approved |
-| [003375](requirements/functional/integrations/paperless/003375_file-current-version.md) | A filing of an element files the current version of its document | approved |
+| [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | draft |
+| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | removed |
+| [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | removed |
+| [003374](requirements/functional/integrations/paperless/003374_file-documents-without-element.md) | A document without an element is filed in Paperless | removed |
+| [003375](requirements/functional/integrations/paperless/003375_file-current-version.md) | A filing of an element files the current version of its document | removed |
 | [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | removed |
-| [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | approved |
-| [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | approved |
+| [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | removed |
+| [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | removed |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |
@@ -835,7 +840,7 @@ specs/
 | [003084](requirements/functional/integrations/pretix/003084_sales-in-detail.md) | The detail of an Event shows the pretix sales | approved |
 | [003085](requirements/functional/integrations/pretix/003085_refresh-in-worker.md) | The worker reads the pretix sales | approved |
 | [003086](requirements/functional/integrations/pretix/003086_book-orders.md) | Each paid pretix order is booked automatically | approved |
-| [003088](requirements/functional/integrations/pretix/003088_no-personal-data.md) | The platform keeps no personal data of pretix orders | approved |
+| [003088](requirements/functional/integrations/pretix/003088_no-personal-data.md) | The platform keeps no personal data of pretix orders | draft |
 | [003089](requirements/functional/integrations/pretix/003089_no-change-in-pretix.md) | The platform changes nothing in pretix | approved |
 | [003090](requirements/functional/integrations/pretix/003090_audit.md) | The pretix actions write audit entries | approved |
 | [003091](requirements/functional/integrations/pretix/003091_permission-use.md) | One permission gives the link to pretix | approved |
