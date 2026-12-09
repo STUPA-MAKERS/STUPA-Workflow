@@ -3,7 +3,7 @@
 (spec 002763) a Paperless document is a link end, stored once, and
 two documents do not link. (spec 002764) the link needs `paperless.use`. (spec 002765) the link
 keeps the title of the moment of the link. (spec 002766) the link search asks Paperless and
-keeps the other kinds in an outage. (spec 002767) the switch of the links. (spec 002768) the
+keeps the other kinds in an outage. (spec 002762) the links need the connection. (spec 002768) the
 graph shows the document only with the permission.
 (spec 002920) a token reaches the links only with the scope `paperless:use`.
 (spec 002923) each added or removed link has an audit entry with the grant.
@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import replace
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -66,12 +65,14 @@ def fake(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> FakePaperless:
 
 
 async def _switch(maker: Maker, settings: Settings, *, on: bool) -> None:
+    """Connect Paperless, or take the token away, so the links are off (spec 002762)."""
     allowed = settings.model_copy(update={"paperless_host_allowlist": [HOST]})
+    body = (
+        {"baseUrl": BASE_URL, "token": TOKEN} if on else {"baseUrl": BASE_URL, "clearToken": True}
+    )
     async with maker() as session:
         await ConnectionService(session, allowed).save(
-            ConnectionIn.model_validate({"baseUrl": BASE_URL, "token": TOKEN, "linkEnabled": on}),
-            actor="admin-sub",
-            now=datetime.now(UTC),
+            ConnectionIn.model_validate(body), actor="admin-sub"
         )
         await session.commit()
 
@@ -232,10 +233,13 @@ async def test_an_outage_keeps_the_stored_title_and_the_other_hits(
         assert TOKEN not in only.text + late.text
 
 
-async def test_the_switch_hides_the_links_and_keeps_them(
+async def test_without_the_token_the_links_hide_and_stay(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """(spec 002767): off shows no Paperless link and offers no kind; on shows it again."""
+    """(spec 002762): without the token no Paperless link shows and no kind is offered.
+
+    With the token again the link shows again.
+    """
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -293,7 +297,7 @@ def _token(principal: Principal, *scopes: str) -> Principal:
 async def test_a_token_links_only_with_the_paperless_scope(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """(spec 002920): without the scope 403 as before, with it the link, the search and the read."""
+    """(spec 002920): without the scope 403 as before, with it the link and the search."""
     await _switch(maker, settings, on=True)
     board, user, _other = await _people(maker)
     api.login(user)
@@ -304,8 +308,6 @@ async def test_a_token_links_only_with_the_paperless_scope(
         refused = _link(client, card, 41)
         assert (refused.status_code, refused.json()["code"]) == (403, "link_forbidden")
         assert _ok(client.get("/api/links/targets", params={"kind": "paperless"})) == []
-        closed = client.get(f"/api/paperless/documents/protocol/{uuid.uuid4()}")
-        assert closed.status_code == 403
     api.login(_token(user, "read", "todos:write", "paperless:use"))
     with TestClient(api.app) as client:
         hits = _ok(client.get("/api/links/targets", params={"kind": "paperless", "q": "beamer"}))
@@ -314,7 +316,6 @@ async def test_a_token_links_only_with_the_paperless_scope(
         assert (row["kind"], row["accessible"]) == ("paperless", True)
         (read,) = _ok(client.get("/api/links", params={"kind": "todo", "id": card}))["links"]
         assert read["title"] == "Angebot Beamer"
-        assert _ok(client.get(f"/api/paperless/documents/protocol/{uuid.uuid4()}")) is not None
         _ok(client.delete(f"/api/links/{row['id']}"), 204)
 
 

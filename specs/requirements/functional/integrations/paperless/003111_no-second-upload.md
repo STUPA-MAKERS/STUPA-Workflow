@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-09
 scope:
   - backend/app/modules/paperless
-  - backend/app/modules/paperless_filing
 ---
 
 # An uploaded file is never uploaded again by a new try

@@ -11,7 +11,7 @@ tests:
   - "frontend/src/app/pages/admin/paperless/paperless.component.spec.ts:PaperlessComponent"
 implementation:
   - backend/app/modules/paperless/connection.py
-  - backend/app/modules/paperless_filing/router.py
+  - backend/app/modules/paperless/router.py
   - frontend/src/app/pages/admin/paperless
 scope:
   - backend/app/

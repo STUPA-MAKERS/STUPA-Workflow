@@ -40,7 +40,6 @@ from worker.event_sales import read_mollie_money, read_pretix_sales
 from worker.files_drafts import purge_draft_attachments
 from worker.mail import on_startup as mail_on_startup
 from worker.mail import send_mail
-from worker.paperless import process_paperless_filings
 from worker.protocol import backfill_public_protocols, heal_public_protocols, render_protocol
 from worker.protocol import on_startup as protocol_on_startup
 from worker.push import send_push
@@ -152,8 +151,7 @@ class WorkerSettings:
     deadline and vote scan runs every minute; it is idempotent and uses SKIP LOCKED.
     The fetch of the external calendars runs every minute at second 30 and fetches
     only the calendars whose interval is over. The webhook sweep runs every ten seconds
-    and enqueues the new pending deliveries. The Paperless filing runs every minute
-    at second 45: it opens a job for each new final file and runs the due jobs.
+    and enqueues the new pending deliveries.
     Task reminders run hourly (thresholds in days); ``task_reminder_log`` prevents
     duplicate sends. Draft reminders run hourly too; ``draft_reminder_at`` sends each
     draft one reminder at most. Expired wizard drafts go hourly with their objects. The public
@@ -189,7 +187,6 @@ class WorkerSettings:
         func(scheduled_backup, timeout=_BACKUP_JOB_TIMEOUT_SECONDS),
         migrate_builtin_cd_logos,
         fetch_external_calendars,
-        process_paperless_filings,
         rerender_documents,
         read_pretix_sales,
         read_mollie_money,
@@ -201,7 +198,6 @@ class WorkerSettings:
         cron(process_deadlines, second=0),
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),
-        cron(process_paperless_filings, second=45),
         cron(rerender_documents, minute=set(range(0, 60, 5)), second=50),
         cron(process_task_reminders, minute=10),
         cron(process_draft_reminders, minute=15),

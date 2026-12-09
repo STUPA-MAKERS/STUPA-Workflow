@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import { formatMoment } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
@@ -11,21 +10,15 @@ import {
   ScreenGroupDirective,
   SettingsScreenComponent,
   type SettingsGroup,
-  type SettingsNotice,
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 import { type Observable, tap } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
-import type {
-  PaperlessConnection,
-  PaperlessConnectionIn,
-  PaperlessFailedFiling,
-  PaperlessFilingKind,
-} from '../admin.models';
+import type { PaperlessConnection, PaperlessConnectionIn } from '../admin.models';
 
 /**
  * What the form edits: the address, the address for links, a new token and the switch of
- * each filing part.
+ * the insert.
  */
 export interface PaperlessDraft {
   readonly baseUrl: string;
@@ -33,31 +26,10 @@ export interface PaperlessDraft {
   readonly publicUrl: string;
   /** Empty: the stored token stays. */
   readonly token: string;
-  readonly fileProtocols: boolean;
-  readonly fileApplications: boolean;
-  readonly filePlans: boolean;
-  readonly fileDocuments: boolean;
   readonly insertEnabled: boolean;
-  readonly linkEnabled: boolean;
 }
 
-/** The switch of each part of the integration, with its label and its group. */
-const SWITCHES = [
-  { key: 'fileProtocols', label: 'admin.paperless.fileProtocols', group: 'filing' },
-  { key: 'fileApplications', label: 'admin.paperless.fileApplications', group: 'filing' },
-  { key: 'filePlans', label: 'admin.paperless.filePlans', group: 'filing' },
-  { key: 'fileDocuments', label: 'admin.paperless.fileDocuments', group: 'filing' },
-  { key: 'insertEnabled', label: 'admin.paperless.insertEnabled', group: 'insert' },
-  { key: 'linkEnabled', label: 'admin.paperless.linkEnabled', group: 'link' },
-] as const satisfies readonly {
-  readonly key: keyof PaperlessDraft;
-  readonly label: TranslationKey;
-  readonly group: 'filing' | 'insert' | 'link';
-}[];
-
-type SwitchKey = (typeof SWITCHES)[number]['key'];
-
-/** The sentence of each cause code of a failed call or a failed filing. */
+/** The sentence of each cause code of a failed call. */
 const ERROR_TEXT: Readonly<Record<string, TranslationKey>> = {
   not_configured: 'admin.paperless.error.notConfigured',
   blocked: 'admin.paperless.error.blocked',
@@ -67,25 +39,7 @@ const ERROR_TEXT: Readonly<Record<string, TranslationKey>> = {
   unauthorized: 'admin.paperless.error.unauthorized',
   status: 'admin.paperless.error.status',
   format: 'admin.paperless.error.format',
-  rejected: 'admin.paperless.error.rejected',
-  consume_timeout: 'admin.paperless.error.consumeTimeout',
-  source_missing: 'admin.paperless.error.sourceMissing',
-  render: 'admin.paperless.error.render',
-  storage: 'admin.paperless.error.storage',
 };
-
-/** The name of each kind of filed file. */
-const KIND_TEXT: Readonly<Record<PaperlessFilingKind, TranslationKey>> = {
-  protocol: 'admin.paperless.kind.protocol',
-  protocol_public: 'admin.paperless.kind.protocolPublic',
-  application: 'admin.paperless.kind.application',
-  attachment: 'admin.paperless.kind.attachment',
-  plan: 'admin.paperless.kind.plan',
-  document: 'admin.paperless.kind.document',
-};
-
-/** The prefix of the action key of "Erneut versuchen"; the id of the filing follows. */
-const RETRY = 'retry:';
 
 /** An absolute http(s) URL, as the address for links needs (spec 002844). */
 export function isWebUrl(text: string): boolean {
@@ -111,9 +65,10 @@ export function isPaperlessUrl(text: string): boolean {
 
 /**
  * "Paperless" (permission `admin.paperless`): the connection to one Paperless-ngx instance
- * and the switch of each part that files documents ((spec 002511), 002512).
+ * and the switch of the insert ((spec 002511), 002512). The links with a Paperless end have
+ * no switch of their own (spec 002762).
  *
- * `GET/PUT /admin/paperless` reads and saves the address, the token and the switches. The
+ * `GET/PUT /admin/paperless` reads and saves the address, the token and the switch. The
  * server never returns the token: an empty token field keeps the stored one. The server
  * refuses an address whose host is not in the deploy setting `PAPERLESS_HOST_ALLOWLIST`
  * (422 `paperless_host_not_allowed`); the address field then shows the error. A new
@@ -122,10 +77,7 @@ export function isPaperlessUrl(text: string): boolean {
  * it, so it needs neither an allowed host nor the token (spec 002844).
  *
  * "Verbindung testen" calls Paperless with the stored connection and shows the result as a
- * toast. "Bestehende Dokumente ablegen" starts a job for each final document without one,
- * after a question (spec 002530). "Fehlgeschlagene Ablagen" lists each
- * filing whose job failed for the last time; a press on its row asks and then starts the job
- * again (spec 002526). The group shows only while a filing is failed.
+ * toast.
  *
  * The page has no style of its own (spec github.com/STUPA-MAKERS/ui-kit:002213): the settings
  * screen of the kit draws every row.
@@ -164,23 +116,13 @@ export class PaperlessComponent {
       baseUrl: s.baseUrl ?? '',
       publicUrl: s.publicUrl ?? '',
       token: '',
-      fileProtocols: s.fileProtocols,
-      fileApplications: s.fileApplications,
-      filePlans: s.filePlans,
-      fileDocuments: s.fileDocuments,
       insertEnabled: s.insertEnabled,
-      linkEnabled: s.linkEnabled,
     }),
     initial: {
       baseUrl: '',
       publicUrl: '',
       token: '',
-      fileProtocols: false,
-      fileApplications: false,
-      filePlans: false,
-      fileDocuments: false,
       insertEnabled: false,
-      linkEnabled: false,
     },
     body: () => {
       const d = this.draft();
@@ -189,12 +131,7 @@ export class PaperlessComponent {
         baseUrl: d.baseUrl.trim() || null,
         publicUrl: d.publicUrl.trim() || null,
         ...(d.token ? { token: d.token } : {}),
-        fileProtocols: d.fileProtocols,
-        fileApplications: d.fileApplications,
-        filePlans: d.filePlans,
-        fileDocuments: d.fileDocuments,
         insertEnabled: d.insertEnabled,
-        linkEnabled: d.linkEnabled,
       };
     },
     dirty: (s) => {
@@ -203,7 +140,7 @@ export class PaperlessComponent {
         d.baseUrl.trim() !== (s.baseUrl ?? '') ||
         d.publicUrl.trim() !== (s.publicUrl ?? '') ||
         d.token !== '' ||
-        SWITCHES.some(({ key }) => d[key] !== s[key])
+        d.insertEnabled !== s.insertEnabled
       );
     },
   });
@@ -258,7 +195,6 @@ export class PaperlessComponent {
   });
 
   protected readonly testing = signal(false);
-  protected readonly backfilling = signal(false);
 
   protected readonly screenState = computed<SettingsState>(() => {
     switch (this.form.state()) {
@@ -277,98 +213,34 @@ export class PaperlessComponent {
     }
   });
 
-  protected readonly groups = computed<SettingsGroup[]>(() => {
-    const d = this.draft();
-    const idle = !this.connected() || this.dirty();
-    const failed = this.failed();
-    return [
-      { key: 'connection', label: this.i18n.translate('admin.paperless.connection'), rows: [] },
-      { key: 'token', rows: [] },
-      {
-        key: 'filing',
-        label: this.i18n.translate('admin.paperless.filing'),
-        rows: this.switchRows('filing', d),
-      },
-      {
-        key: 'insert',
-        label: this.i18n.translate('admin.paperless.insert'),
-        rows: this.switchRows('insert', d),
-      },
-      {
-        key: 'link',
-        label: this.i18n.translate('admin.paperless.link'),
-        rows: this.switchRows('link', d),
-      },
-      {
-        key: 'actions',
-        rows: [
-          {
-            key: 'test',
-            label: this.i18n.translate('admin.paperless.test'),
-            control: 'action' as const,
-            disabled: idle || this.testing(),
-            action: { key: 'test', label: this.i18n.translate('admin.paperless.test') },
-          },
-          {
-            key: 'backfill',
-            label: this.i18n.translate('admin.paperless.backfill'),
-            control: 'action' as const,
-            disabled: idle || this.backfilling(),
-            action: {
-              key: 'backfill',
-              label: this.i18n.translate('admin.paperless.backfill'),
-              confirm: {
-                title: this.i18n.translate('admin.paperless.backfillTitle'),
-                text: this.i18n.translate('admin.paperless.backfillText'),
-                confirmLabel: this.i18n.translate('admin.paperless.backfillConfirm'),
-              },
-            },
-          },
-        ],
-      },
-      ...(failed.length
-        ? [
-            {
-              key: 'failed',
-              label: this.i18n.translate('admin.paperless.failed'),
-              rows: failed.map((f) => ({
-                key: f.id,
-                label: f.title,
-                meta: this.metaText(f),
-                control: 'action' as const,
-                disabled: this.retrying() !== null,
-                action: {
-                  key: `${RETRY}${f.id}`,
-                  label: this.i18n.translate('admin.paperless.retry'),
-                  icon: 'reload' as const,
-                  confirm: {
-                    title: this.i18n.translate('admin.paperless.retryTitle'),
-                    text: f.title,
-                    confirmLabel: this.i18n.translate('admin.paperless.retry'),
-                  },
-                },
-              })),
-            },
-          ]
-        : []),
-    ];
-  });
-
-  /** The failed filings; empty until the read answers. */
-  protected readonly failed = signal<readonly PaperlessFailedFiling[]>([]);
-  private readonly failedError = signal(false);
-  /** The read of the failed filings failed: a note under the head says so. */
-  protected readonly notice = computed<SettingsNotice | null>(() =>
-    this.failedError()
-      ? { kind: 'error', text: this.i18n.translate('admin.paperless.failedLoadError') }
-      : null,
-  );
-  /** The filing whose retry is in flight. */
-  protected readonly retrying = signal<string | null>(null);
-
-  constructor() {
-    if (this.auth.can('admin.paperless')) this.loadFailed();
-  }
+  protected readonly groups = computed<SettingsGroup[]>(() => [
+    { key: 'connection', label: this.i18n.translate('admin.paperless.connection'), rows: [] },
+    { key: 'token', rows: [] },
+    {
+      key: 'insert',
+      label: this.i18n.translate('admin.paperless.insert'),
+      rows: [
+        {
+          key: 'insertEnabled',
+          label: this.i18n.translate('admin.paperless.insertEnabled'),
+          control: 'switch' as const,
+          value: this.draft().insertEnabled,
+        },
+      ],
+    },
+    {
+      key: 'actions',
+      rows: [
+        {
+          key: 'test',
+          label: this.i18n.translate('admin.paperless.test'),
+          control: 'action' as const,
+          disabled: !this.connected() || this.dirty() || this.testing(),
+          action: { key: 'test', label: this.i18n.translate('admin.paperless.test') },
+        },
+      ],
+    },
+  ]);
 
   /** Save, and keep the address that the server refused, so its field shows the cause. */
   private put(body: PaperlessConnectionIn): Observable<PaperlessConnection> {
@@ -382,34 +254,6 @@ export class PaperlessComponent {
     );
   }
 
-  private loadFailed(): void {
-    this.api.listPaperlessFailed().subscribe({
-      next: (list) => this.failed.set(list),
-      error: () => this.failedError.set(true),
-    });
-  }
-
-  /** The line under the title of a failed filing: its kind, the time and the cause. */
-  private metaText(f: PaperlessFailedFiling): string {
-    return [
-      this.i18n.translate(KIND_TEXT[f.kind]),
-      formatMoment(f.failedAt, this.i18n.formatLocale()),
-      this.errorText(f.error),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  }
-
-  /** The switch rows of one group (spec 002512). */
-  private switchRows(group: 'filing' | 'insert' | 'link', d: PaperlessDraft) {
-    return SWITCHES.filter((s) => s.group === group).map(({ key, label }) => ({
-      key,
-      label: this.i18n.translate(label),
-      control: 'switch' as const,
-      value: d[key],
-    }));
-  }
-
   protected errorText(code: string | null): string {
     return this.i18n.translate(ERROR_TEXT[code ?? ''] ?? 'admin.paperless.error.unknown');
   }
@@ -419,17 +263,11 @@ export class PaperlessComponent {
   }
 
   protected set(key: string, value: boolean): void {
-    const found = SWITCHES.find((s) => s.key === key);
-    if (found) this.patch({ [found.key]: value } as Partial<Record<SwitchKey, boolean>>);
+    if (key === 'insertEnabled') this.patch({ insertEnabled: value });
   }
 
   protected act(key: string): void {
     if (key === 'test') this.test();
-    if (key === 'backfill') this.backfill();
-    const filing = key.startsWith(RETRY)
-      ? this.failed().find((f) => f.id === key.slice(RETRY.length))
-      : null;
-    if (filing) this.retry(filing);
   }
 
   private test(): void {
@@ -444,45 +282,6 @@ export class PaperlessComponent {
       error: () => {
         this.testing.set(false);
         this.toast.show(this.i18n.translate('admin.paperless.error.unknown'), 'error');
-      },
-    });
-  }
-
-  private backfill(): void {
-    if (this.backfilling()) return;
-    this.backfilling.set(true);
-    this.api.backfillPaperless().subscribe({
-      next: ({ started }) => {
-        this.backfilling.set(false);
-        this.toast.show(
-          started === 1
-            ? this.i18n.translate('admin.paperless.backfillStarted.one')
-            : this.i18n.translate('admin.paperless.backfillStarted.other', { count: started }),
-          'success',
-        );
-      },
-      error: () => {
-        this.backfilling.set(false);
-        this.toast.show(this.i18n.translate('admin.paperless.backfillFailed'), 'error');
-      },
-    });
-  }
-
-  /** A 404 says the filing is no longer failed, so its row leaves as on a success. */
-  protected retry(filing: PaperlessFailedFiling): void {
-    if (this.retrying()) return;
-    this.retrying.set(filing.id);
-    const drop = (): void => {
-      this.retrying.set(null);
-      this.failed.update((list) => list.filter((f) => f.id !== filing.id));
-      this.toast.show(this.i18n.translate('admin.paperless.retried'), 'success');
-    };
-    this.api.retryPaperlessFiling(filing.id).subscribe({
-      next: drop,
-      error: (err: { status?: number }) => {
-        if (err.status === 404) return drop();
-        this.retrying.set(null);
-        this.toast.show(this.i18n.translate('admin.paperless.retryFailed'), 'error');
       },
     });
   }

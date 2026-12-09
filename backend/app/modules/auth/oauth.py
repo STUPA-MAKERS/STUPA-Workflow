@@ -35,8 +35,8 @@ the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
 ``committees:write`` lets the gremium permissions ``info.write``, ``members.notify`` and
 ``team.manage`` and the global ``team.create`` through: the edit of the Info tab of a
 Gremium, the message to its members and the work on the teams.
-``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end, their
-search and the address of a filed document (spec 002920). It is part of
+``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end and
+their search (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
 consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
 person gives it on purpose. No scope holds ``admin.paperless``.

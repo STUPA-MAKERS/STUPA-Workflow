@@ -119,7 +119,7 @@ type = "layers"
 containers = ["app.modules"]
 exhaustive = true
 layers = [
-    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : paperless_filing : team_pages : event_sales : document_pages",
+    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : team_pages : event_sales : document_pages",
     "protocol : livevote : todos : calendar : events",
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",

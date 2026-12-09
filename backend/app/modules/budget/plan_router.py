@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.deps import Principal, SettingsDep, require_principal
 from app.modules.audit.actions import AuditAction
@@ -40,7 +40,6 @@ from app.modules.budget.plan_schemas import (
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_router import ServiceDep, _errors, _require_node_view
 from app.modules.document_store.service import DocumentStore, actor_of, build_printer, drop_keys
-from app.modules.paperless.queue import request_filing
 from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import (
     ForbiddenError,
@@ -334,17 +333,10 @@ async def delete_plan_line(version_id: UUID, budget_id: UUID, service: ServiceDe
     dependencies=_STRUCTURE,
     responses=_errors(401, 403, 404, 409, 422),
 )
-async def set_plan_state(
-    version_id: UUID, payload: PlanStateSet, service: ServiceDep, request: Request
-) -> PlanOut:
-    """Bring a version into force, or move a version in progress back to draft.
-
-    After the commit the route asks for a Paperless filing run
-    (spec 002523).
-    """
+async def set_plan_state(version_id: UUID, payload: PlanStateSet, service: ServiceDep) -> PlanOut:
+    """Bring a version into force, or move a version in progress back to draft."""
     out = await service.set_plan_state(version_id, payload)
     await service.session.commit()
-    await request_filing(getattr(request.app.state, "arq_pool", None))
     return out
 
 
@@ -355,12 +347,11 @@ async def set_plan_state(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def set_plan_state_by_hand(
-    version_id: UUID, payload: PlanStateByHand, service: ServiceDep, request: Request
+    version_id: UUID, payload: PlanStateByHand, service: ServiceDep
 ) -> PlanOut:
     """Set the state of the newest version of a plan by hand, with a reason."""
     out = await service.set_state_by_hand(version_id, payload)
     await service.session.commit()
-    await request_filing(getattr(request.app.state, "arq_pool", None))
     return out
 
 

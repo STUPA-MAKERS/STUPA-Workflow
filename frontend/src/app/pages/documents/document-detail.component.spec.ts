@@ -10,11 +10,7 @@ import { DocumentDetailComponent } from './document-detail.component';
 import { DocumentsRefresh } from './documents-refresh';
 
 const VERSIONS = [
-  documentVersion({
-    number: 2,
-    current: true,
-    paperless: { url: 'https://paperless.example/documents/7/details', documentId: 7 },
-  }),
+  documentVersion({ number: 2, current: true }),
   documentVersion({
     number: 1,
     origin: 'uploaded',
@@ -173,14 +169,6 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.actions().find((a: { key: string }) => a.key === 'download').href).toBe('/api/documents/d-1/pdf');
   });
 
-  it('opens the Paperless document of a filed version', async () => {
-    const { cmp } = await setup();
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
-    expect(keys(cmp.versionMenu(VERSIONS[0])[0].items)).toEqual(['open', 'paperless']);
-    cmp.onVersion(VERSIONS[0], 'paperless');
-    expect(open).toHaveBeenCalledWith('https://paperless.example/documents/7/details', '_blank', 'noopener');
-  });
-
   it('restores an earlier version', async () => {
     const { cmp, api, refresh, toast } = await setup();
     expect(keys(cmp.actions())).toEqual(['open', 'download', 'rename']);
@@ -198,14 +186,11 @@ describe('DocumentDetailComponent', () => {
     expect(api.restore).not.toHaveBeenCalled();
   });
 
-  it('reads a document without title, Paperless address or loaded data', async () => {
+  it('reads a document without title or loaded data', async () => {
     const { cmp, files } = await setup(documentItem({ title: null }));
     expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: '' });
     cmp.onAction('rename');
     expect(cmp.draft()).toBe('');
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
-    cmp.onVersion(VERSIONS[1], 'paperless');
-    expect(open).toHaveBeenCalledWith('', '_blank', 'noopener');
     cmp.doc.set(null);
     cmp.onVersion(VERSIONS[1], 'open');
     expect(files.open).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'document_v1.pdf' }));
@@ -232,10 +217,9 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.renaming()).toBe(false);
   });
 
-  it('deletes a document without an element and names its Paperless documents', async () => {
+  it('deletes a document without an element', async () => {
     const { cmp, api, router, toast } = await setup(documentItem({ from: null, canDelete: true }));
     expect(keys(cmp.actions())).toContain('delete');
-    expect(cmp.copies()).toEqual([VERSIONS[0]!.paperless]);
     cmp.onAction('other');
     cmp.onAction('delete');
     expect(cmp.deleting()).toBe(true);

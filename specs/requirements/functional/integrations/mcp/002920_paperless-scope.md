@@ -22,7 +22,7 @@ implementation:
 scope:
   - backend/app/modules/auth
   - backend/app/modules/todos
-  - backend/app/modules/paperless_filing
+  - backend/app/modules/paperless
   - frontend/src/app/pages/account
   - mcp/
 ---

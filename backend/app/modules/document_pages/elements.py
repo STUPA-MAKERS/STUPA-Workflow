@@ -1,8 +1,8 @@
-"""Render the document of an element without a request (spec 003335, 003362, 003375).
+"""Render the document of an element without a request (spec 003335, 003362).
 
-The rerender job (spec 003362) and the Paperless filing (spec 003375) make the document
-of an element as its action does: the Antrag as a reader who sees each field, the two
-documents of a protocol and the document of a plan version. Such a version names no
+The rerender job (spec 003362) makes the document of an element as its action does:
+the Antrag as a reader who sees each field, the two documents of a protocol and the
+document of a plan version. Such a version names no
 person (spec 003309). An element that does not exist renders nothing.
 """
 

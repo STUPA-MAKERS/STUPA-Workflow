@@ -4,7 +4,7 @@ Each call carries the token of the connection (spec 002513). The
 client checks the host of the address against the deploy setting
 `PAPERLESS_HOST_ALLOWLIST` before each call and follows no redirect
 (spec 002514), so a changed list also stops a stored address. The client
-has no call with the method DELETE (spec 002522).
+only reads: each call uses the method GET (spec 002522).
 
 `search` and `download` serve the insert from Paperless ((spec 002527),
 002528). `search` has a time limit of 5 seconds (spec 002529).
@@ -43,12 +43,6 @@ ErrorCode = Literal[
     "too_large",
 ]
 
-#: The lists of Paperless in which the platform looks a name up and creates it.
-NameList = Literal["document_types", "tags", "custom_fields", "correspondents"]
-
-#: The data type of a new custom field: an address or a text.
-FieldType = Literal["url", "string"]
-
 TIMEOUT_SECONDS = 20.0
 
 #: The time limit of the search of the insert (spec 002529).
@@ -83,29 +77,6 @@ def address_allowed(url: str, allowlist: Sequence[str]) -> bool:
     if parts.scheme.lower() not in ("http", "https") or not host or parts.username:
         return False
     return host_allowed(host, parts.port, allowlist)
-
-
-@dataclass(frozen=True, slots=True)
-class Upload:
-    """One file for Paperless with the data of its document."""
-
-    filename: str
-    content: bytes
-    mime: str
-    title: str
-    created: date
-    document_type: int
-    tags: tuple[int, ...] = ()
-    correspondent: int | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class TaskState:
-    """The state of a consume task: the document number, a failure, or still open."""
-
-    done: bool
-    document_id: int | None = None
-    failed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,13 +127,10 @@ class PaperlessClient:
 
     async def _request(
         self,
-        method: Literal["GET", "POST", "PATCH"],
+        method: Literal["GET"],
         path: str,
         *,
         params: Mapping[str, str] | None = None,
-        json: Mapping[str, Any] | None = None,
-        data: Mapping[str, Any] | None = None,
-        files: Mapping[str, tuple[str, bytes, str]] | None = None,
         timeout_seconds: float | None = None,
         accept: str = "application/json",
     ) -> httpx.Response:
@@ -181,9 +149,6 @@ class PaperlessClient:
                     method,
                     f"{self.base_url}{path}",
                     params=params,
-                    json=json,
-                    data=data,
-                    files=files,
                     headers={"Authorization": f"Token {self.token}", "Accept": accept},
                     timeout=limit,
                 )
@@ -201,13 +166,10 @@ class PaperlessClient:
 
     async def _send(
         self,
-        method: Literal["GET", "POST", "PATCH"],
+        method: Literal["GET"],
         path: str,
         *,
         params: Mapping[str, str] | None = None,
-        json: Mapping[str, Any] | None = None,
-        data: Mapping[str, Any] | None = None,
-        files: Mapping[str, tuple[str, bytes, str]] | None = None,
         timeout_seconds: float | None = None,
     ) -> object:
         """Send one request and return the JSON of the answer.
@@ -219,9 +181,6 @@ class PaperlessClient:
             method,
             path,
             params=params,
-            json=json,
-            data=data,
-            files=files,
             timeout_seconds=timeout_seconds,
         )
         try:
@@ -241,131 +200,11 @@ class PaperlessClient:
         if not isinstance(body, dict) or "results" not in body:
             raise PaperlessError("format")
 
-    async def ensure(self, where: NameList, name: str, data_type: FieldType = "url") -> int:
-        """Return the id of the entry with this name, and create the entry without one.
-
-        A custom field is created with ``data_type``.
-
-        Raises:
-            PaperlessError: A call fails or the answer has no id.
-        """
-        found = await self._send("GET", f"/api/{where}/", params={"name__iexact": name})
-        rows = found.get("results") if isinstance(found, dict) else None
-        first = rows[0] if isinstance(rows, list) and rows else None
-        known = _int(first.get("id")) if isinstance(first, dict) else None
-        if known is not None:
-            return known
-        payload = {"name": name, **({"data_type": data_type} if where == "custom_fields" else {})}
-        created = await self._send("POST", f"/api/{where}/", json=payload)
-        new = _int(created.get("id")) if isinstance(created, dict) else None
-        if new is None:
-            raise PaperlessError("format")
-        return new
-
-    async def upload(self, upload: Upload) -> str:
-        """Hand one file to Paperless and return the id of its consume task.
-
-        Raises:
-            PaperlessError: A call fails or the answer is no task id.
-        """
-        task = await self._send(
-            "POST",
-            "/api/documents/post_document/",
-            data={
-                "title": upload.title,
-                "created": upload.created.isoformat(),
-                "document_type": str(upload.document_type),
-                "tags": [str(tag) for tag in upload.tags],
-                **(
-                    {"correspondent": str(upload.correspondent)}
-                    if upload.correspondent is not None
-                    else {}
-                ),
-            },
-            files={"document": (upload.filename, upload.content, upload.mime)},
-        )
-        if not isinstance(task, str) or not task:
-            raise PaperlessError("format")
-        return task
-
-    async def task(self, task_id: str) -> TaskState:
-        """Read the state of a consume task.
-
-        Raises:
-            PaperlessError: A call fails or the answer is not the list of the task.
-        """
-        body = await self._send("GET", "/api/tasks/", params={"task_id": task_id})
-        rows = body.get("results") if isinstance(body, dict) else body
-        row = rows[0] if isinstance(rows, list) and rows else None
-        if not isinstance(row, dict):
-            return TaskState(done=False)
-        status = row.get("status")
-        if status == "SUCCESS":
-            document_id = _int(row.get("related_document"))
-            return TaskState(done=True, document_id=document_id, failed=document_id is None)
-        return TaskState(done=status == "FAILURE", failed=status == "FAILURE")
-
     async def _document(self, document_id: int) -> dict[str, Any]:
         body = await self._send("GET", f"/api/documents/{document_id}/")
         if not isinstance(body, dict):
             raise PaperlessError("format")
         return body
-
-    async def set_fields(self, document_id: int, values: Mapping[int, str]) -> None:
-        """Set the custom fields of a document, by field id, to the values.
-
-        The other custom fields of the document stay.
-
-        Raises:
-            PaperlessError: A call fails.
-        """
-        document = await self._document(document_id)
-        current = document.get("custom_fields")
-        kept = [
-            entry
-            for entry in (current if isinstance(current, list) else [])
-            if isinstance(entry, dict) and _int(entry.get("field")) not in values
-        ]
-        await self._send(
-            "PATCH",
-            f"/api/documents/{document_id}/",
-            json={
-                "custom_fields": [
-                    *kept,
-                    *({"field": field, "value": value} for field, value in values.items()),
-                ]
-            },
-        )
-
-    async def add_tag(self, document_id: int, tag_id: int) -> None:
-        """Add one tag to a document. The other tags of the document stay.
-
-        Raises:
-            PaperlessError: A call fails.
-        """
-        document = await self._document(document_id)
-        current = document.get("tags")
-        tags = [tag for tag in (current if isinstance(current, list) else []) if _int(tag)]
-        if tag_id not in tags:
-            await self._send(
-                "PATCH", f"/api/documents/{document_id}/", json={"tags": [*tags, tag_id]}
-            )
-
-    async def remove_tag(self, document_id: int, tag_id: int) -> None:
-        """Remove one tag from a document. The other tags of the document stay.
-
-        Raises:
-            PaperlessError: A call fails.
-        """
-        document = await self._document(document_id)
-        current = document.get("tags")
-        tags = [tag for tag in (current if isinstance(current, list) else []) if _int(tag)]
-        if tag_id in tags:
-            await self._send(
-                "PATCH",
-                f"/api/documents/{document_id}/",
-                json={"tags": [tag for tag in tags if tag != tag_id]},
-            )
 
     async def _type_names(self, ids: Sequence[int], timeout_seconds: float) -> dict[int, str]:
         """Read the names of the document types with these ids."""

@@ -85,18 +85,5 @@
 >
   <ng-template dialogBody>
     <app-note>{{ 'documents.delete.body' | t: { title: title() } }}</app-note>
-    @if (copies().length) {
-      <app-section [heading]="'documents.delete.paperless' | t">
-        <app-field-group>
-          @for (copy of copies(); track copy.documentId) {
-            <app-list-item
-              data-testid="dd-paperless"
-              [title]="'documents.delete.paperlessItem' | t: { n: copy.documentId ?? '' }"
-              [href]="copy.url"
-            />
-          }
-        </app-field-group>
-      </app-section>
-    }
   </ng-template>
 </app-dialog>

@@ -359,8 +359,8 @@ def paperless_unavailable() -> ServiceUnavailableError:
 async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     """Return the link kinds whose feature is on, in the order of the link picker.
 
-    The kind of the Paperless documents also needs its own switch
-    (spec 002767), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
+    The kind of the Paperless documents also needs a connection with an address and a
+    token (spec 002762), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
     (spec 003252).
     """
     on = await active_features(session)

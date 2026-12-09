@@ -154,8 +154,8 @@ export class TodoLinkPickerComponent {
   protected readonly escLabel = isApplePlatform() ? '⎋' : 'Esc';
   /**
    * The chips of the kinds that this platform has (spec 000758). A cost centre needs a budget
-   * write right (spec 001410), a Paperless document `paperless.use` and its switch
-   * ((spec 002766), 002767).
+   * write right (spec 001410), a Paperless document `paperless.use` and a connection
+   * ((spec 002762), 002766).
    */
   private readonly paperless = inject(PaperlessService);
   /** The picker asks for the part when it opens first, so a page with a closed picker sends nothing. */

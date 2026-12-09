@@ -688,22 +688,20 @@ def build_auskunft_workbook(
     todo_comments: Sequence[Mapping[str, Any]] = (),
     appointments: Sequence[Mapping[str, Any]] = (),
     appointment_answers: Sequence[Mapping[str, Any]] = (),
-    paperless_documents: Sequence[Mapping[str, Any]] = (),
     orders: Sequence[Mapping[str, Any]] = (),
     nextcloud_accounts: Sequence[Mapping[str, Any]] = (),
 ) -> bytes:
     """Build the GDPR access request (Art. 15) as `.xlsx` bytes.
 
     This function extends the shared `app.shared.xlsx.build_auskunft_workbook`. It adds
-    nine sheets: the comments that the subject can see (with the names of their
+    eight sheets: the comments that the subject can see (with the names of their
     files), the attachment metadata of the applications, the meeting attendance with
     the reason of an excuse, the to-dos that the subject created or is assigned to
     (with the description of the own cards), the own to-do comments (with the names of
     their files), the Termine that the subject created, the answers of the subject to
-    Termine, the Bestellungen that name the subject as the buyer, and the Paperless
-    documents that the platform filed for the Anträge of the subject, with the number
-    and the date of the filing (spec 002533). The sheet `Nextcloud-Konten` lists the
-    linked Nextcloud accounts, without a token (spec 003262).
+    Termine, and the Bestellungen that name the subject as the buyer. The sheet
+    `Nextcloud-Konten` lists the linked Nextcloud accounts, without a token
+    (spec 003262).
     """
     from io import BytesIO
 
@@ -852,19 +850,6 @@ def build_auskunft_workbook(
                 _fmt_dt(o.get("createdAt")),
             ]
             for o in orders
-        ],
-    )
-    _add_sheet(
-        "Paperless-Dokumente",
-        ["Antrag-ID", "Dokumentnummer", "Titel", "Abgelegt am"],
-        [
-            [
-                str(d.get("applicationId") or ""),
-                d.get("documentId"),
-                d.get("title") or "",
-                _fmt_dt(d.get("filedAt")),
-            ]
-            for d in paperless_documents
         ],
     )
     _add_sheet(

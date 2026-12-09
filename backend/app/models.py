@@ -94,7 +94,6 @@ from app.modules.notifications.push_models import (
 from app.modules.orders.models import PurchaseOrder, PurchaseOrderPosition
 from app.modules.paperless.models import (
     PaperlessDocument,
-    PaperlessFiling,
     PaperlessSettings,
 )
 from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
@@ -184,7 +183,6 @@ __all__ = [
     "NextcloudAccount",
     "NextcloudFile",
     "PaperlessDocument",
-    "PaperlessFiling",
     "PaperlessSettings",
     "MollieBooking",
     "MollieMove",

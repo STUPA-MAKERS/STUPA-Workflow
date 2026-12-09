@@ -135,7 +135,6 @@ from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.models import NotificationPreference
 from app.modules.notifications.push_models import PushPreference, PushSubscription
 from app.modules.orders.models import PurchaseOrder
-from app.modules.paperless.models import PaperlessFiling
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
@@ -218,7 +217,6 @@ SUB_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("config", LoginSettings.updated_by),
     ("config", UiLanguage.updated_by),
     ("config", UiTranslation.updated_by),
-    ("config", PaperlessFiling.actor),
     ("roles", RoleAssignment.granted_by),
     ("privacy", ErasureRequest.requested_by),
     ("privacy", ErasureRequest.handled_by),

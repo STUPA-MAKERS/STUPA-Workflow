@@ -112,7 +112,7 @@ async def document_versions(document_id: str) -> list:
 
     Each has `number`, `origin`, `size`, `signature`, `edition`, `readSource`,
     `readDate`, `fields` (`path`, `label`, `kind`, `value`), `createdBy`, `createdAt`,
-    `current` and `paperless` (the filed Paperless document, or null).
+    and `current`.
     """
     return await api().get(f"/documents/{document_id}/versions")
 
@@ -155,8 +155,8 @@ async def document_rename(document_id: str, title: str) -> dict:
 async def document_delete(document_id: str) -> dict:
     """Delete a document without `from`, with all its versions and PDFs.
 
-    Requires `document.manage`. A document of an element answers 409. A copy in Paperless
-    stays. This cannot be undone. Audited.
+    Requires `document.manage`. A document of an element answers 409. This cannot be
+    undone. Audited.
     """
     await api().delete(f"/documents/{document_id}")
     return {"deleted": True}

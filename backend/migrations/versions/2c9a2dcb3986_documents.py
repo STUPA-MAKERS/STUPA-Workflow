@@ -10,8 +10,8 @@ The upgrade (spec 003302, 003303, 003304, 003309, 003368, 003371):
    PDF: the PDF becomes version 1, and the document gets the mark ``rerender`` (spec
    003361). The migration reads no object and makes no HTTP request, so the size of such
    a version is 0 until the worker renders it again.
-4. binds each Paperless filing of such a PDF to its version (spec 003378) and adds the
-   filing kind ``document`` and the switch ``file_documents`` (spec 003374).
+4. binds each Paperless filing of such a PDF to its version and adds the filing kind
+   ``document`` and the switch ``file_documents``. A later revision drops the filing.
 5. adds the kinds ``document``, ``protocol`` and ``plan_version`` (spec 003317) to the
    kind checks of ``link`` and the trigger ``link_drop_ends`` to the three tables.
 6. grants ``document.view``, ``document.manage`` and ``admin.documents`` to ``admin``.
@@ -272,7 +272,7 @@ def _protocol_documents() -> None:
 
 
 def _paperless() -> None:
-    """Bind the filings of the old protocol PDFs (spec 003378); add the new switch."""
+    """Bind the filings of the old protocol PDFs; add the new switch."""
     op.execute(
         "ALTER TABLE paperless_settings ADD COLUMN IF NOT EXISTS file_documents boolean "
         "NOT NULL DEFAULT false"

@@ -92,9 +92,9 @@ Backend domain modules (`backend/app/modules/<module>`):
   gate of its own module
 - **be-graph** — the graph page: `GET /api/graph` (elements and relations as nodes and edges,
   paged), permission `graph.view`, read rules through the link resolver
-- **be-paperless** — optional Paperless-ngx integration: connection at `/admin/paperless`
-  (`admin.paperless`), the filing cron for protocols, Anträge, attachments and plans, the failed
-  list, the backfill, the entry "In Paperless öffnen" (`paperless.use`)
+- **be-paperless** — optional Paperless-ngx integration, only for links and the insert:
+  connection at `/admin/paperless` (`admin.paperless`), links with Paperless documents and the
+  insert into protocol texts (`paperless.use`); the platform files nothing in Paperless
 - **be-todos** — to-do boards (gremium, personal, team): RBAC `todo.write`/`todo.configure`,
   lexorank moves, ETag, links with per-kind read checks, agenda coupling, mails
 

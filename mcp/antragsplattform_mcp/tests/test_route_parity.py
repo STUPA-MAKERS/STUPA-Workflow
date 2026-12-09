@@ -52,9 +52,6 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/admin/paperless"),
         ("PUT", "/admin/paperless"),
         ("POST", "/admin/paperless/test"),
-        ("GET", "/admin/paperless/failed-filings"),
-        ("POST", "/admin/paperless/failed-filings/{}/retry"),
-        ("POST", "/admin/paperless/backfill"),
         # A token does not copy documents into or out of Paperless (spec 002921).
         ("GET", "/paperless/insert"),
         ("GET", "/paperless/search"),

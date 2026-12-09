@@ -138,12 +138,12 @@ class AuditAction(StrEnum):
             the actor. The ``GUEST_*`` entries NEVER carry the name of a guest. A
             guest ballot writes VOTE_CAST with the actor ``guest:<meeting_guest.id>``
             and no choice.
-        PAPERLESS_CONNECTION: A change of the Paperless connection or of its switches
-            (spec 002531). ``data`` holds the address, the
-            switches and whether the token changed, never the token.
-        PAPERLESS_FILED: The platform filed one document in Paperless. The target is the
-            element (``protocol``, ``application`` or ``budget_plan``). ``data`` holds
-            the kind of the file and the number of the Paperless document.
+        PAPERLESS_CONNECTION: A change of the Paperless connection or of the switch of
+            the insert (spec 002531). ``data`` holds the address, the switch and whether
+            the token changed, never the token.
+        PAPERLESS_FILED: An old entry: the platform filed one document in Paperless.
+            The platform files no document any more, so only old rows have it
+            (spec 002531). The catalog keeps it, so the audit page names them.
         PAPERLESS_INSERTED: A person copied one Paperless document into a protocol text
             (spec 002528). The target is the stored PDF
             (``markdown_document``). ``data`` holds the Sitzung and the number of the

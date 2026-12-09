@@ -1011,9 +1011,6 @@ LinkKind = Literal[
     "nextcloud",
 ]
 
-#: The kinds of an element whose filed Paperless document has an address.
-PaperlessElementKind = Literal["protocol", "application", "plan"]
-
 
 class LinkEndIn(WireModel, frozen=True):
     kind: LinkKind

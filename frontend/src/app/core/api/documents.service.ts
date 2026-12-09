@@ -63,12 +63,6 @@ export interface DocumentField {
   readonly value: string | readonly string[];
 }
 
-/** The Paperless document of a filed version (spec 002525, 003377). */
-export interface PaperlessCopy {
-  readonly url: string | null;
-  readonly documentId: number | null;
-}
-
 /** One version of a document (spec 003309, 003345). */
 export interface DocumentVersion {
   readonly number: number;
@@ -82,7 +76,6 @@ export interface DocumentVersion {
   readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
   readonly current: boolean;
-  readonly paperless?: PaperlessCopy | null;
 }
 
 /** The kind of a value of a row of `fields` (rules 000058 to 000070 of templates). */

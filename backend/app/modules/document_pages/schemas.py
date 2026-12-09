@@ -9,7 +9,6 @@ from uuid import UUID
 from pydantic import Field, StringConstraints
 
 from app.modules.document_store.forms import FormContent
-from app.modules.paperless.schemas import ElementDocumentOut
 from app.modules.todos.schemas import TodoLinkKind
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
@@ -67,11 +66,7 @@ class FieldOut(FrozenCamelModel, frozen=True):
 
 
 class VersionOut(FrozenCamelModel, frozen=True):
-    """One version of a document (spec 003309, 003345).
-
-    ``paperless`` is the filed Paperless document of the version, for a person with
-    ``paperless.use`` or ``document.manage`` (spec 002525, 003377).
-    """
+    """One version of a document (spec 003309, 003345)."""
 
     number: int
     origin: Literal["generated", "uploaded"]
@@ -84,7 +79,6 @@ class VersionOut(FrozenCamelModel, frozen=True):
     created_by: str | None = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     current: bool
-    paperless: ElementDocumentOut | None = None
 
 
 class UploadOut(FrozenCamelModel, frozen=True):

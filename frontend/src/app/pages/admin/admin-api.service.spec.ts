@@ -126,7 +126,7 @@ describe('AdminApiService — mock mode', () => {
     });
   });
   /** (spec 002511): the page works in the mock mode. */
-  it('keeps the Paperless connection and the failed filings in mock mode', async () => {
+  it('keeps the Paperless connection in mock mode', async () => {
     const s = svc();
     const before = await firstValueFrom(s.getPaperless());
     expect(before.tokenSet).toBe(true);
@@ -135,22 +135,12 @@ describe('AdminApiService — mock mode', () => {
         baseUrl: 'https://paperless.example.org',
         publicUrl: null,
         token: 'secret',
-        fileProtocols: true,
-        fileApplications: false,
-        filePlans: false,
-        fileDocuments: false,
-        insertEnabled: false,
-      linkEnabled: false,
+        insertEnabled: true,
       }),
     );
-    expect(saved).toEqual(expect.objectContaining({ tokenSet: true, fileProtocols: true }));
+    expect(saved).toEqual(expect.objectContaining({ tokenSet: true, insertEnabled: true }));
     expect(saved).not.toHaveProperty('token');
     expect(await firstValueFrom(s.testPaperless())).toEqual({ ok: true, error: null });
-    expect(await firstValueFrom(s.backfillPaperless())).toEqual({ started: 3 });
-    const failed = await firstValueFrom(s.listPaperlessFailed());
-    expect(failed.length).toBeGreaterThan(0);
-    await firstValueFrom(s.retryPaperlessFiling(failed[0].id));
-    expect(await firstValueFrom(s.listPaperlessFailed())).toHaveLength(failed.length - 1);
   });
 });
 
@@ -457,7 +447,7 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(saved).toEqual({ confirmTtlHours: 24, linkTtlDays: 30 });
   });
 
-  /** (spec 002511), 002526, 002530 */
+  /** (spec 002511) */
   it('wires the Paperless routes', () => {
     s.getPaperless().subscribe();
     const read = http.expectOne({ method: 'GET', url: '/api/admin/paperless' });
@@ -466,25 +456,16 @@ describe('AdminApiService — real mode (contract)', () => {
     const body = {
       baseUrl: 'https://paperless.example.org',
       publicUrl: null,
-      fileProtocols: true,
-      fileApplications: false,
-      filePlans: false,
-      fileDocuments: false,
       insertEnabled: false,
-      linkEnabled: false,
     };
     s.putPaperless(body).subscribe();
     const put = http.expectOne({ method: 'PUT', url: '/api/admin/paperless' });
     expect(put.request.body).toEqual(body);
     put.flush({});
     s.testPaperless().subscribe();
-    http.expectOne({ method: 'POST', url: '/api/admin/paperless/test' }).flush({ ok: true, error: null });
-    s.listPaperlessFailed().subscribe();
-    http.expectOne({ method: 'GET', url: '/api/admin/paperless/failed-filings' }).flush([]);
-    s.retryPaperlessFiling('f1').subscribe();
-    http.expectOne({ method: 'POST', url: '/api/admin/paperless/failed-filings/f1/retry' }).flush(null);
-    s.backfillPaperless().subscribe();
-    http.expectOne({ method: 'POST', url: '/api/admin/paperless/backfill' }).flush({ started: 0 });
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/paperless/test' })
+      .flush({ ok: true, error: null });
   });
 
   it('GETs and PUTs the meeting settings', () => {
@@ -1552,7 +1533,7 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     const rejNull = await firstValueFrom(s.rejectErasure('e-x'));
     expect(rejNull.id).toBe('e-x');
 
-    expect(await firstValueFrom(s.erasePrincipal('p-1'))).toEqual({ paperlessDocuments: [] });
+    expect(await firstValueFrom(s.erasePrincipal('p-1'))).toEqual({});
 
     const settings = await firstValueFrom(s.getPrivacySettings());
     expect(settings.defaultRetentionMonths).toBe(24);

@@ -291,7 +291,6 @@ async def test_an_upload_with_the_document_adds_a_version(api: _Api) -> None:
         (2, "uploaded", True),
         (1, "generated", False),
     ]
-    assert all(v["paperless"] is None for v in versions)
 
 
 async def test_an_upload_shows_its_typed_fields_but_no_signature(api: _Api) -> None:

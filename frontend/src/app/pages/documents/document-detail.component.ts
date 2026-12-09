@@ -6,7 +6,6 @@ import {
   type DocumentItem,
   type DocumentVersion,
   DocumentsApiService,
-  type PaperlessCopy,
 } from '@core/api/documents.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -58,10 +57,9 @@ interface Fact {
  * a document of an element as a link, its versions with their PDFs in the file viewer of
  * the kit (spec 003309) and its links (spec 003360). Each version shows the edition of its
  * revision (spec 003373), an upload also the source of the read and its form fields
- * (spec 003332), and a filed version opens its Paperless document (spec 002525). A person
- * with `document.manage` changes the title (spec 003324), makes an earlier version current
- * again and deletes a document without an element (spec 003359); the delete names the
- * Paperless documents, which stay (spec 003377).
+ * (spec 003332). A person with `document.manage` changes the title (spec 003324), makes
+ * an earlier version current again and deletes a document without an element
+ * (spec 003359).
  */
 @Component({
   selector: 'app-document-detail',
@@ -111,11 +109,6 @@ export class DocumentDetailComponent {
     const doc = this.doc();
     return doc ? documentTitle(doc) : '';
   });
-
-  /** The Paperless documents of the filed versions (spec 003377). */
-  protected readonly copies = computed<readonly PaperlessCopy[]>(() =>
-    this.versions().flatMap((v) => (v.paperless?.documentId ? [v.paperless] : [])),
-  );
 
   protected readonly state = computed<LoadState<DocumentItem>>(() => {
     const doc = this.doc();
@@ -249,9 +242,6 @@ export class DocumentDetailComponent {
       {
         items: [
           { id: 'open', label: this.t('documents.detail.open'), icon: 'ext' },
-          ...(version.paperless?.url
-            ? [{ id: 'paperless', label: this.t('documents.version.paperless'), icon: 'ext' as const }]
-            : []),
           ...(canRestore
             ? [{ id: 'restore', label: this.t('documents.version.restore'), icon: 'history' as const }]
             : []),
@@ -264,9 +254,6 @@ export class DocumentDetailComponent {
     switch (key) {
       case 'open':
         return this.files.open(this.file(version.number));
-      case 'paperless':
-        window.open(version.paperless?.url ?? '', '_blank', 'noopener');
-        return;
       case 'restore':
         return this.write(() => this.api.restore(this.id, version.number));
     }

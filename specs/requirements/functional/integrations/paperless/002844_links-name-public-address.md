@@ -8,19 +8,16 @@ updated: 2026-12-09
 tests:
   - "backend/tests/unit/modules/paperless/test_link_address.py:test_a_link_names_the_address_for_links"
   - "backend/tests/unit/modules/paperless/test_link_address.py:test_a_link_without_an_address_for_links_names_the_server_address"
-  - "backend/tests/integration/modules/paperless/test_paperless.py:test_the_entry_names_the_address_for_links_and_the_calls_go_to_the_server_address"
   - "backend/tests/integration/modules/paperless/test_paperless.py:test_the_address_for_links_changes_without_the_token"
   - "backend/tests/integration/modules/paperless/test_paperless.py:test_the_address_for_links_needs_http_or_https"
   - "frontend/src/app/pages/admin/paperless/paperless.component.spec.ts:PaperlessComponent"
 implementation:
   - backend/app/modules/paperless/client.py
   - backend/app/modules/paperless/connection.py
-  - backend/app/modules/paperless/filings.py
   - backend/app/modules/paperless/links.py
   - frontend/src/app/pages/admin/paperless
 scope:
   - backend/app/modules/paperless
-  - frontend/src/app/pages/admin/paperless
 ---
 
 # A link to Paperless names the address for links

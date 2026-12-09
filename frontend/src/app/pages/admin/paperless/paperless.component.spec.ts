@@ -1,15 +1,11 @@
-import { render, screen, within } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { AdminApiService } from '../admin-api.service';
-import type {
-  PaperlessConnection,
-  PaperlessConnectionIn,
-  PaperlessFailedFiling,
-} from '../admin.models';
+import type { PaperlessConnection, PaperlessConnectionIn } from '../admin.models';
 import { PaperlessComponent, isPaperlessUrl, isWebUrl } from './paperless.component';
 import { loadErrorToast, toastWith } from '../../../../testing/load-error';
 
@@ -17,44 +13,17 @@ const STORED: PaperlessConnection = {
   baseUrl: 'https://paperless.example.org',
   publicUrl: null,
   tokenSet: true,
-  fileProtocols: true,
-  fileApplications: false,
-  filePlans: false,
-  fileDocuments: false,
   insertEnabled: false,
-  linkEnabled: false,
   allowedHosts: ['paperless.example.org'],
 };
 
-const FAILED: PaperlessFailedFiling[] = [
-  {
-    id: 'f1',
-    kind: 'protocol',
-    elementId: 'p1',
-    title: '3. Sitzung',
-    failedAt: '2026-11-20T09:00:00Z',
-    error: 'unreachable',
-  },
-  {
-    id: 'f2',
-    kind: 'attachment',
-    elementId: 'a1',
-    title: 'Plakate – angebot.pdf',
-    failedAt: null,
-    error: null,
-  },
-];
-
-function makeApi(initial: PaperlessConnection = STORED, failed: PaperlessFailedFiling[] = FAILED) {
+function makeApi(initial: PaperlessConnection = STORED) {
   return {
     getPaperless: jest.fn(() => of({ ...initial })),
     putPaperless: jest.fn((b: PaperlessConnectionIn) =>
       of({ ...initial, ...b, tokenSet: initial.tokenSet || !!b.token } as PaperlessConnection),
     ),
     testPaperless: jest.fn(() => of({ ok: true, error: null as string | null })),
-    listPaperlessFailed: jest.fn(() => of(failed.map((f) => ({ ...f })))),
-    retryPaperlessFiling: jest.fn(() => of(undefined)),
-    backfillPaperless: jest.fn(() => of({ started: 3 })),
   };
 }
 
@@ -92,12 +61,6 @@ const tokenField = (name: RegExp = /Neuer Token/) =>
   screen.getByLabelText(name) as HTMLInputElement;
 const save = () => screen.getByRole('button', { name: 'Speichern' });
 const sw = (name: string) => screen.getByRole('switch', { name });
-/** The rows of "Fehlgeschlagene Ablagen": each is one button with the title and the line under it. */
-const rows = () =>
-  screen
-    .queryAllByRole('button')
-    .map((b) => b.textContent?.replace(/\s+/g, ' ').trim() ?? '')
-    .filter((text) => /Sitzung|angebot/.test(text));
 
 describe('isPaperlessUrl', () => {
   it.each([
@@ -135,9 +98,8 @@ describe('PaperlessComponent', () => {
     expect(urlField().value).toBe(STORED.baseUrl);
     expect(tokenField().value).toBe('');
     expect(tokenField().type).toBe('password');
-    expect(sw('Protokolle ablegen')).toHaveAttribute('aria-checked', 'true');
-    expect(sw('Anträge ablegen')).toHaveAttribute('aria-checked', 'false');
-    expect(sw('Haushaltspläne ablegen')).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('switch', { name: 'Protokolle ablegen' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Paperless-Dokumente verknüpfen' })).toBeNull();
     expect(sw('Aus Paperless einfügen')).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
@@ -147,35 +109,28 @@ describe('PaperlessComponent', () => {
     expect(tokenField(/^Token/).value).toBe('');
     expect(urlField().value).toBe('');
     expect(screen.getByRole('button', { name: 'Verbindung testen' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Bestehende Dokumente ablegen' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Bestehende Dokumente ablegen' })).toBeNull();
   });
 
-  /** (spec 002512): one switch per part. An empty token field keeps the stored token. */
-  it('saves the switches and the address, and sends a token only when one is typed', async () => {
+  /** (spec 002512): the switch of the insert. An empty token field keeps the stored token. */
+  it('saves the switch and the address, and sends a token only when one is typed', async () => {
     const { api, toast, fixture } = await setup();
-    await userEvent.click(sw('Anträge ablegen'));
-    await userEvent.click(sw('Protokolle ablegen'));
+    await userEvent.click(sw('Aus Paperless einfügen'));
     await userEvent.click(save());
     expect(api.putPaperless).toHaveBeenLastCalledWith({
       baseUrl: 'https://paperless.example.org',
       publicUrl: null,
-      fileProtocols: false,
-      fileApplications: true,
-      filePlans: false,
-      fileDocuments: false,
-      insertEnabled: false,
-      linkEnabled: false,
+      insertEnabled: true,
     });
     expect(toast.success).toHaveBeenCalledWith('Gespeichert.');
     fixture.detectChanges();
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
 
     await userEvent.type(tokenField(), 'new-token');
-    await userEvent.click(sw('Haushaltspläne ablegen'));
     await userEvent.click(sw('Aus Paperless einfügen'));
     await userEvent.click(save());
     expect(api.putPaperless).toHaveBeenLastCalledWith(
-      expect.objectContaining({ token: 'new-token', filePlans: true, insertEnabled: true }),
+      expect.objectContaining({ token: 'new-token', insertEnabled: false }),
     );
     fixture.detectChanges();
     expect(tokenField().value).toBe('');
@@ -292,7 +247,7 @@ describe('PaperlessComponent', () => {
     const api = makeApi();
     api.putPaperless.mockReturnValueOnce(throwError(() => null));
     const { toast, fixture } = await setup({ api });
-    await userEvent.click(sw('Anträge ablegen'));
+    await userEvent.click(sw('Aus Paperless einfügen'));
     await userEvent.click(save());
     fixture.detectChanges();
     expect(toast.error).toHaveBeenCalledWith('Speichern fehlgeschlagen.');
@@ -325,110 +280,15 @@ describe('PaperlessComponent', () => {
     page.act('test');
     expect(api.testPaperless).toHaveBeenCalledTimes(1);
     pending.next({ ok: true, error: null });
-    await userEvent.click(sw('Anträge ablegen'));
+    await userEvent.click(sw('Aus Paperless einfügen'));
     fixture.detectChanges();
     expect(screen.getByRole('button', { name: 'Verbindung testen' })).toBeDisabled();
-  });
-
-  /** (spec 002530): the action asks first. */
-  it('starts the backfill after the question', async () => {
-    const api = makeApi();
-    const { toast, page, fixture } = await setup({ api });
-    await userEvent.click(screen.getByRole('button', { name: 'Bestehende Dokumente ablegen' }));
-    fixture.detectChanges();
-    expect(api.backfillPaperless).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Ablegen' }));
-    expect(api.backfillPaperless).toHaveBeenCalledTimes(1);
-    expect(toast.success).toHaveBeenCalledWith('3 Ablagen gestartet.');
-
-    api.backfillPaperless.mockReturnValueOnce(of({ started: 1 }));
-    page.act('backfill');
-    expect(toast.success).toHaveBeenLastCalledWith('1 Ablage gestartet.');
-
-    api.backfillPaperless.mockReturnValueOnce(throwError(() => null));
-    page.act('backfill');
-    expect(toast.error).toHaveBeenLastCalledWith('Die Ablage konnte nicht gestartet werden.');
-
-    const pending = new Subject<{ started: number }>();
-    api.backfillPaperless.mockReturnValueOnce(pending);
-    page.act('backfill');
-    page.act('backfill');
-    page.act('other');
-    expect(api.backfillPaperless).toHaveBeenCalledTimes(4);
-  });
-
-  /** (spec 002526): the failed filings; a press on a row asks and starts the job again. */
-  it('lists the failed filings with their kind, the time and the cause', async () => {
-    await setup();
-    expect(screen.getByRole('heading', { name: 'Fehlgeschlagene Ablagen' })).toBeInTheDocument();
-    expect(rows()).toEqual([
-      expect.stringMatching(
-        /^3\. Sitzung ?Protokoll · 20\.11\.2026.* · Paperless ist nicht erreichbar\.$/,
-      ),
-      expect.stringMatching(/^Plakate – angebot\.pdf ?Anhang · Unbekannter Fehler\.$/),
-    ]);
-  });
-
-  it('starts a failed filing again after the question and takes its row out', async () => {
-    const { api, toast, fixture } = await setup();
-    await userEvent.click(screen.getByRole('button', { name: /^3\. Sitzung/ }));
-    fixture.detectChanges();
-    expect(api.retryPaperlessFiling).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'Ablage erneut versuchen?' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Erneut versuchen' }));
-    fixture.detectChanges();
-    expect(api.retryPaperlessFiling).toHaveBeenCalledWith('f1');
-    expect(toast.success).toHaveBeenCalledWith('Die Ablage startet erneut.');
-    expect(rows()).toHaveLength(1);
-  });
-
-  it('takes the row out after a 404 and keeps it after another error', async () => {
-    const api = makeApi();
-    api.retryPaperlessFiling
-      .mockReturnValueOnce(throwError(() => ({ status: 404 })))
-      .mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    const { toast, page, fixture } = await setup({ api });
-    page.act('retry:f1');
-    fixture.detectChanges();
-    expect(rows()).toHaveLength(1);
-    page.act('retry:f2');
-    page.act('retry:gone');
-    fixture.detectChanges();
-    expect(toast.error).toHaveBeenCalledWith('Die Ablage konnte nicht erneut gestartet werden.');
-    expect(rows()).toHaveLength(1);
-    expect(api.retryPaperlessFiling).toHaveBeenCalledTimes(2);
-  });
-
-  it('runs one retry at a time', async () => {
-    const api = makeApi();
-    api.retryPaperlessFiling.mockReturnValueOnce(new Subject<undefined>());
-    const { page } = await setup({ api });
-    page.act('retry:f1');
-    page.act('retry:f2');
-    expect(api.retryPaperlessFiling).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows no group without a failed filing', async () => {
-    await setup({ api: makeApi(STORED, []) });
-    expect(screen.queryByRole('heading', { name: 'Fehlgeschlagene Ablagen' })).toBeNull();
-  });
-
-  it('names a failed read of the failed filings', async () => {
-    const api = makeApi();
-    api.listPaperlessFailed.mockReturnValueOnce(throwError(() => null));
-    await setup({ api });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Die fehlgeschlagenen Ablagen konnten nicht geladen werden.',
-    );
-    expect(screen.queryByRole('heading', { name: 'Fehlgeschlagene Ablagen' })).toBeNull();
   });
 
   it('shows no form without the right', async () => {
     const { api } = await setup({ perms: [] });
     expect(api.getPaperless).not.toHaveBeenCalled();
-    expect(api.listPaperlessFailed).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('fehlt das Recht, Paperless zu verwalten');
-    expect(screen.queryByRole('heading', { name: 'Fehlgeschlagene Ablagen' })).toBeNull();
   });
 
   it('names a failed read', async () => {
@@ -441,17 +301,8 @@ describe('PaperlessComponent', () => {
   it('shows the skeleton while it loads', async () => {
     const api = makeApi();
     api.getPaperless.mockReturnValueOnce(new Subject<PaperlessConnection>());
-    api.listPaperlessFailed.mockReturnValueOnce(new Subject<PaperlessFailedFiling[]>());
     await setup({ api });
     expect(screen.queryByLabelText(/Adresse von Paperless/)).toBeNull();
-    expect(document.querySelectorAll('.sts__skelSwitch')).toHaveLength(6);
-  });
-
-  it('saves the switch of the links to Paperless (spec 002767)', async () => {
-    const api = makeApi();
-    await setup({ api });
-    await userEvent.click(sw('Paperless-Dokumente verknüpfen'));
-    await userEvent.click(save());
-    expect(api.putPaperless).toHaveBeenCalledWith(expect.objectContaining({ linkEnabled: true }));
+    expect(document.querySelectorAll('.sts__skelSwitch')).toHaveLength(1);
   });
 });

@@ -102,8 +102,8 @@ from app.modules.notifications.router import (
 )
 from app.modules.orders.list_router import router as orders_list_router
 from app.modules.orders.router import router as orders_router
-from app.modules.paperless_filing.router import admin_router as paperless_admin_router
-from app.modules.paperless_filing.router import router as paperless_router
+from app.modules.paperless.router import admin_router as paperless_admin_router
+from app.modules.paperless.router import router as paperless_router
 from app.modules.privacy.request_router import router as erasure_request_router
 from app.modules.privacy.router import router as privacy_router
 from app.modules.protocol.documents_router import router as protocol_documents_router
