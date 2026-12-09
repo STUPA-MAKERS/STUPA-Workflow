@@ -1,20 +1,25 @@
-"""Tables of the documents: ``document`` and ``document_version`` (spec 003302).
+"""Tables of the documents: ``document_type``, ``document`` and ``document_version``.
 
-A document is one row with its number, its document type, the edition, the title, the
-correspondent and its source element ``from`` (spec 003303). Each PDF of a document is a
-row of ``document_version`` (spec 003309): the generated PDF, each uploaded PDF, each new
-render. ``current`` names the number of the version that the document shows.
+A document type is one configured kind of paper with a fixed Type UUID (spec 003368): a
+document form, an Antragsart, the protocol or the Haushaltsplan. Its saved states are
+config revisions (spec 003369, 003371); the row holds the newest one. A document is one
+row with its number, its format, the ID, the edition, the title, the correspondent and
+its element ``from`` (spec 003302, 003303). Each PDF of a document is a row of
+``document_version`` (spec 003309). ``current`` names the number of the version that the
+document shows.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -32,8 +37,13 @@ from app.shared.numbers import draw_number
 ORIGINS: tuple[str, ...] = ("generated", "uploaded")
 #: Where the read of an upload found the facts (rule 000041 of STUPA-MAKERS/templates).
 READ_SOURCES: tuple[str, ...] = ("attachment", "markers", "none")
-#: The states of a signature (rule 000041 of STUPA-MAKERS/templates).
-SIGNATURE_STATES: tuple[str, ...] = ("valid", "invalid", "unknown_key", "absent")
+#: The states of a signature: the read states (rule 000041 of STUPA-MAKERS/templates) and
+#: ``signed`` for a version that the platform made (spec 003309).
+SIGNATURE_STATES: tuple[str, ...] = ("signed", "valid", "invalid", "unknown_key", "absent")
+#: The formats of a dataset (rule 000029 of STUPA-MAKERS/templates).
+FORMATS: tuple[str, ...] = ("form", "minutes")
+#: The kinds of a document type (spec 003368).
+TYPE_KINDS: tuple[str, ...] = ("form", "application", "protocol", "plan")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -45,26 +55,91 @@ def format_document_number(number: str) -> str:
     return f"D-{number}"
 
 
+class DocumentType(UUIDPkMixin, TimestampMixin, Base):
+    """One document type (spec 003368); ``id`` is the Type UUID.
+
+    Attributes:
+        kind: ``form``, ``application``, ``protocol`` or ``plan``.
+        application_type_id: The Antragsart of a type of the kind ``application``.
+        key: The ID (spec 003339, 003311), else NULL.
+        edition: The edition (spec 003370), else NULL.
+        title: The title, else NULL.
+        content: The sections and the signature fields of a form or of the protocol.
+        active: Whether the tab offers the form (spec 003338).
+        revision_id: The config revision of the newest revision (spec 003371).
+        deleted_at: The time of the delete (spec 003372), else NULL.
+    """
+
+    __tablename__ = "document_type"
+
+    kind: Mapped[str] = mapped_column(Text)
+    application_type_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("application_type.id", ondelete="SET NULL"), nullable=True
+    )
+    key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    edition: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("config_revision.id", ondelete="RESTRICT"), nullable=True
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({_in(TYPE_KINDS)})", name="kind"),
+        CheckConstraint(
+            "(kind = 'application') = (application_type_id IS NOT NULL OR deleted_at IS NOT NULL)",
+            name="application_pair",
+        ),
+        CheckConstraint("kind <> 'form' OR key IS NOT NULL", name="form_key"),
+        Index(
+            "uq_document_type_form_key",
+            "key",
+            unique=True,
+            postgresql_where=text("kind = 'form' AND deleted_at IS NULL"),
+        ),
+        Index(
+            "uq_document_type_application",
+            "application_type_id",
+            unique=True,
+            postgresql_where=text("application_type_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_document_type_single",
+            "kind",
+            unique=True,
+            postgresql_where=text("kind IN ('protocol', 'plan')"),
+        ),
+    )
+
+
 class Document(UUIDPkMixin, TimestampMixin, Base):
     """One document (spec 003302).
 
     Attributes:
         number: The eight random characters of the number.
-        doc_type: The number of the document type, for example ``VS-FIN-KAS-01``; NULL for
-            an upload whose type the read did not find.
-        edition: The edition of the document type, for example ``2026-12.1``, else NULL.
-        title: The title; the title of the type unless a person changed it, else NULL.
-        correspondent: The person or the body under which a program files it, else NULL.
+        format: ``form`` or ``minutes``.
+        type_id: The document type (spec 003368), else NULL for a document from before.
+        doc_type: The ID of the revision of the current version (spec 003373), else NULL.
+        edition: The edition of that revision, else NULL.
+        title: The title (spec 003324), else NULL.
+        correspondent: The name of the Gremium of the element (spec 003325), else NULL.
         from_kind: The kind of the source element (spec 003303), else NULL.
         from_id: The id of the source element, else NULL.
         variant: A name that tells two documents of one source apart, else NULL.
         current: The number of the version that the document shows.
+        rerender: Whether the worker must render the document again (spec 003361).
         created_by: The account that made the document, else NULL.
     """
 
     __tablename__ = "document"
 
     number: Mapped[str] = mapped_column(Text, default=draw_number, unique=True)
+    format: Mapped[str] = mapped_column(Text, default="form", server_default="form")
+    type_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("document_type.id", ondelete="RESTRICT"), nullable=True
+    )
     doc_type: Mapped[str | None] = mapped_column("type", Text, nullable=True)
     edition: Mapped[str | None] = mapped_column(Text, nullable=True)
     title: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -73,6 +148,7 @@ class Document(UUIDPkMixin, TimestampMixin, Base):
     from_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     variant: Mapped[str | None] = mapped_column(Text, nullable=True)
     current: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    rerender: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )
@@ -80,7 +156,16 @@ class Document(UUIDPkMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("(from_kind IS NULL) = (from_id IS NULL)", name="from_pair"),
         CheckConstraint("current >= 1", name="current"),
+        CheckConstraint(f"format IN ({_in(FORMATS)})", name="format"),
         Index("ix_document_from", "from_kind", "from_id"),
+        Index(
+            "uq_document_from_variant",
+            "from_kind",
+            "from_id",
+            text("coalesce(variant, '')"),
+            unique=True,
+            postgresql_where=text("from_kind IS NOT NULL"),
+        ),
     )
 
 
@@ -93,7 +178,10 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         origin: ``generated`` or ``uploaded``.
         storage_key: The key of the PDF in the object storage.
         size: The bytes of the PDF.
-        dataset: The dataset that the platform sent, or that the read found, else NULL.
+        revision_id: The revision of the document type that the PDF shows (spec 003373).
+        content_hash: The hash of the content of a generated version (spec 003333).
+        dataset: ``data`` of a version of a document form (spec 003334), else NULL.
+        fields: The form fields that the read of an upload found (spec 003332), else NULL.
         read_source: Where the read of an upload found the facts, else NULL.
         signature: The state of the signature of the dataset.
         read_date: The date that the read found, else NULL.
@@ -108,7 +196,12 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     origin: Mapped[str] = mapped_column(Text)
     storage_key: Mapped[str] = mapped_column(Text)
     size: Mapped[int] = mapped_column(Integer)
+    revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("config_revision.id", ondelete="RESTRICT"), nullable=True
+    )
+    content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     dataset: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     read_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     signature: Mapped[str] = mapped_column(Text)
     read_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -125,56 +218,4 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         CheckConstraint(f"signature IN ({_in(SIGNATURE_STATES)})", name="signature"),
         CheckConstraint("number >= 1", name="number"),
         Index("ix_document_version_document_id", "document_id"),
-    )
-
-
-#: The kinds of source element that a mapping reads (spec 003312), the Antrag first.
-MAPPING_SOURCES: tuple[str, ...] = ("application",)
-
-
-class DocumentMapping(UUIDPkMixin, TimestampMixin, Base):
-    """The fields of a document type, read from the data of the platform (spec 003310).
-
-    A row without ``application_type_id`` maps a type and edition for one kind of source
-    (spec 003310). A row with it is the mapping of the form of that Antragsart (spec
-    003311); each Antragsart has at most one.
-
-    Attributes:
-        doc_type: The number of the document type.
-        edition: The edition of the document type.
-        source_kind: The kind of the source element.
-        application_type_id: The Antragsart of a form mapping, else NULL.
-        fields: The JsonLogic expression of each field, by its dot path (spec 003312).
-        updated_by: The account of the last change, else NULL.
-    """
-
-    __tablename__ = "document_mapping"
-
-    doc_type: Mapped[str] = mapped_column("type", Text)
-    edition: Mapped[str] = mapped_column(Text)
-    source_kind: Mapped[str] = mapped_column(Text, default="application")
-    application_type_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("application_type.id", ondelete="CASCADE"), nullable=True
-    )
-    fields: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
-    updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
-    )
-
-    __table_args__ = (
-        CheckConstraint(f"source_kind IN ({_in(MAPPING_SOURCES)})", name="source_kind"),
-        Index(
-            "uq_document_mapping_type",
-            "type",
-            "edition",
-            "source_kind",
-            unique=True,
-            postgresql_where=text("application_type_id IS NULL"),
-        ),
-        Index(
-            "uq_document_mapping_form",
-            "application_type_id",
-            unique=True,
-            postgresql_where=text("application_type_id IS NOT NULL"),
-        ),
     )

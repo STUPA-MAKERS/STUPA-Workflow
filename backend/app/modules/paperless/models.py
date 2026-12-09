@@ -10,6 +10,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     Text,
@@ -23,8 +24,16 @@ from app.db import Base, CreatedAtMixin, UUIDPkMixin
 from app.shared.sealed import Sealed
 
 #: The kinds of a filing. `protocol_public` is the public PDF of a protocol and
-#: `attachment` is one attachment of an Antrag.
-FILING_KINDS = ("protocol", "protocol_public", "application", "attachment", "plan")
+#: `attachment` is one attachment of an Antrag. `document` is a version of a document
+#: without an element (spec 003374).
+FILING_KINDS = (
+    "protocol",
+    "protocol_public",
+    "application",
+    "attachment",
+    "plan",
+    "document",
+)
 
 #: The states of a filing. `pending` waits for the upload, `uploaded` waits until
 #: Paperless has read the file, `filed` has a document number, and `failed` got no
@@ -66,6 +75,8 @@ class PaperlessSettings(Base):
     )
     file_plans: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
     plans_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    file_documents: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
+    documents_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     insert_enabled: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
     link_enabled: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
 
@@ -93,6 +104,7 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
             final again has a new moment and so a new row.
         application_id: The Antrag of the file, for the privacy lists. NULL for a
             protocol and a plan.
+        version_id: The document version of the file (spec 003375), else NULL.
         title: The title of the document in Paperless.
         link: The address of the element in the platform, which the custom field
             `Plattform` of the document gets.
@@ -115,6 +127,9 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
     source_id: Mapped[uuid.UUID] = mapped_column()
     source_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     application_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    version_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("document_version.id", ondelete="SET NULL"), nullable=True
+    )
     title: Mapped[str] = mapped_column(Text, server_default="")
     link: Mapped[str | None] = mapped_column(Text, nullable=True)
     actor: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -131,7 +146,7 @@ class PaperlessFiling(UUIDPkMixin, CreatedAtMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('protocol','protocol_public','application','attachment','plan')",
+            "kind IN ('protocol','protocol_public','application','attachment','plan','document')",
             name="kind",
         ),
         CheckConstraint("state IN ('pending','uploaded','filed','failed')", name="state"),
