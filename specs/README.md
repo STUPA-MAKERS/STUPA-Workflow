@@ -121,6 +121,7 @@ specs/
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
+| [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | draft |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -727,7 +728,7 @@ specs/
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
 | [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
 | [003349](requirements/functional/integrations/documents/003349_protocol-first-page.md) | The first page of a protocol shows configured facts of the Sitzung | approved |
-| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | approved |
+| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | draft |
 | [003351](requirements/functional/integrations/documents/003351_protocol-minutes.md) | The platform writes a protocol as a dataset of the format minutes | approved |
 | [003352](requirements/functional/integrations/documents/003352_protocol-two-documents.md) | A protocol has an internal and a public document | approved |
 | [003353](requirements/functional/integrations/documents/003353_protocol-public-content.md) | The public document of a protocol holds no name and no marked text | approved |
