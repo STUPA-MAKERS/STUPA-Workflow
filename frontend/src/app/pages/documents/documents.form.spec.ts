@@ -23,7 +23,7 @@ describe('documents.form', () => {
     ]);
     const table = form.sections[1]!.fields;
     const rows = table[0] as RepeatFieldDef;
-    expect(rows).toMatchObject({ key: 's1.rows', label: 'Zeilen', addLabel: 'Zeile hinzufügen' });
+    expect(rows).toMatchObject({ key: 's1.rows', hideLabel: true, addLabel: 'Zeile hinzufügen' });
     expect(rows.fields.map((f) => [f.key, f.label, f.width])).toEqual([
       ['c1', 'Was', 'half'],
       ['c2', 'Betrag', 'half'],

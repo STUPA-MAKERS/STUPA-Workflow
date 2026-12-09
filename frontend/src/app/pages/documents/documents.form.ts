@@ -19,6 +19,7 @@ import type {
 export interface FormTexts {
   readonly signatures: string;
   readonly addRow: string;
+  /** The name of a table for screen readers when its section has no title. */
   readonly rows: string;
 }
 
@@ -60,7 +61,8 @@ function sectionFields(i: number, section: FormSectionDef, texts: FormTexts): re
       return [
         {
           key: `s${i}.rows`,
-          label: texts.rows,
+          label: section.title || texts.rows,
+          hideLabel: true,
           kind: 'repeat',
           addLabel: texts.addRow,
           fields: columns.map((c, j) => ({
