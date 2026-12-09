@@ -2,7 +2,7 @@
 id: "003384"
 title: The platform examines the handwriting of a scan with the dataset of its printed copy
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null
