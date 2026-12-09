@@ -4870,7 +4870,6 @@
   "outsideDecision.meetingLinkPlain": "Zur Sitzung",
   "amendAmount.title": "Bewilligung bearbeiten",
   "amendAmount.change": "Ändern",
-  "amendAmount.amount": "Genehmigter Betrag",
   "amendAmount.aboveRequested": "Der neue Betrag liegt über dem beantragten Betrag.",
   "amendAmount.reason": "Begründung",
   "amendAmount.reasonPlaceholder": "Warum ändert sich die Bewilligung? Mindestens 10 Zeichen.",

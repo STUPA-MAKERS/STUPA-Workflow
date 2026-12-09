@@ -4870,7 +4870,6 @@
   "outsideDecision.meetingLinkPlain": "To the meeting",
   "amendAmount.title": "Edit approval",
   "amendAmount.change": "Change",
-  "amendAmount.amount": "Approved amount",
   "amendAmount.aboveRequested": "The new amount is above the requested amount.",
   "amendAmount.reason": "Reason",
   "amendAmount.reasonPlaceholder": "Why does the approval change? At least 10 characters.",
