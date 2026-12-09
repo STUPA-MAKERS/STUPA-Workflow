@@ -210,7 +210,7 @@ class FileBuilder:
         return filing.source_id if filing.kind == "plan" else filing.element_id
 
     async def _archive(self, kind: str, element_id: UUID, variant: str | None) -> UUID | None:
-        """The archive version of the document of an element, else None."""
+        """The current version of the document of an element, else None."""
         return await self.session.scalar(
             select(DocumentVersion.id)
             .join(Document, Document.id == DocumentVersion.document_id)
@@ -218,11 +218,8 @@ class FileBuilder:
                 Document.from_kind == kind,
                 Document.from_id == element_id,
                 func.coalesce(Document.variant, "") == (variant or ""),
-                DocumentVersion.number <= Document.current,
-                DocumentVersion.rerendered.is_(False),
+                DocumentVersion.number == Document.current,
             )
-            .order_by(DocumentVersion.number.desc())
-            .limit(1)
         )
 
     async def _make(self, filing: PaperlessFiling) -> UUID:

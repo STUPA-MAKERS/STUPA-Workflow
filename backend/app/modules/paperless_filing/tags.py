@@ -1,10 +1,8 @@
 """Which filed versions carry the tag `Ersetzt` (spec 002521).
 
-The Paperless document of a version carries the tag while the version is not the archive
-version of its document (`sources.archive_number`): a newer version replaced it. When a
-person makes the version current again, the tag goes away, and the version that was
-current gets it. A version of the rerender job is never the archive version, so the
-document before it keeps its state (spec 003376).
+The Paperless document of a version carries the tag while the version is not the current
+version of its document: a newer version replaced it. When a person makes the version
+current again, the tag goes away, and the version that was current gets it.
 """
 
 from __future__ import annotations
@@ -17,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.paperless.filings import BATCH, REPLACING_KINDS
 from app.modules.paperless.models import PaperlessFiling
-from app.modules.paperless_filing.sources import archive_number
 
 
 async def _filed(
@@ -44,18 +41,18 @@ async def _filed(
 
 
 async def replaced_versions(session: AsyncSession) -> tuple[tuple[UUID, int], ...]:
-    """The filed versions without the tag that are not the archive version."""
+    """The filed versions without the tag that are not the current version."""
     return await _filed(
         session,
         PaperlessFiling.replaced_at.is_(None),
-        DocumentVersion.number != archive_number(),
+        DocumentVersion.number != Document.current,
     )
 
 
 async def restored_versions(session: AsyncSession) -> tuple[tuple[UUID, int], ...]:
-    """The filed versions with the tag that are the archive version again."""
+    """The filed versions with the tag that are the current version again."""
     return await _filed(
         session,
         PaperlessFiling.replaced_at.is_not(None),
-        DocumentVersion.number == archive_number(),
+        DocumentVersion.number == Document.current,
     )

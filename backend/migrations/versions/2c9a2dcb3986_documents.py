@@ -195,7 +195,6 @@ def _tables() -> None:
             read_source text,
             signature text NOT NULL,
             read_date date,
-            rerendered boolean NOT NULL DEFAULT false,
             created_by uuid
                 CONSTRAINT fk_document_version_created_by_principal
                 REFERENCES principal (id) ON DELETE SET NULL,

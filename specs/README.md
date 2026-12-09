@@ -824,7 +824,7 @@ specs/
 | [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | approved |
 | [003374](requirements/functional/integrations/paperless/003374_file-documents-without-element.md) | A document without an element is filed in Paperless | approved |
 | [003375](requirements/functional/integrations/paperless/003375_file-current-version.md) | A filing of an element files the current version of its document | approved |
-| [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | approved |
+| [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | removed |
 | [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | approved |
 | [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | approved |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |

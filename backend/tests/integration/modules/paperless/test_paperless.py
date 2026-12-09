@@ -35,6 +35,9 @@ from app.modules.budget.plan_models import BudgetPlan
 from app.modules.budget.plan_schemas import PlanCreate, PlanLineSet, PlanStateSet
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_schemas import BudgetNodeCreate, FiscalYearCreate
+from app.modules.document_pages.elements import ElementRenderer
+from app.modules.document_store.models import Document, DocumentVersion, format_document_number
+from app.modules.document_store.service import DocumentStore
 from app.modules.files.models import Attachment
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
@@ -344,6 +347,7 @@ def test_the_connection_saves_and_no_read_returns_the_token(
             "fileProtocols": False,
             "fileApplications": False,
             "filePlans": False,
+            "fileDocuments": False,
             "insertEnabled": False,
             "linkEnabled": False,
             "allowedHosts": [HOST],
@@ -564,17 +568,36 @@ async def test_a_final_protocol_is_filed_once_in_both_variants(
     ]
     internal = fake.uploads[0]
     assert internal["created"] == _EVENT.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
-    assert internal["bytes"] == "%PDF internal"
+    # The job of a protocol without a document makes it and files its version (spec 003375).
+    assert internal["bytes"].startswith("%PDF-1.7 fake")
     assert fake.name_of("document_types", internal["document_type"]) == "Protokoll"
     assert [fake.name_of("tags", tag).split()[0] for tag in internal["tags"]] == ["StuPa"]
+    assert fake.name_of("correspondents", internal["correspondent"]).startswith("StuPa")
 
+    async with maker() as session:
+        documents = (
+            await session.scalars(select(Document).where(Document.from_id == protocol_id))
+        ).all()
+        versions = (
+            await session.scalars(
+                select(DocumentVersion.id).where(
+                    DocumentVersion.document_id.in_([d.id for d in documents])
+                )
+            )
+        ).all()
+    assert {row.version_id for row in rows} == set(versions)
     link = f"{settings.public_base_url.rstrip('/')}/meetings/{meeting_id}"
-    field = fake.names["custom_fields"]["Plattform"]
+    platform = fake.names["custom_fields"]["Plattform"]
+    number = fake.names["custom_fields"]["Dokumentnummer"]
     assert len(fake.documents) == 2
-    assert all(
-        document["custom_fields"] == [{"field": field, "value": link}]
-        for document in fake.documents.values()
-    )
+
+    def field(document: dict[str, Any], field_id: int) -> object:
+        return next(f["value"] for f in document["custom_fields"] if f["field"] == field_id)
+
+    assert {field(d, platform) for d in fake.documents.values()} == {link}
+    assert {field(d, number) for d in fake.documents.values()} == {
+        format_document_number(d.number) for d in documents
+    }
 
     with engine.connect() as conn:
         entries = conn.execute(
@@ -588,6 +611,26 @@ async def test_a_final_protocol_is_filed_once_in_both_variants(
     assert {entry.data["documentId"] for entry in entries} == set(fake.documents)
 
 
+async def _render_again(ctx: dict[str, Any], protocol_id: uuid.UUID, *, compare: bool) -> None:
+    """Render both documents of the protocol again: a new version of each."""
+    maker: Maker = ctx["paperless_sessionmaker"]
+    async with maker() as session:
+        if compare:
+            gremium_id = await session.scalar(
+                select(Protocol.gremium_id).where(Protocol.id == protocol_id)
+            )
+            await session.execute(
+                update(Gremium)
+                .where(Gremium.id == gremium_id)
+                .values(name=f"StuPa {uuid.uuid4().hex[:8]}")
+            )
+        renderer = ElementRenderer(
+            session, ctx["object_storage"], ctx["document_printer"], ctx["settings"]
+        )
+        assert await renderer.protocol(protocol_id, compare=compare)
+        await session.commit()
+
+
 async def test_a_protocol_that_is_final_again_replaces_its_documents(
     maker: Maker,
     settings: Settings,
@@ -595,33 +638,60 @@ async def test_a_protocol_that_is_final_again_replaces_its_documents(
     storage: MemoryStorage,
     fake: FakePaperless,
 ) -> None:
+    """(spec 002521): the current version is filed, the others carry `Ersetzt`."""
     await _connect(maker, settings, protocols=True)
     protocol_id, _meeting = await _protocol(maker, storage)
     assert await _run(ctx) == 2
     first = set(fake.documents)
 
-    async with maker() as session:
-        await session.execute(
-            update(Protocol)
-            .where(Protocol.id == protocol_id)
-            .values(finalized_at=_EVENT + timedelta(minutes=10))
-        )
-        await session.commit()
+    await _render_again(ctx, protocol_id, compare=True)
     assert await _run(ctx, 2, start=2) == 2
 
     replaced = fake.names["tags"]["Ersetzt"]
     assert len(fake.documents) == 4
     assert all(replaced in fake.documents[number]["tags"] for number in first)
-    assert all(
-        replaced not in document["tags"]
-        for number, document in fake.documents.items()
-        if number not in first
-    )
+    second = set(fake.documents) - first
+    assert all(replaced not in fake.documents[number]["tags"] for number in second)
     assert not any(request.method == "DELETE" for request in fake.requests)
     # A later run does not tag the documents again.
     patches = [request for request in fake.requests if request.method == "PATCH"]
     await _run(ctx, 1, start=4)
     assert [request for request in fake.requests if request.method == "PATCH"] == patches
+
+    # A version of the rerender job (spec 003362) is filed like each new version.
+    await _render_again(ctx, protocol_id, compare=False)
+    assert await _run(ctx, 2, start=5) == 2
+    assert len(fake.documents) == 6
+    assert all(replaced in fake.documents[number]["tags"] for number in second)
+
+    # The restore of the first version moves the tag `Ersetzt`.
+    async with maker() as session:
+        internal = await session.scalar(
+            select(Document).where(Document.from_id == protocol_id, Document.variant == "internal")
+        )
+        assert internal is not None
+        store = DocumentStore(
+            session, storage=storage, printer=ctx["document_printer"], settings=settings
+        )
+        await store.restore(internal, 1, None)
+        await session.commit()
+    await _run(ctx, 1, start=7)
+    rows = {row.version_id: row.document_id for row in await _filings(maker)}
+    async with maker() as session:
+        numbers = dict(
+            (
+                await session.execute(
+                    select(DocumentVersion.number, DocumentVersion.id).where(
+                        DocumentVersion.document_id == internal.id
+                    )
+                )
+            ).all()
+        )
+    restored, left = rows[numbers[1]], rows[numbers[3]]
+    assert restored is not None
+    assert left is not None
+    assert replaced not in fake.documents[restored]["tags"]
+    assert replaced in fake.documents[left]["tags"]
 
 
 async def test_a_decided_antrag_is_filed_with_its_clean_attachments(
@@ -752,7 +822,7 @@ async def test_a_plan_in_force_is_filed(
     assert [(row.kind, row.state, row.element_id) for row in rows] == [("plan", "filed", plan_id)]
     upload = next(u for u in fake.uploads if u["title"] == rows[0].title)
     assert fake.name_of("document_types", upload["document_type"]) == "Haushaltsplan"
-    assert upload["bytes"] == "%PDF-1.7 fake"
+    assert upload["bytes"].startswith("%PDF-1.7 fake")
     assert rows[0].link is not None
     assert "/budget/plan?budget=" in rows[0].link
 

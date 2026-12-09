@@ -2,7 +2,7 @@
 id: "003376"
 title: A version of the rerender job is not filed
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -5,9 +5,7 @@ of the flow (spec 003110, 002535), the versions of a Haushaltsplan in force
 (spec 002518) and the documents without an element (spec 003374). An end state is a
 state with `is_terminal`, so an approved state on the way does not file a copy.
 
-A job files a version of a document (spec 003375). It is the archive version: the
-current version, or the version before it when the rerender job made the current one
-(spec 003376). A version job names the version as its source. When an element that
+A job files a version of a document (spec 003375): the current version. A version job names the version as its source. When an element that
 must be filed has no document yet, an element job names the element; the job makes the
 document as the action does when it builds its file (`FileBuilder`).
 
@@ -29,7 +27,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute, aliased
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.modules.applications.models import Application, StatusEvent
 from app.modules.budget.plan_models import BudgetPlanVersion
@@ -84,32 +82,13 @@ def _version_has_job() -> ColumnElement[bool]:
     return exists().where(PaperlessFiling.version_id == DocumentVersion.id)
 
 
-def archive_number() -> ColumnElement[int]:
-    """The number of the archive version of a document (spec 003376).
-
-    It is the current version, or the newest version before it that the rerender job did
-    not make.
-    """
-    earlier = aliased(DocumentVersion)
-    return (
-        select(func.max(earlier.number))
-        .where(
-            earlier.document_id == Document.id,
-            earlier.number <= Document.current,
-            earlier.rerendered.is_(False),
-        )
-        .correlate(Document)
-        .scalar_subquery()
-    )
-
-
 def _archive_versions[*T](query: Select[*T]) -> Select[*T]:
-    """Join the archive version of each document that has no job."""
+    """Join the current version of each document that has no job."""
     return query.join(
         DocumentVersion,
         and_(
             DocumentVersion.document_id == Document.id,
-            DocumentVersion.number == archive_number(),
+            DocumentVersion.number == Document.current,
         ),
     ).where(~_version_has_job())
 
@@ -225,6 +204,21 @@ def _end_entry() -> ColumnElement[datetime]:
     )
 
 
+def _end_actor() -> ColumnElement[str | None]:
+    """The person who moved the Antrag into its current state, an end state (spec 002531)."""
+    return (
+        select(StatusEvent.actor)
+        .where(
+            StatusEvent.application_id == Application.id,
+            StatusEvent.to_state_id == Application.current_state_id,
+        )
+        .order_by(StatusEvent.at.desc(), StatusEvent.id.desc())
+        .limit(1)
+        .correlate(Application)
+        .scalar_subquery()
+    )
+
+
 async def _applications(
     session: AsyncSession, since: datetime | None, actor: str | None
 ) -> list[NewFiling]:
@@ -237,7 +231,13 @@ async def _applications(
     fresh = () if since is not None else (~_has_element_job("application", Application.id),)
     versions = await session.execute(
         _archive_versions(
-            select(DocumentVersion.id, DocumentVersion.created_at, Application.id, Application.data)
+            select(
+                DocumentVersion.id,
+                DocumentVersion.created_at,
+                Application.id,
+                Application.data,
+                _end_actor(),
+            )
             .select_from(Document)
             .join(Application, Application.id == Document.from_id)
             .join(State, State.id == Application.current_state_id)
@@ -252,7 +252,7 @@ async def _applications(
         .limit(SCAN_LIMIT)
     )
     without = await session.execute(
-        select(Application.id, entry, Application.data)
+        select(Application.id, entry, Application.data, _end_actor())
         .join(State, State.id == Application.current_state_id)
         .where(
             State.is_terminal.is_(True),
@@ -278,9 +278,9 @@ async def _applications(
                 title=application_title(data),
                 application_id=application_id,
                 version_id=version_id,
-                actor=actor,
+                actor=actor or mover,
             )
-            for version_id, at, application_id, data in versions.tuples()
+            for version_id, at, application_id, data, mover in versions.tuples()
         ),
         *(
             NewFiling(
@@ -290,9 +290,9 @@ async def _applications(
                 source_at=at,
                 title=application_title(data),
                 application_id=application_id,
-                actor=actor,
+                actor=actor or mover,
             )
-            for application_id, at, data in without.tuples()
+            for application_id, at, data, mover in without.tuples()
             if at is not None
         ),
     ]
@@ -307,7 +307,14 @@ async def _attachments(
     """
     entry = _end_entry()
     rows = await session.execute(
-        select(Attachment.id, Attachment.filename, Application.id, Application.data, entry)
+        select(
+            Attachment.id,
+            Attachment.filename,
+            Application.id,
+            Application.data,
+            entry,
+            _end_actor(),
+        )
         .join(Application, Application.id == Attachment.application_id)
         .join(State, State.id == Application.current_state_id)
         .where(
@@ -330,9 +337,9 @@ async def _attachments(
             source_at=at,
             title=f"{application_title(data)} – {filename}",
             application_id=application_id,
-            actor=actor,
+            actor=actor or mover,
         )
-        for attachment_id, filename, application_id, data, at in rows.tuples()
+        for attachment_id, filename, application_id, data, at, mover in rows.tuples()
         if at is not None
     ]
 

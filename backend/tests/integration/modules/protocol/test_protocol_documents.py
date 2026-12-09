@@ -99,10 +99,10 @@ async def test_the_render_makes_one_document_per_variant_and_a_change_a_version(
     assert all(row.get("name") in (None, NAME_BAR) for row in public["data"].get("signatures", []))
 
 
-async def test_the_rerender_always_adds_a_marked_version(
+async def test_the_rerender_always_adds_a_version(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """(spec 003362, 003376): without the compare the render adds a version."""
+    """(spec 003362): without the compare the same content adds a version."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
     storage, client = _Storage(), FakeDocumentClient()
@@ -116,14 +116,14 @@ async def test_the_rerender_always_adds_a_marked_version(
             await session.commit()
     async with maker() as session:
         documents = await _documents(session, s.protocol_id)
-        flags = (
-            await session.execute(
-                select(DocumentVersion.number, DocumentVersion.rerendered)
+        numbers = (
+            await session.scalars(
+                select(DocumentVersion.number)
                 .where(DocumentVersion.document_id == documents[0].id)
                 .order_by(DocumentVersion.number)
             )
         ).all()
-        assert [tuple(f) for f in flags] == [(1, False), (2, True)]
+        assert list(numbers) == [1, 2]
 
 
 async def test_a_draft_render_is_no_document(maker: async_sessionmaker[AsyncSession]) -> None:
