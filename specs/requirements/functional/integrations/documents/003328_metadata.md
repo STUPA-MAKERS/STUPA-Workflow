@@ -2,7 +2,7 @@
 id: "003328"
 title: Each PDF of the platform names its type, its revision and its document as metadata
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003385"
 title: The detail of a scan shows each field with handwriting
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

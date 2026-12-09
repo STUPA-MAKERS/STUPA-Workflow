@@ -2,7 +2,7 @@
 id: "002844"
 title: A link to Paperless names the address for links
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

@@ -2,7 +2,7 @@
 id: "003330"
 title: The platform refuses an upload that it cannot match
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

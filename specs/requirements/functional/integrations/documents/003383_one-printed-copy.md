@@ -2,7 +2,7 @@
 id: "003383"
 title: An upload shows one printed copy
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

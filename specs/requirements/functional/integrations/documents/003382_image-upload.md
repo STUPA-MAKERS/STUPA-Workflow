@@ -2,7 +2,7 @@
 id: "003382"
 title: An upload of images becomes one PDF
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null
