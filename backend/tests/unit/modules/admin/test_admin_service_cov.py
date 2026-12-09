@@ -1697,13 +1697,13 @@ async def test_gremium_protocols_public_reads_the_flag() -> None:
 async def test_update_gremium_sets_and_clears_its_vorsitz_role() -> None:
     """(spec 003381): an own role saves; a foreign or unknown role is 422; null clears."""
     row = gremium_row()
-    own = Row(id=uuid.uuid4(), gremium_id=row.id)
+    own: Any = Row(id=uuid.uuid4(), gremium_id=row.id)
     s, _ = svc([*audit_results()], gets=[row, own])
     out = await s.update_gremium(
         row.id, GremiumUpdate.model_validate({"chairRoleId": str(own.id)}), "admin"
     )
     assert out.chair_role_id == own.id
-    foreign = Row(id=uuid.uuid4(), gremium_id=uuid.uuid4())
+    foreign: Any = Row(id=uuid.uuid4(), gremium_id=uuid.uuid4())
     for found in (foreign, None):
         s, _ = svc([], gets=[row, found])
         with pytest.raises(ValidationProblem):
