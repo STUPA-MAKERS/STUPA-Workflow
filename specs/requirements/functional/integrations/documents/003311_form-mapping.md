@@ -2,7 +2,7 @@
 id: "003311"
 title: An Antragsart has an assignment for its documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

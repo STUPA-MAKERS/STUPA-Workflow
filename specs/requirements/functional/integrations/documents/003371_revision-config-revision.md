@@ -2,7 +2,7 @@
 id: "003371"
 title: A revision of a document type is a config revision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

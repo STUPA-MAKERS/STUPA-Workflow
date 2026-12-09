@@ -2,7 +2,7 @@
 id: "003346"
 title: The document of an Antrag is built from its form
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

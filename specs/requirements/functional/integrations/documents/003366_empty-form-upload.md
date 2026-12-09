@@ -2,7 +2,7 @@
 id: "003366"
 title: An upload of an empty form becomes a new document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

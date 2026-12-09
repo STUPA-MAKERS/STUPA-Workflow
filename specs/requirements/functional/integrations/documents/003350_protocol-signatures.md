@@ -2,7 +2,7 @@
 id: "003350"
 title: The signature fields of a protocol are configured
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

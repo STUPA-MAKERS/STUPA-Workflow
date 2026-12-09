@@ -2,7 +2,7 @@
 id: "003336"
 title: An element has one document for each variant
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

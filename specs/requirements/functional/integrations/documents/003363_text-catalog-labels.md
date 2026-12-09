@@ -2,7 +2,7 @@
 id: "003363"
 title: The fixed labels of a document come from the text catalog
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

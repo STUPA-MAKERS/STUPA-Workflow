@@ -2,7 +2,7 @@
 id: "003365"
 title: The tab Dokumente prints a document form empty
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

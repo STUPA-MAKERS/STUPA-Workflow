@@ -2,7 +2,7 @@
 id: "003351"
 title: The platform writes a protocol as a dataset of the format minutes
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

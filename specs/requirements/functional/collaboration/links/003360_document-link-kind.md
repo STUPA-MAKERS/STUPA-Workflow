@@ -2,7 +2,7 @@
 id: "003360"
 title: A document is a link kind
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

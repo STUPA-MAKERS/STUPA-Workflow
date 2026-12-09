@@ -2,7 +2,7 @@
 id: "003372"
 title: The platform keeps a deleted document type and its revisions
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

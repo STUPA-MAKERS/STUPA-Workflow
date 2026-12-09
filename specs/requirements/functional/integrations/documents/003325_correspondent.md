@@ -2,7 +2,7 @@
 id: "003325"
 title: The correspondent of a document is the Gremium of its element
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003352"
 title: A protocol has an internal and a public document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

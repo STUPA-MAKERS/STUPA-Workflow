@@ -2,7 +2,7 @@
 id: "003369"
 title: Each saved change of a document type makes a revision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

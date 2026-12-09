@@ -2,7 +2,7 @@
 id: "003333"
 title: A render with equal content adds no version
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

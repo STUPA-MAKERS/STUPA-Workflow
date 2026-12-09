@@ -2,7 +2,7 @@
 id: "003309"
 title: Each PDF of a document is a version
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

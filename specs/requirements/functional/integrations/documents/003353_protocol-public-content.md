@@ -2,7 +2,7 @@
 id: "003353"
 title: The public document of a protocol holds no name and no marked text
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

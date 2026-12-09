@@ -2,7 +2,7 @@
 id: "003338"
 title: The page /admin/documents holds the document forms
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

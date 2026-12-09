@@ -2,7 +2,7 @@
 id: "003354"
 title: The Haushaltsplan has an assignment for its documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

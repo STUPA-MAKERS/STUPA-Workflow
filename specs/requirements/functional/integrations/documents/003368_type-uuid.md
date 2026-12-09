@@ -2,7 +2,7 @@
 id: "003368"
 title: Each document type of the platform has a UUID that does not change
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003347"
 title: A reader with a limited view gets an Antrag PDF without the hidden answers
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

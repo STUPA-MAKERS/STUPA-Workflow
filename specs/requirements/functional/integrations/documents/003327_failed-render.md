@@ -2,7 +2,7 @@
 id: "003327"
 title: A failed render stores nothing
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

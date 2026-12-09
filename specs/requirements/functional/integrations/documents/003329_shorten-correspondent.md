@@ -2,7 +2,7 @@
 id: "003329"
 title: The platform shortens the correspondent for the symbol
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

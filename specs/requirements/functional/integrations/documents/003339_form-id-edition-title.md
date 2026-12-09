@@ -2,7 +2,7 @@
 id: "003339"
 title: A document form has an ID, an edition and a title
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

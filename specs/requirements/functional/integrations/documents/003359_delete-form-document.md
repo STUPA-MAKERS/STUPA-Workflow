@@ -2,7 +2,7 @@
 id: "003359"
 title: A person with document.manage deletes a document without an element
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

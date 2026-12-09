@@ -2,7 +2,7 @@
 id: "003337"
 title: A PDF that is no document is not stored
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

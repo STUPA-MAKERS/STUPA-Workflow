@@ -2,7 +2,7 @@
 id: "003315"
 title: Each PDF of the platform comes from the document service
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003356"
 title: A PDF action answers 503 without the document service
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

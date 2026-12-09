@@ -2,7 +2,7 @@
 id: "003324"
 title: The title of a document names its element or its form
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003358"
 title: An erasure keeps the documents and names them
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

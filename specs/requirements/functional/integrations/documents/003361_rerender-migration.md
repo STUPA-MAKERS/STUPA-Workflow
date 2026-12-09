@@ -2,7 +2,7 @@
 id: "003361"
 title: A migration marks the documents of elements for a new render
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

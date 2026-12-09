@@ -2,7 +2,7 @@
 id: "003370"
 title: The edition of a document type is a text of its revision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003364"
 title: The delete of an element deletes its documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

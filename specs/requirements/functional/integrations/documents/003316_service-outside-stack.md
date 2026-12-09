@@ -2,7 +2,7 @@
 id: "003316"
 title: The document service runs outside the stack of the platform
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

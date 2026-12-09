@@ -2,7 +2,7 @@
 id: "003348"
 title: The protocol has one assignment for the platform
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

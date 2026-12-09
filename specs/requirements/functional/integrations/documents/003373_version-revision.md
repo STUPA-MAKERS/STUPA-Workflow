@@ -2,7 +2,7 @@
 id: "003373"
 title: Each version of a document names its revision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

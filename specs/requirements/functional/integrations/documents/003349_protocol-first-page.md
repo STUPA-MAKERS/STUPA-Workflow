@@ -2,7 +2,7 @@
 id: "003349"
 title: The first page of a protocol shows configured facts of the Sitzung
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

@@ -2,7 +2,7 @@
 id: "003342"
 title: A change of a document form does not change a document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

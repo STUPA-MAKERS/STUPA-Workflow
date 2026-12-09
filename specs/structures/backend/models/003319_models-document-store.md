@@ -2,7 +2,7 @@
 id: "003319"
 title: The database models of the module document_store
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-08
 diagram: class

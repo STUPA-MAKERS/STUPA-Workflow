@@ -2,7 +2,7 @@
 id: "003355"
 title: The document of a Haushaltsplan is built from the plan
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null

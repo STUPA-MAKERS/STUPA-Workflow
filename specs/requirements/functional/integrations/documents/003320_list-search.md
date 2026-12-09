@@ -2,7 +2,7 @@
 id: "003320"
 title: The tab Dokumente searches its documents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null
