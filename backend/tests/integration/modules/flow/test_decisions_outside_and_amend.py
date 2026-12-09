@@ -31,6 +31,7 @@ from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
+from app.modules.config_revision.revert import RevertService
 from app.modules.flow.forced_report import forced_events, forced_report
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.outside_decision import OutsideDecisionIn, record_outside_decision
@@ -321,6 +322,106 @@ async def test_manual_approval_needs_the_amount_once(session: AsyncSession) -> N
     )
     onward = await flow.available_transitions(app_id, principal)
     assert [t.requires_amount for t in onward] == [False]
+    assert [t.allows_decision for t in onward] == [False]
+    with pytest.raises(ValidationProblem) as refused:
+        await flow.fire(
+            app_id,
+            onward[0].id,
+            principal,
+            decision=DecisionIn(approvedAmount=Decimal("50.00"), conditions=["Neu"]),
+        )
+    assert refused.value.code == "decision_not_allowed"
+    await session.rollback()
+    await flow.fire(app_id, onward[0].id, principal)
+    app = await session.get(Application, app_id)
+    assert app is not None
+    await session.refresh(app)
+    assert app.approved_amount == Decimal("100.00")
+
+
+async def _approved_with_decision(session: AsyncSession, world: _World) -> Application:
+    """Return an Antrag in the state "approved" with 100 € and the condition "Belege"."""
+    app = await _app(session, world, "approved")
+    session.add(
+        ApplicationDecision(
+            application_id=app.id, approved_amount=Decimal("100.00"), conditions=["Belege"]
+        )
+    )
+    await session.execute(
+        update(Application)
+        .where(Application.id == app.id)
+        .values(approved_amount=Decimal("100.00"))
+    )
+    await session.commit()
+    return app
+
+
+async def test_leaving_the_approved_states_clears_the_approval(session: AsyncSession) -> None:
+    """(spec 003380): a forced move out clears the approval, its revert brings it back."""
+    world = await _seed(session)
+    app = await _approved_with_decision(session, world)
+    flow = FlowService(session)
+    res = await flow.force_status(
+        app.id, world.states["draft"].id, _clerk(), reason="applicant_error"
+    )
+    await session.refresh(app)
+    assert app.approved_amount is None
+    valid = await session.scalar(
+        select(ApplicationDecision).where(
+            ApplicationDecision.application_id == app.id,
+            ApplicationDecision.superseded_at.is_(None),
+        )
+    )
+    assert valid is None
+    entry = await session.scalar(
+        select(AuditEntry)
+        .where(
+            AuditEntry.action == "status_change",
+            AuditEntry.data["statusEventId"].astext == str(res.status_event_id),
+        )
+        .order_by(AuditEntry.id.desc())
+        .limit(1)
+    )
+    assert entry is not None
+    await RevertService(session).revert(entry.id, "admin")
+    await session.commit()
+    await session.refresh(app)
+    assert app.current_state_id == world.states["approved"].id
+    assert app.approved_amount == Decimal("100.00")
+    back = await session.scalar(
+        select(ApplicationDecision).where(
+            ApplicationDecision.application_id == app.id,
+            ApplicationDecision.superseded_at.is_(None),
+        )
+    )
+    assert back is not None
+    assert back.conditions == ["Belege"]
+
+
+async def test_amend_changes_only_the_conditions(session: AsyncSession) -> None:
+    """(spec 001620, 001621): the same amount with new conditions is a change."""
+    world = await _seed(session)
+    app = await _approved_with_decision(session, world)
+    payload = AmendIn.model_validate(
+        {
+            "approvedAmount": "100.00",
+            "conditions": ["Belege", "Bericht bis Jahresende"],
+            "reason": "Auflage ergänzt durch Beschluss",
+            "decisionDate": date.today().isoformat(),
+            "gremiumId": str(world.gremium.id),
+        }
+    )
+    out = await amend_approved_amount(
+        session, app.id, payload, actor="clerk-1", now=datetime.now(UTC)
+    )
+    await session.commit()
+    assert out.previous_conditions == ["Belege"]
+    assert out.conditions == ["Belege", "Bericht bis Jahresende"]
+    timeline = await ApplicationsService(session).timeline(app.id)
+    change = next(e for e in timeline if e.kind == "amountChange")
+    assert change.amount_change is not None
+    assert change.amount_change.previous_conditions == ["Belege"]
+    assert change.amount_change.conditions == ["Belege", "Bericht bis Jahresende"]
 
 
 async def test_forced_approval_needs_the_amount(session: AsyncSession) -> None:

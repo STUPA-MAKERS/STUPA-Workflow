@@ -1,11 +1,12 @@
-"""The mail to the applicant about a changed approved amount (spec 001621).
+"""The mail to the applicant about a changed approval (spec 001621).
 
-The mail names the old and the new amount and the Gremium and the date of the decision
-that allows the change. It never names the person who changed the amount and never the
-reason, because the reason is an internal note. The applicant gets the mail in the
-language of the application. The opt-out of the kind `status_update` applies, because
-the mail reports on the own application. The template `approved_amount_changed` has a
-builtin fallback. The route runs this as a background task with its own session.
+The mail names the old and the new amount, the old and the new conditions, and the
+Gremium and the date of the decision that allows the change. It never names the
+person who changed the approval and never the reason, because the reason is an
+internal note. The applicant gets the mail in the language of the application. The
+opt-out of the kind `status_update` applies, because the mail reports on the own
+application. The template `approved_amount_changed` has a builtin fallback. The route
+runs this as a background task with its own session.
 """
 
 from __future__ import annotations
@@ -81,8 +82,10 @@ async def send_amount_changed_mail(
     approved: Decimal,
     gremium_id: uuid.UUID,
     decision_date: date,
+    previous_conditions: list[str] | None = None,
+    conditions: list[str] | None = None,
 ) -> int:
-    """Send the mail about the changed approved amount to the applicant.
+    """Send the mail about the changed approval to the applicant.
 
     Returns:
         The number of mail jobs that went to the queue.
@@ -103,6 +106,10 @@ async def send_amount_changed_mail(
         "applicationTitle": title.strip() if isinstance(title, str) else "",
         "previousAmount": "" if previous is None else format_money(previous, cur, lang),
         "approvedAmount": format_money(approved, cur, lang),
+        "amountChanged": previous != approved,
+        "previousConditions": list(previous_conditions or []),
+        "conditions": list(conditions or []),
+        "conditionsChanged": list(previous_conditions or []) != list(conditions or []),
         "gremium": facts.gremium or "",
         "decisionDate": _date_text(decision_date, lang),
     }
@@ -112,7 +119,13 @@ async def send_amount_changed_mail(
     recipients = await filter_recipients_by_preference(session, resolved, AMOUNT_CHANGED_KIND)
     if not recipients:
         return 0
-    idem = ("amount_changed", str(application_id), str(approved), decision_date.isoformat())
+    idem = (
+        "amount_changed",
+        str(application_id),
+        str(approved),
+        decision_date.isoformat(),
+        "\x1f".join(conditions or []),
+    )
     tpl = await service._get_template_by_key(AMOUNT_CHANGED_KEY)
     if tpl is not None:
         ok = await service._render_and_enqueue(

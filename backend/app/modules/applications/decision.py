@@ -8,8 +8,8 @@ A decision holds an approved amount (NULL = as requested) and a list of conditio
   a `decision` in the request; a move into an approved state from a state that is not
   approved must name the approved amount (`amount_required`, spec 001610),
 * a decision made outside the platform (`app.modules.flow.outside_decision`),
-* a later change of the approved amount (`app.modules.applications.amend`, spec
-  001620), which keeps the conditions and the state.
+* a later change of the approval (`app.modules.applications.amend`, spec 001620):
+  the approved amount and the conditions; the state stays.
 
 A manual move into a state that is not approved clears the approval
 (`clear_decision`, spec 003380): no decision is valid after it.
@@ -21,8 +21,8 @@ change that wrote a decision restores the decision before it
 (`revert_decision_for_event`); a revert of that revert swaps them back
 (`redo_decision_swap`).
 
-Each write records `application_decision` in the audit log (amounts and counts only,
-never the condition texts).
+Each write records `application_decision` in the audit log (amounts and counts; a
+later change of the approval also the old and the new conditions, spec 001621).
 """
 
 from __future__ import annotations
@@ -61,6 +61,20 @@ CODE_AMOUNT_REQUIRED = "approved_amount_required"
 _CENT = Decimal("0.01")
 
 
+def clean_conditions(value: list[str]) -> list[str]:
+    """Trim each condition; refuse an empty or too long one and too many (pure).
+
+    Raises:
+        ValueError: more than MAX_CONDITIONS conditions, or an empty or too long one.
+    """
+    if len(value) > MAX_CONDITIONS:
+        raise ValueError(f"at most {MAX_CONDITIONS} conditions")
+    cleaned = [text.strip() for text in value]
+    if any(not text or len(text) > MAX_CONDITION_LENGTH for text in cleaned):
+        raise ValueError(f"a condition holds 1 to {MAX_CONDITION_LENGTH} characters")
+    return cleaned
+
+
 class DecisionIn(FrozenStrictCamelModel, frozen=True):
     """A decision proposal: the approved amount and the conditions.
 
@@ -78,12 +92,7 @@ class DecisionIn(FrozenStrictCamelModel, frozen=True):
     @classmethod
     def _clean_conditions(cls, value: list[str]) -> list[str]:
         """Trim each condition; refuse an empty or too long one and too many."""
-        if len(value) > MAX_CONDITIONS:
-            raise ValueError(f"at most {MAX_CONDITIONS} conditions")
-        cleaned = [text.strip() for text in value]
-        if any(not text or len(text) > MAX_CONDITION_LENGTH for text in cleaned):
-            raise ValueError(f"a condition holds 1 to {MAX_CONDITION_LENGTH} characters")
-        return cleaned
+        return clean_conditions(value)
 
     def to_json(self) -> dict[str, Any]:
         """Return the stored JSON shape (`vote.proposal`): the amount as a string."""
@@ -222,11 +231,11 @@ async def record_decision(
     `application.approved_amount` and records `application_decision`. The caller checks
     the amount (`check_approved_amount`) first. `old_approved` is the approved amount
     before this decision, for the audit entry (the flow sets the new amount before the
-    guard runs). `amendment` marks a later change of the approved amount: the row then
-    holds its reason, the old amount and the decision that allows it.
+    guard runs). `amendment` marks a later change of the approval: the row then holds
+    its reason, the old amount, the old conditions and the decision that allows it.
 
-    The audit entry holds amounts and counts only, because a condition and a reason
-    are free text.
+    The audit entry holds amounts and counts. Only a later change of the approval also
+    holds the old and the new conditions (spec 001621); the reason never.
     """
     stamp = now or datetime.now(UTC)
     await _lock_application(session, app)
@@ -248,6 +257,7 @@ async def record_decision(
         decided_by=decided_by,
         amend_reason=None if amendment is None else amendment.reason,
         previous_amount=None if amendment is None else old_approved,
+        previous_conditions=None if amendment is None else list(amendment.previous_conditions),
         basis_date=None if amendment is None else amendment.basis_date,
         basis_gremium_id=None if amendment is None else amendment.basis_gremium_id,
     )
@@ -270,6 +280,14 @@ async def record_decision(
             "voteId": None if vote_id is None else str(vote_id),
             "statusEventId": None if status_event_id is None else str(status_event_id),
             "amended": amendment is not None,
+            **(
+                {}
+                if amendment is None
+                else {
+                    "conditionsOld": list(amendment.previous_conditions),
+                    "conditionsNew": list(decision.conditions),
+                }
+            ),
         },
     )
     return row
@@ -277,11 +295,12 @@ async def record_decision(
 
 @dataclass(frozen=True, slots=True)
 class Amendment:
-    """A later change of the approved amount: why, and which decision allows it."""
+    """A later change of the approval: why, which decision allows it, the old conditions."""
 
     reason: str
     basis_date: date
     basis_gremium_id: UUID
+    previous_conditions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

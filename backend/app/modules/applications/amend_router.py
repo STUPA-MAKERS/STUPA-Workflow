@@ -1,4 +1,4 @@
-"""Route of a later change of the approved amount (spec 001620).
+"""Route of a later change of the approval (spec 001620).
 
 `POST /applications/{id}/approved-amount` needs `application.amend_decision` and the
 read right on the application (`resolve_app_read`), as the flow routes do. The route
@@ -24,7 +24,7 @@ from app.shared.errors import ProblemDetail
 
 router = APIRouter(tags=["applications"])
 
-#: Change the approved amount of an approved application.
+#: Change the approval of an approved application.
 AMEND_PERMISSION = "application.amend_decision"
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -52,6 +52,8 @@ async def _deliver(
             application_id=application_id,
             previous=out.previous_amount,
             approved=out.approved_amount,
+            previous_conditions=out.previous_conditions,
+            conditions=out.conditions,
             gremium_id=payload.gremium_id,
             decision_date=payload.decision_date,
         )
@@ -71,11 +73,12 @@ async def amend_amount(
     request: Request,
     principal: Annotated[Principal, Depends(require_amend_principal)],
 ) -> AmendOut:
-    """Change the approved amount of an approved application; the state stays.
+    """Change the approval (amount and conditions) of an approved application.
 
-    The route gives 409 `application_not_approved` outside an approved state and 422
-    for a bad amount, the same amount, a decision date after today or an unknown
-    Gremium. The amount may be above the requested amount.
+    The state stays. The route gives 409 `application_not_approved` outside an approved
+    state and 422 for a bad amount, the same amount and the same conditions, a decision
+    date after today or an unknown Gremium. The amount may be above the requested
+    amount.
     """
     out = await amend_approved_amount(
         db, application_id, payload, actor=principal.sub, now=datetime.now(UTC)

@@ -341,6 +341,8 @@ class ApplicationDecision(UUIDPkMixin, Base):
         amend_reason: The reason of a later change of the approved amount. Set only on
             such a change, which has no status event: the state stays.
         previous_amount: The approved amount before the change, for the timeline.
+        previous_conditions: The conditions before the change, for the timeline. NULL
+            on a change from before spec 001621 and on every other decision.
         basis_date: The date of the decision that allows the change.
         basis_gremium_id: The Gremium of that decision. No foreign key, because the
             row is history: a deleted Gremium leaves the id, and the name read gives
@@ -365,6 +367,7 @@ class ApplicationDecision(UUIDPkMixin, Base):
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     amend_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     previous_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    previous_conditions: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     basis_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     basis_gremium_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
