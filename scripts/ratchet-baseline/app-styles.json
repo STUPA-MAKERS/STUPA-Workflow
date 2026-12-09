@@ -179,7 +179,7 @@
   "frontend/src/app/features/todos/card-detail/todo-card-detail.component.scss": 491,
   "frontend/src/app/features/todos/card-detail/todo-card-detail.component.ts": 3,
   "frontend/src/app/features/todos/link-picker/todo-link-picker.component.html": 23,
-  "frontend/src/app/features/todos/link-picker/todo-link-picker.component.scss": 208,
+  "frontend/src/app/features/todos/link-picker/todo-link-picker.component.scss": 206,
   "frontend/src/app/features/todos/link-picker/todo-link-picker.component.ts": 1,
   "frontend/src/app/features/todos/link-view/todo-link-view.component.html": 20,
   "frontend/src/app/features/todos/link-view/todo-link-view.component.scss": 48,
