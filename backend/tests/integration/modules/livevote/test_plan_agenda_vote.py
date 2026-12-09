@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.deps import get_current_principal
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
-from app.modules.budget.plan_document import PLAN_TYPE
 from app.modules.budget.plan_models import BudgetPlanLine, BudgetPlanVersion
 from app.modules.budget.plan_schemas import PlanLineSet, PlanStateSet
 from app.modules.budget.tree.service import BudgetTreeService
@@ -359,8 +358,8 @@ class _Storage:
 
 
 def _plan_answer(dataset: dict[str, Any]) -> bytes | None:
-    """A plan gives a real PDF, because the platform stores it as a document."""
-    return _pdf() if dataset.get("type") == PLAN_TYPE else None
+    """A plan gives a real PDF, because the protocol appends its pages."""
+    return _pdf() if dataset.get("format") == "form" else None
 
 
 async def _set_first_expense(
@@ -443,17 +442,16 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
         plans = (
             await session.scalars(select(Document).where(Document.from_kind == "plan_version"))
         ).all()
-        assert {d.from_id for d in plans} == {voted, reading}
-        assert {d.doc_type for d in plans} == {PLAN_TYPE}
+        assert plans == []  # an Anlage is no document (spec 003337)
     by_vote, by_reading = (
         json.dumps(d["data"], ensure_ascii=False)
         for d in client.datasets
-        if d.get("type") == PLAN_TYPE
+        if d.get("format") == "form"
     )
     assert "60,00" in by_vote and "11,11" not in by_vote
     assert "22,22" in by_reading
     assert '"watermark": "Beschluss"' in by_vote and '"watermark": "Entwurf"' in by_reading
-    internal = next(d for d in client.datasets if d.get("type") != PLAN_TYPE)["data"]
+    internal = next(d for d in client.datasets if d.get("format") == "minutes")["data"]
     for row in (of_vote, of_reading):
         assert f"(doc-{row.plan_document_id}.pdf)" in internal["body"]
         assert f"media/documents/{row.plan_document_id}" in storage.blobs

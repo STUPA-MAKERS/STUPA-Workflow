@@ -222,7 +222,7 @@ async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top
     assert _IBAN not in str(public_antrag) and "Luis Meyer" not in str(public_antrag)
     public_rows = [(label, value) for _, label, value in rows(public_antrag)]
     assert ("IBAN", REDACTED) in public_rows
-    assert ("Antragsteller*in", REDACTED) in public_rows
+    assert ("Antragsteller", REDACTED) in public_rows
 
 
 async def test_the_vote_opening_fixes_the_version(

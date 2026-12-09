@@ -175,7 +175,9 @@ async def _versions(
                     PrincipalRow.id.in_({v.created_by for v in versions if v.created_by})
                 )
             )
-        ).tuples()
+        )
+        .tuples()
+        .all()
     )
     out: list[VersionOut] = []
     for version in versions:

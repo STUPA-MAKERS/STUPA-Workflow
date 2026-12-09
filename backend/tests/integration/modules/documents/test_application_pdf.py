@@ -33,9 +33,11 @@ from app.settings import Settings
 from app.shared.config_schemas import FormFieldDef
 from tests._support.document_service import FakeDocumentClient, printer, rows
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
+from tests._support.memory_storage import MemoryStorage
 
 pytestmark = pytest.mark.integration
 
+_STORAGE = MemoryStorage()
 _OWNER = Principal(sub="owner-sub", roles=["member"], email="luis@example.org", display_name="Luis")
 _STRANGER = Principal(sub="other-sub", roles=["member"], email="other@example.org")
 _READER = Principal(
@@ -115,7 +117,7 @@ def _client(
     async def _pdf_service() -> AsyncIterator[ApplicationPdfService]:
         async for session in api.dependency_overrides[get_session]():
             yield ApplicationPdfService(
-                session, storage=None, printer=printer(client, settings), settings=settings
+                session, storage=_STORAGE, printer=printer(client, settings), settings=settings
             )
 
     api.dependency_overrides[get_current_principal] = lambda: principal

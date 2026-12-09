@@ -78,5 +78,6 @@ async def get_application_pdf(
     doc = await service.reader_doc(ApplicationsService(session), access)
     actor = await actor_of(session, access.principal.sub) if access.principal is not None else None
     pdf = await service.render(doc, access.application_id, actor)
+    await session.commit()
     name = application_pdf_filename(doc.title, doc.received_on)
     return file_response(pdf, name=name, mime="application/pdf", inline=inline)

@@ -29,7 +29,7 @@ _TEXTS = {
     "documents.antrag.head": "Antrag",
     "documents.antrag.subject": "Betreff",
     "documents.antrag.applicant": "Antragsteller*in",
-    "documents.antrag.notVisible": "nicht sichtbar",
+    "documents.antrag.notVisible": "(nicht sichtbar)",
     "documents.antrag.decision": "Beschluss",
     "documents.antrag.result": "Ergebnis",
     "documents.antrag.passed": "angenommen",
@@ -100,7 +100,7 @@ def test_the_document_has_the_head_the_answers_and_the_older_answers() -> None:
     assert head["Antragsteller*in"] == "Luis Meyer, luis@example.org"
     answers = {row["label"]: row["value"] for row in _section(data, "Angaben")["fields"]}
     assert answers["zweck"] == {"kind": "markdown", "value": "Für das Semester"}
-    assert answers["iban"] == "nicht sichtbar"
+    assert answers["iban"] == "(nicht sichtbar)"
     assert answers["matrikel"] == REDACTED
     others = _section(data, "others")["fields"]
     assert others == [{"label": "alt", "value": "Ja"}]
