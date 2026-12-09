@@ -261,7 +261,6 @@ export function assignmentForm(protocol: boolean, t: Translate): FormDef {
         ? [
             {
               key: 'firstPage',
-              label: t('admin.documents.firstPage'),
               fields: [
                 {
                   key: 'sections',
@@ -299,7 +298,6 @@ export function assignmentForm(protocol: boolean, t: Translate): FormDef {
             } satisfies FormSection,
             {
               key: 'signatures',
-              label: t('admin.documents.signatures'),
               fields: [
                 {
                   key: 'signatures',
