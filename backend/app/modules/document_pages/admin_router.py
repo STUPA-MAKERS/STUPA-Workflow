@@ -136,12 +136,14 @@ async def delete_form(form_id: uuid.UUID, session: DbSession, principal: Admin) 
 
 
 async def _assignment(session: DbSession, row: DocumentType) -> AssignmentOut:
-    name = None
-    if row.application_type_id is not None:
-        names = await session.scalar(
+    names = (
+        await session.scalar(
             select(ApplicationType.name_i18n).where(ApplicationType.id == row.application_type_id)
         )
-        name = resolve_i18n(names, "de") if isinstance(names, dict) else None
+        if row.application_type_id is not None
+        else None
+    )
+    name = resolve_i18n(names, "de") if isinstance(names, dict) else None
     content = row.content or {}
     return AssignmentOut.model_validate(
         {
@@ -161,9 +163,11 @@ async def _assignment(session: DbSession, row: DocumentType) -> AssignmentOut:
 @router.get("/assignments", response_model=list[AssignmentOut], responses=_errors(401, 403))
 async def list_assignments(session: DbSession, _: Admin) -> list[AssignmentOut]:
     """The assignments of the Antragsarten, of the protocol and of the plan."""
-    kinds = ["application", "protocol"]
-    if await feature_on(session, Feature.BUDGET):
-        kinds.append("plan")
+    kinds = (
+        "application",
+        "protocol",
+        *(("plan",) if await feature_on(session, Feature.BUDGET) else ()),
+    )
     rows = await session.scalars(
         select(DocumentType)
         .where(DocumentType.kind.in_(kinds), DocumentType.deleted_at.is_(None))

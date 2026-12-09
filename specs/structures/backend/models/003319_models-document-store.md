@@ -9,6 +9,7 @@ diagram: class
 implementation:
   - backend/app/modules/application_types/models.py
   - backend/app/modules/auth/models.py
+  - backend/app/modules/config_revision/models.py
   - backend/app/modules/document_store/models.py
 scope:
   - backend/app/modules/document_store
@@ -24,6 +25,8 @@ The SQLAlchemy models of the module `document_store` must agree with this diagra
 classDiagram
   class Document {
     +number: TEXT
+    +format: TEXT in form, minutes
+    +type_id: CHAR NULL
     +type: TEXT NULL
     +edition: TEXT NULL
     +title: TEXT NULL
@@ -32,18 +35,22 @@ classDiagram
     +from_id: CHAR NULL
     +variant: TEXT NULL
     +current: INTEGER
+    +rerender: BOOLEAN
     +created_by: CHAR NULL
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME
   }
-  class DocumentMapping {
-    +type: TEXT
-    +edition: TEXT
-    +source_kind: TEXT in application
+  class DocumentType {
+    +kind: TEXT in form, application, protocol, plan
     +application_type_id: CHAR NULL
-    +fields: JSONB
-    +updated_by: CHAR NULL
+    +key: TEXT NULL
+    +edition: TEXT NULL
+    +title: TEXT NULL
+    +content: JSONB
+    +active: BOOLEAN
+    +revision_id: CHAR NULL
+    +deleted_at: DATETIME NULL
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME
@@ -54,19 +61,25 @@ classDiagram
     +origin: TEXT in generated, uploaded
     +storage_key: TEXT
     +size: INTEGER
+    +revision_id: CHAR NULL
+    +content_hash: TEXT NULL
     +dataset: JSONB NULL
+    +fields: JSONB NULL
     +read_source: TEXT NULL
-    +signature: TEXT in valid, invalid, unknown_key, absent
+    +signature: TEXT in signed, valid, invalid, unknown_key, absent
     +read_date: DATE NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
   }
   class ApplicationType
+  class ConfigRevision
   class Principal
+  Document "*" --> "1" DocumentType : type_id, RESTRICT
   Document "*" --> "1" Principal : created_by, SET NULL
-  DocumentMapping "*" --> "1" ApplicationType : application_type_id, CASCADE
-  DocumentMapping "*" --> "1" Principal : updated_by, SET NULL
+  DocumentType "*" --> "1" ApplicationType : application_type_id, SET NULL
+  DocumentType "*" --> "1" ConfigRevision : revision_id, RESTRICT
+  DocumentVersion "*" --> "1" ConfigRevision : revision_id, RESTRICT
   DocumentVersion "*" --> "1" Document : document_id, CASCADE
   DocumentVersion "*" --> "1" Principal : created_by, SET NULL
 ```
@@ -76,9 +89,10 @@ classDiagram
 | Element | Path | Meaning |
 | --- | --- | --- |
 | `Document` | backend/app/modules/document_store/models.py | One document (spec 003302). |
-| `DocumentMapping` | backend/app/modules/document_store/models.py | The fields of a document type, read from the data of the platform (spec 003310). |
+| `DocumentType` | backend/app/modules/document_store/models.py | One document type (spec 003368); ``id`` is the Type UUID. |
 | `DocumentVersion` | backend/app/modules/document_store/models.py | One PDF of a document (spec 003309). |
 | `ApplicationType` | backend/app/modules/application_types/models.py | The model of the table application_type of the module application_types. |
+| `ConfigRevision` | backend/app/modules/config_revision/models.py | The model of the table config_revision of the module config_revision. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.

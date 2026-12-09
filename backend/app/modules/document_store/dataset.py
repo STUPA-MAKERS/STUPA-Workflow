@@ -47,10 +47,11 @@ def metadata(
     type_id: uuid.UUID, revision_id: uuid.UUID, document_id: uuid.UUID | None
 ) -> dict[str, str]:
     """The object ``metadata`` with ``t``, ``r`` and, for a version, ``d`` (spec 003328)."""
-    found = {"t": encode_uuid(type_id), "r": encode_uuid(revision_id)}
-    if document_id is not None:
-        found["d"] = encode_uuid(document_id)
-    return found
+    return {
+        "t": encode_uuid(type_id),
+        "r": encode_uuid(revision_id),
+        **({"d": encode_uuid(document_id)} if document_id is not None else {}),
+    }
 
 
 def _symbol_bytes(dataset: dict[str, Any], correspondent: str | None) -> int:
@@ -80,9 +81,14 @@ def fitted_correspondent(dataset: dict[str, Any]) -> str | None:
     text = dataset.get("correspondent")
     if not isinstance(text, str) or _symbol_bytes(dataset, text) <= SYMBOL_BYTES:
         return text
-    cut = len(text)
-    while cut > 0 and _symbol_bytes(dataset, text[:cut] + _ELLIPSIS) > SYMBOL_BYTES:
-        cut -= 1
+    cut = next(
+        (
+            n
+            for n in range(len(text), 0, -1)
+            if _symbol_bytes(dataset, text[:n] + _ELLIPSIS) <= SYMBOL_BYTES
+        ),
+        0,
+    )
     return text[:cut] + _ELLIPSIS if cut > 0 else None
 
 

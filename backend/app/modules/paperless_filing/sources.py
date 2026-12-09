@@ -37,7 +37,7 @@ from app.modules.files.models import Attachment
 from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.paperless.connection import part_since
+from app.modules.paperless.connection import Part, part_since
 from app.modules.paperless.filings import NewFiling
 from app.modules.paperless.models import PaperlessFiling, PaperlessSettings
 from app.modules.paperless.schemas import FilingKind
@@ -462,20 +462,29 @@ async def _scan(
     actor: str | None,
 ) -> list[NewFiling]:
     """The files of each part whose switch is on."""
-    found: list[NewFiling] = []
-    if (protocols := part_since(settings, "protocols")) is not None:
-        since = None if backfill else protocols
-        found += await _protocols(session, since, variant="internal", actor=actor)
-        found += await _protocols(session, since, variant="public", actor=actor)
-    if (applications := part_since(settings, "applications")) is not None:
-        since = None if backfill else applications
-        found += await _applications(session, since, actor)
-        found += await _attachments(session, since, actor)
-    if (plans := part_since(settings, "plans")) is not None:
-        found += await _plans(session, None if backfill else plans, actor)
-    if (documents := part_since(settings, "documents")) is not None:
-        found += await _documents(session, None if backfill else documents, actor)
-    return found
+
+    def since(part: Part) -> datetime | None:
+        return None if backfill else part_since(settings, part)
+
+    def on(part: Part) -> bool:
+        return part_since(settings, part) is not None
+
+    return [
+        *(
+            await _protocols(session, since("protocols"), variant="internal", actor=actor)
+            if on("protocols")
+            else []
+        ),
+        *(
+            await _protocols(session, since("protocols"), variant="public", actor=actor)
+            if on("protocols")
+            else []
+        ),
+        *(await _applications(session, since("applications"), actor) if on("applications") else []),
+        *(await _attachments(session, since("applications"), actor) if on("applications") else []),
+        *(await _plans(session, since("plans"), actor) if on("plans") else []),
+        *(await _documents(session, since("documents"), actor) if on("documents") else []),
+    ]
 
 
 async def new_filings(session: AsyncSession, settings: PaperlessSettings) -> list[NewFiling]:

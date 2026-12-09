@@ -214,7 +214,7 @@ async def export_plan_pdf(
         printer=build_printer(settings),
         settings=settings,
     )
-    pdf, _, _ = await plan_version_pdf(
+    pdf, *_ = await plan_version_pdf(
         store,
         version_id,
         await actor_of(service.session, principal.sub),

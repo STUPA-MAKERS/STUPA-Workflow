@@ -220,9 +220,7 @@ def eval_jsonlogic(
     evaluator = _ALL_EVALUATORS.get(op) if op in operators else None
     if evaluator is None:
         raise JsonLogicError(f"unknown operator: {op!r}")
-    args = [
-        eval_jsonlogic(a, ctx, operators=operators, _depth=_depth + 1) for a in _as_args(raw)
-    ]
+    args = [eval_jsonlogic(a, ctx, operators=operators, _depth=_depth + 1) for a in _as_args(raw)]
     return evaluator(args)
 
 

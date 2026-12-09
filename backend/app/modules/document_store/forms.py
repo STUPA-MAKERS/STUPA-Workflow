@@ -162,58 +162,80 @@ def _value(kind: ValueKind, raw: object) -> object:
         case "choice":
             chosen = [o for o in kind.options or () if isinstance(raw, list) and o in raw]
             return {"kind": "choice", "options": list(kind.options or ()), "value": chosen or None}
+        case "boxes":
+            return {
+                "kind": "boxes",
+                "groups": list(kind.groups or ()),
+                **{k: v for k, v in (("between", kind.between), ("after", kind.after)) if v},
+                "value": _text(raw),
+            }
         case _:
-            found: dict[str, Any] = {"kind": kind.kind}
-            if kind.kind == "boxes":
-                found["groups"] = list(kind.groups or ())
-                found |= {k: v for k, v in (("between", kind.between), ("after", kind.after)) if v}
-            found["value"] = _text(raw)
-            return found
+            return {"kind": kind.kind, "value": _text(raw)}
 
 
 def _at(items: object, place: int) -> object:
     return items[place] if isinstance(items, list) and place < len(items) else None
 
 
-def _section(section: Section, typed: object) -> dict[str, Any]:
-    out: dict[str, Any] = {"kind": section.kind}
-    if section.title is not None:
-        out["title"] = section.title
-    values = typed.get("values") if isinstance(typed, dict) else None
+def _items(raw: object, key: str) -> list[object]:
+    found = raw.get(key) if isinstance(raw, dict) else None
+    return found if isinstance(found, list) else []
+
+
+def _table(section: Section, typed: object) -> dict[str, Any]:
+    columns = section.columns or ()
+    rows = [
+        {column_key(p): _text(_at(row, p)) for p in range(len(columns))}
+        for row in _items(typed, "rows")
+    ]
+    empty = {column_key(p): None for p in range(len(columns))}
+    total = typed.get("total") if isinstance(typed, dict) else None
+    return {
+        "columns": [
+            {"key": column_key(place), "label": c.label}
+            | ({"align": c.align} if c.align else {})
+            | ({"width": c.width} if c.width is not None else {})
+            for place, c in enumerate(columns)
+        ],
+        "rows": rows + [dict(empty) for _ in range(section.empty_rows)],
+        **(
+            {"total": {"label": section.total, "value": _text(total)}}
+            if section.total is not None
+            else {}
+        ),
+    }
+
+
+def _body(section: Section, typed: object) -> dict[str, Any]:
+    values = _items(typed, "values")
     match section.kind:
         case "fields":
-            out["fields"] = [
-                {"label": row.label, "value": _value(row.value, _at(values, place))}
-                for place, row in enumerate(section.rows or ())
-            ]
+            return {
+                "fields": [
+                    {"label": row.label, "value": _value(row.value, _at(values, place))}
+                    for place, row in enumerate(section.rows or ())
+                ]
+            }
         case "table":
-            columns = section.columns or ()
-            out["columns"] = [
-                {"key": column_key(place)}
-                | {"label": c.label}
-                | ({"align": c.align} if c.align else {})
-                | ({"width": c.width} if c.width is not None else {})
-                for place, c in enumerate(columns)
-            ]
-            typed_rows = typed.get("rows") if isinstance(typed, dict) else None
-            rows = [
-                {column_key(p): _text(_at(row, p)) for p in range(len(columns))}
-                for row in (typed_rows if isinstance(typed_rows, list) else [])
-            ]
-            empty = {column_key(p): None for p in range(len(columns))}
-            out["rows"] = rows + [dict(empty) for _ in range(section.empty_rows)]
-            if section.total is not None:
-                total = typed.get("total") if isinstance(typed, dict) else None
-                out["total"] = {"label": section.total, "value": _text(total)}
+            return _table(section, typed)
         case "sums":
-            out["rows"] = [
-                {"label": row.label, "value": _text(_at(values, place))}
-                | ({"style": row.style} if row.style else {})
-                for place, row in enumerate(section.sums or ())
-            ]
+            return {
+                "rows": [
+                    {"label": row.label, "value": _text(_at(values, place))}
+                    | ({"style": row.style} if row.style else {})
+                    for place, row in enumerate(section.sums or ())
+                ]
+            }
         case "text":
-            out["body"] = section.body or ""
-    return out
+            return {"body": section.body or ""}
+
+
+def _section(section: Section, typed: object) -> dict[str, Any]:
+    return {
+        "kind": section.kind,
+        **({"title": section.title} if section.title is not None else {}),
+        **_body(section, typed),
+    }
 
 
 def build_data(
@@ -228,19 +250,20 @@ def build_data(
     """
     sections = typed.get("sections") if typed else None
     names = typed.get("signatures") if typed else None
-    data: dict[str, Any] = {"title": title}
-    if day is not None:
-        data["date"] = day.isoformat()
-    data["sections"] = [
-        _section(section, _at(sections, place)) for place, section in enumerate(content.sections)
+    signatures = [
+        {"name": _text(_at(names, place)), "role": s.role}
+        | ({"statement": s.statement} if s.statement else {})
+        for place, s in enumerate(content.signatures)
     ]
-    if content.signatures:
-        data["signatures"] = [
-            {"name": _text(_at(names, place)), "role": s.role}
-            | ({"statement": s.statement} if s.statement else {})
-            for place, s in enumerate(content.signatures)
-        ]
-    return data
+    return {
+        "title": title,
+        **({"date": day.isoformat()} if day is not None else {}),
+        "sections": [
+            _section(section, _at(sections, place))
+            for place, section in enumerate(content.sections)
+        ],
+        **({"signatures": signatures} if signatures else {}),
+    }
 
 
 def labels(content: FormContent) -> dict[str, str]:
@@ -250,20 +273,26 @@ def labels(content: FormContent) -> dict[str, str]:
     label of its column, a total and a row of ``sums`` their label, and a signature field
     its role.
     """
-    found: dict[str, str] = {}
-    for place, section in enumerate(content.sections):
-        base = f"/sections/{place}"
-        for row_place, row in enumerate(section.rows or ()):
-            found[f"{base}/fields/{row_place}/value"] = row.label
-        for row_place, row in enumerate(section.sums or ()):
-            found[f"{base}/rows/{row_place}/value"] = row.label
-        for column_place, column in enumerate(section.columns or ()):
-            found[f"{base}/rows/*/{column_key(column_place)}"] = column.label
-        if section.total is not None:
-            found[f"{base}/total/value"] = section.total
-    for place, signature in enumerate(content.signatures):
-        found[f"/signatures/{place}"] = signature.role
-    return found
+
+    def of_section(base: str, section: Section) -> dict[str, str]:
+        return {
+            **{f"{base}/fields/{p}/value": row.label for p, row in enumerate(section.rows or ())},
+            **{f"{base}/rows/{p}/value": row.label for p, row in enumerate(section.sums or ())},
+            **{
+                f"{base}/rows/*/{column_key(p)}": column.label
+                for p, column in enumerate(section.columns or ())
+            },
+            **({f"{base}/total/value": section.total} if section.total is not None else {}),
+        }
+
+    return {
+        **{
+            path: label
+            for place, section in enumerate(content.sections)
+            for path, label in of_section(f"/sections/{place}", section).items()
+        },
+        **{f"/signatures/{p}": signature.role for p, signature in enumerate(content.signatures)},
+    }
 
 
 def label_of(path: str, known: dict[str, str]) -> str | None:
@@ -283,27 +312,44 @@ def read_content(content: dict[str, Any]) -> FormContent:
 
 def data_labels(data: dict[str, Any]) -> dict[str, str]:
     """The label of each path of a form field, read from stored ``data`` (spec 003332)."""
-    found: dict[str, str] = {}
-    sections = data.get("sections")
-    for place, section in enumerate(sections if isinstance(sections, list) else []):
-        if not isinstance(section, dict):
-            continue
-        base = f"/sections/{place}"
-        for row_place, row in enumerate(section.get("fields") or []):
-            if isinstance(row, dict) and isinstance(row.get("label"), str):
-                found[f"{base}/fields/{row_place}/value"] = row["label"]
-        if section.get("kind") == "sums":
-            for row_place, row in enumerate(section.get("rows") or []):
-                if isinstance(row, dict) and isinstance(row.get("label"), str):
-                    found[f"{base}/rows/{row_place}/value"] = row["label"]
-        for column in section.get("columns") or []:
-            if isinstance(column, dict) and isinstance(column.get("key"), str):
-                found[f"{base}/rows/*/{column['key']}"] = str(column.get("label") or "")
+
+    def labelled(items: object, key: str = "label") -> list[tuple[int, dict[str, Any]]]:
+        return [
+            (place, item)
+            for place, item in enumerate(items if isinstance(items, list) else [])
+            if isinstance(item, dict) and isinstance(item.get(key), str)
+        ]
+
+    def of_section(base: str, section: dict[str, Any]) -> dict[str, str]:
         total = section.get("total")
-        if isinstance(total, dict) and isinstance(total.get("label"), str):
-            found[f"{base}/total/value"] = total["label"]
-    signatures = data.get("signatures")
-    for place, signature in enumerate(signatures if isinstance(signatures, list) else []):
-        if isinstance(signature, dict) and isinstance(signature.get("role"), str):
-            found[f"/signatures/{place}"] = signature["role"]
-    return found
+        sums = section.get("rows") if section.get("kind") == "sums" else None
+        return {
+            **{
+                f"{base}/fields/{p}/value": row["label"]
+                for p, row in labelled(section.get("fields"))
+            },
+            **{f"{base}/rows/{p}/value": row["label"] for p, row in labelled(sums)},
+            **{
+                f"{base}/rows/*/{column['key']}": str(column.get("label") or "")
+                for _, column in labelled(section.get("columns"), "key")
+            },
+            **(
+                {f"{base}/total/value": total["label"]}
+                if isinstance(total, dict) and isinstance(total.get("label"), str)
+                else {}
+            ),
+        }
+
+    sections = data.get("sections")
+    return {
+        **{
+            path: label
+            for place, section in enumerate(sections if isinstance(sections, list) else [])
+            if isinstance(section, dict)
+            for path, label in of_section(f"/sections/{place}", section).items()
+        },
+        **{
+            f"/signatures/{p}": signature["role"]
+            for p, signature in labelled(data.get("signatures"), "role")
+        },
+    }

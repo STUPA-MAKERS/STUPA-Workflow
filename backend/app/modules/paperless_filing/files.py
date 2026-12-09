@@ -222,6 +222,19 @@ class FileBuilder:
             )
         )
 
+    async def _render(self, kind: str, element_id: UUID, variant: str | None) -> UUID | None:
+        """Render the document of an element that has none; return its current version."""
+        if self.printer is None:
+            raise BuildError("render", final=False)
+        renderer = ElementRenderer(self.session, self.storage, self.printer, self.settings)
+        try:
+            found = await renderer.render(kind, element_id)
+        except NotFoundError as exc:
+            raise BuildError("source_missing", final=True) from exc
+        except AppError as exc:
+            raise BuildError("render", final=exc.status < 500) from exc
+        return await self._archive(kind, element_id, variant) if found else None
+
     async def _make(self, filing: PaperlessFiling) -> UUID:
         """Make the document of an element job and bind the job to its version.
 
@@ -234,18 +247,12 @@ class FileBuilder:
         """
         kind, variant = _DOCUMENT_OF.get(filing.kind, ("", None))
         element_id = self._element_record(filing)
-        version_id = await self._archive(kind, element_id, variant) if kind else None
-        if version_id is None and kind:
-            if self.printer is None:
-                raise BuildError("render", final=False)
-            renderer = ElementRenderer(self.session, self.storage, self.printer, self.settings)
-            try:
-                found = await renderer.render(kind, element_id)
-            except NotFoundError as exc:
-                raise BuildError("source_missing", final=True) from exc
-            except AppError as exc:
-                raise BuildError("render", final=exc.status < 500) from exc
-            version_id = await self._archive(kind, element_id, variant) if found else None
+        version_id = (
+            (await self._archive(kind, element_id, variant))
+            or (await self._render(kind, element_id, variant))
+            if kind
+            else None
+        )
         if version_id is None:
             raise BuildError("source_missing", final=True)
         if await filings.version_has_other_job(self.session, version_id, filing.id):

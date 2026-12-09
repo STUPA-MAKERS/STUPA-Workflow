@@ -138,12 +138,19 @@ class FilingRunner:
         if isinstance(document, str):
             return document
         try:
-            values: dict[int, str] = {}
-            if filing.link:
-                values[await self.client.ensure("custom_fields", LINK_FIELD)] = filing.link
-            if number := await self.builder.number(filing):
-                field = await self.client.ensure("custom_fields", NUMBER_FIELD, "string")
-                values[field] = number
+            number = await self.builder.number(filing)
+            values = {
+                **(
+                    {await self.client.ensure("custom_fields", LINK_FIELD): filing.link}
+                    if filing.link
+                    else {}
+                ),
+                **(
+                    {await self.client.ensure("custom_fields", NUMBER_FIELD, "string"): number}
+                    if number
+                    else {}
+                ),
+            }
             if values:
                 await self.client.set_fields(document, values)
         except PaperlessError as exc:
@@ -156,7 +163,7 @@ class FilingRunner:
     async def tag_replaced(self, now: datetime) -> int:
         """Move the tag `Ersetzt` to the replaced documents (spec 002521).
 
-        A filed version that is no longer the archive version of its document gets the
+        A filed version that is no longer the current version of its document gets the
         tag; a version that a person made current again loses it. Return the number of
         changed documents. A failure ends the pass and only logs: the next run of the
         worker tries again.

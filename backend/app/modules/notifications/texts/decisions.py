@@ -13,8 +13,7 @@ AMOUNT_CHANGED_KIND = "status_update"
 AMOUNT_CHANGED_SUBJECT = {
     "de": "Genehmigter Betrag geändert"
     "{% if applicationTitle %}: „{{ applicationTitle }}“{% endif %}",
-    "en": "Approved amount changed"
-    '{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
+    "en": 'Approved amount changed{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
 }
 AMOUNT_CHANGED_BODY = {
     "de": "Hallo,\n\nder genehmigte Betrag Ihres Antrags"

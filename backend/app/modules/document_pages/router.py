@@ -53,7 +53,12 @@ from app.modules.document_pages.types import DocumentTypes
 from app.modules.document_store.forms import data_labels, label_of, labels, read_content
 from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.document_store.models import format_document_number as number_of
-from app.modules.document_store.service import DocumentStore, build_printer, not_found
+from app.modules.document_store.service import (
+    DocumentStore,
+    Revision,
+    build_printer,
+    not_found,
+)
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
@@ -106,11 +111,13 @@ async def _out(
     store: DocumentStore, reader: DocumentReader, document: Document, principal: Principal
 ) -> DocumentOut:
     version = await store.version(document)
-    source_title = None
-    if document.from_kind is not None and document.from_id is not None:
-        ref = (document.from_kind, document.from_id)
-        hit = (await reader.links.resolve([ref], principal, grants=False)).get(ref)
-        source_title = hit.title if hit is not None and hit.accessible else None
+    ref = (
+        (document.from_kind, document.from_id)
+        if document.from_kind is not None and document.from_id is not None
+        else None
+    )
+    hit = (await reader.links.resolve([ref], principal, grants=False)).get(ref) if ref else None
+    source_title = hit.title if hit is not None and hit.accessible else None
     created: datetime = document.created_at
     zone = ZoneInfo(store.settings.local_timezone)
     manager = principal.has(DOCUMENT_MANAGE)
@@ -148,18 +155,18 @@ async def _fresh(
 
 def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, ...]:
     """The form fields of an upload that have a value, with their label (spec 003332)."""
-    out: list[FieldOut] = []
-    for raw in version.fields or []:
-        value = raw.get("value")
-        if value in (None, "", [], False):
-            continue
-        path = str(raw.get("path") or "")
-        out.append(
-            FieldOut.model_validate(
-                {"label": label_of(path, known) or path, "kind": raw.get("kind"), "value": value}
-            )
+    return tuple(
+        FieldOut.model_validate(
+            {
+                "label": label_of(path, known) or path,
+                "kind": raw.get("kind"),
+                "value": raw.get("value"),
+            }
         )
-    return tuple(out)
+        for raw in version.fields or []
+        if raw.get("value") not in (None, "", [], False)
+        for path in (str(raw.get("path") or ""),)
+    )
 
 
 async def _versions(
@@ -179,37 +186,35 @@ async def _versions(
         .tuples()
         .all()
     )
-    out: list[VersionOut] = []
-    for version in versions:
-        revision = await store.revision(version.revision_id)
-        known = (
-            data_labels(stored)
-            if stored
-            else (
-                labels(read_content(revision.content))
-                if revision and revision.kind == "form"
-                else {}
-            )
+    revisions = {v.revision_id: await store.revision(v.revision_id) for v in versions}
+
+    def known(revision: Revision | None) -> dict[str, str]:
+        if stored:
+            return data_labels(stored)
+        if revision and revision.kind == "form":
+            return labels(read_content(revision.content))
+        return {}
+
+    return [
+        VersionOut.model_validate(
+            {
+                "number": version.number,
+                "origin": version.origin,
+                "size": version.size,
+                "signature": version.signature,
+                "edition": revision.edition if revision is not None else None,
+                "readSource": version.read_source,
+                "readDate": version.read_date,
+                "fields": _fields(version, known(revision)),
+                "createdBy": names.get(version.created_by) if version.created_by else None,
+                "createdAt": version.created_at,
+                "current": version.number == document.current,
+                "paperless": filed.get(version.id),
+            }
         )
-        out.append(
-            VersionOut.model_validate(
-                {
-                    "number": version.number,
-                    "origin": version.origin,
-                    "size": version.size,
-                    "signature": version.signature,
-                    "edition": revision.edition if revision is not None else None,
-                    "readSource": version.read_source,
-                    "readDate": version.read_date,
-                    "fields": _fields(version, known),
-                    "createdBy": names.get(version.created_by) if version.created_by else None,
-                    "createdAt": version.created_at,
-                    "current": version.number == document.current,
-                    "paperless": filed.get(version.id),
-                }
-            )
-        )
-    return out
+        for version in versions
+        for revision in (revisions[version.revision_id],)
+    ]
 
 
 async def _readable(

@@ -199,7 +199,7 @@ class Printer:
         symbol (spec 003329).
         """
         typed = {"type": revision.key, "version": revision.edition or ""} if revision.key else {}
-        dataset: dict[str, Any] = {
+        unsigned: dict[str, Any] = {
             "format": content.format,
             "uri": uri,
             **typed,
@@ -207,9 +207,10 @@ class Printer:
             "metadata": metadata(revision.type_id, revision.revision_id, document_id),
             "data": content.data,
         }
-        dataset["correspondent"] = fitted_correspondent(dataset)
-        dataset["signature"] = sign_data(content.data, self.settings)
-        return dataset
+        return unsigned | {
+            "correspondent": fitted_correspondent(unsigned),
+            "signature": sign_data(content.data, self.settings),
+        }
 
     async def print(self, dataset: dict[str, Any]) -> bytes:
         """Render a dataset into a PDF.
@@ -234,6 +235,16 @@ def build_printer(settings: Settings) -> Printer | None:
     """The printer of the configured document service, else None (spec 003299)."""
     client = build_document_client(settings)
     return Printer(client, settings) if client is not None else None
+
+
+def _set(document: Document, values: dict[str, Any]) -> None:
+    for name, value in values.items():
+        setattr(document, name, value)
+
+
+def _typed(revision: Revision | None) -> dict[str, str | None]:
+    """The ID and the edition that a document takes from the revision of its version."""
+    return {"doc_type": revision.key, "edition": revision.edition} if revision else {}
 
 
 def _actor(actor: uuid.UUID | None) -> str | None:
@@ -429,9 +440,14 @@ class DocumentStore:
                 current = await self.version(document)
                 return Rendered(document, current, await self.pdf(current))
             pdf = await printer.print(dataset)
-            document.format = content.format
-            document.title = element.title
-            document.correspondent = element.correspondent
+            _set(
+                document,
+                {
+                    "format": content.format,
+                    "title": element.title,
+                    "correspondent": element.correspondent,
+                },
+            )
             version = await self._add_version(
                 document,
                 pdf,
@@ -440,7 +456,7 @@ class DocumentStore:
                 actor=actor,
                 content_hash=digest,
             )
-            document.rerender = False
+            _set(document, {"rerender": False})
         await self._audit_version(document, version, actor)
         return Rendered(document, version, pdf)
 
@@ -581,9 +597,7 @@ class DocumentStore:
             created_by=actor,
         )
         self.session.add(version)
-        document.current = number
-        if revision is not None:
-            document.doc_type, document.edition = revision.key, revision.edition
+        _set(document, {"current": number, **_typed(revision)})
         await self.session.flush()
         await self._mirror(document, version)
         return version
@@ -734,10 +748,9 @@ class DocumentStore:
     async def restore(self, document: Document, number: int, actor: uuid.UUID | None) -> None:
         """Make an earlier version the current one; no version is new (spec 003309, 003373)."""
         version = await self.version(document, number)
-        old, document.current = document.current, version.number
+        old = document.current
         revision = await self.revision(version.revision_id)
-        if revision is not None:
-            document.doc_type, document.edition = revision.key, revision.edition
+        _set(document, {"current": version.number, **_typed(revision)})
         await self._mirror(document, version)
         await record(
             self.session,
@@ -805,10 +818,11 @@ class DocumentStore:
         self, kind: str, element_id: uuid.UUID, actor: uuid.UUID | None
     ) -> list[str]:
         """Delete each document of an element with the element (spec 003364)."""
-        keys: list[str] = []
-        for document in await self.of_element(kind, element_id):
-            keys += await self.remove(document, actor)
-        return keys
+        return [
+            key
+            for document in await self.of_element(kind, element_id)
+            for key in await self.remove(document, actor)
+        ]
 
     async def drop_files(self, keys: list[str]) -> None:
         """Remove the PDFs of deleted documents; a failure leaves an orphan, never an error."""
@@ -830,10 +844,11 @@ async def remove_element_documents(
     `drop_keys` after the commit.
     """
     store = DocumentStore(session, storage=None, printer=None, settings=None)  # pyright: ignore[reportArgumentType]
-    keys: list[str] = []
-    for element_id in element_ids:
-        keys += await store.remove_of_element(kind, element_id, actor)
-    return keys
+    return [
+        key
+        for element_id in element_ids
+        for key in await store.remove_of_element(kind, element_id, actor)
+    ]
 
 
 async def drop_keys(storage: ObjectStorage | None, keys: list[str]) -> None:

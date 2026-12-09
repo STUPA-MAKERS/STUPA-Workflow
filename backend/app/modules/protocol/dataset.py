@@ -207,21 +207,23 @@ def first_page(
     public document shows the count, and it leaves out the row ``keepers`` (spec 003353).
     A row without a value and a section without a row are absent.
     """
-    sections: list[dict[str, Any]] = []
-    for section in config:
-        rows = [
+
+    def rows(section: Mapping[str, Any]) -> list[dict[str, Any]]:
+        return [
             {"label": str(row["label"]), "value": value}
             for row in section.get("rows") or []
             if isinstance(row, Mapping)
             for value in (_fact(row.get("fact"), facts, public=public),)
             if value is not None
         ]
-        if rows:
-            title = section.get("title")
-            sections.append(
-                {"kind": "fields", **({"title": title} if title else {}), "fields": rows}
-            )
-    return sections
+
+    return [
+        {"kind": "fields", **({"title": title} if title else {}), "fields": found}
+        for section in config
+        for found in (rows(section),)
+        if found
+        for title in (section.get("title"),)
+    ]
 
 
 def _fact(fact: object, facts: Mapping[str, str | None], *, public: bool) -> str | None:

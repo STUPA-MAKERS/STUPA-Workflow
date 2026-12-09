@@ -50,6 +50,24 @@ def texts_of(row: DocumentType) -> TypeTexts:
     return TypeTexts(row.key, row.edition, row.title, dict(row.content or {}))
 
 
+def _set(row: DocumentType, values: dict[str, Any]) -> None:
+    for name, value in values.items():
+        setattr(row, name, value)
+
+
+def _write(row: DocumentType, texts: TypeTexts) -> None:
+    """Put the values of a revision on the row."""
+    _set(
+        row,
+        {
+            "key": texts.key,
+            "edition": texts.edition,
+            "title": texts.title,
+            "content": texts.content,
+        },
+    )
+
+
 def _not_found() -> NotFoundError:
     return NotFoundError("Document type not found.", code="document_type_not_found")
 
@@ -141,8 +159,7 @@ class DocumentTypes:
             return False
         if row.kind == "form":
             await self._free_key(texts.key, row.id)
-        row.key, row.edition, row.title = texts.key, texts.edition, texts.title
-        row.content = texts.content
+        _write(row, texts)
         await self._revise(row, texts, actor)
         return True
 
@@ -184,8 +201,7 @@ class DocumentTypes:
         )
         if row.kind == "form":
             await self._free_key(texts.key, row.id)
-        row.key, row.edition, row.title = texts.key, texts.edition, texts.title
-        row.content = texts.content
+        _write(row, texts)
         await self._revise(row, texts, actor, action, extra_data)
 
     async def set_active(self, row: DocumentType, active: bool, actor: str) -> None:
@@ -197,8 +213,7 @@ class DocumentTypes:
 
     async def delete(self, row: DocumentType, actor: str) -> None:
         """Mark a type as deleted; the row and its revisions stay (spec 003372)."""
-        row.deleted_at = datetime.now(UTC)
-        row.active = False
+        _set(row, {"deleted_at": datetime.now(UTC), "active": False})
         await self._state(row, actor, {"deleted": True})
 
     async def _state(self, row: DocumentType, actor: str, data: dict[str, Any]) -> None:

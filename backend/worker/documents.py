@@ -10,6 +10,7 @@ mail and changes no state of a protocol. Without the document service it does no
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -38,8 +39,8 @@ async def rerender_documents(ctx: dict[str, Any]) -> int:
     maker = _sessionmaker(ctx)
     async with maker() as session:
         elements = await marked(session, BATCH)
-    done = 0
-    for kind, element_id in elements:
+
+    async def one(kind: str, element_id: uuid.UUID) -> bool:
         async with maker() as session:
             renderer = ElementRenderer(session, ctx.get("object_storage"), printer, ctx["settings"])
             try:
@@ -47,10 +48,12 @@ async def rerender_documents(ctx: dict[str, Any]) -> int:
                 if not found:
                     await unmark(session, kind, element_id)
                 await session.commit()
-                done += int(found)
             except AppError:
                 await session.rollback()
                 logger.warning(
                     "document render failed", extra={"kind": kind, "element": str(element_id)}
                 )
-    return done
+                return False
+            return found
+
+    return sum([await one(kind, element_id) for kind, element_id in elements])

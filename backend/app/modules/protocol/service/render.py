@@ -76,8 +76,8 @@ class RenderOps(DatasetOps):
             The uploads, and the PDF for the mail: the public one when a non-public
             item or a blackout mark exists, else the internal one.
         """
+        snapshot = PublicSnapshot()
         if self.storage is None or self.printer is None:
-            snapshot = PublicSnapshot()
             await self._build_document(protocol, public=True, snapshot=snapshot)
             apply_public_snapshot(protocol, snapshot, None)
             return (), None
@@ -89,7 +89,6 @@ class RenderOps(DatasetOps):
                 None,
                 compare=compare,
             )
-            snapshot = PublicSnapshot()
             await self._build_document(protocol, public=True, snapshot=snapshot)
             public = await store.render_element(
                 await self.element(protocol, "public"),
@@ -97,8 +96,11 @@ class RenderOps(DatasetOps):
                 None,
                 compare=compare,
             )
-        protocol.pdf_storage_key = internal.version.storage_key
-        protocol.public_pdf_storage_key = public.version.storage_key
+        for name, value in (
+            ("pdf_storage_key", internal.version.storage_key),
+            ("public_pdf_storage_key", public.version.storage_key),
+        ):
+            setattr(protocol, name, value)
         apply_public_snapshot(protocol, snapshot, public.pdf)
         return (), (public.pdf if mail_public else internal.pdf)
 

@@ -86,9 +86,7 @@ async def process_poll_reminders(ctx: dict[str, Any], now: datetime | None = Non
                 .with_for_update(skip_locked=True)
             )
         ).all()
-        sent = sum(
-            [await _remind(session, queue, settings, vote, moment) for vote in rows]
-        )
+        sent = sum([await _remind(session, queue, settings, vote, moment) for vote in rows])
         if rows:
             await session.commit()
     return sent
