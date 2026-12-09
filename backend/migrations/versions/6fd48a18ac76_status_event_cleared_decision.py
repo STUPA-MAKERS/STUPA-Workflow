@@ -26,23 +26,8 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Add the cleared decision of a status event."""
     op.execute("ALTER TABLE status_event ADD COLUMN IF NOT EXISTS cleared_decision_id uuid")
-    op.execute(
-        """
-        DO $$ BEGIN
-            ALTER TABLE status_event
-                ADD CONSTRAINT fk_status_event_cleared_decision_id_application_decision
-                FOREIGN KEY (cleared_decision_id) REFERENCES application_decision (id)
-                ON DELETE SET NULL;
-        EXCEPTION WHEN duplicate_object THEN NULL;
-        END $$;
-        """
-    )
 
 
 def downgrade() -> None:
     """Drop the cleared decision of a status event."""
-    op.execute(
-        "ALTER TABLE status_event DROP CONSTRAINT IF EXISTS "
-        "fk_status_event_cleared_decision_id_application_decision"
-    )
     op.execute("ALTER TABLE status_event DROP COLUMN IF EXISTS cleared_decision_id")
