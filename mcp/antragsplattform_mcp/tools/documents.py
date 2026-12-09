@@ -1,16 +1,17 @@
-"""Document tools: the PDFs of the document service (`/documents`, spec 003299-003313).
+"""Document tools: the PDFs of the document service (`/documents`).
 
-A document is a PDF with a number (`D-` and eight characters) and versions. The platform
-makes it through the document service from a type, an edition of the type and its `data`,
-or a person uploads a PDF. A document has an optional source (`from`): a link kind and the
-id of the element, for example an Antrag or a protocol. Each version keeps its PDF; a
-restore makes an earlier one current again.
+A document is a PDF with a number (`D-` and eight characters) and versions. A document of
+an element (`from`: an Antrag, a protocol or a plan version) comes only from the action of
+that element, for example `download_application_pdf`. The tab Dokumente makes a document
+only from a document form, which has no `from`. An upload becomes a version of the
+document that its symbol names, or a new document. Each version keeps its PDF; a restore
+makes an earlier one current again.
 
-A read needs `document.view` (scope `read`) or the read of the source; the documents of an
-Antrag go to each person who reads the Antrag. A write needs `document.manage` (scope
-`applications:write`); the mappings need `admin.documents` (scope `admin:write`). Without
-the document service every route answers 404 `documents_not_configured`, and while the
-switch `documents` is off 404 `feature_disabled`.
+A read needs `document.view` or `document.manage` (scope `read`), or the read of the
+element. A write needs `document.manage` (scope `applications:write`); the document forms
+and the assignments need `admin.documents` (scope `admin:write`). A route that makes a PDF
+answers 503 `documents_not_configured` without the document service; while the switch
+`documents` is off every route answers 404 `feature_disabled`.
 """
 
 from __future__ import annotations
@@ -27,82 +28,79 @@ group = ToolGroup()
 _DOCUMENT_MAX = 20 * 1024 * 1024
 
 
-def _source(kind: str | None, element_id: str | None) -> dict[str, str] | None:
-    return {"kind": kind, "id": element_id} if kind and element_id else None
-
-
 @group.tool
 async def document_list(
-    segment: Literal["all", "unassigned"] = "all", limit: int = 50, offset: int = 0
+    segment: Literal["all", "forms", "elements"] = "all",
+    query: str = "",
+    limit: int = 50,
+    offset: int = 0,
 ) -> dict:
     """List the documents that the caller reads, the newest first.
 
-    `segment="unassigned"` lists those without a source. The answer has `items` and
-    `total`. Each item has `id`, `number`, `type`, `edition`, `title`, `correspondent`,
-    `from` (`kind` and `id`, or null), `variant` (`internal` or `public` for a protocol),
-    `current` (the number of the current version), `origin` (`generated` or `uploaded`),
-    `signature` (`valid`, `invalid`, `unknown_key` or `absent`), `createdAt`,
-    `updatedAt` and `canManage`.
+    `segment="forms"` lists the documents without `from`, `"elements"` those of an
+    element. `query` searches the number, the title, the type and the correspondent. The
+    answer has `items` and `total`. Each item has `id`, `number`, `format`, `type`,
+    `edition`, `title`, `correspondent`, `from` (`kind` and `id`, or null), `fromTitle`,
+    `variant` (`internal` or `public` for a protocol), `current`, `origin`, `signature`
+    (`signed`, `valid`, `invalid`, `unknown_key` or `absent`), `date`, `canManage` and
+    `canDelete`.
     """
-    return await api().get("/documents", params=params(segment=segment, limit=limit, offset=offset))
-
-
-@group.tool
-async def document_get(ref: str) -> dict:
-    """Return one document by its id or its number `D-…` (as an item of `document_list`)."""
-    return await api().get(f"/documents/{ref}")
-
-
-@group.tool
-async def document_catalog() -> dict:
-    """Return the document types of the service with their editions and JSON schemas.
-
-    The answer has `types` (each `type`, `title`, `newest` and `editions` with `version`
-    and `schema`) and `fallbackSchema`. Requires `document.manage` or `admin.documents`;
-    503 when the service does not answer.
-    """
-    return await api().get("/documents/catalog")
-
-
-@group.tool
-async def document_create(
-    doc_type: str,
-    edition: str,
-    data: dict[str, Any] | None = None,
-    values: dict[str, Any] | None = None,
-    title: str | None = None,
-    correspondent: str | None = None,
-    from_kind: str | None = None,
-    from_id: str | None = None,
-) -> dict:
-    """Make a document through the service and store its PDF. Requires `document.manage`.
-
-    Give `values`, the value of each slot of the recommended content of the edition
-    (`form.slots` in `document_catalog`, for example `s0.f1`, a table as `s1.rows`), or
-    the full `data`; it must fit the schema of the edition, else 422
-    `document_data_invalid`. `from_kind` and `from_id` set the source, a link
-    kind and the id of an element that the caller reads. Audited.
-    """
-    body = params(
-        type=doc_type,
-        edition=edition,
-        data=data,
-        values=values,
-        title=title,
-        correspondent=correspondent,
-        **{"from": _source(from_kind, from_id)},
+    return await api().get(
+        "/documents", params=params(segment=segment, q=query, limit=limit, offset=offset)
     )
-    return await api().post("/documents", json=body)
+
+
+@group.tool
+async def document_get(document_id: str) -> dict:
+    """Return one document by its id, as an item of `document_list`."""
+    return await api().get(f"/documents/{document_id}")
+
+
+@group.tool
+async def document_form_list() -> list:
+    """List the active document forms that a document can be made from.
+
+    Each has `id`, `key`, `edition`, `title` and `content` (`sections` and
+    `signatures`). Requires `document.manage`.
+    """
+    return await api().get("/documents/forms")
+
+
+@group.tool
+async def document_create(form_id: str, values: dict[str, Any] | None = None) -> dict:
+    """Make a document from an active document form. Requires `document.manage`.
+
+    `values` follows the sections of the form: `{"sections": [{"values": [...]} or
+    {"rows": [[...]]}, ...], "signatures": [...]}`, one entry per section in its order.
+    The document has no `from` and no correspondent. A 422 names the `path` of each wrong
+    value. Audited.
+    """
+    return await api().post("/documents", json={"formId": form_id, "values": values or {}})
+
+
+@group.tool
+async def document_form_print(form_id: str, target_path: str, overwrite: bool = False) -> dict:
+    """Save an active document form, printed empty, to a local file. Nothing is stored.
+
+    A scan of the filled paper becomes a new document on upload. Requires
+    `document.manage`.
+    """
+    return await download_to(
+        "POST",
+        f"/documents/forms/{form_id}/print",
+        target_path,
+        overwrite=overwrite,
+        fallback="form.pdf",
+    )
 
 
 @group.tool
 async def document_upload(file_path: str) -> dict:
     """Upload a local PDF. Requires `document.manage`.
 
-    The service reads the address of the PDF: a PDF of a known document becomes its new
-    version, any other PDF a new document (with its source when the address names an
-    element that the caller reads, else unassigned). At most 20 MiB. The answer has
-    `document` and `created`.
+    A PDF whose symbol names a document becomes its new version; a scan of an empty form
+    becomes a new document; another PDF is refused with 422. The file is scanned for
+    viruses. At most 20 MiB. The answer has `document` and `created`.
     """
     name, data, _ = _local_file(file_path, _DOCUMENT_MAX, {".pdf"})
     return await api().post("/documents/upload", files={"file": (name, data, "application/pdf")})
@@ -112,8 +110,9 @@ async def document_upload(file_path: str) -> dict:
 async def document_versions(document_id: str) -> list:
     """List the versions of a document, the newest first.
 
-    Each has `number`, `origin`, `size`, `signature`, `readSource`, `readDate`,
-    `createdAt` and `current`.
+    Each has `number`, `origin`, `size`, `signature`, `edition`, `readSource`,
+    `readDate`, `fields` (`path`, `label`, `kind`, `value`), `createdBy`, `createdAt`,
+    `current` and `paperless` (the filed Paperless document, or null).
     """
     return await api().get(f"/documents/{document_id}/versions")
 
@@ -147,129 +146,89 @@ async def document_restore_version(document_id: str, number: int) -> dict:
 
 
 @group.tool
-async def document_update(
-    document_id: str,
-    title: str | None = None,
-    from_kind: str | None = None,
-    from_id: str | None = None,
-) -> dict:
-    """Change the title or the source of a document. Requires `document.manage`.
-
-    A field left null stays as it is. Audited.
-    """
-    body = params(title=title, **{"from": _source(from_kind, from_id)})
-    return await api().patch(f"/documents/{document_id}", json=body)
+async def document_rename(document_id: str, title: str) -> dict:
+    """Change the title of a document. Requires `document.manage`. Audited."""
+    return await api().patch(f"/documents/{document_id}", json={"title": title})
 
 
 @group.tool
 async def document_delete(document_id: str) -> dict:
-    """Delete a document with all its versions and PDFs. Requires `document.manage`.
+    """Delete a document without `from`, with all its versions and PDFs.
 
-    This cannot be undone. Audited.
+    Requires `document.manage`. A document of an element answers 409. A copy in Paperless
+    stays. This cannot be undone. Audited.
     """
     await api().delete(f"/documents/{document_id}")
     return {"deleted": True}
 
 
 @group.tool
-async def application_document_list(application_id: str) -> list:
-    """List the documents of an Antrag (as items of `document_list`), the newest first.
-
-    Each person who reads the Antrag reads them, the applicant included.
-    """
-    return await api().get(f"/applications/{application_id}/documents")
+async def document_admin_form_list() -> list:
+    """List all document forms, also the inactive ones. Requires `admin.documents`."""
+    return await api().get("/admin/documents/forms")
 
 
 @group.tool
-async def application_document_download(
-    application_id: str, document_id: str, target_path: str, overwrite: bool = False
+async def document_admin_form_create(
+    key: str, edition: str, title: str, content: dict[str, Any] | None = None
 ) -> dict:
-    """Save the current PDF of a document of an Antrag to a local file.
+    """Make a document form. Requires `admin.documents`.
 
-    `target_path` is a file or an existing directory. Returns `path`, `filename`, `mime`
-    and `size`.
+    `content` has `sections` (each `kind` `fields`, `table`, `sums` or `text`) and
+    `signatures`. A new form is inactive. Audited as a config revision.
     """
-    return await download_to(
-        "GET",
-        f"/applications/{application_id}/documents/{document_id}/pdf",
-        target_path,
-        overwrite=overwrite,
-        fallback=f"{document_id}.pdf",
-    )
+    body = {"key": key, "edition": edition, "title": title, "content": content or {}}
+    return await api().post("/admin/documents/forms", json=body)
 
 
 @group.tool
-async def application_document_prefill(application_id: str, doc_type: str, edition: str) -> dict:
-    """Return the `data` of a type and edition that the mappings read from an Antrag.
-
-    The form mapping of the Antragsart wins when it names this type and edition, then the
-    mapping of the type; else `data` stays empty. Requires `document.manage`. 422
-    `document_type_unknown` for a type or an edition that the catalog does not have.
-    """
-    return await api().get(
-        f"/applications/{application_id}/documents/prefill",
-        params={"type": doc_type, "edition": edition},
-    )
-
-
-@group.tool
-async def application_document_create(application_id: str, title: str | None = None) -> dict:
-    """Make the document of an Antrag from its form mapping, else the fallback document.
-
-    Requires `document.manage`. The document has the Antrag as its source. Audited.
-    """
-    return await api().post(f"/applications/{application_id}/documents", json=params(title=title))
-
-
-@group.tool
-async def document_mapping_list() -> list:
-    """List the mappings of the document types and of the forms. Requires `admin.documents`.
-
-    Each has `id`, `type`, `edition`, `sourceKind`, `applicationTypeId` (set for the
-    mapping of a form), `fields` and `updatedAt`. `fields` maps a path of `data` to a
-    JsonLogic rule over the source.
-    """
-    return await api().get("/admin/documents/mappings")
-
-
-@group.tool
-async def document_mapping_put_type(
-    doc_type: str, edition: str, fields: dict[str, Any], source_kind: str = "application"
+async def document_admin_form_save(
+    form_id: str, key: str, edition: str, title: str, content: dict[str, Any]
 ) -> dict:
-    """Store the mapping of a type and edition for one kind of source.
-
-    Requires `admin.documents`. 422 `document_type_unknown` when the catalog does not have
-    the type or the edition. Audited.
-    """
-    return await api().put(
-        "/admin/documents/mappings/types",
-        json={"type": doc_type, "edition": edition, "sourceKind": source_kind, "fields": fields},
-    )
+    """Save a document form; only a change makes a new revision. Requires `admin.documents`."""
+    body = {"key": key, "edition": edition, "title": title, "content": content}
+    return await api().put(f"/admin/documents/forms/{form_id}", json=body)
 
 
 @group.tool
-async def document_mapping_put_form(
-    application_type_id: str, doc_type: str, edition: str, fields: dict[str, Any]
-) -> dict:
-    """Store the document type of the form of an Antragsart and its mapping.
-
-    Requires `admin.documents`. 404 `application_type_not_found`, 422
-    `document_type_unknown`. Audited.
-    """
-    return await api().put(
-        f"/admin/documents/mappings/forms/{application_type_id}",
-        json={"type": doc_type, "edition": edition, "fields": fields},
-    )
+async def document_admin_form_active(form_id: str, active: bool) -> dict:
+    """Switch a document form on or off for the tab Dokumente. Requires `admin.documents`."""
+    return await api().put(f"/admin/documents/forms/{form_id}/active", json={"active": active})
 
 
 @group.tool
-async def document_mapping_delete(mapping_id: str) -> dict:
-    """Delete a mapping. Requires `admin.documents`.
-
-    A form without a mapping uses the fallback document again. Audited.
-    """
-    await api().delete(f"/admin/documents/mappings/{mapping_id}")
+async def document_admin_form_delete(form_id: str) -> dict:
+    """Delete a document form; its documents stay. Requires `admin.documents`."""
+    await api().delete(f"/admin/documents/forms/{form_id}")
     return {"deleted": True}
+
+
+@group.tool
+async def document_assignment_list() -> list:
+    """List the document types of the Antragsarten, of the protocol and of the plan.
+
+    Each has `typeId`, `kind`, `applicationTypeId`, `name`, `key`, `edition`, `title`,
+    `protocol` (the first page and the signatures of a protocol) and `revision`. Requires
+    `admin.documents`.
+    """
+    return await api().get("/admin/documents/assignments")
+
+
+@group.tool
+async def document_assignment_save(
+    type_id: str,
+    key: str | None = None,
+    edition: str | None = None,
+    title: str | None = None,
+    protocol: dict[str, Any] | None = None,
+) -> dict:
+    """Save an assignment: `key`, `edition` and `title` together, or none to remove it.
+
+    `protocol` is only for the type of the protocol. Requires `admin.documents`. Only a
+    change makes a new revision.
+    """
+    body = params(key=key, edition=edition, title=title, protocol=protocol)
+    return await api().put(f"/admin/documents/assignments/{type_id}", json=body)
 
 
 def register(mcp: FastMCP) -> None:
