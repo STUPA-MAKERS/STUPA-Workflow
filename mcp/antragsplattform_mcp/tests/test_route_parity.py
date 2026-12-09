@@ -44,6 +44,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/admin/privacy/erase-email"),
         ("POST", "/admin/privacy/principals/{}/erase"),
         ("POST", "/admin/privacy/erasures/{}/execute"),
+        # The delete of the document of an erased Antrag cannot be undone (spec 003367).
+        ("DELETE", "/privacy/documents/{}"),
         # The login lifetime: the server refuses every agent token.
         ("PUT", "/admin/login-settings"),
         # Paperless: no OAuth scope carries `admin.paperless`.

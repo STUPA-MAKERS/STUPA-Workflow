@@ -169,6 +169,12 @@ async def document_admin_form_list() -> list:
 
 
 @group.tool
+async def document_admin_form_get(form_id: str) -> dict:
+    """One document form with its sections and signature fields. Requires `admin.documents`."""
+    return await api().get(f"/admin/documents/forms/{form_id}")
+
+
+@group.tool
 async def document_admin_form_create(
     key: str, edition: str, title: str, content: dict[str, Any] | None = None
 ) -> dict:
