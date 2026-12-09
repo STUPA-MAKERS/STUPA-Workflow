@@ -26,13 +26,12 @@ from app.modules.applications.models import Application, SubmissionVersion
 from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.document_store.client import DocumentServiceError
-from app.modules.documents.fallback import REDACTED
+from app.modules.documents.content import REDACTED
 from app.modules.documents.service import ApplicationPdfService, anlage_id
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import FormVersionCreate
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.protocol.dataset import PROTOCOL_TYPE
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.settings import get_settings
@@ -150,19 +149,19 @@ class _FailAntrag(FakeDocumentClient):
     """The service refuses every Antrag; the protocol still renders."""
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
-        if "type" not in dataset:
+        if dataset.get("format") == "form":
             raise DocumentServiceError("down")
         return await super().render(dataset)
 
 
 def _protocols(client: FakeDocumentClient) -> list[dict[str, Any]]:
-    return [d["data"] for d in client.datasets if d.get("type") == PROTOCOL_TYPE]
+    return [d["data"] for d in client.datasets if d.get("format") == "minutes"]
 
 
 def _anlagen(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The Anlagen of a protocol by name, each as the ``data`` of its Antrag."""
     return {
-        a["name"]: json.loads(base64.b64decode(a["content"])[len(PDF) :])
+        a["name"]: json.loads(base64.b64decode(a["content"])[len(PDF) :].rsplit(b" #", 1)[0])
         for a in data["attachments"]
     }
 
@@ -221,9 +220,9 @@ async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top
     assert len(internal_antrag["signatures"]) == 1  # (spec 003009)
     assert len(public_antrag["signatures"]) == 1
     assert _IBAN not in str(public_antrag) and "Luis Meyer" not in str(public_antrag)
-    public_rows = {(label, value) for _, label, value in rows(public_antrag)}
+    public_rows = [(label, value) for _, label, value in rows(public_antrag)]
     assert ("IBAN", REDACTED) in public_rows
-    assert ("Antragsteller", REDACTED) in public_rows
+    assert ("Antragsteller*in", REDACTED) in public_rows
 
 
 async def test_the_vote_opening_fixes_the_version(
@@ -280,7 +279,7 @@ async def test_an_antrag_that_does_not_render_leaves_the_protocol_whole(
         )
         await svc.finalize(protocol.id, now=datetime.now(UTC))
 
-    (internal,) = _protocols(client)
+    internal, _public = _protocols(client)
     assert str(anlage_id(item.id, public=False)) in internal["body"]
     assert internal["attachments"] == []
-    assert all(d.get("type") == PROTOCOL_TYPE for d in client.datasets)
+    assert all(d.get("format") == "minutes" for d in client.datasets)

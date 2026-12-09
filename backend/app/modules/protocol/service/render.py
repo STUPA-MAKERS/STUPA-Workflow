@@ -69,13 +69,17 @@ class RenderOps(DatasetOps):
 
         Each PDF is a version of the document of its variant, which the store keeps
         itself, so the uploads after the commit are empty. Without the storage or the
-        service, the finalize goes on without a PDF (demo or contract CI).
+        service, the finalize goes on without a PDF (demo or contract CI) and still stores
+        the public snapshot for the public page.
 
         Returns:
             The uploads, and the PDF for the mail: the public one when a non-public
             item or a blackout mark exists, else the internal one.
         """
         if self.storage is None or self.printer is None:
+            snapshot = PublicSnapshot()
+            await self._build_document(protocol, public=True, snapshot=snapshot)
+            apply_public_snapshot(protocol, snapshot, None)
             return (), None
         store = self._document_store()
         async with self.session.begin_nested():

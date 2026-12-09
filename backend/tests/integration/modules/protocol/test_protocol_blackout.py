@@ -173,7 +173,7 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
 
 
 async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSession) -> None:
-    """(spec 000691): without a mark and without a public gremium only the internal PDF exists."""
+    """(spec 000691, 003352): without a mark both documents exist; the public one is stored."""
     protocol = await _seed(session, body="Ein Text ohne Namen.")
     storage = _FakeStorage()
     svc = ProtocolService(
@@ -184,7 +184,9 @@ async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSess
     )
     await svc.finalize(protocol.id, now=datetime.now(UTC))
     refreshed = await session.get(Protocol, protocol.id)
-    assert refreshed is not None and refreshed.public_pdf_storage_key is None
+    assert refreshed is not None
+    assert refreshed.pdf_storage_key is not None
+    assert refreshed.public_pdf_storage_key is not None
 
 
 async def test_start_finalize_refuses_an_open_marker(session: AsyncSession) -> None:

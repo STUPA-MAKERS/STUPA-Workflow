@@ -111,7 +111,7 @@ async def test_draft_mail_goes_to_the_members_and_keeps_the_draft(
     assert message.subject.startswith("Protokollentwurf G")
     assert "20.06.2026" in message.subject
     assert [a.filename.startswith("Entwurf ") for a in message.attachments] == [True]
-    assert message.attachments[0].content == PDF
+    assert message.attachments[0].content.startswith(PDF)
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None
@@ -213,7 +213,7 @@ async def test_draft_pdf_gives_both_variants_and_stores_nothing(
             await mailer.preview(final.protocol_id, public=False)
         with pytest.raises(ConflictError):
             await mailer.preview(live.protocol_id, public=False)
-    assert (internal, public) == (PDF, PDF)
+    assert internal.startswith(PDF) and public.startswith(PDF)
     assert [d["data"]["watermark"] for d in client.datasets] == [WATERMARK, WATERMARK]
     assert name.startswith("Entwurf_Protokoll_") and "oeffentlich" not in name
     assert public_name.endswith("_oeffentlich.pdf")

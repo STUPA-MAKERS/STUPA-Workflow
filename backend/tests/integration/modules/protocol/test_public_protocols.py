@@ -390,11 +390,10 @@ async def _audit(maker: async_sessionmaker[AsyncSession], target: uuid.UUID) -> 
 async def test_switch_on_backfills_and_audits(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """The switch to public builds the missing public versions and audits the change.
+    """The switch to public shows the public versions at once and audits the change.
 
-    The protocol was finalized while the gremium was private and has no non-public TOP,
-    so no public version exists yet. Without Redis the backfill runs inline, and the
-    protocol is public at once. The switch off hides it at once.
+    The finalize made the public document also while the gremium was private
+    (spec 003352), so nothing is missing. The switch off hides it at once.
     """
     storage = _Storage()
     gremium_id, _, protocol_id = await _seed(maker, public=False, non_public_item=False)
@@ -402,13 +401,13 @@ async def test_switch_on_backfills_and_audits(
     async with maker() as session:
         row = await session.get(Protocol, protocol_id)
         assert row is not None
-        assert row.public_content is None
-        assert row.public_pdf_storage_key is None
+        assert row.public_content is not None
+        assert row.public_pdf_storage_key is not None
 
     with TestClient(api) as client:
         _enter(client, api, storage)
         preview = client.get(f"/api/admin/committees/{gremium_id}/public-preview").json()
-        assert preview == {"finalCount": 1, "missingCount": 1}
+        assert preview == {"finalCount": 1, "missingCount": 0}
         assert client.get(f"/api/admin/committees/{uuid.uuid4()}/public-preview").status_code == 404
 
         res = client.patch(f"/api/admin/committees/{gremium_id}", json={"protocolsPublic": True})

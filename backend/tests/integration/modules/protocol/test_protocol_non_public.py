@@ -34,7 +34,7 @@ from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAtten
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.protocol.service import ProtocolService
-from tests._support.document_service import echo_printer
+from tests._support.document_service import configure_protocol, echo_printer
 
 pytestmark = pytest.mark.integration
 
@@ -280,6 +280,7 @@ async def test_finalize_dual_render(session: AsyncSession) -> None:
         status="draft",
     )
     session.add(protocol)
+    await configure_protocol(session)
     await session.commit()
 
     storage = _FakeStorage()

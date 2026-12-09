@@ -1,8 +1,8 @@
-"""Each protocol PDF is a version of a document of its variant (spec 003315).
+"""Each protocol PDF is a version of a document of its variant (spec 003352).
 
-The render sends a dataset of type VS-GRE-PRO-01 to the document service. A protocol
-has two documents, ``internal`` and ``public``, with ``from`` = the protocol, and each
-new render adds a version to the document of its variant.
+The render sends a dataset of the format ``minutes`` to the document service. A protocol
+has two documents, ``internal`` and ``public``, with ``from`` = the protocol. A render with
+new content adds a version to the document of its variant (spec 003333).
 """
 
 from __future__ import annotations
@@ -15,8 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.files.storage import ObjectStorage
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.protocol.dataset import NAME_BAR, PROTOCOL_EDITION, PROTOCOL_TYPE
+from app.modules.protocol.dataset import NAME_BAR
 from app.modules.protocol.service import ProtocolService
 from tests._support.document_service import FakeDocumentClient, echo_printer
 from tests.integration.modules.livevote.conftest import seed
@@ -38,66 +39,100 @@ class _Storage:
         self.blobs.pop(key, None)
 
 
-async def test_two_renders_give_two_documents_with_two_versions(
+def _service(session: AsyncSession, storage: _Storage, client: FakeDocumentClient) -> ProtocolService:
+    return ProtocolService(
+        session, storage=cast("ObjectStorage", storage), printer=echo_printer(client)
+    )
+
+
+async def _documents(session: AsyncSession, protocol_id: object) -> list[Document]:
+    return list(
+        (
+            await session.scalars(
+                select(Document)
+                .where(Document.from_kind == "protocol", Document.from_id == protocol_id)
+                .order_by(Document.variant)
+            )
+        ).all()
+    )
+
+
+async def test_the_render_makes_one_document_per_variant_and_a_change_a_version(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """(spec 003315): ``internal`` and ``public``, each with two versions, from the protocol."""
+    """(spec 003336, 003352, 003333): two documents; equal content adds no version."""
+    s = await seed(maker, status="closed", items=1, protocol="draft")
+    assert s.protocol_id is not None
+    storage, client = _Storage(), FakeDocumentClient(echo=True)
+    for round_ in range(3):
+        async with maker() as session:
+            protocol = await session.get(Protocol, s.protocol_id)
+            assert protocol is not None
+            if round_ == 2:
+                gremium = await session.get(Gremium, protocol.gremium_id)
+                assert gremium is not None
+                gremium.name = "Neuer Name"
+            await _service(session, storage, client)._render_both(protocol, mail_public=False)
+            await session.commit()
+    async with maker() as session:
+        documents = await _documents(session, s.protocol_id)
+        assert [d.variant for d in documents] == ["internal", "public"]
+        assert [d.format for d in documents] == ["minutes", "minutes"]
+        versions = (
+            await session.scalars(
+                select(DocumentVersion).where(DocumentVersion.document_id == documents[0].id)
+            )
+        ).all()
+        assert sorted(v.number for v in versions) == [1, 2]
+        assert {v.created_by for v in versions} == {None}
+        protocol = await session.get(Protocol, s.protocol_id)
+        assert protocol is not None
+        assert protocol.pdf_storage_key == f"documents/{documents[0].id}/2.pdf"
+        assert protocol.public_pdf_storage_key is not None
+        assert protocol.public_pdf_storage_key.startswith(f"documents/{documents[1].id}/")
+    internal = client.datasets[0]
+    public = client.datasets[1]
+    assert internal["format"] == "minutes"
+    assert set(internal["metadata"]) == {"t", "r", "d"}
+    assert internal["uri"].endswith(f"/documents/{documents[0].id}")
+    assert internal["data"]["date"]
+    assert all(row.get("name") in (None, NAME_BAR) for row in public["data"].get("signatures", []))
+
+
+async def test_the_rerender_always_adds_a_marked_version(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """(spec 003362, 003376): without the compare the render adds a version."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
     storage, client = _Storage(), FakeDocumentClient()
-    for _ in range(2):
+    for compare in (True, False):
         async with maker() as session:
-            svc = ProtocolService(
-                session,
-                storage=cast("ObjectStorage", storage),
-                printer=echo_printer(client),
-            )
             protocol = await session.get(Protocol, s.protocol_id)
             assert protocol is not None
-            await svc._render_pdf(protocol, public=False)
-            await svc._render_pdf(protocol, public=True)
+            await _service(session, storage, client)._render_both(
+                protocol, mail_public=False, compare=compare
+            )
             await session.commit()
     async with maker() as session:
-        documents = (
-            await session.scalars(
-                select(Document).where(
-                    Document.from_kind == "protocol", Document.from_id == s.protocol_id
-                )
+        documents = await _documents(session, s.protocol_id)
+        flags = (
+            await session.execute(
+                select(DocumentVersion.number, DocumentVersion.rerendered)
+                .where(DocumentVersion.document_id == documents[0].id)
+                .order_by(DocumentVersion.number)
             )
         ).all()
-        assert sorted(d.variant or "" for d in documents) == ["internal", "public"]
-        assert {(d.doc_type, d.edition, d.current) for d in documents} == {
-            (PROTOCOL_TYPE, PROTOCOL_EDITION, 2)
-        }
-        for document in documents:
-            versions = (
-                await session.scalars(
-                    select(DocumentVersion).where(DocumentVersion.document_id == document.id)
-                )
-            ).all()
-            assert sorted(v.number for v in versions) == [1, 2]
-        protocol = await session.get(Protocol, s.protocol_id)
-        assert protocol is not None
-        internal = next(d for d in documents if d.variant == "internal")
-        assert protocol.pdf_storage_key is not None
-        assert protocol.pdf_storage_key.startswith(f"documents/{internal.id}/")
-    internal_data = client.datasets[0]["data"]
-    public_data = client.datasets[1]["data"]
-    assert client.datasets[0]["type"] == PROTOCOL_TYPE
-    assert internal_data["meeting"]["date"]
-    assert public_data["secretary"] == NAME_BAR
-    assert "keepers" not in public_data["meeting"]
+        assert [tuple(f) for f in flags] == [(1, False), (2, True)]
 
 
 async def test_a_draft_render_is_no_document(maker: async_sessionmaker[AsyncSession]) -> None:
-    """The draft with its watermark goes to the members and stores nothing (spec 000925)."""
+    """The draft with its watermark is a view that stores nothing (spec 000925, 003337)."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
     client = FakeDocumentClient()
     async with maker() as session:
-        svc = ProtocolService(
-            session, storage=cast("ObjectStorage", _Storage()), printer=echo_printer(client)
-        )
+        svc = _service(session, _Storage(), client)
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None
         assert await svc._render_pdf(protocol, watermark="Entwurf") is not None
@@ -105,3 +140,4 @@ async def test_a_draft_render_is_no_document(maker: async_sessionmaker[AsyncSess
         assert found is None
     assert client.datasets[0]["data"]["watermark"] == "Entwurf"
     assert client.datasets[0]["uri"].endswith(f"/meetings/{s.meeting_id}")
+    assert "d" not in client.datasets[0]["metadata"]

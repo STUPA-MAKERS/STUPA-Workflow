@@ -100,3 +100,46 @@ def echo_printer(client: FakeDocumentClient | None = None) -> Printer:
     from app.settings import get_settings
 
     return printer(client or FakeDocumentClient(echo=True), get_settings())
+
+
+#: A first page with each fact of the protocol and a signature of the minute takers.
+FULL_PROTOCOL: dict[str, Any] = {
+    "sections": [
+        {
+            "title": "Sitzung",
+            "rows": [
+                {"label": fact, "fact": fact}
+                for fact in (
+                    "gremium",
+                    "date",
+                    "time",
+                    "duration",
+                    "kind",
+                    "form",
+                    "place",
+                    "keepers",
+                    "quorum",
+                    "present",
+                    "excused",
+                    "absent",
+                    "guests",
+                )
+            ],
+        }
+    ],
+    "signatures": [{"role": "Protokoll", "signer": "keepers"}],
+}
+
+
+async def configure_protocol(session: Any, content: dict[str, Any] | None = None) -> None:
+    """Give the protocol type a first page and signatures (spec 003349, 003350)."""
+    from sqlalchemy import select
+
+    from app.modules.document_pages.types import DocumentTypes, TypeTexts
+    from app.modules.document_store.models import DocumentType
+
+    row = await session.scalar(select(DocumentType).where(DocumentType.kind == "protocol"))
+    await DocumentTypes(session).save(
+        row, TypeTexts("VS-GRE-PRO-01", "2026-12.1", "Protokoll", content or FULL_PROTOCOL), "test"
+    )
+    await session.flush()
