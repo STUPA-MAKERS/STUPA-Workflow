@@ -230,10 +230,7 @@ export class DocumentDetailComponent {
   }
 
   protected fieldValue(field: DocumentField): string {
-    if (typeof field.value === 'boolean') {
-      return this.t(field.value ? 'documents.field.signed' : 'documents.field.unsigned');
-    }
-    return Array.isArray(field.value) ? field.value.join(', ') : String(field.value);
+    return typeof field.value === 'string' ? field.value : field.value.join(', ');
   }
 
   protected pdfHref(version: number): string {

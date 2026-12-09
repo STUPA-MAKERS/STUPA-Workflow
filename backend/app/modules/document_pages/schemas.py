@@ -59,11 +59,11 @@ class DocumentsOut(FrozenCamelModel, frozen=True):
 
 
 class FieldOut(FrozenCamelModel, frozen=True):
-    """One form field of an upload that has a value (spec 003332)."""
+    """One text or choice field of an upload that has a value (spec 003332)."""
 
     label: str
-    kind: Literal["text", "choice", "signature"]
-    value: str | list[str] | bool
+    kind: Literal["text", "choice"]
+    value: str | list[str]
 
 
 class VersionOut(FrozenCamelModel, frozen=True):

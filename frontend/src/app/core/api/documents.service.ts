@@ -56,11 +56,11 @@ export interface DocumentPage {
   readonly total: number;
 }
 
-/** One form field of an upload that has a value (spec 003332). */
+/** One text or choice field of an upload that has a value; no signature field (spec 003332). */
 export interface DocumentField {
   readonly label: string;
-  readonly kind: 'text' | 'choice' | 'signature';
-  readonly value: string | readonly string[] | boolean;
+  readonly kind: 'text' | 'choice';
+  readonly value: string | readonly string[];
 }
 
 /** The Paperless document of a filed version (spec 002525, 003377). */

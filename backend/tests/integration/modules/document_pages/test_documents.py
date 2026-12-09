@@ -31,7 +31,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.document_pages.router import get_store
-from app.modules.document_store.client import ReadAnswer
+from app.modules.document_store.client import ReadAnswer, ReadField
 from app.modules.document_store.models import Document
 from app.modules.document_store.service import DocumentStore
 from app.modules.documents.router import get_pdf_service
@@ -292,6 +292,26 @@ async def test_an_upload_with_the_document_adds_a_version(api: _Api) -> None:
         (1, "generated", False),
     ]
     assert all(v["paperless"] is None for v in versions)
+
+
+async def test_an_upload_shows_its_typed_fields_but_no_signature(api: _Api) -> None:
+    doc = _make(api, _form(api)["id"])
+    _scan(api, document=True)
+    assert api.client is not None
+    answer = api.client.reads[_SCAN]
+    api.client.reads[_SCAN] = answer.model_copy(
+        update={
+            "fields": (
+                ReadField(path="/sections/0/fields/0/value", kind="text", value="Papier"),
+                ReadField(path="/sections/0/fields/1/value", kind="text", value=""),
+                ReadField(path="/signatures/0", kind="signature", value=True),
+            )
+        }
+    )
+    assert _upload(api).status_code == 200
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert versions[0]["fields"] == [{"label": "Zweck", "kind": "text", "value": "Papier"}]
+    assert versions[1]["fields"] == []
 
 
 async def test_an_upload_of_an_empty_print_is_a_new_document(api: _Api) -> None:

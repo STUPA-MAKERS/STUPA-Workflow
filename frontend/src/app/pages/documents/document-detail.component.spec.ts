@@ -25,8 +25,6 @@ const VERSIONS = [
     fields: [
       { label: 'Name', kind: 'text', value: 'Ada' },
       { label: 'Art', kind: 'choice', value: ['Bar', 'Karte'] },
-      { label: 'Unterschrift', kind: 'signature', value: true },
-      { label: 'Zweite', kind: 'signature', value: false },
     ],
   }),
 ];
@@ -96,17 +94,12 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
     expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(4);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(2);
   });
 
   it('shows the form fields of an upload', async () => {
     const { cmp } = await setup();
-    expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual([
-      'Ada',
-      'Bar, Karte',
-      'Unterschrieben',
-      'Nicht unterschrieben',
-    ]);
+    expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual(['Ada', 'Bar, Karte']);
   });
 
   it('shows a document without type, edition and element', async () => {

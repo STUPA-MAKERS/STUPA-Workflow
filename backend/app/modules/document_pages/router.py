@@ -155,7 +155,10 @@ async def _fresh(
 
 
 def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, ...]:
-    """The form fields of an upload that have a value, with their label (spec 003332)."""
+    """The text and choice fields of an upload that have a value, with their label.
+
+    A signature field is left out: the platform cannot check a signature (spec 003332).
+    """
     return tuple(
         FieldOut.model_validate(
             {
@@ -165,7 +168,7 @@ def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, 
             }
         )
         for raw in version.fields or []
-        if raw.get("value") not in (None, "", [], False)
+        if raw.get("kind") != "signature" and raw.get("value") not in (None, "", [])
         for path in (str(raw.get("path") or ""),)
     )
 
