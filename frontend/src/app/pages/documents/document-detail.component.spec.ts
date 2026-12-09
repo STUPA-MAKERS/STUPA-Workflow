@@ -31,15 +31,21 @@ const VERSIONS = [
   }),
 ];
 
+/** The scan of version 1 as the current version 3: its fields show in their own section. */
+const CURRENT_SCAN = [
+  { ...VERSIONS[1]!, number: 3, current: true },
+  { ...VERSIONS[0]!, current: false },
+];
+
 const keys = (items: readonly { key?: string; id?: string }[]): (string | undefined)[] =>
   items.map((i) => i.key ?? i.id);
 
-async function setup(doc = documentItem()) {
+async function setup(doc = documentItem(), versions = VERSIONS) {
   localStorage.setItem('ap.locale', 'de');
   const params = new BehaviorSubject(convertToParamMap({ id: doc.id }));
   const api = {
     get: jest.fn(() => of(doc)),
-    versions: jest.fn(() => of(VERSIONS)),
+    versions: jest.fn(() => of(versions)),
     pdfUrl: jest.fn((id: string, v?: number) => `/api/documents/${id}/pdf${v ? `?version=${v}` : ''}`),
     fieldImageUrl: jest.fn((id: string, v: number, i: number) => `/api/documents/${id}/versions/${v}/fields/${i}/image`),
     restore: jest.fn(() => of(documentItem({ current: 1 }))),
@@ -97,17 +103,22 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
     expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('[data-testid="dd-fields"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(0);
   });
 
-  it('shows the form fields of an upload', async () => {
-    const { cmp } = await setup();
+  it('shows the form fields of the current version in a section of their own', async () => {
+    const { cmp, fixture } = await setup(documentItem(), CURRENT_SCAN);
+    const section = fixture.nativeElement.querySelector('[data-testid="dd-fields"]') as HTMLElement;
+    expect(section.textContent).toContain('Felder');
+    expect(section.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-version"] [data-testid="dd-field"]')).toHaveLength(0);
     expect(VERSIONS[1]!.fields.map((f) => cmp.fieldValue(f))).toEqual(['Ada', 'Bar, Karte']);
   });
 
   it('shows the fields with handwriting of a scan with a button for each image', async () => {
-    const { cmp, fixture, files } = await setup();
-    const rows = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"]');
+    const { cmp, fixture, files } = await setup(documentItem(), CURRENT_SCAN);
+    const rows = fixture.nativeElement.querySelectorAll('[data-testid="dd-fields"] [data-testid="dd-scan-field"]');
     expect(rows).toHaveLength(3);
     expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-field"] img')).toHaveLength(0);
     const buttons = fixture.nativeElement.querySelectorAll('[data-testid="dd-scan-image"] button');
@@ -116,7 +127,7 @@ describe('DocumentDetailComponent', () => {
     buttons[1].click();
     expect(files.open).toHaveBeenCalledWith({
       name: 'Art',
-      url: '/api/documents/d-1/versions/1/fields/2/image',
+      url: '/api/documents/d-1/versions/3/fields/2/image',
       mime: 'image/png',
       kind: 'image',
     });

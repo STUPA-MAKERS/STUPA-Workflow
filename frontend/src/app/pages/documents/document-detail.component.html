@@ -36,6 +36,33 @@
             }
           </app-field-group>
         </app-section>
+        @if (shownFields(); as shown) {
+          <app-section data-testid="dd-fields" [heading]="'documents.detail.fields' | t">
+            <app-field-group>
+              @for (field of shown.version.fields; track $index) {
+                <app-field-row data-testid="dd-field" [label]="field.label">{{ fieldValue(field) }}</app-field-row>
+              }
+              @for (field of shown.version.scanFields; track field.index) {
+                <app-list-item data-testid="dd-scan-field" [title]="field.label" [sub]="fieldValue(field)" [subWrap]="true">
+                  @if (field.image) {
+                    <app-button-group trail>
+                      <app-button
+                        data-testid="dd-scan-image"
+                        variant="tonal"
+                        size="sm"
+                        [iconOnly]="true"
+                        [ariaLabel]="'documents.scan.image' | t: { label: field.label }"
+                        (click)="openFieldImage(shown.version.number, field)"
+                      >
+                        <app-icon name="image" />
+                      </app-button>
+                    </app-button-group>
+                  }
+                </app-list-item>
+              }
+            </app-field-group>
+          </app-section>
+        }
         <app-section [heading]="'documents.detail.versions' | t">
           <app-field-group>
             @for (version of versions(); track version.number) {
@@ -55,27 +82,6 @@
                   />
                 </app-button-group>
               </app-list-item>
-              @for (field of version.fields; track $index) {
-                <app-field-row data-testid="dd-field" [label]="field.label">{{ fieldValue(field) }}</app-field-row>
-              }
-              @for (field of version.scanFields; track field.index) {
-                <app-list-item data-testid="dd-scan-field" [title]="field.label" [sub]="fieldValue(field)" [subWrap]="true">
-                  @if (field.image) {
-                    <app-button-group trail>
-                      <app-button
-                        data-testid="dd-scan-image"
-                        variant="tonal"
-                        size="sm"
-                        [iconOnly]="true"
-                        [ariaLabel]="'documents.scan.image' | t: { label: field.label }"
-                        (click)="openFieldImage(version.number, field)"
-                      >
-                        <app-icon name="image" />
-                      </app-button>
-                    </app-button-group>
-                  }
-                </app-list-item>
-              }
             }
           </app-field-group>
         </app-section>

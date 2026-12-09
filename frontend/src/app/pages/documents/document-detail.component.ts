@@ -59,9 +59,8 @@ interface Fact {
  * One document in the pane of the tab "Dokumente" (spec 003345): its facts, the element of
  * a document of an element as a link, its versions with their PDFs in the file viewer of
  * the kit (spec 003309) and its links (spec 003360). Each version shows the edition of its
- * revision (spec 003373), an upload also the source of the read and its form fields
- * (spec 003332), a scan the state of its examination and its fields with handwriting with
- * their images (spec 003384, 003385). A person with `document.manage` changes the title (spec 003324), makes
+ * revision (spec 003373), an upload also the source of the read. The fields of the current
+ * version show in a section of their own (spec 003332, 003345, 003385). A person with `document.manage` changes the title (spec 003324), makes
  * an earlier version current again and deletes a document without an element
  * (spec 003359).
  */
@@ -110,6 +109,12 @@ export class DocumentDetailComponent {
 
   private readonly t = (key: TranslationKey, params?: Record<string, string | number>): string =>
     this.i18n.translate(key, params);
+
+  /** The current version when it has fields: they show in a section of their own (spec 003345). */
+  protected readonly shownFields = computed(() => {
+    const version = this.versions().find((v) => v.current);
+    return version && version.fields.length + version.scanFields.length > 0 ? { version } : null;
+  });
 
   protected readonly title = computed(() => {
     const doc = this.doc();

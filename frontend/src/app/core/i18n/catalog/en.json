@@ -5402,6 +5402,7 @@
   "documents.origin.generated": "Generated",
   "documents.origin.uploaded": "Uploaded",
   "documents.detail.facts": "Details",
+  "documents.detail.fields": "Fields",
   "documents.detail.versions": "Versions",
   "documents.detail.versionMenu": "Actions for version {n}",
   "documents.detail.open": "Open PDF",
