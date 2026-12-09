@@ -17,20 +17,19 @@
 >
   <ng-template dialogBody>
     <form class="aad" (submit)="$event.preventDefault(); submit()">
-      <app-currency-input
-        name="aadAmount"
-        [label]="'amendAmount.amount' | t"
+      <app-decision-editor
+        idPrefix="aad"
+        [requested]="requested()"
+        [currency]="currency()"
         [required]="true"
-        [error]="amountError()"
-        [ngModel]="amount()"
-        (ngModelChange)="amount.set($event ?? '')"
+        [later]="true"
+        [(draft)]="draft"
       />
       @if (aboveRequested()) {
         <app-note kind="warn" icon="alert" role="status">{{
           'amendAmount.aboveRequested' | t
         }}</app-note>
       }
-      <app-conditions-editor idPrefix="aad" [(conditions)]="conditionsDraft" />
       @if (unchanged()) {
         <app-error-text [inset]="true">{{ 'amendAmount.error.unchanged' | t }}</app-error-text>
       }

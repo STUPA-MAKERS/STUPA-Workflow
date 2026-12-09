@@ -34,6 +34,10 @@ class Host {
 
 const URL = '/api/applications/app-1/approved-amount';
 
+function setAmount(cmp: AmendAmountDialogComponent, amount: string): void {
+  cmp.draft.update((d) => ({ ...d, amount }));
+}
+
 async function setup() {
   const view = await render(Host, {
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: USE_MOCK_API, useValue: false }],
@@ -49,7 +53,7 @@ async function setup() {
     view.detectChanges();
   };
   const fill = () => {
-    cmp.amount.set('122.00');
+    setAmount(cmp, '122.00');
     cmp.reason.set('  Mehrkosten Druck  ');
     cmp.date.set('2026-11-18');
   };
@@ -64,7 +68,7 @@ describe('AmendAmountDialogComponent', () => {
     openIt();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(cmp.amount()).toBe('200.00');
-    expect(cmp.conditionsDraft()).toEqual(['Belege einreichen']);
+    expect(cmp.draft().conditions).toEqual(['Belege einreichen']);
     expect(cmp.gremium()).toBe('g1');
     expect(cmp.gremiumOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
   });
@@ -82,10 +86,12 @@ describe('AmendAmountDialogComponent', () => {
     openIt();
     expect(cmp.unchanged()).toBe(true);
     expect(screen.getByText('Betrag und Auflagen sind unverändert.')).toBeInTheDocument();
-    cmp.amount.set('-1');
-    expect(cmp.amountError()).not.toBe('');
-    cmp.amount.set('');
-    expect(cmp.amountError()).toBe('');
+    setAmount(cmp, '-1');
+    expect(cmp.draftProblem()).toBe('decision.error.amountInvalid');
+    setAmount(cmp, '0');
+    expect(cmp.draftProblem()).toBeNull();
+    setAmount(cmp, '');
+    expect(cmp.draftProblem()).toBe('decision.error.amountRequired');
     fill();
     cmp.reason.set('kurz');
     expect(cmp.reasonShort()).toBe(true);
@@ -103,7 +109,7 @@ describe('AmendAmountDialogComponent', () => {
     const success = jest.spyOn(kindSpies(toast), 'success');
     openIt();
     fill();
-    cmp.amount.set('300.00');
+    setAmount(cmp, '300.00');
     detectChanges();
     expect(cmp.aboveRequested()).toBe(true);
     expect(screen.getByText('Der neue Betrag liegt über dem beantragten Betrag.')).toBeInTheDocument();
@@ -126,7 +132,7 @@ describe('AmendAmountDialogComponent', () => {
   it('sends a change of only the conditions', async () => {
     const { http, cmp, openIt } = await setup();
     openIt();
-    cmp.conditionsDraft.set(['Belege einreichen', '  Bericht bis Jahresende ', '']);
+    cmp.draft.update((d) => ({ ...d, conditions: ['Belege einreichen', '  Bericht bis Jahresende ', ''] }));
     expect(cmp.unchanged()).toBe(false);
     expect(cmp.ready()).toBe(false);
     cmp.reason.set('Auflage ergänzt');
@@ -186,9 +192,10 @@ describe('AmendAmountDialogComponent', () => {
     openIt();
     expect(cmp.amount()).toBe('');
     expect(cmp.gremium()).toBe('');
-    cmp.amount.set('12.00');
-    expect(cmp.amountError()).toBe('');
-    cmp.amount.set('1e');
-    expect(cmp.amountError()).toBe('Der Förderbetrag darf nicht negativ sein und höchstens zwei Nachkommastellen haben.');
+    setAmount(cmp, '12.00');
+    // As the server: an application without an amount has nothing to approve.
+    expect(cmp.draftProblem()).toBe('decision.error.amountInvalid');
+    setAmount(cmp, '1e');
+    expect(cmp.draftProblem()).toBe('decision.error.amountInvalid');
   });
 });

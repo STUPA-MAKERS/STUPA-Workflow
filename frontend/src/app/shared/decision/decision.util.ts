@@ -64,22 +64,26 @@ export function cleanConditions(conditions: readonly string[]): readonly string[
 /**
  * Check a draft as the server does: an amount greater than 0 with at most two decimals
  * and not above the requested amount, at most 20 conditions of 1 to 1000 characters.
- * A switched-off draft has no error. A `required` draft must name the amount.
+ * A switched-off draft has no error. A `required` draft must name the amount. A `later`
+ * change of an approval (spec 001620) takes 0 € and an amount above the requested one
+ * (spec 001622).
  */
 export function draftError(
   draft: DecisionDraft,
   requested: string | null | undefined,
   required = false,
+  later = false,
 ): DecisionDraftError | null {
   if (!draft.enabled) return null;
   const req = toNumber(requested);
   if (required && draft.amount.trim() === '') return 'decision.error.amountRequired';
   if (draft.amount.trim() !== '') {
     const amount = toNumber(draft.amount);
-    if (amount === null || amount <= 0 || req === null || !/^\d+(\.\d{1,2})?$/.test(draft.amount)) {
+    const low = later ? amount !== null && amount < 0 : amount !== null && amount <= 0;
+    if (amount === null || low || req === null || !/^\d+(\.\d{1,2})?$/.test(draft.amount)) {
       return 'decision.error.amountInvalid';
     }
-    if (amount > req) return 'decision.error.amountExceeds';
+    if (amount > req && !later) return 'decision.error.amountExceeds';
   }
   return conditionsError(draft.conditions);
 }

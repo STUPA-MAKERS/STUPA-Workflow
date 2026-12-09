@@ -17,11 +17,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { localToday } from '@shared/date-format';
-import { ConditionsEditorComponent } from '@shared/decision/conditions-editor.component';
-import { cleanConditions, conditionsError } from '@shared/decision/decision.util';
+import { DecisionEditorComponent } from '@shared/decision/decision-editor.component';
+import { type DecisionDraft, cleanConditions, draftError } from '@shared/decision/decision.util';
 import {
   ButtonComponent,
-  CurrencyInputComponent,
   DatepickerComponent,
   DialogComponent,
   NoteComponent,
@@ -73,8 +72,7 @@ function toNumber(value: string | null | undefined): number | null {
     FormsModule,
     TranslatePipe,
     ButtonComponent,
-    ConditionsEditorComponent,
-    CurrencyInputComponent,
+    DecisionEditorComponent,
     DatepickerComponent,
     DialogComponent,
     NoteComponent,
@@ -104,8 +102,9 @@ export class AmendAmountDialogComponent {
   /** The amount was changed: the caller loads again. */
   readonly done = output<void>();
 
-  readonly amount = signal('');
-  readonly conditionsDraft = signal<readonly string[]>([]);
+  /** The new approval: always on, with the amount and the conditions. */
+  readonly draft = signal<DecisionDraft>({ enabled: true, amount: '', conditions: [] });
+  readonly amount = computed(() => this.draft().amount);
   readonly reason = signal('');
   readonly date = signal('');
   readonly gremium = signal('');
@@ -124,21 +123,16 @@ export class AmendAmountDialogComponent {
     this.gremien().map((g) => ({ value: g.id, label: g.name })),
   );
 
-  readonly amountError = computed(() => {
-    const text = this.amount();
-    if (text.trim() === '') return '';
-    const n = toNumber(text);
-    if (n === null || n < 0 || !/^\d+(\.\d{1,2})?$/.test(text)) {
-      return this.i18n.translate('decision.error.amountInvalid');
-    }
-    return '';
-  });
+  /** The first problem of the draft, as the decision editor shows it. */
+  readonly draftProblem = computed(() =>
+    draftError(this.draft(), this.requested(), true, true),
+  );
 
   /** The amount and the conditions are the same as now: nothing to change. */
   readonly unchanged = computed(() => {
     const n = toNumber(this.amount());
     const current = toNumber(this.current());
-    const same = cleanConditions(this.conditionsDraft()).join('\n') === this.conditions().join('\n');
+    const same = cleanConditions(this.draft().conditions).join('\n') === this.conditions().join('\n');
     return n !== null && current !== null && n === current && same;
   });
 
@@ -146,7 +140,7 @@ export class AmendAmountDialogComponent {
   readonly aboveRequested = computed(() => {
     const n = toNumber(this.amount());
     const req = toNumber(this.requested());
-    return n !== null && req !== null && n > req && !this.amountError();
+    return n !== null && req !== null && n > req && !this.draftProblem();
   });
 
   readonly reasonShort = computed(() => {
@@ -163,9 +157,8 @@ export class AmendAmountDialogComponent {
   readonly ready = computed(
     () =>
       this.amount().trim() !== '' &&
-      !this.amountError() &&
+      !this.draftProblem() &&
       !this.unchanged() &&
-      !conditionsError(this.conditionsDraft()) &&
       this.reason().trim().length >= MIN_REASON &&
       this.reason().trim().length <= MAX_REASON &&
       !!this.date() &&
@@ -189,8 +182,7 @@ export class AmendAmountDialogComponent {
 
   private reset(): void {
     this.today.set(localToday());
-    this.amount.set(this.current() ?? '');
-    this.conditionsDraft.set([...this.conditions()]);
+    this.draft.set({ enabled: true, amount: this.current() ?? '', conditions: [...this.conditions()] });
     this.reason.set('');
     this.date.set('');
     this.gremium.set(this.gremiumId() ?? '');
@@ -210,7 +202,7 @@ export class AmendAmountDialogComponent {
     this.api
       .amendApprovedAmount(id, {
         approvedAmount: this.amount(),
-        conditions: cleanConditions(this.conditionsDraft()),
+        conditions: cleanConditions(this.draft().conditions),
         reason: this.reason().trim(),
         decisionDate: this.date(),
         gremiumId: this.gremium(),

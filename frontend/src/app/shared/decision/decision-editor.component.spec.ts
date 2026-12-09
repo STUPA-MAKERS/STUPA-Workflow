@@ -49,8 +49,12 @@ describe('DecisionEditorComponent', () => {
     expect(screen.getByRole('button', { name: 'Auflage 2 nach unten' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Auflage 1 nach unten' }));
     expect(last().conditions).toEqual(['B', 'A']);
+    cmp.moveCondition(0, -1);
+    expect(last().conditions).toEqual(['B', 'A']);
     await userEvent.click(screen.getByRole('button', { name: 'Auflage 2 entfernen' }));
     expect(last().conditions).toEqual(['B']);
+    cmp.setCondition(0, 'C');
+    expect(last().conditions).toEqual(['C']);
     cmp.setAmount('5');
     expect(last().amount).toBe('5');
     cmp.setAmount(null as unknown as string);
@@ -60,10 +64,18 @@ describe('DecisionEditorComponent', () => {
   it('shows the errors of the amount and of the list', async () => {
     const { cmp, fixture } = await setup({ enabled: true, amount: '2000', conditions: [] });
     expect(cmp.amountError()).toContain('nicht übersteigen');
-    expect(screen.queryByText(/höchstens 1000 Zeichen/)).toBeNull();
+    expect(cmp.listError()).toBe('');
     fixture.componentRef.setInput('draft', { enabled: true, amount: '', conditions: ['x'.repeat(1001)] });
     fixture.detectChanges();
     expect(cmp.amountError()).toBe('');
     expect(screen.getByRole('alert')).toHaveTextContent('höchstens 1000 Zeichen');
+  });
+
+  it('stops adding at twenty conditions', async () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => `c${i}`);
+    const { cmp, changes } = await setup({ enabled: true, amount: '', conditions: twenty });
+    expect(cmp.canAdd()).toBe(false);
+    cmp.addCondition();
+    expect(changes).toEqual([]);
   });
 });
