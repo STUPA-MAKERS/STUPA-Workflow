@@ -5,9 +5,10 @@ of the flow (spec 003110, 002535), the versions of a Haushaltsplan in force
 (spec 002518) and the documents without an element (spec 003374). An end state is a
 state with `is_terminal`, so an approved state on the way does not file a copy.
 
-A job files a version of a document (spec 003375): the current version. A version job names the version as its source. When an element that
-must be filed has no document yet, an element job names the element; the job makes the
-document as the action does when it builds its file (`FileBuilder`).
+A job files a version of a document (spec 003375): the current version. A version job
+names the version as its source. When an element that must be filed has no document yet,
+an element job names the element; the job makes the document as the action does when it
+builds its file (`FileBuilder`).
 
 `new_filings` finds the files of the events since the switch of their part went on.
 `backfill_filings` finds the elements and documents from before that have no filed

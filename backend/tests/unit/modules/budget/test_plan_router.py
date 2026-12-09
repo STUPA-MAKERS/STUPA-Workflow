@@ -21,7 +21,7 @@ from app.main import create_app
 from app.modules.audit.actions import AuditAction
 from app.modules.auth.principal import Principal
 from app.modules.budget import plan_router
-from app.modules.budget.plan_export import ExportHead, PlanExport, PlanFile, build_export
+from app.modules.budget.plan_export import ExportHead, PlanExport, build_export
 from app.modules.budget.plan_schemas import (
     PlanLineOut,
     PlanOut,

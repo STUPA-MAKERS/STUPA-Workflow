@@ -39,7 +39,9 @@ class _Storage:
         self.blobs.pop(key, None)
 
 
-def _service(session: AsyncSession, storage: _Storage, client: FakeDocumentClient) -> ProtocolService:
+def _service(
+    session: AsyncSession, storage: _Storage, client: FakeDocumentClient
+) -> ProtocolService:
     return ProtocolService(
         session, storage=cast("ObjectStorage", storage), printer=echo_printer(client)
     )

@@ -196,7 +196,7 @@ def _scan(api: _Api, *, document: bool, signature: str = "valid") -> None:
     )
 
 
-def _upload(api: _Api) -> Any:  # noqa: ANN401 - the response of the test client
+def _upload(api: _Api) -> Any:
     return api.as_(_MANAGER).post(
         "/api/documents/upload", files={"file": ("scan.pdf", _SCAN, "application/pdf")}
     )

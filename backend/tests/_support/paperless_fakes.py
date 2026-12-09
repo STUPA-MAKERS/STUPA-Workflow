@@ -1,8 +1,8 @@
 """A fake Paperless-ngx instance behind an `httpx.MockTransport`.
 
-The fake keeps the document types, the tags, the correspondents, the custom fields, the consume tasks and
-the documents in memory and answers the routes that the client of the platform calls. A
-test reads `requests` to prove what the platform sent.
+The fake keeps the document types, the tags, the correspondents, the custom fields, the
+consume tasks and the documents in memory and answers the routes that the client of the
+platform calls. A test reads `requests` to prove what the platform sent.
 """
 
 from __future__ import annotations
