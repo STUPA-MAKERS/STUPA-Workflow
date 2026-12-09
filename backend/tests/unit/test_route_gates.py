@@ -81,7 +81,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
         "orders.router._readable (resolve_app_read) and no applicant view"
     ),
     ("GET", "/api/documents"): _DOCUMENT_READ,
-    ("GET", "/api/documents/{ref}"): _DOCUMENT_READ,
+    ("GET", "/api/documents/{document_id}"): _DOCUMENT_READ,
     ("GET", "/api/documents/{document_id}/versions"): _DOCUMENT_READ,
     ("GET", "/api/documents/{document_id}/pdf"): _DOCUMENT_READ,
     ("GET", "/api/activity"): "ActivityService sources (resolve_app_read, BoardAccess.can_read, "

@@ -86,6 +86,10 @@ class _Tx:
     async def rollback(self) -> None:
         self.rollbacks += 1
 
+    async def scalar(self, _query: object) -> None:
+        """The account of the caller: a test principal has no row."""
+        return None
+
 
 class _FakePlans:
     def __init__(self, *, visible: bool = True) -> None:
@@ -93,6 +97,7 @@ class _FakePlans:
         self.session = _Tx()
         self.storage = None
         self.visible = visible
+        self.dropped_keys: tuple[str, ...] = ()
 
     async def can_view_node(self, budget_id: uuid.UUID, member: object) -> bool:
         return self.visible
@@ -618,26 +623,29 @@ def test_a_reader_of_the_plan_loads_the_xlsx_file(audited: list[dict[str, Any]])
 def test_a_reader_of_the_plan_loads_the_pdf_file(
     monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
 ) -> None:
-    """Rule: (spec 000875), (spec 003315). The PDF is the document of the version."""
-    calls: list[tuple[PlanFile, uuid.UUID | None, date]] = []
+    """Rule: (spec 000875), (spec 003335). The PDF is the document of the version."""
+    calls: list[tuple[uuid.UUID, uuid.UUID | None, date]] = []
 
-    async def plan_pdf(
-        store: DocumentStore, file: PlanFile, version_id: uuid.UUID | None, today: date
-    ) -> bytes:
-        assert store.link_kinds == ("plan_version",)
-        calls.append((file, version_id, today))
-        return b"%PDF-1.7 plan"
+    async def plan_version_pdf(
+        store: DocumentStore,
+        version_id: uuid.UUID,
+        actor: uuid.UUID | None,
+        *,
+        today: date,
+        compare: bool = True,
+    ) -> tuple[bytes, Any, Any]:
+        calls.append((version_id, actor, today))
+        return b"%PDF-1.7 plan", None, None
 
-    monkeypatch.setattr(plan_router, "plan_pdf", plan_pdf)
+    monkeypatch.setattr(plan_router, "plan_version_pdf", plan_version_pdf)
     fake = _FakePlans()
     resp = _client(fake).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
     assert resp.status_code == 200, resp.text
     assert resp.headers["content-type"] == "application/pdf"
     assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in resp.headers["content-disposition"]
     assert resp.content == b"%PDF-1.7 plan"
-    ((file, version_id, _today),) = calls
+    ((version_id, _actor, _today),) = calls
     assert version_id == _VERSION
-    assert file.config["plan"]["mark"] == "Entwurf"  # type: ignore[index]
     assert [e["target_id"] for e in audited] == ["haushaltsplan.pdf"]
 
 
@@ -658,10 +666,10 @@ def test_a_failed_render_is_a_problem_answer(
 ) -> None:
     """An outage of the document service gives 503 as problem+json."""
 
-    async def plan_pdf(*_args: object) -> bytes:
+    async def plan_version_pdf(*_args: object, **_kw: object) -> bytes:
         raise ServiceUnavailableError("down", code="documents_service_unavailable")
 
-    monkeypatch.setattr(plan_router, "plan_pdf", plan_pdf)
+    monkeypatch.setattr(plan_router, "plan_version_pdf", plan_version_pdf)
     resp = _client(_FakePlans()).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
     assert resp.status_code == 503
     assert resp.headers["content-type"].startswith("application/problem+json")

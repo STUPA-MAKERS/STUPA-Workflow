@@ -21,6 +21,7 @@ from app.modules.document_store.signing import canonical
 SYMBOL_BYTES = 355
 _ELLIPSIS = "…"
 _UUID_TEXT = 22
+_UUID_BYTES = 16
 _DATE_LENGTH = 10
 
 
@@ -37,7 +38,7 @@ def decode_uuid(text: object) -> uuid.UUID | None:
         raw = base64.urlsafe_b64decode(text + "==")
     except ValueError:
         return None
-    if encode_uuid(uuid.UUID(bytes=raw)) != text:
+    if len(raw) != _UUID_BYTES or encode_uuid(uuid.UUID(bytes=raw)) != text:
         return None
     return uuid.UUID(bytes=raw)
 

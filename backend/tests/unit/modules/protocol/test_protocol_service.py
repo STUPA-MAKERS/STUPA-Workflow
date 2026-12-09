@@ -293,7 +293,7 @@ async def test_finalize_renders_and_stores_without_a_mail(
     assert out.sent_at is None and out.is_sent is False
     assert proto.finalized_at == NOW
     assert proto.pdf_storage_key == render.key(proto, public=False)
-    assert [c["public"] for c in render.calls] == [False]
+    assert [c["public"] for c in render.calls] == [False, True]
     assert out.pdf_url is not None
     assert mail.sent == []
 
@@ -567,7 +567,7 @@ async def test_embed_votes_while_rendering_conflict() -> None:
 
 async def test_finalize_from_rendering_completes(monkeypatch: pytest.MonkeyPatch) -> None:
     """The worker path: the status `rendering` renders through to `final`."""
-    FakeProtocolRender(build=True).install(monkeypatch)
+    FakeProtocolRender().install(monkeypatch)
     proto = _protocol(status="rendering")
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},

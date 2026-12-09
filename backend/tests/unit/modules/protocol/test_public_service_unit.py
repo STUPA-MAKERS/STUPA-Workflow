@@ -16,7 +16,7 @@ import pytest
 from app.modules.audit.actions import AuditAction
 from app.modules.files.storage import StorageError
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.protocol.public import PublicSnapshot, PublicTop
+from app.modules.protocol.public import PublicSnapshot, PublicTop, apply_public_snapshot
 from app.modules.protocol.service import (
     ProtocolService,
     protocol_public_storage_key,
@@ -171,9 +171,20 @@ async def test_finalize_public_gremium_renders_public_version(
     ) -> None:
         mailed.append(pdf)
 
+    async def _render_both(
+        protocol: Protocol, *, mail_public: bool, compare: bool = True
+    ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
+        internal = await _render(protocol)
+        snapshot = PublicSnapshot()
+        await _build(protocol, public=True, snapshot=snapshot)
+        public = await _render(protocol, public=True)
+        apply_public_snapshot(protocol, snapshot, public)
+        return (), (public if mail_public else internal)
+
     monkeypatch.setattr(svc, "_has_non_public", _has_non_public)
     monkeypatch.setattr(svc, "_build_document", _build)
     monkeypatch.setattr(svc, "_render_pdf", _render)
+    monkeypatch.setattr(svc, "_render_both", _render_both)
 
     async def _recipients(_protocol: Protocol) -> list[str]:
         return ["a@x.de"]
@@ -415,8 +426,11 @@ def _wire_build(svc: ProtocolService, monkeypatch: pytest.MonkeyPatch) -> list[s
         protocol.public_pdf_storage_key = protocol_public_storage_key(protocol.id)
         return b"%PDF-new"
 
+    async def _render_public(protocol: Protocol) -> bytes:
+        return await _render(protocol, public=True)
+
     monkeypatch.setattr(svc, "_build_document", _build)
-    monkeypatch.setattr(svc, "_render_pdf", _render)
+    monkeypatch.setattr(svc, "_render_public", _render_public)
     return rendered
 
 

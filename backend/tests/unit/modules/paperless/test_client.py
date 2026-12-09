@@ -106,7 +106,7 @@ async def test_each_request_carries_the_token_and_none_deletes() -> None:
     )
     state = await client.task(task)
     assert state == TaskState(done=True, document_id=100)
-    await client.set_link(100, field_id, "https://stupa.example/meetings/1")
+    await client.set_fields(100, {field_id: "https://stupa.example/meetings/1"})
     await client.add_tag(100, tag_id)
     replaced = await client.ensure("tags", "Ersetzt")
     await client.add_tag(100, replaced)
@@ -115,6 +115,9 @@ async def test_each_request_carries_the_token_and_none_deletes() -> None:
         {"field": field_id, "value": "https://stupa.example/meetings/1"}
     ]
     assert fake.documents[100]["tags"] == [tag_id, replaced]
+    await client.remove_tag(100, replaced)
+    await client.remove_tag(100, replaced)
+    assert fake.documents[100]["tags"] == [tag_id]
     assert fake.uploads[0]["title"] == "1. Sitzung"
     assert fake.uploads[0]["created"] == "2031-05-02"
     assert {r.headers["Authorization"] for r in fake.requests} == {f"Token {TOKEN}"}
@@ -122,14 +125,14 @@ async def test_each_request_carries_the_token_and_none_deletes() -> None:
     assert {r.url.host for r in fake.requests} == {HOST}
 
 
-async def test_set_link_keeps_the_other_custom_fields() -> None:
+async def test_set_fields_keeps_the_other_custom_fields() -> None:
     fake = FakePaperless()
     fake.documents[5] = {
         "id": 5,
         "tags": [],
         "custom_fields": [{"field": 1, "value": "x"}, {"field": 2, "value": "old"}, "junk"],
     }
-    await fake.client().set_link(5, 2, "https://stupa.example/a")
+    await fake.client().set_fields(5, {2: "https://stupa.example/a"})
     assert fake.documents[5]["custom_fields"] == [
         {"field": 1, "value": "x"},
         {"field": 2, "value": "https://stupa.example/a"},

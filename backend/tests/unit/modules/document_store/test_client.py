@@ -1,8 +1,7 @@
-"""The client of the document service and the catalog cache.
+"""The client of the document service.
 
-(spec 003305) the catalog comes from ``GET /documents`` and stays for one hour; without
-the service the last answer stays, without any answer the read fails. (spec 003306) a 422
-of the service names the fields. (spec 003307) the read answers the facts of a PDF.
+(spec 003306) a 422 of the service names the fields. (spec 003307, 003332) the read
+answers the facts of a PDF with its metadata and its form fields.
 """
 
 from __future__ import annotations
@@ -11,61 +10,14 @@ import httpx
 import pytest
 import respx
 
-from app.modules.document_store.catalog import CATALOG_TTL_SECONDS, CatalogCache
 from app.modules.document_store.client import (
     DatasetRejected,
     DocumentServiceClient,
     DocumentServiceError,
     build_document_client,
 )
-from app.shared.errors import ServiceUnavailableError
 
 _BASE = "http://docs:8080"
-_CATALOG = {
-    "fallback": {"schema": {"type": "object", "title": "Fallback-Dokument"}},
-    "types": [
-        {
-            "number": "VS-FIN-KAS-01",
-            "title": "Ausgabe Handkasse",
-            "newest": "2027-01.2",
-            "editions": [
-                {"edition": "2027-01.2", "schema": {"type": "object", "title": "neu"}},
-                {"edition": "2026-12.1", "schema": {"type": "object"}},
-            ],
-        },
-    ],
-    "extra": "ignored",
-}
-
-
-@respx.mock
-async def test_the_catalog_reads_types_editions_and_the_fallback() -> None:
-    respx.get(f"{_BASE}/documents").mock(return_value=httpx.Response(200, json=_CATALOG))
-    catalog = await DocumentServiceClient(_BASE).catalog()
-    kas = catalog.find("VS-FIN-KAS-01")
-    assert kas is not None
-    assert kas.newest == "2027-01.2"
-    assert catalog.has("VS-FIN-KAS-01", "2026-12.1")
-    assert not catalog.has("VS-FIN-KAS-01", "2025-01.1")
-    assert catalog.fallback is not None
-    assert catalog.fallback.json_schema["title"] == "Fallback-Dokument"
-    assert catalog.find("VS-XXX-YYY-01") is None
-
-
-@respx.mock
-async def test_a_wrong_catalog_and_an_error_are_service_errors() -> None:
-    route = respx.get(f"{_BASE}/documents")
-    route.mock(return_value=httpx.Response(200, json={"types": "no"}))
-    with pytest.raises(DocumentServiceError):
-        await DocumentServiceClient(_BASE).catalog()
-    route.mock(return_value=httpx.Response(500, json={"title": "boom"}))
-    with pytest.raises(DocumentServiceError) as error:
-        await DocumentServiceClient(_BASE).catalog()
-    assert error.value.status == 500
-    route.mock(side_effect=httpx.ConnectError("down"))
-    with pytest.raises(DocumentServiceError) as down:
-        await DocumentServiceClient(_BASE).catalog()
-    assert down.value.status is None
 
 
 @respx.mock
@@ -109,6 +61,8 @@ async def test_the_read_answers_the_facts() -> None:
                 "uri": "https://wf/documents/D-23456789",
                 "date": "2026-12-07",
                 "signature": "absent",
+                "metadata": {"t": "K51sHo9ASje1wpHg06R_aA"},
+                "fields": [{"path": "sections/0/values/0", "kind": "text", "value": "x"}],
                 "new": 1,
             },
         )
@@ -119,6 +73,10 @@ async def test_the_read_answers_the_facts() -> None:
         "https://wf/documents/D-23456789",
         "2026-12-07",
     )
+    assert answer.metadata == {"t": "K51sHo9ASje1wpHg06R_aA"}
+    assert [(f.path, f.kind, f.value) for f in answer.fields] == [
+        ("sections/0/values/0", "text", "x")
+    ]
     assert route.calls.last.request.headers["content-type"] == "application/pdf"
     route.mock(return_value=httpx.Response(400, json={"title": "no pdf"}))
     with pytest.raises(DocumentServiceError) as refused:
@@ -127,23 +85,6 @@ async def test_the_read_answers_the_facts() -> None:
     route.mock(return_value=httpx.Response(200, json={"source": "elsewhere"}))
     with pytest.raises(DocumentServiceError):
         await DocumentServiceClient(_BASE).read(b"x")
-
-
-@respx.mock
-async def test_the_cache_keeps_the_catalog_for_one_hour() -> None:
-    route = respx.get(f"{_BASE}/documents")
-    route.mock(side_effect=httpx.ConnectError("down"))
-    cache = CatalogCache()
-    client = DocumentServiceClient(_BASE)
-    with pytest.raises(ServiceUnavailableError) as none:
-        await cache.get(client, now=0.0)
-    assert none.value.code == "documents_service_unavailable"
-    route.mock(return_value=httpx.Response(200, json=_CATALOG))
-    first = await cache.get(client, now=10.0)
-    route.mock(side_effect=httpx.ConnectError("down"))
-    assert await cache.get(client, now=20.0) is first
-    assert await cache.get(client, now=10.0 + CATALOG_TTL_SECONDS + 1) is first
-    assert route.call_count == 3
 
 
 def test_no_client_without_the_configuration() -> None:

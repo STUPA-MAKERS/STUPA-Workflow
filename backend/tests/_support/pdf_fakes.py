@@ -72,11 +72,11 @@ class FakeRenderQueue:
 
 
 class FakeProtocolRender:
-    """Stand-in for ``RenderOps._render_pdf``: the protocol render through the service.
+    """Stand-in for the protocol render of ``RenderOps`` through the document service.
 
-    The real render reads the database and stores a document version (spec 003315). The
-    fake records each call, raises the given error, or sets the key column of the variant
-    and returns the PDF.
+    The real render reads the database and stores a version of the document of each
+    variant (spec 003352). The fake records each render, raises the given error, or sets
+    the key column of the variant and returns the PDF. The finalize renders both variants.
     """
 
     def __init__(
@@ -121,9 +121,27 @@ class FakeProtocolRender:
                 )
             return fake.pdf
 
-        monkeypatch.setattr(
-            "app.modules.protocol.service.render.RenderOps._render_pdf", _render_pdf
-        )
+        async def _render_both(
+            svc: Any, protocol: Any, *, mail_public: bool, compare: bool = True
+        ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
+            from app.modules.protocol.public import PublicSnapshot, apply_public_snapshot
+
+            if svc.storage is None:
+                return (), None
+            internal = await _render_pdf(svc, protocol, public=False)
+            snapshot = PublicSnapshot()
+            await svc._build_document(protocol, public=True, snapshot=snapshot)
+            public = await _render_pdf(svc, protocol, public=True)
+            apply_public_snapshot(protocol, snapshot, public or b"")
+            return (), (public if mail_public else internal)
+
+        async def _render_public(svc: Any, protocol: Any) -> bytes | None:
+            return await _render_pdf(svc, protocol, public=True)
+
+        base = "app.modules.protocol.service.render.RenderOps"
+        monkeypatch.setattr(f"{base}._render_pdf", _render_pdf)
+        monkeypatch.setattr(f"{base}._render_both", _render_both)
+        monkeypatch.setattr(f"{base}._render_public", _render_public)
         if self.build:
             from app.modules.protocol.service.document import DocumentOps
 

@@ -1,9 +1,10 @@
-"""A stand-in for the document service of STUPA-MAKERS/templates (spec 003315).
+"""A stand-in for the document service of STUPA-MAKERS/templates.
 
-`FakeDocumentClient` answers the catalog with the protocol type, the plan type and the
-fallback, records each dataset and answers a minimal PDF, or fails as the service does.
-`printer` binds it with a signing key, and `rows` reads the field rows of a fallback
-document.
+`FakeDocumentClient` records each dataset and answers a small PDF, or fails as the
+service does. Each PDF is unique, and a read of a PDF that it rendered answers the
+dataset of that PDF with its metadata, as the attachment of a real PDF does. `reads`
+gives the answer for another PDF, for example a scan. `printer` binds the client with a
+signing key, and `rows` reads the field rows of a form.
 """
 
 from __future__ import annotations
@@ -14,33 +15,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.modules.budget.plan_document import PLAN_TYPE
-from app.modules.document_store.catalog import CATALOG_CACHE
-from app.modules.document_store.client import Catalog
+from app.modules.document_store.client import DocumentServiceError, ReadAnswer
 from app.modules.document_store.service import Printer
-from app.modules.protocol.dataset import PROTOCOL_EDITION, PROTOCOL_TYPE
 from app.settings import Settings
 
 PDF = b"%PDF-1.7 fake"
-PLAN_EDITION = "2026-12.1"
-
-_CATALOG: dict[str, Any] = {
-    "types": [
-        {
-            "number": PROTOCOL_TYPE,
-            "title": "Sitzungsprotokoll",
-            "newest": PROTOCOL_EDITION,
-            "editions": [{"edition": PROTOCOL_EDITION, "schema": {}}],
-        },
-        {
-            "number": PLAN_TYPE,
-            "title": "Haushaltsplan",
-            "newest": PLAN_EDITION,
-            "editions": [{"edition": PLAN_EDITION, "schema": {}}],
-        },
-    ],
-    "fallback": {"schema": {}},
-}
 
 
 @dataclass
@@ -53,18 +32,42 @@ class FakeDocumentClient:
     """With `echo`, the PDF carries ``data`` as JSON, so a test reads what it holds."""
     answer: Callable[[dict[str, Any]], bytes | None] | None = None
     """A PDF for a dataset; ``None`` from it gives the usual answer."""
-
-    async def catalog(self) -> Catalog:
-        return Catalog.model_validate(_CATALOG)
+    reads: dict[bytes, ReadAnswer] = field(default_factory=dict[bytes, ReadAnswer])
+    """The read answer of a PDF that this client did not render."""
+    read_error: Exception | None = None
+    rendered: dict[bytes, dict[str, Any]] = field(default_factory=dict[bytes, dict[str, Any]])
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
         if self.error is not None:
             raise self.error
         self.datasets.append(dataset)
         own = self.answer(dataset) if self.answer is not None else None
-        if own is not None:
-            return own
-        return PDF + json.dumps(dataset["data"], ensure_ascii=False).encode() if self.echo else PDF
+        body = json.dumps(dataset["data"], ensure_ascii=False).encode() if self.echo else b""
+        pdf = own if own is not None else PDF + body + f" #{len(self.datasets)}".encode()
+        self.rendered[pdf] = dataset
+        return pdf
+
+    async def read(self, pdf: bytes) -> ReadAnswer:
+        if self.read_error is not None:
+            raise self.read_error
+        if pdf in self.reads:
+            return self.reads[pdf]
+        dataset = self.rendered.get(pdf)
+        if dataset is None:
+            raise DocumentServiceError("no dataset", status=422)
+        return ReadAnswer.model_validate(
+            {
+                "source": "attachment",
+                "type": dataset.get("type"),
+                "version": dataset.get("version"),
+                "uri": dataset.get("uri"),
+                "title": dataset["data"].get("title"),
+                "correspondent": dataset.get("correspondent"),
+                "metadata": dataset.get("metadata"),
+                "signature": "valid",
+                "dataset": dataset,
+            }
+        )
 
 
 def signing(settings: Settings) -> Settings:
@@ -78,13 +81,12 @@ def signing(settings: Settings) -> Settings:
 
 
 def printer(client: FakeDocumentClient, settings: Settings) -> Printer:
-    """A printer over the fake client; the catalog cache starts empty."""
-    CATALOG_CACHE.clear()
+    """A printer over the fake client."""
     return Printer(client, signing(settings))  # type: ignore[arg-type]
 
 
-def rows(data: dict[str, Any]) -> list[tuple[str | None, str, str | None]]:
-    """The field rows of a fallback document: (section title, label, value)."""
+def rows(data: dict[str, Any]) -> list[tuple[str | None, str, object]]:
+    """The field rows of a form: (section title, label, value)."""
     return [
         (section.get("title"), row["label"], row.get("value"))
         for section in data.get("sections", [])

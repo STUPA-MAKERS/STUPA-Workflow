@@ -1,18 +1,21 @@
-"""The data of the document of a plan version, type VS-FIN-HHP-01 (spec 003315)."""
+"""The data and the PDF of the document of a plan version (spec 003335, 003354, 003355)."""
 
 from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import date
 from types import SimpleNamespace
 from typing import Any
 
-import pytest
-
-from app.modules.budget.plan_document import _stable, plan_data, plan_pdf
+from app.modules.budget.plan_document import plan_data, plan_pdf, plan_title
 from app.modules.budget.plan_export import PlanFile
-from app.shared.errors import ValidationProblem
+from app.modules.document_store.service import Revision
+
+_TEXTS = {
+    "documents.plan.head": "Angaben",
+    "documents.plan.balance": "Saldo",
+    "documents.plan.blocked": "gesperrt",
+}
 
 _HEADERS = [
     "Schlüssel",
@@ -57,17 +60,13 @@ def _file(mark: str = "Entwurf") -> PlanFile:
 
 
 def test_the_plan_is_a_form_with_the_recommended_keys() -> None:
-    data = plan_data(_file(), date(2026, 12, 8))
+    data = plan_data(_file(), _TEXTS, None)
     head, income, expense, sums = data["sections"]
-    assert data["date"] == "2026-12-08"
+    assert "date" not in data
+    assert data["title"] == "Haushaltsplan X 2027/28"
     assert data["watermark"] == "Entwurf"
-    assert [f["label"] for f in head["fields"]] == [
-        "Haushalt",
-        "Haushaltsjahr",
-        "Version",
-        "Datum",
-    ]
-    assert head["fields"][-1]["value"] == "08.12.2026"
+    assert head["title"] == "Angaben"
+    assert [f["label"] for f in head["fields"]] == ["Haushalt", "Haushaltsjahr", "Version"]
     assert [c["key"] for c in income["columns"]] == [
         "key",
         "name",
@@ -100,109 +99,68 @@ def test_the_plan_is_a_form_with_the_recommended_keys() -> None:
 
 
 def test_a_plan_without_a_mark_has_no_watermark() -> None:
-    data = plan_data(_file(mark=""), date(2026, 12, 8))
+    data = plan_data(_file(mark=""), _TEXTS, None)
     assert "watermark" not in data
 
 
-def test_an_empty_config_gives_only_the_date() -> None:
-    data = plan_data(PlanFile(source="", config={}, name="x.pdf"), date(2026, 12, 8))
-    assert data["sections"] == [
-        {
-            "kind": "fields",
-            "title": "Angaben",
-            "fields": [{"label": "Datum", "value": "08.12.2026"}],
-        }
-    ]
+def test_an_empty_config_gives_no_section() -> None:
+    data = plan_data(PlanFile(source="", config={}, name="x.pdf"), _TEXTS, None)
+    assert data == {"title": "-", "sections": []}
 
 
-def test_the_day_of_the_export_does_not_change_the_document() -> None:
-    one = plan_data(_file(), date(2026, 12, 8))
-    two = plan_data(_file(), date(2026, 12, 9))
-    assert one != two
-    assert _stable(one) == _stable(two)
-    assert _stable(one) != _stable(plan_data(_file(mark="Beschlossen"), date(2026, 12, 8)))
-
-
-class _Catalog:
-    def __init__(self, known: bool) -> None:
-        self.known = known
-
-    def find(self, doc_type: str) -> Any:
-        return SimpleNamespace(newest="2026-12.1") if self.known else None
+def test_the_title_of_the_assignment_wins_and_a_long_title_is_cut() -> None:
+    assert plan_data(_file(), _TEXTS, "Plan")["title"] == "Plan"
+    long = PlanFile(source="", config={"plan": {"title": "x" * 50}}, name="x.pdf")
+    assert plan_data(long, _TEXTS, None)["title"] == "x" * 39 + "…"
+    assert plan_title(PlanFile(source="", config={"plan": {"title": 3}}, name="x.pdf")) is None
+    assert plan_title(PlanFile(source="", config={"plan": []}, name="x.pdf")) is None
 
 
 class _Store:
-    """A DocumentStore stand-in that records which path `plan_pdf` takes."""
+    """A DocumentStore stand-in that records the element and the path of `plan_pdf`."""
 
-    def __init__(self, *, known: bool = True, found: Any = None, dataset: Any = None) -> None:
-        self.known = known
-        self.found = found
-        self.dataset = dataset
-        self.calls: list[str] = []
-        self.made: Any = None
+    def __init__(self) -> None:
+        self.type_id = uuid.uuid4()
         self.session = SimpleNamespace(scalar=self._scalar)
+        self.settings = SimpleNamespace(public_base_url="https://wf.example.org/")
+        self.element: Any = None
+        self.compare: bool | None = None
+        self.data: Any = None
 
     async def _scalar(self, _query: Any) -> Any:
-        self.calls.append("scalar")
-        return self.found
+        return self.type_id
 
-    async def catalog(self) -> _Catalog:
-        return _Catalog(self.known)
+    async def _build(self, build: Any) -> None:
+        revision = Revision(self.type_id, uuid.uuid4(), "plan", None, None, None, {})
+        self.data = await build(revision)
 
-    async def make_pdf(self, new: Any, _by: Any) -> tuple[Any, bytes]:
-        self.made = new
-        return (None, b"made")
+    async def view(self, element: Any, build: Any) -> bytes:
+        self.element = element
+        return b"view"
 
-    async def version(self, _doc: Any) -> Any:
-        return SimpleNamespace(dataset=self.dataset)
-
-    async def pdf(self, _version: Any) -> bytes:
-        return b"stored"
-
-    async def render_again(self, _doc: Any, _data: Any, _by: Any) -> tuple[Any, bytes]:
-        return (None, b"again")
+    async def render_element(
+        self, element: Any, build: Any, _actor: Any, *, compare: bool
+    ) -> Any:
+        self.element, self.compare = element, compare
+        return SimpleNamespace(pdf=b"stored")
 
 
-_TODAY = date(2027, 1, 2)
+def _pdf(store: _Store, version: uuid.UUID | None, **kw: Any) -> bytes:
+    return asyncio.run(plan_pdf(store, _file(), version, None, **kw))  # pyright: ignore[reportArgumentType]
 
 
-def _pdf(store: _Store, file: PlanFile | None = None, version: uuid.UUID | None = None) -> bytes:
-    return asyncio.run(plan_pdf(store, file or _file(), version, _TODAY))  # pyright: ignore[reportArgumentType]
-
-
-def test_a_catalog_without_the_plan_type_refuses() -> None:
-    with pytest.raises(ValidationProblem):
-        _pdf(_Store(known=False))
-
-
-def test_a_file_without_a_version_makes_a_document_without_a_source() -> None:
+def test_a_file_without_a_version_is_a_view() -> None:
     store = _Store()
-    assert _pdf(store) == b"made"
-    assert store.calls == []
-    assert store.made.source is None
-    assert store.made.title == "Haushaltsplan X 2027/28"
+    assert _pdf(store, None, path="/budget/plan?x=1") == b"view"
+    assert store.element.kind == "plan_version"
+    assert store.element.uri == "https://wf.example.org/budget/plan?x=1"
 
 
-def test_a_new_version_makes_its_document() -> None:
+def test_a_version_renders_its_document_and_an_anlage_is_a_view() -> None:
     store = _Store()
     version = uuid.uuid4()
-    assert _pdf(store, version=version) == b"made"
-    assert store.made.source == ("plan_version", version)
-
-
-def test_the_same_data_gives_the_stored_pdf_and_new_data_a_new_render() -> None:
-    data = plan_data(_file(), date(2026, 1, 1))
-    same = _Store(found=object(), dataset={"data": data})
-    assert _pdf(same, version=uuid.uuid4()) == b"stored"
-    changed = _Store(found=object(), dataset={"data": plan_data(_file("Beschlossen"), _TODAY)})
-    assert _pdf(changed, version=uuid.uuid4()) == b"again"
-    assert _pdf(_Store(found=object(), dataset=None), version=uuid.uuid4()) == b"again"
-    assert _pdf(_Store(found=object(), dataset={"data": []}), version=uuid.uuid4()) == b"again"
-
-
-def test_a_plan_without_a_title_has_no_title() -> None:
-    store = _Store()
-    _pdf(store, PlanFile(source="", config={"plan": {"title": 3}}, name="plan.pdf"))
-    assert store.made.title is None
-    _pdf(store, PlanFile(source="", config={"plan": []}, name="plan.pdf"))
-    assert store.made.title is None
+    assert _pdf(store, version, correspondent="StuPa", compare=False) == b"stored"
+    assert (store.element.id, store.element.correspondent) == (version, "StuPa")
+    assert store.element.title == "Haushaltsplan X 2027/28"
+    assert store.compare is False
+    assert _pdf(store, version, stored=False) == b"view"
