@@ -531,7 +531,9 @@ def test_application_types_crud(app: FastAPI, client: TestClient) -> None:
     assert patched.status_code == 200
 
 
-def test_application_type_delete_requires_own_permission(app: FastAPI, client: TestClient) -> None:
+def test_application_type_delete_requires_own_permission(
+    app: FastAPI, client: TestClient
+) -> None:
     """The delete needs the separate permission admin.types_delete, not admin.types.
 
     admin.types alone covers create and update, but not the delete. With the separate

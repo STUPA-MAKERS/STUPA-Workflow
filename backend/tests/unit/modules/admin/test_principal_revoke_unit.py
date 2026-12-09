@@ -87,26 +87,12 @@ def _snap(**kw: Any) -> Snapshot:
         ],
         "delegations": [
             DelegationFact(
-                uuid.UUID(int=60),
-                G_FS,
-                uuid.UUID(int=70),
-                "Sitzung 1",
-                date(2026, 10, 17),
-                "planned",
-                OTHER,
-                PID,
-                True,
+                uuid.UUID(int=60), G_FS, uuid.UUID(int=70), "Sitzung 1", date(2026, 10, 17),
+                "planned", OTHER, PID, True,
             ),
             DelegationFact(
-                uuid.UUID(int=61),
-                G_FS,
-                uuid.UUID(int=71),
-                "Sitzung 2",
-                None,
-                "live",
-                PID,
-                THIRD,
-                False,
+                uuid.UUID(int=61), G_FS, uuid.UUID(int=71), "Sitzung 2", None,
+                "live", PID, THIRD, False,
             ),
         ],
         "membership_maps": [("fs-informatik", G_FS)],
@@ -145,10 +131,7 @@ def test_held_roles_skip_member() -> None:
 def test_tied_gremien_cover_every_source() -> None:
     assert tied_gremien(_snap()) == {G_FS, G_SP}
     only_delegation = _snap(
-        memberships=[],
-        assignments=[],
-        pool=[],
-        membership_maps=[],
+        memberships=[], assignments=[], pool=[], membership_maps=[],
         delegations=[_snap().delegations[0]],
     )
     assert tied_gremien(only_delegation) == {G_FS}
@@ -163,7 +146,9 @@ def test_group_targets_ignore_untied_role_maps_member_and_foreign_groups() -> No
         "fs-informatik-vorsitz": ({G_FS}, set()),
         "haushalt": (set(), {R_HHB.id}),
     }
-    snap = _snap(role_maps=[("not-mine", G_FS, GR_VORSITZ.id)], group_maps=[("not-mine", R_HHB)])
+    snap = _snap(
+        role_maps=[("not-mine", G_FS, GR_VORSITZ.id)], group_maps=[("not-mine", R_HHB)]
+    )
     assert "not-mine" not in group_targets(snap)
 
 
@@ -419,25 +404,19 @@ def _full_queue(
     """
     membership = _Obj(gremium_id=G_FS)
     grole = _Obj(
-        id=GR_VORSITZ.id,
-        key="vorsitz",
-        name_i18n={"de": "Vorsitz"},
+        id=GR_VORSITZ.id, key="vorsitz", name_i18n={"de": "Vorsitz"},
         permissions=["vote.cast"] if votes else [],
     )
     assignment = _Obj(id=uuid.UUID(int=40), granted_by="boss")
     role = _Obj(id=R_ADMIN.id, key="admin", name_i18n=None)
     pool = _Obj(
-        id=uuid.UUID(int=50),
-        gremium_id=G_FS,
-        member_principal_id=OTHER,
+        id=uuid.UUID(int=50), gremium_id=G_FS, member_principal_id=OTHER,
         substitute_principal_id=PID,
     )
     deleg = _Obj(
-        id=uuid.UUID(int=60),
-        gremium_id=G_FS,
+        id=uuid.UUID(int=60), gremium_id=G_FS,
         delegator_principal_id=PID if as_delegator else OTHER,
-        delegate_principal_id=OTHER if as_delegator else PID,
-        delegate_voting=True,
+        delegate_principal_id=OTHER if as_delegator else PID, delegate_voting=True,
     )
     meeting = _Obj(
         id=uuid.UUID(int=70), title="Sitzung 1", date=date(2026, 10, 17), status="planned"

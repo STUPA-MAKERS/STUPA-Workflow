@@ -24,16 +24,20 @@ pytestmark = pytest.mark.integration
 
 
 def _variant_id(conn, key: str) -> str:
-    return conn.execute(text("SELECT id FROM cd_variant WHERE key = :k"), {"k": key}).scalar_one()
+    return conn.execute(
+        text("SELECT id FROM cd_variant WHERE key = :k"), {"k": key}
+    ).scalar_one()
 
 
 def test_seed_holds_the_five_variants_with_vendored_logos(engine: Engine) -> None:
     with engine.connect() as conn:
-        rows = conn.execute(text("SELECT key FROM cd_variant ORDER BY key")).fetchall()
+        rows = conn.execute(
+            text("SELECT key FROM cd_variant ORDER BY key")
+        ).fetchall()
         logos = conn.execute(
             text(
                 "SELECT v.key, l.slot, l.vendored_name, l.object_key "
-                "FROM cd_variant_logo l JOIN cd_variant v ON v.id = l.variant_id "
+                'FROM cd_variant_logo l JOIN cd_variant v ON v.id = l.variant_id '
                 'ORDER BY v.key, l.slot, l."position"'
             )
         ).fetchall()
@@ -98,7 +102,9 @@ def test_logo_with_an_unknown_slot_is_rejected(engine: Engine) -> None:
 
 def test_variant_key_is_unique(engine: Engine) -> None:
     with pytest.raises(IntegrityError), engine.begin() as conn:
-        conn.execute(text("INSERT INTO cd_variant (key, name) VALUES ('stupa', 'Zweiter StuPa')"))
+        conn.execute(
+            text("INSERT INTO cd_variant (key, name) VALUES ('stupa', 'Zweiter StuPa')")
+        )
 
 
 def test_deleting_a_referenced_variant_is_restricted(engine: Engine) -> None:
@@ -121,7 +127,10 @@ def test_deleting_a_referenced_variant_is_restricted(engine: Engine) -> None:
 def test_deleting_a_variant_cascades_to_its_logos(engine: Engine) -> None:
     with engine.begin() as conn:
         vid = conn.execute(
-            text("INSERT INTO cd_variant (key, name) VALUES ('temp-cd', 'Temp') RETURNING id")
+            text(
+                "INSERT INTO cd_variant (key, name) "
+                "VALUES ('temp-cd', 'Temp') RETURNING id"
+            )
         ).scalar_one()
         conn.execute(
             text(

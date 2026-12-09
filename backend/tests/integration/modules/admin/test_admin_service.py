@@ -48,7 +48,9 @@ _ACTOR = "oidc|admin"
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -147,11 +149,8 @@ async def test_global_flow_new_version_per_save_app_follows_newest(
     session.add(fv)
     await session.flush()
     app = Application(
-        type_id=app_type.id,
-        form_version_id=fv.id,
-        flow_version_id=g1.id,
-        current_state_id=accepted.id,
-        data={},
+        type_id=app_type.id, form_version_id=fv.id, flow_version_id=g1.id,
+        current_state_id=accepted.id, data={},
     )
     session.add(app)
     await session.commit()
@@ -165,13 +164,17 @@ async def test_global_flow_new_version_per_save_app_follows_newest(
     n_global = await session.scalar(select(func.count()).select_from(FlowVersion))
     assert n_global == 2
     n_active = await session.scalar(
-        select(func.count()).select_from(FlowVersion).where(FlowVersion.active.is_(True))
+        select(func.count())
+        .select_from(FlowVersion)
+        .where(FlowVersion.active.is_(True))
     )
     assert n_active == 1
 
     new_initial = (
         await session.scalars(
-            select(State).where(State.flow_version_id == g2.id, State.is_initial.is_(True))
+            select(State).where(
+                State.flow_version_id == g2.id, State.is_initial.is_(True)
+            )
         )
     ).one()
     await session.refresh(app)
@@ -208,11 +211,8 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
     session.add(fv)
     await session.flush()
     app = Application(
-        type_id=app_type.id,
-        form_version_id=fv.id,
-        flow_version_id=g1.id,
-        current_state_id=accepted.id,
-        data={},
+        type_id=app_type.id, form_version_id=fv.id, flow_version_id=g1.id,
+        current_state_id=accepted.id, data={},
     )
     session.add(app)
     await session.flush()
@@ -236,11 +236,15 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
 async def test_gremium_crud_and_slug_conflict(session: AsyncSession) -> None:
     svc = ConfigService(session)
     slug = f"asta-{uuid.uuid4().hex[:8]}"
-    created = await svc.create_gremium(GremiumCreate(name="AStA", slug=slug), _ACTOR)
+    created = await svc.create_gremium(
+        GremiumCreate(name="AStA", slug=slug), _ACTOR
+    )
     assert created.cd_variant_id is None
     with pytest.raises(ConflictError):
         await svc.create_gremium(GremiumCreate(name="Dup", slug=slug), _ACTOR)
-    updated = await svc.update_gremium(created.id, GremiumUpdate(name="AStA neu"), _ACTOR)
+    updated = await svc.update_gremium(
+        created.id, GremiumUpdate(name="AStA neu"), _ACTOR
+    )
     assert updated.name == "AStA neu"
     assert updated.protocol_signatures == []
     signed = await svc.update_gremium(

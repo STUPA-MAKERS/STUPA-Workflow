@@ -436,7 +436,6 @@ async def test_can_view_gremium_by_membership(
 
 async def test_can_view_gremium_refuses_a_capped_token(monkeypatch: pytest.MonkeyPatch) -> None:
     """Refuse a scoped admin token without the key, even for its own gremium."""
-
     async def boom(*_a: Any, **_k: Any) -> set[uuid.UUID]:
         raise AssertionError("membership must not be read")
 

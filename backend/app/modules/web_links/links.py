@@ -80,13 +80,12 @@ class UrlLinks:
         """
         ref = url_ref(url)
         clean = (title or "").strip()[:MAX_TITLE] or None
-        stmt = pg_insert(LinkedUrl).values(id=ref, url=url, host=host, title=clean)
-        stmt = (
-            stmt.on_conflict_do_update(index_elements=[LinkedUrl.id], set_={"title": clean})
+        insert = pg_insert(LinkedUrl).values(id=ref, url=url, host=host, title=clean)
+        await self.session.execute(
+            insert.on_conflict_do_update(index_elements=[LinkedUrl.id], set_={"title": clean})
             if clean is not None
-            else stmt.on_conflict_do_nothing(index_elements=[LinkedUrl.id])
+            else insert.on_conflict_do_nothing(index_elements=[LinkedUrl.id])
         )
-        await self.session.execute(stmt)
         return ref
 
     async def checked_store(self, raw: str, title: str | None) -> uuid.UUID:

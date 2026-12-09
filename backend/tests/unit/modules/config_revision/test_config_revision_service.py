@@ -137,7 +137,9 @@ async def test_diff_against_previous_snapshot() -> None:
 
 
 async def test_diff_first_revision_is_all_added() -> None:
-    cur = _rev(entity_type="site_config", entity_id=GLOBAL_ID, version=1, snapshot={"appName": "X"})
+    cur = _rev(
+        entity_type="site_config", entity_id=GLOBAL_ID, version=1, snapshot={"appName": "X"}
+    )
     d = await ConfigRevisionService(fake_session()).diff(cur)
     assert d["added"] == {"appName": "X"}
     assert d["removed"] == {} and d["changed"] == {}
@@ -185,7 +187,9 @@ async def test_revert_first_state_nothing_to_revert() -> None:
 
 async def test_revert_status_missing_state_ids_not_revertable() -> None:
     """Return not_revertable for a status_change without from and to in data."""
-    entry = AuditEntry(id=1, action="status_change", target_id="app-1", data={"toStateId": "b"})
+    entry = AuditEntry(
+        id=1, action="status_change", target_id="app-1", data={"toStateId": "b"}
+    )
     with pytest.raises(ConflictError) as ei:
         await RevertService(fake_session(result(entry))).revert(1, "admin")
     assert ei.value.code == "not_revertable"
@@ -193,7 +197,9 @@ async def test_revert_status_missing_state_ids_not_revertable() -> None:
 
 async def test_revert_non_revertable_budget_action() -> None:
     """Refuse a deletion such as budget_expense_delete, which is not revertable by design."""
-    entry = AuditEntry(id=1, action="budget_expense_delete", target_id="x", data={})
+    entry = AuditEntry(
+        id=1, action="budget_expense_delete", target_id="x", data={}
+    )
     with pytest.raises(ConflictError) as ei:
         await RevertService(fake_session(result(entry))).revert(1, "admin")
     assert ei.value.code == "not_revertable"
