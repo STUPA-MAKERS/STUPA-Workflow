@@ -723,7 +723,7 @@ specs/
 | [003342](requirements/functional/integrations/documents/003342_form-change-keeps-documents.md) | A change of a document form does not change a document | approved |
 | [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | approved |
 | [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | approved |
-| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | draft |
+| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | approved |
 | [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | approved |
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
 | [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
@@ -753,7 +753,7 @@ specs/
 | [003383](requirements/functional/integrations/documents/003383_one-printed-copy.md) | An upload shows one printed copy | approved |
 | [003384](requirements/functional/integrations/documents/003384_scan-examination.md) | The platform examines the handwriting of a scan with the dataset of its printed copy | approved |
 | [003385](requirements/functional/integrations/documents/003385_scan-fields.md) | The detail of a scan shows each field with handwriting | approved |
-| [003386](requirements/functional/integrations/documents/003386_incomplete-scan.md) | The platform refuses a scan that does not show each page of its printed copy | draft |
+| [003386](requirements/functional/integrations/documents/003386_incomplete-scan.md) | The platform refuses a scan that does not show each page of its printed copy | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |

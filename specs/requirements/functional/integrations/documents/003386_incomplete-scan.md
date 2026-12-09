@@ -2,7 +2,7 @@
 id: "003386"
 title: The platform refuses a scan that does not show each page of its printed copy
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation: null
