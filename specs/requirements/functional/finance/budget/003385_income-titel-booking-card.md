@@ -2,7 +2,7 @@
 id: "003385"
 title: The Kostenstelle card of a booking shows only the Ist of an income Titel
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

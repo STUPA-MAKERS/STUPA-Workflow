@@ -2,7 +2,7 @@
 id: "003386"
 title: The Kostenstelle picker shows the Ist of an income Titel
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:
