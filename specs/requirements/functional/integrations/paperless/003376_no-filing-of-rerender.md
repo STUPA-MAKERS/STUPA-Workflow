@@ -5,7 +5,6 @@ kind: functional
 status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
 scope:
   - backend/app/
 ---

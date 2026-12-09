@@ -11,9 +11,7 @@ Expression forms:
   holds the arguments.
 
 The whitelist `JSONLOGIC_OPERATORS` derives from the `_EVALUATORS` dispatch table plus
-`var`. That keeps a single source of truth. It is the list of `visibleIf` and `compute`
-(spec 000285). A document mapping also joins texts with `cat` (spec 003312); its list is
-`MAPPING_OPERATORS`, which the caller passes as `operators`.
+`var`. That keeps a single source of truth.
 """
 
 from __future__ import annotations
@@ -174,30 +172,12 @@ _EVALUATORS: dict[str, _Evaluator] = {
     "in": _eval_in,
 }
 
-#: Operator whitelist of the evaluator and the validator (spec 000285).
+#: Operator whitelist of the evaluator and the validator.
 JSONLOGIC_OPERATORS: frozenset[str] = frozenset(_EVALUATORS) | {"var"}
 
 
-def _text(value: object) -> str:
-    return "" if value is None else str(value)
-
-
-#: Operators beyond the form list, each allowed only where its caller passes it.
-_EXTRA_EVALUATORS: dict[str, _Evaluator] = {
-    "cat": lambda a: "".join(_text(x) for x in a),
-}
-_ALL_EVALUATORS: dict[str, _Evaluator] = {**_EVALUATORS, **_EXTRA_EVALUATORS}
-
-#: Operator whitelist of a document mapping (spec 003312).
-MAPPING_OPERATORS: frozenset[str] = JSONLOGIC_OPERATORS | {"cat"}
-
-
 def eval_jsonlogic(
-    expr: object,
-    ctx: Mapping[str, object] | None = None,
-    *,
-    operators: frozenset[str] = JSONLOGIC_OPERATORS,
-    _depth: int = 0,
+    expr: object, ctx: Mapping[str, object] | None = None, *, _depth: int = 0
 ) -> object:
     """Evaluate `expr` against `ctx`.
 
@@ -217,16 +197,14 @@ def eval_jsonlogic(
     op, raw = next(iter(expr.items()))
     if op == "var":
         return _resolve_var(raw, ctx)
-    evaluator = _ALL_EVALUATORS.get(op) if op in operators else None
+    evaluator = _EVALUATORS.get(op)
     if evaluator is None:
         raise JsonLogicError(f"unknown operator: {op!r}")
-    args = [eval_jsonlogic(a, ctx, operators=operators, _depth=_depth + 1) for a in _as_args(raw)]
+    args = [eval_jsonlogic(a, ctx, _depth=_depth + 1) for a in _as_args(raw)]
     return evaluator(args)
 
 
-def validate_jsonlogic(
-    expr: object, *, operators: frozenset[str] = JSONLOGIC_OPERATORS, _depth: int = 0
-) -> None:
+def validate_jsonlogic(expr: object, *, _depth: int = 0) -> None:
     """Check that the expression uses only whitelisted operators.
 
     This is the save-time gate. It stops at the first error.
@@ -242,9 +220,9 @@ def validate_jsonlogic(
     if len(expr) != 1:
         raise JsonLogicError(f"operation must have exactly one operator, got {list(expr)}")
     op, raw = next(iter(expr.items()))
-    if op not in operators:
+    if op not in JSONLOGIC_OPERATORS:
         raise JsonLogicError(f"unknown operator: {op!r}")
     if op == "var":
         return
     for arg in _as_args(raw):
-        validate_jsonlogic(arg, operators=operators, _depth=_depth + 1)
+        validate_jsonlogic(arg, _depth=_depth + 1)

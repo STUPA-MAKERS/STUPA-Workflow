@@ -1,6 +1,7 @@
 """The document forms and the assignments on the page /admin/documents.
 
-The rules: (spec 003311, 003338-003341, 003348-003350, 003354, 003368-003372).
+The rules: (spec 003311, 003338, 003339, 003340, 003341, 003348, 003349, 003350, 003354, 003368,
+003369, 003370, 003371, 003372).
 
 - ``GET|POST /admin/documents/forms`` lists and makes the document forms (spec 003338).
 - ``GET|PUT|DELETE /admin/documents/forms/{id}`` reads, saves and deletes a form; a save

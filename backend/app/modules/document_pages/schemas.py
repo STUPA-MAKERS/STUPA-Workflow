@@ -1,4 +1,4 @@
-"""Wire models of the documents and of the document types (spec 003302-003373)."""
+"""Wire models of the documents and of the document types (spec 003302, 003309, 003338)."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ class PublicKeyOut(FrozenCamelModel, frozen=True):
 
 
 class FormOut(FrozenCamelModel, frozen=True):
-    """One document form (spec 003338-003341)."""
+    """One document form (spec 003338, 003339, 003340, 003341)."""
 
     id: UUID
     key: str
@@ -129,7 +129,7 @@ class FormOut(FrozenCamelModel, frozen=True):
 
 
 class FormIn(FrozenStrictCamelModel, frozen=True):
-    """The values of a document form (spec 003339-003341)."""
+    """The values of a document form (spec 003339, 003340, 003341)."""
 
     key: Key
     edition: Edition

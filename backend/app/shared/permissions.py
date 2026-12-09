@@ -141,7 +141,7 @@ Keys that need a note:
 - `document.manage`: make, upload, replace, restore and delete a document
   (spec 003304).
 - `admin.documents`: map the fields of the document types and of the forms to the data of
-  the platform on the page /admin/documents (spec 003310).
+  the platform on the page /admin/documents (spec 003338).
 """
 
 from __future__ import annotations

@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-02
 tests:
-  - "backend/tests/unit/modules/documents/test_application_markdown.py:test_signature_rows"
+  - "backend/tests/unit/modules/documents/test_content.py:test_the_decision_and_the_signature_rows"
   - "backend/tests/integration/modules/protocol/test_protocol_application_anlage.py:test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top"
 implementation:
   - backend/app/modules/documents/service.py

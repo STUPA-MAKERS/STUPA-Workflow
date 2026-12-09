@@ -1,7 +1,9 @@
-"""The definition of a document form and the ``data`` of its documents (spec 003340-003344).
+"""The definition of a document form and the ``data`` of its documents.
 
-A document form holds sections of the form language (rules 000054-000057 of
-STUPA-MAKERS/templates) and signature fields (rule 000053). The models below accept only a
+The rules: (spec 003340, 003341, 003342, 003343, 003344).
+
+A document form holds sections of the form language (rules 000054 to 000057
+of STUPA-MAKERS/templates) and signature fields (rule 000053). The models below accept only a
 definition that the schema of the form language accepts (spec 003340). ``build_data`` turns
 a definition and the values that a person typed into ``data`` of a dataset (spec 003344);
 without typed values it is the empty print (spec 003365). The platform calculates nothing
@@ -39,7 +41,10 @@ class _Model(BaseModel):
 
 
 class ValueKind(_Model):
-    """The value kind of a row of ``fields`` with its settings (rules 000058-000070)."""
+    """The value kind of a row of ``fields`` with its settings.
+
+    The rules 000058 to 000070 of STUPA-MAKERS/templates hold the kinds.
+    """
 
     kind: Literal[
         "text", "boxes", "date", "iban", "bic", "student-id", "amount", "choice", "markdown"

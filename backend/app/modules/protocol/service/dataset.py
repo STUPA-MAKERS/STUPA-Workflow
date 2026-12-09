@@ -1,4 +1,4 @@
-"""The dataset of a protocol of the format minutes (spec 003349-003353).
+"""The dataset of a protocol of the format minutes (spec 003349, 003350, 003351, 003352, 003353).
 
 The text of each TOP is the text of the editor. A vote that the protokollant put into the
 text becomes a marker of its entry in ``decisions`` or ``elections``, and every other
@@ -119,7 +119,7 @@ class DatasetOps(DocumentOps):
         """Build ``data`` of the format minutes for one variant of a protocol (spec 003351).
 
         ``revision`` is the revision of the type of the protocol: its title, its sections
-        of the first page and its signature fields (spec 003348-003350).
+        of the first page and its signature fields (spec 003348, 003349, 003350).
         """
         meeting = await self.session.get(Meeting, protocol.meeting_id)
         gremium = await self.session.get(Gremium, protocol.gremium_id)

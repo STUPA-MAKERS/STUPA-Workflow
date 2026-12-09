@@ -8,7 +8,7 @@ updated: 2026-11-24
 implementation:
   - frontend/src/app/shared/formly/types/formly-display.type.ts
   - frontend/src/app/shared/forms/answer-view/answer-view.component.ts
-  - backend/app/modules/documents/application_markdown.py
+  - backend/app/modules/documents/content.py
 scope:
   - frontend/src/app/shared/forms
   - frontend/src/app/shared/formly

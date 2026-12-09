@@ -1,4 +1,4 @@
-"""The document types and their revisions (spec 003338, 003368-003372).
+"""The document types and their revisions (spec 003338, 003368, 003369, 003370, 003371, 003372).
 
 A document type is a row of ``document_type``; its id is the Type UUID. Each saved change
 of its ID, edition, title or content is a config revision with the entity type

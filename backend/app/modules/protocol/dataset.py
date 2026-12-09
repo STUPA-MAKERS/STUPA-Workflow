@@ -1,4 +1,6 @@
-"""The parts of the dataset of a protocol of the format minutes (spec 003349-003353).
+"""The parts of the dataset of a protocol of the format minutes.
+
+The rules: (spec 003349, 003350, 003351, 003352, 003353).
 
 The document service makes the PDF of a protocol from a dataset of rule 000034 of
 STUPA-MAKERS/templates. The first page holds the configured sections of facts of the

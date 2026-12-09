@@ -6,12 +6,12 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-11-24
 tests:
-  - "backend/tests/unit/modules/documents/test_application_markdown.py:test_signature_rows"
+  - "backend/tests/unit/modules/documents/test_content.py:test_the_decision_and_the_signature_rows"
   - "backend/tests/integration/modules/admin/test_admin_service.py:signature_rows"
 implementation:
   - backend/app/modules/application_types/models.py
   - backend/app/modules/admin/service/application_types.py
-  - backend/app/modules/documents/application_markdown.py
+  - backend/app/modules/documents/content.py
   - frontend/src/app/pages/admin/forms
 scope:
   - backend/app/modules/application_types
