@@ -1,44 +1,53 @@
-"""Wire models of the documents (spec 003302, 003309, 003313)."""
+"""Wire models of the documents and of the document types (spec 003302-003373)."""
 
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
+from app.modules.document_store.forms import FormContent
 from app.modules.todos.schemas import TodoLinkKind
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-Signature = Literal["valid", "invalid", "unknown_key", "absent"]
-Segment = Literal["all", "unassigned"]
+Signature = Literal["signed", "valid", "invalid", "unknown_key", "absent"]
+#: The filter of the tab Dokumente (spec 003313).
+Segment = Literal["all", "forms", "elements"]
+type Key = Annotated[str, StringConstraints(min_length=1, max_length=40, pattern=r"^[^\n\r]+$")]
+type Edition = Annotated[str, StringConstraints(min_length=1, max_length=20, pattern=r"^[^\n\r]+$")]
+type Title = Annotated[str, StringConstraints(min_length=1, max_length=40, pattern=r"^[^\n\r]+$")]
 
 
 class SourceRef(FrozenStrictCamelModel, frozen=True):
-    """The source element of a document (spec 003303)."""
+    """The element of a document (spec 003303)."""
 
     kind: TodoLinkKind
     id: UUID
 
 
 class DocumentOut(FrozenCamelModel, frozen=True):
-    """One document as its reader sees it (spec 003302)."""
+    """One document as its reader sees it (spec 003302, 003345)."""
 
     id: UUID
     number: str
+    format: Literal["form", "minutes"]
     doc_type: str | None = Field(alias="type")
     edition: str | None
     title: str | None
     correspondent: str | None
     source: SourceRef | None = Field(alias="from")
+    source_title: str | None = Field(alias="fromTitle")
     variant: str | None
     current: int
     origin: Literal["generated", "uploaded"]
     signature: Signature
+    doc_date: date = Field(alias="date")
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
     can_manage: bool = Field(alias="canManage")
+    can_delete: bool = Field(alias="canDelete")
 
 
 class DocumentsOut(FrozenCamelModel, frozen=True):
@@ -48,67 +57,48 @@ class DocumentsOut(FrozenCamelModel, frozen=True):
     total: int
 
 
+class FieldOut(FrozenCamelModel, frozen=True):
+    """One form field of an upload that has a value (spec 003332)."""
+
+    label: str
+    kind: Literal["text", "choice", "signature"]
+    value: str | list[str] | bool
+
+
 class VersionOut(FrozenCamelModel, frozen=True):
-    """One version of a document (spec 003309)."""
+    """One version of a document (spec 003309, 003345)."""
 
     number: int
     origin: Literal["generated", "uploaded"]
     size: int
     signature: Signature
+    edition: str | None
     read_source: Literal["attachment", "markers", "none"] | None = Field(alias="readSource")
     read_date: date | None = Field(alias="readDate")
+    fields: tuple[FieldOut, ...]
+    created_by: str | None = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     current: bool
 
 
 class UploadOut(FrozenCamelModel, frozen=True):
-    """The document that an upload replaced or made (spec 003307, 003308)."""
+    """The document that an upload added a version to or made (spec 003307, 003366)."""
 
     document: DocumentOut
     created: bool
 
 
-class CatalogEditionOut(FrozenCamelModel, frozen=True):
-    """One edition of a document type with the schema of its ``data``."""
-
-    version: str
-    json_schema: dict[str, Any] = Field(alias="schema")
-    form: dict[str, Any] | None = None
-
-
-class CatalogTypeOut(FrozenCamelModel, frozen=True):
-    """One document type of the catalog (spec 003305)."""
-
-    doc_type: str = Field(alias="type")
-    title: str
-    newest: str
-    editions: tuple[CatalogEditionOut, ...]
-
-
-class CatalogOut(FrozenCamelModel, frozen=True):
-    """The catalog of the document types and the schema of the fallback document."""
-
-    types: tuple[CatalogTypeOut, ...]
-    fallback_schema: dict[str, Any] | None = Field(alias="fallbackSchema")
-
-
 class DocumentCreate(FrozenStrictCamelModel, frozen=True):
-    """The values of a document to make (spec 003306, 003313)."""
+    """A document from a document form and the typed values (spec 003343, 003344)."""
 
-    doc_type: str = Field(alias="type", min_length=1, max_length=40)
-    edition: str = Field(min_length=1, max_length=20)
-    data: dict[str, Any] | None = None
-    values: dict[str, Any] | None = None
-    title: str | None = Field(default=None, max_length=300)
-    correspondent: str | None = Field(default=None, max_length=100)
-    source: SourceRef | None = Field(default=None, alias="from")
+    form_id: UUID = Field(alias="formId")
+    values: dict[str, Any] = Field(default_factory=dict)
 
 
 class DocumentUpdate(FrozenStrictCamelModel, frozen=True):
-    """A change of the title or the source of a document (spec 003308)."""
+    """A change of the title of a document (spec 003324). No other field can change."""
 
-    title: str | None = Field(default=None, max_length=300)
-    source: SourceRef | None = Field(default=None, alias="from")
+    title: Annotated[str, StringConstraints(min_length=1, max_length=300)]
 
 
 class PublicKeyOut(FrozenCamelModel, frozen=True):
@@ -119,48 +109,95 @@ class PublicKeyOut(FrozenCamelModel, frozen=True):
     key: str
 
 
-MappingSource = Literal["application"]
-
-
-class MappingOut(FrozenCamelModel, frozen=True):
-    """One mapping of a document type or of a form (spec 003310, 003311)."""
+class FormOut(FrozenCamelModel, frozen=True):
+    """One document form (spec 003338-003341)."""
 
     id: UUID
-    doc_type: str = Field(alias="type")
+    key: str
     edition: str
-    source_kind: MappingSource = Field(alias="sourceKind")
-    application_type_id: UUID | None = Field(alias="applicationTypeId")
-    fields: dict[str, Any]
+    title: str
+    content: FormContent
+    active: bool
+    revision: int
     updated_at: datetime = Field(alias="updatedAt")
 
 
-class TypeMappingIn(FrozenStrictCamelModel, frozen=True):
-    """The mapping of a document type and edition for one kind of source (spec 003310)."""
+class FormIn(FrozenStrictCamelModel, frozen=True):
+    """The values of a document form (spec 003339-003341)."""
 
-    doc_type: str = Field(alias="type", min_length=1, max_length=40)
-    edition: str = Field(min_length=1, max_length=20)
-    source_kind: MappingSource = Field(default="application", alias="sourceKind")
-    fields: dict[str, Any]
-
-
-class FormMappingIn(FrozenStrictCamelModel, frozen=True):
-    """The document type of the form of an Antragsart and its mapping (spec 003311)."""
-
-    doc_type: str = Field(alias="type", min_length=1, max_length=40)
-    edition: str = Field(min_length=1, max_length=20)
-    fields: dict[str, Any]
+    key: Key
+    edition: Edition
+    title: Title
+    content: FormContent = FormContent()
 
 
-class PrefillOut(FrozenCamelModel, frozen=True):
-    """The values of the slots and the ``data`` that the mapping reads (spec 003312, 003313)."""
+class FormActive(FrozenStrictCamelModel, frozen=True):
+    """The switch of a document form (spec 003338)."""
 
-    doc_type: str = Field(alias="type")
-    edition: str
-    values: dict[str, Any]
-    data: dict[str, Any]
+    active: bool
 
 
-class ApplicationDocumentCreate(FrozenStrictCamelModel, frozen=True):
-    """Make the document of an Antrag from its form mapping (spec 003311)."""
+class ProtocolRow(FrozenStrictCamelModel, frozen=True):
+    """A row of the first page of a protocol: a label and a fact (spec 003349)."""
 
-    title: str | None = Field(default=None, max_length=300)
+    label: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    fact: Literal[
+        "gremium",
+        "date",
+        "time",
+        "duration",
+        "kind",
+        "form",
+        "place",
+        "keepers",
+        "quorum",
+        "present",
+        "excused",
+        "absent",
+        "guests",
+    ]
+
+
+class ProtocolSection(FrozenStrictCamelModel, frozen=True):
+    """A section of the first page of a protocol (spec 003349)."""
+
+    title: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+    rows: tuple[ProtocolRow, ...] = Field(default=(), max_length=40)
+
+
+class ProtocolSignature(FrozenStrictCamelModel, frozen=True):
+    """A signature field of a protocol (spec 003350)."""
+
+    role: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    statement: Annotated[str, StringConstraints(min_length=1, max_length=300)] | None = None
+    signer: Literal["keepers", "none"] = "none"
+
+
+class ProtocolContent(FrozenStrictCamelModel, frozen=True):
+    """The first page and the signature fields of the protocol (spec 003349, 003350)."""
+
+    sections: tuple[ProtocolSection, ...] = Field(default=(), max_length=20)
+    signatures: tuple[ProtocolSignature, ...] = Field(default=(), max_length=6)
+
+
+class AssignmentIn(FrozenStrictCamelModel, frozen=True):
+    """An assignment: ID, edition and title; all absent removes it (spec 003311)."""
+
+    key: Key | None = None
+    edition: Edition | None = None
+    title: Title | None = None
+    protocol: ProtocolContent | None = None
+
+
+class AssignmentOut(FrozenCamelModel, frozen=True):
+    """The assignment of an Antragsart, of the protocol or of the plan."""
+
+    type_id: UUID = Field(alias="typeId")
+    kind: Literal["application", "protocol", "plan"]
+    application_type_id: UUID | None = Field(alias="applicationTypeId")
+    name: str | None
+    key: str | None
+    edition: str | None
+    title: str | None
+    protocol: ProtocolContent | None
+    revision: int

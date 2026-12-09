@@ -181,9 +181,10 @@ class AuditAction(StrEnum):
             holds the old and the new values.
         DOCUMENT_DELETE: A person deleted a document. ``data`` holds the number and the
             type.
-        DOCUMENT_MAPPING: An admin changed the mapping of a document type or of a form
-            (spec 003310, 003311). ``data`` holds the old and the new type, edition, form and
-            expressions.
+        DOCUMENT_TYPE_STATE: An admin switched a document form active or not active, or a
+            document type was marked as deleted (spec 003314, 003372). The target is the
+            type (``document_type``). A saved change of a type is a ``CONFIG_CHANGE`` with
+            its revision (spec 003371).
         LINK_ADD: A link between two elements added through ``/api/links`` or with a new
             card (spec 002923). The target is the link. ``data`` holds
             both ends as ``{"kind", "id"}``, a Paperless end also with its ``number``,
@@ -354,7 +355,7 @@ class AuditAction(StrEnum):
     DOCUMENT_RESTORE = "document_restore"
     DOCUMENT_UPDATE = "document_update"
     DOCUMENT_DELETE = "document_delete"
-    DOCUMENT_MAPPING = "document_mapping"
+    DOCUMENT_TYPE_STATE = "document_type_state"
     LINK_ADD = "link_add"
     LINK_REMOVE = "link_remove"
 

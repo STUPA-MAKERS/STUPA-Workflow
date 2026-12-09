@@ -18,7 +18,7 @@ from app.deps import Principal, SettingsDep, require_principal
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.budget import plan_export
-from app.modules.budget.plan_document import plan_pdf
+from app.modules.budget.plan_document import plan_version_pdf
 from app.modules.budget.plan_export import PlanExport
 from app.modules.budget.plan_schemas import (
     PlanCreate,
@@ -39,8 +39,7 @@ from app.modules.budget.plan_schemas import (
 )
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_router import ServiceDep, _errors, _require_node_view
-from app.modules.document_store.client import build_document_client
-from app.modules.document_store.service import DocumentStore
+from app.modules.document_store.service import DocumentStore, actor_of, build_printer, drop_keys
 from app.modules.paperless.queue import request_filing
 from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import (
@@ -212,11 +211,15 @@ async def export_plan_pdf(
     store = DocumentStore(
         service.session,
         storage=service.storage,
-        client=build_document_client(settings),
+        printer=build_printer(settings),
         settings=settings,
-        link_kinds=("plan_version",),
     )
-    pdf = await plan_pdf(store, plan_export.plan_file(export), version_id, export.head.exported_on)
+    pdf, _, _ = await plan_version_pdf(
+        store,
+        version_id,
+        await actor_of(service.session, principal.sub),
+        today=export.head.exported_on,
+    )
     await service.session.commit()
     name = plan_export.export_filename(export.head, "pdf")
     return file_response(pdf, name=name, mime="application/pdf", inline=inline)
@@ -439,6 +442,7 @@ async def delete_plan_version(version_id: UUID, service: ServiceDep) -> None:
     """Delete a draft version, and the plan with it when it has no other version."""
     await service.delete_version(version_id)
     await service.session.commit()
+    await drop_keys(service.storage, service.dropped_keys)
 
 
 @router.post(

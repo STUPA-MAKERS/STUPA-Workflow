@@ -62,8 +62,8 @@ async def attach_plans(
 
     A plan with a vote gives the file that the open of the vote kept, a plan for a
     reading its state of now. The stored object is written before the commit of the
-    finalize, because the render of the protocol reads it from the storage. The PDF is
-    the document of the plan version from the document service (spec 003315). Without a
+    finalize, because the render of the protocol reads it from the storage. The PDF comes
+    from the document service and is no document (spec 003337). Without a
     storage or a document service the method does nothing, like the render itself.
 
     Raises:
@@ -72,13 +72,7 @@ async def attach_plans(
     """
     if storage is None or printer is None:
         return
-    store = DocumentStore(
-        session,
-        storage=storage,
-        client=printer.client,
-        settings=printer.settings,
-        link_kinds=("plan_version",),
-    )
+    store = DocumentStore(session, storage=storage, printer=printer, settings=printer.settings)
     items = (
         await session.scalars(
             select(MeetingAgendaItem)
@@ -94,6 +88,6 @@ async def attach_plans(
             version_id, await _vote_ids(session, item.id), today
         )
         if file is not None:
-            pdf = await plan_pdf(store, file, version_id, today)
+            pdf = await plan_pdf(store, file, version_id, None, stored=False)
             item.plan_document_id = (await media.add_document(pdf, file.name, meeting_id)).id
     await session.flush()

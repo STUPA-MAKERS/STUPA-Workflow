@@ -1,14 +1,13 @@
-"""Make, take, replace, restore and delete documents.
+"""Render, take, restore and delete documents.
 
-The rules: (spec 003302, 003303, 003306, 003307, 003308, 003309, 003314).
+The rules: (spec 003302, 003303, 003306, 003307, 003309, 003314, 003327, 003328, 003329,
+003330-003337, 003343, 003359, 003364-003367, 003373).
 
-The service writes the dataset with the own address of the document as ``uri``, signs
-``data`` and lets the document service render the PDF (spec 003306). An upload goes to
-the read of the service; a ``uri`` of a document of the platform adds a version to that
-document (spec 003307), anything else becomes a new document (spec 003308). Each PDF is
-a version and stays (spec 003309). Each change writes an audit entry without ``data``
-(spec 003314). The read rule of a document lives in the module ``document_pages``,
-because it needs the read rule of the source element.
+`Printer` writes and signs a dataset and lets the document service render it (spec 003306).
+`DocumentStore` keeps the documents and their versions: the document of an element gets a
+new version at each action of its element unless the content is equal (spec 003333, 003336);
+a document form makes a new document; an upload is matched by ``metadata`` of its symbol
+(spec 003307, 003330, 003366). The read rule of a document lives in ``document_pages``.
 """
 
 from __future__ import annotations
@@ -16,39 +15,52 @@ from __future__ import annotations
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import KW_ONLY, dataclass
+from datetime import date
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import Base
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record
-from app.modules.document_store.catalog import CATALOG_CACHE, service_unavailable
 from app.modules.document_store.client import (
-    Catalog,
-    CatalogType,
     DatasetRejected,
     DocumentServiceClient,
     DocumentServiceError,
     ReadAnswer,
     build_document_client,
 )
-from app.modules.document_store.models import Document, DocumentVersion, format_document_number
+from app.modules.document_store.dataset import (
+    content_hash,
+    decode_uuid,
+    fitted_correspondent,
+    metadata,
+)
+from app.modules.document_store.forms import build_data, read_content
+from app.modules.document_store.models import (
+    Document,
+    DocumentType,
+    DocumentVersion,
+    format_document_number,
+)
 from app.modules.document_store.signing import sign_data
+from app.modules.files.scanner import scan_or_raise
 from app.modules.files.storage import ObjectStorage, StorageError
 from app.settings import Settings
-from app.shared.errors import NotFoundError, ServiceUnavailableError, ValidationProblem
+from app.shared.errors import (
+    ConflictError,
+    NotFoundError,
+    ServiceUnavailableError,
+    ValidationProblem,
+)
+from app.shared.numbers import draw_number
 
-#: The path of a document on the platform; its number follows (spec 003306).
-DOCUMENT_PATH = "/documents/"
+#: The path of the documents on the platform (spec 003306, 003365).
+DOCUMENT_PATH = "/documents"
 _PDF = "application/pdf"
-
-#: A source element: its kind and its id (spec 003303).
-type SourceRef = tuple[str, uuid.UUID]
-#: Find the element of an address of the platform, else None (spec 003308).
-type ResolveUri = Callable[[str], Awaitable[SourceRef | None]]
+_ENTITY = "document_type"
 
 
 def storage_key(document_id: uuid.UUID, number: int) -> str:
@@ -66,71 +78,151 @@ def not_found() -> NotFoundError:
     return NotFoundError("Document not found.", code="document_not_found")
 
 
-@dataclass(frozen=True, slots=True)
-class NewDocument:
-    """The values of a document to make (spec 003306).
+def not_configured() -> ServiceUnavailableError:
+    """The answer of a PDF action without the document service (spec 003356)."""
+    return ServiceUnavailableError("Documents are not configured.", code="documents_not_configured")
 
-    Without a type and an edition it is the fallback document of the catalog.
+
+def service_unavailable() -> ServiceUnavailableError:
+    """The answer while the document service does not answer (spec 003327)."""
+    return ServiceUnavailableError(
+        "The document service does not answer.", code="documents_service_unavailable"
+    )
+
+
+def _not_recognized() -> ValidationProblem:
+    return ValidationProblem(
+        "The PDF is no paper of a document of the platform.", code="document_not_recognized"
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Revision:
+    """One revision of a document type (spec 003369, 003371).
+
+    Attributes:
+        type_id: The Type UUID.
+        revision_id: The Revision UUID: the id of the config revision.
+        kind: The kind of the type.
+        key: The ID, else None.
+        edition: The edition, else None.
+        title: The title, else None.
+        content: The sections and the signature fields of a form or of the protocol.
     """
 
-    doc_type: str | None
+    type_id: uuid.UUID
+    revision_id: uuid.UUID
+    kind: str
+    key: str | None
     edition: str | None
+    title: str | None
+    content: dict[str, Any]
+
+
+def _revision_of(row: Any) -> Revision:  # noqa: ANN401 - a row of config_revision
+    snapshot = row.snapshot or {}
+    return Revision(
+        type_id=uuid.UUID(row.entity_id),
+        revision_id=row.id,
+        kind=str(snapshot.get("kind", "")),
+        key=snapshot.get("key"),
+        edition=snapshot.get("edition"),
+        title=snapshot.get("title"),
+        content=snapshot.get("content") or {},
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Content:
+    """The content of a dataset that a builder makes: its format and its ``data``."""
+
+    format: str
     data: dict[str, Any]
-    title: str | None = None
-    correspondent: str | None = None
-    source: SourceRef | None = None
+
+
+#: A builder of the content of an element for a revision of its type.
+type Build = Callable[[Revision], Awaitable[Content]]
+
+
+@dataclass(frozen=True, slots=True)
+class Element:
+    """The element of a document (spec 003303, 003324, 003325, 003336).
+
+    Attributes:
+        kind: The link kind of the element.
+        id: The id of the element.
+        type_id: The document type of the element (spec 003368).
+        title: The name of the element as a list shows it (spec 003324).
+        correspondent: The name of the Gremium of the element, else None (spec 003325).
+        uri: The address of the element on the platform (spec 003337).
+        variant: The variant of the document, else None (spec 003336).
+    """
+
+    kind: str
+    id: uuid.UUID
+    type_id: uuid.UUID
+    title: str | None
+    correspondent: str | None
+    uri: str
     variant: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class Print:
-    """A dataset to print: no type and no edition is the fallback document (spec 003306)."""
+class Rendered:
+    """The result of an action on an element: the document, its current version, the PDF."""
 
-    uri: str
-    doc_type: str | None
-    edition: str | None
-    data: dict[str, Any]
-    correspondent: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Printed:
-    """The signed dataset and the PDF that the service made of it."""
-
-    dataset: dict[str, Any]
+    document: Document
+    version: DocumentVersion
     pdf: bytes
 
 
 @dataclass(frozen=True, slots=True)
 class Printer:
-    """Sign a dataset and let the document service make its PDF (spec 003306, 003315).
-
-    It stores nothing; `DocumentStore` stores the PDF of a document.
-    """
+    """Write, sign and render a dataset (spec 003306, 003328, 003329). It stores nothing."""
 
     client: DocumentServiceClient
     settings: Settings
 
-    async def print(self, job: Print) -> Printed:
-        """Make the PDF of a dataset.
+    def dataset(
+        self,
+        *,
+        uri: str,
+        revision: Revision,
+        correspondent: str | None,
+        content: Content,
+        document_id: uuid.UUID | None,
+    ) -> dict[str, Any]:
+        """The signed dataset of a PDF (spec 003306).
+
+        ``type`` and ``version`` are the ID and the edition of the revision, and both are
+        absent for a revision without an ID. The correspondent is shortened to fit the
+        symbol (spec 003329).
+        """
+        typed = {"type": revision.key, "version": revision.edition or ""} if revision.key else {}
+        dataset: dict[str, Any] = {
+            "format": content.format,
+            "uri": uri,
+            **typed,
+            "correspondent": correspondent,
+            "metadata": metadata(revision.type_id, revision.revision_id, document_id),
+            "data": content.data,
+        }
+        dataset["correspondent"] = fitted_correspondent(dataset)
+        dataset["signature"] = sign_data(content.data, self.settings)
+        return dataset
+
+    async def print(self, dataset: dict[str, Any]) -> bytes:
+        """Render a dataset into a PDF.
 
         Raises:
             ValidationProblem: ``document_data_invalid`` with the errors of the service.
             ServiceUnavailableError: ``documents_service_unavailable``.
         """
-        typed = {"type": job.doc_type, "version": job.edition} if job.doc_type else {}
-        dataset = {
-            "uri": job.uri,
-            **typed,
-            "correspondent": job.correspondent,
-            "data": job.data,
-            "signature": sign_data(job.data, self.settings),
-        }
         try:
-            return Printed(dataset, await self.client.render(dataset))
+            return await self.client.render(dataset)
         except DatasetRejected as exc:
             raise ValidationProblem(
-                "The data does not match the schema of the document type.",
+                "The service refused the data of the document.",
                 code="document_data_invalid",
                 errors=[{"field": _pointer_field(e.path), "msg": e.message} for e in exc.errors],
             ) from exc
@@ -138,45 +230,49 @@ class Printer:
             raise service_unavailable() from exc
 
 
+def build_printer(settings: Settings) -> Printer | None:
+    """The printer of the configured document service, else None (spec 003299)."""
+    client = build_document_client(settings)
+    return Printer(client, settings) if client is not None else None
+
+
+def _actor(actor: uuid.UUID | None) -> str | None:
+    return str(actor) if actor else None
+
+
+async def actor_of(session: AsyncSession, sub: str) -> uuid.UUID | None:
+    """The id of the principal row of an OIDC ``sub``: the person of a version, or None."""
+    table = Base.metadata.tables["principal"]
+    found = await session.scalar(select(table.c.id).where(table.c.sub == sub))
+    return found if isinstance(found, uuid.UUID) else None
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentStore:
-    """The writes of the documents for one request or job.
-
-    It holds the session, the object storage, the client, the settings and the link kinds.
-    """
+    """The documents for one request or job: the session, the storage and the printer."""
 
     session: AsyncSession
     _: KW_ONLY
     storage: ObjectStorage | None
-    client: DocumentServiceClient | None
+    printer: Printer | None
     settings: Settings
-    link_kinds: tuple[str, ...] = ()
 
-    def _client(self) -> DocumentServiceClient:
-        if self.client is None:
-            raise NotFoundError("Documents are not configured.", code="documents_not_configured")
-        return self.client
+    # ---- reads -------------------------------------------------------------------------
+
+    def _printer(self) -> Printer:
+        if self.printer is None:
+            raise not_configured()
+        return self.printer
 
     def _storage(self) -> ObjectStorage:
         if self.storage is None:
             raise ServiceUnavailableError("No object storage.", code="storage_unavailable")
         return self.storage
 
-    async def catalog(self) -> Catalog:
-        """The catalog of the document types (spec 003305)."""
-        return await CATALOG_CACHE.get(self._client())
-
-    def uri_of(self, document: Document) -> str:
-        """The address of the document on the platform (spec 003306)."""
-        base = self.settings.public_base_url.rstrip("/")
-        return f"{base}{DOCUMENT_PATH}{format_document_number(document.number)}"
-
-    def number_of(self, uri: str | None) -> str | None:
-        """The eight characters of a document number in an address of the platform."""
-        prefix = f"{self.settings.public_base_url.rstrip('/')}{DOCUMENT_PATH}D-"
-        if not uri or not uri.startswith(prefix):
-            return None
-        return uri.removeprefix(prefix).split("/", 1)[0].split("?", 1)[0] or None
+    def uri_of(self, document_id: uuid.UUID | None) -> str:
+        """The address of a document, or of the documents without an id (spec 003306)."""
+        base = f"{self.settings.public_base_url.rstrip('/')}{DOCUMENT_PATH}"
+        return f"{base}/{document_id}" if document_id is not None else base
 
     async def get(self, document_id: uuid.UUID) -> Document:
         """The document with the id, else 404."""
@@ -185,11 +281,14 @@ class DocumentStore:
             raise not_found()
         return document
 
-    async def by_number(self, number: str) -> Document | None:
-        """The document with the number (without ``D-``), else None."""
-        return (
-            await self.session.scalars(select(Document).where(Document.number == number))
-        ).first()
+    async def of_element(self, kind: str, element_id: uuid.UUID) -> list[Document]:
+        """The documents with ``from`` = the element (spec 003303)."""
+        rows = await self.session.scalars(
+            select(Document)
+            .where(Document.from_kind == kind, Document.from_id == element_id)
+            .order_by(Document.variant.nulls_first())
+        )
+        return list(rows.all())
 
     async def versions(self, document: Document) -> list[DocumentVersion]:
         """The versions of a document, the newest first."""
@@ -203,20 +302,17 @@ class DocumentStore:
     async def version(self, document: Document, number: int | None = None) -> DocumentVersion:
         """The version ``number`` of a document, the current one without a number."""
         wanted = document.current if number is None else number
-        found = (
-            await self.session.scalars(
-                select(DocumentVersion).where(
-                    DocumentVersion.document_id == document.id,
-                    DocumentVersion.number == wanted,
-                )
+        found = await self.session.scalar(
+            select(DocumentVersion).where(
+                DocumentVersion.document_id == document.id, DocumentVersion.number == wanted
             )
-        ).first()
+        )
         if found is None:
             raise NotFoundError("Version not found.", code="document_version_not_found")
         return found
 
     async def pdf(self, version: DocumentVersion) -> bytes:
-        """The bytes of the PDF of a version."""
+        """The bytes of the PDF of a version; this needs no document service (spec 003356)."""
         try:
             return await self._storage().get(version.storage_key)
         except StorageError as exc:
@@ -224,116 +320,244 @@ class DocumentStore:
                 "The PDF is not readable.", code="storage_unavailable"
             ) from exc
 
-    async def make(self, new: NewDocument, actor: uuid.UUID | None) -> Document:
-        """Make a document and its first version through the service (spec 003306).
+    async def revision(self, revision_id: uuid.UUID | None) -> Revision | None:
+        """The revision with the Revision UUID, of any type, also of a deleted one."""
+        if revision_id is None:
+            return None
+        table = Base.metadata.tables["config_revision"]
+        row = (
+            await self.session.execute(
+                select(table).where(table.c.id == revision_id, table.c.entity_type == _ENTITY)
+            )
+        ).first()
+        return _revision_of(row) if row is not None else None
+
+    async def newest_revision(self, type_id: uuid.UUID) -> Revision:
+        """The newest revision of a type that is not deleted (spec 003373).
 
         Raises:
-            ValidationProblem: ``document_type_unknown``, or the errors of the service.
+            NotFoundError: ``document_type_not_found`` for a deleted or unknown type.
         """
-        document, _ = await self.make_pdf(new, actor)
+        found = await self.session.get(DocumentType, type_id)
+        revision = (
+            await self.revision(found.revision_id)
+            if found is not None and found.deleted_at is None
+            else None
+        )
+        if revision is None:
+            raise NotFoundError("Document type not found.", code="document_type_not_found")
+        return revision
+
+    # ---- the document of an element ----------------------------------------------------
+
+    async def _element_document(self, element: Element, revision: Revision) -> Document:
+        """The document of the element and its variant, made once and locked (spec 003336)."""
+        await self.session.execute(
+            insert(Document)
+            .values(
+                id=uuid.uuid4(),
+                number=draw_number(),
+                format="form",
+                type_id=element.type_id,
+                title=element.title,
+                correspondent=element.correspondent,
+                from_kind=element.kind,
+                from_id=element.id,
+                variant=element.variant,
+                doc_type=revision.key,
+                edition=revision.edition,
+                current=1,
+            )
+            .on_conflict_do_nothing()
+        )
+        document = await self.session.scalar(
+            select(Document)
+            .where(
+                Document.from_kind == element.kind,
+                Document.from_id == element.id,
+                func.coalesce(Document.variant, "") == (element.variant or ""),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if document is None:  # pragma: no cover - the insert or a parallel insert made it
+            raise not_found()
         return document
 
-    async def make_pdf(self, new: NewDocument, actor: uuid.UUID | None) -> tuple[Document, bytes]:
-        """Make a document as `make` does, and return the PDF of its first version too.
-
-        Raises:
-            ValidationProblem: ``document_type_unknown``, or the errors of the service.
-        """
-        catalog = await self.catalog()
-        found = catalog.find(new.doc_type) if new.doc_type else None
-        known = (
-            catalog.has(new.doc_type, new.edition or "")
-            if new.doc_type
-            else catalog.fallback is not None and new.edition is None
-        )
-        if not known:
-            raise ValidationProblem(
-                "The catalog has no such document type or edition.",
-                code="document_type_unknown",
-                errors=[{"field": "type", "msg": "document_type_unknown"}],
+    async def _newest_generated(self, document: Document) -> DocumentVersion | None:
+        return await self.session.scalar(
+            select(DocumentVersion)
+            .where(
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.origin == "generated",
             )
-        fallback_title = new.data.get("title")
-        document = Document(
-            doc_type=new.doc_type,
-            edition=new.edition,
-            title=new.title
-            or (found.title if found else None)
-            or (fallback_title if isinstance(fallback_title, str) else None),
-            correspondent=new.correspondent,
-            from_kind=new.source[0] if new.source else None,
-            from_id=new.source[1] if new.source else None,
-            variant=new.variant,
-            current=1,
-            created_by=actor,
+            .order_by(DocumentVersion.number.desc())
+            .limit(1)
         )
-        self.session.add(document)
-        await self.session.flush()
-        _, pdf = await self._render(document, new.data, actor, number=1)
-        await link_source(self.session, document, actor, self.link_kinds)
+
+    async def render_element(
+        self,
+        element: Element,
+        build: Build,
+        actor: uuid.UUID | None,
+        *,
+        compare: bool = True,
+    ) -> Rendered:
+        """Render the document of an element and make the PDF its current version.
+
+        The document of the element and its variant is made once (spec 003336). With
+        ``compare``, a content with the hash of the newest generated version adds no version
+        and answers the current one (spec 003333); the rerender job does not compare
+        (spec 003362). A failed render stores nothing, and a new document goes away with its
+        savepoint (spec 003327).
+        """
+        printer = self._printer()
+        revision = await self.newest_revision(element.type_id)
+        content = await build(revision)
+        async with self.session.begin_nested():
+            document = await self._element_document(element, revision)
+            dataset = printer.dataset(
+                uri=self.uri_of(document.id),
+                revision=revision,
+                correspondent=element.correspondent,
+                content=content,
+                document_id=document.id,
+            )
+            digest = content_hash(dataset)
+            newest = await self._newest_generated(document) if compare else None
+            if newest is not None and newest.content_hash == digest:
+                current = await self.version(document)
+                return Rendered(document, current, await self.pdf(current))
+            pdf = await printer.print(dataset)
+            document.format = content.format
+            document.title = element.title
+            document.correspondent = element.correspondent
+            version = await self._add_version(
+                document,
+                pdf,
+                origin="generated",
+                revision=revision,
+                actor=actor,
+                content_hash=digest,
+            )
+            document.rerender = False
+        await self._audit_version(document, version, actor)
+        return Rendered(document, version, pdf)
+
+    async def view(self, element: Element, build: Build) -> bytes:
+        """Render a PDF of an element that is no document (spec 003337).
+
+        ``uri`` is the address of the element and ``metadata`` has no ``d``. Nothing is
+        stored.
+        """
+        printer = self._printer()
+        revision = await self.newest_revision(element.type_id)
+        dataset = printer.dataset(
+            uri=element.uri,
+            revision=revision,
+            correspondent=element.correspondent,
+            content=await build(revision),
+            document_id=None,
+        )
+        return await printer.print(dataset)
+
+    # ---- document forms -----------------------------------------------------------------
+
+    async def _active_form(self, type_id: uuid.UUID) -> Revision:
+        found = await self.session.get(DocumentType, type_id)
+        usable = found is not None and found.kind == "form" and found.deleted_at is None
+        if not usable or found is None or not found.active:
+            raise NotFoundError("Document form not found.", code="document_form_not_found")
+        return await self.newest_revision(type_id)
+
+    async def make_form(
+        self, type_id: uuid.UUID, typed: dict[str, Any], actor: uuid.UUID | None, today: date
+    ) -> Rendered:
+        """Make a document from an active document form (spec 003343, 003344).
+
+        The document has no ``from`` and no correspondent (spec 003325). Its version stores
+        ``data`` (spec 003334).
+        """
+        printer = self._printer()
+        revision = await self._active_form(type_id)
+        title = revision.title or revision.key or ""
+        content = Content("form", build_data(read_content(revision.content), title, typed, today))
+        async with self.session.begin_nested():
+            document = Document(
+                number=draw_number(),
+                format="form",
+                type_id=type_id,
+                doc_type=revision.key,
+                edition=revision.edition,
+                title=title,
+                correspondent=None,
+                current=1,
+                created_by=actor,
+            )
+            self.session.add(document)
+            await self.session.flush()
+            dataset = printer.dataset(
+                uri=self.uri_of(document.id),
+                revision=revision,
+                correspondent=None,
+                content=content,
+                document_id=document.id,
+            )
+            pdf = await printer.print(dataset)
+            version = await self._add_version(
+                document,
+                pdf,
+                origin="generated",
+                revision=revision,
+                actor=actor,
+                content_hash=content_hash(dataset),
+                data=content.data,
+            )
         await record(
             self.session,
-            actor=str(actor) if actor else None,
+            actor=_actor(actor),
             action=AuditAction.DOCUMENT_CREATE,
             target_type="document",
             target_id=str(document.id),
-            data={
-                "number": format_document_number(document.number),
-                "type": document.doc_type,
-                "edition": document.edition,
-                "from": _source_data(document),
-            },
+            data={"number": format_document_number(document.number), "type": revision.key},
         )
-        return document, pdf
+        return Rendered(document, version, pdf)
 
-    async def render_again(
-        self, document: Document, data: dict[str, Any], actor: uuid.UUID | None
-    ) -> tuple[DocumentVersion, bytes]:
-        """Render a document again and add the PDF as its current version (spec 003315).
-
-        Returns:
-            The new version and its PDF.
-        """
-        number = await self._next_number(document)
-        version, pdf = await self._render(document, data, actor, number=number)
-        document.current = number
-        await self._replaced(document, version, actor)
-        return version, pdf
-
-    async def _render(
-        self, document: Document, data: dict[str, Any], actor: uuid.UUID | None, *, number: int
-    ) -> tuple[DocumentVersion, bytes]:
-        printed = await Printer(self._client(), self.settings).print(
-            Print(
-                uri=self.uri_of(document),
-                doc_type=document.doc_type,
-                edition=document.edition,
-                correspondent=document.correspondent,
-                data=data,
-            )
+    async def print_empty(self, type_id: uuid.UUID) -> bytes:
+        """Print an active document form empty; nothing is stored (spec 003365)."""
+        printer = self._printer()
+        revision = await self._active_form(type_id)
+        title = revision.title or revision.key or ""
+        dataset = printer.dataset(
+            uri=self.uri_of(None),
+            revision=revision,
+            correspondent=None,
+            content=Content("form", build_data(read_content(revision.content), title, None, None)),
+            document_id=None,
         )
-        version = await self._store(
-            document,
-            printed.pdf,
-            number=number,
-            origin="generated",
-            dataset=printed.dataset,
-            signature="valid",
-            actor=actor,
-        )
-        return version, printed.pdf
+        return await printer.print(dataset)
 
-    async def _store(
+    # ---- versions ------------------------------------------------------------------------
+
+    async def _add_version(
         self,
         document: Document,
         pdf: bytes,
         *,
-        number: int,
         origin: str,
-        dataset: dict[str, Any] | None,
-        signature: str,
+        revision: Revision | None,
         actor: uuid.UUID | None,
+        content_hash: str | None = None,
+        data: dict[str, Any] | None = None,
         read: ReadAnswer | None = None,
     ) -> DocumentVersion:
+        """Store a PDF as the newest version and make it the current one (spec 003309)."""
+        last = await self.session.scalar(
+            select(func.max(DocumentVersion.number)).where(
+                DocumentVersion.document_id == document.id
+            )
+        )
+        number = (last or 0) + 1
         key = storage_key(document.id, number)
         try:
             await self._storage().put(key, pdf, _PDF)
@@ -347,123 +571,48 @@ class DocumentStore:
             origin=origin,
             storage_key=key,
             size=len(pdf),
-            dataset=dataset,
-            read_source=read.source if read else None,
-            signature=signature,
-            read_date=read.read_date if read else None,
+            revision_id=revision.revision_id if revision else None,
+            content_hash=content_hash,
+            dataset=data,
+            fields=[f.model_dump() for f in read.fields] if read is not None else None,
+            read_source=read.source if read is not None else None,
+            signature=read.signature if read is not None else "signed",
+            read_date=read.read_date if read is not None else None,
             created_by=actor,
         )
         self.session.add(version)
+        document.current = number
+        if revision is not None:
+            document.doc_type, document.edition = revision.key, revision.edition
         await self.session.flush()
+        await self._mirror(document, version)
         return version
 
-    async def _next_number(self, document: Document) -> int:
-        await self.session.refresh(document, with_for_update=True)
-        last = await self.session.scalar(
-            select(func.max(DocumentVersion.number)).where(
-                DocumentVersion.document_id == document.id
-            )
-        )
-        return (last or 0) + 1
+    async def _mirror(self, document: Document, version: DocumentVersion) -> None:
+        """Keep the key of the current version of a protocol document on the protocol.
 
-    async def take(
-        self, pdf: bytes, actor: uuid.UUID | None, resolve: ResolveUri
-    ) -> tuple[Document, bool]:
-        """Read an upload and add it to its document or make a new one (spec 003307, 003308).
-
-        Returns:
-            The document and whether the upload made it new.
+        Each place that serves the PDF of a final protocol serves the current version of
+        its document (spec 003352). The table ``protocol`` belongs to a module above this
+        one, so the write goes through the table of the metadata.
         """
-        try:
-            answer = await self._client().read(pdf)
-        except DocumentServiceError as exc:
-            if exc.status is not None and 400 <= exc.status < 500:
-                raise ValidationProblem(
-                    "The file is not a PDF that the document service reads.",
-                    code="document_unreadable",
-                ) from exc
-            raise service_unavailable() from exc
-        number = self.number_of(answer.uri)
-        document = await self.by_number(number) if number else None
-        if document is not None:
-            await self._take_version(document, pdf, answer, actor)
-            return document, False
-        return await self._take_new(pdf, answer, actor, resolve), True
-
-    async def _take_version(
-        self, document: Document, pdf: bytes, answer: ReadAnswer, actor: uuid.UUID | None
-    ) -> None:
-        version = await self._store(
-            document,
-            pdf,
-            number=await self._next_number(document),
-            origin="uploaded",
-            dataset=answer.dataset,
-            signature=answer.signature,
-            actor=actor,
-            read=answer,
+        if document.from_kind != "protocol" or document.variant not in {"internal", "public"}:
+            return
+        table = Base.metadata.tables["protocol"]
+        values: dict[str, object] = (
+            {"pdf_storage_key": version.storage_key}
+            if document.variant == "internal"
+            else {"public_pdf_storage_key": version.storage_key, "public_pdf_size": version.size}
         )
-        document.current = version.number
-        await self._replaced(document, version, actor)
-
-    async def _known_type(self, doc_type: str | None) -> CatalogType | None:
-        """The catalog entry of a read type; None when unknown or without the service."""
-        if not doc_type:
-            return None
-        try:
-            return (await self.catalog()).find(doc_type)
-        except ServiceUnavailableError:
-            return None
-
-    async def _take_new(
-        self, pdf: bytes, answer: ReadAnswer, actor: uuid.UUID | None, resolve: ResolveUri
-    ) -> Document:
-        source = await resolve(answer.uri) if answer.uri else None
-        found = await self._known_type(answer.type)
-        document = Document(
-            doc_type=answer.type,
-            edition=answer.version,
-            title=answer.title or (found.title if found else None),
-            correspondent=answer.correspondent,
-            from_kind=source[0] if source else None,
-            from_id=source[1] if source else None,
-            current=1,
-            created_by=actor,
+        await self.session.execute(
+            update(table).where(table.c.id == document.from_id).values(**values)
         )
-        self.session.add(document)
-        await self.session.flush()
-        await self._store(
-            document,
-            pdf,
-            number=1,
-            origin="uploaded",
-            dataset=answer.dataset,
-            signature=answer.signature,
-            actor=actor,
-            read=answer,
-        )
-        await link_source(self.session, document, actor, self.link_kinds)
-        await record(
-            self.session,
-            actor=str(actor) if actor else None,
-            action=AuditAction.DOCUMENT_UPLOAD,
-            target_type="document",
-            target_id=str(document.id),
-            data={
-                "number": format_document_number(document.number),
-                "source": answer.source,
-                "signature": answer.signature,
-                "from": _source_data(document),
-            },
-        )
-        return document
 
-    async def _replaced(
+    async def _audit_version(
         self, document: Document, version: DocumentVersion, actor: uuid.UUID | None
     ) -> None:
         await record(
             self.session,
-            actor=str(actor) if actor else None,
+            actor=_actor(actor),
             action=AuditAction.DOCUMENT_REPLACE,
             target_type="document",
             target_id=str(document.id),
@@ -475,48 +624,174 @@ class DocumentStore:
             },
         )
 
-    async def restore(self, document: Document, number: int, actor: uuid.UUID | None) -> None:
-        """Make an earlier version the current one again (spec 003309)."""
-        version = await self.version(document, number)
-        old, document.current = document.current, version.number
+    # ---- uploads ---------------------------------------------------------------------------
+
+    async def _read(self, pdf: bytes) -> ReadAnswer:
+        try:
+            return await self._printer().client.read(pdf)
+        except DocumentServiceError as exc:
+            if exc.status is not None and 400 <= exc.status < 500:
+                raise _not_recognized() from exc
+            raise service_unavailable() from exc
+
+    async def take(self, pdf: bytes, actor: uuid.UUID | None) -> tuple[Document, bool]:
+        """Scan, read and match an upload (spec 003307, 003330, 003331, 003366).
+
+        Returns:
+            The document and whether the upload made it new.
+
+        Raises:
+            ValidationProblem: ``document_not_recognized`` or ``document_signature_invalid``.
+        """
+        self._printer()
+        await scan_or_raise(pdf, self.settings)
+        answer = await self._read(pdf)
+        found = answer.metadata or {}
+        type_id, revision_id = decode_uuid(found.get("t")), decode_uuid(found.get("r"))
+        if answer.source == "none" or type_id is None or revision_id is None:
+            raise _not_recognized()
+        revision = await self.revision(revision_id)
+        if revision is None or revision.type_id != type_id:
+            raise _not_recognized()
+        if answer.signature == "invalid":
+            raise ValidationProblem(
+                "The content of the PDF changed after its signature.",
+                code="document_signature_invalid",
+            )
+        if "d" in found:
+            return await self._take_version(found.get("d"), pdf, revision, answer, actor), False
+        return await self._take_new(pdf, revision, answer, actor), True
+
+    async def _take_version(
+        self,
+        raw: object,
+        pdf: bytes,
+        revision: Revision,
+        answer: ReadAnswer,
+        actor: uuid.UUID | None,
+    ) -> Document:
+        document_id = decode_uuid(raw)
+        document = (
+            await self.session.get(Document, document_id, with_for_update=True)
+            if document_id is not None
+            else None
+        )
+        if document is None:
+            raise _not_recognized()
+        known = await self.session.scalar(
+            select(func.count())
+            .select_from(DocumentVersion)
+            .where(
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.revision_id == revision.revision_id,
+            )
+        )
+        if not known:
+            raise _not_recognized()
+        version = await self._add_version(
+            document, pdf, origin="uploaded", revision=revision, actor=actor, read=answer
+        )
+        await self._audit_version(document, version, actor)
+        return document
+
+    async def _take_new(
+        self, pdf: bytes, revision: Revision, answer: ReadAnswer, actor: uuid.UUID | None
+    ) -> Document:
+        if revision.kind != "form":
+            raise _not_recognized()
+        document = Document(
+            number=draw_number(),
+            format="form",
+            type_id=revision.type_id,
+            doc_type=revision.key,
+            edition=revision.edition,
+            title=revision.title or revision.key,
+            correspondent=None,
+            current=1,
+            created_by=actor,
+        )
+        self.session.add(document)
+        await self.session.flush()
+        await self._add_version(
+            document, pdf, origin="uploaded", revision=revision, actor=actor, read=answer
+        )
         await record(
             self.session,
-            actor=str(actor) if actor else None,
+            actor=_actor(actor),
+            action=AuditAction.DOCUMENT_UPLOAD,
+            target_type="document",
+            target_id=str(document.id),
+            data={
+                "number": format_document_number(document.number),
+                "source": answer.source,
+                "signature": answer.signature,
+            },
+        )
+        return document
+
+    # ---- changes ---------------------------------------------------------------------------
+
+    async def restore(self, document: Document, number: int, actor: uuid.UUID | None) -> None:
+        """Make an earlier version the current one; no version is new (spec 003309, 003373)."""
+        version = await self.version(document, number)
+        old, document.current = document.current, version.number
+        revision = await self.revision(version.revision_id)
+        if revision is not None:
+            document.doc_type, document.edition = revision.key, revision.edition
+        await self._mirror(document, version)
+        await record(
+            self.session,
+            actor=_actor(actor),
             action=AuditAction.DOCUMENT_RESTORE,
             target_type="document",
             target_id=str(document.id),
             data={"number": format_document_number(document.number), "old": old, "new": number},
         )
 
-    async def update(
-        self,
-        document: Document,
-        *,
-        title: str | None,
-        source: SourceRef | None,
-        actor: uuid.UUID | None,
-    ) -> None:
-        """Change the title and the source of a document (spec 003302, 003308)."""
-        old = {"title": document.title, "from": _source_data(document)}
-        kind, target = source or (None, None)
-        for name, value in (("title", title), ("from_kind", kind), ("from_id", target)):
-            setattr(document, name, value)
-        await link_source(self.session, document, actor, self.link_kinds)
+    async def rename(self, document: Document, title: str, actor: uuid.UUID | None) -> None:
+        """Change the title of a document (spec 003324, 003326)."""
+        old, document.title = document.title, title
         await record(
             self.session,
-            actor=str(actor) if actor else None,
+            actor=_actor(actor),
             action=AuditAction.DOCUMENT_UPDATE,
             target_type="document",
             target_id=str(document.id),
-            data={"old": old, "new": {"title": title, "from": _source_data(document)}},
+            data={"old": {"title": old}, "new": {"title": title}},
         )
 
     async def delete(self, document: Document, actor: uuid.UUID | None) -> list[str]:
-        """Delete a document; return the storage keys to remove after the commit."""
+        """Delete a document without an element (spec 003359).
+
+        Raises:
+            ConflictError: ``document_of_element`` for a document with ``from``.
+        """
+        if document.from_kind is not None:
+            raise ConflictError(
+                "The document of an element is a record of its element.",
+                code="document_of_element",
+            )
+        return await self.remove(document, actor)
+
+    async def remove(self, document: Document, actor: uuid.UUID | None) -> list[str]:
+        """Delete a document, its versions and its links; return the keys to drop.
+
+        The caller decides the right: `delete` for a document form (spec 003359), the
+        erasure list (spec 003367) and the delete of the element (spec 003364).
+        """
         keys = [v.storage_key for v in await self.versions(document)]
+        link = Base.metadata.tables["link"]
+        await self.session.execute(
+            delete(link).where(
+                or_(
+                    (link.c.a_kind == "document") & (link.c.a_id == document.id),
+                    (link.c.b_kind == "document") & (link.c.b_id == document.id),
+                )
+            )
+        )
         await record(
             self.session,
-            actor=str(actor) if actor else None,
+            actor=_actor(actor),
             action=AuditAction.DOCUMENT_DELETE,
             target_type="document",
             target_id=str(document.id),
@@ -526,8 +801,17 @@ class DocumentStore:
         await self.session.flush()
         return keys
 
+    async def remove_of_element(
+        self, kind: str, element_id: uuid.UUID, actor: uuid.UUID | None
+    ) -> list[str]:
+        """Delete each document of an element with the element (spec 003364)."""
+        keys: list[str] = []
+        for document in await self.of_element(kind, element_id):
+            keys += await self.remove(document, actor)
+        return keys
+
     async def drop_files(self, keys: list[str]) -> None:
-        """Remove the PDFs of a deleted document; a failure leaves an orphan, never an error."""
+        """Remove the PDFs of deleted documents; a failure leaves an orphan, never an error."""
         if self.storage is None:
             return
         for key in keys:
@@ -537,44 +821,27 @@ class DocumentStore:
                 continue
 
 
-def _end_key(kind: str, end_id: uuid.UUID) -> tuple[bytes, bytes]:
-    """The order of the ends of a link: by kind (byte order), then by id (spec 001401)."""
-    return kind.encode(), end_id.bytes
+async def remove_element_documents(
+    session: AsyncSession, kind: str, element_ids: list[uuid.UUID], actor: uuid.UUID | None
+) -> list[str]:
+    """Delete each document of the elements in the transaction of their delete (spec 003364).
 
-
-async def link_source(
-    session: AsyncSession, document: Document, actor: uuid.UUID | None, link_kinds: tuple[str, ...]
-) -> None:
-    """Link a document to its source element, once (spec 003303).
-
-    The table ``link`` belongs to the module ``todos``, which sits above this module; the
-    write goes through the table of the metadata. A source of a kind that is no link kind
-    and a write without an account make no link.
+    It needs no document service and no storage; the caller drops the returned keys with
+    `drop_keys` after the commit.
     """
-    creator = actor or document.created_by
-    if document.from_kind not in link_kinds or document.from_id is None or creator is None:
+    store = DocumentStore(session, storage=None, printer=None, settings=None)  # pyright: ignore[reportArgumentType]
+    keys: list[str] = []
+    for element_id in element_ids:
+        keys += await store.remove_of_element(kind, element_id, actor)
+    return keys
+
+
+async def drop_keys(storage: ObjectStorage | None, keys: list[str]) -> None:
+    """Remove stored PDFs after a commit; a failure leaves an orphan, never an error."""
+    if storage is None:
         return
-    ends = sorted(
-        [("document", document.id), (document.from_kind, document.from_id)],
-        key=lambda end: _end_key(*end),
-    )
-    (a_kind, a_id), (b_kind, b_id) = ends
-    await session.execute(
-        insert(Base.metadata.tables["link"])
-        .values(
-            id=uuid.uuid4(), a_kind=a_kind, a_id=a_id, b_kind=b_kind, b_id=b_id, created_by=creator
-        )
-        .on_conflict_do_nothing()
-    )
-
-
-def _source_data(document: Document) -> dict[str, str] | None:
-    if document.from_kind is None or document.from_id is None:
-        return None
-    return {"kind": document.from_kind, "id": str(document.from_id)}
-
-
-def build_printer(settings: Settings) -> Printer | None:
-    """Return the printer of the configured document service, else None (spec 003299)."""
-    client = build_document_client(settings)
-    return Printer(client, settings) if client is not None else None
+    for key in keys:
+        try:
+            await storage.remove(key)
+        except StorageError:
+            continue

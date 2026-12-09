@@ -21,6 +21,7 @@ from app.modules.config_revision.schemas import (
     ConfigRevisionOut,
 )
 from app.modules.config_revision.service import (
+    ENTITY_DOCUMENT_TYPE,
     ENTITY_FLOW,
     ENTITY_FORM,
     ENTITY_SITE_CONFIG,
@@ -44,6 +45,7 @@ _RESTORE_PERM: dict[str, str] = {
     ENTITY_FORM: "form.configure",
     ENTITY_FLOW: "flow.configure",
     ENTITY_SITE_CONFIG: "admin.site",
+    ENTITY_DOCUMENT_TYPE: "admin.documents",
 }
 
 

@@ -1,17 +1,23 @@
-"""The render of the internal and the public PDF through the document service."""
+"""The render of the internal and the public PDF through the document service.
+
+A finalize renders the two documents of the protocol, ``internal`` and ``public``
+(spec 003352). Both renders run in one savepoint: if one fails, neither version stays
+and the protocol stays a draft (spec 003357). The draft with a watermark is a view and
+no document (spec 003337).
+"""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
 
 from sqlalchemy import select
 
-from app.modules.document_store.models import Document, DocumentVersion
-from app.modules.document_store.service import DocumentStore, NewDocument, Print
+from app.modules.document_store.models import DocumentType
+from app.modules.document_store.service import Content, DocumentStore, Element, Revision
 from app.modules.files.storage import StorageError
+from app.modules.gremien.models import Gremium
+from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.protocol.dataset import PROTOCOL_EDITION, PROTOCOL_TYPE
 from app.modules.protocol.public import PublicSnapshot, apply_public_snapshot
 from app.modules.protocol.service.dataset import DatasetOps
 from app.shared.errors import ServiceUnavailableError
@@ -20,126 +26,112 @@ from app.shared.errors import ServiceUnavailableError
 class RenderOps(DatasetOps):
     """PDF render through the document service and storage as documents."""
 
-    async def _render_both(
-        self, protocol: Protocol, *, mail_public: bool
-    ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
-        """Render the internal and the public PDF and store the public snapshot.
+    def _document_store(self) -> DocumentStore:
+        return DocumentStore(
+            self.session, storage=self.storage, printer=self.printer, settings=self._settings()
+        )
 
-        Each PDF is a version of the document of its variant (spec 003315), which the
-        render stores itself, so the uploads after the commit are empty.
+    async def element(self, protocol: Protocol, variant: str | None) -> Element:
+        """The element of a document of the protocol (spec 003303, 003324, 003325)."""
+        type_id = await self.session.scalar(
+            select(DocumentType.id).where(DocumentType.kind == "protocol")
+        )
+        meeting = await self.session.get(Meeting, protocol.meeting_id)
+        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        base = self._settings().public_base_url.rstrip("/")
+        if type_id is None:  # pragma: no cover - the migration makes the type
+            raise ServiceUnavailableError(
+                "The protocol has no document type.", code="documents_not_configured"
+            )
+        return Element(
+            kind="protocol",
+            id=protocol.id,
+            type_id=type_id,
+            title=meeting.title if meeting is not None else None,
+            correspondent=gremium.name if gremium is not None else None,
+            uri=f"{base}/meetings/{protocol.meeting_id}",
+            variant=variant,
+        )
+
+    def _builder(self, protocol: Protocol, *, public: bool, watermark: str | None = None):  # noqa: ANN202
+        async def build(revision: Revision) -> Content:
+            data = await self._protocol_data(
+                protocol, public=public, watermark=watermark, revision=revision
+            )
+            return Content("minutes", data)
+
+        return build
+
+    async def _render_both(
+        self, protocol: Protocol, *, mail_public: bool, compare: bool = True
+    ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
+        """Render the internal and the public document and store the public snapshot.
+
+        Each PDF is a version of the document of its variant, which the store keeps
+        itself, so the uploads after the commit are empty. Without the storage or the
+        service, the finalize goes on without a PDF (demo or contract CI).
 
         Returns:
             The uploads, and the PDF for the mail: the public one when a non-public
             item or a blackout mark exists, else the internal one.
         """
-        internal_pdf = await self._render_pdf(protocol, public=False)
-        snapshot = PublicSnapshot()
-        await self._build_document(protocol, public=True, snapshot=snapshot)
-        public_pdf = await self._render_pdf(protocol, public=True)
-        apply_public_snapshot(protocol, snapshot, public_pdf)
-        return (), (public_pdf if mail_public else internal_pdf)
+        if self.storage is None or self.printer is None:
+            return (), None
+        store = self._document_store()
+        async with self.session.begin_nested():
+            internal = await store.render_element(
+                await self.element(protocol, "internal"),
+                self._builder(protocol, public=False),
+                None,
+                compare=compare,
+            )
+            snapshot = PublicSnapshot()
+            await self._build_document(protocol, public=True, snapshot=snapshot)
+            public = await store.render_element(
+                await self.element(protocol, "public"),
+                self._builder(protocol, public=True),
+                None,
+                compare=compare,
+            )
+        protocol.pdf_storage_key = internal.version.storage_key
+        protocol.public_pdf_storage_key = public.version.storage_key
+        apply_public_snapshot(protocol, snapshot, public.pdf)
+        return (), (public.pdf if mail_public else internal.pdf)
 
-    async def _render_internal(
-        self, protocol: Protocol
-    ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
-        """Render the internal PDF only, which the mail then carries."""
-        return (), await self._render_pdf(protocol)
+    async def _render_public(self, protocol: Protocol) -> bytes | None:
+        """Render the public document of a final protocol (spec 003352), for the backfill."""
+        if self.storage is None or self.printer is None:
+            return None
+        public = await self._document_store().render_element(
+            await self.element(protocol, "public"), self._builder(protocol, public=True), None
+        )
+        protocol.public_pdf_storage_key = public.version.storage_key
+        return public.pdf
 
     async def _render_pdf(
-        self,
-        protocol: Protocol,
-        *,
-        public: bool = False,
-        watermark: str | None = None,
+        self, protocol: Protocol, *, public: bool = False, watermark: str | None = None
     ) -> bytes | None:
-        """Render one variant through the document service and return the PDF bytes.
-
-        The dataset is of type VS-GRE-PRO-01 (spec 003315). `watermark` puts a text across
-        every page (the draft that goes to the members, spec 000925); such a render is no
-        document and sets no key column. Every other render adds a version to the
-        document of the protocol and its variant, ``internal`` or ``public``, and makes
-        that document on the first render. The key column of the variant then names the
-        stored PDF of that version.
-
-        Storage and the service are the on/off switch: without them, finalize continues
-        without a PDF (demo or contract CI).
+        """Render the draft with a watermark as a view that is not stored (spec 003337).
 
         Returns:
-            The PDF bytes, or `None` when storage or the service is off.
+            The PDF bytes, or `None` when the storage or the service is off.
 
         Raises:
             ValidationProblem: The service refused the dataset (422).
-            ServiceUnavailableError: The service does not answer (503). The draft survives.
+            ServiceUnavailableError: The service does not answer (503).
         """
         if self.storage is None or self.printer is None:
             return None
-        data = await self._protocol_data(protocol, public=public, watermark=watermark)
-        if watermark:
-            base = self._settings().public_base_url.rstrip("/")
-            printed = await self.printer.print(
-                Print(
-                    uri=f"{base}/meetings/{protocol.meeting_id}",
-                    doc_type=PROTOCOL_TYPE,
-                    edition=PROTOCOL_EDITION,
-                    data=data,
-                )
-            )
-            return printed.pdf
-        store = DocumentStore(
-            self.session,
-            storage=self.storage,
-            client=self.printer.client,
-            settings=self.printer.settings,
-            link_kinds=("protocol",),
+        return await self._document_store().view(
+            await self.element(protocol, "public" if public else "internal"),
+            self._builder(protocol, public=public, watermark=watermark),
         )
-        variant = "public" if public else "internal"
-        found = await self.session.scalar(
-            select(Document).where(
-                Document.from_kind == "protocol",
-                Document.from_id == protocol.id,
-                Document.variant == variant,
-            )
-        )
-        version, pdf = (
-            await store.render_again(found, data, None)
-            if found is not None
-            else await self._first_version(store, protocol, data, variant)
-        )
-        if public:
-            protocol.public_pdf_storage_key = version.storage_key
-        else:
-            protocol.pdf_storage_key = version.storage_key
-        return pdf
-
-    async def _first_version(
-        self, store: DocumentStore, protocol: Protocol, data: dict[str, Any], variant: str
-    ) -> tuple[DocumentVersion, bytes]:
-        """Make the document of a variant and return its first version and PDF."""
-        document, pdf = await store.make_pdf(
-            NewDocument(
-                doc_type=PROTOCOL_TYPE,
-                edition=PROTOCOL_EDITION,
-                data=data,
-                source=("protocol", protocol.id),
-                variant=variant,
-            ),
-            None,
-        )
-        return await store.version(document), pdf
 
     async def _store(self, uploads: Sequence[tuple[str, bytes]]) -> None:
         """Upload the rendered PDFs to object storage AFTER a successful commit.
 
-        The MinIO object appears only now, so a failed commit leaves no orphaned
-        object. With storage off, `uploads` is empty because `_render_pdf` returned
-        `None`.
-
-        The 503 message does not name the storage path.
-
         Raises:
-            ServiceUnavailableError: The storage failed for a short time (503). The
-                protocol is already committed as `final`. A repeated `finalize` is a
-                no-op through the `status=='final'` idempotency.
+            ServiceUnavailableError: The storage failed for a short time (503).
         """
         if self.storage is None:
             return

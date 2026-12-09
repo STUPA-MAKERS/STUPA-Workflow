@@ -140,7 +140,7 @@ class BackfillOps(RenderOps):
         await self._build_document(protocol, public=True, snapshot=snapshot)
         key = protocol.public_pdf_storage_key
         pdf = (
-            await self._render_pdf(protocol, public=True)
+            await self._render_public(protocol)
             if key is None
             else (await self._stored_pdf(key) if protocol.public_pdf_size is None else None)
         )

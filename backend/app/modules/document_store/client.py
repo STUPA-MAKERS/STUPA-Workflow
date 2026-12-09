@@ -1,9 +1,7 @@
 """HTTP client of the document service (rules 000033 and 000041 of STUPA-MAKERS/templates).
 
-The platform calls three routes at ``DOCUMENT_SERVICE_URL`` (spec 003299):
+The platform calls two routes at ``DOCUMENT_SERVICE_URL`` (spec 003299):
 
-* ``GET /documents``: the catalog of the document types, their editions and schemas
-  (spec 003305);
 * ``POST /documents``: a dataset in, the PDF out (spec 003306);
 * ``POST /documents/read``: a PDF in, its facts out (spec 003307).
 
@@ -58,48 +56,12 @@ class _Wire(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True, populate_by_name=True)
 
 
-class CatalogEdition(_Wire):
-    """One edition of a document type with the schema of its ``data``."""
+class ReadField(_Wire):
+    """One form field of a read PDF (rule 000068 of STUPA-MAKERS/templates; spec 003332)."""
 
-    version: str = Field(alias="edition")
-    json_schema: dict[str, Any] = Field(alias="schema")
-    recommended: dict[str, Any] | None = None
-
-
-class CatalogType(_Wire):
-    """One document type of the catalog (rule 000049 of STUPA-MAKERS/templates; spec 003305)."""
-
-    type: str = Field(alias="number")
-    title: str
-    newest: str
-    editions: tuple[CatalogEdition, ...]
-
-
-class CatalogFallback(_Wire):
-    """The fallback document: a document without a type (rule 000050 of STUPA-MAKERS/templates)."""
-
-    json_schema: dict[str, Any] = Field(alias="schema")
-
-
-class Catalog(_Wire):
-    """The answer of ``GET /documents``."""
-
-    types: tuple[CatalogType, ...]
-    fallback: CatalogFallback | None = None
-
-    def find(self, doc_type: str) -> CatalogType | None:
-        """Return the type with the number ``doc_type``, else None."""
-        return next((t for t in self.types if t.type == doc_type), None)
-
-    def edition(self, doc_type: str, edition: str) -> CatalogEdition | None:
-        """Return the edition of the type, else None."""
-        found = self.find(doc_type)
-        return next((e for e in found.editions if e.version == edition), None) if found else None
-
-    def has(self, doc_type: str, edition: str) -> bool:
-        """Tell if the catalog has the type with this edition."""
-        found = self.find(doc_type)
-        return found is not None and any(e.version == edition for e in found.editions)
+    path: str
+    kind: Literal["text", "choice", "signature"]
+    value: str | list[str] | bool | None = None
 
 
 class ReadAnswer(_Wire):
@@ -112,8 +74,10 @@ class ReadAnswer(_Wire):
     title: str | None = None
     correspondent: str | None = None
     read_date: date | None = Field(default=None, alias="date")
+    metadata: dict[str, Any] | None = None
     signature: Literal["valid", "invalid", "unknown_key", "absent"] = "absent"
     dataset: dict[str, Any] | None = None
+    fields: tuple[ReadField, ...] = ()
 
 
 def _detail(response: httpx.Response) -> str:
@@ -153,20 +117,6 @@ class DocumentServiceClient:
                 return await client.request(method, self._url(path), **kwargs)
         except httpx.HTTPError as exc:
             raise DocumentServiceError(f"transport error ({type(exc).__name__})") from exc
-
-    async def catalog(self) -> Catalog:
-        """Read the catalog of the document types (spec 003305).
-
-        Raises:
-            DocumentServiceError: The service failed or answered no catalog.
-        """
-        response = await self._send("GET", "/documents")
-        if response.status_code != httpx.codes.OK:
-            raise DocumentServiceError(_detail(response), status=response.status_code)
-        try:
-            return Catalog.model_validate_json(response.content)
-        except ValidationError as exc:
-            raise DocumentServiceError("the catalog has a wrong form") from exc
 
     async def render(self, dataset: dict[str, Any]) -> bytes:
         """Send a dataset and return the bytes of the PDF (spec 003306).

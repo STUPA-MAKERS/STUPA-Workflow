@@ -155,6 +155,9 @@ class ApplicationTypeOps(ConfigServiceBase):
         )
         self.session.add(row)
         await self.session.flush()
+        from app.modules.document_pages.types import DocumentTypes
+
+        await DocumentTypes(self.session).made_with_application_type(row.id, actor)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "application_type", row.id)
         await self.session.commit()
         return _type_out(row)
@@ -226,6 +229,9 @@ class ApplicationTypeOps(ConfigServiceBase):
                 "application type still has applications and cannot be deleted",
                 code="application_type_in_use",
             )
+        from app.modules.document_pages.types import DocumentTypes
+
+        await DocumentTypes(self.session).deleted_with_application_type(row_id, actor)
         await self.session.delete(row)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "application_type", row_id)
         await self.session.commit()

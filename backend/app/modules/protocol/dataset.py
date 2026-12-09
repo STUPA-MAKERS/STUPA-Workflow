@@ -1,11 +1,12 @@
-"""The parts of the dataset of a protocol of type VS-GRE-PRO-01 (spec 003315).
+"""The parts of the dataset of a protocol of the format minutes (spec 003349-003353).
 
-The document service makes the PDF of a protocol from the dataset of rule 000034 of
-STUPA-MAKERS/templates. The facts of the Sitzung are fields, the votes are entries of
-``decisions`` and ``elections``, and the text is Markdown that refers to a vote with
-``{{decision <id>}}`` or ``{{election <id>}}``, to an image and to an Anlage by its
-name in ``images`` and ``attachments``. The functions here are pure; the service reads
-the rows.
+The document service makes the PDF of a protocol from a dataset of rule 000034 of
+STUPA-MAKERS/templates. The first page holds the configured sections of facts of the
+Sitzung (spec 003349), the votes are entries of ``decisions`` and ``elections``, and the
+text is Markdown that refers to a vote with ``{{decision <id>}}`` or ``{{election <id>}}``,
+to an image and to an Anlage by its name in ``images`` and ``attachments``. The signature
+fields are configured (spec 003350). The functions here are pure; the service reads the
+rows.
 """
 
 from __future__ import annotations
@@ -17,10 +18,28 @@ from typing import Any, Final
 
 from app.modules.voting.schemas import VoteOut
 
-#: The document type and the edition that the dataset follows. A new edition of the
-#: type can change ``data``, so the platform names the edition it writes.
-PROTOCOL_TYPE: Final = "VS-GRE-PRO-01"
-PROTOCOL_EDITION: Final = "2026-12.1"
+#: The prefix of the texts of a protocol in the text catalog (spec 003363).
+TEXTS: Final = "documents.protocol."
+#: The facts of the first page (spec 003349).
+FACTS: Final[tuple[str, ...]] = (
+    "gremium",
+    "date",
+    "time",
+    "duration",
+    "kind",
+    "form",
+    "place",
+    "keepers",
+    "quorum",
+    "present",
+    "excused",
+    "absent",
+    "guests",
+)
+#: The facts that name a person: the public document shows a count or nothing (spec 003353).
+_NAME_FACTS: Final = frozenset({"present", "excused", "absent"})
+#: The signers of a signature field (spec 003350).
+SIGNERS: Final[tuple[str, ...]] = ("keepers", "none")
 
 #: The most Anlagen of one protocol (rule 000034 of STUPA-MAKERS/templates).
 MAX_ATTACHMENTS: Final = 20
@@ -102,7 +121,7 @@ def election_entry(view: VoteOut, entry_id: str, *, public: bool) -> dict[str, A
     ]
     return {
         "id": entry_id,
-        "office": ((view.question or "").strip() or "Wahl")[:300],
+        "office": ((view.question or "").strip() or "-")[:300],
         "candidates": candidates,
         "seats": election.seats,
         **({} if public else {"abstain": result.abstentions}),
@@ -177,3 +196,53 @@ def with_attachments(body: str, loaded: Mapping[str, bytes]) -> tuple[str, list[
         for name in kept
     ]
     return text, attachments
+
+
+def first_page(
+    config: Sequence[Mapping[str, Any]], facts: Mapping[str, str | None], *, public: bool
+) -> list[dict[str, Any]]:
+    """The configured sections of the first page as sections ``fields`` (spec 003349).
+
+    ``facts`` holds the text of each fact for the internal document; for a name fact the
+    public document shows the count, and it leaves out the row ``keepers`` (spec 003353).
+    A row without a value and a section without a row are absent.
+    """
+    sections: list[dict[str, Any]] = []
+    for section in config:
+        rows = [
+            {"label": str(row["label"]), "value": value}
+            for row in section.get("rows") or []
+            if isinstance(row, Mapping)
+            for value in (_fact(row.get("fact"), facts, public=public),)
+            if value is not None
+        ]
+        if rows:
+            title = section.get("title")
+            sections.append(
+                {"kind": "fields", **({"title": title} if title else {}), "fields": rows}
+            )
+    return sections
+
+
+def _fact(fact: object, facts: Mapping[str, str | None], *, public: bool) -> str | None:
+    if not isinstance(fact, str) or (public and fact == "keepers"):
+        return None
+    if public and fact in _NAME_FACTS:
+        return facts.get(f"{fact}_count")
+    return facts.get(fact)
+
+
+def signature_fields(
+    config: Sequence[Mapping[str, Any]], keepers: Sequence[str], *, public: bool
+) -> list[dict[str, Any]]:
+    """The configured signature fields (spec 003350, 003353)."""
+    names = ", ".join(dict.fromkeys(k for k in keepers if k))[:200] or None
+    return [
+        {
+            "name": names if row.get("signer") == "keepers" and not public else None,
+            "role": str(row["role"]),
+            **({"statement": row["statement"]} if row.get("statement") else {}),
+        }
+        for row in config
+        if isinstance(row, Mapping) and row.get("role")
+    ]

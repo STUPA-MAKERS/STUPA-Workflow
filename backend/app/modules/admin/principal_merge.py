@@ -112,7 +112,7 @@ from app.modules.calendar.models import Answer as CalendarAnswer
 from app.modules.calendar.models import Appointment as CalendarAppointment
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.document_store.models import Document, DocumentType, DocumentVersion
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
 from app.modules.gremien.membership_sync import sync_principal_memberships

@@ -1,15 +1,17 @@
-"""The mappings of the document types and of the forms (spec 003310, 003311, 003312).
+"""The document forms and the assignments on the page /admin/documents.
 
-- ``GET /admin/documents/mappings`` lists each mapping.
-- ``PUT /admin/documents/mappings/types`` stores the mapping of a type and edition for one
-  kind of source (spec 003310).
-- ``PUT /admin/documents/mappings/forms/{application_type_id}`` stores the type of the
-  form of an Antragsart and its mapping (spec 003311).
-- ``DELETE /admin/documents/mappings/{mapping_id}`` deletes a mapping; a form without one
-  uses the fallback document again.
+The rules: (spec 003311, 003338-003341, 003348-003350, 003354, 003368-003372).
 
-Each route needs ``admin.documents``. A type or an edition that the catalog does not have
-answers 422 ``document_type_unknown``.
+- ``GET|POST /admin/documents/forms`` lists and makes the document forms (spec 003338).
+- ``GET|PUT|DELETE /admin/documents/forms/{id}`` reads, saves and deletes a form; a save
+  with a change makes a revision (spec 003369), a delete marks the type (spec 003372).
+- ``PUT /admin/documents/forms/{id}/active`` switches a form; no revision.
+- ``GET /admin/documents/assignments`` lists the assignments of the Antragsarten, of the
+  protocol and, while ``Budget`` is on, of the Haushaltsplan (spec 003311, 003348, 003354).
+- ``PUT /admin/documents/assignments/{type_id}`` saves one assignment.
+
+Each route needs ``admin.documents``. The switch ``documents`` closes the routes of the
+forms and leaves the assignments open (spec 003300).
 """
 
 from __future__ import annotations
@@ -18,17 +20,25 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy import select
 
 from app.deps import DbSession, require_principal
 from app.modules.application_types.models import ApplicationType
 from app.modules.auth.principal import Principal
-from app.modules.document_pages.reading import DocumentReader
-from app.modules.document_pages.router import Configured, ReaderDep, StoreDep
-from app.modules.document_pages.schemas import FormMappingIn, MappingOut, TypeMappingIn
-from app.modules.document_store.mapping import MappingChange, MappingStore
-from app.modules.document_store.models import DocumentMapping
-from app.modules.document_store.service import DocumentStore
+from app.modules.config_revision.models import ConfigRevision
+from app.modules.document_pages.router import form_out
+from app.modules.document_pages.schemas import (
+    AssignmentIn,
+    AssignmentOut,
+    FormActive,
+    FormIn,
+    FormOut,
+)
+from app.modules.document_pages.types import DocumentTypes, TypeTexts
+from app.modules.document_store.models import DocumentType
+from app.modules.site_config.features import Feature, feature_on
 from app.shared.errors import NotFoundError, ProblemDetail, ValidationProblem
+from app.shared.i18n import resolve_i18n
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 ADMIN_DOCUMENTS = "admin.documents"
@@ -42,107 +52,157 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
     return dict.fromkeys(codes, _PROBLEM)
 
 
-def get_mappings(session: DbSession, _: Configured) -> MappingStore:
-    """The mapping rows of the request; 404 without the service (spec 003299)."""
-    return MappingStore(session)
+async def _revision(session: DbSession, row: DocumentType) -> int:
+    found = await session.scalar(
+        select(ConfigRevision.version).where(ConfigRevision.id == row.revision_id)
+    )
+    return int(found or 0)
 
 
-MappingsDep = Annotated[MappingStore, Depends(get_mappings)]
+async def _form(session: DbSession, form_id: uuid.UUID) -> DocumentType:
+    return await DocumentTypes(session).get(form_id, "form")
 
 
-def _out(row: DocumentMapping) -> MappingOut:
-    return MappingOut.model_validate(
+def _texts(payload: FormIn) -> TypeTexts:
+    return TypeTexts(
+        payload.key,
+        payload.edition,
+        payload.title,
+        payload.content.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
+
+
+@router.get("/forms", response_model=list[FormOut], responses=_errors(401, 403, 404))
+async def list_forms(session: DbSession, _: Admin) -> list[FormOut]:
+    """The document forms that are not deleted (spec 003338, 003372)."""
+    rows = await DocumentTypes(session).forms()
+    return [form_out(row, await _revision(session, row)) for row in rows]
+
+
+@router.post(
+    "/forms",
+    response_model=FormOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def create_form(payload: FormIn, session: DbSession, principal: Admin) -> FormOut:
+    """Make a document form with a new Type UUID (spec 003338, 003368)."""
+    row = await DocumentTypes(session).create("form", _texts(payload), principal.sub)
+    await session.commit()
+    await session.refresh(row)
+    return form_out(row, await _revision(session, row))
+
+
+@router.get("/forms/{form_id}", response_model=FormOut, responses=_errors(401, 403, 404))
+async def read_form(form_id: uuid.UUID, session: DbSession, _: Admin) -> FormOut:
+    """One document form."""
+    row = await _form(session, form_id)
+    return form_out(row, await _revision(session, row))
+
+
+@router.put("/forms/{form_id}", response_model=FormOut, responses=_errors(401, 403, 404, 409, 422))
+async def save_form(
+    form_id: uuid.UUID, payload: FormIn, session: DbSession, principal: Admin
+) -> FormOut:
+    """Save a document form; only a change makes a revision (spec 003369)."""
+    row = await _form(session, form_id)
+    await DocumentTypes(session).save(row, _texts(payload), principal.sub)
+    await session.commit()
+    await session.refresh(row)
+    return form_out(row, await _revision(session, row))
+
+
+@router.put("/forms/{form_id}/active", response_model=FormOut, responses=_errors(401, 403, 404))
+async def switch_form(
+    form_id: uuid.UUID, payload: FormActive, session: DbSession, principal: Admin
+) -> FormOut:
+    """Switch a document form active or not active (spec 003338)."""
+    row = await _form(session, form_id)
+    await DocumentTypes(session).set_active(row, payload.active, principal.sub)
+    await session.commit()
+    await session.refresh(row)
+    return form_out(row, await _revision(session, row))
+
+
+@router.delete(
+    "/forms/{form_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_errors(401, 403, 404)
+)
+async def delete_form(form_id: uuid.UUID, session: DbSession, principal: Admin) -> Response:
+    """Mark a document form as deleted; its documents stay (spec 003342, 003372)."""
+    row = await _form(session, form_id)
+    await DocumentTypes(session).delete(row, principal.sub)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _assignment(session: DbSession, row: DocumentType) -> AssignmentOut:
+    name = None
+    if row.application_type_id is not None:
+        names = await session.scalar(
+            select(ApplicationType.name_i18n).where(ApplicationType.id == row.application_type_id)
+        )
+        name = resolve_i18n(names, "de") if isinstance(names, dict) else None
+    content = row.content or {}
+    return AssignmentOut.model_validate(
         {
-            "id": row.id,
-            "type": row.doc_type,
-            "edition": row.edition,
-            "sourceKind": row.source_kind,
+            "typeId": row.id,
+            "kind": row.kind,
             "applicationTypeId": row.application_type_id,
-            "fields": row.fields,
-            "updatedAt": row.updated_at,
+            "name": name,
+            "key": row.key,
+            "edition": row.edition,
+            "title": row.title,
+            "protocol": content if row.kind == "protocol" else None,
+            "revision": await _revision(session, row),
         }
     )
 
 
-async def _known(store: DocumentStore, doc_type: str, edition: str) -> None:
-    """Refuse a type or an edition that the catalog does not have."""
-    if not (await store.catalog()).has(doc_type, edition):
+@router.get("/assignments", response_model=list[AssignmentOut], responses=_errors(401, 403))
+async def list_assignments(session: DbSession, _: Admin) -> list[AssignmentOut]:
+    """The assignments of the Antragsarten, of the protocol and of the plan."""
+    kinds = ["application", "protocol"]
+    if await feature_on(session, Feature.BUDGET):
+        kinds.append("plan")
+    rows = await session.scalars(
+        select(DocumentType)
+        .where(DocumentType.kind.in_(kinds), DocumentType.deleted_at.is_(None))
+        .order_by(DocumentType.kind.desc(), DocumentType.created_at)
+    )
+    return [await _assignment(session, row) for row in rows.all()]
+
+
+@router.put(
+    "/assignments/{type_id}",
+    response_model=AssignmentOut,
+    responses=_errors(401, 403, 404, 422),
+)
+async def save_assignment(
+    type_id: uuid.UUID, payload: AssignmentIn, session: DbSession, principal: Admin
+) -> AssignmentOut:
+    """Save an assignment; only a change makes a revision (spec 003311, 003369)."""
+    row = await DocumentTypes(session).get(type_id)
+    if row.kind == "form":
+        raise NotFoundError("Document type not found.", code="document_type_not_found")
+    parts = (payload.key, payload.edition, payload.title)
+    if any(p is None for p in parts) and any(p is not None for p in parts):
         raise ValidationProblem(
-            "The catalog has no such document type or edition.",
-            code="document_type_unknown",
-            errors=[{"field": "type", "msg": "document_type_unknown"}],
+            "An assignment has an ID, an edition and a title, or none of them.",
+            code="document_assignment_incomplete",
+            errors=[
+                {"field": name, "msg": "required"}
+                for name, value in zip(("key", "edition", "title"), parts, strict=True)
+                if value is None
+            ],
         )
-
-
-async def _saved(mappings: MappingStore, row: DocumentMapping) -> MappingOut:
-    await mappings.session.commit()
-    await mappings.session.refresh(row)
-    return _out(row)
-
-
-async def _actor(reader: DocumentReader, principal: Principal) -> uuid.UUID:
-    return await reader.actor(principal)
-
-
-@router.get("/mappings", response_model=list[MappingOut], responses=_errors(401, 403, 404))
-async def list_mappings(mappings: MappingsDep, _: Admin) -> list[MappingOut]:
-    """Each mapping, the type mappings first (spec 003310)."""
-    return [_out(row) for row in await mappings.all()]
-
-
-@router.put(
-    "/mappings/types", response_model=MappingOut, responses=_errors(401, 403, 404, 422, 503)
-)
-async def put_type_mapping(
-    payload: TypeMappingIn,
-    mappings: MappingsDep,
-    store: StoreDep,
-    reader: ReaderDep,
-    principal: Admin,
-) -> MappingOut:
-    """Store the mapping of a type and edition (spec 003310)."""
-    await _known(store, payload.doc_type, payload.edition)
-    row = await mappings.put_type(
-        MappingChange(payload.doc_type, payload.edition, payload.fields, payload.source_kind),
-        await _actor(reader, principal),
+    content: dict[str, Any] = (
+        payload.protocol.model_dump(mode="json", exclude_none=True)
+        if row.kind == "protocol" and payload.protocol is not None
+        else (dict(row.content or {}) if row.kind == "protocol" else {})
     )
-    return await _saved(mappings, row)
-
-
-@router.put(
-    "/mappings/forms/{application_type_id}",
-    response_model=MappingOut,
-    responses=_errors(401, 403, 404, 422, 503),
-)
-async def put_form_mapping(
-    application_type_id: uuid.UUID,
-    payload: FormMappingIn,
-    mappings: MappingsDep,
-    store: StoreDep,
-    reader: ReaderDep,
-    principal: Admin,
-) -> MappingOut:
-    """Store the document type of a form and its mapping (spec 003311)."""
-    if await mappings.session.get(ApplicationType, application_type_id) is None:
-        raise NotFoundError("No such Antragsart.", code="application_type_not_found")
-    await _known(store, payload.doc_type, payload.edition)
-    row = await mappings.put_form(
-        application_type_id,
-        MappingChange(payload.doc_type, payload.edition, payload.fields),
-        await _actor(reader, principal),
+    await DocumentTypes(session).save(
+        row, TypeTexts(payload.key, payload.edition, payload.title, content), principal.sub
     )
-    return await _saved(mappings, row)
-
-
-@router.delete(
-    "/mappings/{mapping_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses=_errors(401, 403, 404),
-)
-async def delete_mapping(
-    mapping_id: uuid.UUID, mappings: MappingsDep, reader: ReaderDep, principal: Admin
-) -> Response:
-    """Delete a mapping (spec 003310)."""
-    await mappings.delete(mapping_id, await _actor(reader, principal))
-    await mappings.session.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await session.commit()
+    await session.refresh(row)
+    return await _assignment(session, row)

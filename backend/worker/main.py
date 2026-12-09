@@ -34,6 +34,7 @@ from worker.cd_builtin import migrate_builtin_cd_logos
 from worker.cd_builtin import on_startup as cd_builtin_on_startup
 from worker.deadlines import on_startup as deadlines_on_startup
 from worker.deadlines import process_deadlines
+from worker.documents import rerender_documents
 from worker.drafts import process_draft_reminders
 from worker.event_sales import read_mollie_money, read_pretix_sales
 from worker.files_drafts import purge_draft_attachments
@@ -189,6 +190,7 @@ class WorkerSettings:
         migrate_builtin_cd_logos,
         fetch_external_calendars,
         process_paperless_filings,
+        rerender_documents,
         read_pretix_sales,
         read_mollie_money,
     ]
@@ -200,6 +202,7 @@ class WorkerSettings:
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),
         cron(process_paperless_filings, second=45),
+        cron(rerender_documents, minute=set(range(0, 60, 5)), second=50),
         cron(process_task_reminders, minute=10),
         cron(process_draft_reminders, minute=15),
         cron(purge_draft_attachments, minute=20),

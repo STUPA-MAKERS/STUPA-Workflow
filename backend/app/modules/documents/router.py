@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from app.deps import DbSession, SettingsDep
 from app.modules.applications.access import Access, require_app_view
 from app.modules.applications.service import ApplicationsService
-from app.modules.document_store.service import build_printer
+from app.modules.document_store.service import actor_of, build_printer
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.storage import ObjectStorage
 from app.shared.antiabuse import rate_limit_pdf_render
@@ -76,6 +76,7 @@ async def get_application_pdf(
     not read prints as `(nicht sichtbar)`.
     """
     doc = await service.reader_doc(ApplicationsService(session), access)
-    pdf = await service.render(doc, access.application_id)
+    actor = await actor_of(session, access.principal.sub) if access.principal is not None else None
+    pdf = await service.render(doc, access.application_id, actor)
     name = application_pdf_filename(doc.title, doc.received_on)
     return file_response(pdf, name=name, mime="application/pdf", inline=inline)

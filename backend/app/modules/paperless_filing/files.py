@@ -178,7 +178,7 @@ class FileBuilder:
         )
         try:
             doc = await pdfs.reader_doc(ApplicationsService(self.session), access)
-            content = await pdfs.render(doc, filing.element_id)
+            content = await pdfs.render(doc, filing.element_id, None)
         except NotFoundError as exc:
             raise BuildError("source_missing", final=True) from exc
         except AppError as exc:
@@ -229,21 +229,23 @@ class FileBuilder:
         except NotFoundError as exc:
             raise BuildError("source_missing", final=True) from exc
         store = DocumentStore(
-            self.session,
-            storage=self.storage,
-            client=self.printer.client,
-            settings=self.printer.settings,
-            link_kinds=("plan_version",),
+            self.session, storage=self.storage, printer=self.printer, settings=self.settings
         )
-        try:
-            content = await plan_pdf(
-                store, plan_export.plan_file(export), filing.source_id, export.head.exported_on
-            )
-        except AppError as exc:
-            raise BuildError("render", final=exc.status < 500) from exc
         gremium_id = await self.session.scalar(
             select(Budget.gremium_id).where(Budget.id == plan.budget_id)
         )
+        gremium = await self.session.get(Gremium, gremium_id) if gremium_id else None
+        try:
+            content = await plan_pdf(
+                store,
+                plan_export.plan_file(export),
+                filing.source_id,
+                None,
+                correspondent=gremium.name if gremium is not None else None,
+                path=f"/budget/plan?budget={plan.budget_id}&fy={plan.fiscal_year_id}",
+            )
+        except AppError as exc:
+            raise BuildError("render", final=exc.status < 500) from exc
         return Prepared(
             filename=plan_export.export_filename(export.head, "pdf"),
             content=content,

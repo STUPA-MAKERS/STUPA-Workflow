@@ -296,6 +296,8 @@ def _event_target(event: Event) -> Resolved:
 DOCUMENT = "document"
 #: The right that reads every document (spec 003304).
 DOCUMENT_VIEW = "document.view"
+#: The right that changes documents; its holder reads each document (spec 003304).
+DOCUMENT_MANAGE = "document.manage"
 
 
 def _document_target_of(doc: Document) -> Resolved:
@@ -954,7 +956,7 @@ class LinkResolver:
     ) -> dict[uuid.UUID, Resolved]:
         """Resolve the documents: ``document.view`` or the read of the source (spec 003304)."""
         docs = (await self.session.scalars(select(Document).where(Document.id.in_(ids)))).all()
-        every = principal.has(DOCUMENT_VIEW)
+        every = principal.has(DOCUMENT_VIEW) or principal.has(DOCUMENT_MANAGE)
         return {
             doc.id: _document_target_of(doc)
             for doc in docs
@@ -962,12 +964,35 @@ class LinkResolver:
         }
 
     async def source_readable(self, doc: Document, principal: Principal) -> bool:
-        """Tell if the principal reads the source element of a document (spec 003304)."""
+        """Tell if the principal reads a document through its element (spec 003304).
+
+        The document of an Antrag needs the full view of the Antrag; the public document
+        of a protocol is open to each reader of the public protocol; each other document
+        follows the read of its element.
+        """
         if doc.from_kind is None or doc.from_id is None or doc.from_kind == DOCUMENT:
             return False
         if doc.from_kind not in LINK_KINDS:
             return False
+        if doc.from_kind == "application":
+            return await self._reads_as_member(doc.from_id, principal)
+        if doc.from_kind == "protocol" and doc.variant == "public":
+            return await self.public_protocol(doc.from_id) or await self.readable(
+                doc.from_kind, doc.from_id, principal
+            )
         return await self.readable(doc.from_kind, doc.from_id, principal)
+
+    async def public_protocol(self, protocol_id: uuid.UUID) -> bool:
+        """Tell if a protocol is on the public protocols page (spec 000172)."""
+        from app.modules.meetings.protocol_models import Protocol
+        from app.modules.protocol.public import visible_clause
+
+        found = await self.session.scalar(
+            select(Protocol.id)
+            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .where(Protocol.id == protocol_id, visible_clause())
+        )
+        return found is not None
 
     async def _document_candidates(self, term: str) -> list[uuid.UUID]:
         """The newest documents whose number or title holds the term."""

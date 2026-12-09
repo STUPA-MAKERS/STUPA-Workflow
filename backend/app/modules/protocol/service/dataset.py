@@ -1,10 +1,10 @@
-"""The dataset of a protocol for the document service (spec 003315).
+"""The dataset of a protocol of the format minutes (spec 003349-003353).
 
-The dataset follows the type VS-GRE-PRO-01 of STUPA-MAKERS/templates (rule 000034). The
-text of each TOP is the text of the editor. A vote that the protokollant put into the
+The text of each TOP is the text of the editor. A vote that the protokollant put into the
 text becomes a marker of its entry in ``decisions`` or ``elections``, and every other
-closed vote of the TOP gets its marker below the text. A poll is no decision and stays
-a quote. The public variant blacks out the marked text and each name.
+closed vote of the TOP gets its marker below the text. A poll is no decision and stays a
+quote. The first page and the signature fields come from the assignment of the protocol
+(spec 003348). The public variant blacks out the marked text and each name.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from app.modules.applications.models import Application
 from app.modules.applications.service import ApplicationsService
+from app.modules.document_store.service import Revision
 from app.modules.documents.service import ANLAGE_MARK, ApplicationPdfService, anlage_reference
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
 from app.modules.gremien.models import Gremium
@@ -38,9 +39,10 @@ from app.modules.protocol.markdown import (
 )
 from app.modules.protocol.plan_anlage import plan_reference, with_plan_reference
 from app.modules.protocol.public import passed_conditions
-from app.modules.protocol.service.common import _redacted_item
+from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.document import DocumentOps
 from app.modules.protocol.service.snippets import _guest_note, _repeat_marks, _snippet
+from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
 from app.modules.voting.service import VotingService
@@ -107,13 +109,22 @@ class DatasetOps(DocumentOps):
     """Builds the ``data`` of the dataset of a protocol."""
 
     async def _protocol_data(
-        self, protocol: Protocol, *, public: bool, watermark: str | None = None
+        self,
+        protocol: Protocol,
+        *,
+        public: bool,
+        watermark: str | None = None,
+        revision: Revision | None = None,
     ) -> dict[str, Any]:
-        """Build ``data`` of VS-GRE-PRO-01 for one variant of a protocol (spec 003315)."""
+        """Build ``data`` of the format minutes for one variant of a protocol (spec 003351).
+
+        ``revision`` is the revision of the type of the protocol: its title, its sections
+        of the first page and its signature fields (spec 003348-003350).
+        """
         meeting = await self.session.get(Meeting, protocol.meeting_id)
         gremium = await self.session.get(Gremium, protocol.gremium_id)
+        texts = await TranslationService(self.session).default_texts(ds.TEXTS)
         header = await self._header_meta(meeting)
-        guests = await GuestService(self.session).attended_count(meeting.id) if meeting else 0
         items = await self._dataset_items(protocol, public=public)
         free = (
             (black_out(protocol.markdown) if public else protocol.markdown)
@@ -131,41 +142,94 @@ class DatasetOps(DocumentOps):
         with_images, images = ds.with_images(text, await media.render_assets(text))
         body, attachments = ds.with_attachments(with_images, pdfs)
         entries = [entry for item in items for entry in item.entries]
-        quorate = await self._quorate(gremium, meeting, header.present_count)
-        keepers = [
-            {
-                "name": k.name[:200],
-                **({"from": k.from_time} if k.from_time else {}),
-                **({"to": k.to_time} if k.to_time else {}),
-            }
-            for k in header.keepers
-        ] or ([{"name": header.protokollant[:200]}] if header.protokollant else [])
-        board_member, secretary = self._signers(keepers, public=public)
         cd = await resolve_cd_variant_by_key(self.session, self.storage, protocol.cd_variant)
         head_logo = ds.logo(cd.assets, cd.title_logos) if cd else None
+        content = revision.content if revision is not None else {}
+        facts = await self._facts(protocol, meeting, gremium, header, texts)
+        day = facts["iso_date"] or ""
+        caption = (
+            texts.get(ds.TEXTS + "attachmentCaption", "")
+            .replace("{gremium}", (gremium.name if gremium else "") or "")
+            .replace("{date}", facts["date"] or "")
+            .strip()[:120]
+        )
+        sections = ds.first_page(content.get("sections") or [], facts, public=public)
+        signatures = ds.signature_fields(
+            content.get("signatures") or [], [k.name for k in header.keepers], public=public
+        )
+        title = (revision.title if revision is not None else None) or texts.get(
+            ds.TEXTS + "title", "-"
+        )
         return {
-            "committee": {"name": (gremium.name if gremium else None) or "Gremium"},
+            "title": title[:40],
+            **({"date": day} if day else {}),
             **({"logo": head_logo} if head_logo else {}),
-            "meeting": self._meeting_part(protocol, meeting, [] if public else keepers),
-            **(
-                {"quorum": {"quorate": quorate, "present": header.present_count}}
-                if quorate is not None
-                else {}
-            ),
-            "attendance": {
-                "present": ds.names(header.present, public=public),
-                "excused": ds.names(header.excused, public=public),
-                "absent": ds.names(header.absent, public=public),
-                "guests": [ds.NAME_BAR] * guests,
-            },
+            **({"sections": sections} if content.get("sections") else {}),
             "decisions": [e.value for e in entries if e.key == "decisions"],
             "elections": [e.value for e in entries if e.key == "elections"],
             "body": body,
             "images": images,
             "attachments": attachments,
+            **({"attachment_caption": caption} if caption else {}),
             **({"watermark": watermark[:40]} if watermark else {}),
-            "board_member": board_member,
-            "secretary": secretary,
+            **({"signatures": signatures} if content.get("signatures") else {}),
+        }
+
+    async def _facts(
+        self,
+        protocol: Protocol,
+        meeting: Meeting | None,
+        gremium: Gremium | None,
+        header: HeaderMeta,
+        texts: Mapping[str, str],
+    ) -> dict[str, str | None]:
+        """The text of each fact of the first page (spec 003349)."""
+        day, start_time = self._start_of(meeting)
+        created: datetime = protocol.created_at
+        the_day = day or created.astimezone(self._tz()).date()
+        start = _hhmm(start_time)
+        end = _hhmm(self._local_end_time(meeting.closed_at if meeting else None))
+        duration = _minutes(start, end)
+        kind = getattr(meeting, "kind", None)
+        form = getattr(meeting, "form", None)
+        place = (getattr(meeting, "location", None) or "").strip()
+        quorate = await self._quorate(gremium, meeting, header.present_count)
+        guests = await GuestService(self.session).attended_count(meeting.id) if meeting else 0
+        keepers = (
+            ", ".join(
+                k.name + (f" ({k.from_time}–{k.to_time or ''})" if k.from_time else "")
+                for k in header.keepers
+            )
+            or header.protokollant
+        )
+
+        def text(key: str) -> str:
+            return texts.get(ds.TEXTS + key, key)
+
+        return {
+            "iso_date": the_day.isoformat(),
+            "gremium": gremium.name if gremium else None,
+            "date": the_day.strftime("%d.%m.%Y"),
+            "time": f"{start} – {end}" if start and end else start,
+            "duration": text("duration").replace("{minutes}", str(duration))
+            if duration is not None
+            else None,
+            "kind": text(f"kind.{kind}") if kind in _KINDS else None,
+            "form": text(f"form.{form}") if form in _FORMS else None,
+            "place": place[:300] or None,
+            "keepers": keepers or None,
+            "quorum": text("quorum")
+            .replace("{state}", text("quorate" if quorate else "notQuorate"))
+            .replace("{present}", str(header.present_count))
+            if quorate is not None
+            else None,
+            "present": ", ".join(header.present) or None,
+            "excused": ", ".join(header.excused) or None,
+            "absent": ", ".join(header.absent) or None,
+            "present_count": str(len(header.present)),
+            "excused_count": str(len(header.excused)),
+            "absent_count": str(len(header.absent)),
+            "guests": str(guests),
         }
 
     async def _anlage_assets(self, protocol: Protocol, *, public: bool) -> dict[str, bytes]:
@@ -197,34 +261,6 @@ class DatasetOps(DocumentOps):
 
     def _settings(self) -> Settings:
         return self.settings or get_settings()
-
-    def _signers(self, keepers: Sequence[Mapping[str, Any]], *, public: bool) -> tuple[str, str]:
-        """The names of the two signature fields: the Vorstand and the Schriftführung."""
-        secretary = ", ".join(dict.fromkeys(str(k["name"]) for k in keepers))[:200]
-        return ds.NAME_BAR, (ds.NAME_BAR if public or not secretary else secretary)
-
-    def _meeting_part(
-        self, protocol: Protocol, meeting: Meeting | None, keepers: Sequence[Mapping[str, Any]]
-    ) -> dict[str, Any]:
-        """The facts of the Sitzung: day, times, kind, form, place and keepers."""
-        day, start_time = self._start_of(meeting)
-        created: datetime = protocol.created_at
-        start = _hhmm(start_time)
-        end = _hhmm(self._local_end_time(meeting.closed_at if meeting else None))
-        duration = _minutes(start, end)
-        kind = getattr(meeting, "kind", None)
-        form = getattr(meeting, "form", None)
-        place = (getattr(meeting, "location", None) or "").strip()
-        return {
-            "date": (day or created.astimezone(self._tz()).date()).isoformat(),
-            **({"start": start} if start else {}),
-            **({"end": end} if end else {}),
-            **({"duration_minutes": duration} if duration is not None else {}),
-            **({"kind": kind} if kind in _KINDS else {}),
-            **({"form": form} if form in _FORMS else {}),
-            **({"place": place[:300]} if place else {}),
-            **({"keepers": list(keepers)[:20]} if keepers else {}),
-        }
 
     async def _dataset_items(self, protocol: Protocol, *, public: bool) -> list[_Item]:
         """The blocks of the TOPs in the agenda order, or none without an agenda."""
@@ -263,7 +299,7 @@ class DatasetOps(DocumentOps):
     ) -> _Item:
         """The block of one TOP: time note, heading, Anlage, text and the vote markers."""
         own = item.title or (titles.get(item.application_id) if item.application_id else None)
-        heading = (own or "Tagesordnungspunkt").strip()
+        heading = (own or str(number)).strip()
         note = top_time_note(item.started_at, self._tz())
         if public and item.non_public:
             redacted, _top = _redacted_item(number)
