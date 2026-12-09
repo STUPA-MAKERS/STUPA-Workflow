@@ -1,3 +1,4 @@
+import { i18nLabel } from '@shared/forms/i18n-text';
 import { monthOptions } from '@shared/month-options';
 import {
   ChangeDetectionStrategy,
@@ -36,6 +37,7 @@ import {
   type Gremium,
   type GremiumCreateBody,
   type GremiumPublicPreview,
+  type GremiumRole,
   type GremiumUpdateBody,
   slugify,
 } from '../../admin.models';
@@ -91,6 +93,8 @@ export interface GremiumForm {
   readonly protocolsPublic: boolean;
   /** The signature lines of the protocol PDF, one per line (spec 003007). */
   readonly protocolSignatures: string;
+  /** The Vorsitz role of the gremium; empty = none (spec 003381). */
+  readonly chairRoleId: string;
 }
 
 export function emptyGremiumForm(): GremiumForm {
@@ -111,6 +115,7 @@ export function emptyGremiumForm(): GremiumForm {
     mailRecipients: '',
     protocolsPublic: false,
     protocolSignatures: '',
+    chairRoleId: '',
   };
 }
 
@@ -246,6 +251,14 @@ export class GremiumDialogComponent {
   protected readonly cdOptions = computed<SelectOption[]>(() =>
     this.cdVariants().map((v) => ({ value: v.id, label: v.name })),
   );
+  /** The roles of the gremium, for the Vorsitz role (spec 003381). */
+  private readonly roles = signal<readonly GremiumRole[]>([]);
+  protected readonly roleOptions = computed<SelectOption[]>(() =>
+    this.roles().map((r) => ({
+      value: r.id,
+      label: i18nLabel(r.name, this.i18n.uiLocale(), r.key),
+    })),
+  );
   protected readonly langOptions = computed<SelectOption[]>(() =>
     this.i18n.locales().map((code) => ({ value: code, label: this.i18n.languageName(code) })),
   );
@@ -293,6 +306,12 @@ export class GremiumDialogComponent {
       mailRecipients: '',
       protocolsPublic: g.protocolsPublic ?? false,
       protocolSignatures: (g.protocolSignatures ?? []).join('\n'),
+      chairRoleId: g.chairRoleId ?? '',
+    });
+    this.roles.set([]);
+    this.api.listGremiumRoles(g.id, { quiet: true }).subscribe({
+      next: (roles) => this.roles.set(roles),
+      error: () => this.roles.set([]),
     });
     this.recipientsLoading.set(true);
     this.api.getGremiumMailRecipients(g.id).subscribe({
@@ -454,7 +473,9 @@ export class GremiumDialogComponent {
       ...base,
       slug: slugify(f.name) || base.name.toLowerCase(),
     };
-    const req = g ? this.api.updateGremium(g.id, base) : this.api.createGremium(createBody);
+    const req = g
+      ? this.api.updateGremium(g.id, { ...base, chairRoleId: f.chairRoleId || null })
+      : this.api.createGremium(createBody);
     req.subscribe({
       next: (saved) => {
         if (isNew) this.created = saved;

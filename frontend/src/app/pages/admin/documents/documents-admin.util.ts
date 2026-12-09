@@ -221,7 +221,7 @@ export function protocolOf(value: FormValue): ProtocolContent {
     signatures: rowsOf(value['signatures']).map((g) => ({
       role: text(g['role']),
       statement: optional(g['statement']),
-      ...signerOf(text(g['signer']), text(g['roleKey'])),
+      signer: signerOf(text(g['signer'])),
     })),
   };
 }
@@ -237,24 +237,13 @@ export function protocolValue(content: ProtocolContent | null): FormValue {
       role: g.role,
       statement: g.statement ?? '',
       signer: g.signer,
-      roleKey: g.roleKey ?? '',
     })),
   };
 }
 
-/** The signer of a signature field of the protocol, with its role key for `role` (spec 003350). */
-function signerOf(
-  signer: string,
-  roleKey: string,
-): Pick<ProtocolContent['signatures'][number], 'signer' | 'roleKey'> {
-  switch (signer) {
-    case 'keepers':
-      return { signer: 'keepers' };
-    case 'role':
-      return { signer: 'role', roleKey: roleKey || null };
-    default:
-      return { signer: 'none' };
-  }
+/** The signer of a signature field of the protocol (spec 003350). */
+function signerOf(signer: string): ProtocolContent['signatures'][number]['signer'] {
+  return signer === 'keepers' || signer === 'chair' ? signer : 'none';
 }
 
 /**

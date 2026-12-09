@@ -220,6 +220,17 @@
           ></textarea>
         </app-textarea>
 
+        @if (!isNew()) {
+          <app-select
+            [label]="'admin.gremien.chairRole' | t"
+            [placeholder]="'admin.gremien.chairRoleNone' | t"
+            [options]="roleOptions()"
+            [ngModel]="form().chairRoleId"
+            (ngModelChange)="patch('chairRoleId', $event)"
+            name="chairRoleId"
+          />
+        }
+
         <div class="gd__public">
           <div class="rowgroup rowgroup--settings">
             <app-switch

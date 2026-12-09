@@ -122,15 +122,15 @@ describe('documents-admin.util', () => {
       sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' as const }] }],
       signatures: [
         { role: 'Protokoll', statement: null, signer: 'keepers' as const },
-        { role: 'Vorsitz', statement: null, signer: 'role' as const, roleKey: 'chair' },
+        { role: 'Vorsitz', statement: null, signer: 'chair' as const },
       ],
     };
     const value = protocolValue(protocol);
     expect(value).toEqual({
       sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' }] }],
       signatures: [
-        { role: 'Protokoll', statement: '', signer: 'keepers', roleKey: '' },
-        { role: 'Vorsitz', statement: '', signer: 'role', roleKey: 'chair' },
+        { role: 'Protokoll', statement: '', signer: 'keepers' },
+        { role: 'Vorsitz', statement: '', signer: 'chair' },
       ],
     });
     expect(protocolOf(value)).toEqual(protocol);
@@ -140,14 +140,14 @@ describe('documents-admin.util', () => {
         sections: [{ title: '', rows: [{ label: 'X', fact: '' }] }],
         signatures: [
           { role: 'R', signer: 'x' },
-          { role: 'V', signer: 'role' },
+          { role: 'V', signer: 'chair' },
         ],
       }),
     ).toEqual({
       sections: [{ title: null, rows: [{ label: 'X', fact: 'gremium' }] }],
       signatures: [
         { role: 'R', statement: null, signer: 'none' },
-        { role: 'V', statement: null, signer: 'role', roleKey: null },
+        { role: 'V', statement: null, signer: 'chair' },
       ],
     });
   });
@@ -196,9 +196,16 @@ describe('documents-admin.util', () => {
         signatures: [],
       },
     );
-    expect((value['s0.rows'] as readonly Record<string, unknown>[])[0]).toMatchObject({ kind: 'text' });
-    expect((value['s1.sums'] as readonly Record<string, unknown>[])[0]).toEqual({ label: 'S', style: '' });
-    expect(contentOf({ 's0.kind': 'sums', 's0.sums': [{ label: 'S', style: '' }] }).sections[0]).toEqual({
+    expect((value['s0.rows'] as readonly Record<string, unknown>[])[0]).toMatchObject({
+      kind: 'text',
+    });
+    expect((value['s1.sums'] as readonly Record<string, unknown>[])[0]).toEqual({
+      label: 'S',
+      style: '',
+    });
+    expect(
+      contentOf({ 's0.kind': 'sums', 's0.sums': [{ label: 'S', style: '' }] }).sections[0],
+    ).toEqual({
       kind: 'sums',
       title: null,
       sums: [{ label: 'S', style: null }],

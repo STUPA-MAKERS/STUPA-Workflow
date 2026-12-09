@@ -264,6 +264,8 @@ export interface Gremium {
   readonly protocolsPublic?: boolean;
   /** The signature lines that end the protocol PDF, in order (spec 003007). */
   readonly protocolSignatures?: readonly string[];
+  /** The role of the gremium whose one holder signs as the Vorsitz (spec 003381). */
+  readonly chairRoleId?: Uuid | null;
 }
 
 /** `GET /admin/committees/{id}/public-preview`: what a switch to "public" publishes. */
@@ -321,6 +323,8 @@ export interface GremiumUpdateBody {
   readonly protocolsPublic?: boolean;
   /** The signature lines that end the protocol PDF, in order (spec 003007). */
   readonly protocolSignatures?: readonly string[];
+  /** The role of the gremium whose one holder signs as the Vorsitz (spec 003381). */
+  readonly chairRoleId?: Uuid | null;
 }
 
 /**

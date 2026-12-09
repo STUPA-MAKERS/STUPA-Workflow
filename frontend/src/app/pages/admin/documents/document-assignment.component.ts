@@ -20,7 +20,6 @@ import {
 import { assignmentForm } from './documents-admin.form';
 import { assignmentChange, assignmentValue, missingHead } from './documents-admin.util';
 
-
 /**
  * The assignment of an Antragsart, of the protocol or of the Haushaltsplan
  * (`/admin/documents/assignments/:typeId`, right `admin.documents`, spec 003311): the ID,
@@ -74,10 +73,8 @@ export class DocumentAssignmentComponent {
   });
 
   protected readonly form = computed(() =>
-    assignmentForm(
-      this.row()?.kind === 'protocol',
-      (key, params) => this.i18n.translate(key as TranslationKey, { ...params }),
-      this.row()?.roleKeys,
+    assignmentForm(this.row()?.kind === 'protocol', (key, params) =>
+      this.i18n.translate(key as TranslationKey, { ...params }),
     ),
   );
 

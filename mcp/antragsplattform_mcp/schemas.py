@@ -304,6 +304,13 @@ class GremiumUpdate(WireModel, frozen=True):
         default=None,
         description="Replaces the signature lines that end the protocol PDF, in order",
     )
+    chairRoleId: str | None = Field(
+        default=None,
+        description=(
+            "The id of a role of this Gremium whose one holder signs the protocol as the "
+            "Vorsitz (spec 003381)"
+        ),
+    )
 
 
 class CdVariantCreate(WireModel, frozen=True):
