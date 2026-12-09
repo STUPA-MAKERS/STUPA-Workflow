@@ -228,6 +228,12 @@ def test_check_decision_target_refuses(target: SimpleNamespace | None) -> None:
     assert exc.value.code == CODE_NOT_ALLOWED
 
 
+def test_check_decision_target_refuses_a_move_between_approved_states() -> None:
+    with pytest.raises(ValidationProblem) as exc:
+        check_decision_target(cast("State", SimpleNamespace(is_approved=True)), was_approved=True)
+    assert exc.value.code == CODE_NOT_ALLOWED
+
+
 
 async def test_record_decision_supersedes_adds_and_audits(
     audits: list[dict[str, Any]],

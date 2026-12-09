@@ -180,15 +180,19 @@ def not_allowed_problem(msg: str) -> ValidationProblem:
     return ValidationProblem(msg, code=CODE_NOT_ALLOWED, errors=[{"field": "decision", "msg": msg}])
 
 
-def check_decision_target(target: State | None) -> None:
+def check_decision_target(target: State | None, *, was_approved: bool = False) -> None:
     """Admit a manual decision only for a transition into an approved state (spec 000572).
+
+    `was_approved` tells that the left state is approved. A transition between two
+    approved states takes no decision, so the approval stays as it is (spec 001610).
 
     Raises:
         ValidationProblem: `decision_not_allowed` (422).
     """
-    if target is None or not target.is_approved:
+    if target is None or not target.is_approved or was_approved:
         raise not_allowed_problem(
-            "A decision is allowed only on a transition into an approved state."
+            "A decision is allowed only on a transition from a state that is not approved"
+            " into an approved state."
         )
 
 
