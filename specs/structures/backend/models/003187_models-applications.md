@@ -150,6 +150,7 @@ classDiagram
     +forced: BOOLEAN
     +force_reason: TEXT NULL
     +outside_decision: JSONB NULL
+    +cleared_decision_id: CHAR NULL
     +id: CHAR PK
   }
   class SubmissionVersion {

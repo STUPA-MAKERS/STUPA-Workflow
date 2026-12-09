@@ -291,6 +291,11 @@ class StatusEvent(UUIDPkMixin, Base):
             ``vote:<result>`` stays, so the timeline shows "vote deleted (with its
             meeting)" for such an event. The foreign key is ``SET NULL`` as a second
             line of defense.
+        cleared_decision_id: The decision that this manual move out of the approved
+            states cleared (spec 003380). A revert of the move makes it valid again.
+            NULL when the move cleared no decision. No foreign key: `application_decision`
+            already refers to `status_event`, and a cycle would break `drop_all`. Both rows
+            go with their application (cascade), and a decision row is never deleted alone.
     """
 
     __tablename__ = "status_event"
@@ -312,6 +317,7 @@ class StatusEvent(UUIDPkMixin, Base):
     forced: Mapped[bool] = mapped_column(Boolean, server_default="false")
     force_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     outside_decision: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    cleared_decision_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
     __table_args__ = (
         Index("ix_status_event_application_id_at", "application_id", "at"),

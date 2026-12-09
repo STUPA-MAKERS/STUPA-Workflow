@@ -442,8 +442,9 @@ async def clear_decision(
 
     A manual move into a state that is not approved (spec 003380) supersedes the valid
     decision and empties `application.approved_amount`; no decision is valid after it.
-    The caller stores the returned swap in the `status_change` audit entry of the move,
-    so that a revert of the move makes the decision valid again (`redo_decision_swap`).
+    The caller names the cleared decision in the status event of the move
+    (`StatusEvent.cleared_decision_id`), so that a revert of the move makes the decision
+    valid again (`redo_decision_swap`).
 
     Returns:
         The swap (`undone_id` = the cleared decision, `restored_id` = None), or None when

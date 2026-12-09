@@ -373,6 +373,9 @@ async def test_leaving_the_approved_states_clears_the_approval(session: AsyncSes
         )
     )
     assert valid is None
+    event = await session.get(StatusEvent, res.status_event_id)
+    assert event is not None
+    assert event.cleared_decision_id is not None
     entry = await session.scalar(
         select(AuditEntry)
         .where(
