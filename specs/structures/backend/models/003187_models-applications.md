@@ -150,6 +150,7 @@ classDiagram
     +forced: BOOLEAN
     +force_reason: TEXT NULL
     +outside_decision: JSONB NULL
+    +cleared_decision_id: CHAR NULL
     +id: CHAR PK
   }
   class SubmissionVersion {
@@ -196,6 +197,7 @@ classDiagram
   Comment "*" --> "1" Application : application_id, CASCADE
   MagicLink "*" --> "1" Application : application_id, CASCADE
   StatusEvent "*" --> "1" Application : application_id, CASCADE
+  StatusEvent "*" --> "1" ApplicationDecision : cleared_decision_id, SET NULL
   StatusEvent "*" --> "1" State : from_state_id, NO ACTION
   StatusEvent "*" --> "1" State : to_state_id, NO ACTION
   StatusEvent "*" --> "1" Transition : transition_id, NO ACTION
