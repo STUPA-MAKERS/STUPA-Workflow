@@ -2,7 +2,7 @@
 id: "003392"
 title: A host entry matches its host exactly, and `*.` matches the subdomains
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

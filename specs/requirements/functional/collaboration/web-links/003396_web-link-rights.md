@@ -2,7 +2,7 @@
 id: "003396"
 title: A web link shows to each reader of the other element
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

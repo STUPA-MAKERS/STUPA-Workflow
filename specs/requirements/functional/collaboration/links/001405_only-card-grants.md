@@ -2,7 +2,7 @@
 id: "001405"
 title: Only a card gives read access to its links
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

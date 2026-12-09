@@ -2,7 +2,7 @@
 id: "003397"
 title: A web link whose host is no longer allowed does not show
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

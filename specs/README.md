@@ -111,7 +111,7 @@ specs/
 | [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Gremien have no link to the Gruppen-Zuordnung | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | draft |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | approved |
 | [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page Rollen & Rechte shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
@@ -121,7 +121,7 @@ specs/
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
-| [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | draft |
+| [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -345,25 +345,25 @@ specs/
 | [001420](requirements/functional/collaboration/graph/001420_graph-page.md) | The page Graph shows the elements of a person and their relations | approved |
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
-| [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | draft |
+| [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | approved |
 | [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | approved |
 | [001431](requirements/functional/collaboration/graph/001431_graph-api.md) | The graph has its own API | approved |
 | [001432](requirements/functional/collaboration/graph/001432_graph-features.md) | A kind of a feature that is off does not show in the graph | approved |
 | [001434](requirements/functional/collaboration/graph/001434_graph-neighbour-steps.md) | The graph shows the neighbours of the hits up to a count of steps | approved |
 | [002790](requirements/functional/collaboration/graph/002790_graph-load-more.md) | "Mehr laden" of the graph stands over the zoom buttons | approved |
 | [003271](requirements/functional/collaboration/graph/003271_graph-filter-values.md) | The graph filters have fixed dates and a fresh state | approved |
-| [001400](requirements/functional/collaboration/links/001400_any-to-any.md) | Any two elements can link to each other | draft |
+| [001400](requirements/functional/collaboration/links/001400_any-to-any.md) | Any two elements can link to each other | approved |
 | [001401](requirements/functional/collaboration/links/001401_no-direction.md) | A link has no direction | approved |
 | [001402](requirements/functional/collaboration/links/001402_one-row-two-ends.md) | A link is one row with two typed ends | approved |
 | [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | approved |
-| [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | draft |
-| [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | draft |
+| [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | approved |
+| [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | approved |
 | [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | approved |
 | [001407](requirements/functional/collaboration/links/001407_one-linked-section.md) | Each element shows all its links in Verknüpft | approved |
 | [001408](requirements/functional/collaboration/links/001408_one-picker.md) | Verknüpfen searches every kind | approved |
-| [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | draft |
+| [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
-| [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | draft |
+| [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
@@ -501,13 +501,13 @@ specs/
 | [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | approved |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every person with a role on a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
-| [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | draft |
-| [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | draft |
-| [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | draft |
-| [003397](requirements/functional/collaboration/web-links/003397_host-removed.md) | A web link whose host is no longer allowed does not show | draft |
-| [003398](requirements/functional/collaboration/web-links/003398_not-in-outputs.md) | No output for other readers names a web link | draft |
-| [003399](requirements/functional/collaboration/web-links/003399_graph.md) | The graph shows web links | draft |
-| [003400](requirements/functional/collaboration/web-links/003400_mcp.md) | An MCP link tool names a web address by its address | draft |
+| [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |
+| [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | approved |
+| [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | approved |
+| [003397](requirements/functional/collaboration/web-links/003397_host-removed.md) | A web link whose host is no longer allowed does not show | approved |
+| [003398](requirements/functional/collaboration/web-links/003398_not-in-outputs.md) | No output for other readers names a web link | approved |
+| [003399](requirements/functional/collaboration/web-links/003399_graph.md) | The graph shows web links | approved |
+| [003400](requirements/functional/collaboration/web-links/003400_mcp.md) | An MCP link tool names a web address by its address | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |
@@ -1151,9 +1151,9 @@ specs/
 | [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | approved |
 | [003101](requirements/non-functional/security/network/003101_pretix-mollie-tokens.md) | The pretix and Mollie tokens never leave the server | approved |
 | [003252](requirements/non-functional/security/network/003252_nextcloud-clouds-from-env.md) | The allowed Nextcloud instances come from the deploy settings | approved |
-| [003391](requirements/non-functional/security/network/003391_web-link-address.md) | A linked web address is https on port 443 with an allowed host | draft |
-| [003392](requirements/non-functional/security/network/003392_web-link-host-match.md) | A host entry matches its host exactly, and `*.` matches the subdomains | draft |
-| [003393](requirements/non-functional/security/network/003393_web-link-no-fetch.md) | The server never calls a linked web address | draft |
+| [003391](requirements/non-functional/security/network/003391_web-link-address.md) | A linked web address is https on port 443 with an allowed host | approved |
+| [003392](requirements/non-functional/security/network/003392_web-link-host-match.md) | A host entry matches its host exactly, and `*.` matches the subdomains | approved |
+| [003393](requirements/non-functional/security/network/003393_web-link-no-fetch.md) | The server never calls a linked web address | approved |
 | [000668](requirements/non-functional/usability/controls/000668_fiscal-year-chip.md) | The fiscal year is chosen with a chip | approved |
 | [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | removed |
 | [000931](requirements/non-functional/usability/controls/000931_back-closes-budget-dialogs.md) | The dialogs of the Haushalt close on Back | approved |

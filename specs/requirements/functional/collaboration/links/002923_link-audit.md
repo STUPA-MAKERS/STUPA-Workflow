@@ -2,7 +2,7 @@
 id: "002923"
 title: Each added or removed link has an audit entry
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 tests:

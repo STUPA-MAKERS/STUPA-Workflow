@@ -2,7 +2,7 @@
 id: "003391"
 title: A linked web address is https on port 443 with an allowed host
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

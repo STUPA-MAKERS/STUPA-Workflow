@@ -2,7 +2,7 @@
 id: "003394"
 title: The admin page Link-Hosts holds the allowed hosts of web links
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

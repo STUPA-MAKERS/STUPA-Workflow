@@ -2,7 +2,7 @@
 id: "003398"
 title: No output for other readers names a web link
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

@@ -2,7 +2,7 @@
 id: "003393"
 title: The server never calls a linked web address
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:

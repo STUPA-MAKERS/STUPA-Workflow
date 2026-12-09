@@ -2,7 +2,7 @@
 id: "003390"
 title: A web address is a kind of link end
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 implementation:
