@@ -152,6 +152,33 @@ async def test_the_last_link_takes_the_row(api: Api, maker: Maker, allowed: None
         assert await session.scalar(select(func.count()).select_from(LinkedUrl)) == 0
 
 
+async def test_a_new_card_takes_an_address_as_link(api: Api, maker: Maker, allowed: None) -> None:
+    """(spec 003390), 003391: the new card stores the address with its title."""
+    board, user, _reader = await _people(maker)
+    api.login(user)
+    with TestClient(api.app) as client:
+        made = client.post(
+            "/api/todos/cards",
+            json={
+                "boardId": str(board),
+                "title": "Wiki lesen",
+                "links": [{"kind": "url", "url": ADDRESS, "title": "Wiki"}],
+            },
+        )
+        card = _ok(made, 201)["id"]
+        (row,) = _ok(client.get("/api/links", params={"kind": "todo", "id": card}))["links"]
+        assert (row["kind"], row["title"], row["url"]) == ("url", "Wiki", NORMAL)
+        refused = client.post(
+            "/api/todos/cards",
+            json={
+                "boardId": str(board),
+                "title": "Fremd",
+                "links": [{"kind": "url", "url": "https://evil.net/"}],
+            },
+        )
+        assert (refused.status_code, refused.json()["code"]) == (422, "link_url_host_not_allowed")
+
+
 async def test_each_reader_sees_the_address_and_only_a_writer_changes_it(
     api: Api, maker: Maker, allowed: None
 ) -> None:

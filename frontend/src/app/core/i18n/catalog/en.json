@@ -5397,5 +5397,20 @@
   "admin.audit.action.mollie_connection": "Mollie connection changed",
   "sales.mollie.title": "Payments",
   "sales.link.action": "Link pretix event",
-  "sales.section": "Sales and payments"
+  "sales.section": "Sales and payments",
+  "todos.linkKind.url": "Web link",
+  "todos.picker.webLinks": "Web links",
+  "todos.picker.webLinkTitle": "Title",
+  "todos.picker.addWebLink": "Link",
+  "admin.perm.admin.link_hosts": "Manage link hosts",
+  "admin.nav.linkHosts": "Link hosts",
+  "admin.nav.linkHostsDesc": "Hosts that a web link may lead to",
+  "admin.linkHosts.title": "Link hosts",
+  "admin.linkHosts.hosts": "Hosts",
+  "admin.linkHosts.host": "Host",
+  "admin.linkHosts.add": "Add host",
+  "admin.linkHosts.invalid": "Not a host name.",
+  "admin.linkHosts.twice": "This host is already in the list.",
+  "admin.linkHosts.forbidden": "You lack the permission to manage the link hosts.",
+  "admin.linkHosts.loadError": "The link hosts could not be loaded."
 }

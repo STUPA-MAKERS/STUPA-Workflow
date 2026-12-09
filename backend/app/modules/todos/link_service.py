@@ -51,8 +51,8 @@ from app.modules.todos.schemas import (
     TodoLinkView,
 )
 from app.modules.todos.service import TodoService
-from app.modules.web_links.address import AddressError, checked_address
-from app.modules.web_links.links import UrlLinks, link_hosts
+from app.modules.web_links.address import AddressError
+from app.modules.web_links.links import UrlLinks
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 
 #: The kind that gives read access to its links (spec 001405).
@@ -265,10 +265,9 @@ class LinkService:
                 (HTTP 422).
         """
         try:
-            address, host = checked_address(url, await link_hosts(self.session))
+            return (URL_KIND, await UrlLinks(self.session).checked_store(url, title))
         except AddressError as exc:
             raise _invalid("The web address is not allowed.", exc.code, "url") from exc
-        return (URL_KIND, await UrlLinks(self.session).store(address, host, title))
 
     async def _cards(
         self, ends: Sequence[LinkEnd], principal: Principal

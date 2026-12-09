@@ -42,7 +42,28 @@
     }
   </div>
   <div class="lp__results" aria-live="polite">
-    @if (failed()) {
+    @if (naming(); as hit) {
+      <div class="lp__name">
+        <div class="lp__hit lp__hit--static">
+          <app-icon class="lp__icon" [name]="icon(hit)" [size]="18" />
+          <span class="lp__text">
+            <span class="lp__title">{{ hit.title }}</span>
+            <span class="lp__sub">{{ sub(hit) }}</span>
+          </span>
+        </div>
+        <app-input
+          (keydown.enter)="addNamed()"
+          [label]="'todos.picker.webLinkTitle' | t"
+          [placeholder]="hit.title"
+          [ngModel]="typedTitle()"
+          (ngModelChange)="typedTitle.set($event)"
+        />
+        <app-button-group class="lp__actions">
+          <app-button variant="secondary" (click)="stopNaming()">{{ 'action.cancel' | t }}</app-button>
+          <app-button (click)="addNamed()">{{ 'todos.picker.addWebLink' | t }}</app-button>
+        </app-button-group>
+      </div>
+    } @else if (failed()) {
       <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ $implicit: 'todos.picker.error', error: true }" />
     } @else if (search.applied() && !search.pending() && !groups().length) {
       <app-empty-state icon="searchOff"
@@ -52,7 +73,7 @@
         [heading]="'todos.picker.none' | t"
       />
     }
-    @for (group of groups(); track group.key) {
+    @for (group of naming() ? [] : groups(); track group.key) {
       <p class="lp__group">{{ group.label | t }}</p>
       @if (group.hits.length) {
         <ul class="lp__list">

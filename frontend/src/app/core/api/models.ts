@@ -96,6 +96,8 @@ export interface PublicSiteConfig {
    * spec 003280). Missing on an older server.
    */
   readonly help?: { readonly wikiUrl: string; readonly reportUrl?: string };
+  /** The page Link-Hosts has at least one entry, so the kind Web-Link shows (spec 003395). */
+  readonly webLinks?: boolean;
 }
 
 /** Upload limits of the wizard (`attachmentLimits` of the public site config). */

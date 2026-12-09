@@ -546,6 +546,17 @@ describe('AdminApiService — real mode (contract)', () => {
     req.flush(req.request.body);
   });
 
+  it('reads and replaces the link hosts (spec 003394)', () => {
+    let read: unknown;
+    s.getLinkHosts().subscribe((v) => (read = v));
+    http.expectOne({ method: 'GET', url: '/api/admin/link-hosts' }).flush({ hosts: ['*.example.org'] });
+    expect(read).toEqual({ hosts: ['*.example.org'] });
+    s.putLinkHosts({ hosts: ['wiki.example.org'] }).subscribe();
+    const req = http.expectOne({ method: 'PUT', url: '/api/admin/link-hosts' });
+    expect(req.request.body).toEqual({ hosts: ['wiki.example.org'] });
+    req.flush(req.request.body);
+  });
+
   it('reads and replaces the feature switches', () => {
     const switches = { activity: true, todos: true, calendar: true, meetings: true, voting: true, budget: false, invoices: true, orders: true, events: true, graph: true, public: true, push: true, paperless: true, pretix: true, mollie: true, nextcloud: true };
     let read: unknown;
@@ -1341,6 +1352,13 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     const periods = await firstValueFrom(s.getMeetingPeriods());
     expect(periods).toMatchObject({ inviteDaysOrdinary: 7, termStartMonth: 10 });
     expect(await firstValueFrom(s.putMeetingPeriods({ ...periods, absenceLimit: 5 }))).toMatchObject({ absenceLimit: 5 });
+  });
+
+  it('keeps the link hosts in the mock mode, each entry once', async () => {
+    const s = svc();
+    expect((await firstValueFrom(s.getLinkHosts())).hosts.length).toBeGreaterThan(0);
+    await firstValueFrom(s.putLinkHosts({ hosts: ['a.example.org', 'a.example.org'] }));
+    expect(await firstValueFrom(s.getLinkHosts())).toEqual({ hosts: ['a.example.org'] });
   });
 
   it('keeps the help settings in the mock store', async () => {

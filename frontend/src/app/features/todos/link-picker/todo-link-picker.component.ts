@@ -1,6 +1,8 @@
 import { StatusCatalog } from '@core/api/statuses.service';
 import { FeatureService, type FeatureKey } from '@core/features/feature.service';
 import { AuthService } from '@core/auth/auth.service';
+import { BrandingService } from '@core/branding/branding.service';
+import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { DomPortalOutlet, TemplatePortal } from '@angular/cdk/portal';
 import {
@@ -39,7 +41,10 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
 import {
   reducedMotion,
+  ButtonComponent,
+  ButtonGroupComponent,
   EmptyStateComponent,
+  InputComponent,
   focusableIn,
   IconComponent,
   isApplePlatform,
@@ -77,6 +82,7 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'todo', label: 'todos.picker.todos' },
   { value: 'paperless', label: 'todos.picker.paperless' },
   { value: 'nextcloud', label: 'todos.picker.nextcloud' },
+  { value: 'url', label: 'todos.picker.webLinks' },
 ];
 
 /** The rights of which one links a cost centre (spec 001410). */
@@ -122,7 +128,7 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
   selector: 'app-todo-link-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslatePipe, EmptyStateComponent, IconComponent],
+  imports: [NgTemplateOutlet, FormsModule, TranslatePipe, ButtonComponent, ButtonGroupComponent, EmptyStateComponent, IconComponent, InputComponent],
   templateUrl: './todo-link-picker.component.html',
   styleUrl: './todo-link-picker.component.scss',
 })
@@ -162,13 +168,16 @@ export class TodoLinkPickerComponent {
   );
   /** The kind `nextcloud` needs a linked account (spec 003259). */
   private readonly nextcloudOn = inject(NextcloudService).linked;
+  /** The kind `url` needs at least one entry on the page Link-Hosts (spec 003395). */
+  private readonly webLinksOn = inject(BrandingService).webLinks;
   readonly chips = computed(() =>
     KIND_CHIPS.filter((chip) => {
       const feature = chip.value === 'all' ? undefined : LINK_FEATURE[chip.value];
       const allowed =
         (chip.value !== 'budget' || BUDGET_WRITE.some((p) => this.auth.can(p))) &&
         (chip.value !== 'paperless' || this.paperlessOn()) &&
-        (chip.value !== 'nextcloud' || this.nextcloudOn());
+        (chip.value !== 'nextcloud' || this.nextcloudOn()) &&
+        (chip.value !== 'url' || this.webLinksOn());
       return allowed && (feature === undefined || this.features.isOn(feature));
     }),
   );
@@ -179,6 +188,10 @@ export class TodoLinkPickerComponent {
   readonly paperlessDown = signal(false);
   /** A cloud did not answer the newest search (spec 003259). */
   readonly nextcloudDown = signal(false);
+  /** The web link that waits for its title before it is added (spec 003395). */
+  readonly naming = signal<TodoLinkTarget | null>(null);
+  /** The title that the person types for {@link naming}. */
+  readonly typedTitle = signal('');
 
   private readonly document = inject(DOCUMENT);
   private readonly appRef = inject(ApplicationRef);
@@ -260,6 +273,7 @@ export class TodoLinkPickerComponent {
         hits: by(['nextcloud']),
         note: this.nextcloudDown() ? 'nextcloud.search.unavailable' : undefined,
       },
+      { key: 'url', label: 'todos.picker.webLinks', hits: by(['url']) },
     ];
     return all.filter((g) => g.hits.length || g.note);
   });
@@ -273,6 +287,7 @@ export class TodoLinkPickerComponent {
       if (!this.open()) return;
       untracked(() => {
         this.kind.set('all');
+        this.naming.set(null);
         this.search.clear();
         this.failed.set(false);
         this.returnFocus = this.document.activeElement as HTMLElement | null;
@@ -368,8 +383,29 @@ export class TodoLinkPickerComponent {
     return this.linked().has(linkKey(hit.kind, hit.targetId));
   }
 
+  /** A pick; a new web link asks for its title first (spec 003395). */
   pick(hit: TodoLinkTarget): void {
+    if (hit.kind === 'url' && !this.isLinked(hit)) {
+      this.typedTitle.set('');
+      this.naming.set(hit);
+      queueMicrotask(() => this.panelRoot().querySelector<HTMLInputElement>('.lp__name input')?.focus());
+      return;
+    }
     this.picked.emit(hit);
+  }
+
+  /** Add the web link with the typed title; an empty title keeps the stored one (spec 003390). */
+  addNamed(): void {
+    const hit = this.naming();
+    if (!hit) return;
+    this.naming.set(null);
+    this.picked.emit({ ...hit, typedTitle: this.typedTitle().trim() });
+  }
+
+  /** Back to the hits without a link. */
+  stopNaming(): void {
+    this.naming.set(null);
+    queueMicrotask(() => this.panelRoot().querySelector<HTMLInputElement>('.lp__field')?.focus());
   }
 
   close(): void {

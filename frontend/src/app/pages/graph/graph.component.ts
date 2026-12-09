@@ -26,6 +26,7 @@ import {
   type GraphRelations,
 } from '@core/api/graph.service';
 import { NextcloudService } from '@core/api/nextcloud.service';
+import { BrandingService } from '@core/branding/branding.service';
 import { PaperlessService } from '@core/api/paperless.service';
 import { FeatureService } from '@core/features/feature.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -145,6 +146,8 @@ export class GraphComponent {
   private readonly paperlessOn = toSignal(inject(PaperlessService).linksOn(), { initialValue: false });
   /** A cloud is allowed (spec 003264). */
   private readonly nextcloudOn = inject(NextcloudService).configured;
+  /** The page Link-Hosts has an entry (spec 003399). */
+  private readonly webLinksOn = inject(BrandingService).webLinks;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly t: Translate = (key, params) => this.i18n.translate(key, params);
@@ -173,7 +176,10 @@ export class GraphComponent {
   readonly kinds = computed<readonly GraphKind[]>(() =>
     GRAPH_KINDS.filter((k) => {
       const feature = KIND_FEATURE[k];
-      const shown = (k !== 'paperless' || this.paperlessOn()) && (k !== 'nextcloud' || this.nextcloudOn());
+      const shown =
+        (k !== 'paperless' || this.paperlessOn()) &&
+        (k !== 'nextcloud' || this.nextcloudOn()) &&
+        (k !== 'url' || this.webLinksOn());
       return shown && (feature === undefined || this.features.isOn(feature));
     }),
   );

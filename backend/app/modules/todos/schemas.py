@@ -515,10 +515,22 @@ class LabelPatch(FrozenStrictCamelModel, frozen=True):
 
 
 class LinkIn(FrozenStrictCamelModel, frozen=True):
-    """A new link of a card."""
+    """A new link of a card; a web address goes by its address (spec 003390)."""
 
     kind: TodoLinkKind
-    target_id: UUID = Field(alias="targetId")
+    target_id: UUID | None = Field(default=None, alias="targetId")
+    url: str | None = Field(default=None, max_length=2000)
+    title: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_way(self) -> LinkIn:
+        """A web address has an address and no id; each other kind has an id only."""
+        if self.kind == "url":
+            if self.url is None or self.target_id is not None:
+                raise ValueError("a url link needs url and no targetId")
+        elif self.target_id is None or self.url is not None or self.title is not None:
+            raise ValueError("this link needs targetId and no url or title")
+        return self
 
 
 class LinkEndIn(FrozenStrictCamelModel, frozen=True):

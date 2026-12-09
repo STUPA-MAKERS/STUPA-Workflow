@@ -28,6 +28,7 @@ import {
   moveErrorText,
   replaceTile,
   sortedColumns,
+  webAddress,
 } from './todos.util';
 import type { Translate } from '@core/i18n/translations';
 import { personName } from '@shared/person-label.util';
@@ -101,6 +102,15 @@ describe('todos.util', () => {
         'Antrag · In review',
       );
       expect(sub(link({ detail: {} }))).toBe('Antrag');
+      // (spec 003390): a web link shows its address without https:// below its title.
+      expect(sub(link({ kind: 'url', title: 'Wiki', detail: { address: 'https://wiki.example.org/' } }))).toBe(
+        'Web-Link · wiki.example.org',
+      );
+      expect(sub(link({ kind: 'url', title: 'wiki.example.org/a', detail: { address: 'https://wiki.example.org/a' } }))).toBe(
+        'Web-Link',
+      );
+      expect(webAddress(null, 'x')).toBeNull();
+      expect(webAddress('https://a.example.org/b/', 'x')).toBe('a.example.org/b/');
       expect(sub(link({ kind: 'meeting', detail: { date: '2026-11-03' } }))).toBe('Sitzung · Di, 03.11.2026');
       expect(sub(link({ kind: 'meeting', detail: {} }))).toBe('Sitzung');
       expect(sub(link({ kind: 'agenda_item', detail: { meetingTitle: '33. Sitzung', position: 2 } }))).toBe(

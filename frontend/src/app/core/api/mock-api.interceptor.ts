@@ -145,6 +145,7 @@ const MOCK_PRINCIPAL: Principal = {
     'admin.mollie',
     'pretix.use',
     'admin.features',
+    'admin.link_hosts',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',

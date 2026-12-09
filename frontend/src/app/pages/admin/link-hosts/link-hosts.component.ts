@@ -1,0 +1,156 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '@core/auth/auth.service';
+import { BrandingService } from '@core/branding/branding.service';
+import { I18nService } from '@core/i18n/i18n.service';
+import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
+import { AddRowComponent, ButtonComponent, ButtonGroupComponent, IconComponent, InputComponent } from '@stupa-makers/ui-kit';
+import {
+  ScreenGroupDirective,
+  SettingsScreenComponent,
+  type SettingsGroup,
+  type SettingsState,
+} from '@stupa-makers/ui-kit/screens';
+import { tap } from 'rxjs';
+import { AdminApiService } from '../admin-api.service';
+import type { LinkHostsSettings } from '../admin.models';
+
+const WILDCARD = '*.';
+const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+
+/** The host in lower case and punycode, without a dot at its end; null if it is none. */
+function asciiHost(name: string): string | null {
+  try {
+    return new URL(`https://${name}`).hostname.replace(/\.$/, '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The normal form of an entry of the list, or null for an entry that is no host name
+ * (spec 003392): a host name or a host name after `*.`, no scheme, path, port or IP
+ * address. The server checks the same and answers 422 `link_host_invalid`.
+ */
+export function hostEntry(raw: string): string | null {
+  const text = raw.trim();
+  const wildcard = text.startsWith(WILDCARD);
+  const name = wildcard ? text.slice(WILDCARD.length) : text;
+  if (!name || /[\s/:@?#[\]*\\]/.test(name)) return null;
+  const ascii = asciiHost(name);
+  if (ascii === null) return null;
+  const labels = ascii.split('.');
+  const ok =
+    ascii.length <= 253 &&
+    labels.length >= 2 &&
+    labels.every((l) => LABEL.test(l)) &&
+    !/^\d+$/.test(labels[labels.length - 1]);
+  if (!ok) return null;
+  return wildcard ? `${WILDCARD}${ascii}` : ascii;
+}
+
+/**
+ * "Link-Hosts" (permission `admin.link_hosts`, spec 003394): the hosts that a web link
+ * may lead to. `GET/PUT /admin/link-hosts` saves a new active site-config version. While
+ * the list is empty, the kind Web-Link does not show in "Verknüpfen" (spec 003395).
+ */
+@Component({
+  selector: 'app-link-hosts',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    SettingsScreenComponent,
+    ScreenGroupDirective,
+    InputComponent,
+    ButtonComponent,
+    ButtonGroupComponent,
+    IconComponent,
+    AddRowComponent,
+  ],
+  templateUrl: './link-hosts.component.html',
+  styleUrl: './link-hosts.component.scss',
+})
+export class LinkHostsComponent {
+  private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly i18n = inject(I18nService);
+  private readonly branding = inject(BrandingService);
+
+  protected readonly form: SettingsForm<LinkHostsSettings, LinkHostsSettings> = settingsForm<
+    LinkHostsSettings,
+    LinkHostsSettings,
+    LinkHostsSettings
+  >({
+    allowed: () => this.auth.can('admin.link_hosts'),
+    load: () => this.api.getLinkHosts(),
+    put: (body) => this.api.putLinkHosts(body).pipe(tap((s) => this.branding.setWebLinks(s.hosts.length > 0))),
+    draftOf: (s) => ({ hosts: [...s.hosts] }),
+    initial: { hosts: [] },
+    body: () => this.body(),
+    unchanged: (b, s) => b.hosts.join('\n') === s.hosts.join('\n'),
+  });
+  protected readonly saving = this.form.saving;
+  protected readonly draft = this.form.draft;
+  protected readonly dirty = this.form.dirty;
+
+  /** The error of each entry: not a host name, or the same entry twice. */
+  protected readonly errors = computed(() => {
+    const entries = this.draft().hosts.map(hostEntry);
+    return entries.map((entry, i) => {
+      if (entry === null) return this.i18n.translate('admin.linkHosts.invalid');
+      if (entries.indexOf(entry) < i) return this.i18n.translate('admin.linkHosts.twice');
+      return '';
+    });
+  });
+
+  /** The body of the PUT in normal form, or `null` while an entry is wrong. */
+  protected readonly body = computed<LinkHostsSettings | null>(() => {
+    if (this.errors().some(Boolean)) return null;
+    return { hosts: this.draft().hosts.map((h) => hostEntry(h) ?? h) };
+  });
+
+  protected readonly groups = computed<SettingsGroup[]>(() => [
+    { key: 'hosts', label: this.i18n.translate('admin.linkHosts.hosts'), rows: [] },
+  ]);
+
+  /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
+  protected readonly screenState = computed<SettingsState>(() => {
+    switch (this.form.state()) {
+      case 'loading':
+        return { state: 'loading', skeleton: { variant: 'lines', count: 2 } };
+      case 'forbidden':
+        return { state: 'forbidden', message: this.i18n.translate('admin.linkHosts.forbidden') };
+      case 'error':
+        return {
+          state: 'error',
+          message: this.i18n.translate('admin.linkHosts.loadError'),
+          retry: () => this.form.reload(),
+        };
+      default:
+        return { state: 'ready' };
+    }
+  });
+
+  protected setHost(index: number, value: string): void {
+    this.form.patch({ hosts: this.draft().hosts.map((h, i) => (i === index ? value : h)) });
+  }
+
+  protected add(): void {
+    this.form.patch({ hosts: [...this.draft().hosts, ''] });
+  }
+
+  protected remove(index: number): void {
+    this.form.patch({ hosts: this.draft().hosts.filter((_, i) => i !== index) });
+  }
+
+  protected discard(): void {
+    this.form.reset();
+  }
+
+  protected save(): void {
+    this.form.save();
+  }
+}

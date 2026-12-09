@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.site_config.models import SiteConfigVersion
-from app.modules.web_links.address import host_allowed, shown_address
+from app.modules.web_links.address import checked_address, host_allowed, shown_address
 from app.modules.web_links.models import LinkedUrl
 
 #: The link kind of a web address.
@@ -88,6 +88,15 @@ class UrlLinks:
         )
         await self.session.execute(stmt)
         return ref
+
+    async def checked_store(self, raw: str, title: str | None) -> uuid.UUID:
+        """Check a typed address against the list of hosts and store it (spec 003391).
+
+        Raises:
+            AddressError: The address or its host is not allowed.
+        """
+        url, host = checked_address(raw, await link_hosts(self.session))
+        return await self.store(url, host, title)
 
     async def find(self, url: str) -> StoredUrl | None:
         """The stored row of an address in its normal form, or None."""

@@ -46,6 +46,7 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   todo: 'circleok',
   paperless: 'archive',
   nextcloud: 'cloud',
+  url: 'globe',
 };
 
 export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
@@ -63,6 +64,7 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   todo: 'todos.linkKind.todo',
   paperless: 'todos.linkKind.paperless',
   nextcloud: 'todos.linkKind.nextcloud',
+  url: 'todos.linkKind.url',
 };
 
 /** The state of a vote link: the result once closed, else the status. */
@@ -202,9 +204,21 @@ function linkFacts(
       return [d.documentType, d.date ? weekdayDate(d.date, locale) : null];
     case 'nextcloud':
       return [];
+    case 'url':
+      return [webAddress(d.address, title)];
     default:
       return assertNever(kind);
   }
+}
+
+/**
+ * A web address without `https://` and without a lone `/` at its end (spec 003390); null
+ * when the title already shows it.
+ */
+export function webAddress(address: string | null | undefined, title: string): string | null {
+  if (!address) return null;
+  const shown = address.replace(/^https:\/\//, '').replace(/^([^/]*)\/$/, '$1');
+  return shown === title ? null : shown;
 }
 
 /** The name of a status key of a status list (`StatusCatalog.label`, spec 003035). */

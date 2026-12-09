@@ -101,6 +101,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/pretix'),
   fixed('admin/mollie'),
   fixed('admin/features'),
+  fixed('admin/link-hosts'),
   fixed('admin/oauth-grants'),
   fixed('admin/audit'),
   fixed('admin/delegations'),

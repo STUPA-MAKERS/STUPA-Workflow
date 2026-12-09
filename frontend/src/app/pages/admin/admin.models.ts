@@ -1447,6 +1447,12 @@ export type FeatureSwitches = Readonly<Record<FeatureKey, boolean>>;
  * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `admin.site`). A save writes a new
  * active site-config version.
  */
+/** The page Link-Hosts: the hosts that a web link may lead to (spec 003392, 003394). */
+export interface LinkHostsSettings {
+  /** `example.org` or `*.example.org`; empty hides the kind Web-Link. */
+  readonly hosts: readonly string[];
+}
+
 export interface HelpSettings {
   /** The handbook of the help menu, http(s) only. */
   readonly wikiUrl: string;

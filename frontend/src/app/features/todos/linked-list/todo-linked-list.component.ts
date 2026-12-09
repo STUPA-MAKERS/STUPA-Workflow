@@ -12,6 +12,7 @@ import {
   type TodoLinkKind,
   type TodoLinkTarget,
   type TodoLinkedCard,
+  targetEnd,
 } from '@core/api/todos.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -294,7 +295,7 @@ export class TodoLinkedListComponent {
       this.remove(row);
       return;
     }
-    this.api.link(this.self(), { kind: hit.kind, id: hit.targetId }).subscribe({
+    this.api.link(this.self(), targetEnd(hit)).subscribe({
       next: (out) => {
         this.seq.update((n) => n + 1);
         this.loaded.set(out);
