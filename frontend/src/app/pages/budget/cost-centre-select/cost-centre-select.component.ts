@@ -37,7 +37,7 @@ import { nodeColors } from '../budget-color.util';
 import type { BudgetTreeNode } from '../budget-tree.api';
 import { pickable, withDescendants, withoutIncome } from '../cost-centre/cost-centre.util';
 import { formatMoney } from '@shared/format-money';
-import { costCentreFigures, findBudgetNode } from '../expense-display.util';
+import { type CostCentreFigures, costCentreFigures, findBudgetNode } from '../expense-display.util';
 
 let nextId = 0;
 
@@ -65,7 +65,8 @@ export interface CostCentreChoice {
   readonly color: string | null;
   /** 0 for a top-level budget (the head of its group), else the depth below it. */
   readonly depth: number;
-  /** "2.750,00 €", or null when the tree has no figures for the fiscal year. */
+  /** "2.750,00 € frei" or for an income node "Ist 120,00 €"; null when the
+   *  tree has no figures for the fiscal year. */
   readonly free: string | null;
   readonly negative: boolean;
   /** The index among the choices: the keyboard moves over it. */
@@ -452,30 +453,39 @@ export class CostCentreSelectComponent {
             after: n.name.slice(at + q.length),
           }
         : { before: n.name, hit: '', after: '' };
-    const free = this.freeOf(n, top);
+    const f = this.figuresOf(n, top);
     return {
       id: n.id,
       key: n.key,
       name,
       color: this.colors().get(n.id) ?? null,
       depth,
-      free: free === null ? null : formatMoney(free, this.i18n.formatLocale()),
-      negative: free !== null && free < 0,
+      free: f ? this.amountText(f) : null,
+      negative: !!f && !f.income && f.available < 0,
       index,
       disabled: this.leavesOnly() && this.parents().has(n.id),
     };
   }
 
-  /** The free amount of a cost centre in the fiscal year of the form, or null. */
-  private freeOf(n: BudgetTreeNode, top: BudgetTreeNode): number | null {
+  /**
+   * The amount of a row: the free amount, or for an income node its Ist
+   * (spec 003386).
+   */
+  private amountText(f: CostCentreFigures): string {
+    const money = (v: number): string => formatMoney(v, this.i18n.formatLocale());
+    if (!f.income) return this.i18n.translate('expenses.field.costCentreFree', { amount: money(f.available) });
+    return this.i18n.translate('expenses.field.costCentreActual', { actual: money(f.incomeActual) });
+  }
+
+  /** The figures of a cost centre in the fiscal year of the form, or null. */
+  private figuresOf(n: BudgetTreeNode, top: BudgetTreeNode): CostCentreFigures | null {
     const own = this.fiscalYearId();
     const years = n.byFiscalYear ?? [];
     const fy =
       (own && years.some((f) => f.fiscalYearId === own) ? own : '') ||
       this.fiscalYears().get(top.id) ||
       ((top.byFiscalYear ?? []).length === 1 ? top.byFiscalYear[0].fiscalYearId : '');
-    const figures = fy ? costCentreFigures(n, fy) : null;
-    return figures ? figures.available : null;
+    return fy ? costCentreFigures(n, fy) : null;
   }
 
   private startIndex(): number {

@@ -2,6 +2,7 @@ import type { BudgetAllocationView, BudgetTreeNode, ExpenseKind } from './budget
 import { formatMoney } from '@shared/format-money';
 import { simplifyPathKey } from '@shared/budget-path';
 import { nodeColors } from './budget-color.util';
+import type { TranslationKey } from '@core/i18n/translations';
 
 /** Top-level node whose subtree contains `targetId` (fiscal years live at the top). */
 export function findTopBudgetNode(
@@ -94,6 +95,25 @@ export interface CostCentreFigures {
   readonly expended: number;
   readonly bound: number;
   readonly available: number;
+  /** The node is on the income side in the year (spec 001260). */
+  readonly income: boolean;
+  /** Ist of the income side: income minus Rückzahlungen (spec 001261). */
+  readonly incomeActual: number;
+  /** Ansatz of the line in the plan in force, `null` without a line (spec 001260). */
+  readonly planned: number | null;
+}
+
+/** The node is on the income side in the fiscal year: its Titel is income in the plan in
+ *  force (spec 000853, 001030). */
+export function isIncome(node: Pick<BudgetTreeNode, 'incomeIn'>, fiscalYearId: string): boolean {
+  return !!fiscalYearId && !!node.incomeIn?.includes(fiscalYearId);
+}
+
+/** The label of `Ist − Ansatz` of an income node: it follows the sign (spec 001260). */
+export function deviationKey(diff: number): TranslationKey {
+  if (diff > 0.005) return 'budget.dash.fig.surplus';
+  if (diff < -0.005) return 'budget.dash.fig.shortfall';
+  return 'budget.dash.fig.deviation';
 }
 
 /** The figures of a node in a fiscal year, or null when the year has no allocation row. */
@@ -110,6 +130,9 @@ export function costCentreFigures(
     expended: Number(row.expended),
     bound: Number(row.bound),
     available: Number(row.available),
+    income: !!node && isIncome(node, fiscalYearId),
+    incomeActual: Number(row.incomeActual ?? 0),
+    planned: row.planned == null ? null : Number(row.planned),
   };
 }
 

@@ -624,4 +624,28 @@ describe('CostCentreSelectComponent', () => {
     expect(container.querySelector('.ccs__msg')).toBeNull();
     expect(container.querySelector('[aria-describedby]')).toBeNull();
   });
+  /** Spec 003386: an income Titel shows its Ist, not a free amount. */
+  it('shows the Ist of an income Titel', async () => {
+    const income = (id: string, key: string, name: string, planned: string | null): BudgetTreeNode =>
+      NODE(id, 'ein', key, `E-${key}`, name, {
+        incomeIn: ['fy-e'],
+        byFiscalYear: [{ ...FIG('fy-e', '0'), incomeActual: '120', planned }],
+      });
+    const { field, tick, user } = await setup((h) => {
+      h.fy.set('fy-e');
+      h.nodes.set([
+        NODE('ein', null, 'E', 'E', 'Einnahmen', {
+          byFiscalYear: [FIG('fy-e', '-50')],
+          children: [income('tick', '1', 'Tickets', '500'), income('spend', '2', 'Spenden', null)],
+        }),
+      ]);
+    });
+    await user.click(field());
+    await tick();
+    const tickets = screen.getByRole('option', { name: /Tickets/ });
+    expect(tickets).toHaveTextContent(/Ist 120,00 €$/);
+    expect(tickets).not.toHaveTextContent('frei');
+    expect(screen.getByRole('option', { name: /Spenden/ })).toHaveTextContent(/Ist 120,00 €$/);
+    expect(screen.getByRole('option', { name: /^E Einnahmen/ }).querySelector('.ccs__free--neg')).not.toBeNull();
+  });
 });

@@ -59,6 +59,7 @@ import { BudgetPieComponent, type PieSlice } from './budget-pie.component';
 import { BudgetSunburstComponent, type SunburstMetric } from './budget-sunburst.component';
 import { nodeColors, resolveNodeColors } from './budget-color.util';
 import { defaultFiscalYearId } from './fiscal-year.util';
+import { deviationKey, isIncome } from './expense-display.util';
 import { CostCentreCreateComponent, type CostCentreCreated } from './cost-centre/cost-centre-create.component';
 import { CostCentreSettingsComponent } from './cost-centre/cost-centre-settings.component';
 import { activeOnly, costCentreError, createKey, deleteErrorText, levelKey } from './cost-centre/cost-centre.util';
@@ -1262,11 +1263,6 @@ function toFigures(a: BudgetAllocationView): Figures {
   };
 }
 
-/** The node is on the income side in the fiscal year: its Titel is income in the plan in
- *  force (spec 000853, 001030). */
-export function isIncome(node: BudgetTreeNode, fiscalYearId: string): boolean {
-  return !!fiscalYearId && !!node.incomeIn?.includes(fiscalYearId);
-}
 
 /** A node below the given one is on the income side in the fiscal year. */
 function hasIncomeBelow(node: BudgetTreeNode, fiscalYearId: string): boolean {
@@ -1277,13 +1273,6 @@ function hasIncomeBelow(node: BudgetTreeNode, fiscalYearId: string): boolean {
 export function reached(f: Figures): number | null {
   const planned = f.planned ?? 0;
   return planned > 0 ? Math.round((f.incomeActual / planned) * 100) : null;
-}
-
-/** The label of the deviation of an income: Mehr- or Mindereinnahmen by its sign. */
-export function deviationKey(diff: number): TranslationKey {
-  if (diff > 0.005) return 'budget.dash.fig.surplus';
-  if (diff < -0.005) return 'budget.dash.fig.shortfall';
-  return 'budget.dash.fig.deviation';
 }
 
 /** Utilisation in percent: committed / (allocated + income), where allocated + income =

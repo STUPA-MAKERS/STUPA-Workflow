@@ -106,8 +106,22 @@ describe('finance helpers', () => {
       expended: 20,
       bound: 10,
       available: 70,
+      income: false,
+      incomeActual: 0,
+      planned: null,
     });
     expect(costCentreFigures(findBudgetNode(tree, 'mb'), 'other')).toBeNull();
+    expect(costCentreFigures(null, 'fy')).toBeNull();
+  });
+
+  it('reads the income figures of an income node', () => {
+    const mb = findBudgetNode(tree, 'mb')!;
+    const income = {
+      ...mb,
+      incomeIn: ['fy'],
+      byFiscalYear: [{ ...mb.byFiscalYear[0]!, incomeActual: '120', planned: '500' }],
+    };
+    expect(costCentreFigures(income, 'fy')).toMatchObject({ income: true, incomeActual: 120, planned: 500 });
     expect(costCentreFigures(null, 'fy')).toBeNull();
   });
 

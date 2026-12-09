@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@core/i18n/translations';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +38,9 @@ export type TransferFormMode = 'create' | 'edit';
 
 /** "Frei danach" of one leg: the free amount now and after the transfer. */
 interface LegFree {
-  /** The free amount now, shown struck through while an amount is entered. */
+  /** "Frei danach", or "Ist danach" for an income node (spec 003387). */
+  readonly label: TranslationKey;
+  /** The amount now, shown struck through while an amount is entered. */
   readonly before: string | null;
   readonly after: string;
 }
@@ -145,9 +148,11 @@ export class TransferFormComponent {
     const f = costCentreFigures(findBudgetNode(this.tree(), id), fy);
     if (!f) return null;
     const amount = this.amount();
+    const now = f.income ? f.incomeActual : f.available;
     return {
-      before: amount > 0 ? this.money(f.available) : null,
-      after: this.money(f.available + sign * amount),
+      label: f.income ? 'expenses.transfers.actualAfter' : 'expenses.transfers.freeAfter',
+      before: amount > 0 ? this.money(now) : null,
+      after: this.money(now + sign * amount),
     };
   }
 

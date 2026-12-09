@@ -346,4 +346,25 @@ describe('BookingDetailComponent', () => {
     await setup({ tree: over });
     expect(screen.getByText(/-50,00/).classList.contains('fd__neg')).toBe(true);
   });
+  it('shows only the Ist of an income Titel (spec 003385)', async () => {
+    const [top, ...otherTops] = TREE;
+    const [mid, ...otherMids] = top.children;
+    const [leaf, ...otherLeaves] = mid.children;
+    const [fy, ...otherFys] = leaf.byFiscalYear;
+    const incomeLeaf = {
+      ...leaf,
+      incomeIn: ['fy'],
+      byFiscalYear: [{ ...fy, incomeActual: '620', planned: '500' }, ...otherFys],
+    };
+    const tree: BudgetTreeNode[] = [
+      { ...top, children: [{ ...mid, children: [incomeLeaf, ...otherLeaves] }, ...otherMids] },
+      ...otherTops,
+    ];
+    await setup({ tree });
+    expect(screen.getByText('Ist').nextElementSibling?.textContent).toMatch(/620,00/);
+    for (const label of ['Ansatz', 'Ausgegeben', 'Gebunden', 'Verfügbar', 'Mehreinnahmen']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    expect(document.querySelector('.bd__cc app-seg-bar')).toBeNull();
+  });
 });
