@@ -17,6 +17,9 @@ import { MAX_EMPTY_ROWS, MAX_SIGNATURES, countOf } from './documents-admin.util'
 type Translate = (key: string, params?: Readonly<Record<string, string | number>>) => string;
 
 const ALIGNS = ['left', 'right'] as const;
+/** The settings of a row that only one value kind uses (spec 003340, kit spec 003379). */
+const CHOICE = { field: 'kind', values: ['choice'] } as const;
+const BOXES = { field: 'kind', values: ['boxes'] } as const;
 const SUM_STYLES = ['row', 'result', 'total'] as const;
 
 function options(values: readonly string[], prefix: string, t: Translate) {
@@ -77,20 +80,34 @@ function kindFields(i: number, kind: SectionKind, t: Translate): readonly FieldD
               width: 'half',
               options: options(VALUE_KINDS, 'admin.documents.value', t),
             },
-            { key: 'options', kind: 'text', label: t('admin.documents.field.options') },
+            {
+              key: 'options',
+              kind: 'text',
+              label: t('admin.documents.field.options'),
+              required: true,
+              shownWhen: CHOICE,
+            },
             {
               key: 'groups',
               kind: 'text',
               label: t('admin.documents.field.groups'),
+              required: true,
               width: 'half',
+              shownWhen: BOXES,
             },
             {
               key: 'between',
               kind: 'text',
               label: t('admin.documents.field.between'),
               width: 'half',
+              shownWhen: BOXES,
             },
-            { key: 'after', kind: 'text', label: t('admin.documents.field.after') },
+            {
+              key: 'after',
+              kind: 'text',
+              label: t('admin.documents.field.after'),
+              shownWhen: BOXES,
+            },
           ],
         },
       ];
