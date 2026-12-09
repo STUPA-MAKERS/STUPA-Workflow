@@ -10,8 +10,10 @@ import { flowColorKind, invoiceStatus } from '@shared/ui';
 import { simplifyPathKey } from '@shared/budget-path';
 import type { BudgetTreeNode, Expense, Invoice } from '../../budget/budget-tree.api';
 import {
+  type CostCentreFigures,
   type CostCentreLabel,
   costCentreFigures,
+  deviationKey,
   costCentreLabel,
   costCentreTrail,
   findBudgetNode,
@@ -26,6 +28,17 @@ import { SumRowComponent } from '../../budget/booking-row/sum-row.component';
 import { dayMonth } from '@shared/date-format';
 import { formatMoney } from '@shared/format-money';
 import { RowChevronComponent } from '../../../shared/ui/row-chevron/row-chevron.component';
+
+/** One value of the Kostenstelle card: its label, amount and tone. */
+interface CardFigure {
+  readonly label: TranslationKey;
+  readonly value: number;
+  readonly tone: 'pos' | 'neg' | null;
+}
+
+function figure(label: TranslationKey, value: number, tone: CardFigure['tone'] = null): CardFigure {
+  return { label, value, tone };
+}
 
 /**
  * The detail of a booking:
@@ -152,12 +165,27 @@ export class BookingDetailComponent {
     };
   });
 
-  /** The figures of the cost centre in the fiscal year of the booking. */
+  /** The figures of the cost centre in the fiscal year of the booking; an income Titel
+   *  shows Ansatz, Ist and the deviation (spec 003385). */
   protected readonly figures = computed(() => {
     const e = this.expense();
     const node = findBudgetNode(this.tree(), e.budgetId);
     const f = costCentreFigures(node, e.fiscalYearId);
     if (!f) return null;
+    if (f.income) {
+      const planned = f.planned ?? 0;
+      const deviation = f.incomeActual - planned;
+      return {
+        ...f,
+        total: planned > 0 ? planned : null,
+        segments: [{ value: Math.max(0, Math.min(f.incomeActual, planned)), tone: 'filled' as const }],
+        values: [
+          figure('budget.dash.fig.planned', planned),
+          figure('budget.dash.fig.actual', f.incomeActual),
+          figure(deviationKey(deviation), deviation, deviation < 0 ? 'neg' : 'pos'),
+        ],
+      };
+    }
     const total = f.available + f.expended + f.bound;
     return {
       ...f,
@@ -165,6 +193,11 @@ export class BookingDetailComponent {
       segments: [
         { value: f.expended, tone: f.available < 0 ? ('error' as const) : ('filled' as const) },
         { value: f.bound, tone: f.available < 0 ? ('error' as const) : ('second' as const) },
+      ],
+      values: [
+        figure('expenses.detail.expended', f.expended),
+        figure('expenses.detail.bound', f.bound),
+        figure('expenses.detail.available', f.available, f.available < 0 ? 'neg' : 'pos'),
       ],
     };
   });
@@ -253,7 +286,15 @@ export class BookingDetailComponent {
     });
   }
 
-  usageLabel(f: { expended: number; bound: number; available: number }): string {
+  usageLabel(f: CostCentreFigures): string {
+    if (f.income) {
+      const planned = f.planned ?? 0;
+      return this.i18n.translate('budget.dash.reachedLabel', {
+        percent: planned > 0 ? Math.round((f.incomeActual / planned) * 100) : 0,
+        actual: this.money(f.incomeActual),
+        planned: this.money(planned),
+      });
+    }
     return this.i18n.translate('expenses.detail.usageLabel', {
       expended: this.money(f.expended),
       bound: this.money(f.bound),

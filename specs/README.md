@@ -624,6 +624,9 @@ specs/
 | [003012](requirements/functional/finance/budget/003012_internal-cost-centre-not-in-form.md) | The form does not offer an internal Kostenstelle | approved |
 | [003016](requirements/functional/finance/budget/003016_finance-export-permission.md) | The export of finance data needs finance.export | approved |
 | [003287](requirements/functional/finance/budget/003287_stored-cost-centre-year.md) | A stored cost centre follows its successor in a new fiscal year | approved |
+| [003385](requirements/functional/finance/budget/003385_income-titel-booking-card.md) | The Kostenstelle card of a booking shows an income Titel by Ansatz and Ist | draft |
+| [003386](requirements/functional/finance/budget/003386_income-titel-picker-amount.md) | The Kostenstelle picker shows Ist and Ansatz for an income Titel | draft |
+| [003387](requirements/functional/finance/budget/003387_income-titel-transfer-after.md) | The transfer form shows the Ist after the transfer for an income Titel | draft |
 | [000260](requirements/functional/finance/invoices/000260_invoice-bookings.md) | An invoice is a document with many bookings | approved |
 | [000261](requirements/functional/finance/invoices/000261_paid-by-user.md) | Only a user sets an invoice to paid | replaced |
 | [000263](requirements/functional/finance/invoices/000263_zugferd-import.md) | A ZUGFeRD invoice fills the form | approved |

@@ -51,6 +51,11 @@ const TREE: BudgetTreeNode[] = [
     children: [
       LEAF('kul', 'Kultur', '400', '11150'),
       LEAF('sport', 'Hochschulsport', '300', '7100'),
+      {
+        ...LEAF('ein', 'Ticketverkauf', '3', '0'),
+        incomeIn: ['fy'],
+        byFiscalYear: [{ ...FIG('0')[0]!, incomeActual: '800', planned: '1000' }],
+      },
     ],
   },
 ];
@@ -334,5 +339,19 @@ describe('currentFiscalYear', () => {
     expect(currentFiscalYear([fys[0]], today)?.id).toBe('a');
     expect(currentFiscalYear([fys[0], { ...fys[0], id: 'c' }], today)).toBeNull();
     expect(currentFiscalYear([])).toBeNull();
+  });
+  /** Spec 001260: an income Titel shows its Ist after the transfer, not a free amount. */
+  it('shows the Ist after the transfer for an income Titel', async () => {
+    const { host, view } = await setup('create');
+    host.dialogs.tFromId.set('ein');
+    host.dialogs.tToId.set('kul');
+    host.dialogs.tAmount.set('300');
+    view.fixture.detectChanges();
+    expect(text()).toMatch(/Ist danach ?800,00 € 500,00 €/);
+    expect(text()).toMatch(/Frei danach ?11\.150,00 € 11\.450,00 €/);
+    host.dialogs.tFromId.set('kul');
+    host.dialogs.tToId.set('ein');
+    view.fixture.detectChanges();
+    expect(text()).toMatch(/Ist danach ?800,00 € 1\.100,00 €/);
   });
 });
