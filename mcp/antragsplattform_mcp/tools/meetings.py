@@ -899,6 +899,7 @@ async def download_to(
     overwrite: bool = False,
     fallback: str,
     query: Mapping[str, object] | None = None,
+    json: object = None,
 ) -> dict:
     """Stream a binary answer of the API into a local file; the bytes never enter the chat.
 
@@ -915,7 +916,10 @@ async def download_to(
             raise ApiError(400, f"directory not found: {str(target.parent)!r}")
         if target.exists() and not overwrite:
             raise ApiError(400, f"file exists (pass overwrite=true): {target_path!r}")
-    kwargs: dict[str, object] = {"params": query} if query else {}
+    kwargs: dict[str, object] = {
+        **({"params": query} if query else {}),
+        **({"json": json} if json is not None else {}),
+    }
     async with api().stream(method, path, **kwargs) as resp:
         named = _disposition_filename(resp.headers.get("content-disposition", ""))
         stored = named if named and "\x00" not in named else fallback

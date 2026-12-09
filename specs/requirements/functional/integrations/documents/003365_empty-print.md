@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
-implementation: null
+implementation:
+  - backend/app/modules/document_store/service.py
+  - backend/app/modules/document_pages/router.py
+  - frontend/src/app/pages/documents/document-form.component.ts
 scope:
   - backend/app/
   - frontend/src/app/pages/documents

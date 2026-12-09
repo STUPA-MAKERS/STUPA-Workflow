@@ -292,6 +292,25 @@ async def test_the_empty_print_has_no_document_and_stores_nothing(api: _Api) -> 
     assert api.as_(_MANAGER).get("/api/documents").json()["total"] == 0
 
 
+async def test_a_print_for_filling_by_hand_holds_the_typed_value_and_stores_nothing(
+    api: _Api,
+) -> None:
+    form = _form(api)
+    got = api.as_(_MANAGER).post(
+        f"/api/documents/forms/{form['id']}/print",
+        json={"values": {"sections": [{"values": ["Stifte"]}]}},
+    )
+    assert got.status_code == 200, got.text
+    assert api.client is not None
+    dataset = api.client.datasets[-1]
+    assert dataset["type"] == form["key"]
+    assert set(dataset["metadata"]) == {"t", "r"}
+    assert "date" not in dataset["data"]
+    assert "Stifte" in str(dataset["data"])
+    assert "1250" not in str(dataset["data"])
+    assert api.as_(_MANAGER).get("/api/documents").json()["total"] == 0
+
+
 async def test_an_upload_with_the_document_adds_a_version(api: _Api) -> None:
     doc = _make(api, _form(api)["id"])
     _scan(api, document=True)

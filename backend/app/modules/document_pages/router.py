@@ -8,7 +8,7 @@ The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003307, 003309,
 - ``GET /documents`` lists the documents that the caller reads (spec 003313, 003320).
 - ``GET /documents/forms`` lists the active document forms for the tab (spec 003343).
 - ``POST /documents`` makes a document from a document form (spec 003343).
-- ``POST /documents/forms/{id}/print`` prints a document form empty (spec 003365).
+- ``POST /documents/forms/{id}/print`` prints a document form for filling by hand (spec 003365).
 - ``POST /documents/upload`` takes a PDF or 1 to 20 images (spec 003307, 003366, 003382).
 - ``GET /documents/{id}``, ``/versions`` and ``/pdf?version=`` read a document.
 - ``POST /documents/{id}/versions/{n}/restore`` makes an earlier version current.
@@ -29,7 +29,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Query, Request, Response, UploadFile, status
 from sqlalchemy import select
 
 from app.deps import DbSession, SettingsDep, require_principal
@@ -44,6 +44,7 @@ from app.modules.document_pages.schemas import (
     DocumentUpdate,
     FieldOut,
     FormOut,
+    PrintForHand,
     PublicKeyOut,
     ScanFieldOut,
     Segment,
@@ -342,10 +343,15 @@ async def make_document(
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}, **_errors(401, 403, 404, 422, 503)},
 )
-async def print_empty_form(form_id: uuid.UUID, store: StoreDep, principal: Manager) -> Response:
-    """Print an active document form empty; nothing is stored (spec 003365)."""
+async def print_form_for_hand(
+    form_id: uuid.UUID,
+    store: StoreDep,
+    principal: Manager,
+    payload: Annotated[PrintForHand | None, Body()] = None,
+) -> Response:
+    """Print an active document form with the typed values; nothing is stored (spec 003365)."""
     found = await store.session.get(DocumentType, form_id)
-    pdf = await store.print_empty(form_id)
+    pdf = await store.print_for_hand(form_id, payload.values if payload else {})
     return _pdf(pdf, f"{(found.key if found else None) or 'form'}.pdf", inline=False)
 
 

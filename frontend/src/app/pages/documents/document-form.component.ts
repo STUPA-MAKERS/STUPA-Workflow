@@ -124,12 +124,12 @@ export class DocumentFormComponent {
     if (changed) this.errors.set({});
   }
 
-  /** Print the picked form empty (spec 003365). */
+  /** Print the picked form with the typed values for filling by hand (spec 003365). */
   protected print(): void {
     const form = this.chosen();
     if (!form || this.printing()) return;
     this.printing.set(true);
-    this.api.printEmpty(form.id).subscribe({
+    this.api.printForHand(form.id, documentValues(form.content, this.value())).subscribe({
       next: (blob) => {
         this.printing.set(false);
         downloadBlob(blob, `${form.key}.pdf`);

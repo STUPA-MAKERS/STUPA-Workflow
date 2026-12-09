@@ -615,21 +615,27 @@ class DocumentStore:
         )
         return Rendered(document, version, pdf)
 
-    def empty_dataset(self, revision: Revision) -> dict[str, Any]:
-        """The dataset of an empty print of a revision of a document form (spec 003365)."""
+    def empty_dataset(
+        self, revision: Revision, typed: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """The dataset of a print of a revision for filling by hand (spec 003365).
+
+        Without ``typed`` it is the empty print. A value that is not typed stays empty, and
+        the dataset has no ``date`` and no ``d``.
+        """
         title = revision.title or revision.key or ""
         return self._printer().dataset(
             uri=self.uri_of(None),
             revision=revision,
             correspondent=None,
-            content=Content("form", build_data(read_content(revision.content), title, None, None)),
+            content=Content("form", build_data(read_content(revision.content), title, typed, None)),
             document_id=None,
         )
 
-    async def print_empty(self, type_id: uuid.UUID) -> bytes:
-        """Print an active document form empty; nothing is stored (spec 003365)."""
+    async def print_for_hand(self, type_id: uuid.UUID, typed: dict[str, Any]) -> bytes:
+        """Print an active document form with the typed values; nothing is stored (spec 003365)."""
         revision = await self._active_form(type_id)
-        return await self._printer().print(self.empty_dataset(revision))
+        return await self._printer().print(self.empty_dataset(revision, typed))
 
     # ---- versions ------------------------------------------------------------------------
 

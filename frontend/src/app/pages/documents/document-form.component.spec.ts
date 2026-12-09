@@ -22,7 +22,7 @@ async function setup({ query = {}, failForms = false }: Setup = {}) {
         : of([documentForm(), documentForm({ id: 'f-2', key: 'VS-X', title: 'Leer', content: { sections: [], signatures: [] } })]),
     ),
     create: jest.fn(() => of(documentItem({ id: 'd-5' }))),
-    printEmpty: jest.fn(() => of(new Blob(['%PDF']))),
+    printForHand: jest.fn(() => of(new Blob(['%PDF']))),
   };
   const view = await render(DocumentFormComponent, {
     providers: [
@@ -88,7 +88,7 @@ describe('DocumentFormComponent', () => {
     cmp.save({});
     cmp.print();
     expect(api.create).not.toHaveBeenCalled();
-    expect(api.printEmpty).not.toHaveBeenCalled();
+    expect(api.printForHand).not.toHaveBeenCalled();
     cmp.onValue({});
     expect(cmp.value()).toEqual({});
     cmp.onValue({ __form: 'f-1' });
@@ -124,18 +124,18 @@ describe('DocumentFormComponent', () => {
     expect(toast.show).toHaveBeenLastCalledWith('Das konnte nicht gespeichert werden.', 'error');
   });
 
-  it('prints the picked form empty', async () => {
+  it('prints the picked form with the typed values for filling by hand', async () => {
     const { cmp, api, toast } = await setup({ query: { form: 'f-1' } });
     cmp.print();
-    expect(api.printEmpty).toHaveBeenCalledWith('f-1');
+    expect(api.printForHand).toHaveBeenCalledWith('f-1', expect.objectContaining({}));
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(cmp.printing()).toBe(false);
-    api.printEmpty.mockReturnValueOnce(throwError(() => ({ error: { code: 'documents_not_configured' } })));
+    api.printForHand.mockReturnValueOnce(throwError(() => ({ error: { code: 'documents_not_configured' } })));
     cmp.print();
     expect(toast.show).toHaveBeenLastCalledWith(expect.stringContaining('Dokumentdienst'), 'error');
     cmp.printing.set(true);
     cmp.print();
-    expect(api.printEmpty).toHaveBeenCalledTimes(2);
+    expect(api.printForHand).toHaveBeenCalledTimes(2);
   });
 
   it('tells when the forms do not load and goes back on cancel', async () => {

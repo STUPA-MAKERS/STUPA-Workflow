@@ -54,10 +54,11 @@ describe('DocumentsApiService', () => {
     expect(create.request.body).toEqual({ formId: 'f-1', values });
     create.flush(documentItem());
 
-    svc.printEmpty('f-1').subscribe();
+    svc.printForHand('f-1', { sections: [], signatures: [] }).subscribe();
     const print = http.expectOne('/api/documents/forms/f-1/print');
     expect(print.request.method).toBe('POST');
     expect(print.request.responseType).toBe('blob');
+    expect(print.request.body).toEqual({ values: { sections: [], signatures: [] } });
     print.flush(new Blob(['%PDF']));
 
     svc.upload([new File(['a'], 'a.png'), new File(['b'], 'b.png')]).subscribe();

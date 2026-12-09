@@ -80,11 +80,17 @@ async def document_create(form_id: str, values: dict[str, Any] | None = None) ->
 
 
 @group.tool
-async def document_form_print(form_id: str, target_path: str, overwrite: bool = False) -> dict:
-    """Save an active document form, printed empty, to a local file. Nothing is stored.
+async def document_form_print(
+    form_id: str,
+    target_path: str,
+    values: dict | None = None,
+    overwrite: bool = False,
+) -> dict:
+    """Save an active document form, printed for filling by hand, to a local file.
 
-    A scan of the filled paper becomes a new document on upload. Requires
-    `document.manage`.
+    `values` holds the typed values in the shape of `document_create`; a value that is not
+    given stays empty for the hand. Nothing is stored. A scan of the filled printed copy
+    becomes a new document on upload. Requires `document.manage`.
     """
     return await download_to(
         "POST",
@@ -92,6 +98,7 @@ async def document_form_print(form_id: str, target_path: str, overwrite: bool = 
         target_path,
         overwrite=overwrite,
         fallback="form.pdf",
+        json={"values": values or {}},
     )
 
 

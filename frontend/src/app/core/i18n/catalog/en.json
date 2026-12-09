@@ -5564,7 +5564,7 @@
   "documents.field.edition": "Edition",
   "documents.field.form": "Form",
   "documents.field.title": "Title",
-  "documents.form.print": "Print empty",
+  "documents.form.print": "Print for filling by hand",
   "documents.read.attachment": "Dataset in the PDF",
   "documents.read.markers": "Code on the paper",
   "documents.read.none": "Not recognized",

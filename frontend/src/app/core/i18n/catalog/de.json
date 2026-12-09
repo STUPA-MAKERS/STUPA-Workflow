@@ -5564,7 +5564,7 @@
   "documents.field.edition": "Ausgabe",
   "documents.field.form": "Formular",
   "documents.field.title": "Titel",
-  "documents.form.print": "Leer drucken",
+  "documents.form.print": "Zum Ausfüllen drucken",
   "documents.read.attachment": "Datensatz im PDF",
   "documents.read.markers": "Code auf dem Papier",
   "documents.read.none": "Nicht erkannt",

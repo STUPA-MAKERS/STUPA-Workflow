@@ -120,6 +120,12 @@ class DocumentCreate(FrozenStrictCamelModel, frozen=True):
     values: dict[str, Any] = Field(default_factory=dict)
 
 
+class PrintForHand(FrozenStrictCamelModel, frozen=True):
+    """The typed values of a print for filling by hand (spec 003365). Nothing is stored."""
+
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
 class DocumentUpdate(FrozenStrictCamelModel, frozen=True):
     """A change of the title of a document (spec 003324). No other field can change."""
 

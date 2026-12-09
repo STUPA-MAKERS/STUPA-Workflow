@@ -339,11 +339,13 @@ export class DocumentsApiService {
     return this.http.post<DocumentItem>(`${this.base}/documents`, { formId, values });
   }
 
-  /** Print a document form empty; nothing is stored (spec 003365). */
-  printEmpty(formId: Uuid): Observable<Blob> {
-    return this.http.post(`${this.base}/documents/forms/${formId}/print`, null, {
-      responseType: 'blob',
-    });
+  /** Print a document form with the typed values for filling by hand; nothing is stored (spec 003365). */
+  printForHand(formId: Uuid, values: DocumentValues): Observable<Blob> {
+    return this.http.post(
+      `${this.base}/documents/forms/${formId}/print`,
+      { values },
+      { responseType: 'blob' },
+    );
   }
 
   /**
