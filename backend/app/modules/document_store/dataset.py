@@ -17,8 +17,9 @@ from typing import Any
 
 from app.modules.document_store.signing import canonical
 
-#: The largest JSON object of the symbol in bytes (rule 000040 of STUPA-MAKERS/templates).
-SYMBOL_BYTES = 355
+#: The largest JSON object of the symbol without the key ``page`` in bytes (rule 000040 of
+#: STUPA-MAKERS/templates): 355 bytes less the 11 bytes that the service keeps for ``page``.
+SYMBOL_BYTES = 344
 _ELLIPSIS = "…"
 _UUID_TEXT = 22
 _UUID_BYTES = 16
@@ -55,7 +56,7 @@ def metadata(
 
 
 def _symbol_bytes(dataset: dict[str, Any], correspondent: str | None) -> int:
-    """The bytes of the object of the symbol with the title ``…`` (rule 000040)."""
+    """The bytes of the object of the symbol with the title ``…`` and without ``page``."""
     data = dataset.get("data")
     day = data.get("date") if isinstance(data, dict) else None
     facts = {
@@ -76,7 +77,7 @@ def fitted_correspondent(dataset: dict[str, Any]) -> str | None:
     """The correspondent of a dataset, shortened with ``…`` to fit the symbol (spec 003329).
 
     The text loses one letter at a time from its end until the object of the symbol has at
-    most 355 bytes. A text that fits stays as it is.
+    most 344 bytes. A text that fits stays as it is.
     """
     text = dataset.get("correspondent")
     if not isinstance(text, str) or _symbol_bytes(dataset, text) <= SYMBOL_BYTES:

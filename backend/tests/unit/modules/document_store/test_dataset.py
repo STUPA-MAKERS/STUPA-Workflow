@@ -7,7 +7,9 @@ in base64url. (spec 003329) the correspondent is cut with "…" until the symbol
 
 from __future__ import annotations
 
+import json
 import uuid
+from typing import Any
 
 from app.modules.document_store.dataset import (
     SYMBOL_BYTES,
@@ -60,7 +62,30 @@ def test_a_short_correspondent_stays_and_a_long_one_is_cut() -> None:
     assert cut is not None
     assert cut.endswith("…")
     assert len(cut) < 300
-    assert SYMBOL_BYTES == 355
+    assert SYMBOL_BYTES == 344
+
+
+def _symbol_length(dataset: dict[str, Any], correspondent: str) -> int:
+    facts = {
+        "number": dataset["type"],
+        "edition": dataset["version"],
+        "uri": dataset["uri"],
+        "title": "…",
+        "correspondent": correspondent,
+        "date": dataset["data"]["date"],
+        "data": dataset["metadata"],
+    }
+    return len(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def test_the_object_of_344_bytes_keeps_the_correspondent() -> None:
+    base = _dataset("")
+    size = next(n for n in range(400) if _symbol_length(base, "x" * n) == SYMBOL_BYTES)
+    assert fitted_correspondent(_dataset("x" * size)) == "x" * size
+    longer = fitted_correspondent(_dataset("x" * (size + 1)))
+    assert longer is not None
+    assert longer.endswith("…")
+    assert _symbol_length(base, longer) <= SYMBOL_BYTES
 
 
 def test_a_correspondent_without_room_goes() -> None:
