@@ -31,6 +31,10 @@ of its own module:
   (spec 003257). The name and the type come from that answer, the url is the address of
   the file in Nextcloud (spec 003260). A cloud that does not answer gives
   ``unavailable``.
+* url (a web address) — no read rule of its own: each reader of the other end sees it
+  (spec 003396), while the list of the page ``Link-Hosts`` allows its host (spec 003397).
+  The title is the typed title, else the address; the url is the address itself. The
+  server never calls the address (spec 003393).
 
 A card also gives read access to its links (spec 000487): a target that the viewer
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
@@ -110,6 +114,9 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import TodoLinkDetail, TodoLinkTarget
 from app.modules.voting.listing import read_scope as vote_read_scope
 from app.modules.voting.models import Vote
+from app.modules.web_links.address import AddressError, checked_address, shown_address
+from app.modules.web_links.links import LINK_KIND as WEB_LINK
+from app.modules.web_links.links import StoredUrl, UrlLinks, link_hosts, url_ref
 from app.shared.errors import ForbiddenError, ServiceUnavailableError
 from app.shared.search import dialect_of, escape_like, trigram_rank
 
@@ -133,6 +140,7 @@ GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
     "event",
     PAPERLESS,
     NEXTCLOUD,
+    WEB_LINK,
 }
 #: The feature that a link kind belongs to; a kind without an entry has no switch.
 LINK_FEATURE: dict[str, Feature] = {
@@ -316,6 +324,16 @@ def _file_target(view: FileView) -> Resolved:
             return HIDDEN
 
 
+def _url_target(stored: StoredUrl) -> Resolved:
+    """A web address with its title (spec 003390); it opens the address itself."""
+    return Resolved(
+        accessible=True,
+        title=stored.label,
+        url=stored.url,
+        detail=TodoLinkDetail(address=stored.url),
+    )
+
+
 def nextcloud_unavailable() -> ServiceUnavailableError:
     """The error of a link change or a link search while a Nextcloud does not answer."""
     return ServiceUnavailableError("Nextcloud does not answer.", code="nextcloud_unavailable")
@@ -331,13 +349,15 @@ async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
 
     The kind of the Paperless documents also needs its own switch
     (spec 002767), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
-    (spec 003252).
+    (spec 003252), the kind of the web addresses an entry of the page ``Link-Hosts``
+    (spec 003394).
     """
     on = await active_features(session)
     kinds = tuple(k for k in LINK_KINDS if k not in LINK_FEATURE or LINK_FEATURE[k] in on)
     off = {
         *((PAPERLESS,) if PAPERLESS in kinds and not await links_part_on(session) else ()),
         *((NEXTCLOUD,) if not nextcloud_clouds() else ()),
+        *((WEB_LINK,) if not await link_hosts(session) else ()),
     }
     return tuple(k for k in kinds if k not in off)
 
@@ -468,6 +488,7 @@ class LinkResolver:
             "todo": self._todos,
             PAPERLESS: self._paperless,
             NEXTCLOUD: self._nextcloud,
+            WEB_LINK: self._urls,
         }
         found = {
             kind: await handlers[kind](
@@ -540,6 +561,36 @@ class LinkResolver:
         """Resolve Nextcloud files with the token of the reader (spec 003257)."""
         views = await FileLinks.on(self.session).see(principal, ids)
         return {target_id: _file_target(view) for target_id, view in views.items()}
+
+    async def _urls(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve web addresses whose host the list allows (spec 003396, 003397)."""
+        stored = await UrlLinks(self.session).stored(ids)
+        return {target_id: _url_target(row) for target_id, row in stored.items()}
+
+    async def _url_targets(self, term: str) -> list[TodoLinkTarget]:
+        """The pasted address as the one hit of its kind (spec 003395).
+
+        An address that (spec 003391) refuses gives no hit. The search lists no other
+        address.
+        """
+        try:
+            url, _host = checked_address(term, await link_hosts(self.session))
+        except AddressError:
+            return []
+        stored = await UrlLinks(self.session).find(url)
+        return [
+            TodoLinkTarget(
+                kind=WEB_LINK,
+                target_id=stored.id if stored is not None else url_ref(url),
+                title=stored.label if stored is not None else shown_address(url),
+                detail=TodoLinkDetail(address=url),
+            )
+        ]
 
     async def _nextcloud_targets(
         self, term: str, principal: Principal, *, strict: bool
@@ -997,6 +1048,10 @@ class LinkResolver:
                 while Paperless does not answer (HTTP 503).
         """
         term = q.strip()
+        if kind == WEB_LINK:
+            if WEB_LINK not in await link_kinds_on(self.session):
+                return []
+            return await self._url_targets(term)
         if kind == NEXTCLOUD:
             if NEXTCLOUD not in await link_kinds_on(self.session):
                 return []
@@ -1027,6 +1082,8 @@ class LinkResolver:
         if kind == NEXTCLOUD:
             found = await self._nextcloud_targets(term, principal, strict=False)
             return found[:PER_KIND]
+        if kind == WEB_LINK:
+            return await self._url_targets(term)
         ids = await self._candidates(kind, term, principal, exclude_card_id)
         return await self._as_targets(kind, ids, principal)
 

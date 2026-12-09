@@ -120,7 +120,7 @@ layers = [
     "protocol : livevote : todos : calendar : events",
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",
-    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud",
+    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud : web_links",
     "gremien : site_config : audit : auth : antiabuse : pdf",
 ]
 

@@ -46,3 +46,42 @@ def test_link_tools_list_add_remove_search_and_view(fake_api: _FakeApi) -> None:
         ("GET", "/links/targets", {"q": "", "kind": "todo"}),
         ("GET", "/links/k1/view", None),
     ]
+
+
+def test_link_add_sends_a_web_address_by_its_address(fake_api: _FakeApi) -> None:
+    """(spec 003400) A url end goes by its address and its title, never by an id."""
+    asyncio.run(
+        links.link_add(
+            S.LinkEndIn(kind="todo", id="t1"),
+            S.LinkEndIn(kind="url", url="https://example.org/a", title="Seite"),
+        )
+    )
+    asyncio.run(
+        links.link_add(
+            S.LinkEndIn(kind="todo", id="t1"), S.LinkEndIn(kind="url", url="https://example.org/b")
+        )
+    )
+    assert fake_api.calls == [
+        (
+            "POST",
+            "/links",
+            {
+                "a": {"kind": "todo", "id": "t1"},
+                "b": {"kind": "url", "url": "https://example.org/a", "title": "Seite"},
+            },
+        ),
+        (
+            "POST",
+            "/links",
+            {"a": {"kind": "todo", "id": "t1"}, "b": {"kind": "url", "url": "https://example.org/b"}},
+        ),
+    ]
+
+
+def test_link_add_refuses_a_web_address_without_its_address(fake_api: _FakeApi) -> None:
+    """A url end without `url` stops before any request."""
+    with pytest.raises(ValueError):
+        asyncio.run(
+            links.link_add(S.LinkEndIn(kind="todo", id="t1"), S.LinkEndIn(kind="url", id="x"))
+        )
+    assert fake_api.calls == []

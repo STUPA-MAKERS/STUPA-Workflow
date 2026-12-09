@@ -12,6 +12,9 @@ The routes of ``/api/links`` (spec 001409) use this service. A link has no direc
 * A link with a Paperless document needs ``paperless.use`` and the change right of the
   other element. Two Paperless documents do not link. A new link stores the title, the
   type and the date of the document (spec 002763, 002764, 002765).
+* A link with a web address needs the change right of the other element. The address
+  must be https on port 443 with a host of the page ``Link-Hosts``. Two addresses do not
+  link. The add stores the address once, with its title (spec 003390, 003391, 003396).
 * A link with a card end writes the card events ``linked`` and ``unlinked`` and touches
   the board.
 * An Event keeps its Antrag, Buchung or invoice to itself (000481, ``event_link_taken``).
@@ -48,6 +51,8 @@ from app.modules.todos.schemas import (
     TodoLinkView,
 )
 from app.modules.todos.service import TodoService
+from app.modules.web_links.address import AddressError, checked_address
+from app.modules.web_links.links import UrlLinks, link_hosts
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 
 #: The kind that gives read access to its links (spec 001405).
@@ -58,6 +63,10 @@ EVENT_KIND = "event"
 PAPERLESS_KIND = "paperless"
 #: The kind of a Nextcloud file (spec 003256).
 NEXTCLOUD_KIND = "nextcloud"
+#: The kind of a web address (spec 003390).
+URL_KIND = "url"
+#: The kinds whose end a remove does not read (spec 003258, 003397).
+UNREAD_ON_REMOVE = frozenset({NEXTCLOUD_KIND, URL_KIND})
 
 
 def _invalid(msg: str, code: str, field_name: str) -> ValidationProblem:
@@ -133,7 +142,13 @@ class LinkService:
             await self._row(edge, resolved.get(edge.target, HIDDEN), cards, can_link, principal)
             for edge in found
         ]
-        visible = [row for row in rows if row.kind != "todo" or row.card is not None]
+        # A web address whose host the list no longer allows does not show (spec 003397).
+        visible = [
+            row
+            for row in rows
+            if (row.kind != "todo" or row.card is not None)
+            and (row.kind != URL_KIND or row.accessible)
+        ]
         return LinksOut(can_link=can_link, links=sorted(visible, key=_order))
 
     async def _row(
@@ -173,7 +188,8 @@ class LinkService:
         """Refuse a change of the link between ``one`` and ``other`` (spec 001404).
 
         The remove of a link with a Nextcloud end does not read the file: the change right
-        of the other element is enough (spec 003258).
+        of the other element is enough (spec 003258). The remove of a link with a web
+        address whose host the list no longer allows works the same way (spec 003397).
 
         Raises:
             ValidationProblem: ``link_target_not_found`` (HTTP 422).
@@ -187,7 +203,7 @@ class LinkService:
         ):
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         for field_name, end in (("a", one), ("b", other)):
-            if (adding or end[0] != NEXTCLOUD_KIND) and not await self._reads(end, principal):
+            if (adding or end[0] not in UNREAD_ON_REMOVE) and not await self._reads(end, principal):
                 raise _invalid("The element was not found.", "link_target_not_found", field_name)
         if not (await self._changes(one, principal) or await self._changes(other, principal)):
             raise ForbiddenError("You may change neither element.", code="link_forbidden")
@@ -213,6 +229,8 @@ class LinkService:
             raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
         await self.todos.links.prepare(ends, principal)
         await self._prepare_file(one, other, principal)
+        if one[0] == URL_KIND and other[0] == URL_KIND:
+            raise _invalid("Two web addresses cannot link each other.", "link_url_pair", "b")
 
     async def _prepare_file(self, one: LinkEnd, other: LinkEnd, principal: Principal) -> None:
         """Check and store the Nextcloud end of a new link (spec 003256, 003258).
@@ -237,6 +255,21 @@ class LinkService:
         if not seen.accessible:
             raise ForbiddenError("You cannot see this Nextcloud file.", code="link_forbidden")
 
+    async def url_end(self, url: str, title: str | None) -> LinkEnd:
+        """Check a web address and store it once, with its title (spec 003390, 003391).
+
+        The caller commits only after the add, so a refused add stores nothing.
+
+        Raises:
+            ValidationProblem: ``link_url_invalid`` or ``link_url_host_not_allowed``
+                (HTTP 422).
+        """
+        try:
+            address, host = checked_address(url, await link_hosts(self.session))
+        except AddressError as exc:
+            raise _invalid("The web address is not allowed.", exc.code, "url") from exc
+        return (URL_KIND, await UrlLinks(self.session).store(address, host, title))
+
     async def _cards(
         self, ends: Sequence[LinkEnd], principal: Principal
     ) -> list[tuple[LinkEnd, TodoCard, TodoBoard]]:
@@ -260,7 +293,7 @@ class LinkService:
         """Link two elements; the caller commits, and a parallel equal link then fails.
 
         Raises:
-            ValidationProblem: ``link_self``, ``link_paperless_pair`` or
+            ValidationProblem: ``link_self``, ``link_paperless_pair``, ``link_url_pair`` or
                 ``link_target_not_found`` (HTTP 422).
             ForbiddenError: ``link_forbidden`` (HTTP 403).
             ServiceUnavailableError: ``paperless_unavailable`` for a Paperless end while

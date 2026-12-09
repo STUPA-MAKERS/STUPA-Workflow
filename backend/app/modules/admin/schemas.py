@@ -1017,6 +1017,23 @@ class PublicHelpOut(FrozenCamelModel, frozen=True):
     report_url: str = Field(default="", serialization_alias="reportUrl")
 
 
+class LinkHostsSettings(FrozenStrictCamelModel, frozen=True):
+    """The admin page "Link-Hosts" (``GET``/``PUT /admin/link-hosts``, spec 003394).
+
+    Each entry is a host name, such as ``example.org``, or a host name after ``*.``. The
+    service refuses another entry with 422 ``link_host_invalid``.
+    """
+
+    hosts: list[str] = Field(default_factory=list, max_length=200)
+
+    @field_validator("hosts")
+    @classmethod
+    def _short(cls, v: list[str]) -> list[str]:
+        if any(len(entry) > 260 for entry in v):
+            raise ValueError("an entry has at most 260 characters")
+        return v
+
+
 class HelpPageSettings(FrozenStrictCamelModel, frozen=True):
     """The admin page "Hilfe" (``GET``/``PUT /admin/help``).
 
@@ -1058,6 +1075,9 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
     help: PublicHelpOut | None = None
     #: The features that are on. A feature that needs a feature that is off reads as off.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
+    #: The page "Link-Hosts" has at least one entry, so the kind `Web-Link` shows
+    #: (spec 003394). The entries themselves stay out.
+    web_links: bool = Field(default=False, serialization_alias="webLinks")
 
 
 #: The API caps the link lifetime at ten years. A larger value adds nothing, and a

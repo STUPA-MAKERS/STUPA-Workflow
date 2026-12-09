@@ -39,7 +39,10 @@ def _rev(entity_type: str = "flow", version: int = 2, **kw: Any) -> ConfigRevisi
 
 class _FakeService:
     def __init__(
-        self, *, revisions: list[ConfigRevision] | None = None, get: Any = None,
+        self,
+        *,
+        revisions: list[ConfigRevision] | None = None,
+        get: Any = None,
         diff: dict[str, Any] | None = None,
     ) -> None:
         """Store the canned results.
@@ -130,9 +133,7 @@ def test_restore_calls_reapply_with_entity_permission(monkeypatch: pytest.Monkey
     async def _fake_reapply(_session: Any, **kw: Any) -> None:
         calls.append(kw)
 
-    monkeypatch.setattr(
-        "app.modules.config_revision.router.reapply_snapshot", _fake_reapply
-    )
+    monkeypatch.setattr("app.modules.config_revision.router.reapply_snapshot", _fake_reapply)
     client = _client(_principal("flow.configure"), _FakeService(get=rev))
     r = client.post(f"/api/admin/config-revisions/{rev.id}/restore")
     assert r.status_code == 204

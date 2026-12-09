@@ -115,6 +115,7 @@ from app.modules.todos.models import (
 )
 from app.modules.translations.models import UiLanguage, UiTranslation
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
+from app.modules.web_links.models import LinkedUrl
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 
 __all__ = [
@@ -179,6 +180,7 @@ __all__ = [
     "ErasureRequest",
     "NextcloudAccount",
     "NextcloudFile",
+    "LinkedUrl",
     "PaperlessDocument",
     "PaperlessFiling",
     "PaperlessSettings",

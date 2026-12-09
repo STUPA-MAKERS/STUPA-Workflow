@@ -29,6 +29,7 @@ from app.modules.paperless.links import PAPERLESS_USE
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.grouping import grouped
 from app.modules.todos.links import LinkResolver, Resolved, link_kinds_on
+from app.modules.web_links.links import LINK_KIND as WEB_LINK
 from app.shared.errors import ValidationProblem
 
 
@@ -107,6 +108,18 @@ def _node_out(node: Node) -> GraphNode:
     )
 
 
+def _read_addresses(
+    relations: Iterable[Relation], resolved: Mapping[Ref, Resolved]
+) -> frozenset[Ref]:
+    """The web addresses that link an element that the reader reads (spec 003396, 003399)."""
+    return frozenset(
+        end
+        for r in relations
+        for end, other in ((r.a, r.b), (r.b, r.a))
+        if end[0] == WEB_LINK and other[0] != WEB_LINK and resolved[other].accessible
+    )
+
+
 class GraphService:
     """The graph as one principal sees it."""
 
@@ -123,7 +136,8 @@ class GraphService:
         of the Paperless documents is no kind for a person without ``paperless.use``, so
         that person gets neither the node nor its lines
         (spec 002768). A Nextcloud file that the reader does not see is no node, and its
-        lines do not show (spec 003264).
+        lines do not show (spec 003264). A web address shows only beside an element that the
+        reader reads (spec 003399).
 
         Raises:
             ValidationProblem: The cursor is not a count.
@@ -148,6 +162,7 @@ class GraphService:
         readable = grouped(ref for ref, found in resolved.items() if found.accessible)
         dates = await reads.dates(session, readable)
         opened = card_opened(relations, resolved)
+        url_readers = _read_addresses(relations, resolved)
         budget_reader = has_budget_read(principal)
         candidates = {
             ref: node_of(
@@ -159,7 +174,8 @@ class GraphService:
                 opened=opened,
             )
             for ref, found in resolved.items()
-            if ref[0] != NEXTCLOUD or found.accessible
+            if (ref[0] != NEXTCLOUD or found.accessible)
+            and (ref[0] != WEB_LINK or (found.accessible and ref in url_readers))
         }
         nodes, lines = shown(candidates, relations, replace(filters, kinds=kinds))
         page_nodes, page_lines, following = page_of(nodes, lines, offset)

@@ -90,4 +90,3 @@ async def test_set_principal_active_allows_self_reactivation() -> None:
     db = fake_session(result(), result(), result(), gets=[_principal(pid, "me-sub")])
     out = await ConfigService(db).set_principal_active(pid, True, "me-sub")
     assert out.active is True
-

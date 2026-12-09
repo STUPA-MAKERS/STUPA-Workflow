@@ -32,9 +32,7 @@ NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -81,4 +79,3 @@ async def test_revert_out_of_the_vote_state_cancels_its_votes(
     await session.refresh(draft)
     assert draft.status == "draft"
     assert publisher.cancelled == [running]
-
