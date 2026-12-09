@@ -4,7 +4,7 @@ title: The approved amount follows the approved state
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-09
+updated: 2026-12-09
 replaces:
   - "000249"
 implementation:
@@ -27,7 +27,7 @@ An Antrag in an approved state (spec 000571) must count with its approved amount
 
 - the budget overview (committed amount of a cost centre),
 - the total `Bewilligt` (`Approved`) of an Event (spec 000479),
-- a transition into an approved state, which allows a decision with deviations (spec 000132).
+- a transition from a state without the flag `Bewilligt` into an approved state, which allows a decision with deviations (spec 000132). A transition between two approved states allows no decision (spec 001610).
 
 The lists `acceptedStateKeys` and `deniedStateKeys` of a top cost centre must go. A migration must set the matching flag on every state whose key one of these lists holds. A key that one list marks as accepted and another as denied must get neither flag, and the migration must go on with the next state.
 

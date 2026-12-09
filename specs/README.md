@@ -197,8 +197,8 @@ specs/
 | [001611](requirements/functional/applications/applications/001611_vote-stores-amount.md) | A vote that approves stores the approved amount | approved |
 | [001612](requirements/functional/applications/applications/001612_both-amounts-shown.md) | List, detail and export show the requested and the approved amount | approved |
 | [001613](requirements/functional/applications/applications/001613_backfill-approved-amount.md) | Existing approvals get their approved amount | approved |
-| [001620](requirements/functional/applications/applications/001620_amend-approved-amount.md) | An approved Antrag takes a new approved amount | approved |
-| [001621](requirements/functional/applications/applications/001621_amend-shows-old-and-new.md) | The timeline and the audit show the old and the new approved amount | approved |
+| [001620](requirements/functional/applications/applications/001620_amend-approved-amount.md) | An approved Antrag takes a changed approval | approved |
+| [001621](requirements/functional/applications/applications/001621_amend-shows-old-and-new.md) | The timeline and the audit show the old and the new approval | approved |
 | [001622](requirements/functional/applications/applications/001622_amend-above-requested.md) | A changed approved amount can be higher than the requested amount | approved |
 | [001660](requirements/functional/applications/applications/001660_change-application-type.md) | A submitted Antrag can change its Antragsart | approved |
 | [001661](requirements/functional/applications/applications/001661_change-type-missing-fields.md) | A change of the Antragsart sends missing required fields to the applicant | approved |
@@ -258,6 +258,7 @@ specs/
 | [003134](requirements/functional/applications/flow/003134_flow-layout-from-initial-state.md) | The flow layout runs from the initial state to the terminal states | approved |
 | [003137](requirements/functional/applications/flow/003137_flow-selection-in-view.md) | A selected item of the flow moves into view | approved |
 | [003173](requirements/functional/applications/flow/003173_flow-canvas-bpmn.md) | The flow canvas draws the flow in BPMN notation | approved |
+| [003380](requirements/functional/applications/flow/003380_leave-approval-clears-decision.md) | A manual move out of the approved states clears the approval | approved |
 | [000133](requirements/functional/applications/forms/000133_positions-shape.md) | A positions answer has label and offers | approved |
 | [000134](requirements/functional/applications/forms/000134_offer-limits.md) | Offer counts have limits | approved |
 | [000135](requirements/functional/applications/forms/000135_funding-field.md) | The requested funding is separate from the costs | approved |
@@ -627,6 +628,9 @@ specs/
 | [003012](requirements/functional/finance/budget/003012_internal-cost-centre-not-in-form.md) | The form does not offer an internal Kostenstelle | approved |
 | [003016](requirements/functional/finance/budget/003016_finance-export-permission.md) | The export of finance data needs finance.export | approved |
 | [003287](requirements/functional/finance/budget/003287_stored-cost-centre-year.md) | A stored cost centre follows its successor in a new fiscal year | approved |
+| [003385](requirements/functional/finance/budget/003385_income-titel-booking-card.md) | The Kostenstelle card of a booking shows only the Ist of an income Titel | approved |
+| [003386](requirements/functional/finance/budget/003386_income-titel-picker-amount.md) | The Kostenstelle picker shows the Ist of an income Titel | approved |
+| [003387](requirements/functional/finance/budget/003387_income-titel-transfer-after.md) | The transfer form shows the Ist after the transfer for an income Titel | approved |
 | [000260](requirements/functional/finance/invoices/000260_invoice-bookings.md) | An invoice is a document with many bookings | approved |
 | [000261](requirements/functional/finance/invoices/000261_paid-by-user.md) | Only a user sets an invoice to paid | replaced |
 | [000263](requirements/functional/finance/invoices/000263_zugferd-import.md) | A ZUGFeRD invoice fills the form | approved |

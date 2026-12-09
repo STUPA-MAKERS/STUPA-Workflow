@@ -553,7 +553,7 @@ export class ApplicationsDetailComponent {
   readonly outsideOpen = signal(false);
 
   /**
-   * "Genehmigten Betrag ändern" (spec 001620): for an application with money in an
+   * "Bewilligung bearbeiten" (spec 001620): for an application with money in an
    * approved state, with `application.amend_decision`.
    */
   readonly canAmendAmount = computed(() => {

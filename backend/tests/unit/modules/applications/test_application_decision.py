@@ -24,6 +24,7 @@ from app.modules.applications.decision import (
     amount_deviates,
     check_approved_amount,
     check_decision_target,
+    clear_decision,
     committed_amount,
     decision_source,
     decisions_by_event,
@@ -136,7 +137,6 @@ def _row(**kw: Any) -> ApplicationDecision:
     return cast("ApplicationDecision", SimpleNamespace(**base))
 
 
-
 def test_decision_in_trims_conditions_and_reads_alias() -> None:
     d = DecisionIn.model_validate({"approvedAmount": "800.5", "conditions": ["  A  "]})
     assert d.approved_amount == Decimal("800.5")
@@ -171,7 +171,6 @@ def test_from_stored_tolerates_bad_values() -> None:
     stored = DecisionIn.from_stored({"approvedAmount": "5", "conditions": []})
     assert stored is not None
     assert stored.approved_amount == Decimal("5")
-
 
 
 def test_check_approved_amount_accepts_none_and_equal() -> None:
@@ -216,7 +215,6 @@ def test_amount_deviates_and_committed_amount() -> None:
     assert committed_amount(Decimal("10"), Decimal("8")) == Decimal("8")
 
 
-
 def test_check_decision_target_admits_an_approved_state() -> None:
     check_decision_target(cast("State", SimpleNamespace(is_approved=True)))
 
@@ -227,6 +225,11 @@ def test_check_decision_target_refuses(target: SimpleNamespace | None) -> None:
         check_decision_target(cast("State | None", target))
     assert exc.value.code == CODE_NOT_ALLOWED
 
+
+def test_check_decision_target_refuses_a_move_between_approved_states() -> None:
+    with pytest.raises(ValidationProblem) as exc:
+        check_decision_target(cast("State", SimpleNamespace(is_approved=True)), was_approved=True)
+    assert exc.value.code == CODE_NOT_ALLOWED
 
 
 async def test_record_decision_supersedes_adds_and_audits(
@@ -286,7 +289,6 @@ async def test_record_decision_as_requested_without_links(
     assert data["statusEventId"] is None
 
 
-
 async def test_revert_without_event_does_nothing(audits: list[dict[str, Any]]) -> None:
     session = _Session()
     assert await revert_decision_for_event(_s(session), _app(), None, actor=None) is None
@@ -307,16 +309,12 @@ async def test_revert_without_valid_decision_does_nothing(
 
 async def test_revert_restores_the_previous_decision(audits: list[dict[str, Any]]) -> None:
     undone = _row(approved_amount=Decimal("500.00"))
-    previous = _row(
-        approved_amount=Decimal("700.00"), conditions=["X", "Y"], superseded_at=NOW
-    )
+    previous = _row(approved_amount=Decimal("700.00"), conditions=["X", "Y"], superseded_at=NOW)
     session = _Session(executes=[None, undone, previous])
     app = _app(approved_amount=Decimal("500.00"))
     event_id = uuid.uuid4()
     later = datetime(2026, 6, 1, tzinfo=UTC)
-    out = await revert_decision_for_event(
-        _s(session), app, event_id, actor="admin", now=later
-    )
+    out = await revert_decision_for_event(_s(session), app, event_id, actor="admin", now=later)
     assert out == DecisionSwap(undone_id=undone.id, restored_id=previous.id)
     assert undone.superseded_at == later
     assert previous.superseded_at is None
@@ -344,7 +342,6 @@ async def test_revert_of_the_first_decision_clears_the_amount(
     assert data["restoredDecisionId"] is None
     assert data["conditionCount"] == 0
     assert data["approvedAmountNew"] is None
-
 
 
 async def test_redo_makes_the_undone_decision_valid_again(
@@ -452,7 +449,6 @@ async def test_record_decision_locks_the_application_first(
     assert "UPDATE application_decision" in str(session.statements[1])
 
 
-
 async def test_valid_decision_returns_the_row() -> None:
     row = _row()
     assert await valid_decision(_s(_Session(executes=[row])), uuid.uuid4()) is row
@@ -525,9 +521,7 @@ async def test_source_of_a_vote_without_meeting_reads_eligible_group() -> None:
 async def test_source_of_a_vote_with_a_deleted_meeting_and_bad_group() -> None:
     vote = _vote(meeting_id=uuid.uuid4(), agenda_item_id=None, eligible_group="all")
     session = _Session(objects={("Vote", vote.id): vote})
-    out = await decision_source(
-        _s(session), _app(gremium_id=uuid.uuid4()), _row(vote_id=vote.id)
-    )
+    out = await decision_source(_s(session), _app(gremium_id=uuid.uuid4()), _row(vote_id=vote.id))
     assert out == mod.DecisionSource()
 
 
@@ -537,3 +531,33 @@ async def test_source_of_a_deleted_vote_falls_back_to_the_app() -> None:
         _s(session), _app(gremium_id=uuid.uuid4()), _row(vote_id=uuid.uuid4())
     )
     assert out.gremium_name == "StuPa"
+
+
+async def test_clear_decision_supersedes_the_valid_decision(
+    audits: list[dict[str, Any]],
+) -> None:
+    """A move out of the approved states leaves no valid decision (spec 003380)."""
+    app = _app(approved_amount=Decimal("500.00"))
+    current = _row(application_id=app.id, approved_amount=Decimal("500.00"), conditions=["A"])
+    session = _Session(executes=[None, current])
+    later = datetime(2026, 6, 1, tzinfo=UTC)
+    event_id = uuid.uuid4()
+    out = await clear_decision(_s(session), app, actor="mgr", status_event_id=event_id, now=later)
+    assert out == DecisionSwap(undone_id=current.id, restored_id=None)
+    assert current.superseded_at == later
+    assert app.approved_amount is None
+    data = audits[0]["data"]
+    assert data["decisionId"] == str(current.id)
+    assert data["restoredDecisionId"] is None
+    assert data["approvedAmountNew"] is None
+    assert data["statusEventId"] == str(event_id)
+
+
+async def test_clear_decision_without_an_approval_does_nothing(
+    audits: list[dict[str, Any]],
+) -> None:
+    app = _app(approved_amount=None)
+    session = _Session(executes=[None, None])
+    out = await clear_decision(_s(session), app, actor="mgr", status_event_id=uuid.uuid4())
+    assert out is None
+    assert audits == []

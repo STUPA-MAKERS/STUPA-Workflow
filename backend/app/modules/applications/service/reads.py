@@ -286,7 +286,7 @@ class ReadOps(ApplicationsServiceBase):
     async def _amount_changes(
         self, app: Application, *, applicant_view: bool, magic_link_view: bool
     ) -> list[TimelineEventOut]:
-        """Build the entries of the later changes of the approved amount (spec 001621)."""
+        """Build the entries of the later changes of the approval (spec 001621)."""
         from app.modules.gremien.models import Gremium
 
         rows = (
@@ -388,7 +388,7 @@ def _amount_change_out(
     *,
     applicant_view: bool,
 ) -> TimelineEventOut:
-    """Build the timeline entry of a later change of the approved amount.
+    """Build the timeline entry of a later change of the approval.
 
     The entry changes no state, so both state ids name the current state.
     """
@@ -403,6 +403,8 @@ def _amount_change_out(
         amountChange=AmountChangeOut(
             previousAmount=row.previous_amount,
             approvedAmount=row.approved_amount,
+            previousConditions=row.previous_conditions,
+            conditions=list(row.conditions or []),
             reason=None if applicant_view else row.amend_reason,
             decisionDate=row.basis_date,
             gremiumName=gremium_name,

@@ -1500,8 +1500,8 @@ describe('ApplicationsDetailComponent', () => {
     expect(failed.link).toBeNull();
     expect(forced.body).toBe('Status erzwungen · Korrektur eines Fehlers\nDoppelt');
     expect(oldForced.body).toBe('Status erzwungen · Ohne Grund');
-    expect(change.title).toBe('Genehmigter Betrag geändert');
-    expect(change.body).toBe('Bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
+    expect(change.title).toBe('Bewilligung geändert');
+    expect(change.body).toBe('Betrag bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
     flushAttachments(http);
     http.verify();
   });
@@ -2223,6 +2223,40 @@ describe('ApplicationsDetailComponent', () => {
     http.expectNone((r) => r.url === '/api/applications/app-1/transition');
     expect(cmp.decisionOpen()).toBe(true);
     expect(cmp.decisionTransition()?.id).toBe('tr-ok');
+  });
+
+  /** Spec 001610: a move between two approved states fires without the decision dialog. */
+  it('fires a move between two approved states at once', async () => {
+    const { http, detectChanges, cmp } = await setup(['application.read', 'application.transition']);
+    http.expectOne(url('')).flush({
+      ...appWire(),
+      state: { ...SUBMITTED, isApproved: true },
+      budgetId: 'c1',
+      approvedAmount: '200.00',
+    });
+    http.expectOne(url('/versions')).flush(VERSIONS);
+    http.expectOne(url('/comments')).flush([]);
+    http.expectOne(url('/transitions')).flush([
+      {
+        id: 'tr-done',
+        fromStateId: 's2',
+        toStateId: 's3',
+        label: { de: 'Abschließen' },
+        color: null,
+        allowsDecision: false,
+        requiresAmount: false,
+      },
+    ]);
+    for (const req of http.match((r) => r.method === 'GET' && r.url === '/api/budgets')) {
+      req.flush([]);
+    }
+    flushForm(http);
+    detectChanges();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+    const post = http.expectOne((r) => r.url === '/api/applications/app-1/transition');
+    expect(post.request.body).toEqual({ transitionId: 'tr-done' });
+    expect(cmp.decisionOpen()).toBe(false);
   });
 
   it('names no approved amount when it equals the requested one', async () => {

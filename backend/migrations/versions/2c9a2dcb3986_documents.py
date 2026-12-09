@@ -24,7 +24,7 @@ The downgrade removes the links with a new end, because the old kind checks do n
 them.
 
 Revision ID: 2c9a2dcb3986
-Revises: 31e8e4609b1a
+Revises: 6fd48a18ac76
 Create Date: 2026-12-08 19:00:00.000000
 """
 
@@ -35,7 +35,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "2c9a2dcb3986"
-down_revision: str | None = "31e8e4609b1a"
+down_revision: str | None = "6fd48a18ac76"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

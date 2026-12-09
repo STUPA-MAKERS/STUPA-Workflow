@@ -25,7 +25,8 @@ import { formatMoney } from '../format-money';
  * The decision proposal (approval with deviations): a switch, and when it is on the
  * approved amount ("Förderbetrag") and the list of conditions ("Auflagen").
  *
- * The vote-open dialog and the decision dialog of a transition use it. The parent owns
+ * The vote-open dialog, the decision dialog of a transition and the dialog
+ * "Bewilligung bearbeiten" use it. The parent owns
  * the draft (`[(draft)]`) and sends it with `toProposal`.
  */
 @Component({
@@ -47,10 +48,14 @@ export class DecisionEditorComponent {
   readonly idPrefix = input('dec');
   /** The move must name the approved amount: no switch, the draft stays on (spec 001610). */
   readonly required = input(false);
+  /** A later change of the approval (spec 001620): 0 € and an amount above the request are allowed. */
+  readonly later = input(false);
 
   readonly maxLength = MAX_CONDITION_LENGTH;
   readonly canAdd = computed(() => this.draft().conditions.length < MAX_CONDITIONS);
-  readonly error = computed(() => draftError(this.draft(), this.requested(), this.required()));
+  readonly error = computed(() =>
+    draftError(this.draft(), this.requested(), this.required(), this.later()),
+  );
 
   /** "Beantragt: 1.250,00 € · Abweichung −350,00 €". */
   readonly amountHint = computed(() => {

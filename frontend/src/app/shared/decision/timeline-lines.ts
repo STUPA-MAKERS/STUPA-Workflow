@@ -34,8 +34,10 @@ export function outsideDecisionLines(o: OutsideDecision, locale: string, t: Tran
 }
 
 /**
- * The lines of a change of the approved amount (spec 001621): the old and the new
- * amount, the reason (left out in the applicant view) and the decision behind it.
+ * The lines of a change of the approval (spec 001621): the old and the new amount when
+ * it changed, the old and the new conditions when they changed, the reason (left out in
+ * the applicant view) and the decision behind it. A change before spec 001621 has no old
+ * conditions and shows only the amounts.
  */
 export function amountChangeLines(
   c: AmountChange,
@@ -51,11 +53,27 @@ export function amountChangeLines(
       : date
         ? [t('outsideDecision.historyDate', { date })]
         : [];
+  const before = c.previousConditions;
+  const after = c.conditions ?? [];
+  const list = (items: readonly string[]) =>
+    items.length ? items.join('; ') : t('amendAmount.historyNoConditions');
+  const conditionsChanged = !!before && before.join('\n') !== after.join('\n');
+  const amountChanged = !conditionsChanged || c.previousAmount !== c.approvedAmount;
   return [
-    t('amendAmount.historyAmounts', {
-      previous: money(c.previousAmount),
-      approved: money(c.approvedAmount),
-    }),
+    ...(amountChanged
+      ? [
+          t('amendAmount.historyAmounts', {
+            previous: money(c.previousAmount),
+            approved: money(c.approvedAmount),
+          }),
+        ]
+      : []),
+    ...(conditionsChanged
+      ? [
+          t('amendAmount.historyConditionsBefore', { list: list(before) }),
+          t('amendAmount.historyConditionsNew', { list: list(after) }),
+        ]
+      : []),
     ...(c.reason ? [c.reason] : []),
     ...basis,
   ];

@@ -232,22 +232,18 @@
             <span class="mono fd__ccPath">{{ path() }}</span>
           </div>
           @if (figures(); as f) {
-            <app-seg-bar [segments]="f.segments" [total]="f.total" [label]="usageLabel(f)" />
+            @if (!f.income) {
+              <app-seg-bar [segments]="f.segments" [total]="f.total" [label]="usageLabel(f)" />
+            }
             <dl class="fd__figs">
-              <div>
-                <dt>{{ 'expenses.detail.expended' | t }}</dt>
-                <dd class="mono">{{ money(f.expended) }}</dd>
-              </div>
-              <div>
-                <dt>{{ 'expenses.detail.bound' | t }}</dt>
-                <dd class="mono">{{ money(f.bound) }}</dd>
-              </div>
-              <div>
-                <dt>{{ 'expenses.detail.available' | t }}</dt>
-                <dd class="mono" [class.fd__pos]="f.available >= 0" [class.fd__neg]="f.available < 0">
-                  {{ money(f.available) }}
-                </dd>
-              </div>
+              @for (v of f.values; track v.label) {
+                <div>
+                  <dt>{{ v.label | t }}</dt>
+                  <dd class="mono" [class.fd__pos]="v.tone === 'pos'" [class.fd__neg]="v.tone === 'neg'">
+                    {{ money(v.value) }}
+                  </dd>
+                </div>
+              }
             </dl>
           }
         </div>

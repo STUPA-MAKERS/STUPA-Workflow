@@ -1,4 +1,4 @@
-"""Builtin texts of the mail about a changed approved amount (spec 001621).
+"""Builtin texts of the mail about a changed approval (spec 001621).
 
 The mail catalogue reads them for the template editor. The sender is in
 `applications.amend_mail` and uses the same objects as its fallback.
@@ -11,19 +11,30 @@ AMOUNT_CHANGED_KEY = "approved_amount_changed"
 AMOUNT_CHANGED_KIND = "status_update"
 
 AMOUNT_CHANGED_SUBJECT = {
-    "de": "Genehmigter Betrag geändert"
+    "de": "Bewilligung geändert"
     "{% if applicationTitle %}: „{{ applicationTitle }}“{% endif %}",
-    "en": 'Approved amount changed{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
+    "en": "Approval changed"
+    '{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
 }
 AMOUNT_CHANGED_BODY = {
-    "de": "Hallo,\n\nder genehmigte Betrag Ihres Antrags"
+    "de": "Hallo,\n\ndie Bewilligung Ihres Antrags"
     "{% if applicationTitle %} „{{ applicationTitle }}“{% endif %} wurde geändert."
-    "\n\nBisher: {{ previousAmount }}\nNeu: {{ approvedAmount }}"
+    "{% if amountChanged %}\n\nGenehmigter Betrag bisher: {{ previousAmount }}"
+    "\nGenehmigter Betrag neu: {{ approvedAmount }}{% endif %}"
+    "{% if conditionsChanged %}\n\nAuflagen bisher:"
+    "{% for c in previousConditions %}\n- {{ c }}{% else %} keine{% endfor %}"
+    "\nAuflagen neu:"
+    "{% for c in conditions %}\n- {{ c }}{% else %} keine{% endfor %}{% endif %}"
     "{% if gremium %}\n\nGrundlage ist der Beschluss von {{ gremium }}"
     "{% if decisionDate %} vom {{ decisionDate }}{% endif %}.{% endif %}\n",
-    "en": "Hello,\n\nthe approved amount of your application"
+    "en": "Hello,\n\nthe approval of your application"
     '{% if applicationTitle %} "{{ applicationTitle }}"{% endif %} has changed.'
-    "\n\nBefore: {{ previousAmount }}\nNew: {{ approvedAmount }}"
+    "{% if amountChanged %}\n\nApproved amount before: {{ previousAmount }}"
+    "\nApproved amount now: {{ approvedAmount }}{% endif %}"
+    "{% if conditionsChanged %}\n\nConditions before:"
+    "{% for c in previousConditions %}\n- {{ c }}{% else %} none{% endfor %}"
+    "\nConditions now:"
+    "{% for c in conditions %}\n- {{ c }}{% else %} none{% endfor %}{% endif %}"
     "{% if gremium %}\n\nIt rests on the decision of {{ gremium }}"
     "{% if decisionDate %} of {{ decisionDate }}{% endif %}.{% endif %}\n",
 }

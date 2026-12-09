@@ -435,7 +435,7 @@
   "frontend/src/app/pages/error-page/error-page.component.ts": 1,
   "frontend/src/app/pages/error-page/error-route.scss": 5,
   "frontend/src/app/pages/expenses/_money-form.scss": 80,
-  "frontend/src/app/pages/expenses/booking-detail/booking-detail.component.html": 65,
+  "frontend/src/app/pages/expenses/booking-detail/booking-detail.component.html": 63,
   "frontend/src/app/pages/expenses/booking-detail/booking-detail.component.scss": 19,
   "frontend/src/app/pages/expenses/booking-detail/booking-detail.component.ts": 1,
   "frontend/src/app/pages/expenses/booking-form/booking-form.component.html": 23,

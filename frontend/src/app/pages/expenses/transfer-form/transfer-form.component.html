@@ -220,7 +220,7 @@
 <ng-template #freeLine let-f>
   @if (f) {
     <span class="tf__free">
-      <span>{{ 'expenses.transfers.freeAfter' | t }}</span>
+      <span>{{ f.label | t }}</span>
       <span class="mono">
         @if (f.before) {
           <s class="tf__before">{{ f.before }}</s>
