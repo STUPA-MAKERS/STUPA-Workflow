@@ -1,4 +1,4 @@
-"""Web links on a real Postgres (spec 003390-003400).
+"""Web links on a real Postgres.
 
 (spec 003390) a web address is a kind of link end, stored once with one title, and two
 addresses do not link. (spec 003391) the address check. (spec 003394) the page
