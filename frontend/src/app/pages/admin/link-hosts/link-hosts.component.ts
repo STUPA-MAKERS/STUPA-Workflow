@@ -1,11 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
-import { AddRowComponent, ButtonComponent, ButtonGroupComponent, IconComponent, InputComponent } from '@stupa-makers/ui-kit';
+import {
+  ButtonComponent,
+  ButtonGroupComponent,
+  FieldGroupComponent,
+  FieldRowComponent,
+  IconComponent,
+  InputComponent,
+} from '@stupa-makers/ui-kit';
 import {
   ScreenGroupDirective,
   SettingsScreenComponent,
@@ -68,10 +75,10 @@ export function hostEntry(raw: string): string | null {
     ButtonComponent,
     ButtonGroupComponent,
     IconComponent,
-    AddRowComponent,
+    FieldGroupComponent,
+    FieldRowComponent,
   ],
   templateUrl: './link-hosts.component.html',
-  styleUrl: './link-hosts.component.scss',
 })
 export class LinkHostsComponent {
   private readonly api = inject(AdminApiService);
@@ -96,24 +103,29 @@ export class LinkHostsComponent {
   protected readonly draft = this.form.draft;
   protected readonly dirty = this.form.dirty;
 
-  /** The error of each entry: not a host name, or the same entry twice. */
-  protected readonly errors = computed(() => {
-    const entries = this.draft().hosts.map(hostEntry);
-    return entries.map((entry, i) => {
-      if (entry === null) return this.i18n.translate('admin.linkHosts.invalid');
-      if (entries.indexOf(entry) < i) return this.i18n.translate('admin.linkHosts.twice');
-      return '';
-    });
+  /** The entry that the person types before "Host hinzufügen". */
+  protected readonly newHost = signal('');
+
+  /** The typed entry in normal form, or null while it is empty, no host name or in the list. */
+  protected readonly newEntry = computed(() => {
+    const entry = hostEntry(this.newHost());
+    return entry !== null && !this.draft().hosts.includes(entry) ? entry : null;
   });
 
-  /** The body of the PUT in normal form, or `null` while an entry is wrong. */
-  protected readonly body = computed<LinkHostsSettings | null>(() => {
-    if (this.errors().some(Boolean)) return null;
-    return { hosts: this.draft().hosts.map((h) => hostEntry(h) ?? h) };
+  /** The error of the typed entry: not a host name, or already in the list. */
+  protected readonly newError = computed(() => {
+    if (!this.newHost().trim()) return '';
+    const entry = hostEntry(this.newHost());
+    if (entry === null) return this.i18n.translate('admin.linkHosts.invalid');
+    return this.draft().hosts.includes(entry) ? this.i18n.translate('admin.linkHosts.twice') : '';
   });
+
+  /** The body of the PUT: the entries are in normal form when they are added. */
+  protected readonly body = computed<LinkHostsSettings | null>(() => this.draft());
 
   protected readonly groups = computed<SettingsGroup[]>(() => [
     { key: 'hosts', label: this.i18n.translate('admin.linkHosts.hosts'), rows: [] },
+    { key: 'add', rows: [] },
   ]);
 
   /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
@@ -134,16 +146,15 @@ export class LinkHostsComponent {
     }
   });
 
-  protected setHost(index: number, value: string): void {
-    this.form.patch({ hosts: this.draft().hosts.map((h, i) => (i === index ? value : h)) });
-  }
-
   protected add(): void {
-    this.form.patch({ hosts: [...this.draft().hosts, ''] });
+    const entry = this.newEntry();
+    if (entry === null) return;
+    this.form.patch({ hosts: [...this.draft().hosts, entry] });
+    this.newHost.set('');
   }
 
-  protected remove(index: number): void {
-    this.form.patch({ hosts: this.draft().hosts.filter((_, i) => i !== index) });
+  protected remove(host: string): void {
+    this.form.patch({ hosts: this.draft().hosts.filter((h) => h !== host) });
   }
 
   protected discard(): void {

@@ -7,29 +7,37 @@
   (discard)="discard()"
 >
   <ng-template screenGroup="hosts">
-    <ul class="lh__list">
-      @for (host of draft().hosts; track $index; let i = $index) {
-        <li class="lh__row">
-          <app-input
-            class="lh__field"
-            [name]="'host-' + i"
-            [label]="'admin.linkHosts.host' | t"
-            [error]="errors()[i]"
-            [ngModel]="host"
-            (ngModelChange)="setHost(i, $event)"
-          />
-          <app-button-group>
-            <app-button
-              variant="text"
-              size="sm"
-              [iconOnly]="true"
-              [ariaLabel]="('admin.common.remove' | t) + ': ' + host"
-              (click)="remove(i)"
-            ><app-icon name="trash" /></app-button>
-          </app-button-group>
-        </li>
-      }
-    </ul>
-    <app-add-row (add)="add()">{{ 'admin.linkHosts.add' | t }}</app-add-row>
+    @if (draft().hosts.length) {
+      <app-field-group>
+        @for (host of draft().hosts; track host) {
+          <app-field-row [label]="'admin.linkHosts.host' | t" [value]="host">
+            <app-button-group trail>
+              <app-button
+                variant="text"
+                size="sm"
+                [iconOnly]="true"
+                [ariaLabel]="('admin.common.remove' | t) + ': ' + host"
+                (click)="remove(host)"
+              ><app-icon name="trash" /></app-button>
+            </app-button-group>
+          </app-field-row>
+        }
+      </app-field-group>
+    }
+  </ng-template>
+  <ng-template screenGroup="add">
+    <app-input
+      name="newHost"
+      [label]="'admin.linkHosts.host' | t"
+      [error]="newError()"
+      [ngModel]="newHost()"
+      (ngModelChange)="newHost.set($event)"
+      (keydown.enter)="add()"
+    />
+    <app-button-group>
+      <app-button variant="secondary" [disabled]="!newEntry()" (click)="add()">
+        <app-icon name="plus" /> {{ 'admin.linkHosts.add' | t }}
+      </app-button>
+    </app-button-group>
   </ng-template>
 </app-settings-screen>

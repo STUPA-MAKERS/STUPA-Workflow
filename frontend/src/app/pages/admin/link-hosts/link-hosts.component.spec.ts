@@ -29,10 +29,9 @@ async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] }
   });
   await view.fixture.whenStable();
   view.fixture.detectChanges();
-  return { ...view, api, branding };
+  return { ...view, api, branding, component: view.fixture.componentInstance };
 }
 
-const fields = (): HTMLInputElement[] => screen.queryAllByRole('textbox', { name: 'Host' }) as HTMLInputElement[];
 const saveButton = (): HTMLButtonElement => screen.getByRole('button', { name: 'Speichern' });
 
 describe('hostEntry (spec 003392)', () => {
@@ -49,46 +48,51 @@ describe('hostEntry (spec 003392)', () => {
 describe('LinkHostsComponent (spec 003394)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('adds and removes an entry and saves the list in normal form', async () => {
+  it('adds an entry in normal form, removes one and saves the list', async () => {
     const { api, fixture, branding } = await setup();
     expect(screen.getByRole('heading', { name: 'Link-Hosts' })).toBeInTheDocument();
-    expect(fields().map((f) => f.value)).toEqual(['*.example.org']);
-    fireEvent.click(screen.getByRole('button', { name: 'Host hinzufügen' }));
+    expect(screen.getByText('*.example.org')).toBeInTheDocument();
+    const add = screen.getByRole('button', { name: 'Host hinzufügen' });
+    expect(add).toBeDisabled();
+    fireEvent.input(screen.getByRole('textbox', { name: 'Host' }), { target: { value: 'Wiki.Other.ORG' } });
     fixture.detectChanges();
-    fireEvent.input(fields()[1], { target: { value: 'Wiki.Other.ORG' } });
+    fireEvent.click(add);
     fixture.detectChanges();
+    expect(screen.getByText('wiki.other.org')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entfernen: *.example.org' }));
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fields().map((f) => f.value)).toEqual(['Wiki.Other.ORG']);
+    expect(screen.queryByText('*.example.org')).toBeNull();
     fireEvent.click(saveButton());
     expect(api.putLinkHosts).toHaveBeenCalledWith({ hosts: ['wiki.other.org'] });
     expect(branding.setWebLinks).toHaveBeenCalledWith(true);
   });
 
-  it('refuses a save while an entry is no host name or stands twice', async () => {
-    const { fixture } = await setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Host hinzufügen' }));
-    fixture.detectChanges();
-    fireEvent.input(fields()[1], { target: { value: 'https://example.org' } });
+  it('refuses an entry that is no host name or already in the list; Enter adds', async () => {
+    const { fixture, component } = await setup();
+    const field = screen.getByRole('textbox', { name: 'Host' });
+    fireEvent.input(field, { target: { value: 'https://example.org' } });
     fixture.detectChanges();
     expect(screen.getByText('Kein Host-Name.')).toBeInTheDocument();
-    expect(saveButton()).toBeDisabled();
-    fireEvent.input(fields()[1], { target: { value: '*.EXAMPLE.org' } });
+    expect(screen.getByRole('button', { name: 'Host hinzufügen' })).toBeDisabled();
+    fireEvent.input(field, { target: { value: '*.EXAMPLE.org' } });
     fixture.detectChanges();
     expect(screen.getByText('Dieser Host steht schon in der Liste.')).toBeInTheDocument();
-    expect(saveButton()).toBeDisabled();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(component['draft']().hosts).toEqual(['*.example.org']);
+    fireEvent.input(field, { target: { value: 'b.example.net' } });
+    fixture.detectChanges();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(component['draft']().hosts).toEqual(['*.example.org', 'b.example.net']);
   });
 
   it('discards the changes', async () => {
     const { fixture } = await setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Host hinzufügen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entfernen: *.example.org' }));
     fixture.detectChanges();
-    expect(fields()).toHaveLength(2);
+    expect(screen.queryByText('*.example.org')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     fixture.detectChanges();
-    expect(fields()).toHaveLength(1);
+    expect(screen.getByText('*.example.org')).toBeInTheDocument();
   });
 
   it('shows the missing right', async () => {
