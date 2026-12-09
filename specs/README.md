@@ -752,7 +752,7 @@ specs/
 | [003382](requirements/functional/integrations/documents/003382_image-upload.md) | An upload of images becomes one PDF | approved |
 | [003383](requirements/functional/integrations/documents/003383_one-printed-copy.md) | An upload shows one printed copy | approved |
 | [003384](requirements/functional/integrations/documents/003384_scan-examination.md) | The platform examines the handwriting of a scan with the dataset of its printed copy | approved |
-| [003385](requirements/functional/integrations/documents/003385_scan-fields.md) | The detail of a scan shows each field with handwriting | draft |
+| [003385](requirements/functional/integrations/documents/003385_scan-fields.md) | The detail of a scan shows each field with handwriting | approved |
 | [003386](requirements/functional/integrations/documents/003386_incomplete-scan.md) | The platform refuses a scan that does not show each page of its printed copy | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
