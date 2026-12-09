@@ -10,7 +10,7 @@ from pydantic import Field, model_validator
 
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-FilingKind = Literal["protocol", "protocol_public", "application", "attachment", "plan"]
+FilingKind = Literal["protocol", "protocol_public", "application", "attachment", "plan", "document"]
 
 #: The kinds of element whose page links to its document.
 ElementKind = Literal["protocol", "application", "plan"]
@@ -31,6 +31,7 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
     file_protocols: bool = Field(default=False, alias="fileProtocols")
     file_applications: bool = Field(default=False, alias="fileApplications")
     file_plans: bool = Field(default=False, alias="filePlans")
+    file_documents: bool = Field(default=False, alias="fileDocuments")
     insert_enabled: bool = Field(default=False, alias="insertEnabled")
     link_enabled: bool = Field(default=False, alias="linkEnabled")
 
@@ -54,6 +55,7 @@ class ConnectionOut(FrozenCamelModel, frozen=True):
     file_protocols: bool = Field(serialization_alias="fileProtocols")
     file_applications: bool = Field(serialization_alias="fileApplications")
     file_plans: bool = Field(serialization_alias="filePlans")
+    file_documents: bool = Field(serialization_alias="fileDocuments")
     insert_enabled: bool = Field(serialization_alias="insertEnabled")
     link_enabled: bool = Field(serialization_alias="linkEnabled")
     allowed_hosts: tuple[str, ...] = Field(serialization_alias="allowedHosts")

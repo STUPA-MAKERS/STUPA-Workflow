@@ -37,7 +37,7 @@ from app.settings import Settings
 from app.shared.errors import ValidationProblem
 
 #: The parts of the integration that file documents.
-Part = Literal["protocols", "applications", "plans"]
+Part = Literal["protocols", "applications", "plans", "documents"]
 
 #: The time limit of the connection test, so the admin page gets its answer soon.
 TEST_TIMEOUT_SECONDS = 5.0
@@ -91,6 +91,7 @@ class ConnectionService:
             file_protocols=bool(row.file_protocols),
             file_applications=bool(row.file_applications),
             file_plans=bool(row.file_plans),
+            file_documents=bool(row.file_documents),
             insert_enabled=bool(row.insert_enabled),
             link_enabled=bool(row.link_enabled),
             allowed_hosts=tuple(self.settings.paperless_host_allowlist),
@@ -155,6 +156,8 @@ class ConnectionService:
                 applications_since=_since(data.file_applications, before.applications_since, now),
                 file_plans=data.file_plans,
                 plans_since=_since(data.file_plans, before.plans_since, now),
+                file_documents=data.file_documents,
+                documents_since=_since(data.file_documents, before.documents_since, now),
                 insert_enabled=data.insert_enabled,
                 link_enabled=data.link_enabled,
             )
@@ -173,6 +176,7 @@ class ConnectionService:
                 "fileProtocols": data.file_protocols,
                 "fileApplications": data.file_applications,
                 "filePlans": data.file_plans,
+                "fileDocuments": data.file_documents,
                 "insertEnabled": data.insert_enabled,
                 "linkEnabled": data.link_enabled,
             },
@@ -215,6 +219,8 @@ def part_since(row: PaperlessSettings, part: Part) -> datetime | None:
             return row.applications_since if row.file_applications else None
         case "plans":
             return row.plans_since if row.file_plans else None
+        case "documents":
+            return row.documents_since if row.file_documents else None
 
 
 def insert_on(row: PaperlessSettings) -> bool:

@@ -44,7 +44,10 @@ ErrorCode = Literal[
 ]
 
 #: The lists of Paperless in which the platform looks a name up and creates it.
-NameList = Literal["document_types", "tags", "custom_fields"]
+NameList = Literal["document_types", "tags", "custom_fields", "correspondents"]
+
+#: The data type of a new custom field: an address or a text.
+FieldType = Literal["url", "string"]
 
 TIMEOUT_SECONDS = 20.0
 
@@ -93,6 +96,7 @@ class Upload:
     created: date
     document_type: int
     tags: tuple[int, ...] = ()
+    correspondent: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,10 +241,10 @@ class PaperlessClient:
         if not isinstance(body, dict) or "results" not in body:
             raise PaperlessError("format")
 
-    async def ensure(self, where: NameList, name: str) -> int:
+    async def ensure(self, where: NameList, name: str, data_type: FieldType = "url") -> int:
         """Return the id of the entry with this name, and create the entry without one.
 
-        A custom field is created with the data type `url`.
+        A custom field is created with ``data_type``.
 
         Raises:
             PaperlessError: A call fails or the answer has no id.
@@ -251,7 +255,7 @@ class PaperlessClient:
         known = _int(first.get("id")) if isinstance(first, dict) else None
         if known is not None:
             return known
-        payload = {"name": name, **({"data_type": "url"} if where == "custom_fields" else {})}
+        payload = {"name": name, **({"data_type": data_type} if where == "custom_fields" else {})}
         created = await self._send("POST", f"/api/{where}/", json=payload)
         new = _int(created.get("id")) if isinstance(created, dict) else None
         if new is None:
@@ -272,6 +276,11 @@ class PaperlessClient:
                 "created": upload.created.isoformat(),
                 "document_type": str(upload.document_type),
                 "tags": [str(tag) for tag in upload.tags],
+                **(
+                    {"correspondent": str(upload.correspondent)}
+                    if upload.correspondent is not None
+                    else {}
+                ),
             },
             files={"document": (upload.filename, upload.content, upload.mime)},
         )
@@ -302,8 +311,8 @@ class PaperlessClient:
             raise PaperlessError("format")
         return body
 
-    async def set_link(self, document_id: int, field_id: int, url: str) -> None:
-        """Set the custom field ``field_id`` of a document to ``url``.
+    async def set_fields(self, document_id: int, values: Mapping[int, str]) -> None:
+        """Set the custom fields of a document, by field id, to the values.
 
         The other custom fields of the document stay.
 
@@ -315,12 +324,17 @@ class PaperlessClient:
         kept = [
             entry
             for entry in (current if isinstance(current, list) else [])
-            if isinstance(entry, dict) and _int(entry.get("field")) != field_id
+            if isinstance(entry, dict) and _int(entry.get("field")) not in values
         ]
         await self._send(
             "PATCH",
             f"/api/documents/{document_id}/",
-            json={"custom_fields": [*kept, {"field": field_id, "value": url}]},
+            json={
+                "custom_fields": [
+                    *kept,
+                    *({"field": field, "value": value} for field, value in values.items()),
+                ]
+            },
         )
 
     async def add_tag(self, document_id: int, tag_id: int) -> None:
@@ -335,6 +349,22 @@ class PaperlessClient:
         if tag_id not in tags:
             await self._send(
                 "PATCH", f"/api/documents/{document_id}/", json={"tags": [*tags, tag_id]}
+            )
+
+    async def remove_tag(self, document_id: int, tag_id: int) -> None:
+        """Remove one tag from a document. The other tags of the document stay.
+
+        Raises:
+            PaperlessError: A call fails.
+        """
+        document = await self._document(document_id)
+        current = document.get("tags")
+        tags = [tag for tag in (current if isinstance(current, list) else []) if _int(tag)]
+        if tag_id in tags:
+            await self._send(
+                "PATCH",
+                f"/api/documents/{document_id}/",
+                json={"tags": [tag for tag in tags if tag != tag_id]},
             )
 
     async def _type_names(self, ids: Sequence[int], timeout_seconds: float) -> dict[int, str]:

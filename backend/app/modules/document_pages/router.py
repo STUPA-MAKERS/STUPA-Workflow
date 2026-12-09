@@ -57,6 +57,7 @@ from app.modules.document_store.service import DocumentStore, build_printer, not
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
+from app.modules.paperless.filings import version_documents
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError, NotFoundError, ProblemDetail
@@ -161,8 +162,11 @@ def _fields(version: DocumentVersion, known: dict[str, str]) -> tuple[FieldOut, 
     return tuple(out)
 
 
-async def _versions(store: DocumentStore, document: Document) -> list[VersionOut]:
+async def _versions(
+    store: DocumentStore, document: Document, *, paperless: bool
+) -> list[VersionOut]:
     versions = await store.versions(document)
+    filed = await version_documents(store.session, [v.id for v in versions]) if paperless else {}
     stored = next((v.dataset for v in versions if v.dataset), None)
     names = dict(
         (
@@ -199,6 +203,7 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
                     "createdBy": names.get(version.created_by) if version.created_by else None,
                     "createdAt": version.created_at,
                     "current": version.number == document.current,
+                    "paperless": filed.get(version.id),
                 }
             )
         )
@@ -213,6 +218,10 @@ async def _readable(
     if document is None or not await reader.readable(document, principal):
         raise not_found()
     return document
+
+
+#: The right of the entry `In Paperless öffnen` (spec 002525).
+PAPERLESS_USE = "paperless.use"
 
 
 def _pdf_name(document: Document, version: int) -> str:
@@ -335,7 +344,8 @@ async def list_versions(
 ) -> list[VersionOut]:
     """The versions of a document, the newest first (spec 003309, 003345)."""
     document = await _readable(store, reader, document_id, principal)
-    return await _versions(store, document)
+    paperless = principal.has(PAPERLESS_USE) or principal.has(DOCUMENT_MANAGE)
+    return await _versions(store, document, paperless=paperless)
 
 
 @router.get(

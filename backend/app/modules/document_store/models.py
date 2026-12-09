@@ -185,6 +185,8 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         read_source: Where the read of an upload found the facts, else NULL.
         signature: The state of the signature of the dataset.
         read_date: The date that the read found, else NULL.
+        rerendered: The rerender job made the version (spec 003362); Paperless does not
+            file it (spec 003376).
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.
     """
@@ -205,6 +207,7 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     read_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     signature: Mapped[str] = mapped_column(Text)
     read_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    rerendered: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )

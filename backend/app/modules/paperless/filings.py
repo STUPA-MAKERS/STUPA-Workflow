@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, exists, select, update
+from sqlalchemy import case, delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -56,12 +56,13 @@ AUDIT_TARGET: dict[str, str] = {
     "application": "application",
     "attachment": "application",
     "plan": "budget_plan",
+    "document": "document",
 }
 
 #: The kinds whose newer document replaces the document before it
 #: (spec 002521). An attachment is a file of its own and is filed
 #: once.
-REPLACING_KINDS = frozenset({"protocol", "protocol_public", "application", "plan"})
+REPLACING_KINDS = frozenset({"protocol", "protocol_public", "application", "plan", "document"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +75,7 @@ class NewFiling:
     source_at: datetime
     title: str
     application_id: UUID | None = None
+    version_id: UUID | None = None
     actor: str | None = None
 
 
@@ -97,6 +99,7 @@ async def open_filings(session: AsyncSession, filings: Sequence[NewFiling]) -> i
                     "source_at": filing.source_at,
                     "title": filing.title,
                     "application_id": filing.application_id,
+                    "version_id": filing.version_id,
                     "actor": filing.actor,
                 }
                 for filing in filings
@@ -242,17 +245,20 @@ async def mark_failure(
 
 
 async def replaced_documents(session: AsyncSession) -> tuple[tuple[UUID, int], ...]:
-    """The filed documents that a newer document replaced and that lack the tag `Ersetzt`.
+    """The filed documents without a version that a newer document replaced.
 
-    A document is replaced when the same element has a filed document of the same kind
-    from a later event (spec 002521). Each entry is the id of the
-    filing and the number of its document.
+    These are the filings from before the documents of the platform, which name no
+    version (spec 003378). Such a document is replaced when the same element has a filed
+    document of the same kind from a later event (spec 002521). A filing with a version
+    follows its document (`paperless_filing.tags`). Each entry is the id of the filing and
+    the number of its document.
     """
     newer = aliased(PaperlessFiling)
     rows = await session.execute(
         select(PaperlessFiling.id, PaperlessFiling.document_id)
         .where(
             PaperlessFiling.kind.in_(REPLACING_KINDS),
+            PaperlessFiling.version_id.is_(None),
             PaperlessFiling.state == "filed",
             PaperlessFiling.document_id.is_not(None),
             PaperlessFiling.replaced_at.is_(None),
@@ -271,10 +277,38 @@ async def replaced_documents(session: AsyncSession) -> tuple[tuple[UUID, int], .
     )
 
 
-async def mark_replaced(session: AsyncSession, filing_id: UUID, now: datetime) -> None:
-    """Store that a document has the tag `Ersetzt`."""
+async def mark_replaced(session: AsyncSession, filing_id: UUID, now: datetime | None) -> None:
+    """Store that a document has the tag `Ersetzt`, or with None that it lost it."""
     await session.execute(
         update(PaperlessFiling).where(PaperlessFiling.id == filing_id).values(replaced_at=now)
+    )
+
+
+async def bind_version(session: AsyncSession, filing_id: UUID, version_id: UUID) -> None:
+    """Bind the job of an element to the version that it files (spec 003375)."""
+    await session.execute(
+        update(PaperlessFiling).where(PaperlessFiling.id == filing_id).values(version_id=version_id)
+    )
+
+
+async def version_has_other_job(session: AsyncSession, version_id: UUID, filing_id: UUID) -> bool:
+    """Another job names the version, so this job must not file it (spec 002520)."""
+    found = await session.scalar(
+        select(PaperlessFiling.id)
+        .where(PaperlessFiling.version_id == version_id, PaperlessFiling.id != filing_id)
+        .limit(1)
+    )
+    return found is not None
+
+
+async def drop_filing(session: AsyncSession, filing_id: UUID) -> None:
+    """Remove a job that has nothing to file. Only a job before its upload goes."""
+    await session.execute(
+        delete(PaperlessFiling).where(
+            PaperlessFiling.id == filing_id,
+            PaperlessFiling.task_id.is_(None),
+            PaperlessFiling.document_id.is_(None),
+        )
     )
 
 
@@ -391,4 +425,31 @@ async def filed_for_applications(
             if row.application_id == application_id and row.document_id is not None
         )
         for application_id in {row.application_id for row in rows if row.application_id}
+    }
+
+
+async def version_documents(
+    session: AsyncSession, version_ids: Sequence[UUID]
+) -> dict[UUID, ElementDocumentOut]:
+    """The filed Paperless document of each version (spec 002525, 003377).
+
+    A version without a filed document has no entry.
+    """
+    if not version_ids:
+        return {}
+    base_url = await _link_address(session)
+    rows = await session.execute(
+        select(PaperlessFiling.version_id, PaperlessFiling.document_id).where(
+            PaperlessFiling.version_id.in_(version_ids),
+            PaperlessFiling.state == "filed",
+            PaperlessFiling.document_id.is_not(None),
+        )
+    )
+    return {
+        version_id: ElementDocumentOut(
+            url=document_url(base_url, document_id) if base_url else None,
+            document_id=document_id,
+        )
+        for version_id, document_id in rows.tuples()
+        if version_id is not None and document_id is not None
     }

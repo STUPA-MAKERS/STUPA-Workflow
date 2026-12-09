@@ -2,13 +2,13 @@
 
 A job has two steps. The first builds the file and hands it to Paperless, which answers
 with a consume task. The second reads that task until Paperless has made the document,
-stores the document number and sets the custom field `Plattform` to the address of the
-element (spec 002519). A failed step counts as one try; the record
-ends the job after the last one (spec 002523).
+stores the document number and sets the custom fields `Plattform` (the address of the
+element or the document) and `Dokumentnummer` (spec 002519). A failed step counts as one
+try; the record ends the job after the last one (spec 002523).
 
-`tag_replaced` gives the tag `Ersetzt` to each document that a newer document replaced
-(spec 002521). The platform changes only documents of its own
-record and deletes none (spec 002522).
+`tag_replaced` gives the tag `Ersetzt` to each document that a newer document replaced and
+takes it from a version that a person made current again (spec 002521). The platform
+changes only documents of its own record and deletes none (spec 002522).
 
 No function here commits. The worker owns the transaction of each job.
 """
@@ -26,12 +26,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.paperless import filings
 from app.modules.paperless.client import PaperlessClient, PaperlessError, Upload
 from app.modules.paperless.models import PaperlessFiling
-from app.modules.paperless_filing.files import BuildError, FileBuilder
+from app.modules.paperless_filing import tags
+from app.modules.paperless_filing.files import BuildError, FileBuilder, NothingToFile
 
 logger = logging.getLogger("app.paperless")
 
 #: The name of the custom field with the address of the element.
 LINK_FIELD = "Plattform"
+
+#: The name of the custom field with the number of the document (spec 002519).
+NUMBER_FIELD = "Dokumentnummer"
 
 #: The name of the tag of a replaced document.
 REPLACED_TAG = "Ersetzt"
@@ -59,6 +63,8 @@ class FilingRunner:
             if filing.state == "pending":
                 return await self._upload(filing, now)
             return await self._finish(filing, now)
+        except NothingToFile:
+            return "skipped"
         except BuildError as exc:
             return await self._failure(filing, exc.code, now, final=exc.final)
         except PaperlessError as exc:
@@ -82,7 +88,12 @@ class FilingRunner:
         """Build the file and hand it to Paperless."""
         prepared = await self.builder.build(filing)
         document_type = await self.client.ensure("document_types", prepared.document_type)
-        tags = (await self.client.ensure("tags", prepared.gremium),) if prepared.gremium else ()
+        gremium = (await self.client.ensure("tags", prepared.gremium),) if prepared.gremium else ()
+        correspondent = (
+            await self.client.ensure("correspondents", prepared.correspondent)
+            if prepared.correspondent
+            else None
+        )
         task_id = await self.client.upload(
             Upload(
                 filename=prepared.filename,
@@ -91,7 +102,8 @@ class FilingRunner:
                 title=prepared.title,
                 created=prepared.created,
                 document_type=document_type,
-                tags=tags,
+                tags=gremium,
+                correspondent=correspondent,
             )
         )
         await filings.mark_uploaded(
@@ -126,9 +138,14 @@ class FilingRunner:
         if isinstance(document, str):
             return document
         try:
+            values: dict[int, str] = {}
             if filing.link:
-                field = await self.client.ensure("custom_fields", LINK_FIELD)
-                await self.client.set_link(document, field, filing.link)
+                values[await self.client.ensure("custom_fields", LINK_FIELD)] = filing.link
+            if number := await self.builder.number(filing):
+                field = await self.client.ensure("custom_fields", NUMBER_FIELD, "string")
+                values[field] = number
+            if values:
+                await self.client.set_fields(document, values)
         except PaperlessError as exc:
             # The row keeps its document number, so the next try sets only the link.
             await self.session.refresh(filing)
@@ -137,19 +154,29 @@ class FilingRunner:
         return "filed"
 
     async def tag_replaced(self, now: datetime) -> int:
-        """Give each replaced document the tag `Ersetzt`. Return the number of tags set.
+        """Move the tag `Ersetzt` to the replaced documents (spec 002521).
 
-        A failure ends the pass and only logs: the next run of the worker tries again.
+        A filed version that is no longer the archive version of its document gets the
+        tag; a version that a person made current again loses it. Return the number of
+        changed documents. A failure ends the pass and only logs: the next run of the
+        worker tries again.
         """
-        replaced = await filings.replaced_documents(self.session)
-        if not replaced:
+        replaced = (
+            *(await filings.replaced_documents(self.session)),
+            *(await tags.replaced_versions(self.session)),
+        )
+        restored = await tags.restored_versions(self.session)
+        if not replaced and not restored:
             return 0
         try:
             tag = await self.client.ensure("tags", REPLACED_TAG)
+            for filing_id, document_id in restored:
+                await self.client.remove_tag(document_id, tag)
+                await filings.mark_replaced(self.session, filing_id, None)
             for filing_id, document_id in replaced:
                 await self.client.add_tag(document_id, tag)
                 await filings.mark_replaced(self.session, filing_id, now)
         except PaperlessError as exc:
             logger.warning("paperless tag of replaced documents failed (cause=%s)", exc.code)
             return 0
-        return len(replaced)
+        return len(replaced) + len(restored)

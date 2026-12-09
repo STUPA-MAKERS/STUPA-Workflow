@@ -439,6 +439,7 @@ class DocumentStore:
                 revision=revision,
                 actor=actor,
                 content_hash=digest,
+                rerendered=not compare,
             )
             document.rerender = False
         await self._audit_version(document, version, actor)
@@ -550,8 +551,13 @@ class DocumentStore:
         content_hash: str | None = None,
         data: dict[str, Any] | None = None,
         read: ReadAnswer | None = None,
+        rerendered: bool = False,
     ) -> DocumentVersion:
-        """Store a PDF as the newest version and make it the current one (spec 003309)."""
+        """Store a PDF as the newest version and make it the current one (spec 003309).
+
+        ``rerendered`` marks a version of the rerender job, which Paperless does not file
+        (spec 003376).
+        """
         last = await self.session.scalar(
             select(func.max(DocumentVersion.number)).where(
                 DocumentVersion.document_id == document.id
@@ -579,6 +585,7 @@ class DocumentStore:
             signature=read.signature if read is not None else "signed",
             read_date=read.read_date if read is not None else None,
             created_by=actor,
+            rerendered=rerendered,
         )
         self.session.add(version)
         document.current = number

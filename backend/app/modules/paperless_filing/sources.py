@@ -1,30 +1,39 @@
 """Find the files that the platform must file in Paperless.
 
-Three events file a document: a protocol becomes final (spec 002516),
-an Antrag enters an end state of the flow ((spec 003110),
-(spec 002535)), and a version of a Haushaltsplan comes into force
-(spec 002518). An end state is a state with `is_terminal`, also the
-state of a replaced Antrag, so an approved state on the way does not file a copy.
-`new_filings` finds the events since the switch of their part went on. `backfill_filings`
-finds the elements from before that have no document (spec 002530).
-Both give only files without a job, and the unique key of the record stops a second job
-when two runs race.
+Four parts file documents: the final protocols (spec 002516), the Anträge in an end state
+of the flow (spec 003110, 002535), the versions of a Haushaltsplan in force
+(spec 002518) and the documents without an element (spec 003374). An end state is a
+state with `is_terminal`, so an approved state on the way does not file a copy.
+
+A job files a version of a document (spec 003375). It is the archive version: the
+current version, or the version before it when the rerender job made the current one
+(spec 003376). A version job names the version as its source. When an element that
+must be filed has no document yet, an element job names the element; the job makes the
+document as the action does when it builds its file (`FileBuilder`).
+
+`new_filings` finds the files of the events since the switch of their part went on.
+`backfill_filings` finds the elements and documents from before that have no filed
+document (spec 002530). Both give only files without a job, and the unique key of the
+record stops a second job when two runs race. A version that a job names is never filed
+again (spec 002520), also a version that the migration bound to an old filing
+(spec 003378).
 
 A part whose switch is off gives no file (spec 002512).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, exists, func, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.modules.applications.models import Application, StatusEvent
 from app.modules.budget.plan_models import BudgetPlanVersion
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.files.models import Attachment
 from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting
@@ -32,11 +41,15 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.paperless.connection import part_since
 from app.modules.paperless.filings import NewFiling
 from app.modules.paperless.models import PaperlessFiling, PaperlessSettings
+from app.modules.paperless.schemas import FilingKind
 
-#: The most events of one kind that one run opens jobs for. The next run takes the rest.
+#: The most files of one kind that one scan opens jobs for. The next run takes the rest.
 SCAN_LIMIT = 50
 
-_BEGINNING: datetime | None = None
+#: The placeholder title of a plan job; the job sets the title of the plan when it files.
+PLAN_TITLE = "Haushaltsplan"
+
+Variant = Literal["internal", "public"]
 
 
 def application_title(data: object) -> str:
@@ -51,14 +64,12 @@ def _has_job(kind: str, source_id: InstrumentedAttribute[UUID]) -> ColumnElement
 
 
 def _has_event_job(
-    kind: str,
-    source_id: InstrumentedAttribute[UUID],
-    source_at: InstrumentedAttribute[datetime | None],
+    kind: str, element_id: InstrumentedAttribute[UUID], source_at: ColumnElement[datetime]
 ) -> ColumnElement[bool]:
-    """A job of this kind exists for the source record at this event."""
+    """A job of this kind exists for the element at this event."""
     return exists().where(
         PaperlessFiling.kind == kind,
-        PaperlessFiling.source_id == source_id,
+        PaperlessFiling.element_id == element_id,
         PaperlessFiling.source_at == source_at,
     )
 
@@ -68,129 +79,142 @@ def _has_element_job(kind: str, element_id: InstrumentedAttribute[UUID]) -> Colu
     return exists().where(PaperlessFiling.kind == kind, PaperlessFiling.element_id == element_id)
 
 
-def _after(
-    column: InstrumentedAttribute[datetime | None], since: datetime | None
+def _version_has_job() -> ColumnElement[bool]:
+    """A job names the version, also an old filing that the migration bound to it."""
+    return exists().where(PaperlessFiling.version_id == DocumentVersion.id)
+
+
+def archive_number() -> ColumnElement[int]:
+    """The number of the archive version of a document (spec 003376).
+
+    It is the current version, or the newest version before it that the rerender job did
+    not make.
+    """
+    earlier = aliased(DocumentVersion)
+    return (
+        select(func.max(earlier.number))
+        .where(
+            earlier.document_id == Document.id,
+            earlier.number <= Document.current,
+            earlier.rerendered.is_(False),
+        )
+        .correlate(Document)
+        .scalar_subquery()
+    )
+
+
+def _archive_versions[*T](query: Select[*T]) -> Select[*T]:
+    """Join the archive version of each document that has no job."""
+    return query.join(
+        DocumentVersion,
+        and_(
+            DocumentVersion.document_id == Document.id,
+            DocumentVersion.number == archive_number(),
+        ),
+    ).where(~_version_has_job())
+
+
+def _no_document(kind: str, element_id: InstrumentedAttribute[UUID]) -> ColumnElement[bool]:
+    """The element has no document."""
+    return ~exists().where(Document.from_kind == kind, Document.from_id == element_id)
+
+
+def _no_variant(protocol_id: InstrumentedAttribute[UUID], variant: Variant) -> ColumnElement[bool]:
+    """The protocol has no document of the variant."""
+    return ~exists().where(
+        Document.from_kind == "protocol",
+        Document.from_id == protocol_id,
+        Document.variant == variant,
+    )
+
+
+def _since(
+    since: datetime | None, *moments: ColumnElement[datetime] | InstrumentedAttribute[datetime]
 ) -> tuple[ColumnElement[bool], ...]:
-    return () if since is None else (column >= since,)
+    """A filter for an event at or after ``since``; no filter without it."""
+    return () if since is None else (or_(*(moment >= since for moment in moments)),)
+
+
+def _protocol_title(title: str, *, public: bool) -> str:
+    return f"{title} (öffentlich)" if public else title
 
 
 async def _protocols(
-    session: AsyncSession, since: datetime | None, *, public: bool, actor: str | None
+    session: AsyncSession, since: datetime | None, *, variant: Variant, actor: str | None
 ) -> list[NewFiling]:
-    """The final protocols without a job for their internal or their public PDF.
+    """The jobs of the internal or the public document of the final protocols.
 
-    With ``since`` the job belongs to one finalization, so a protocol that becomes final
-    again gets a new job (spec 002521). Without it a protocol with
-    any job is left out.
+    A new version of a final protocol is filed too (spec 002521). In the backfill
+    (``since`` None) a protocol with any job is left out.
     """
-    kind = "protocol_public" if public else "protocol"
-    key = Protocol.public_pdf_storage_key if public else Protocol.pdf_storage_key
-    done = (
-        _has_event_job(kind, Protocol.id, Protocol.finalized_at)
-        if since is not None
-        else _has_element_job(kind, Protocol.id)
+    public = variant == "public"
+    kind: FilingKind = "protocol_public" if public else "protocol"
+    finalized = func.coalesce(Protocol.finalized_at, Protocol.created_at)
+    own = _since(since, finalized, DocumentVersion.created_at)
+    fresh = () if since is not None else (~_has_element_job(kind, Protocol.id),)
+    versions = await session.execute(
+        _archive_versions(
+            select(DocumentVersion.id, DocumentVersion.created_at, Protocol.id, Meeting.title)
+            .select_from(Document)
+            .join(Protocol, Protocol.id == Document.from_id)
+            .join(Meeting, Meeting.id == Protocol.meeting_id)
+        )
+        .where(
+            Document.from_kind == "protocol",
+            Document.variant == variant,
+            Protocol.status == "final",
+            *own,
+            *fresh,
+        )
+        .order_by(DocumentVersion.created_at, DocumentVersion.id)
+        .limit(SCAN_LIMIT)
     )
-    rows = await session.execute(
-        select(Protocol.id, Protocol.finalized_at, Meeting.title)
+    without = await session.execute(
+        select(Protocol.id, finalized, Meeting.title)
         .join(Meeting, Meeting.id == Protocol.meeting_id)
         .where(
             Protocol.status == "final",
-            Protocol.finalized_at.is_not(None),
-            key.is_not(None),
-            *_after(Protocol.finalized_at, since),
-            ~done,
+            _no_variant(Protocol.id, variant),
+            *_since(since, finalized),
+            ~(
+                _has_event_job(kind, Protocol.id, finalized)
+                if since is not None
+                else _has_element_job(kind, Protocol.id)
+            ),
         )
-        .order_by(Protocol.finalized_at, Protocol.id)
+        .order_by(finalized, Protocol.id)
         .limit(SCAN_LIMIT)
     )
     return [
-        NewFiling(
-            kind=kind,
-            element_id=protocol_id,
-            source_id=protocol_id,
-            source_at=finalized_at,
-            title=f"{title} (öffentlich)" if public else title,
-            actor=actor,
-        )
-        for protocol_id, finalized_at, title in rows
-        if finalized_at is not None
-    ]
-
-
-def _end_state() -> ColumnElement[bool]:
-    """The state is an end state of the flow config (spec 003110)."""
-    return State.is_terminal.is_(True)
-
-
-async def _attachments(session: AsyncSession, events: Sequence[NewFiling]) -> list[NewFiling]:
-    """The clean attachments of the Anträge in an end state that have no job.
-
-    An attachment without a clean virus scan is left out
-    (spec 002535).
-    """
-    by_application = {event.element_id: event for event in events}
-    if not by_application:
-        return []
-    rows = (
-        await session.scalars(
-            select(Attachment)
-            .where(
-                Attachment.application_id.in_(by_application),
-                Attachment.scanned.is_(True),
-                Attachment.scan_result == "clean",
-                Attachment.storage_key.is_not(None),
-                ~_has_job("attachment", Attachment.id),
+        *(
+            NewFiling(
+                kind=kind,
+                element_id=protocol_id,
+                source_id=version_id,
+                source_at=at,
+                title=_protocol_title(title, public=public),
+                version_id=version_id,
+                actor=actor,
             )
-            .order_by(Attachment.created_at, Attachment.id)
-        )
-    ).all()
-    return [
-        NewFiling(
-            kind="attachment",
-            element_id=event.element_id,
-            source_id=row.id,
-            source_at=event.source_at,
-            title=f"{event.title} – {row.filename}",
-            application_id=event.element_id,
-            actor=event.actor,
-        )
-        for row in rows
-        if row.application_id is not None
-        and (event := by_application.get(row.application_id)) is not None
+            for version_id, at, protocol_id, title in versions.tuples()
+        ),
+        *(
+            NewFiling(
+                kind=kind,
+                element_id=protocol_id,
+                source_id=protocol_id,
+                source_at=at,
+                title=_protocol_title(title, public=public),
+                actor=actor,
+            )
+            for protocol_id, at, title in without.tuples()
+        ),
     ]
 
 
-async def _new_decisions(session: AsyncSession, since: datetime) -> list[NewFiling]:
-    """The changes into an end state since the switch went on that have no job, one job each."""
-    rows = await session.execute(
-        select(StatusEvent.id, StatusEvent.at, StatusEvent.actor, Application.id, Application.data)
-        .join(State, State.id == StatusEvent.to_state_id)
-        .join(Application, Application.id == StatusEvent.application_id)
-        .where(
-            _end_state(),
-            StatusEvent.at >= since,
-            ~_has_job("application", StatusEvent.id),
-        )
-        .order_by(StatusEvent.at, StatusEvent.id)
-        .limit(SCAN_LIMIT)
-    )
-    return [
-        NewFiling(
-            kind="application",
-            element_id=application_id,
-            source_id=event_id,
-            source_at=at,
-            title=application_title(data),
-            application_id=application_id,
-            actor=actor,
-        )
-        for event_id, at, actor, application_id, data in rows
-    ]
-
-
-async def _old_decisions(session: AsyncSession, actor: str | None) -> list[NewFiling]:
-    """The Anträge in an end state without a job, with their newest change into it."""
-    newest = (
+def _end_entry() -> ColumnElement[datetime]:
+    """The newest change of the Antrag into its current state, an end state."""
+    return (
         select(func.max(StatusEvent.at))
         .where(
             StatusEvent.application_id == Application.id,
@@ -199,65 +223,216 @@ async def _old_decisions(session: AsyncSession, actor: str | None) -> list[NewFi
         .correlate(Application)
         .scalar_subquery()
     )
-    rows = await session.execute(
-        select(StatusEvent.id, StatusEvent.at, Application.id, Application.data)
-        .join(
-            StatusEvent,
-            and_(
-                StatusEvent.application_id == Application.id,
-                StatusEvent.to_state_id == Application.current_state_id,
-                StatusEvent.at == newest,
+
+
+async def _applications(
+    session: AsyncSession, since: datetime | None, actor: str | None
+) -> list[NewFiling]:
+    """The jobs of the documents of the Anträge in an end state (spec 003110).
+
+    The job of an Antrag without a document makes it (spec 003375). An old filing of the
+    same change into the end state has the same moment, so the Antrag is not filed again.
+    """
+    entry = _end_entry()
+    fresh = () if since is not None else (~_has_element_job("application", Application.id),)
+    versions = await session.execute(
+        _archive_versions(
+            select(DocumentVersion.id, DocumentVersion.created_at, Application.id, Application.data)
+            .select_from(Document)
+            .join(Application, Application.id == Document.from_id)
+            .join(State, State.id == Application.current_state_id)
+        )
+        .where(
+            Document.from_kind == "application",
+            State.is_terminal.is_(True),
+            *_since(since, entry, DocumentVersion.created_at),
+            *fresh,
+        )
+        .order_by(DocumentVersion.created_at, DocumentVersion.id)
+        .limit(SCAN_LIMIT)
+    )
+    without = await session.execute(
+        select(Application.id, entry, Application.data)
+        .join(State, State.id == Application.current_state_id)
+        .where(
+            State.is_terminal.is_(True),
+            entry.is_not(None),
+            _no_document("application", Application.id),
+            *_since(since, entry),
+            ~(
+                _has_event_job("application", Application.id, entry)
+                if since is not None
+                else _has_element_job("application", Application.id)
             ),
         )
+        .order_by(entry, Application.id)
+        .limit(SCAN_LIMIT)
+    )
+    return [
+        *(
+            NewFiling(
+                kind="application",
+                element_id=application_id,
+                source_id=version_id,
+                source_at=at,
+                title=application_title(data),
+                application_id=application_id,
+                version_id=version_id,
+                actor=actor,
+            )
+            for version_id, at, application_id, data in versions.tuples()
+        ),
+        *(
+            NewFiling(
+                kind="application",
+                element_id=application_id,
+                source_id=application_id,
+                source_at=at,
+                title=application_title(data),
+                application_id=application_id,
+                actor=actor,
+            )
+            for application_id, at, data in without.tuples()
+            if at is not None
+        ),
+    ]
+
+
+async def _attachments(
+    session: AsyncSession, since: datetime | None, actor: str | None
+) -> list[NewFiling]:
+    """The clean attachments of the Anträge in an end state that have no job.
+
+    An attachment without a clean virus scan is left out (spec 002535).
+    """
+    entry = _end_entry()
+    rows = await session.execute(
+        select(Attachment.id, Attachment.filename, Application.id, Application.data, entry)
+        .join(Application, Application.id == Attachment.application_id)
         .join(State, State.id == Application.current_state_id)
-        .where(_end_state(), ~_has_element_job("application", Application.id))
-        .order_by(StatusEvent.at, StatusEvent.id)
+        .where(
+            State.is_terminal.is_(True),
+            entry.is_not(None),
+            *_since(since, entry),
+            Attachment.scanned.is_(True),
+            Attachment.scan_result == "clean",
+            Attachment.storage_key.is_not(None),
+            ~_has_job("attachment", Attachment.id),
+        )
+        .order_by(entry, Attachment.created_at, Attachment.id)
         .limit(SCAN_LIMIT)
     )
     return [
         NewFiling(
-            kind="application",
+            kind="attachment",
             element_id=application_id,
-            source_id=event_id,
+            source_id=attachment_id,
             source_at=at,
-            title=application_title(data),
+            title=f"{application_title(data)} – {filename}",
             application_id=application_id,
             actor=actor,
         )
-        for event_id, at, application_id, data in rows
+        for attachment_id, filename, application_id, data, at in rows.tuples()
+        if at is not None
     ]
 
 
 async def _plans(
     session: AsyncSession, since: datetime | None, actor: str | None
 ) -> list[NewFiling]:
-    """The plan versions in force without a job.
+    """The jobs of the documents of the plan versions in force (spec 002518).
 
-    The title of the job is a placeholder; the job sets the title of the export when it
-    builds the file.
+    The element of the job is the plan, so its page links to the document. The job of a
+    version without a document makes it.
     """
-    rows = await session.execute(
-        select(BudgetPlanVersion.id, BudgetPlanVersion.plan_id, BudgetPlanVersion.in_force_at)
+    in_force = func.coalesce(BudgetPlanVersion.in_force_at, BudgetPlanVersion.created_at)
+    fresh = () if since is not None else (~_has_element_job("plan", BudgetPlanVersion.plan_id),)
+    versions = await session.execute(
+        _archive_versions(
+            select(DocumentVersion.id, DocumentVersion.created_at, BudgetPlanVersion.plan_id)
+            .select_from(Document)
+            .join(BudgetPlanVersion, BudgetPlanVersion.id == Document.from_id)
+        )
+        .where(
+            Document.from_kind == "plan_version",
+            BudgetPlanVersion.state == "in_force",
+            *_since(since, in_force, DocumentVersion.created_at),
+            *fresh,
+        )
+        .order_by(DocumentVersion.created_at, DocumentVersion.id)
+        .limit(SCAN_LIMIT)
+    )
+    without = await session.execute(
+        select(BudgetPlanVersion.id, BudgetPlanVersion.plan_id, in_force)
         .where(
             BudgetPlanVersion.state == "in_force",
-            BudgetPlanVersion.in_force_at.is_not(None),
-            *_after(BudgetPlanVersion.in_force_at, since),
+            _no_document("plan_version", BudgetPlanVersion.id),
+            *_since(since, in_force),
             ~_has_job("plan", BudgetPlanVersion.id),
         )
-        .order_by(BudgetPlanVersion.in_force_at, BudgetPlanVersion.id)
+        .order_by(in_force, BudgetPlanVersion.id)
+        .limit(SCAN_LIMIT)
+    )
+    return [
+        *(
+            NewFiling(
+                kind="plan",
+                element_id=plan_id,
+                source_id=version_id,
+                source_at=at,
+                title=PLAN_TITLE,
+                version_id=version_id,
+                actor=actor,
+            )
+            for version_id, at, plan_id in versions.tuples()
+        ),
+        *(
+            NewFiling(
+                kind="plan",
+                element_id=plan_id,
+                source_id=plan_version_id,
+                source_at=at,
+                title=PLAN_TITLE,
+                actor=actor,
+            )
+            for plan_version_id, plan_id, at in without.tuples()
+        ),
+    ]
+
+
+async def _documents(
+    session: AsyncSession, since: datetime | None, actor: str | None
+) -> list[NewFiling]:
+    """The jobs of the versions of the documents without an element (spec 003374).
+
+    In the backfill a document with any job is left out (spec 002530).
+    """
+    fresh = () if since is not None else (~_has_element_job("document", Document.id),)
+    rows = await session.execute(
+        _archive_versions(
+            select(
+                DocumentVersion.id, DocumentVersion.created_at, Document.id, Document.title
+            ).select_from(Document)
+        )
+        .where(
+            Document.from_kind.is_(None),
+            *_since(since, DocumentVersion.created_at),
+            *fresh,
+        )
+        .order_by(DocumentVersion.created_at, DocumentVersion.id)
         .limit(SCAN_LIMIT)
     )
     return [
         NewFiling(
-            kind="plan",
-            element_id=plan_id,
+            kind="document",
+            element_id=document_id,
             source_id=version_id,
-            source_at=in_force_at,
-            title="Haushaltsplan",
+            source_at=at,
+            title=title or "-",
+            version_id=version_id,
             actor=actor,
         )
-        for version_id, plan_id, in_force_at in rows
-        if in_force_at is not None
+        for version_id, at, document_id, title in rows.tuples()
     ]
 
 
@@ -267,36 +442,41 @@ def open_kinds(settings: PaperlessSettings) -> tuple[str, ...]:
         *(("protocol", "protocol_public") if part_since(settings, "protocols") else ()),
         *(("application", "attachment") if part_since(settings, "applications") else ()),
         *(("plan",) if part_since(settings, "plans") else ()),
+        *(("document",) if part_since(settings, "documents") else ()),
     )
+
+
+async def _scan(
+    session: AsyncSession,
+    settings: PaperlessSettings,
+    *,
+    backfill: bool,
+    actor: str | None,
+) -> list[NewFiling]:
+    """The files of each part whose switch is on."""
+    found: list[NewFiling] = []
+    if (protocols := part_since(settings, "protocols")) is not None:
+        since = None if backfill else protocols
+        found += await _protocols(session, since, variant="internal", actor=actor)
+        found += await _protocols(session, since, variant="public", actor=actor)
+    if (applications := part_since(settings, "applications")) is not None:
+        since = None if backfill else applications
+        found += await _applications(session, since, actor)
+        found += await _attachments(session, since, actor)
+    if (plans := part_since(settings, "plans")) is not None:
+        found += await _plans(session, None if backfill else plans, actor)
+    if (documents := part_since(settings, "documents")) is not None:
+        found += await _documents(session, None if backfill else documents, actor)
+    return found
 
 
 async def new_filings(session: AsyncSession, settings: PaperlessSettings) -> list[NewFiling]:
     """The files of the events since the switch of each part went on."""
-    protocols = part_since(settings, "protocols")
-    applications = part_since(settings, "applications")
-    plans = part_since(settings, "plans")
-    decisions = await _new_decisions(session, applications) if applications else []
-    return [
-        *(await _protocols(session, protocols, public=False, actor=None) if protocols else []),
-        *(await _protocols(session, protocols, public=True, actor=None) if protocols else []),
-        *decisions,
-        *(await _attachments(session, decisions)),
-        *(await _plans(session, plans, None) if plans else []),
-    ]
+    return await _scan(session, settings, backfill=False, actor=None)
 
 
 async def backfill_filings(
     session: AsyncSession, settings: PaperlessSettings, actor: str
 ) -> list[NewFiling]:
-    """The files of the elements that have no job, for each part whose switch is on."""
-    protocols = part_since(settings, "protocols") is not None
-    applications = part_since(settings, "applications") is not None
-    plans = part_since(settings, "plans") is not None
-    decisions = await _old_decisions(session, actor) if applications else []
-    return [
-        *(await _protocols(session, _BEGINNING, public=False, actor=actor) if protocols else []),
-        *(await _protocols(session, _BEGINNING, public=True, actor=actor) if protocols else []),
-        *decisions,
-        *(await _attachments(session, decisions)),
-        *(await _plans(session, _BEGINNING, actor) if plans else []),
-    ]
+    """The files of the elements and documents that have no job, for each part that is on."""
+    return await _scan(session, settings, backfill=True, actor=actor)
