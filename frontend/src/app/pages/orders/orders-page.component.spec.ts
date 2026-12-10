@@ -1,5 +1,5 @@
 import { provideTestStatuses } from '@core/api/statuses.service';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { Subject, of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
@@ -44,6 +44,7 @@ async function setup(options: Options = {}) {
     exportXlsx: jest.fn(() => of(new Blob(['x']))),
     setStatus: jest.fn(() => of({})),
     remove: jest.fn(() => of(undefined)),
+    setInvoice: jest.fn(() => of(order({ invoiceId: null }))),
   };
   const budget = {
     listBudgetYears: jest.fn(() =>
@@ -67,6 +68,7 @@ async function setup(options: Options = {}) {
         provide: AuthService,
         useValue: {
           can: (p: string) => permissions.includes(p),
+          canAny: (...ps: string[]) => ps.some((p) => permissions.includes(p)),
           userId: () => (options.userId === undefined ? 'me-1' : options.userId),
         },
       },
@@ -347,5 +349,103 @@ describe('OrdersPageComponent', () => {
     const state = rows();
     const data = state.state === 'ready' ? state.data : [];
     expect(data.every((row) => row.selectable === false)).toBe(true);
+  });
+
+  /** (spec 003406): the ⋮ of a row holds the actions of the detail without Bearbeiten. */
+  it('gives each row the actions of its detail without Bearbeiten', async () => {
+    const { cmp, rows } = await setup({ permissions: ['order.manage', 'budget.book'] });
+    cmp.orders.set([order({ id: 'o-1', invoiceId: 'i-1' }), order({ id: 'o-2', invoiceId: null })]);
+    const data = (rows() as { data: readonly ListRow[] }).data;
+    expect(data[0].actions?.map((a) => a.key)).toEqual(['invoiceLink', 'invoiceUnlink', 'invoiceNew', 'booking', 'delete']);
+    expect(data[1].actions?.map((a) => a.key)).toEqual(['invoiceLink', 'invoiceNew', 'booking', 'delete']);
+  });
+
+  it('gives a row only Löschen without budget rights and nothing without order.manage', async () => {
+    const view = await setup({ permissions: ['order.manage'] });
+    view.cmp.orders.set([order({ id: 'o-1', invoiceId: null })]);
+    expect((view.rows() as { data: readonly ListRow[] }).data[0].actions?.map((a) => a.key)).toEqual(['delete']);
+    view.fixture.destroy();
+  });
+
+  it('gives a row no actions without order.manage', async () => {
+    const { cmp, rows } = await setup({ permissions: ['finance.export'] });
+    cmp.orders.set([order({ id: 'o-1' })]);
+    expect((rows() as { data: readonly ListRow[] }).data[0].actions).toEqual([]);
+  });
+
+  /** (spec 003406): Rechnung verknüpfen opens the picker; the unlink tells the open detail. */
+  it('links and unlinks the invoice of a row and tells its detail', async () => {
+    const { cmp, api, refresh, toast } = await setup({ permissions: ['order.manage', 'budget.view'] });
+    cmp.orders.set([order({ id: 'o-1', invoiceId: 'i-1', version: 3 })]);
+    const start = jest.spyOn(cmp.invoiceDialog(), 'start').mockImplementation(() => undefined);
+    cmp.onAction({ key: 'invoiceLink', ids: ['o-1'] });
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ id: 'o-1' }));
+    const item = jest.fn();
+    refresh.itemChanged.subscribe(item);
+    cmp.onAction({ key: 'invoiceUnlink', ids: ['o-1'] });
+    expect(api.setInvoice).toHaveBeenCalledWith('o-1', null, 3);
+    expect(item).toHaveBeenCalledWith('o-1');
+    const show = jest.spyOn(toast, 'show');
+    api.setInvoice.mockReturnValueOnce(throwError(() => ({ error: { code: 'order_version_conflict' } })));
+    cmp.onAction({ key: 'invoiceUnlink', ids: ['o-1'] });
+    expect(show).toHaveBeenCalledWith(expect.any(String), 'error');
+    api.setInvoice.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.onAction({ key: 'invoiceUnlink', ids: ['o-1'] });
+    expect(show).toHaveBeenCalledTimes(2);
+    cmp.orders.set([order({ id: 'o-1', version: undefined })]);
+    cmp.onAction({ key: 'invoiceUnlink', ids: ['o-1'] });
+    expect(api.setInvoice).toHaveBeenLastCalledWith('o-1', null, 1);
+    api.setInvoice.mockClear();
+    cmp.onAction({ key: 'invoiceUnlink', ids: ['o-9'] });
+    cmp.onAction({ key: 'unknown', ids: ['o-1'] });
+    expect(api.setInvoice).not.toHaveBeenCalled();
+  });
+
+  /** (spec 003406): Löschen of a row asks first, deletes, reads the list again and closes its detail. */
+  it('deletes the Bestellung of a row after the confirm', async () => {
+    const { cmp, api, toast, fixture } = await setup();
+    const router = fixture.debugElement.injector.get(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    cmp.orders.set([order({ id: 'o-1' })]);
+    cmp.onAction({ key: 'delete', ids: ['o-1'] });
+    fixture.detectChanges();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/orders/o-1?segment=open');
+    api.page.mockClear();
+    cmp.remove();
+    expect(api.remove).toHaveBeenCalledWith('o-1');
+    expect(cmp.removing()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/orders'], { queryParamsHandling: 'preserve' });
+    expect(api.page).toHaveBeenCalled();
+
+    navigate.mockClear();
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/orders/o-7');
+    cmp.orders.set([order({ id: 'o-1' })]);
+    cmp.onAction({ key: 'delete', ids: ['o-1'] });
+    cmp.remove();
+    expect(navigate).not.toHaveBeenCalled();
+
+    const show = jest.spyOn(toast, 'show');
+    api.remove.mockReturnValueOnce(throwError(() => ({ error: { code: 'order_has_bookings' } })));
+    cmp.orders.set([order({ id: 'o-1' })]);
+    cmp.onAction({ key: 'delete', ids: ['o-1'] });
+    cmp.remove();
+    expect(show).toHaveBeenLastCalledWith('Die Bestellung hat Buchungen. Storniere sie, statt sie zu löschen.', 'error');
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.orders.set([order({ id: 'o-1' })]);
+    cmp.onAction({ key: 'delete', ids: ['o-1'] });
+    cmp.remove();
+    expect(show).toHaveBeenCalledTimes(2);
+
+    cmp.orders.set([order({ id: 'o-1' })]);
+    cmp.onAction({ key: 'delete', ids: ['o-1'] });
+    cmp.removeBusy.set(true);
+    api.remove.mockClear();
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
+    cmp.removeBusy.set(false);
+    cmp.removing.set(null);
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
   });
 });
