@@ -15,7 +15,14 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.livevote.service import MeetingService
 from app.modules.todos import links as links_mod
-from app.modules.todos.links import HIDDEN, PER_KIND, VOTE_STATUSES, LinkResolver, card_url
+from app.modules.todos.links import (
+    HIDDEN,
+    PER_KIND,
+    VOTE_STATUSES,
+    LinkResolver,
+    _document_target_of,
+    card_url,
+)
 from app.modules.voting import listing as vote_listing
 from app.shared.errors import ForbiddenError
 from tests.unit.modules.todos.fakes import FakeAccess, ScriptedSession, board, card, column
@@ -563,3 +570,10 @@ async def test_a_cost_centre_shows_to_each_card_reader() -> None:
     assert (hit.kind, hit.target_id, hit.title) == ("budget", ks, "Kultur")
     assert "budget.path_key" in str(session.statements[0])
     assert await resolver.readable("budget", ks, BOOKER)
+
+
+def test_a_document_link_opens_the_page_of_its_id() -> None:
+    doc: Any = SimpleNamespace(id=DOC, number="7K3QX9MD", title=None, doc_type="VS-FIN-AUS-01")
+    target = _document_target_of(doc)
+    assert target.url == f"/documents/{DOC}"
+    assert target.title == "D-7K3QX9MD"
