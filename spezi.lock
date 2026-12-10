@@ -1,10 +1,10 @@
 # Written by spezi init, install, update, add, remove and configure (000082). Do not edit.
 
 [upstream."github.com/STUPA-MAKERS/ui-kit"]
-ref = "c5630835e1a4716f296e0276a1eb6702c96914ec"
-commit = "c5630835e1a4716f296e0276a1eb6702c96914ec"
+ref = "517c56e9161586321512c5ff218dddfbe2ebdad0"
+commit = "517c56e9161586321512c5ff218dddfbe2ebdad0"
 include = []
-hash = "sha256-Jx82a60AKe/UVeak8SJa0nw2CveduWdFl527lgRBGeg="
+hash = "sha256-a7fH2atnNVn1bZWOIdporwohxf+6Lw+hrA4+BWKxl2w="
 
 [upstream."github.com/frederikbeimgraben/spezi"]
 ref = "main"

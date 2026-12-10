@@ -1207,6 +1207,7 @@ specs/
 | [000869](requirements/non-functional/security/files/000869_pdf-upload.md) | An embedded PDF is checked on upload | approved |
 | [000979](requirements/non-functional/security/files/000979_embedded-pdf-read-right.md) | An embedded PDF needs the read right of its Sitzung | approved |
 | [001083](requirements/non-functional/security/files/001083_framable-pdf-preview.md) | A file that the viewer shows has a sandboxed inline preview | approved |
+| [003409](requirements/non-functional/security/files/003409_print-blob-frame.md) | The SPA may frame a blob for the print of the file viewer | approved |
 | [000183](requirements/non-functional/security/integrity/000183_audit-chain.md) | The audit log is append-only | approved |
 | [000184](requirements/non-functional/security/integrity/000184_sandboxed-mail.md) | Mail templates run sandboxed | approved |
 | [000295](requirements/non-functional/security/integrity/000295_canonical-hash.md) | The hash input is canonical | approved |
@@ -1451,6 +1452,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:000165](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001080](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002281](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003408](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/003408_viewer-print-button.md) | The file viewer has a print button | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000131](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/000131_comments-button.md) | Comments open from a header button | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001185](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/001185_apply-step-spacing.md) | The blocks of step 1 have one even spacing | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001703](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per element | approved |
