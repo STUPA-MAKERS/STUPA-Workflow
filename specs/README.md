@@ -1017,7 +1017,7 @@ specs/
 | [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
 | [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
-| [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | draft |
+| [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |

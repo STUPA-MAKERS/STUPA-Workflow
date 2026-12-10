@@ -2,7 +2,7 @@
 id: "003417"
 title: Each row of the Sitzungen has the menu of its meeting page
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
