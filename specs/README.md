@@ -686,6 +686,7 @@ specs/
 | [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | approved |
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
+| [003406](requirements/functional/finance/orders/003406_order-list-row-menu.md) | Each row of the Bestellungen has the menu of its detail | approved |
 | [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
 | [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
 | [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
@@ -1652,6 +1653,11 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003238](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003239](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003288](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003288_search-in-the-field.md) | A searchable picker searches in its own field | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003298](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003298_inline-edit.md) | A text renamed in place is app-inline-edit | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003321](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003321_repeat-rows.md) | A repeat field shows each row as one card | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003379](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003379_field-shown-by-row.md) | A field of a repeat row can depend on another field of the row | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003403](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003403_row-blocks-selection-action.md) | A selected row can disable an action of the selection bar | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003405](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003405_row-menu-detail-actions.md) | A list row has a ⋮ menu with the actions of its detail | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000192](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000193](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000194](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -1800,6 +1806,8 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002280](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002280_activity-view.md) | The activity view takes entries | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002791](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002791_uml-view.md) | The UML view takes the drawing of the spec explorer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003131](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003295](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003295_editable-card-moves.md) | A card that the board marks as editable moves on a read-only board | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003323](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003323_form-editor-settings-lists.md) | The settings and lists of the form editor are row groups | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000074](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000075](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000076](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |

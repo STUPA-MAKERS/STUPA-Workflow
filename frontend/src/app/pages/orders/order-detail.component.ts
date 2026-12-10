@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 import type { Application, Transition, Uuid } from '@core/api/models';
 import {
@@ -33,7 +32,6 @@ import {
   SelectFieldComponent,
   type SelectFieldOption,
   ToastService,
-  liveSearch,
 } from '@stupa-makers/ui-kit';
 import {
   DetailScreenComponent,
@@ -44,16 +42,12 @@ import {
   type LinkedLead,
   TodoLinkedListComponent,
 } from '../../features/todos/linked-list/todo-linked-list.component';
-import {
-  type PickRow,
-  TodoPickDialogComponent,
-} from '../../features/todos/pick-dialog/todo-pick-dialog.component';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { BUDGET_PERMISSIONS } from '../../layout/nav.service';
-import { BudgetTreeApi, type Invoice } from '../budget/budget-tree.api';
 import { ChatComponent } from '@shared/ui';
 import { OrderCommentsDirective } from './order-comments.directive';
 import { OrderFilesComponent } from './order-files.component';
+import { OrderInvoiceDialogComponent } from './order-invoice-dialog.component';
 import { OrdersRefresh } from './orders-refresh';
 import {
   ORDER_KIND_LABEL,
@@ -61,6 +55,7 @@ import {
   type OrderFact,
   factRows,
   orderFacts,
+  orderActions,
   orderMarks,
   orderPositions,
   priceDifference,
@@ -114,14 +109,13 @@ const HEAD_FACTS: readonly TranslationKey[] = [
     SectionComponent,
     SelectFieldComponent,
     TodoLinkedListComponent,
-    TodoPickDialogComponent,
+    OrderInvoiceDialogComponent,
   ],
   templateUrl: './order-detail.component.html',
 })
 export class OrderDetailComponent {
   private readonly api = inject(OrdersApiService);
   private readonly client = inject(ApiClient);
-  private readonly budget = inject(BudgetTreeApi);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
@@ -140,28 +134,15 @@ export class OrderDetailComponent {
   protected readonly deleting = signal(false);
   /** The status of the phase `void` that waits for the confirm of a booked Bestellung. */
   protected readonly cancelling = signal<StatusDef | null>(null);
-  protected readonly linking = signal(false);
-  protected readonly invoiceRows = signal<readonly PickRow[] | null>(null);
-  protected readonly invoicePick = signal<Uuid | null>(null);
+  private readonly invoiceDialog = viewChild.required(OrderInvoiceDialogComponent);
   /** The transitions of the Antrag that the last status change offers. */
   protected readonly offered = signal<readonly Transition[]>([]);
   private id = '';
 
-  protected readonly invoiceSearch = liveSearch<readonly Invoice[]>({
-    run: (q) => {
-      this.invoiceRows.set(null);
-      return this.budget
-        .listInvoicesPaged({ ...(q ? { q } : {}), limit: 20 })
-        .pipe(map((page) => page.items));
-    },
-    result: (rows) => this.showInvoices(rows),
-    error: () => this.invoiceRows.set([]),
-  });
-
   protected readonly canManage = computed(
     () => this.list()?.canManage ?? this.auth.can('order.manage'),
   );
-  private readonly currency = computed(() => this.application()?.currency ?? null);
+  protected readonly currency = computed(() => this.application()?.currency ?? null);
 
   protected readonly state = computed<LoadState<Order>>(() => {
     const order = this.order();
@@ -205,41 +186,13 @@ export class OrderDetailComponent {
 
   protected readonly actions = computed<readonly Action[]>(() => {
     const order = this.order();
-    if (!order || !this.canManage()) return [];
-    const t = (key: TranslationKey): string => this.i18n.translate(key);
-    const item = (key: OrderAction | 'invoiceUnlink', label: string, more: Partial<Action> = {}): Action => ({
-      key,
-      label,
-      priority: 'menu',
-      ...more,
-    });
-    const book = this.auth.can('budget.book');
-    return [
-      ...(this.auth.canAny(...BUDGET_PERMISSIONS)
-        ? [item('invoiceLink', t('orders.menu.invoiceLink'), { icon: 'link' })]
-        : []),
-      ...(order.invoiceId
-        ? [item('invoiceUnlink', t('orders.invoice.unlink'), { icon: 'x' })]
-        : []),
-      ...(book
-        ? [
-            item('invoiceNew', t('orders.menu.invoiceNew'), {
-              icon: 'receipt',
-              route: { commands: ['/invoices'], query: { new: 'invoice', order: order.id } },
-            }),
-            item('booking', t('orders.menu.booking'), {
-              icon: 'plus',
-              route: { commands: ['/expenses'], query: { new: 'booking', order: order.id } },
-            }),
-          ]
-        : []),
-      item('edit', t('action.edit'), {
-        icon: 'edit',
-        priority: 'head',
-        route: { commands: ['/orders', order.id, 'edit'] },
-      }),
-      item('delete', t('action.delete'), { icon: 'trash', kind: 'danger' }),
-    ];
+    if (!order) return [];
+    const rights = {
+      manage: this.canManage(),
+      budget: this.auth.canAny(...BUDGET_PERMISSIONS),
+      book: this.auth.can('budget.book'),
+    };
+    return orderActions(order, rights, (key) => this.i18n.translate(key));
   });
 
   protected readonly factRows = computed(() => factRows(this.facts()));
@@ -358,6 +311,9 @@ export class OrderDetailComponent {
       this.offered.set([]);
       this.load();
     });
+    this.refresh.itemChanged.pipe(takeUntilDestroyed()).subscribe((id) => {
+      if (id === this.id) this.load();
+    });
   }
 
   /** Read the Bestellung, then what the detail shows of its Antrag. */
@@ -410,10 +366,7 @@ export class OrderDetailComponent {
       case 'delete':
         return this.deleting.set(true);
       case 'invoiceLink':
-        this.linking.set(true);
-        this.invoicePick.set(order.invoiceId ?? null);
-        this.invoiceSearch.sync('');
-        return this.invoiceSearch.refresh();
+        return this.invoiceDialog().start(order);
       case 'invoiceUnlink':
         return this.setInvoice(null);
       case 'invoiceNew':
@@ -503,39 +456,14 @@ export class OrderDetailComponent {
     });
   }
 
-  private showInvoices(rows: readonly Invoice[]): void {
-    this.invoiceRows.set(
-      rows.map((invoice) => ({
-        id: invoice.id,
-        title: invoice.number || this.i18n.translate('orders.invoice.unnumbered'),
-        sub: [
-          invoice.supplier ?? '',
-          this.money(invoice.grossAmount),
-          this.i18n.translate(invoice.status === 'paid' ? 'orders.mark.invoicePaid' : 'orders.mark.invoiceOpen'),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      })),
-    );
-    if (!rows.some((invoice) => invoice.id === this.invoicePick())) {
-      this.invoicePick.set(rows[0]?.id ?? null);
-    }
-  }
-
   /** Set the invoice of the Bestellung, or take it away with null. The invoice stays. */
   protected setInvoice(invoiceId: Uuid | null): void {
     const order = this.order();
     if (!order || this.busy()) return;
     this.busy.set(true);
     this.api.setInvoice(order.id, invoiceId, order.version ?? 1).subscribe({
-      next: (saved) => {
-        this.linking.set(false);
-        this.took(saved);
-      },
-      error: (err: { error?: { code?: string } | null }) => {
-        this.linking.set(false);
-        this.fail(err);
-      },
+      next: (saved) => this.took(saved),
+      error: (err: { error?: { code?: string } | null }) => this.fail(err),
     });
   }
 
@@ -560,7 +488,7 @@ export class OrderDetailComponent {
   }
 
   /** A write went through: show the answer, read the parts around it and tell the list. */
-  private took(saved: Order): void {
+  protected took(saved: Order): void {
     this.busy.set(false);
     this.order.set(saved);
     this.loadAround(saved);
@@ -568,7 +496,7 @@ export class OrderDetailComponent {
   }
 
   /** A write failed: say why, and read again after a change of another person. */
-  private fail(err: { error?: { code?: string } | null }): void {
+  protected fail(err: { error?: { code?: string } | null }): void {
     this.busy.set(false);
     this.statusPick.set(this.order()?.status ?? '');
     const stale = err.error?.code === 'order_version_conflict';
