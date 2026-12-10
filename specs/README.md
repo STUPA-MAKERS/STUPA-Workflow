@@ -642,7 +642,7 @@ specs/
 | [003385](requirements/functional/finance/budget/003385_income-titel-booking-card.md) | The Kostenstelle card of a booking shows only the Ist of an income Titel | approved |
 | [003386](requirements/functional/finance/budget/003386_income-titel-picker-amount.md) | The Kostenstelle picker shows the Ist of an income Titel | approved |
 | [003387](requirements/functional/finance/budget/003387_income-titel-transfer-after.md) | The transfer form shows the Ist after the transfer for an income Titel | approved |
-| [003432](requirements/functional/finance/budget/003432_finance-list-row-menu.md) | Each row of the Buchungen and Rechnungen has the menu of its detail | draft |
+| [003432](requirements/functional/finance/budget/003432_finance-list-row-menu.md) | Each row of the Buchungen and Rechnungen has the menu of its detail | approved |
 | [000260](requirements/functional/finance/invoices/000260_invoice-bookings.md) | An invoice is a document with many bookings | approved |
 | [000261](requirements/functional/finance/invoices/000261_paid-by-user.md) | Only a user sets an invoice to paid | replaced |
 | [000263](requirements/functional/finance/invoices/000263_zugferd-import.md) | A ZUGFeRD invoice fills the form | approved |

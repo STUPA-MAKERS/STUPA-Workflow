@@ -490,6 +490,8 @@ class ExpenseOut(FrozenCamelModel, frozen=True):
     category: str | None = None
     invoice_id: UUID | None = Field(default=None, alias="invoiceId")
     invoice_number: str | None = Field(default=None, alias="invoiceNumber")
+    #: The file name of the linked invoice, null without an invoice file (spec 003432).
+    invoice_file_name: str | None = Field(default=None, alias="invoiceFileName")
     #: The Bestellung that the expense paid, else null.
     order_id: UUID | None = Field(default=None, alias="orderId")
     #: A set `parentExpenseId` means this booking IS a sub-booking. A

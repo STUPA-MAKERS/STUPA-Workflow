@@ -2,7 +2,7 @@
 id: "003432"
 title: Each row of the Buchungen and Rechnungen has the menu of its detail
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
