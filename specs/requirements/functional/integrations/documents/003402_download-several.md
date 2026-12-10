@@ -2,7 +2,7 @@
 id: "003402"
 title: Several documents download as one ZIP file
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
