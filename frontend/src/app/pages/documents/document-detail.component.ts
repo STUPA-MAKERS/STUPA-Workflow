@@ -16,8 +16,6 @@ import { FileOpenService } from '@shared/viewer/file-open.service';
 import {
   type Action,
   ButtonGroupComponent,
-  DialogBodyDirective,
-  DialogComponent,
   FieldGroupComponent,
   FieldRowComponent,
   ButtonComponent,
@@ -25,7 +23,6 @@ import {
   InlineEditComponent,
   ListItemComponent,
   type LoadState,
-  NoteComponent,
   type RowMenuSection,
   type ScreenHead,
   RowMenuComponent,
@@ -35,12 +32,14 @@ import {
 import { DetailScreenComponent, ScreenBodyDirective } from '@stupa-makers/ui-kit/screens';
 import { TodoLinkedListComponent } from '../../features/todos/linked-list/todo-linked-list.component';
 import { pageItemTitle } from '../../layout/page-title.service';
+import { DocumentDeleteDialogComponent } from './document-delete-dialog.component';
 import { DocumentsRefresh } from './documents-refresh';
 import {
   ORIGIN_LABEL,
   READ_SOURCE_LABEL,
   SIGNATURE_LABEL,
   SIGNATURE_TONE,
+  documentActions,
   documentTitle,
   sourceLabel,
   sourcePage,
@@ -69,19 +68,17 @@ interface Fact {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DocumentDeleteDialogComponent,
     TranslatePipe,
     RouterLink,
     ButtonGroupComponent,
     DetailScreenComponent,
-    DialogBodyDirective,
-    DialogComponent,
     FieldGroupComponent,
     FieldRowComponent,
     ButtonComponent,
     IconComponent,
     InlineEditComponent,
     ListItemComponent,
-    NoteComponent,
     RowMenuComponent,
     ScreenBodyDirective,
     SectionComponent,
@@ -142,32 +139,7 @@ export class DocumentDetailComponent {
 
   protected readonly actions = computed<readonly Action[]>(() => {
     const doc = this.doc();
-    if (!doc) return [];
-    const read: readonly Action[] = [
-      { key: 'open', label: this.t('documents.detail.open'), icon: 'ext', priority: 'head' },
-      {
-        key: 'download',
-        label: this.t('documents.detail.download'),
-        icon: 'download',
-        priority: 'menu',
-        href: this.api.pdfUrl(doc.id),
-      },
-    ];
-    const manage: readonly Action[] = doc.canManage
-      ? [{ key: 'rename', label: this.t('documents.detail.rename'), icon: 'edit', priority: 'menu' }]
-      : [];
-    const remove: readonly Action[] = doc.canDelete
-      ? [
-          {
-            key: 'delete',
-            label: this.t('action.delete'),
-            icon: 'trash',
-            kind: 'danger',
-            priority: 'menu',
-          },
-        ]
-      : [];
-    return [...read, ...manage, ...remove];
+    return doc ? documentActions(doc, this.t, this.api.pdfUrl(doc.id)) : [];
   });
 
   protected readonly facts = computed<readonly Fact[]>(() => {

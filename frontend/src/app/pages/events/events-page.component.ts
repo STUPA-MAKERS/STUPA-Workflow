@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import {
   EVENT_SEGMENTS,
   type EventItem,
@@ -18,13 +19,14 @@ import {
   type ListQuery,
   type ListRow,
   type LoadState,
+  ConfirmDialogComponent,
   ToastService,
   downloadBlob,
 } from '@stupa-makers/ui-kit';
 import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
 import { type BulkCalls, BulkActionsComponent, bulkActions } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { SalesSyncAction } from '@shared/sales-sync';
-import { SEGMENT_LABEL, eventQuery, eventWhen, isSegment } from './events.util';
+import { SEGMENT_LABEL, eventQuery, eventRowActions, eventWhen, isSegment } from './events.util';
 import { EventsRefresh } from './events-refresh';
 
 /** How many rows one read of the list brings. */
@@ -46,7 +48,7 @@ export const EVENTS_PAGE_SIZE = 50;
   selector: 'app-events-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
+  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent, ConfirmDialogComponent],
   templateUrl: './events-page.component.html',
 })
 export class EventsPageComponent {
@@ -56,6 +58,8 @@ export class EventsPageComponent {
   private readonly toast = inject(ToastService);
   private readonly statuses = inject(StatusCatalog);
   private readonly sync = inject(SalesSyncAction);
+  private readonly router = inject(Router);
+  private readonly refresh = inject(EventsRefresh);
 
   private readonly teams = signal<readonly EventOption[]>([]);
   private readonly series = signal<readonly EventOption[]>([]);
@@ -145,8 +149,8 @@ export class EventsPageComponent {
   });
 
   constructor() {
-    inject(EventsRefresh)
-      .changed.pipe(takeUntilDestroyed())
+    this.refresh.changed
+      .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
     this.api.teams().subscribe({ next: (list) => this.teams.set(list), error: () => undefined });
     this.api.series().subscribe({ next: (list) => this.series.set(list), error: () => undefined });
@@ -171,7 +175,15 @@ export class EventsPageComponent {
     remove: (id) => this.api.remove(id),
   };
 
+  /** The Event whose row asks for its delete (spec 003407). */
+  protected readonly removing = signal<EventItem | null>(null);
+  protected readonly removeBusy = signal(false);
+
   protected onAction({ key, ids }: ScreenAction): void {
+    if (key === 'delete') {
+      this.removing.set(this.events().find((e) => e.id === ids?.[0]) ?? null);
+      return;
+    }
     if (this.bulk().open(key, ids, this.events().length)) return;
     switch (key) {
       case 'export':
@@ -184,6 +196,28 @@ export class EventsPageComponent {
         this.sync.run('events', () => this.load());
         return;
     }
+  }
+
+  /** Delete the Event of a row; an open detail of it closes (spec 003407). */
+  protected remove(): void {
+    const event = this.removing();
+    if (!event || this.removeBusy()) return;
+    this.removeBusy.set(true);
+    this.api.remove(event.id).subscribe({
+      next: () => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        if (this.router.url.split('?')[0].startsWith(`/events/${event.id}`)) {
+          void this.router.navigate(['/events'], { queryParamsHandling: 'preserve' });
+        }
+        this.refresh.touch();
+      },
+      error: () => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        this.toast.show(this.i18n.translate('events.error.delete'), 'error');
+      },
+    });
   }
 
   /** Read the next rows of the segment. */
@@ -219,6 +253,7 @@ export class EventsPageComponent {
       meta: [when, e.place, e.teamName].filter((part): part is string => !!part),
       status: { label: this.statuses.label('event', e.status), kind: this.statuses.tone('event', e.status) },
       link: { commands: ['/events', e.id] },
+      actions: eventRowActions(e.id, (key) => this.i18n.translate(key)),
     };
   }
 }

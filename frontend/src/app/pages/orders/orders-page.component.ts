@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { ApiClient } from '@core/api/api-client.service';
 import {
   ORDER_SEGMENTS,
@@ -22,13 +23,16 @@ import {
   type ListQuery,
   type ListRow,
   type LoadState,
+  ConfirmDialogComponent,
   ToastService,
   downloadBlob,
 } from '@stupa-makers/ui-kit';
 import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
 import { type BulkCalls, BulkActionsComponent, bulkActions } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { BudgetTreeApi, flattenBudgetOptions } from '../budget/budget-tree.api';
-import { ORDER_KIND_LABEL, shownPrice } from './orders.util';
+import { BUDGET_PERMISSIONS } from '../../layout/nav.service';
+import { OrderInvoiceDialogComponent } from './order-invoice-dialog.component';
+import { ORDER_KIND_LABEL, orderRowActions, shownPrice } from './orders.util';
 import { OrdersRefresh } from './orders-refresh';
 
 /** How many rows one read of the list brings. */
@@ -77,7 +81,13 @@ export function orderQuery(query: ListQuery): OrderQuery {
   selector: 'app-orders-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
+  imports: [
+    TranslatePipe,
+    ListDetailScreenComponent,
+    BulkActionsComponent,
+    ConfirmDialogComponent,
+    OrderInvoiceDialogComponent,
+  ],
   templateUrl: './orders-page.component.html',
 })
 export class OrdersPageComponent {
@@ -88,6 +98,8 @@ export class OrdersPageComponent {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
   private readonly statuses = inject(StatusCatalog);
+  private readonly router = inject(Router);
+  private readonly refresh = inject(OrdersRefresh);
 
   protected readonly canManage = computed(() => this.auth.can('order.manage'));
   /** `finance.export`: the XLSX file of the list (spec 002886). */
@@ -183,8 +195,8 @@ export class OrdersPageComponent {
   });
 
   constructor() {
-    inject(OrdersRefresh)
-      .changed.pipe(takeUntilDestroyed())
+    this.refresh.changed
+      .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
     this.loadOptions();
   }
@@ -207,7 +219,20 @@ export class OrdersPageComponent {
     remove: (id) => this.api.remove(id),
   };
 
+  private readonly invoiceDialog = viewChild.required(OrderInvoiceDialogComponent);
+  /** The Bestellung whose row asks for its delete (spec 003406). */
+  protected readonly removing = signal<Order | null>(null);
+  protected readonly removeBusy = signal(false);
+
+  /** The rights that the actions of a Bestellung need (spec 002870). */
+  private readonly rights = computed(() => ({
+    manage: this.canManage(),
+    budget: this.auth.canAny(...BUDGET_PERMISSIONS),
+    book: this.auth.can('budget.book'),
+  }));
+
   protected onAction({ key, ids }: ScreenAction): void {
+    if (this.rowAction(key, ids?.[0])) return;
     if (this.bulk().open(key, ids, this.orders().length)) return;
     if (key !== 'export') return;
     const segment = this.segment();
@@ -217,6 +242,63 @@ export class OrdersPageComponent {
         next: (blob) => downloadBlob(blob, 'bestellungen.xlsx'),
         error: () => this.toast.show(this.i18n.translate('orders.page.exportError'), 'error'),
       });
+  }
+
+  /** An action from the ⋮ of a Bestellung row (spec 003406); false for every other action. */
+  private rowAction(key: string, id: string | undefined): boolean {
+    const order = this.orders().find((o) => o.id === id);
+    if (!order) return false;
+    switch (key) {
+      case 'invoiceLink':
+        this.invoiceDialog().start(order);
+        return true;
+      case 'invoiceUnlink':
+        this.api.setInvoice(order.id, null, order.version ?? 1).subscribe({
+          next: (saved) => this.changed(saved),
+          error: (err: { error?: { code?: string } | null }) => this.failed(err),
+        });
+        return true;
+      case 'delete':
+        this.removing.set(order);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** A row changed a Bestellung: the list and its open detail read it again. */
+  protected changed(order: Order): void {
+    this.refresh.touchItem(order.id);
+    this.load();
+  }
+
+  protected failed(err: { error?: { code?: string } | null }): void {
+    const stale = err.error?.code === 'order_version_conflict';
+    this.toast.show(this.i18n.translate(stale ? 'orders.error.version' : 'orders.error.save'), 'error');
+    this.load();
+  }
+
+  /** Delete the Bestellung of a row; an open detail of it closes (spec 003406). */
+  protected remove(): void {
+    const order = this.removing();
+    if (!order || this.removeBusy()) return;
+    this.removeBusy.set(true);
+    this.api.remove(order.id).subscribe({
+      next: () => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        if (this.router.url.split('?')[0].startsWith(`/orders/${order.id}`)) {
+          void this.router.navigate(['/orders'], { queryParamsHandling: 'preserve' });
+        }
+        this.load();
+      },
+      error: (err: { error?: { code?: string } | null }) => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        const key = err.error?.code === 'order_has_bookings' ? 'orders.error.hasBookings' : 'orders.error.delete';
+        this.toast.show(this.i18n.translate(key), 'error');
+      },
+    });
   }
 
   /** Read the next rows of the segment. */
@@ -292,6 +374,7 @@ export class OrdersPageComponent {
       },
       trailing: this.money(price.amount) || undefined,
       link: { commands: ['/orders', order.id] },
+      actions: orderRowActions(order, this.rights(), (key) => this.i18n.translate(key)),
     };
   }
 

@@ -1,5 +1,6 @@
 import type { Order, OrderInput, OrderKind } from '@core/api/orders.service';
 import type { TranslationKey } from '@core/i18n/translations';
+import type { Action } from '@stupa-makers/ui-kit';
 import { dayMonthYear } from '@shared/date-format';
 import { formatMoney, moneyNumber } from '@shared/format-money';
 import {
@@ -155,6 +156,56 @@ export function orderFormValue(order: Order | null): Record<string, unknown> {
 export const STATUS_ACTION = 'status:' as const;
 
 export type OrderAction = 'invoiceLink' | 'invoiceNew' | 'booking' | 'edit' | 'delete';
+
+/** What a person may do with a Bestellung: `order.manage`, a right of the budget, `budget.book`. */
+export interface OrderRights {
+  readonly manage: boolean;
+  readonly budget: boolean;
+  readonly book: boolean;
+}
+
+/**
+ * The actions of a Bestellung, for its detail and for its row (spec 002870,
+ * github.com/STUPA-MAKERS/ui-kit:003405); none without `order.manage`.
+ */
+export function orderActions(order: Order, rights: OrderRights, t: (key: TranslationKey) => string): readonly Action[] {
+  if (!rights.manage) return [];
+  const item = (key: OrderAction | 'invoiceUnlink', label: string, more: Partial<Action> = {}): Action => ({
+    key,
+    label,
+    priority: 'menu',
+    ...more,
+  });
+  return [
+    ...(rights.budget ? [item('invoiceLink', t('orders.menu.invoiceLink'), { icon: 'link' })] : []),
+    ...(order.invoiceId ? [item('invoiceUnlink', t('orders.invoice.unlink'), { icon: 'x' })] : []),
+    ...(rights.book
+      ? [
+          item('invoiceNew', t('orders.menu.invoiceNew'), {
+            icon: 'receipt',
+            route: { commands: ['/invoices'], query: { new: 'invoice', order: order.id } },
+          }),
+          item('booking', t('orders.menu.booking'), {
+            icon: 'plus',
+            route: { commands: ['/expenses'], query: { new: 'booking', order: order.id } },
+          }),
+        ]
+      : []),
+    item('edit', t('action.edit'), {
+      icon: 'edit',
+      priority: 'head',
+      route: { commands: ['/orders', order.id, 'edit'] },
+    }),
+    item('delete', t('action.delete'), { icon: 'trash', kind: 'danger' }),
+  ];
+}
+
+/** The entries of the ⋮ of a Bestellung row: each action of the detail but Bearbeiten (spec 003406). */
+export const orderRowActions = (
+  order: Order,
+  rights: OrderRights,
+  t: (key: TranslationKey) => string,
+): readonly Action[] => orderActions(order, rights, t).filter((a) => a.key !== 'edit');
 
 /**
  * The marks of a Bestellung: "Rechnung offen" or "Rechnung bezahlt" from its invoice, and

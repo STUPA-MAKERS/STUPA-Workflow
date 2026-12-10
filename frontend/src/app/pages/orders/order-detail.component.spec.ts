@@ -394,22 +394,23 @@ describe('OrderDetailComponent', () => {
     jest.useFakeTimers();
     const { cmp, api, budget, touched } = await setup();
     cmp.onAction('invoiceLink');
+    const dlg = cmp.invoiceDialog();
     jest.runOnlyPendingTimers();
-    expect(cmp.linking()).toBe(true);
+    expect(dlg.order()).not.toBeNull();
     expect(budget.listInvoicesPaged).toHaveBeenLastCalledWith({ limit: 20 });
-    expect(cmp.invoiceRows()).toEqual([
+    expect(dlg.rows()).toEqual([
       { id: 'i-1', title: 'R-1', sub: expect.stringMatching(/^Technikhaus · 100,00\s€ · Rechnung offen$/) },
       { id: 'i-2', title: 'Rechnung ohne Nummer', sub: 'Rechnung bezahlt' },
     ]);
-    expect(cmp.invoicePick()).toBe('i-1');
-    cmp.invoicePick.set('i-2');
-    cmp.invoiceSearch.set('R-');
+    expect(dlg.pick()).toBe('i-1');
+    dlg.pick.set('i-2');
+    dlg.search.set('R-');
     jest.runOnlyPendingTimers();
     expect(budget.listInvoicesPaged).toHaveBeenLastCalledWith({ q: 'R-', limit: 20 });
-    expect(cmp.invoicePick()).toBe('i-2');
-    cmp.setInvoice('i-2');
+    expect(dlg.pick()).toBe('i-2');
+    dlg.link('i-2');
     expect(api.setInvoice).toHaveBeenCalledWith('o-1', 'i-2', 1);
-    expect(cmp.linking()).toBe(false);
+    expect(dlg.order()).toBeNull();
     expect(cmp.order().invoiceId).toBe('i-2');
     expect(touched).toHaveBeenCalledTimes(1);
     cmp.onAction('invoiceUnlink');
@@ -422,17 +423,18 @@ describe('OrderDetailComponent', () => {
     const { cmp, api, budget, toast } = await setup({ first: order({ invoiceId: 'i-7', version: undefined }) });
     budget.listInvoicesPaged.mockReturnValueOnce(of({ items: [], total: 0 }));
     cmp.onAction('invoiceLink');
+    const dlg = cmp.invoiceDialog();
     jest.runOnlyPendingTimers();
-    expect(cmp.invoiceRows()).toEqual([]);
-    expect(cmp.invoicePick()).toBeNull();
+    expect(dlg.rows()).toEqual([]);
+    expect(dlg.pick()).toBeNull();
     budget.listInvoicesPaged.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.invoiceSearch.set('xy');
+    dlg.search.set('xy');
     jest.runOnlyPendingTimers();
-    expect(cmp.invoiceRows()).toEqual([]);
+    expect(dlg.rows()).toEqual([]);
     api.setInvoice.mockReturnValueOnce(throwError(() => ({ error: { code: 'invoice_not_found' } })));
-    cmp.setInvoice('i-1');
+    dlg.link('i-1');
     expect(api.setInvoice).toHaveBeenCalledWith('o-1', 'i-1', 1);
-    expect(cmp.linking()).toBe(false);
+    expect(dlg.order()).toBeNull();
     expect(toast).toHaveBeenCalledWith('Die Bestellung konnte nicht gespeichert werden.', 'error');
   });
 
