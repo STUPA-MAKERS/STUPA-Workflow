@@ -2,7 +2,7 @@
 id: "003409"
 title: The SPA may frame a blob for the print of the file viewer
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 tests:
