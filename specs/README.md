@@ -800,6 +800,7 @@ specs/
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
+| [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | draft |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
