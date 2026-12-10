@@ -2,7 +2,7 @@
 id: "003407"
 title: Each row of the Veranstaltungen has the menu of its detail
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
