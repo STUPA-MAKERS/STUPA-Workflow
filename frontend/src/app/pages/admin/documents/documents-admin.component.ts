@@ -4,6 +4,7 @@ import {
   type DocumentAssignment,
   type DocumentForm,
   DocumentsApiService,
+  typeLabel,
 } from '@core/api/documents.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -20,7 +21,8 @@ import {
  * The page "Dokumente" of the Verwaltung (`/admin/documents`, right `admin.documents`): the
  * document forms with their ID, edition and title, each opening its editor, and a row that
  * makes a new form (spec 003338); then the assignments of the Antragsarten, of the
- * protocol and, while `Budget` is on, of the Haushaltsplan (spec 003311, 003348, 003354).
+ * protocol and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title
+ * (spec 003311, 003348, 003354, 003420).
  * A deleted form is not listed (spec 003372).
  */
 @Component({
@@ -75,7 +77,7 @@ export class DocumentsAdminComponent {
           key: row.typeId,
           label: this.name(row),
           meta: row.key
-            ? [row.key, row.edition].filter(Boolean).join(' · ')
+            ? [typeLabel(row.title, row.key), row.edition].filter(Boolean).join(' · ')
             : this.i18n.translate('admin.documents.unassigned'),
           control: 'link',
           link: { commands: ['/admin/documents/assignments', row.typeId] },

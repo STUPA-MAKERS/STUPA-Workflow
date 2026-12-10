@@ -94,6 +94,7 @@ describe('DocumentDetailComponent', () => {
       status: { label: 'Signiert', kind: 'accent' },
     });
     expect(keys(cmp.facts())).toEqual(['number', 'title', 'type', 'edition', 'correspondent', 'date', 'from']);
+    expect(cmp.facts()[2]).toMatchObject({ value: 'Ausgabe Handkasse (VS-FIN-KAS-01)' });
     expect(cmp.facts()[6]).toMatchObject({ value: 'Antrag Sommerfest', link: ['/applications', 'a-1'] });
     expect(cmp.facts()[5]).toMatchObject({ value: '02.12.2026' });
     expect(cmp.versionTitle(VERSIONS[0])).toBe('Version 2 (aktuell)');

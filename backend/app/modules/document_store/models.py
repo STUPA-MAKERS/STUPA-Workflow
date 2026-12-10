@@ -57,6 +57,13 @@ def format_document_number(number: str) -> str:
     return f"D-{number}"
 
 
+def type_label(title: str | None, key: str | None) -> str | None:
+    """The ID of a document type with its title, as ``<title> (<ID>)`` (spec 003420)."""
+    if key is None:
+        return None
+    return f"{title} ({key})" if title else key
+
+
 class DocumentType(UUIDPkMixin, TimestampMixin, Base):
     """One document type (spec 003368); ``id`` is the Type UUID.
 

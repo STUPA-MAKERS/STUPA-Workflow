@@ -4,6 +4,7 @@ import {
   type DocumentForm,
   type DocumentRefusal,
   DocumentsApiService,
+  typeLabel,
 } from '@core/api/documents.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -94,7 +95,7 @@ export class DocumentFormComponent {
             label: this.i18n.translate('documents.field.form'),
             required: true,
             search: true,
-            options: this.forms().map((f) => ({ value: f.id, label: `${f.title} (${f.key})` })),
+            options: this.forms().map((f) => ({ value: f.id, label: typeLabel(f.title, f.key) })),
           },
           ...(this.chosen()
             ? [

@@ -41,7 +41,8 @@ async def document_list(
     `segment="forms"` lists the documents without `from`, `"elements"` those of an
     element. `query` searches the number, the title, the type and the correspondent. The
     answer has `items` and `total`. Each item has `id`, `number`, `format`, `type`,
-    `edition`, `title`, `correspondent`, `from` (`kind` and `id`, or null), `fromTitle`,
+    `typeTitle` (the title that the type has now), `edition`, `title`, `correspondent`,
+    `from` (`kind` and `id`, or null), `fromTitle`,
     `variant` (`internal` or `public` for a protocol), `current`, `origin`, `signature`
     (`signed`, `valid`, `invalid`, `unknown_key` or `absent`), `date`, `canManage` and
     `canDelete`.
