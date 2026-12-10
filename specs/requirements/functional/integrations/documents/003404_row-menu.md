@@ -13,7 +13,7 @@ scope:
 
 # Each row of the Dokumente has a menu with Herunterladen and Löschen
 
-Each row of the list on the page Dokumente must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:003405) with these entries, from the same function as the actions of the detail:
+Each row of the list on the page Dokumente must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:003405). Its entries come from the same function as the actions of the detail:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
@@ -24,4 +24,4 @@ The actions Öffnen and Umbenennen of the detail stay out of the row menu (spec 
 
 Reason: Herunterladen and Löschen are the actions of the detail that act on the whole document and need no open detail.
 
-Test: A unit test of the page finds Herunterladen in the menu of each row, and Löschen only in the menu of a document that the person can delete; the entries equal the matching actions of the detail. Löschen opens the confirm dialog, and the confirm calls the delete of that document.
+Test: A unit test of the page finds Herunterladen in the menu of each row. It finds Löschen only in the menu of a document that the person can delete. Each entry equals its action in the detail. Löschen opens the confirm dialog, and the confirm calls the delete of that document.
