@@ -1769,6 +1769,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002222](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002222_form-definition.md) | A form is built from a definition | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002255](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002255_field-def.md) | A field of a form is a FieldDef of a fixed kind | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002256](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002256_form-behaviour.md) | A form reports its value, its validity and its dirty state | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003421](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/003421_lookup-field.md) | A lookup field searches its options through the app | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002293](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002293_material-inside-wrappers.md) | A kit component may use an M3 component of Angular Material inside | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002294](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002294_material-tokens-from-kit.md) | The M3 system tokens of Material come from the kit tokens | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002295](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002295_material-display-modes.md) | The display modes reach the Material components | approved |
