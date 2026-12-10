@@ -13,15 +13,15 @@ scope:
 
 # Each row of the Dokumente has a menu with Herunterladen and Löschen
 
-Each row of the list on the page Dokumente must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:001920) with these entries:
+Each row of the list on the page Dokumente must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:003405) with these entries, from the same function as the actions of the detail:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| Herunterladen | Always | Downloads the PDF of the current version of the document, as the action of its detail (spec 003309). |
-| Löschen | The person can delete the document (spec 003359) | Opens the same confirm dialog as the action of its detail. After the delete, the row leaves the list. |
+| Herunterladen | Always | Downloads the PDF of the current version of the document (spec 003309). |
+| Löschen | The person can delete the document (spec 003359) | Opens the confirm dialog of the detail. After the delete, the row leaves the list, and an open detail of the document closes. |
 
-While the multiple selection is on (spec 003284), the rows must show no menu.
+The actions Öffnen and Umbenennen of the detail stay out of the row menu (spec github.com/STUPA-MAKERS/ui-kit:001981, github.com/STUPA-MAKERS/ui-kit:003405).
 
-Reason: The other lists with a row menu give the actions of a row without its detail. Herunterladen and Löschen are the actions that a person uses for one document most often.
+Reason: Herunterladen and Löschen are the actions of the detail that act on the whole document and need no open detail.
 
-Test: A unit test of the page finds Herunterladen in the menu of each row, and Löschen only in the menu of a document that the person can delete. Löschen opens the confirm dialog, and the confirm calls the delete of that document.
+Test: A unit test of the page finds Herunterladen in the menu of each row, and Löschen only in the menu of a document that the person can delete; the entries equal the matching actions of the detail. Löschen opens the confirm dialog, and the confirm calls the delete of that document.
