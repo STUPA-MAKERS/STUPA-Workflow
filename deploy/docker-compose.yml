@@ -153,7 +153,7 @@ services:
       start_period: 20s
 
   postgres:
-    image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     <<: *restart
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -218,7 +218,7 @@ services:
   clamav:
     # Pinned on purpose (never :latest), for reproducible deploys and a version audit
     # trail. The tag is a 1.x patch tag. On a bump, note the version in the deploy notes.
-    image: clamav/clamav:1.4.3@sha256:75fb5fd95fcbe1d7e6d240c369c1572b686ee2c95949d1042b5148de8eddebb4
+    image: clamav/clamav:1.4.7@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8
     pull_policy: missing
     <<: *restart
     volumes:
@@ -242,7 +242,7 @@ services:
     # The password is mandatory, and deploy.sh blocks an empty value or "root". Sentinel
     # generates the missing secrets (JWT_SECRET, CODE_CHALLENGE_SECRET) itself into
     # /data/.env.
-    image: ghcr.io/altcha-org/sentinel:1.31.1@sha256:974647205e1fc0a7a7f4e70090d014bda89f5d582599f544fd7237bf1d3adc6f
+    image: ghcr.io/altcha-org/sentinel:1.31.2@sha256:ef2686dde72f86f3f07d943cb2a1c7e9aa815128f2ffe39e9782da5a3ea6ad5f
     <<: *restart
     environment:
       DEFAULT_ROOT_PASSWORD: ${ALTCHA_ROOT_PASSWORD}
