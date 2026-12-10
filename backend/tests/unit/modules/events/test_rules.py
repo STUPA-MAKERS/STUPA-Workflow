@@ -1,4 +1,4 @@
-"""Unit: the pure rules, the number and the body checks of an Event (003022-003028)."""
+"""Unit: the pure rules, the number and the body checks of an Event (003022-003027, 003442)."""
 
 from __future__ import annotations
 

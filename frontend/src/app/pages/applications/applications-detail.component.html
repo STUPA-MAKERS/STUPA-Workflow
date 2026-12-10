@@ -183,7 +183,7 @@
 
             @if (canTransition() && !application.observer && transitionsLoading()) {
               <ng-container *ngTemplateOutlet="transitionsSkel" />
-            } @else if (offersNewVersion() || (canTransition() && !application.observer && transitions().length)) {
+            } @else if (offersNewVersion() || canOrder() || (canTransition() && !application.observer && transitions().length)) {
               <app-button-group class="ad__transitionGroup" [label]="'applications.transitions.title' | t">
                 @for (t of shownTransitions(); track t.id) {
                   <app-button
@@ -205,6 +205,11 @@
                     [loading]="creatingVersion()"
                     (click)="createNewVersion()"
                   ><app-icon name="copy" />{{ 'status.newVersion.action' | t }}</app-button>
+                }
+                @if (canOrder()) {
+                  <app-button variant="tonal" data-testid="ad-order-create" (click)="createOrder()"
+                    ><app-icon name="package" />{{ 'orders.dialog.create' | t }}</app-button
+                  >
                 }
               </app-button-group>
             }
@@ -414,7 +419,7 @@
       }
     </app-field-group>
   </app-section>
-  <app-todo-linked-list kind="application" headingId="ad-todos" [targetId]="application.id" [rows]="linkedRows()" [actions]="true" [extra]="orderAction()" [gremiumId]="application.gremiumId ?? null" [linkLabel]="title()" />
+  <app-todo-linked-list kind="application" headingId="ad-todos" [targetId]="application.id" [rows]="linkedRows()" [actions]="true" [gremiumId]="application.gremiumId ?? null" [linkLabel]="title()" />
 </ng-template>
 
 <ng-template #answers let-application>

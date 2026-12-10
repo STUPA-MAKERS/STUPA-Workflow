@@ -68,7 +68,7 @@ def test_order_invoice_tools_set_remove_and_list(fake_api: _FakeApi) -> None:
 
 
 def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
-    """(spec 002883), 002934: the list, the waiting Anträge and the bookings."""
+    """(spec 002883), 003440, 003441: the list, the approved Anträge and the bookings."""
     asyncio.run(
         orders.order_list_all(
             status=["ordered"], billing="unbooked", gremium="g1", q="Beamer", limit=50

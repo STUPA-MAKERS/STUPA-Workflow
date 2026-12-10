@@ -1369,8 +1369,8 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
-  /** (spec 002869): the Bestellungen are rows of "Verknüpft", with "Bestellung anlegen". */
-  it('lists the Bestellungen under "Verknüpft" and offers a new one', async () => {
+  /** (spec 002869): the Bestellungen are rows of "Verknüpft"; "Bestellung anlegen" is a head action. */
+  it('lists the Bestellungen under "Verknüpft" and offers a new one in the head', async () => {
     const list = jest.spyOn(NO_ORDERS.useValue, 'list').mockReturnValue(
       of({
         ...NO_ORDER_LIST,
@@ -1391,13 +1391,23 @@ describe('ApplicationsDetailComponent', () => {
       ['/orders', 'o-1'],
       ['/orders', 'o-2'],
     ]);
-    expect(cmp.orderAction()).toEqual({
-      label: 'Bestellung anlegen',
-      icon: 'package',
-      link: ['/orders', 'new'],
-      queryParams: { application: 'app-1' },
-    });
-    expect(screen.getByTestId('tl-extra')).toHaveAttribute('href', '/orders/new?application=app-1');
+    expect(cmp.canOrder()).toBe(true);
+    expect(screen.queryByTestId('tl-extra')).toBeNull();
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    screen.getByTestId('ad-order-create').click();
+    expect(navigate).toHaveBeenCalledWith(['/orders', 'new'], { queryParams: { application: 'app-1' } });
+    navigate.mockRestore();
+    list.mockRestore();
+  });
+
+  /** (spec 002869): without an amount above 0 nothing can be bought, so the action is gone. */
+  it('offers no Bestellung for an approved amount of 0', async () => {
+    const list = jest.spyOn(NO_ORDERS.useValue, 'list').mockReturnValue(of({ ...NO_ORDER_LIST, canCreate: true }));
+    const { http, detectChanges, cmp } = await setup();
+    http.expectOne(url('')).flush({ ...appWire(), approvedAmount: '0.00' });
+    detectChanges();
+    expect(cmp.canOrder()).toBe(false);
+    expect(screen.queryByTestId('ad-order-create')).toBeNull();
     list.mockRestore();
   });
 
@@ -1411,7 +1421,7 @@ describe('ApplicationsDetailComponent', () => {
     detectChanges();
     const rows = cmp.linkedRows().filter((row) => row.icon === 'package');
     expect(rows).toEqual([{ icon: 'package', title: 'Beamer', sub: 'Bestellung · Geplant', link: null }]);
-    expect(cmp.orderAction()).toBeNull();
+    expect(cmp.canOrder()).toBe(false);
     list.mockRestore();
   });
 
@@ -1425,7 +1435,7 @@ describe('ApplicationsDetailComponent', () => {
     http.expectOne(url('')).flush(appWire());
     detectChanges();
     expect(list).not.toHaveBeenCalled();
-    expect(cmp.orderAction()).toBeNull();
+    expect(cmp.canOrder()).toBe(false);
     list.mockRestore();
   });
 
@@ -1436,7 +1446,7 @@ describe('ApplicationsDetailComponent', () => {
     http.expectOne(url('')).flush(appWire());
     detectChanges();
     expect(cmp.linkedRows().filter((row) => row.icon === 'package')).toEqual([]);
-    expect(cmp.orderAction()).toBeNull();
+    expect(cmp.canOrder()).toBe(false);
     list.mockRestore();
   });
 

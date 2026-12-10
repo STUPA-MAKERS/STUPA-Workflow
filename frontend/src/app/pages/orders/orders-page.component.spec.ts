@@ -1,9 +1,9 @@
-import { provideTestStatuses } from '@core/api/statuses.service';
+import { DEFAULT_STATUS_LISTS, StatusCatalog, provideTestStatuses } from '@core/api/statuses.service';
 import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { Subject, of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { type OrderPage, OrdersApiService, type PendingPage } from '@core/api/orders.service';
+import { type OrderPage, OrdersApiService } from '@core/api/orders.service';
 import { AuthService } from '@core/auth/auth.service';
 import { type ListQuery, type ListRow, type LoadState, ToastService } from '@stupa-makers/ui-kit';
 import { order } from '../../../testing/order-fixtures';
@@ -14,14 +14,6 @@ import { OrdersRefresh } from './orders-refresh';
 const PAGE: OrderPage = {
   items: [order(), order({ id: 'o-2', title: 'Kabel', status: 'delivered', actualAmount: '12.50', supplier: null, applicationTitle: null })],
   total: 3,
-};
-
-const PENDING: PendingPage = {
-  items: [
-    { id: 'a-1', title: 'Technik', gremiumId: 'g-1', gremiumName: 'StuPa', approvedAmount: '500.00' },
-    { id: 'a-2', title: '', gremiumId: null, gremiumName: null, approvedAmount: null },
-  ],
-  total: 2,
 };
 
 const query = (filters: Record<string, unknown> = {}, search = ''): ListQuery =>
@@ -40,7 +32,6 @@ async function setup(options: Options = {}) {
   const fail = () => throwError(() => ({ status: 500 }));
   const api = {
     page: jest.fn(() => of(PAGE)),
-    pending: jest.fn(() => of(PENDING)),
     exportXlsx: jest.fn(() => of(new Blob(['x']))),
     setStatus: jest.fn(() => of({})),
     remove: jest.fn(() => of(undefined)),
@@ -86,7 +77,8 @@ describe('OrdersPageComponent', () => {
   afterEach(() => localStorage.clear());
 
   it('reads the filter of the API from the query of the screen', () => {
-    expect(orderQuery(query({ fiscalYear: 'fy-1', budget: 'b-1', gremium: 'g-1', kind: 'outlay', buyer: 'me-1' }, ' Beamer '))).toEqual({
+    expect(orderQuery(query({ billing: 'booked', fiscalYear: 'fy-1', budget: 'b-1', gremium: 'g-1', kind: 'outlay', buyer: 'me-1' }, ' Beamer '))).toEqual({
+      billing: 'booked',
       fiscalYear: 'fy-1',
       budget: 'b-1',
       gremium: 'g-1',
@@ -94,7 +86,8 @@ describe('OrdersPageComponent', () => {
       buyer: 'me-1',
       q: 'Beamer',
     });
-    expect(orderQuery(query({ fiscalYear: '', kind: null, buyer: 7 }))).toEqual({
+    expect(orderQuery(query({ billing: 'other', fiscalYear: '', kind: null, buyer: 7 }))).toEqual({
+      billing: undefined,
       fiscalYear: undefined,
       budget: undefined,
       gremium: undefined,
@@ -104,11 +97,11 @@ describe('OrdersPageComponent', () => {
     });
   });
 
-  /** (spec 002883), 002884: the list starts with "Offen" and shows no count. */
-  it('lists the Bestellungen of the segment "Offen" with status, price and link', async () => {
+  /** (spec 002883), 003440: the list starts with the statuses of the kind `open` and shows no count. */
+  it('lists the Bestellungen of the open statuses with status, price and link', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query());
-    expect(api.page).toHaveBeenLastCalledWith({ limit: ORDERS_PAGE_SIZE, offset: 0, segment: 'open' });
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['planned', 'ordered'], limit: ORDERS_PAGE_SIZE, offset: 0 });
     const state = rows();
     expect(state).toMatchObject({ state: 'ready', more: true });
     const data = state.state === 'ready' ? state.data : [];
@@ -122,68 +115,60 @@ describe('OrdersPageComponent', () => {
     expect(data[0].trailing).toMatch(/^100,00\s€$/);
     expect(data[1]).toMatchObject({ meta: [], status: { label: 'Geliefert', kind: 'accent' } });
     expect(screen.getByRole('heading', { name: 'Bestellungen' })).toBeInTheDocument();
-    expect(cmp.filters()[0]).toMatchObject({ key: 'segment', value: 'open' });
-    expect(cmp.filters()[0].options.map((o: { label: string }) => o.label)).toEqual(['Ohne Bestellung', 'Offen', 'Geliefert', 'Erledigt']);
+    expect(cmp.filters()[0]).toMatchObject({ key: 'status', kind: 'multi', value: ['planned', 'ordered'] });
+    expect(cmp.filters()[0].options.map((o: { label: string }) => o.label)).toEqual(['Geplant', 'Bestellt', 'Geliefert', 'Storniert']);
   });
 
-  /** (spec 002934): "Ohne Bestellung" lists the Anträge that wait for a purchase. */
-  it('lists the Anträge without a Bestellung and gives the action "Bestellung anlegen" to a person with order.manage', async () => {
-    const { cmp, api, rows } = await setup();
-    cmp.onQuery(query({ segment: 'pending', gremium: 'g-1' }));
-    expect(api.pending).toHaveBeenLastCalledWith({
-      gremium: 'g-1',
-      limit: ORDERS_PAGE_SIZE,
-      offset: 0,
-    });
-    const state = rows();
-    const data = state.state === 'ready' ? state.data : [];
-    expect(state).toMatchObject({ state: 'ready', more: false });
-    expect(data[0]).toMatchObject({
-      id: 'a-1',
-      title: 'Technik',
-      meta: ['StuPa'],
-      link: { commands: ['/applications', 'a-1'] },
-      actions: [
-        { key: 'order', label: 'Bestellung anlegen', route: { commands: ['/orders', 'new'], query: { application: 'a-1' } } },
-      ],
-    });
-    expect(data[0].trailing).toMatch(/^500,00\s€$/);
-    expect(data[1]).toMatchObject({ title: 'Ohne Titel', meta: [], trailing: undefined });
+  /** (spec 003440): the picked statuses replace the open ones. */
+  it('reads the picked statuses of the chip', async () => {
+    const { cmp, api } = await setup();
+    cmp.onQuery(query({ status: ['delivered', 'cancelled'] }));
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['delivered', 'cancelled'], limit: ORDERS_PAGE_SIZE, offset: 0 });
+    cmp.onQuery(query({ status: 'delivered' }));
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['delivered'], limit: ORDERS_PAGE_SIZE, offset: 0 });
   });
 
-  it('opens the Antrag from "Ohne Bestellung" for a person without order.manage', async () => {
-    const { cmp, rows } = await setup({ permissions: ['budget.view'] });
-    cmp.onQuery(query({ segment: 'pending' }));
-    const state = rows();
-    expect(state.state === 'ready' && state.data[0].link).toEqual({ commands: ['/applications', 'a-1'] });
-    expect(state.state === 'ready' && state.data[0].actions).toBeUndefined();
-    expect(cmp.actions()).toEqual([]);
+  it('reads the list again when the status list arrives after the first query', async () => {
+    const { cmp, api, fixture } = await setup();
+    const catalog = fixture.debugElement.injector.get(StatusCatalog);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lists = (catalog as any).lists;
+    lists.order.set([]);
+    fixture.detectChanges();
+    cmp.onQuery(query());
+    expect(api.page).toHaveBeenLastCalledWith({ status: [], limit: ORDERS_PAGE_SIZE, offset: 0 });
+    lists.order.set(DEFAULT_STATUS_LISTS.order);
+    fixture.detectChanges();
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['planned', 'ordered'], limit: ORDERS_PAGE_SIZE, offset: 0 });
+  });
+
+  /** (spec 003441): the chip Abrechnung splits by the booking state. */
+  it('offers the chip Abrechnung and sends its value', async () => {
+    const { cmp, api } = await setup();
+    expect(cmp.filters()[1]).toMatchObject({ key: 'billing', kind: 'single', value: null });
+    expect(cmp.filters()[1].options).toEqual([
+      { value: 'unbooked', label: 'Nicht verbucht' },
+      { value: 'booked', label: 'Verbucht' },
+    ]);
+    cmp.onQuery(query({ billing: 'unbooked' }));
+    expect(api.page).toHaveBeenLastCalledWith({ billing: 'unbooked', status: ['planned', 'ordered'], limit: ORDERS_PAGE_SIZE, offset: 0 });
   });
 
   it('reads the next rows and adds them to the list', async () => {
     const { cmp, api, rows } = await setup();
-    cmp.onQuery(query({ segment: 'delivered' }));
+    cmp.onQuery(query({ status: ['delivered'] }));
     cmp.more();
-    expect(api.page).toHaveBeenLastCalledWith({ limit: ORDERS_PAGE_SIZE, offset: 2, segment: 'delivered' });
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['delivered'], limit: ORDERS_PAGE_SIZE, offset: 2 });
     const state = rows();
     expect(state.state === 'ready' && state.data).toHaveLength(4);
     expect(state).toMatchObject({ more: false });
-    cmp.onQuery(query({ segment: 'pending' }));
-    cmp.more();
-    expect(api.pending).toHaveBeenLastCalledWith({ limit: ORDERS_PAGE_SIZE, offset: 2 });
-    const pending = rows();
-    expect(pending.state === 'ready' && pending.data).toHaveLength(4);
   });
 
-  it('shows the empty state of each kind of segment', async () => {
+  it('shows the empty state', async () => {
     const { cmp, api, rows } = await setup();
     api.page.mockReturnValue(of({ items: [], total: 0 }));
-    api.pending.mockReturnValue(of({ items: [], total: 0 }));
-    cmp.onQuery(query({ segment: 'done' }));
+    cmp.onQuery(query({ status: ['cancelled'] }));
     expect(rows()).toEqual({ state: 'empty', heading: 'Keine Bestellungen', icon: 'package' });
-    cmp.onQuery(query({ segment: 'pending' }));
-    expect(rows()).toMatchObject({ state: 'empty', icon: 'package' });
-    expect((rows() as { heading: string }).heading).not.toBe('Keine Bestellungen');
   });
 
   it('keeps the old rows while it reads, drops a late answer and offers a retry after a failure', async () => {
@@ -195,39 +180,27 @@ describe('OrdersPageComponent', () => {
     expect(rows()).toMatchObject({ state: 'loading' });
     expect((rows() as { previous?: unknown[] }).previous).toHaveLength(2);
     api.page.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onQuery(query({ segment: 'unknown' }));
+    cmp.onQuery(query({ status: 7 }));
     late.next({ items: [], total: 0 });
     late.error({ status: 500 });
     const failed = rows();
     expect(failed).toMatchObject({ state: 'error', message: 'Die Bestellungen konnten nicht geladen werden.' });
     if (failed.state === 'error') failed.retry?.();
     expect(rows()).toMatchObject({ state: 'ready' });
-    expect(api.page).toHaveBeenLastCalledWith({ limit: ORDERS_PAGE_SIZE, offset: 0, segment: 'open' });
-  });
-
-  it('drops a late answer and a late failure of "Ohne Bestellung"', async () => {
-    const { cmp, api, rows } = await setup();
-    const late = new Subject<PendingPage>();
-    api.pending.mockReturnValueOnce(late);
-    cmp.onQuery(query({ segment: 'pending' }));
-    expect(rows()).toEqual({ state: 'loading' });
-    api.pending.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onQuery(query({ segment: 'pending' }));
-    late.next(PENDING);
-    expect(rows()).toMatchObject({ state: 'error' });
+    expect(api.page).toHaveBeenLastCalledWith({ status: ['planned', 'ordered'], limit: ORDERS_PAGE_SIZE, offset: 0 });
   });
 
   /** (spec 002885): the chips of the filter. */
   it('offers the chips for year, Kostenstelle, Gremium, kind and the own purchases', async () => {
     const { cmp } = await setup();
-    expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment', 'fiscalYear', 'gremium', 'kind', 'buyer']);
-    expect(cmp.filters()[1].options).toEqual([{ value: 'fy-1', label: 'Haushalt 2026' }]);
-    expect(cmp.filters()[4].options).toEqual([{ value: 'me-1', label: 'Meine Käufe' }]);
+    expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'billing', 'fiscalYear', 'gremium', 'kind', 'buyer']);
+    expect(cmp.filters()[2].options).toEqual([{ value: 'fy-1', label: 'Haushalt 2026' }]);
+    expect(cmp.filters()[5].options).toEqual([{ value: 'me-1', label: 'Meine Käufe' }]);
   });
 
   it('leaves a chip out when its options failed, when one Gremium is all, and without an account id', async () => {
     const failed = await setup({ failOptions: true, userId: null });
-    expect(failed.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment', 'kind']);
+    expect(failed.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'billing', 'kind']);
   });
 
   it('shows no Gremium chip to a person with one Gremium', async () => {
@@ -245,16 +218,16 @@ describe('OrdersPageComponent', () => {
       ['new', 'fab'],
       ['export', 'menu'],
     ]);
-    cmp.onQuery(query({ segment: 'delivered', kind: 'outlay' }));
+    cmp.onQuery(query({ status: ['delivered'], kind: 'outlay' }));
     cmp.onAction({ key: 'new' });
     expect(api.exportXlsx).not.toHaveBeenCalled();
     cmp.onAction({ key: 'export' });
-    expect(api.exportXlsx).toHaveBeenLastCalledWith({ kind: 'outlay', segment: 'delivered' });
+    expect(api.exportXlsx).toHaveBeenLastCalledWith({ kind: 'outlay', status: ['delivered'] });
     expect(created).toHaveBeenCalled();
-    cmp.onQuery(query({ segment: 'pending' }));
+    cmp.onQuery(query());
     api.exportXlsx.mockReturnValueOnce(throwError(() => ({ status: 500 })));
     cmp.onAction({ key: 'export' });
-    expect(api.exportXlsx).toHaveBeenLastCalledWith({});
+    expect(api.exportXlsx).toHaveBeenLastCalledWith({ status: ['planned', 'ordered'] });
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
@@ -343,14 +316,6 @@ describe('OrdersPageComponent', () => {
     expect(cmp.selection()).toBeNull();
   });
 
-  it('lets no row of "Ohne Bestellung" join the selection', async () => {
-    const { cmp, rows } = await setup();
-    cmp.onQuery(query({ segment: 'pending' }));
-    const state = rows();
-    const data = state.state === 'ready' ? state.data : [];
-    expect(data.every((row) => row.selectable === false)).toBe(true);
-  });
-
   /** (spec 003406): the ⋮ of a row holds the actions of the detail without Bearbeiten. */
   it('gives each row the actions of its detail without Bearbeiten', async () => {
     const { cmp, rows } = await setup({ permissions: ['order.manage', 'budget.book'] });
@@ -410,7 +375,7 @@ describe('OrdersPageComponent', () => {
     cmp.onAction({ key: 'delete', ids: ['o-1'] });
     fixture.detectChanges();
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    jest.spyOn(router, 'url', 'get').mockReturnValue('/orders/o-1?segment=open');
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/orders/o-1?status=planned');
     api.page.mockClear();
     cmp.remove();
     expect(api.remove).toHaveBeenCalledWith('o-1');

@@ -1,24 +1,21 @@
-import type { EventDetail, EventInput, EventQuery, EventSegment } from '@core/api/events.service';
-import { EVENT_SEGMENTS } from '@core/api/events.service';
+import type { EventDetail, EventInput, EventPeriod, EventQuery } from '@core/api/events.service';
+import { EVENT_PERIODS } from '@core/api/events.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import type { Action, ListQuery } from '@stupa-makers/ui-kit';
 import type { FormValue } from '@stupa-makers/ui-kit/screens';
 import { dayMonthYear } from '@shared/date-format';
 import { eventDays } from '../../features/todos/todos.util';
 
-/** The label of each segment of the page (spec 003028). */
-export const SEGMENT_LABEL: Readonly<Record<EventSegment, TranslationKey>> = {
-  upcoming: 'events.segment.upcoming',
-  past: 'events.segment.past',
-  done: 'events.segment.done',
-  void: 'events.segment.void',
+/** The label of each value of the chip Zeitraum (spec 003442). */
+export const PERIOD_LABEL: Readonly<Record<EventPeriod, TranslationKey>> = {
+  upcoming: 'events.period.upcoming',
+  past: 'events.period.past',
 };
 
 /** The value of the choice "Neue Reihe …" in the field Reihe. */
 export const NEW_SERIES = 'new';
 
-export const isSegment = (value: unknown): value is EventSegment =>
-  EVENT_SEGMENTS.includes(value as EventSegment);
+export const isPeriod = (value: unknown): value is EventPeriod => EVENT_PERIODS.includes(value as EventPeriod);
 
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
@@ -38,7 +35,12 @@ export function eventMoment(day: string, time: string | null, locale: string): s
 /** The filter of the API from the query of the screen. */
 export function eventQuery(query: ListQuery): EventQuery {
   const f = query.filters;
-  return { team: text(f['team']), series: text(f['series']), q: text(query.search) };
+  return {
+    period: isPeriod(f['period']) ? f['period'] : undefined,
+    team: text(f['team']),
+    series: text(f['series']),
+    q: text(query.search),
+  };
 }
 
 /** "20.11.2026 19:00–21.11.2026 02:00": the days and, when set, the times of an Event. */

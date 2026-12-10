@@ -150,7 +150,6 @@ import { OutsideDecisionDialogComponent } from './outside-decision-dialog/outsid
 import { AmendAmountDialogComponent } from './amend-amount-dialog/amend-amount-dialog.component';
 import { TypeChangeDialogComponent } from './type-change-dialog/type-change-dialog.component';
 import {
-  type LinkedAction,
   type LinkedLead,
   TodoLinkedListComponent,
 } from '../../features/todos/linked-list/todo-linked-list.component';
@@ -614,18 +613,19 @@ export class ApplicationsDetailComponent {
     }));
   });
 
-  /** "Bestellung anlegen" in the head of "Verknüpft", where the server allows a create. */
-  readonly orderAction = computed<LinkedAction | null>(() => {
-    const id = this.app()?.id;
-    return id && this.orderList()?.canCreate
-      ? {
-          label: this.i18n.translate('orders.dialog.create'),
-          icon: 'package',
-          link: ['/orders', 'new'],
-          queryParams: { application: id },
-        }
-      : null;
+  /**
+   * "Bestellung anlegen" with the other actions of the head (spec 002869): where the server
+   * allows a create and the approved amount, else the requested one, is above 0.
+   */
+  readonly canOrder = computed(() => {
+    const app = this.app();
+    return !!app && !!this.orderList()?.canCreate && Number(app.approvedAmount ?? app.amount ?? 0) > 0;
   });
+
+  /** Open the form of a new Bestellung with this Antrag on the page "Bestellungen". */
+  createOrder(): void {
+    void this.router.navigate(['/orders', 'new'], { queryParams: { application: this.id } });
+  }
 
   private readonly linkedApplications = computed<readonly LinkedLead[]>(() => {
     const l = this.links();

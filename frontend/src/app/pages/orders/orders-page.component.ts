@@ -1,21 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ApiClient } from '@core/api/api-client.service';
-import {
-  ORDER_SEGMENTS,
-  type Order,
-  type OrderQuery,
-  type OrderSegment,
-  OrdersApiService,
-  type PendingApplication,
-} from '@core/api/orders.service';
+import { ORDER_BILLINGS, type Order, type OrderBilling, type OrderQuery, OrdersApiService } from '@core/api/orders.service';
 import { StatusCatalog } from '@core/api/statuses.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { formatMoney } from '@shared/format-money';
+import { STATUS_CHIP, openKeys, pickedKeys, statusChip, wantedKeys } from '@shared/status-chip';
 import {
   type Action,
   type FilterDef,
@@ -38,15 +32,12 @@ import { OrdersRefresh } from './orders-refresh';
 /** How many rows one read of the list brings. */
 export const ORDERS_PAGE_SIZE = 50;
 
-const SEGMENT_LABEL: Readonly<Record<OrderSegment, TranslationKey>> = {
-  pending: 'orders.segment.pending',
-  open: 'orders.segment.open',
-  delivered: 'orders.segment.delivered',
-  done: 'orders.segment.done',
+const BILLING_LABEL: Readonly<Record<OrderBilling, TranslationKey>> = {
+  unbooked: 'orders.billing.unbooked',
+  booked: 'orders.billing.booked',
 };
 
-const isSegment = (value: unknown): value is OrderSegment =>
-  ORDER_SEGMENTS.includes(value as OrderSegment);
+const isBilling = (value: unknown): value is OrderBilling => ORDER_BILLINGS.includes(value as OrderBilling);
 
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value !== '' ? value : undefined;
@@ -55,6 +46,7 @@ const text = (value: unknown): string | undefined =>
 export function orderQuery(query: ListQuery): OrderQuery {
   const f = query.filters;
   return {
+    billing: isBilling(f['billing']) ? f['billing'] : undefined,
     fiscalYear: text(f['fiscalYear']),
     budget: text(f['budget']),
     gremium: text(f['gremium']),
@@ -68,14 +60,13 @@ export function orderQuery(query: ListQuery): OrderQuery {
  * The page "Bestellungen": the Bestellungen of every Antrag that the person reads, as a
  * list with the detail beside it.
  *
- * The first chip picks the segment: "Ohne Bestellung" lists the approved Anträge that
- * wait for a purchase, "Offen", "Geliefert" and "Erledigt" list the Bestellungen by the
- * step of the work. No segment shows a count. The other chips filter by Haushaltsjahr,
- * Kostenstelle, Gremium, kind and the own purchases, and the search reads the number, the
- * Bezeichnung, the Händler and the Bestellnummer. The search and the chips live in the
- * URL. A row opens its Bestellung in the pane; a row of "Ohne Bestellung" opens its Antrag
- * and has the action "Bestellung anlegen" for a person with `order.manage`. That person
- * also selects several Bestellungen to set one status or to delete them (spec 003284).
+ * The chip Status offers the statuses of the list "Bestellzustände" and starts with those
+ * of the kind `open` (spec 003440). The chip Abrechnung splits by the booking state (spec
+ * 003441). No chip shows a count. The other chips filter by Haushaltsjahr, Kostenstelle,
+ * Gremium, kind and the own purchases, and the search reads the number, the Bezeichnung,
+ * the Händler and the Bestellnummer. The search and the chips live in the URL. A row opens
+ * its Bestellung in the pane. A person with `order.manage` selects several Bestellungen to
+ * set one status or to delete them (spec 003284).
  */
 @Component({
   selector: 'app-orders-page',
@@ -106,10 +97,14 @@ export class OrdersPageComponent {
   protected readonly canExport = computed(() => this.auth.can('finance.export'));
 
   private readonly orders = signal<readonly Order[]>([]);
-  private readonly waiting = signal<readonly PendingApplication[]>([]);
   private readonly total = signal(0);
   private readonly phase = signal<'loading' | 'ready' | 'error'>('loading');
-  private readonly segment = signal<OrderSegment>('open');
+  private readonly statusList = this.statuses.list('order');
+  /** The statuses picked in the chip; none means those of the kind `open`. */
+  private readonly picked = signal<readonly string[]>([]);
+  private readonly openStatuses = computed(() => openKeys(this.statusList()));
+  /** The first query arrived; before it, a loaded status list starts no read. */
+  private queried = false;
   private readonly filter = signal<OrderQuery>({});
   /** Counts the reads, so an answer of an older filter is dropped. */
   private seq = 0;
@@ -129,13 +124,12 @@ export class OrdersPageComponent {
       value: null,
     });
     return [
-      {
-        key: 'segment',
-        label: t('orders.filter.segment'),
-        kind: 'single',
-        options: ORDER_SEGMENTS.map((value) => ({ value, label: t(SEGMENT_LABEL[value]) })),
-        value: 'open',
-      },
+      statusChip(t('orders.filter.status'), this.statusList(), (s) => this.statuses.name(s)),
+      single(
+        'billing',
+        'orders.filter.billing',
+        ORDER_BILLINGS.map((value) => ({ value, label: t(BILLING_LABEL[value]) })),
+      ),
       ...(this.years().length ? [single('fiscalYear', 'orders.filter.fiscalYear', this.years())] : []),
       ...(this.centres().length ? [single('budget', 'orders.filter.budget', this.centres())] : []),
       ...(this.gremien().length > 1 ? [single('gremium', 'orders.filter.gremium', this.gremien())] : []),
@@ -172,8 +166,7 @@ export class OrdersPageComponent {
   ]);
 
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
-    const pending = this.segment() === 'pending';
-    const rows = pending ? this.waiting().map((a) => this.pendingRow(a)) : this.orders().map((o) => this.row(o));
+    const rows = this.orders().map((o) => this.row(o));
     switch (this.phase()) {
       case 'loading':
         return rows.length ? { state: 'loading', previous: rows } : { state: 'loading' };
@@ -188,7 +181,7 @@ export class OrdersPageComponent {
           ? { state: 'ready', data: rows, more: rows.length < this.total() }
           : {
               state: 'empty',
-              heading: this.i18n.translate(pending ? 'orders.page.emptyPending' : 'orders.page.empty'),
+              heading: this.i18n.translate('orders.page.empty'),
               icon: 'package',
             };
     }
@@ -199,13 +192,24 @@ export class OrdersPageComponent {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
     this.loadOptions();
+    effect(() => {
+      const open = this.openStatuses();
+      untracked(() => {
+        if (this.queried && open.length && !this.picked().length) this.load();
+      });
+    });
   }
 
   protected onQuery(query: ListQuery): void {
-    const wanted = query.filters['segment'];
-    this.segment.set(isSegment(wanted) ? wanted : 'open');
+    this.queried = true;
+    this.picked.set(pickedKeys(query.filters[STATUS_CHIP]));
     this.filter.set(orderQuery(query));
     this.load();
+  }
+
+  /** The filter of the API with the statuses that the list reads (spec 003440). */
+  private wanted(): OrderQuery {
+    return { ...this.filter(), status: wantedKeys(this.picked(), this.statusList()) };
   }
 
   /** The multiple selection for a person with `order.manage` (spec 003284). */
@@ -235,9 +239,8 @@ export class OrdersPageComponent {
     if (this.rowAction(key, ids?.[0])) return;
     if (this.bulk().open(key, ids, this.orders().length)) return;
     if (key !== 'export') return;
-    const segment = this.segment();
     this.api
-      .exportXlsx({ ...this.filter(), ...(segment === 'pending' ? {} : { segment }) })
+      .exportXlsx(this.wanted())
       .subscribe({
         next: (blob) => downloadBlob(blob, 'bestellungen.xlsx'),
         error: () => this.toast.show(this.i18n.translate('orders.page.exportError'), 'error'),
@@ -301,41 +304,26 @@ export class OrdersPageComponent {
     });
   }
 
-  /** Read the next rows of the segment. */
+  /** Read the next rows of the list. */
   protected more(): void {
-    this.load(this.segment() === 'pending' ? this.waiting().length : this.orders().length);
+    this.load(this.orders().length);
   }
 
-  /** Read the segment with the filter; `offset` above 0 adds the next rows. */
+  /** Read the list with the filter; `offset` above 0 adds the next rows. */
   protected load(offset = 0): void {
     this.seq += 1;
     const seq = this.seq;
-    const segment = this.segment();
-    const query = { ...this.filter(), limit: ORDERS_PAGE_SIZE, offset };
     this.phase.set('loading');
-    const fail = (): void => {
-      if (seq === this.seq) this.phase.set('error');
-    };
-    if (segment === 'pending') {
-      this.api.pending(query).subscribe({
-        next: (page) => {
-          if (seq !== this.seq) return;
-          this.waiting.update((old) => (offset ? [...old, ...page.items] : page.items));
-          this.total.set(page.total);
-          this.phase.set('ready');
-        },
-        error: fail,
-      });
-      return;
-    }
-    this.api.page({ ...query, segment }).subscribe({
+    this.api.page({ ...this.wanted(), limit: ORDERS_PAGE_SIZE, offset }).subscribe({
       next: (page) => {
         if (seq !== this.seq) return;
         this.orders.update((old) => (offset ? [...old, ...page.items] : page.items));
         this.total.set(page.total);
         this.phase.set('ready');
       },
-      error: fail,
+      error: () => {
+        if (seq === this.seq) this.phase.set('error');
+      },
     });
   }
 
@@ -375,27 +363,6 @@ export class OrdersPageComponent {
       trailing: this.money(price.amount) || undefined,
       link: { commands: ['/orders', order.id] },
       actions: orderRowActions(order, this.rights(), (key) => this.i18n.translate(key)),
-    };
-  }
-
-  private pendingRow(application: PendingApplication): ListRow {
-    return {
-      id: application.id,
-      title: application.title || this.i18n.translate('applications.list.untitled'),
-      meta: application.gremiumName ? [application.gremiumName] : [],
-      trailing: this.money(application.approvedAmount) || undefined,
-      link: { commands: ['/applications', application.id] },
-      selectable: false,
-      actions: this.canManage()
-        ? [
-            {
-              key: 'order',
-              label: this.i18n.translate('orders.dialog.create'),
-              icon: 'plus',
-              route: { commands: ['/orders', 'new'], query: { application: application.id } },
-            },
-          ]
-        : undefined,
     };
   }
 }
