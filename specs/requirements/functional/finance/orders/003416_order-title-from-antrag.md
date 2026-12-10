@@ -2,7 +2,7 @@
 id: "003416"
 title: A new Bestellung starts with the title of its Antrag as Bezeichnung
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
