@@ -199,6 +199,17 @@ describe('GremienComponent', () => {
       expect(s.router.url).toBe('/teams/t-1');
     });
 
+    it('does nothing without a team to delete or for an entry without a route', async () => {
+      const s = await start('/teams', { items: [], teams: [freeTeam()] });
+      restore = s.restore;
+      s.cmp.remove();
+      expect(s.teamsApi.remove).not.toHaveBeenCalled();
+      const row = s.cmp.mine()[0]!;
+      s.cmp.onRowMenu(row, { id: 'other', label: 'Andere' });
+      await s.settle();
+      expect(s.router.url).toBe('/teams');
+    });
+
     it('closes the open detail of a deleted team', async () => {
       const s = await start('/teams/t-1', { items: [], teams: [freeTeam()] });
       restore = s.restore;
