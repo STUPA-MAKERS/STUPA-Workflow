@@ -13,3 +13,11 @@
   (more)="more()"
 />
 <app-bulk-actions kind="event" [calls]="bulkCalls" (done)="load()" />
+<app-confirm-dialog
+  [open]="!!removing()"
+  [title]="'events.delete.title' | t"
+  [body]="'events.delete.body' | t: { title: removing()?.title ?? '' }"
+  [busy]="removeBusy()"
+  (confirm)="remove()"
+  (cancel)="removing.set(null)"
+/>
