@@ -38,6 +38,7 @@ from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.applications.models import Applicant
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
+from app.modules.document_pages.chosen import link_chosen, resolve_chosen
 from app.modules.document_pages.reading import DocumentReader, reads_all
 from app.modules.document_pages.schemas import (
     DocumentCreate,
@@ -333,11 +334,19 @@ async def list_active_forms(session: DbSession, principal: Manager) -> list[Form
 async def make_document(
     payload: DocumentCreate, store: StoreDep, reader: ReaderDep, principal: Manager
 ) -> DocumentOut:
-    """Make a document from an active document form (spec 003343, 003344)."""
+    """Make a document from an active document form (spec 003343, 003344).
+
+    The document links each chosen element (spec 003427, 003428).
+    """
     today = datetime.now(UTC).astimezone(ZoneInfo(store.settings.local_timezone)).date()
-    made = await store.make_form(
-        payload.form_id, payload.values, await reader.actor(principal), today
+    form = await store.form_content(payload.form_id)
+    chosen = await resolve_chosen(
+        reader, form, payload.values, principal, store.settings.public_base_url
     )
+    made = await store.make_form(
+        payload.form_id, payload.values, await reader.actor(principal), today, chosen
+    )
+    await link_chosen(reader, made.document.id, chosen, principal)
     await store.session.commit()
     return await _fresh(store, reader, made.document, principal)
 

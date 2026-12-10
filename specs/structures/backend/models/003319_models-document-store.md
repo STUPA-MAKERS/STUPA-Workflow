@@ -64,6 +64,7 @@ classDiagram
     +revision_id: CHAR NULL
     +content_hash: TEXT NULL
     +dataset: JSONB NULL
+    +elements: JSONB NULL
     +fields: JSONB NULL
     +read_source: TEXT NULL
     +signature: TEXT in signed, valid, invalid, unknown_key, absent

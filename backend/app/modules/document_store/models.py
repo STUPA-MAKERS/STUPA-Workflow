@@ -183,6 +183,8 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         revision_id: The revision of the document type that the PDF shows (spec 003373).
         content_hash: The hash of the content of a generated version (spec 003333).
         dataset: ``data`` of a version of a document form (spec 003334), else NULL.
+        elements: The kind and the id of each chosen element of a version of a document
+            form, by the dotted path of its value in ``data`` (spec 003427), else NULL.
         fields: The form fields that the read of an upload found (spec 003332), else NULL.
         read_source: Where the read of an upload found the facts, else NULL.
         signature: The state of the signature of the dataset.
@@ -210,6 +212,7 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     )
     content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     dataset: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    elements: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     read_source: Mapped[str | None] = mapped_column(Text, nullable=True)
     signature: Mapped[str] = mapped_column(Text)

@@ -11,7 +11,9 @@ pages. (spec 003309) an earlier version comes back. (spec 003324) the title chan
 (spec 003359) only a document without an element is deleted. (spec 003365) the empty
 print. (spec 003311) the assignments of the Antragsarten. (spec 003384) the job examines
 a scan with the dataset of its printed copy. (spec 003388) the fields with handwriting and
-their images.
+their images. (spec 003422, 003423, 003424) the backend checks the typed values.
+(spec 003427, 003428) a chosen element is a link object, the version stores it and the
+document links it.
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ from app.modules.document_store.client import (
     ReadField,
     ScanAnswer,
 )
-from app.modules.document_store.models import Document
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.document_store.service import DocumentStore
 from app.modules.documents.router import get_pdf_service
 from app.modules.documents.service import ApplicationPdfService
@@ -310,6 +312,92 @@ async def test_a_print_for_filling_by_hand_holds_the_typed_value_and_stores_noth
     assert "Stifte" in str(dataset["data"])
     assert "1250" not in str(dataset["data"])
     assert api.as_(_MANAGER).get("/api/documents").json()["total"] == 0
+
+
+_PICK_FORM: dict[str, Any] = {
+    "key": "VS-FIN-ERS-01",
+    "edition": "2026-12.1",
+    "title": "Erstattung",
+    "content": {
+        "sections": [
+            {
+                "kind": "fields",
+                "rows": [
+                    {"label": "Antrag", "value": {"kind": "element", "kinds": ["application"]}},
+                    {"label": "Telefon", "format": {"kind": "phone"}, "required": True},
+                ],
+            }
+        ]
+    },
+}
+
+
+async def test_a_typed_value_that_fails_a_check_is_refused(api: _Api) -> None:
+    form = _form(api, _PICK_FORM)
+    made = api.as_(_MANAGER).post(
+        "/api/documents",
+        json={"formId": form["id"], "values": {"sections": [{"values": [None, "dsfsadf"]}]}},
+    )
+    assert made.status_code == 422, made.text
+    assert made.json()["code"] == "document_data_invalid"
+    assert [e["field"] for e in made.json()["errors"]] == ["sections.0.fields.1.value"]
+    empty = api.as_(_MANAGER).post(
+        "/api/documents", json={"formId": form["id"], "values": {"sections": [{"values": []}]}}
+    )
+    assert empty.status_code == 422
+    printed = api.as_(_MANAGER).post(
+        f"/api/documents/forms/{form['id']}/print", json={"values": {}}
+    )
+    assert printed.status_code == 200, printed.text
+
+
+async def test_a_chosen_element_is_a_link_and_the_document_links_it(
+    api: _Api,
+    maker: async_sessionmaker[AsyncSession],
+    seed: GuestSeed,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("app.modules.todos.links.get_settings", lambda: settings)
+    antrag = await _antrag(maker, seed)
+    form = _form(api, _PICK_FORM)
+    pick = {"kind": "application", "id": str(antrag)}
+    hidden = api.as_(_STRANGER).post(
+        "/api/documents",
+        json={"formId": form["id"], "values": {"sections": [{"values": [pick, "07121 1"]}]}},
+    )
+    assert hidden.status_code in {403, 422}
+    made = api.as_(_MANAGER).post(
+        "/api/documents",
+        json={"formId": form["id"], "values": {"sections": [{"values": [pick, "07121 271-0"]}]}},
+    )
+    assert made.status_code == 201, made.text
+    assert api.client is not None
+    fields = api.client.datasets[-1]["data"]["sections"][0]["fields"]
+    assert fields[0]["value"]["kind"] == "link"
+    assert fields[0]["value"]["text"].endswith("Kasse")
+    assert fields[0]["value"]["link"] == f"https://workflow.example.org/applications/{antrag}"
+    assert fields[1]["value"] == {"kind": "link", "text": "07121 271-0", "link": "tel:071212710"}
+    doc_id = made.json()["id"]
+    async with maker() as session:
+        version = (
+            await session.scalars(
+                select(DocumentVersion).where(DocumentVersion.document_id == uuid.UUID(doc_id))
+            )
+        ).one()
+    assert version.elements == {"sections.0.fields.0.value": pick}
+    links = api.as_(_MANAGER).get(f"/api/links?kind=document&id={doc_id}")
+    assert links.status_code == 200, links.text
+    assert str(antrag) in links.text
+    missing = api.as_(_MANAGER).post(
+        "/api/documents",
+        json={
+            "formId": form["id"],
+            "values": {"sections": [{"values": [{**pick, "id": str(uuid.uuid4())}, "071211"]}]},
+        },
+    )
+    assert missing.status_code == 422
+    assert [e["field"] for e in missing.json()["errors"]] == ["sections.0.fields.0.value"]
 
 
 async def test_an_upload_with_the_document_adds_a_version(api: _Api) -> None:

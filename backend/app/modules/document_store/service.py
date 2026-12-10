@@ -13,8 +13,8 @@ a document form makes a new document; an upload is matched by ``metadata`` of it
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable
-from dataclasses import KW_ONLY, dataclass
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import KW_ONLY, dataclass, field
 from datetime import date
 from typing import Any
 
@@ -39,7 +39,7 @@ from app.modules.document_store.dataset import (
     metadata,
     printed_version,
 )
-from app.modules.document_store.forms import build_data, read_content
+from app.modules.document_store.forms import FormContent, build_data, check_typed, read_content
 from app.modules.document_store.models import (
     Document,
     DocumentType,
@@ -103,6 +103,28 @@ def version_keys(version: DocumentVersion) -> list[str]:
 def _pointer_field(path: str) -> str:
     """Turn the JSON pointer of a service error into the dotted field of a form."""
     return ".".join(part for part in path.removeprefix("/data").split("/") if part) or "data"
+
+
+@dataclass(frozen=True, slots=True)
+class ChosenElements:
+    """The chosen elements of the typed values of a document form (spec 003427).
+
+    Attributes:
+        shown: The text and the address of each element, by the place of its row.
+        refs: The kind and the id of each element, by the dotted path of its value.
+    """
+
+    shown: Mapping[tuple[int, int], tuple[str, str]] = field(default_factory=dict)
+    refs: dict[str, dict[str, str]] = field(default_factory=dict)
+
+
+def _check(form: FormContent, typed: dict[str, Any], *, required: bool) -> None:
+    """Refuse typed values that fail a check (spec 003422, 003423, 003424)."""
+    errors = check_typed(form, typed, required=required)
+    if errors:
+        raise ValidationProblem(
+            "A typed value is not valid.", code="document_data_invalid", errors=errors
+        )
 
 
 def not_found() -> NotFoundError:
@@ -561,18 +583,31 @@ class DocumentStore:
             raise NotFoundError("Document form not found.", code="document_form_not_found")
         return await self.newest_revision(type_id)
 
+    async def form_content(self, type_id: uuid.UUID) -> FormContent:
+        """The definition of the newest revision of an active document form."""
+        return read_content((await self._active_form(type_id)).content)
+
     async def make_form(
-        self, type_id: uuid.UUID, typed: dict[str, Any], actor: uuid.UUID | None, today: date
+        self,
+        type_id: uuid.UUID,
+        typed: dict[str, Any],
+        actor: uuid.UUID | None,
+        today: date,
+        elements: ChosenElements | None = None,
     ) -> Rendered:
         """Make a document from an active document form (spec 003343, 003344).
 
-        The document has no ``from`` and no correspondent (spec 003325). Its version stores
-        ``data`` (spec 003334).
+        The document has no ``from`` and no correspondent (spec 003325). The typed values
+        must pass the checks of spec 003422, 003423 and 003424. Its version stores ``data``
+        (spec 003334) and the chosen elements (spec 003427).
         """
         printer = self._printer()
         revision = await self._active_form(type_id)
         title = revision.title or revision.key or ""
-        content = Content("form", build_data(read_content(revision.content), title, typed, today))
+        form = read_content(revision.content)
+        _check(form, typed, required=True)
+        chosen = elements or ChosenElements()
+        content = Content("form", build_data(form, title, typed, today, chosen.shown))
         async with self.session.begin_nested():
             document = Document(
                 number=draw_number(),
@@ -604,6 +639,7 @@ class DocumentStore:
                 actor=actor,
                 content_hash=content_hash(dataset),
                 data=content.data,
+                elements=chosen.refs or None,
             )
         await record(
             self.session,
@@ -616,7 +652,10 @@ class DocumentStore:
         return Rendered(document, version, pdf)
 
     def empty_dataset(
-        self, revision: Revision, typed: dict[str, Any] | None = None
+        self,
+        revision: Revision,
+        typed: dict[str, Any] | None = None,
+        elements: ChosenElements | None = None,
     ) -> dict[str, Any]:
         """The dataset of a print of a revision for filling by hand (spec 003365).
 
@@ -628,14 +667,32 @@ class DocumentStore:
             uri=self.uri_of(None),
             revision=revision,
             correspondent=None,
-            content=Content("form", build_data(read_content(revision.content), title, typed, None)),
+            content=Content(
+                "form",
+                build_data(
+                    read_content(revision.content),
+                    title,
+                    typed,
+                    None,
+                    elements.shown if elements is not None else None,
+                ),
+            ),
             document_id=None,
         )
 
-    async def print_for_hand(self, type_id: uuid.UUID, typed: dict[str, Any]) -> bytes:
-        """Print an active document form with the typed values; nothing is stored (spec 003365)."""
+    async def print_for_hand(
+        self,
+        type_id: uuid.UUID,
+        typed: dict[str, Any],
+        elements: ChosenElements | None = None,
+    ) -> bytes:
+        """Print an active document form with the typed values; nothing is stored (spec 003365).
+
+        The typed values pass the checks without the required rows (spec 003424).
+        """
         revision = await self._active_form(type_id)
-        return await self._printer().print(self.empty_dataset(revision, typed))
+        _check(read_content(revision.content), typed, required=False)
+        return await self._printer().print(self.empty_dataset(revision, typed, elements))
 
     # ---- versions ------------------------------------------------------------------------
 
@@ -659,6 +716,7 @@ class DocumentStore:
         content_hash: str | None = None,
         data: dict[str, Any] | None = None,
         read: Upload | None = None,
+        elements: dict[str, dict[str, str]] | None = None,
     ) -> DocumentVersion:
         """Store a PDF as the newest version and make it the current one (spec 003309)."""
         number = await self._next_number(document)
@@ -678,6 +736,7 @@ class DocumentStore:
             revision_id=revision.revision_id if revision else None,
             content_hash=content_hash,
             dataset=data,
+            elements=elements,
             fields=[f.model_dump() for f in read.answer.fields] if read is not None else None,
             read_source=read.answer.source if read is not None else None,
             signature=read.answer.signature if read is not None else "signed",
