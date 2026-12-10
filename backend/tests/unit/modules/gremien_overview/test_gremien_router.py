@@ -160,7 +160,8 @@ def test_meetings(calls: _Calls) -> None:
     resp = _client(Principal(sub="u1")).get(f"/api/committees/{GID}/meetings")
     assert resp.status_code == 200
     assert resp.json() == []
-    assert calls.seen[0][1] == (GID,)
+    assert calls.seen[0][1][0] == GID
+    assert calls.seen[0][1][1].sub == "u1"
 
 
 def test_attendance_passes_the_range(calls: _Calls) -> None:

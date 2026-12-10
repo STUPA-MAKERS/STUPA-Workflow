@@ -99,6 +99,9 @@ export interface GremiumMeeting {
   readonly protocolStatus: GremiumProtocolStatus | null;
   /** The final protocol has the mark "genehmigt" (spec 000924). */
   readonly protocolApproved?: boolean;
+  /** The values of the read of one meeting for the person (spec 003419). */
+  readonly canEdit?: boolean;
+  readonly canDelete?: boolean;
 }
 
 /** One month of the attendance range: `YYYY-MM` and the number of closed meetings. */

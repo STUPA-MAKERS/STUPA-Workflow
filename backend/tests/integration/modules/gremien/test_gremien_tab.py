@@ -16,7 +16,7 @@ from datetime import UTC, date, datetime, time
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -384,6 +384,37 @@ async def test_meetings_counts(maker: async_sessionmaker[AsyncSession], app_for:
     assert m1["protocolStatus"] == "final"
     assert by_id[str(w.ids["m3"])]["protocolStatus"] == "draft"
     assert by_id[str(w.ids["m4"])]["protocolStatus"] is None
+
+
+async def test_meetings_rights(maker: async_sessionmaker[AsyncSession], app_for: FastAPI) -> None:
+    """Give canEdit and canDelete as the read of one meeting does (spec 003419)."""
+    w = await _world(maker)
+    path = f"/api/committees/{w.gremium_id}/meetings"
+    m1, m3 = str(w.ids["m1"]), str(w.ids["m3"])
+
+    def rights(principal: Principal) -> dict[str, tuple[bool, bool]]:
+        rows = _client(app_for, principal).get(path).json()
+        return {r["id"]: (r["canEdit"], r["canDelete"]) for r in rows}
+
+    assert rights(w.me)[m1] == (False, False)
+    edit_all = Principal(sub=w.me.sub, permissions={"meeting.edit_all"})
+    assert rights(edit_all)[m3] == (True, False)
+    async with maker() as s:
+        role = await s.scalar(
+            select(GremiumRole).where(
+                GremiumRole.gremium_id == w.gremium_id, GremiumRole.key == "vorstand"
+            )
+        )
+        assert role is not None
+        role.permissions = ["session.manage"]
+        await s.commit()
+    manager = rights(w.me)
+    assert manager[m3] == (True, True)
+    assert manager[m1] == (True, False)
+    final_ok = Principal(sub=w.me.sub, permissions={"meeting.delete_finalized"})
+    assert rights(final_ok)[m1] == (True, True)
+    admin = Principal(sub="admin-x", roles=["admin"])
+    assert rights(admin)[m1] == (True, True)
 
 
 async def test_attendance_matrix(maker: async_sessionmaker[AsyncSession], app_for: FastAPI) -> None:
