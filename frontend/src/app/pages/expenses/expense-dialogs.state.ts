@@ -501,6 +501,12 @@ export class ExpenseDialogsState {
     this.files.open({ name: inv.fileName || 'Beleg.pdf', url: this.api.invoiceFileUrl(inv.id), kind: 'pdf' });
   }
 
+  /** The receipt of the invoice of a booking row, in the file viewer (spec 003432). */
+  openBookingFile(e: Expense): void {
+    if (!e.invoiceId) return;
+    this.files.open({ name: e.invoiceFileName || 'Beleg.pdf', url: this.api.invoiceFileUrl(e.invoiceId), kind: 'pdf' });
+  }
+
   openEdit(e: Expense): void {
     this.closeForms();
     this.editing.set(e);

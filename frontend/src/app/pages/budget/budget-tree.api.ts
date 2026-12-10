@@ -64,6 +64,8 @@ export interface Expense {
   /** The linked invoice. One invoice can back many bookings. */
   readonly invoiceId: Uuid | null;
   readonly invoiceNumber: string | null;
+  /** The file name of the linked invoice, null without an invoice file (spec 003432). */
+  readonly invoiceFileName?: string | null;
   /** Set when this booking is a sub-booking. */
   readonly parentExpenseId: Uuid | null;
   /**
