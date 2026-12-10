@@ -1,0 +1,15 @@
+<app-dialog
+  [open]="open()"
+  [heading]="'documents.delete.title' | t"
+  [closeLabel]="'action.close' | t"
+  [actions]="[
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'delete', label: ('action.delete' | t), kind: 'danger', busy: busy() },
+  ]"
+  (closed)="closed.emit()"
+  (action)="$event.key === 'delete' ? confirmed.emit() : closed.emit()"
+>
+  <ng-template dialogBody>
+    <app-note>{{ 'documents.delete.body' | t: { title: title() } }}</app-note>
+  </ng-template>
+</app-dialog>

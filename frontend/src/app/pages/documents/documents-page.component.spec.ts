@@ -18,6 +18,7 @@ async function setup(permissions: readonly string[] = ['document.manage']) {
     upload: jest.fn(() => of({ document: documentItem({ id: 'd-9' }), created: true })),
     downloadMany: jest.fn(() => of(new Blob(['zip']))),
     remove: jest.fn(() => of(undefined)),
+    pdfUrl: jest.fn((id: string) => `/api/documents/${id}/pdf`),
   };
   const view = await render(DocumentsPageComponent, {
     providers: [
@@ -210,5 +211,65 @@ describe('DocumentsPageComponent', () => {
     expect(bulk.mode()).toBe('bulkDelete');
     bulk.applyDelete();
     expect(api.remove.mock.calls.map((c: unknown[]) => c[0])).toEqual(['d-1', 'd-2']);
+  });
+
+  /** (spec 003404): the ⋮ of a row holds Herunterladen and, when the person can delete, Löschen. */
+  it('gives each row Herunterladen, and Löschen only for a document that the person can delete', async () => {
+    const { cmp, rows } = await setup();
+    cmp.documents.set([
+      documentItem({ id: 'd-1', canDelete: true, canManage: true }),
+      documentItem({ id: 'd-2', canDelete: false, canManage: true }),
+    ]);
+    const data = (rows() as { data: readonly ListRow[] }).data;
+    expect(data[0].actions?.map((a) => a.key)).toEqual(['download', 'delete']);
+    expect(data[0].actions?.[0].href).toBe('/api/documents/d-1/pdf');
+    expect(data[1].actions?.map((a) => a.key)).toEqual(['download']);
+  });
+
+  /** (spec 003404): Löschen of a row asks first, deletes, reads the list again and closes its detail. */
+  it('deletes the document of a row after the confirm', async () => {
+    const { cmp, api, router, toast, fixture } = await setup();
+    cmp.documents.set([documentItem({ id: 'd-1', canDelete: true, title: 'Kasse' })]);
+    cmp.onAction({ key: 'delete', ids: ['d-1'] });
+    fixture.detectChanges();
+    expect(cmp.removingTitle()).toBe('Kasse');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/documents/d-1?segment=all');
+    api.page.mockClear();
+    cmp.remove();
+    expect(api.remove).toHaveBeenCalledWith('d-1');
+    expect(cmp.removing()).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/documents'], { queryParamsHandling: 'preserve' });
+    expect(api.page).toHaveBeenCalled();
+
+    (router.navigate as jest.Mock).mockClear();
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/documents/d-7');
+    cmp.onAction({ key: 'delete', ids: ['d-1'] });
+    cmp.remove();
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.onAction({ key: 'delete', ids: ['d-1'] });
+    cmp.remove();
+    expect(toast.show).toHaveBeenCalledWith(expect.any(String), 'error');
+    expect(cmp.removing()).not.toBeNull();
+    cmp.removeBusy.set(true);
+    api.remove.mockClear();
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
+    cmp.removeBusy.set(false);
+    cmp.removing.set(null);
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(cmp.removingTitle()).toBe('');
+  });
+
+  it('asks for nothing for a row that is gone', async () => {
+    const { cmp } = await setup();
+    cmp.documents.set([]);
+    cmp.onAction({ key: 'delete', ids: ['d-9'] });
+    expect(cmp.removing()).toBeNull();
+    cmp.onAction({ key: 'delete' });
+    expect(cmp.removing()).toBeNull();
   });
 });
