@@ -2,7 +2,7 @@
 id: "003401"
 title: The database models of the module web_links
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-09
 diagram: class
