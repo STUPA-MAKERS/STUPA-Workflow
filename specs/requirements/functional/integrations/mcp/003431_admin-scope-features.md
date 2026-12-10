@@ -2,7 +2,7 @@
 id: "003431"
 title: The scope admin:write holds admin.features
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 tests:

@@ -29,6 +29,7 @@ lead can manage those votes without ``votes:write``. ``read`` holds the global r
 the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph", and
 ``document.view``, the page "Dokumente". ``applications:write`` holds ``document.manage``,
 the writes of the documents, and ``admin:write`` holds ``admin.documents``, their mappings.
+``admin:write`` also holds ``admin.features``, the page "Funktionen" (spec 003431).
 ``todos:write`` holds ``todo.all``, the global write key of
 the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
 ``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``.
@@ -111,6 +112,7 @@ SCOPES: dict[str, frozenset[str]] = {
             "admin.order_statuses",
             "admin.event_statuses",
             "admin.documents",
+            "admin.features",
             "webhook.manage",
         }
     ),
