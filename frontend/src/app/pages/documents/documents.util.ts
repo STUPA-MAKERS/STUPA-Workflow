@@ -6,7 +6,7 @@ import type {
 } from '@core/api/documents.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear } from '@shared/date-format';
-import type { ListRow, StatusKind } from '@stupa-makers/ui-kit';
+import type { Action, ListRow, StatusKind } from '@stupa-makers/ui-kit';
 import { LINK_KIND_LABEL } from '../../features/todos/todos.util';
 import type { TodoLinkKind } from '@core/api/todos.service';
 
@@ -87,3 +87,28 @@ export function documentRow(doc: DocumentItem, locale: string, t: Translate): Li
     link: { commands: ['/documents', doc.id] },
   };
 }
+
+/**
+ * The actions of a document, for its detail and for its row (spec github.com/STUPA-MAKERS/ui-kit:003405):
+ * Öffnen, Herunterladen, Umbenennen for `document.manage`, Löschen when the person can delete it.
+ */
+export function documentActions(doc: DocumentItem, t: Translate, pdfUrl: string): readonly Action[] {
+  const read: readonly Action[] = [
+    { key: 'open', label: t('documents.detail.open'), icon: 'ext', priority: 'head' },
+    { key: 'download', label: t('documents.detail.download'), icon: 'download', priority: 'menu', href: pdfUrl },
+  ];
+  const manage: readonly Action[] = doc.canManage
+    ? [{ key: 'rename', label: t('documents.detail.rename'), icon: 'edit', priority: 'menu' }]
+    : [];
+  const remove: readonly Action[] = doc.canDelete
+    ? [{ key: 'delete', label: t('action.delete'), icon: 'trash', kind: 'danger', priority: 'menu' }]
+    : [];
+  return [...read, ...manage, ...remove];
+}
+
+/** The actions of a document that its row shows: Herunterladen and Löschen (spec 003404). */
+const ROW_ACTIONS: ReadonlySet<string> = new Set(['download', 'delete']);
+
+/** The entries of the ⋮ of a document row (spec 003404). */
+export const documentRowActions = (doc: DocumentItem, t: Translate, pdfUrl: string): readonly Action[] =>
+  documentActions(doc, t, pdfUrl).filter((a) => ROW_ACTIONS.has(a.key));

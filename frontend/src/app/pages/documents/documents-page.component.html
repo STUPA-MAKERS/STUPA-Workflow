@@ -13,6 +13,13 @@
   (more)="more()"
 />
 <app-bulk-actions [calls]="bulkCalls" (done)="load()" />
+<app-document-delete-dialog
+  [open]="!!removing()"
+  [title]="removingTitle()"
+  [busy]="removeBusy()"
+  (closed)="removing.set(null)"
+  (confirmed)="remove()"
+/>
 <input
   #file
   type="file"

@@ -23,7 +23,8 @@ import {
 import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
 import { type BulkCalls, BulkActionsComponent } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { DocumentsRefresh } from './documents-refresh';
-import { documentRow } from './documents.util';
+import { DocumentDeleteDialogComponent } from './document-delete-dialog.component';
+import { documentRow, documentRowActions, documentTitle } from './documents.util';
 
 /** How many rows one read of the list brings. */
 export const DOCUMENTS_PAGE_SIZE = 50;
@@ -68,13 +69,14 @@ const absentPages = (problem: UploadProblem | null | undefined): string =>
  * documents of elements. A person with `document.manage` makes a document from a document
  * form in the pane (spec 003343) and uploads a PDF: it becomes a version of its document or
  * a new document, and the pane then shows it (spec 003307, 003366). Several selected
- * documents download as one ZIP file or are deleted (spec 003284, 003402).
+ * documents download as one ZIP file or are deleted (spec 003284, 003402). The ⋮ of a row
+ * downloads or deletes its document (spec 003404).
  */
 @Component({
   selector: 'app-documents-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
+  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent, DocumentDeleteDialogComponent],
   templateUrl: './documents-page.component.html',
 })
 export class DocumentsPageComponent {
@@ -94,6 +96,13 @@ export class DocumentsPageComponent {
   private readonly search = signal('');
   private readonly uploading = signal(false);
   private readonly downloading = signal(false);
+  /** The document whose row asks for its delete (spec 003404). */
+  protected readonly removing = signal<DocumentItem | null>(null);
+  protected readonly removeBusy = signal(false);
+  protected readonly removingTitle = computed(() => {
+    const doc = this.removing();
+    return doc ? documentTitle(doc) : '';
+  });
   /** Counts the reads, so an answer of an older segment is dropped. */
   private seq = 0;
 
@@ -154,6 +163,7 @@ export class DocumentsPageComponent {
     const locale = this.i18n.formatLocale();
     const rows = this.documents().map((doc) => ({
       ...documentRow(doc, locale, t),
+      actions: documentRowActions(doc, t, this.api.pdfUrl(doc.id)),
       ...(doc.canDelete ? {} : { blocks: ['bulkDelete'] }),
     }));
     switch (this.phase()) {
@@ -180,9 +190,31 @@ export class DocumentsPageComponent {
   }
 
   protected onAction({ key, ids }: ScreenAction): void {
-    if (key === 'bulkDownload' && ids?.length) this.downloadMany(ids);
+    if (key === 'delete') this.removing.set(this.documents().find((d) => d.id === ids?.[0]) ?? null);
+    else if (key === 'bulkDownload' && ids?.length) this.downloadMany(ids);
     else if (this.bulk().open(key, ids, this.documents().length)) return;
     else if (key === 'upload') document.querySelector<HTMLInputElement>('[data-testid="documents-upload"]')?.click();
+  }
+
+  /** Delete the document of a row; an open detail of it closes (spec 003404). */
+  protected remove(): void {
+    const doc = this.removing();
+    if (!doc || this.removeBusy()) return;
+    this.removeBusy.set(true);
+    this.api.remove(doc.id).subscribe({
+      next: () => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        if (this.router.url.split('?')[0] === `/documents/${doc.id}`) {
+          void this.router.navigate(['/documents'], { queryParamsHandling: 'preserve' });
+        }
+        this.refresh.touch();
+      },
+      error: () => {
+        this.removeBusy.set(false);
+        this.toast.show(this.i18n.translate('documents.error.delete'), 'error');
+      },
+    });
   }
 
   /** Download the current PDFs of the selected documents as one ZIP file (spec 003402). */
