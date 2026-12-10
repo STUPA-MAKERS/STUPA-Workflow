@@ -306,7 +306,7 @@ def _document_target_of(doc: Document) -> Resolved:
     return Resolved(
         accessible=True,
         title=doc.title or number,
-        url=f"/documents/{number}",
+        url=f"/documents/{doc.id}",
         detail=TodoLinkDetail(number=number, document_type=doc.doc_type),
     )
 
