@@ -88,7 +88,7 @@ dev = [
     # `be-contract` turns non-deterministic and passes or fails on the same commit. Exact
     # pins keep a red run reproducible and stop tool updates from moving it.
     "schemathesis==4.35.0",
-    "hypothesis==6.170.28",
+    "hypothesis==6.170.33",
     "ruff>=0.9",
     "basedpyright>=1.28",
     # Checks the import contracts of the modules (see `[tool.importlinter]`).
