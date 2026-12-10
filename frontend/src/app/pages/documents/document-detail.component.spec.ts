@@ -155,6 +155,13 @@ describe('DocumentDetailComponent', () => {
     expect(keys(cmp.facts())).not.toContain('from');
   });
 
+  it('shows the name of the element as title of a document that has none yet', async () => {
+    const { cmp } = await setup(documentItem({ title: null, fromTitle: 'Sitzung des AStA am 8. Dezember 2026' }));
+    expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: 'Sitzung des AStA am 8. Dezember 2026' });
+    cmp.doc.set(documentItem({ title: null, from: null, fromTitle: null }));
+    expect(keys(cmp.facts())).not.toContain('title');
+  });
+
   it('shows the loading and error states and reads again', async () => {
     const { cmp, api } = await setup();
     cmp.doc.set(null);
@@ -233,7 +240,7 @@ describe('DocumentDetailComponent', () => {
 
   it('reads a document without title or loaded data', async () => {
     const { cmp, files } = await setup(documentItem({ title: null }));
-    expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: '' });
+    expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: 'Antrag Sommerfest' });
     cmp.onAction('rename');
     expect(cmp.draft()).toBe('');
     cmp.doc.set(null);
