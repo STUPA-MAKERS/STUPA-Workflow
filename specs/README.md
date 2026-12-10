@@ -118,12 +118,12 @@ specs/
 | [003037](requirements/functional/administration/admin/003037_status-date.md) | A status of a Bestellung can set a date | removed |
 | [003038](requirements/functional/administration/admin/003038_status-delete.md) | A status in use is deleted only with a replacement | approved |
 | [003039](requirements/functional/administration/admin/003039_status-start-values.md) | The status lists start with the statuses of today | approved |
-| [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | draft |
+| [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
 | [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | approved |
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
-| [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | draft |
+| [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -343,12 +343,12 @@ specs/
 | [003031](requirements/functional/collaboration/events/003031_event-migration.md) | The migration makes an Event of each event card | approved |
 | [003032](requirements/functional/collaboration/events/003032_events-feature-switch.md) | Veranstaltungen have a feature switch | approved |
 | [003033](requirements/functional/collaboration/events/003033_event-reach.md) | An Event is a link kind, a search source and a calendar entry | approved |
-| [003034](requirements/functional/collaboration/events/003034_events-export-webhooks.md) | Veranstaltungen have an export and webhook events | draft |
+| [003034](requirements/functional/collaboration/events/003034_events-export-webhooks.md) | Veranstaltungen have an export and webhook events | approved |
 | [003041](requirements/functional/collaboration/events/003041_event-bookings-collapsed.md) | Many bookings of an Event fold into one row | approved |
 | [003042](requirements/functional/collaboration/events/003042_event-status-field.md) | The detail of an Event changes the status in a dropdown | approved |
 | [003132](requirements/functional/collaboration/events/003132_event-start-end-pair.md) | The detail of an Event shows the start and the end side by side | approved |
 | [003407](requirements/functional/collaboration/events/003407_event-list-row-menu.md) | Each row of the Veranstaltungen has the menu of its detail | approved |
-| [003442](requirements/functional/collaboration/events/003442_events-period-chip.md) | The page Veranstaltungen filters by the period | draft |
+| [003442](requirements/functional/collaboration/events/003442_events-period-chip.md) | The page Veranstaltungen filters by the period | approved |
 | [001420](requirements/functional/collaboration/graph/001420_graph-page.md) | The page Graph shows the elements of a person and their relations | approved |
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
@@ -657,7 +657,7 @@ specs/
 | [002850](requirements/functional/finance/orders/002850_order-belongs-to-antrag.md) | A Bestellung belongs to at most one Antrag | approved |
 | [002851](requirements/functional/finance/orders/002851_order-fields.md) | A Bestellung holds these fields | approved |
 | [002852](requirements/functional/finance/orders/002852_order-kind.md) | A Bestellung is an order or an Auslage | approved |
-| [002853](requirements/functional/finance/orders/002853_order-status.md) | A Bestellung has a status of its status list | draft |
+| [002853](requirements/functional/finance/orders/002853_order-status.md) | A Bestellung has a status of its status list | approved |
 | [002855](requirements/functional/finance/orders/002855_order-number.md) | A new Bestellung gets a random number of eight characters | approved |
 | [002856](requirements/functional/finance/orders/002856_order-url.md) | The link of a Bestellung is an http or https address | approved |
 | [002857](requirements/functional/finance/orders/002857_order-moves-no-money.md) | A Bestellung moves no money | approved |
@@ -671,7 +671,7 @@ specs/
 | [002866](requirements/functional/finance/orders/002866_order-timeline.md) | The timeline of the Antrag shows the Bestellungen | approved |
 | [002867](requirements/functional/finance/orders/002867_order-version.md) | A change of a Bestellung names its version | approved |
 | [002868](requirements/functional/finance/orders/002868_order-sum-warning.md) | A sum above the approved amount warns and does not block | approved |
-| [002869](requirements/functional/finance/orders/002869_order-section.md) | The Antrag lists its Bestellungen under Verknüpft | draft |
+| [002869](requirements/functional/finance/orders/002869_order-section.md) | The Antrag lists its Bestellungen under Verknüpft | approved |
 | [002870](requirements/functional/finance/orders/002870_order-row-menu.md) | The detail of a Bestellung has its actions | approved |
 | [002871](requirements/functional/finance/orders/002871_order-attachments.md) | A Bestellung has its own attachments | approved |
 | [002872](requirements/functional/finance/orders/002872_order-api.md) | The Bestellungen have their own API | approved |
@@ -698,13 +698,13 @@ specs/
 | [002934](requirements/functional/finance/orders/002934_orders-list-without-order.md) | The list shows the approved Anträge without a Bestellung | removed |
 | [002935](requirements/functional/finance/orders/002935_order-shows-antrag-comments.md) | The detail of a Bestellung shows the comments of its Antrag | approved |
 | [002936](requirements/functional/finance/orders/002936_order-detail-pane.md) | The detail of a Bestellung shows all of it in one pane | approved |
-| [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | draft |
+| [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | approved |
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
 | [003406](requirements/functional/finance/orders/003406_order-list-row-menu.md) | Each row of the Bestellungen has the menu of its detail | approved |
 | [003415](requirements/functional/finance/orders/003415_order-planned-amount-from-approval.md) | A new Bestellung starts with the rest of the approved amount as planned price | approved |
 | [003416](requirements/functional/finance/orders/003416_order-title-from-antrag.md) | A new Bestellung starts with the title of its Antrag as Bezeichnung | approved |
-| [003441](requirements/functional/finance/orders/003441_orders-booking-chip.md) | The page Bestellungen filters by the booking state | draft |
+| [003441](requirements/functional/finance/orders/003441_orders-booking-chip.md) | The page Bestellungen filters by the booking state | approved |
 | [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
 | [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
 | [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |

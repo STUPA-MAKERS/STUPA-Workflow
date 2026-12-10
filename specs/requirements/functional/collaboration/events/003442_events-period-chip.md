@@ -2,7 +2,7 @@
 id: "003442"
 title: The page Veranstaltungen filters by the period
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 replaces:

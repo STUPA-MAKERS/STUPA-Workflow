@@ -2,7 +2,7 @@
 id: "003441"
 title: The page Bestellungen filters by the booking state
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:

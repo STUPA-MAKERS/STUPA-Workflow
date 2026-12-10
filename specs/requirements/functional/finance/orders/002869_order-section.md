@@ -2,7 +2,7 @@
 id: "002869"
 title: The Antrag lists its Bestellungen under Verknüpft
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:

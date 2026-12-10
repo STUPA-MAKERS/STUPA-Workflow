@@ -2,7 +2,7 @@
 id: "003440"
 title: The chip Status of a list shows the statuses of its status list
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 replaces:
