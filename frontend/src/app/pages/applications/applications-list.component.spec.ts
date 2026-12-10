@@ -12,6 +12,7 @@ import { fireEvent, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { USE_MOCK_API } from '@core/api/api.config';
+import { FileOpenService } from '@shared/viewer/file-open.service';
 import { AuthService } from '@core/auth/auth.service';
 import type {
   ApplicationListItemWire,
@@ -1346,9 +1347,53 @@ describe('ApplicationsListComponent', () => {
     });
 
     /** (spec github.com/STUPA-MAKERS/ui-kit:001981): no ⋮ without an action of the menu. */
-    it('draws no row menu without a right for one of its actions', async () => {
-      await start('/applications', { perms: ['application.read'] });
-      expect(screen.queryByRole('button', { name: /^Aktionen für/ })).not.toBeInTheDocument();
+    /** (spec 003433): every row opens its PDF, so a reader without rights still has the ⋮. */
+    it('gives a reader without rights a row menu with the PDF', async () => {
+      const { cmp } = await start('/applications', { perms: ['application.read'] });
+      expect(screen.getAllByRole('button', { name: /^Aktionen für/ }).length).toBe(3);
+      const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
+      cmp.onRowAction(cmp.items()[1], { kind: 'pdf' });
+      expect(open).toHaveBeenCalledWith({
+        name: 'Flyer für die Hochschulgruppen-Messe.pdf',
+        url: '/api/applications/app-2/pdf',
+        kind: 'pdf',
+      });
+    });
+
+    /** (spec 003433): "Neue Fassung" from a row makes the version and opens it, as the detail does. */
+    it('makes a new version from a row and opens it, and says when it fails', async () => {
+      const { http, cmp, router, toast } = await start();
+      const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      cmp.onRowAction(cmp.items()[1], { kind: 'newVersion' });
+      cmp.onRowAction(cmp.items()[0], { kind: 'newVersion' });
+      http.expectOne((r) => r.method === 'POST' && r.url === '/api/applications/app-2/new-version').flush({ applicationId: 'app-9' });
+      http.expectOne(LIST).flush(page(ROWS));
+      expect(nav).toHaveBeenCalledWith(['/applications', 'app-9']);
+      const error = jest.spyOn(kindSpies(toast), 'error');
+      cmp.onRowAction(cmp.items()[1], { kind: 'newVersion' });
+      http.expectOne((r) => r.url === '/api/applications/app-2/new-version').flush({}, { status: 409, statusText: 'x' });
+      expect(error).toHaveBeenCalledWith('Die neue Fassung konnte nicht angelegt werden.');
+      http.verify();
+    });
+
+    /** (spec 003433): "Beschluss erfassen" reads the Antrag for its vote Gremium, then opens the dialog. */
+    it('opens "Beschluss erfassen" for a row with the read Antrag and reloads after it', async () => {
+      const { http, cmp, toast } = await start();
+      cmp.onOutsideDone();
+      cmp.onRowAction(cmp.items()[1], { kind: 'outside' });
+      http.expectOne((r) => r.method === 'GET' && r.url === '/api/applications/app-2').flush({ ...ROWS[1], voteGremiumId: 'g-vote' });
+      expect(cmp.outsideOpen()).toBe(true);
+      expect(cmp.outsideFor()?.id).toBe('app-2');
+      cmp.outsideOpen.set(false);
+      cmp.onOutsideDone();
+      http.expectOne(LIST).flush(page(ROWS));
+      const error = jest.spyOn(kindSpies(toast), 'error');
+      cmp.outsideFor.set(null);
+      cmp.onRowAction(cmp.items()[0], { kind: 'outside' });
+      http.expectOne((r) => r.method === 'GET' && r.url === '/api/applications/app-1').flush({}, { status: 403, statusText: 'x' });
+      expect(error).toHaveBeenCalled();
+      expect(cmp.outsideOpen()).toBe(false);
+      http.verify();
     });
 
     it('opens "Status setzen" for the row and reloads after it', async () => {
@@ -1409,7 +1454,7 @@ describe('ApplicationsListComponent', () => {
       harness.detectChanges();
       http.verify();
       const dialog = screen.getByRole('dialog', { name: 'Antrag löschen?' });
-      expect(dialog).toHaveTextContent('„Flyer für die Hochschulgruppen-Messe“ wird gelöscht.');
+      expect(dialog).toHaveTextContent('Der Antrag wird gelöscht.');
       const confirm = within(dialog).getAllByRole('button', { name: 'Löschen' }).pop()!;
       await userEvent.click(confirm);
       cmp.confirmDelete();

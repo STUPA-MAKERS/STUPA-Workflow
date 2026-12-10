@@ -134,15 +134,13 @@
                     (click)="startEdit(application)"
                   ><app-icon name="edit" /></app-button>
                 }
-                @if (canArchive()) {
-                  <app-button
-                    variant="text"
-                    [iconOnly]="true"
-                    [loading]="archiving()"
-                    [ariaLabel]="(application.archivedAt ? 'applications.row.unarchive' : 'applications.row.archive') | t"
-                    (click)="toggleArchived()"
-                  ><app-icon name="archive" /></app-button>
-                }
+                <app-button
+                  variant="text"
+                  [iconOnly]="true"
+                  data-testid="ad-pdf"
+                  [ariaLabel]="'applications.detail.openPdf' | t"
+                  (click)="openPdf(application.id, title())"
+                ><app-icon name="file" /></app-button>
               }
               @if (menuSections().length) {
                 <app-row-menu
@@ -187,7 +185,7 @@
               <ng-container *ngTemplateOutlet="transitionsSkel" />
             } @else if (offersNewVersion() || (canTransition() && !application.observer && transitions().length)) {
               <app-button-group class="ad__transitionGroup" [label]="'applications.transitions.title' | t">
-                @for (t of canTransition() && !application.observer ? transitions() : []; track t.id) {
+                @for (t of shownTransitions(); track t.id) {
                   <app-button
                     [variant]="looks().get(t.id) ?? 'tonal'"
                     [loading]="firing() === t.id"
