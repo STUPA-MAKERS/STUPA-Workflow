@@ -55,6 +55,7 @@ specs/
 | [000165](requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [001080](requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |
 | [002281](requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
+| [003408](requirements/functional/administration/files/003408_viewer-print-button.md) | The file viewer has a print button | approved |
 | [000131](requirements/functional/applications/applications/000131_comments-button.md) | Comments open from a header button | approved |
 | [001185](requirements/functional/applications/applications/001185_apply-step-spacing.md) | The blocks of step 1 have one even spacing | approved |
 | [001703](requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per element | approved |
