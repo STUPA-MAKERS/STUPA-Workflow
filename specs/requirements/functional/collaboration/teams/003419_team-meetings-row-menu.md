@@ -2,7 +2,7 @@
 id: "003419"
 title: Each row of the tab Sitzungen of a team has the menu of its meeting
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
