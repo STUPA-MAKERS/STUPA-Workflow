@@ -96,18 +96,10 @@
     }
   </ng-template>
 </app-detail-screen>
-<app-dialog
+<app-document-delete-dialog
   [open]="deleting()"
-  [heading]="'documents.delete.title' | t"
-  [closeLabel]="'action.close' | t"
-  [actions]="[
-    { key: 'cancel', label: ('action.cancel' | t) },
-    { key: 'delete', label: ('action.delete' | t), kind: 'danger', busy: busy() },
-  ]"
+  [title]="title()"
+  [busy]="busy()"
   (closed)="deleting.set(false)"
-  (action)="$event.key === 'delete' ? remove() : deleting.set(false)"
->
-  <ng-template dialogBody>
-    <app-note>{{ 'documents.delete.body' | t: { title: title() } }}</app-note>
-  </ng-template>
-</app-dialog>
+  (confirmed)="remove()"
+/>

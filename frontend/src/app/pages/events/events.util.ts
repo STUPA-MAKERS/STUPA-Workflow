@@ -1,7 +1,7 @@
 import type { EventDetail, EventInput, EventQuery, EventSegment } from '@core/api/events.service';
 import { EVENT_SEGMENTS } from '@core/api/events.service';
 import type { TranslationKey } from '@core/i18n/translations';
-import type { ListQuery } from '@stupa-makers/ui-kit';
+import type { Action, ListQuery } from '@stupa-makers/ui-kit';
 import type { FormValue } from '@stupa-makers/ui-kit/screens';
 import { dayMonthYear } from '@shared/date-format';
 import { eventDays } from '../../features/todos/todos.util';
@@ -117,3 +117,34 @@ export function eventBody(value: FormValue, seriesId: string | null): EventInput
     shopUrl: orNull(value['shopUrl']),
   };
 }
+
+/**
+ * The actions of an Event, for its detail and for its row (spec github.com/STUPA-MAKERS/ui-kit:003405):
+ * Bearbeiten, Folgeveranstaltung anlegen, Löschen.
+ */
+export function eventActions(id: string, t: (key: TranslationKey) => string): readonly Action[] {
+  return [
+    {
+      key: 'edit',
+      label: t('action.edit'),
+      icon: 'edit',
+      priority: 'head',
+      route: { commands: ['/events', id, 'edit'] },
+    },
+    {
+      key: 'followUp',
+      label: t('events.menu.followUp'),
+      icon: 'repeat',
+      priority: 'menu',
+      route: { commands: ['/events', 'new'], query: { from: id } },
+    },
+    { key: 'delete', label: t('action.delete'), icon: 'trash', kind: 'danger', priority: 'menu' },
+  ];
+}
+
+/** The actions of an Event that its row shows: Folgeveranstaltung anlegen and Löschen (spec 003407). */
+const ROW_ACTIONS: ReadonlySet<string> = new Set(['followUp', 'delete']);
+
+/** The entries of the ⋮ of an Event row (spec 003407). */
+export const eventRowActions = (id: string, t: (key: TranslationKey) => string): readonly Action[] =>
+  eventActions(id, t).filter((a) => ROW_ACTIONS.has(a.key));

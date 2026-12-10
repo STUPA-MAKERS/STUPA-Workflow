@@ -4,7 +4,7 @@ title: A settings row is a row of a row group, 56 px high
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-08
 implementation: null
 scope:
   - src/lib
@@ -21,6 +21,7 @@ This applies to every switch in Verwaltung that sets one value, on a page, in a 
 - Abläufe: the inspector of a state and the inspector of a transition (the views `state-inspector-view` and `transition-inspector-view` of the kit).
 - Gremien: the dialog of a Gremium and the dialog "Vorgaben für neue Gremien".
 - Benutzer: the switch "Konto zusätzlich deaktivieren" in the dialog that takes the rights away.
+- Anträge & Formulare: the switches "Mit Budget", "Anhang Pflicht" and "Vergleichsangebote erforderlich" in the tab "Formular" of an Antragsart, and the switches of a question in the tab "Fragen" ("Pflichtfeld", the switch of its type and the advanced switches) (spec 003323).
 
 It also applies to Konto > Benachrichtigungen. Switches that follow each other share one row group. A field between two switches (for example the lead time of a delegation) ends the group, and the next switch starts a new one.
 
