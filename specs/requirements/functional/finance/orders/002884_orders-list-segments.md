@@ -2,12 +2,11 @@
 id: "002884"
 title: The segments of the page Bestellungen follow the kinds of the statuses
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-02
-implementation:
-  - frontend/src/app/pages/orders/orders-page.component.ts
-  - backend/app/modules/orders/listing.py
+updated: 2026-12-10
+replaced_by:
+  - "003440"
 scope:
   - frontend/src/app/pages
   - backend/app/modules/orders

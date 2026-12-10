@@ -2,12 +2,12 @@
 id: "003028"
 title: The page Veranstaltungen has four segments
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-02
-implementation:
-  - backend/app/modules/events/listing.py
-  - frontend/src/app/pages/events/events-page.component.ts
+updated: 2026-12-10
+replaced_by:
+  - "003440"
+  - "003442"
 scope:
   - backend/app/modules/events
   - frontend/src/app/pages/events
