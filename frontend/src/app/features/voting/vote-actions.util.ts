@@ -57,7 +57,10 @@ export function pollToastKey(action: 'start' | 'close', kind: VoteKind | undefin
 }
 
 /** The toast of a refused delete of a vote. */
-export function voteDeleteErrorKey(err: { status?: number; error?: { code?: string } | null }): TranslationKey {
+export function voteDeleteErrorKey(err: {
+  readonly status?: number;
+  readonly error?: { readonly code?: string } | null;
+}): TranslationKey {
   if (err.status === 409) return deleteConflictKey(err.error?.code);
   return err.status === 403 ? 'voting.delete.forbidden' : 'voting.delete.failed';
 }
