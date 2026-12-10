@@ -37,7 +37,7 @@ def _typed(*values: object) -> dict[str, Any]:
 
 
 def test_the_element_kinds_are_the_link_kinds_without_outside_systems() -> None:
-    assert set(get_args(ElementKind.__value__)) == set(LINK_KINDS) - {"paperless", "nextcloud"}
+    assert set(get_args(ElementKind.__value__)) == set(LINK_KINDS) - {"paperless", "nextcloud", "url"}
 
 
 @pytest.mark.parametrize(

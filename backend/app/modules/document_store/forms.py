@@ -41,7 +41,7 @@ VALUE_KINDS: tuple[str, ...] = (
     "element",
 )
 #: The kinds of elements that a row ``element`` can name: the link kinds of the platform
-#: without the outside systems (spec 003425).
+#: without the outside systems and the web addresses (spec 003425).
 type ElementKind = Literal[
     "application",
     "meeting",
