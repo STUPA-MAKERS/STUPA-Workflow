@@ -28,7 +28,6 @@ classDiagram
     +tone: TEXT in neutral, accent, warn, error, muted
     +phase: TEXT in open, done, void
     +is_start: BOOLEAN
-    +sets_date: TEXT NULL
     +id: CHAR PK
     +created_at: DATETIME
   }
