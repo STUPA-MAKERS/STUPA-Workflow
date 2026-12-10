@@ -20,6 +20,13 @@ import { FormlyForm, type FormlyFieldConfig } from '@ngx-formly/core';
 import { ApiClient } from '@core/api/api-client.service';
 import { ObserversDialogComponent } from '../../features/apply/observers-dialog/observers-dialog.component';
 import { API_BASE_URL } from '@core/api/api.config';
+import {
+  applicationActions,
+  applicationPdfFile,
+  offersNewVersion,
+  visibleTransitions,
+  type ApplicationActionFacts,
+} from './application-actions.util';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { AuthService } from '@core/auth/auth.service';
 import { FeatureService } from '@core/features/feature.service';
@@ -537,19 +544,6 @@ export class ApplicationsDetailComponent {
   });
   readonly typeDialogOpen = signal(false);
 
-  /**
-   * "Beschluss erfassen" (spec 001600): a decision made outside the platform, for an
-   * application in a vote state, with `application.record_decision`.
-   */
-  readonly canRecordDecision = computed(() => {
-    const app = this.app();
-    return (
-      !!app &&
-      !app.observer &&
-      app.state?.kind === 'vote' &&
-      this.auth.can('application.record_decision')
-    );
-  });
   readonly outsideOpen = signal(false);
 
   /**
@@ -576,7 +570,6 @@ export class ApplicationsDetailComponent {
    * server gates on the same key.
    */
   readonly canDelete = computed(() => this.auth.can('application.delete'));
-  readonly canArchive = computed(() => this.auth.can('application.archive'));
   /**
    * The Vorgänger can change: the edit right on this Antrag. The server also needs the
    * edit right on the Vorgänger and answers 403 without it.
@@ -657,10 +650,26 @@ export class ApplicationsDetailComponent {
    * `application.manage` (spec 001720).
    */
   readonly offersNewVersion = computed(() => {
+    const facts = this.facts();
+    return !!facts && offersNewVersion(facts);
+  });
+
+  /** The facts of the actions of this Antrag, shared with its list row (spec 003433). */
+  readonly facts = computed<ApplicationActionFacts | null>(() => {
     const app = this.app();
-    const state = app?.state;
-    if (!state || !this.canManage() || app.observer) return false;
-    return Boolean(state.isDenied) || (state.editAllowed && !state.isInitial);
+    if (!app) return null;
+    return {
+      can: (permission) => this.auth.can(permission),
+      observed: !!app.observer,
+      state: app.state,
+      archived: app.archivedAt !== null,
+    };
+  });
+
+  /** The transitions of the head buttons: the same as in the row menu (spec 003433). */
+  readonly shownTransitions = computed(() => {
+    const facts = this.facts();
+    return facts ? visibleTransitions(facts, this.transitions()) : [];
   });
   /** "Neue Fassung" is running. */
   readonly creatingVersion = signal(false);
@@ -1087,38 +1096,23 @@ export class ApplicationsDetailComponent {
    */
   readonly menuSections = computed<RowMenuSection[]>(() => {
     const app = this.app();
-    if (!app) return [];
+    const facts = this.facts();
+    if (!app || !facts) return [];
     const t = (key: TranslationKey) => this.i18n.translate(key);
     const when = (shown: boolean, item: RowMenuItem): RowMenuItem[] => (shown ? [item] : []);
     const phone = this.phone();
-    const quick = [
-      ...when(phone && this.canEditData(), {
-        id: 'edit',
-        label: t('applications.detail.edit'),
-        icon: 'edit',
-      }),
-      ...when(phone && this.canArchive(), {
-        id: 'archive',
-        label: t(app.archivedAt ? 'applications.row.unarchive' : 'applications.row.archive'),
-        icon: 'archive',
-      }),
-    ];
-    const pdf: RowMenuItem = { id: 'pdf', label: t('applications.detail.openPdf'), icon: 'file' };
+    // The transitions and "Neue Fassung" are buttons; "Als PDF öffnen" is the head button of a wide screen.
+    const shared = applicationActions(facts, [], t, phone ? ['newVersion'] : ['newVersion', 'pdf']);
+    const quick = when(phone && this.canEditData(), {
+      id: 'edit',
+      label: t('applications.detail.edit'),
+      icon: 'edit',
+    });
     const more = [
-      ...when(this.canRecordDecision(), {
-        id: 'outside',
-        label: t('outsideDecision.title'),
-        icon: 'check',
-      }),
       ...when(this.canAmendAmount(), {
         id: 'amend',
         label: t('amendAmount.title'),
         icon: 'edit',
-      }),
-      ...when(this.canForceStatus(), {
-        id: 'force',
-        label: t('applications.detail.forceStatus'),
-        icon: 'flow',
       }),
       ...when(this.canChangeType(), {
         id: 'type',
@@ -1135,15 +1129,9 @@ export class ApplicationsDetailComponent {
         label: t('applications.detail.compareVersions'),
         icon: 'history',
       }),
-      pdf,
     ];
     const danger = [
-      ...when(this.canDelete(), {
-        id: 'delete',
-        label: t('applications.detail.delete'),
-        icon: 'trash',
-        danger: true,
-      }),
+      ...shared.danger,
       ...when(this.canRequestErasure(), {
         id: 'erase',
         label: t('applications.detail.eraseRequest'),
@@ -1151,7 +1139,9 @@ export class ApplicationsDetailComponent {
         danger: true,
       }),
     ];
-    return [{ items: quick }, { items: more }, { items: danger }].filter((sec) => sec.items.length);
+    return [{ items: quick }, { items: [...shared.main] }, { items: more }, { items: danger }].filter(
+      (sec) => sec.items.length,
+    );
   });
 
   /** The tabs of the narrow layout, by their labels alone (spec github.com/STUPA-MAKERS/ui-kit:000560). */
@@ -1259,11 +1249,7 @@ export class ApplicationsDetailComponent {
    * (`Antrag_<Titel>_<Datum>.pdf`). The PDF streams through the API.
    */
   openPdf(id: string, title: string): void {
-    this.files.open({
-      name: `${title}.pdf`,
-      url: `${this.apiBase}/applications/${id}/pdf`,
-      kind: 'pdf',
-    });
+    this.files.open(applicationPdfFile(this.apiBase, id, title));
   }
 
   /**

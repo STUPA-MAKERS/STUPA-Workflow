@@ -1559,11 +1559,11 @@ describe('InvoicesComponent (list/detail)', () => {
     expect(c.formMode()).toBe('edit');
   });
 
+  /** The row takes the actions of the detail without "Bearbeiten" (spec 003432). */
   it('builds the row menu from the rights and runs every item', async () => {
     const { c, http } = await setup();
     const row = c.items()[0];
     expect(c.rowMenu(row).flatMap((s: { items: { id: string }[] }) => s.items.map((i) => i.id))).toEqual([
-      'edit',
       'paid',
       'book',
       'file',
@@ -1573,7 +1573,7 @@ describe('InvoicesComponent (list/detail)', () => {
     c.onRowMenu({ id: 'book', label: '' }, row);
     expect(navigate).toHaveBeenCalledWith(['/expenses'], { queryParams: { new: 'booking', invoice: 'i-1' } });
     c.onRowMenu({ id: 'edit', label: '' }, row);
-    expect(c.editing()).toBe(row);
+    expect(c.editing()).toBeNull();
     c.onRowMenu({ id: 'delete', label: '' }, row);
     expect(c.confirmDelete()).toBe(row);
     const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
@@ -1595,11 +1595,13 @@ describe('InvoicesComponent (list/detail)', () => {
     expect(c.canManage()).toBe(true);
     expect(c.canBook()).toBe(false);
     expect(c.rowMenu(inv()).flatMap((s: { items: { id: string }[] }) => s.items.map((i) => i.id))).toEqual([
-      'edit',
       'paid',
       'file',
       'delete',
     ]);
+    expect(
+      c.rowMenu(inv({ status: 'paid' })).flatMap((s: { items: { id: string }[] }) => s.items.map((i) => i.id)),
+    ).toEqual(['file', 'delete']);
   });
 
   it('offers a reader only the receipt in the row menu', async () => {

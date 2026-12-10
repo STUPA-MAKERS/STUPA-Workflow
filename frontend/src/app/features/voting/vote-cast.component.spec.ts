@@ -20,7 +20,7 @@ import { TestBed } from '@angular/core/testing';
 import { Announcer, MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { matchMediaQueries } from '../../../testing/meeting-fixtures';
 import { VoteCastComponent } from './vote-cast.component';
-import { VotingPageService, type ShownVote } from './voting-page/voting-page.service';
+import { VotingPageService, type ShownVote, type VoteChange } from './voting-page/voting-page.service';
 import { RailStatusService } from '../../layout/rail-status.service';
 import { NO_LINKED_TODOS } from '../../../testing/todo-fixtures';
 import { kindSpies } from '../../../testing/toast';
@@ -171,6 +171,10 @@ async function setup(
         split: signal(opts.page.split),
         shown: signal<ShownVote | null>(null),
         notify: jest.fn(),
+        changes: new Subject<VoteChange>(),
+        get changes$() {
+          return this.changes.asObservable();
+        },
         follow: jest.fn(() => {
           const session = fakeSession();
           sessions.push(session);
@@ -742,6 +746,16 @@ describe('VoteCastComponent', () => {
       expect(page?.notify).toHaveBeenCalledWith({ id: 'v1', kind: 'cast' });
       expect(navigate).not.toHaveBeenCalled();
       expect(screen.getByText('Danke! Deine Stimme: Ja')).toBeInTheDocument();
+    });
+
+    it('reads the vote again after a row of the list changed it (spec 003430)', async () => {
+      const { page, getVote } = await setup({ page: { split: true } });
+      const reads = getVote.mock.calls.length;
+      page!.changes.next({ id: 'other', kind: 'updated', fromRow: true });
+      page!.changes.next({ id: 'v1', kind: 'updated' });
+      expect(getVote.mock.calls.length).toBe(reads);
+      page!.changes.next({ id: 'v1', kind: 'updated', fromRow: true });
+      expect(getVote.mock.calls.length).toBe(reads + 1);
     });
 
     it('tells the list which vote it shows, and nothing after it goes away', async () => {

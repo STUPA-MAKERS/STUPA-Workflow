@@ -816,7 +816,7 @@ async def test_list_expenses_compat_delegates() -> None:
     sess = fake_session(
         result(node),
         result(3),
-        result((e, "VS", {"title": "AppT"}, "INV-1")),
+        result((e, "VS", {"title": "AppT"}, "INV-1", "beleg.pdf", "invoices/k")),
         result(sub_ref("u-1", "Carol", None)),
     )
     svc = BudgetTreeService(sess)
@@ -824,6 +824,7 @@ async def test_list_expenses_compat_delegates() -> None:
     assert len(out) == 1
     assert out[0].application_title == "AppT"
     assert out[0].invoice_number == "INV-1"
+    assert out[0].invoice_file_name == "beleg.pdf"
     assert out[0].actor_name == "Carol"
 
 
@@ -847,7 +848,7 @@ async def test_list_expenses_paged_all_filters_and_search() -> None:
     sess = _pg_session(
         result(node),
         result(1),
-        result((e, "VS", None, None)),
+        result((e, "VS", None, None, None, None)),
     )
     svc = BudgetTreeService(sess)
     page = await svc.list_expenses_paged(
@@ -866,7 +867,7 @@ async def test_list_expenses_paged_exact_id_filter() -> None:
     A budget_id of None skips ``_get_node``.
     """
     e = _expense(actor=None)
-    sess = fake_session(result(1), result((e, "VS", None, None)))
+    sess = fake_session(result(1), result((e, "VS", None, None, None, None)))
     svc = BudgetTreeService(sess)
     page = await svc.list_expenses_paged(expense_id=e.id)
     assert page.total == 1
@@ -878,7 +879,7 @@ async def test_list_expenses_paged_blank_query_no_rank() -> None:
     node = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     e = _expense(budget_id=node.id, actor="u-9")
     sess = fake_session(
-        result(node), result(0), result((e, "VS", None, None)), result(),
+        result(node), result(0), result((e, "VS", None, None, None, None)), result(),
     )
     svc = BudgetTreeService(sess)
     page = await svc.list_expenses_paged(budget_id=node.id, q="   ", sort="amount",

@@ -20,6 +20,7 @@ import { TodoLinkedListComponent } from '../../../features/todos/linked-list/tod
 import { dayMonth, daysUntil } from '@shared/date-format';
 import { formatMoney } from '@shared/format-money';
 import { RowChevronComponent } from '../../../shared/ui/row-chevron/row-chevron.component';
+import { invoiceActions } from '../invoice-actions.util';
 
 /**
  * The detail of an invoice:
@@ -121,32 +122,17 @@ export class InvoiceDetailComponent {
 
   protected readonly bookings = computed(() => this.invoice().linkedBookings ?? []);
 
-  protected readonly menu = computed<RowMenuSection[]>(() => {
+  /**
+   * The ⋮ menu of the head: the actions of the row (spec 003432) without "Als bezahlt
+   * markieren", the main button, and on a wide screen without "Beleg öffnen", the head button.
+   */
+  protected readonly menu = computed<readonly RowMenuSection[]>(() => {
     const i = this.invoice();
-    const file: RowMenuItem = {
-      id: 'file',
-      label: this.i18n.translate('invoices.openFile'),
-      icon: 'file',
-    };
-    // "Buchung anlegen" also stands in the head menu (spec 001292), an exception of (spec github.com/STUPA-MAKERS/ui-kit:000671).
-    const book: RowMenuItem = {
-      id: 'book',
-      label: this.i18n.translate('invoices.createBooking'),
-      icon: 'plus',
-    };
-    const remove: RowMenuSection = {
-      items: [
-        { id: 'delete', label: this.i18n.translate('action.delete'), icon: 'trash', danger: true },
-      ],
-    };
-    const items: RowMenuItem[] = [
-      ...(this.canBook() ? [book] : []),
-      ...(this.phone() && i.hasFile ? [file] : []),
-    ];
-    return [
-      ...(items.length ? [{ items }] : []),
-      ...(this.canManage() ? [remove] : []),
-    ];
+    return invoiceActions(
+      { canManage: this.canManage(), canBook: this.canBook(), isOpen: i.status === 'open', hasFile: i.hasFile },
+      (key) => this.i18n.translate(key),
+      this.phone() ? ['paid'] : ['paid', 'file'],
+    );
   });
 
   onMenu(item: RowMenuItem): void {

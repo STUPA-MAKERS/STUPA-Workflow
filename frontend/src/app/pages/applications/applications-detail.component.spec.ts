@@ -2514,10 +2514,11 @@ describe('ApplicationsDetailComponent', () => {
 
   describe('archiving', () => {
     it('offers no archive control without the permission', async () => {
-      const { http, detectChanges } = await setup(['application.read']);
+      const { http, detectChanges, cmp } = await setup(['application.read']);
       flushAll(http);
       detectChanges();
       expect(screen.queryByRole('button', { name: /Archivieren/ })).not.toBeInTheDocument();
+      expect(cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).not.toContain('archive');
     });
 
     /**
@@ -2525,16 +2526,16 @@ describe('ApplicationsDetailComponent', () => {
      * way back is one click on the same button, and a confirm would imply a risk that is not there.
      */
     it('archives without asking for confirmation, because it is reversible', async () => {
-      const { http, detectChanges } = await setup(['application.read', 'application.archive']);
+      const { http, detectChanges, cmp } = await setup(['application.read', 'application.archive']);
       flushAll(http);
       detectChanges();
 
-      await userEvent.click(screen.getByRole('button', { name: /Archivieren/ }));
+      cmp.onMenu({ id: 'archive', label: 'Archivieren' });
       const req = http.expectOne((r) => r.url.endsWith('/archive') && r.method === 'POST');
       req.flush({ ...appWire(), archivedAt: '2026-09-02T10:00:00Z' });
       detectChanges();
 
-      expect(screen.getByRole('button', { name: /Aus Archiv holen/ })).toBeInTheDocument();
+      expect(cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.label))).toContain('Aus Archiv holen');
     });
 
     /** The archive answers without the applicant block. */
@@ -2549,7 +2550,7 @@ describe('ApplicationsDetailComponent', () => {
       detectChanges();
       flushAttachments(http);
       expect(screen.queryByRole('button', { name: 'Datei anhängen' })).toBeNull();
-      await userEvent.click(screen.getByRole('button', { name: /Archivieren/ }));
+      cmp.onMenu({ id: 'archive', label: 'Archivieren' });
       http
         .expectOne((r) => r.url.endsWith('/archive') && r.method === 'POST')
         .flush({ ...appWire(), applicant: null, archivedAt: '2026-09-02T10:00:00Z' });
@@ -2567,7 +2568,7 @@ describe('ApplicationsDetailComponent', () => {
       http.expectOne(url('/comments')).flush(COMMENTS);
       flushForm(http);
       detectChanges();
-      await userEvent.click(screen.getByRole('button', { name: /Archivieren/ }));
+      cmp.onMenu({ id: 'archive', label: 'Archivieren' });
       http
         .expectOne((r) => r.url.endsWith('/archive') && r.method === 'POST')
         .flush({ ...appWire(), applicant: null, archivedAt: '2026-09-02T10:00:00Z' });

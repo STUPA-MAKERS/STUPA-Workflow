@@ -222,6 +222,7 @@ specs/
 | [003005](requirements/functional/applications/applications/003005_pdf-signature-rows.md) | The signature rows of the Antrag PDF are a setting of the Antragsart | approved |
 | [003009](requirements/functional/applications/applications/003009_signatures-always.md) | The Antrag PDF always ends with the signature rows of its Antragsart | approved |
 | [003270](requirements/functional/applications/applications/003270_bulk-one-transaction-per-antrag.md) | A bulk action runs each Antrag in its own transaction | approved |
+| [003433](requirements/functional/applications/applications/003433_application-list-row-menu.md) | Each row of the Anträge has the menu of its detail | approved |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |
@@ -642,6 +643,7 @@ specs/
 | [003385](requirements/functional/finance/budget/003385_income-titel-booking-card.md) | The Kostenstelle card of a booking shows only the Ist of an income Titel | approved |
 | [003386](requirements/functional/finance/budget/003386_income-titel-picker-amount.md) | The Kostenstelle picker shows the Ist of an income Titel | approved |
 | [003387](requirements/functional/finance/budget/003387_income-titel-transfer-after.md) | The transfer form shows the Ist after the transfer for an income Titel | approved |
+| [003432](requirements/functional/finance/budget/003432_finance-list-row-menu.md) | Each row of the Buchungen and Rechnungen has the menu of its detail | approved |
 | [000260](requirements/functional/finance/invoices/000260_invoice-bookings.md) | An invoice is a document with many bookings | approved |
 | [000261](requirements/functional/finance/invoices/000261_paid-by-user.md) | Only a user sets an invoice to paid | replaced |
 | [000263](requirements/functional/finance/invoices/000263_zugferd-import.md) | A ZUGFeRD invoice fills the form | approved |
@@ -800,6 +802,7 @@ specs/
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
+| [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -1131,6 +1134,7 @@ specs/
 | [003144](requirements/functional/meetings/voting/003144_delete-newest-vote-first.md) | A vote with a repeat or a next Wahlgang is deleted after it | approved |
 | [003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | approved |
 | [003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | approved |
+| [003430](requirements/functional/meetings/voting/003430_vote-list-row-menu.md) | Each row of the Abstimmungen has the menu of its vote | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of public Gremien are public | approved |
 | [000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |

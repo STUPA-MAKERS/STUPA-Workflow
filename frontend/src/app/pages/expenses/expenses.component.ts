@@ -22,7 +22,6 @@ import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { searchPlaceholder } from '@shared/util/search-placeholder';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import type { TranslationKey } from '@core/i18n/translations';
 import {
   ButtonComponent,
   ButtonGroupComponent,
@@ -78,6 +77,7 @@ import {
   findTopBudgetNode,
   signedEur,
 } from '../budget/expense-display.util';
+import { bookingActions, transferActions } from './booking-actions.util';
 import { BookingDetailComponent } from './booking-detail/booking-detail.component';
 import { BookingFormComponent } from './booking-form/booking-form.component';
 import { BulkPanelComponent } from './bulk-panel/bulk-panel.component';
@@ -90,7 +90,6 @@ import { TransferDetailComponent } from './transfer-detail/transfer-detail.compo
 import { TransferFormComponent } from './transfer-form/transfer-form.component';
 import { CostCentreLabelComponent } from '../budget/cost-centre-label/cost-centre-label.component';
 import { dayMonth } from '@shared/date-format';
-import { swipeFrom } from '@shared/row-swipe';
 import { groupByMonth } from '@shared/group-by-month';
 import { formatMoney } from '@shared/format-money';
 import { TodosApiService } from '@core/api/todos.service';
@@ -1046,45 +1045,24 @@ export class ExpensesComponent implements OnDestroy {
    * The row menu of a booking. A booking of a closed fiscal year has no write action, but
    * it can be duplicated, because the copy goes into an open year.
    */
-  rowMenu(e: Expense): RowMenuSection[] {
-    const canChange = this.canChange(e.fiscalYearId);
-    const t = (key: TranslationKey): string => this.i18n.translate(key);
-    const edit: RowMenuItem = { id: 'edit', label: t('action.edit'), icon: 'edit' };
-    const duplicate: RowMenuItem = {
-      id: 'duplicate',
-      label: t('expenses.action.duplicate'),
-      icon: 'copy',
-    };
-    const sub: RowMenuItem = { id: 'sub', label: t('expenses.sub.add'), icon: 'plus' };
-    const invoice: RowMenuItem = {
-      id: 'invoice',
-      label: t('expenses.action.viewInvoice'),
-      icon: 'receipt',
-    };
-    const main: RowMenuItem[] = [
-      ...(canChange ? [edit] : []),
-      ...(this.canManage() && !e.parentExpenseId ? [duplicate] : []),
-      ...(canChange ? [sub] : []),
-      ...(e.invoiceId ? [invoice] : []),
-    ];
-    const remove: RowMenuSection = {
-      items: [{ id: 'delete', label: t('action.delete'), icon: 'trash', danger: true }],
-    };
-    return [...(main.length ? [{ items: main }] : []), ...(canChange ? [remove] : [])];
+  /** The ⋮ menu of a booking row: the actions of its detail (spec 003432). */
+  rowMenu(e: Expense): readonly RowMenuSection[] {
+    return bookingActions(
+      {
+        isSub: e.parentExpenseId !== null,
+        canDuplicate: this.canManage(),
+        canChange: this.canChange(e.fiscalYearId),
+        hasInvoiceFile: !!e.invoiceId && typeof e.invoiceFileName === 'string',
+      },
+      (key) => this.i18n.translate(key),
+    );
   }
 
   onRowMenu(item: RowMenuItem, e: Expense): void {
-    if (item.id === 'edit') this.openEdit(e);
-    else if (item.id === 'duplicate') this.openDuplicate(e);
+    if (item.id === 'duplicate') this.openDuplicate(e);
     else if (item.id === 'sub') this.openCreateSub(e);
-    else if (item.id === 'invoice' && e.invoiceId) {
-      void this.router.navigate(['/invoices'], { queryParams: { id: e.invoiceId } });
-    } else if (item.id === 'delete') this.askDelete(e);
-  }
-
-  /** The swipe to the right of a phone: "Bearbeiten" of the row menu. */
-  swipeRight(menu: readonly RowMenuSection[]): RowSwipeAction | null {
-    return swipeFrom(menu, 'edit');
+    else if (item.id === 'file') this.dialogs.openBookingFile(e);
+    else if (item.id === 'delete') this.askDelete(e);
   }
 
   /** The swipe to the left: start the selection with this booking. */
@@ -1095,8 +1073,7 @@ export class ExpensesComponent implements OnDestroy {
 
   /** A swipe of a phone carried out an item of the row menu. */
   onRowSwiped(action: RowSwipeAction, e: Expense): void {
-    if (action.id === 'edit') this.openEdit(e);
-    else if (action.id === 'select') this.selectWith(e);
+    if (action.id === 'select') this.selectWith(e);
   }
 
   /**
@@ -1113,16 +1090,13 @@ export class ExpensesComponent implements OnDestroy {
     this.toggleSelect(e.id, !this.isSelected(e.id));
   }
 
-  readonly transferMenu = computed<RowMenuSection[]>(() => [
-    { items: [{ id: 'edit', label: this.i18n.translate('action.edit'), icon: 'edit' }] },
-    {
-      items: [{ id: 'delete', label: this.i18n.translate('action.delete'), icon: 'trash', danger: true }],
-    },
-  ]);
+  /** The ⋮ menu of a transfer row: Löschen, as in its detail (spec 003432). */
+  transferMenu(t: BudgetTransfer): readonly RowMenuSection[] {
+    return transferActions(this.canChange(t.fiscalYearId), (key) => this.i18n.translate(key));
+  }
 
   onTransferMenu(item: RowMenuItem, t: BudgetTransfer): void {
-    if (item.id === 'edit') this.openTransferEdit(t);
-    else if (item.id === 'delete') this.askDeleteTransfer(t);
+    if (item.id === 'delete') this.askDeleteTransfer(t);
   }
 
   rowMenuLabel(e: Expense): string {

@@ -27,7 +27,7 @@ from app.modules.application_types.models import ApplicationType
 from app.modules.applications.models import Application
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree.service_base import _subtree_ids
-from app.modules.budget.tree_models import Budget
+from app.modules.budget.tree_models import Budget, Invoice
 from app.modules.budget.tree_schemas import (
     AllocationSet,
     AssignBudgetRequest,
@@ -689,3 +689,49 @@ async def test_a_new_stichtag_moves_only_the_years_that_are_not_closed(
     years = {f.id: (f.start_date, f.end_date) for f in await svc.list_fiscal_years(top.id)}
     assert years[done.id] == (date(2024, 1, 1), date(2024, 12, 31))
     assert years[running.id] == (date(2025, 4, 1), date(2026, 3, 31))
+
+
+async def test_list_expenses_name_the_invoice_file(session: AsyncSession) -> None:
+    """Each listed booking carries the file name of its invoice, else null (spec 003432).
+
+    The test stands last, because the invoice search test counts every invoice.
+    """
+    svc = BudgetTreeService(session)
+    g = await _gremium(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"IF{_suffix()}", name="Top", gremiumId=g.id))
+    fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
+    with_file = await svc.create_invoice(InvoiceCreate(grossAmount=Decimal("10")), actor="tester")
+    without_file = await svc.create_invoice(
+        InvoiceCreate(grossAmount=Decimal("20")), actor="tester"
+    )
+    stored = await session.get(Invoice, with_file.id)
+    assert stored is not None
+    stored.file_object_key = "invoices/beleg.pdf"
+    stored.file_name = "beleg.pdf"
+    await session.commit()
+    bookings = {
+        name: await svc.book_expense(
+            ExpenseCreate(
+                budgetId=top.id,
+                fiscalYearId=fy.id,
+                amount=Decimal("5"),
+                description=name,
+                invoiceId=invoice_id,
+            ),
+            actor="tester",
+        )
+        for name, invoice_id in (
+            ("Mit Beleg", with_file.id),
+            ("Ohne Datei", without_file.id),
+            ("Ohne Rechnung", None),
+        )
+    }
+
+    page = await svc.list_expenses_paged(budget_id=top.id, fiscal_year_id=fy.id)
+
+    names = {e.id: e.invoice_file_name for e in page.items}
+    assert names == {
+        bookings["Mit Beleg"].id: "beleg.pdf",
+        bookings["Ohne Datei"].id: None,
+        bookings["Ohne Rechnung"].id: None,
+    }

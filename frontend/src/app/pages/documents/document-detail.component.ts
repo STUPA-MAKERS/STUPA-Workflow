@@ -148,9 +148,12 @@ export class DocumentDetailComponent {
     if (!doc) return [];
     const locale = this.i18n.formatLocale();
     const page = sourcePage(doc);
+    // A document of an element has the name of its element as title (spec 003324); a migrated
+    // one gets it only at its next render, so the name of the element stands in until then.
+    const title = doc.title || (doc.from ? doc.fromTitle : '') || '';
     const rows: readonly (Fact | null)[] = [
       { key: 'number', label: this.t('documents.field.number'), value: doc.number, mono: true },
-      { key: 'title', label: this.t('documents.field.title'), value: doc.title ?? '' },
+      title ? { key: 'title', label: this.t('documents.field.title'), value: title } : null,
       doc.type
         ? { key: 'type', label: this.t('documents.field.type'), value: typeLabel(doc.typeTitle, doc.type) }
         : null,

@@ -149,6 +149,15 @@
                         <app-row-chevron class="vl__chev" />
                       }
                     </span>
+                    @let items = rowItems(row.item);
+                    @if (items.length) {
+                      <app-row-menu
+                        menu
+                        [sections]="[{ items }]"
+                        [label]="('voting.cast.menu' | t) + ': ' + row.title"
+                        (selected)="onRowMenu(row.item, $event)"
+                      />
+                    }
                   </app-list-item>
                 }
               </div>
@@ -187,3 +196,10 @@
     (created)="onPollCreated($event)"
   />
 }
+
+<app-delete-vote-dialog
+  [vote]="deleting()"
+  [busy]="deleteBusy()"
+  (confirm)="confirmDelete()"
+  (cancel)="deleting.set(null)"
+/>

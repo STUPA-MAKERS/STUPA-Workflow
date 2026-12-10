@@ -249,14 +249,12 @@
                           <app-row-chevron class="apps__chev" />
                         }
                       </span>
-                      @if (showRowMenu()) {
-                        <app-row-transitions-menu
-                          menu
-                          [item]="row.item"
-                          [title]="row.title"
-                          (action)="onRowAction(row.item, $event)"
-                        />
-                      }
+                      <app-row-transitions-menu
+                        menu
+                        [item]="row.item"
+                        [title]="row.title"
+                        (action)="onRowAction(row.item, $event)"
+                      />
                     </app-list-item>
                   }
                 </div>
@@ -427,10 +425,20 @@
   (done)="onForced()"
 />
 
+<app-outside-decision-dialog
+  [applicationId]="outsideFor()?.id ?? null"
+  [applicationTitle]="outsideTitle()"
+  [requested]="outsideFor()?.amount ?? null"
+  [currency]="outsideFor()?.currency ?? 'EUR'"
+  [gremiumId]="outsideFor()?.voteGremiumId ?? outsideFor()?.gremiumId ?? null"
+  [(open)]="outsideOpen"
+  (done)="onOutsideDone()"
+/>
+
 <app-confirm-dialog
   [open]="deleteFor() !== null"
   [title]="'applications.detail.deleteTitle' | t"
-  [body]="'applications.list.deleteConfirm' | t: { title: deleteFor() ? titleOf(deleteFor()!) : '' }"
+  [body]="'applications.detail.deleteConfirm' | t"
   [busy]="deleting()"
   (confirm)="confirmDelete()"
   (cancel)="deleteFor.set(null)"

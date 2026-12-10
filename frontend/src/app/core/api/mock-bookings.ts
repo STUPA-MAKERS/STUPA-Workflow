@@ -106,6 +106,7 @@ const EXPENSES: readonly Expense[] = [
     correspondent: 'Werkzeughandel Neckar',
     invoiceId: INV.tools,
     invoiceNumber: 'WN-2026-0412',
+    invoiceFileName: 'WN-2026-0412.pdf',
     referenceNumber: 'WN-2026-0412',
     category: 'Ausstattung',
   }),
@@ -164,6 +165,7 @@ const EXPENSES: readonly Expense[] = [
     correspondent: 'Sportstätten der Stadt',
     invoiceId: INV.sport,
     invoiceNumber: 'SP-88213',
+    invoiceFileName: 'SP-88213.pdf',
     paymentMethod: 'lastschrift',
   }),
   expense({
@@ -176,6 +178,7 @@ const EXPENSES: readonly Expense[] = [
     correspondent: 'Sportstätten der Stadt',
     invoiceId: INV.sport,
     invoiceNumber: 'SP-88213',
+    invoiceFileName: 'SP-88213.pdf',
     paymentMethod: 'bar',
   }),
   expense({
@@ -188,6 +191,7 @@ const EXPENSES: readonly Expense[] = [
     correspondent: 'Bühnentechnik Verleih',
     invoiceId: INV.stage,
     invoiceNumber: 'BT-2026-118',
+    invoiceFileName: 'BT-2026-118.pdf',
     referenceNumber: 'BT-2026-118',
     category: 'Anschaffung',
     note: 'Anzahlung, der Rest folgt bei Lieferung.',

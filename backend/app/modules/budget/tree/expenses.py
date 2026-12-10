@@ -90,6 +90,7 @@ class ExpenseOps(BudgetTreeServiceBase):
         app_title: str | None = None,
         invoice_number: str | None = None,
         actor_name: str | None = None,
+        invoice_file_name: str | None = None,
         child_count: int = 0,
     ) -> ExpenseOut:
         return ExpenseOut(
@@ -115,6 +116,7 @@ class ExpenseOps(BudgetTreeServiceBase):
             category=e.category,
             invoiceId=e.invoice_id,
             invoiceNumber=invoice_number,
+            invoiceFileName=invoice_file_name,
             orderId=e.order_id,
             parentExpenseId=e.parent_expense_id,
             childCount=child_count,
@@ -553,6 +555,8 @@ class ExpenseOps(BudgetTreeServiceBase):
                     Budget.path_key,
                     Application.data,
                     Invoice.number,
+                    Invoice.file_name,
+                    Invoice.file_object_key,
                 )
                 .join(Budget, Budget.id == BudgetExpense.budget_id)
                 .outerjoin(Application, Application.id == BudgetExpense.application_id)
@@ -573,8 +577,9 @@ class ExpenseOps(BudgetTreeServiceBase):
                 inv_number,
                 actor_name=names.get(e.actor or ""),
                 child_count=child_counts.get(e.id, 0),
+                invoice_file_name=(file_name or "") if file_key is not None else None,
             )
-            for (e, path_key, data, inv_number) in rows
+            for (e, path_key, data, inv_number, file_name, file_key) in rows
         ]
         return Page(items=items, total=total or 0, limit=limit, offset=offset)
 

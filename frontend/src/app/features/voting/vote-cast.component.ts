@@ -1,3 +1,4 @@
+import { pollToastKey, voteActions, voteDeleteErrorKey, votePollAction } from './vote-actions.util';
 import { pollRefusalMessage } from './poll-refusal';
 import { castRefusalText } from './ballot/ballot-refusal';
 import {
@@ -19,7 +20,7 @@ import { DelegationsApiService, type VoteDelegationStatus } from '@core/api/dele
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import type { Translate, TranslationKey } from '@core/i18n/translations';
+import type { Translate } from '@core/i18n/translations';
 import type { MyBallot, ProblemDetail, Vote } from '@core/api/models';
 import { LiveVoteService, type LiveVoteSession } from '@core/ws/live-vote.service';
 import {
@@ -47,10 +48,7 @@ import { VotingPageService, visibleTicks } from './voting-page/voting-page.servi
 import { BEAMER_FROM_PARAM } from './beamer-link.util';
 import { TodoLinkedListComponent } from '../todos/linked-list/todo-linked-list.component';
 import { applicationLink, meetingLink, provideVotingApi } from './voting-api.provider';
-import {
-  DeleteVoteDialogComponent,
-  deleteConflictKey,
-} from './delete-vote-dialog/delete-vote-dialog.component';
+import { DeleteVoteDialogComponent } from './delete-vote-dialog/delete-vote-dialog.component';
 
 type Phase = 'loading' | 'error' | 'ready';
 
@@ -178,15 +176,6 @@ export class VoteCastComponent implements OnDestroy {
    */
   readonly confirmDelete = signal(false);
   readonly deleting = signal(false);
-  readonly canDelete = computed(() => {
-    const vote = this.loaded();
-    return (
-      !!vote &&
-      vote.status !== 'open' &&
-      !vote.meetingId &&
-      vote.canManage === true
-    );
-  });
 
   /** The own ballot for the ballot, or `null` without an own voting right. */
   readonly own = computed<MyBallot | null>(() => {
@@ -230,19 +219,10 @@ export class VoteCastComponent implements OnDestroy {
     return allowed ? ['/voting/projector', meetingId] : null;
   });
 
-  /**
-   * The poll of a Gremium (without a meeting) that the person may manage: "Starten" while
-   * it is a draft, "beenden" while it is open. An Umlaufverfahren starts the same way,
-   * but it ends only at its planned end. A vote of a meeting runs in its meeting, and
-   * so does the vote on a step of a Haushaltsplan.
-   */
+  /** "Starten" or "Umfrage beenden" of a poll of a Gremium (spec 003430). */
   readonly pollAction = computed<'start' | 'close' | null>(() => {
     const vote = this.loaded();
-    const circular = vote?.kind === 'circular';
-    const standalone = !!vote && (vote.kind === 'poll' || circular) && !vote.meetingId;
-    if (!vote || !standalone || vote.canManage !== true) return null;
-    if (vote.status === 'draft') return 'start';
-    return vote.status === 'open' && !circular ? 'close' : null;
+    return vote ? votePollAction(vote) : null;
   });
   /**
    * An eligible member can object to an open Umlaufverfahren; this cancels it. The action
@@ -260,27 +240,14 @@ export class VoteCastComponent implements OnDestroy {
   /** The reader may read the Haushaltsplan that the vote decides a step of. */
   readonly planReadable = signal(false);
 
-  /** The ⋮ menu: the Haushaltsplan of the vote, the poll action, then the delete. */
+  /** The ⋮ menu: the Haushaltsplan of the vote, then the actions of the whole vote. */
   readonly menu = computed<readonly RowMenuSection[]>(() => {
-    const action = this.pollAction();
+    const vote = this.loaded();
     const planItems: readonly RowMenuItem[] = this.planReadable()
       ? [{ id: 'plan', label: this.i18n.translate('voting.plan.open'), icon: 'link' }]
       : [];
-    const pollItems: readonly RowMenuItem[] = [
-      ...planItems,
-      ...(action ? [this.pollMenuItem(action)] : []),
-    ];
-    const deleteItems: readonly RowMenuItem[] = this.canDelete()
-      ? [
-          {
-            id: 'delete',
-            label: this.i18n.translate('voting.delete.action'),
-            icon: 'trash',
-            danger: true,
-          },
-        ]
-      : [];
-    return [{ items: [...pollItems, ...deleteItems] }];
+    const actions = vote ? voteActions(vote, (key) => this.i18n.translate(key)) : [];
+    return [{ items: [...planItems, ...actions] }];
   });
   /** The ⋮ menu has an item. */
   readonly hasMenu = computed(() => this.menu()[0]!.items.length > 0);
@@ -291,6 +258,10 @@ export class VoteCastComponent implements OnDestroy {
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((pm) => this.open(pm.get('id')));
+    // A row of the list started or ended this vote (spec 003430): show the new state.
+    this.page?.changes$.pipe(takeUntilDestroyed()).subscribe((change) => {
+      if (change.fromRow && change.kind === 'updated' && change.id === this.currentId) this.reload();
+    });
     this.followLive();
     visibleTicks(inject(NgZone))
       .pipe(takeUntilDestroyed())
@@ -366,26 +337,6 @@ export class VoteCastComponent implements OnDestroy {
     }
   }
 
-  /** The menu item of a poll action: "Starten" or "Umfrage beenden". */
-  private pollMenuItem(action: 'start' | 'close'): RowMenuItem {
-    switch (action) {
-      case 'start':
-        return { id: 'start', label: this.i18n.translate('poll.action.start'), icon: 'play' };
-      case 'close':
-        return { id: 'close', label: this.i18n.translate('poll.action.close'), icon: 'square' };
-    }
-  }
-
-  /** The toast after a poll action. */
-  private pollToast(action: 'start' | 'close'): TranslationKey {
-    switch (action) {
-      case 'start':
-        return this.loaded()?.kind === 'circular' ? 'circular.toast.started' : 'poll.toast.started';
-      case 'close':
-        return 'poll.toast.closed';
-    }
-  }
-
   /** "Starten" opens the draft of a poll, "Umfrage beenden" closes it before its end. */
   private runPoll(action: 'start' | 'close'): void {
     const vote = this.loaded();
@@ -396,7 +347,7 @@ export class VoteCastComponent implements OnDestroy {
     call.subscribe({
       next: () => {
         this.pollBusy.set(false);
-        this.toast.show(this.i18n.translate(this.pollToast(action)), 'success');
+        this.toast.show(this.i18n.translate(pollToastKey(action, vote.kind)), 'success');
         this.page?.notify({ id: vote.id, kind: 'updated' });
         this.reload();
       },
@@ -509,17 +460,8 @@ export class VoteCastComponent implements OnDestroy {
       error: (err: { status?: number; error?: ProblemDetail }) => {
         this.deleting.set(false);
         this.confirmDelete.set(false);
-        if (err.status === 409) {
-          this.toast.show(this.i18n.translate(deleteConflictKey(err.error?.code)), 'error');
-          this.reload();
-          return;
-        }
-        this.toast.show(
-          this.i18n.translate(
-            err.status === 403 ? 'voting.delete.forbidden' : 'voting.delete.failed',
-          ),
-          'error',
-        );
+        this.toast.show(this.i18n.translate(voteDeleteErrorKey(err)), 'error');
+        if (err.status === 409) this.reload();
       },
     });
   }

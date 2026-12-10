@@ -349,10 +349,15 @@ describe('ApplicationsDetailComponent — header', () => {
     expect(notices).toEqual([{ id: 'app-1', kind: 'updated', source: 'detail' }]);
   });
 
-  it('offers edit and archive as icon buttons with their rights', async () => {
-    await setup();
+  /** (spec 003433): the PDF is the head button beside Bearbeiten; Archivieren is in the ⋮ menu. */
+  it('offers edit and the PDF as icon buttons, and archive in the menu', async () => {
+    const { cmp } = await setup();
     expect(screen.getByRole('button', { name: 'Bearbeiten' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Archivieren' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Archivieren' })).not.toBeInTheDocument();
+    expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toContain('archive');
+    const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
+    await userEvent.click(screen.getByRole('button', { name: 'Als PDF öffnen' }));
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/applications/app-1/pdf' }));
   });
 
   it('offers no edit in a locked state and only the PDF without rights', async () => {
@@ -362,7 +367,8 @@ describe('ApplicationsDetailComponent — header', () => {
       versions: [VERSIONS[0]],
     });
     expect(screen.queryByRole('button', { name: 'Bearbeiten' })).not.toBeInTheDocument();
-    expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual(['pdf']);
+    expect(cmp.menuSections()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Als PDF öffnen' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Übergänge' })).not.toBeInTheDocument();
     http.verify();
   });
@@ -398,16 +404,16 @@ describe('ApplicationsDetailComponent — header', () => {
     expect(cmp.canDeleteFiles()).toBe(false);
   });
 
-  it('archives from the header and says so on the page', async () => {
-    const { http, notices, detectChanges } = await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Archivieren' }));
+  it('archives from the head menu and says so on the page', async () => {
+    const { http, notices, detectChanges, cmp } = await setup();
+    cmp.onMenu({ id: 'archive', label: 'Archivieren' });
     http
       .expectOne((r) => r.method === 'POST' && r.url === '/api/applications/app-1/archive')
       .flush(appWire({ archivedAt: '2026-09-30T10:00:00Z' }));
     detectChanges();
     expect(notices).toEqual([{ id: 'app-1', kind: 'updated', source: 'detail' }]);
     expect(screen.getByRole('status')).toHaveTextContent('Archiviert am');
-    expect(screen.getByRole('button', { name: 'Aus Archiv holen' })).toBeInTheDocument();
+    expect(cmp.menuSections()[0].items.map((i) => i.label)).toContain('Aus Archiv holen');
   });
 
   describe('menu', () => {
@@ -417,9 +423,9 @@ describe('ApplicationsDetailComponent — header', () => {
       const items = screen.getAllByRole('menuitem').map((el) => el.textContent?.trim());
       expect(items).toEqual([
         'Status setzen',
+        'Archivieren',
         'Beobachter:innen',
         'Versionen vergleichen',
-        'Als PDF öffnen',
         'Löschen',
       ]);
       expect(screen.getByRole('menuitem', { name: 'Löschen' })).toHaveClass('rm__item--danger');
@@ -431,7 +437,6 @@ describe('ApplicationsDetailComponent — header', () => {
       expect(screen.getAllByRole('menuitem').map((el) => el.textContent?.trim())).toEqual([
         'Beobachter:innen',
         'Versionen vergleichen',
-        'Als PDF öffnen',
         'Anonymisierung beantragen',
       ]);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Anonymisierung beantragen' }));
@@ -463,7 +468,6 @@ describe('ApplicationsDetailComponent — header', () => {
       expect(cmp.canManageObservers()).toBe(false);
       expect(cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).toEqual([
         'versions',
-        'pdf',
       ]);
       expect(screen.queryByRole('group', { name: 'Übergänge' })).not.toBeInTheDocument();
       expect(cmp.historyEntries().some((e) => e.actor === 'Luis Meyer')).toBe(true);
@@ -473,8 +477,8 @@ describe('ApplicationsDetailComponent — header', () => {
       const { cmp } = await setup({ versions: [VERSIONS[0]] });
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual([
         'force',
+        'archive',
         'observers',
-        'pdf',
         'delete',
       ]);
     });
@@ -498,10 +502,10 @@ describe('ApplicationsDetailComponent — header', () => {
       const { cmp, detectChanges } = await setup({ perms: [...ALL, 'application.change_type'] });
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual([
         'force',
+        'archive',
         'type',
         'observers',
         'versions',
-        'pdf',
         'delete',
       ]);
       cmp.onMenu({ id: 'type', label: '' });
@@ -563,10 +567,11 @@ describe('ApplicationsDetailComponent — header', () => {
     it('takes the header actions into the menu on a phone', async () => {
       const { cmp, http } = await setup({ phone: true });
       expect(screen.queryByRole('button', { name: 'Bearbeiten' })).not.toBeInTheDocument();
-      expect(cmp.menuSections()[0].items.map((i) => i.id)).toEqual(['edit', 'archive']);
+      expect(cmp.menuSections()[0].items.map((i) => i.id)).toEqual(['edit']);
+      expect(cmp.menuSections()[1].items.map((i) => i.id)).toEqual(['force', 'archive', 'pdf']);
       cmp.onMenu({ id: 'archive', label: '' });
       http.expectOne((r) => r.url.endsWith('/archive')).flush(appWire({ archivedAt: 'x' }));
-      expect(cmp.menuSections()[0].items[1].label).toBe('Aus Archiv holen');
+      expect(cmp.menuSections()[1].items[1].label).toBe('Aus Archiv holen');
       const g = globalThis as unknown as { structuredClone?: unknown };
       const saved = g.structuredClone;
       g.structuredClone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

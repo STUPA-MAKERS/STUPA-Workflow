@@ -155,6 +155,29 @@ async def test_list_matches_the_single_read(session: AsyncSession) -> None:
     assert paged.total == 3
 
 
+async def test_list_can_manage_matches_the_single_read(session: AsyncSession) -> None:
+    """``canManage`` of a row is the flag of the read of one vote (spec 003430)."""
+    mine = await seed_vote_flow(session)
+    meeting_id = await add_meeting(session, mine.gremium_id)
+    standalone = await add_vote(session, mine, status="closed", opens_at=T0)
+    meeting_vote = await add_vote(session, mine, status="open", meeting_id=meeting_id, opens_at=T0)
+    svc = VotingService(session)
+    voter_row = await _member(session, mine.gremium_id, ["vote.cast"])
+    plain = Principal(sub=voter_row.sub, groups=voter(voter_row.sub, mine).groups)
+    admin = Principal(sub="admin-x", roles=["admin"])
+    for principal in (plain, admin):
+        page = await svc.list_visible(principal, statuses=["open", "closed"], limit=50, offset=0)
+        by_id = {item.id: item for item in page.items}
+        for vote_id in (standalone, meeting_vote):
+            vote = await session.get(Vote, vote_id)
+            assert vote is not None
+            assert by_id[vote_id].can_manage == await svc.can_manage(vote, principal)
+    rows = await svc.list_visible(admin, statuses=["open", "closed"], limit=50, offset=0)
+    assert all(item.can_manage for item in rows.items)
+    rows = await svc.list_visible(plain, statuses=["open", "closed"], limit=50, offset=0)
+    assert not any(item.can_manage for item in rows.items)
+
+
 async def test_gremium_filter_and_reader_scope(session: AsyncSession) -> None:
     """A manager of the other gremium reads its standalone vote, not the first one."""
     mine = await seed_vote_flow(session)
