@@ -178,7 +178,7 @@
 
 <app-meeting-settings-dialog
   [meeting]="dialogs.settingsMeeting()"
-  [protocolFinal]="!!protocol()?.isFinal && protocol()?.meetingId === dialogs.settingsMeeting()?.id"
+  [protocolFinal]="!!dialogs.settingsMeeting()?.protocolFinal || (!!protocol()?.isFinal && protocol()?.meetingId === dialogs.settingsMeeting()?.id)"
   (closed)="dialogs.closeSettings()"
   (saved)="dialogs.settingsSaved($event)"
 />

@@ -170,5 +170,14 @@
         <app-row-chevron />
       }
     </span>
+    @let items = rowItems(m);
+    @if (items.length) {
+      <app-row-menu
+        menu
+        [sections]="[{ items }]"
+        [label]="('meetings.page.menu' | t) + ': ' + m.title"
+        (selected)="onRowMenu(m, $event)"
+      />
+    }
   </app-list-item>
 </ng-template>

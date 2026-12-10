@@ -2037,6 +2037,8 @@ export interface MeetingOutWire {
   readonly canFinalize?: boolean;
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol. */
   readonly canDelete?: boolean;
+  /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417). */
+  readonly protocolFinal?: boolean;
   /** The periods of the protocol keepers, running and ended, in time order. */
   readonly keeperPeriods?: readonly KeeperPeriod[];
   /** The handover planned for the next agenda item. */
@@ -2275,6 +2277,9 @@ export interface Meeting {
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol.
    *  The server sets it, because the client does not know the protocol status. */
   readonly canDelete: boolean;
+  /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417).
+   *  The mapper fills it; a mock may leave it out. */
+  readonly protocolFinal?: boolean;
   /** The periods of the protocol keepers, running and ended, in time order. */
   readonly keeperPeriods: readonly KeeperPeriod[];
   /** The handover planned for the next agenda item, or `null`. */
