@@ -1,6 +1,6 @@
 """Paperless: a Paperless document is a kind of link end.
 
-The upgrade ((spec 002763), 002765, 002767):
+The upgrade ((spec 002763), 002765):
 
 1. creates ``paperless_document``: one row per linked document, with its number in
    Paperless and the title, the type and the date from the moment of the newest link.

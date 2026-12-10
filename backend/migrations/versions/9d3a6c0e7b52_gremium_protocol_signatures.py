@@ -1,4 +1,4 @@
-"""Gremium: the signature lines of the protocol PDF (spec 003007).
+"""Gremium: the signature lines of the protocol PDF. A later revision drops them again.
 
 ``gremium`` gets ``protocol_signatures``. Every existing Gremium gets the two lines that
 the protocol PDF showed before the lines became a setting, so an existing protocol does

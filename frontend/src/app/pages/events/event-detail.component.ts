@@ -37,7 +37,7 @@ import { TodoLinkedListComponent } from '../../features/todos/linked-list/todo-l
 import { eventDays } from '../../features/todos/todos.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { EventSalesComponent } from './event-sales.component';
-import { eventMoment } from './events.util';
+import { eventActions, eventMoment } from './events.util';
 import { EventsRefresh } from './events-refresh';
 
 /**
@@ -131,24 +131,7 @@ export class EventDetailComponent {
 
   protected readonly actions = computed<readonly Action[]>(() => {
     const event = this.event();
-    if (!event) return [];
-    return [
-      {
-        key: 'edit',
-        label: this.t('action.edit'),
-        icon: 'edit',
-        priority: 'head',
-        route: { commands: ['/events', event.id, 'edit'] },
-      },
-      {
-        key: 'followUp',
-        label: this.t('events.menu.followUp'),
-        icon: 'repeat',
-        priority: 'menu',
-        route: { commands: ['/events', 'new'], query: { from: event.id } },
-      },
-      { key: 'delete', label: this.t('action.delete'), icon: 'trash', kind: 'danger', priority: 'menu' },
-    ];
+    return event ? eventActions(event.id, (key) => this.t(key)) : [];
   });
 
   /** The fields of 003023 that the Event has; the head shows the name, number and status. */

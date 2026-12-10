@@ -24,6 +24,7 @@ export type TodoLinkKind =
   | 'application'
   | 'meeting'
   | 'agenda_item'
+  | 'protocol'
   | 'vote'
   | 'appointment'
   | 'gremium'
@@ -32,7 +33,9 @@ export type TodoLinkKind =
   | 'order'
   | 'event'
   | 'budget'
+  | 'plan_version'
   | 'todo'
+  | 'document'
   | 'paperless'
   | 'nextcloud'
   | 'url';

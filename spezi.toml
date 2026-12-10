@@ -1,6 +1,6 @@
 forge = "github"
 base_ref = "origin/development"
-code_dirs = ["admin-cli", "backend", "deploy", "frontend", "mcp", "scripts", "typst"]
+code_dirs = ["admin-cli", "backend", "deploy", "frontend", "mcp", "scripts"]
 code_suffixes = [".TXT", ".asc", ".conf", ".example", ".html", ".ico", ".ini", ".js", ".json", ".lock", ".mako", ".md", ".otf", ".png", ".py", ".scss", ".sh", ".sql", ".svg", ".toml", ".ts", ".txt", ".typ", ".wasm", ".webmanifest", ".yml"]
 max_elements = 25
 ste = true
@@ -24,4 +24,4 @@ ref = "main"
 ref = "main"
 
 [upstream."github.com/STUPA-MAKERS/ui-kit"]
-ref = "5c39940cda77c6b31dda9356ae85c4ba200d133a"
+ref = "b27bf674771c687814f5faaa050454a25bead495"

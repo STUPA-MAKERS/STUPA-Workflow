@@ -95,9 +95,7 @@ def _flow_dispatcher(ctx: dict[str, Any]) -> ActionDispatcher:
     dispatcher = ctx.get("flow_dispatcher")
     if dispatcher is not None:
         return dispatcher
-    return build_worker_dispatcher(
-        ctx.get("redis"), _sessionmaker(ctx), ctx.get("settings")
-    )
+    return build_worker_dispatcher(ctx.get("redis"), _sessionmaker(ctx), ctx.get("settings"))
 
 
 def _publisher(ctx: dict[str, Any]) -> BrokerPublisher | None:
@@ -137,10 +135,7 @@ async def process_deadlines(ctx: dict[str, Any]) -> str:
     discarded = await _discard_unconfirmed(ctx, now, settings)
     todos = await _process_todo_due(ctx, now)
     polls = await _process_poll_reminders(ctx, now)
-    return (
-        f"votes={closed} "
-        f"auto={advanced} discarded={discarded} todos={todos} polls={polls}"
-    )
+    return f"votes={closed} auto={advanced} discarded={discarded} todos={todos} polls={polls}"
 
 
 async def _process_poll_reminders(ctx: dict[str, Any], now: datetime) -> int:
@@ -215,9 +210,7 @@ async def _discard_unconfirmed(
                 data={
                     "typeId": str(row.type_id),
                     "gremiumId": str(row.gremium_id) if row.gremium_id else None,
-                    "attachments": sum(
-                        1 for a in attachments if a.application_id == row.id
-                    ),
+                    "attachments": sum(1 for a in attachments if a.application_id == row.id),
                     "confirmTtlHours": ttl_hours,
                 },
             )
@@ -228,9 +221,7 @@ async def _discard_unconfirmed(
     return len(ids)
 
 
-async def _remove_objects(
-    ctx: dict[str, Any], settings: Settings | None, keys: list[str]
-) -> None:
+async def _remove_objects(ctx: dict[str, Any], settings: Settings | None, keys: list[str]) -> None:
     """Remove the storage objects of discarded attachments (best effort).
 
     The rows are already gone. A failed removal leaves an orphan object and a
@@ -240,9 +231,7 @@ async def _remove_objects(
         return
     storage = _object_storage(ctx, settings)
     if storage is None:
-        logger.warning(
-            "no object storage: %d object(s) of discarded applications stay", len(keys)
-        )
+        logger.warning("no object storage: %d object(s) of discarded applications stay", len(keys))
         return
     for key in keys:
         await _remove_object(storage, key)
@@ -327,23 +316,25 @@ async def due_open_vote_ids(
 ) -> list[UUID]:
     """List the ids of open votes whose window has passed, oldest first, up to `limit`."""
     rows = (
-        await session.execute(
-            select(Vote.id)
-            .where(
-                Vote.status == "open",
-                Vote.closes_at.isnot(None),
-                Vote.closes_at <= now,
+        (
+            await session.execute(
+                select(Vote.id)
+                .where(
+                    Vote.status == "open",
+                    Vote.closes_at.isnot(None),
+                    Vote.closes_at <= now,
+                )
+                .order_by(Vote.closes_at)
+                .limit(limit)
             )
-            .order_by(Vote.closes_at)
-            .limit(limit)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 
-async def lock_open_vote(
-    session: AsyncSession, vote_id: UUID, now: datetime
-) -> Vote | None:
+async def lock_open_vote(session: AsyncSession, vote_id: UUID, now: datetime) -> Vote | None:
     """Lock an open vote that has expired, with `SKIP LOCKED`.
 
     Returns:

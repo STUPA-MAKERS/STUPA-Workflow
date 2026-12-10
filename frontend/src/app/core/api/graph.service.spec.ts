@@ -69,8 +69,8 @@ describe('GraphApiService', () => {
     req.flush({ nodes: [], edges: [], nextCursor: null });
   });
 
-  it('lists the fifteen kinds, the last Web-Link (spec 003390), and the three choices of the relations', () => {
-    expect(GRAPH_KINDS).toHaveLength(15);
+  it('lists the eighteen kinds, the last Web-Link (spec 003264, 003317, 003390), and the three choices of the relations', () => {
+    expect(GRAPH_KINDS).toHaveLength(18);
     expect(GRAPH_KINDS.at(-1)).toBe('url');
     expect(GRAPH_RELATIONS).toEqual(['all', 'links', 'builtin']);
   });

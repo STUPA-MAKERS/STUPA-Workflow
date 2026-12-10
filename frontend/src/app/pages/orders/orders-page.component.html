@@ -13,3 +13,12 @@
   (more)="more()"
 />
 <app-bulk-actions kind="order" [calls]="bulkCalls" (done)="load()" />
+<app-confirm-dialog
+  [open]="!!removing()"
+  [title]="'orders.delete.title' | t"
+  [body]="'orders.delete.body' | t: { title: removing()?.title ?? '' }"
+  [busy]="removeBusy()"
+  (confirm)="remove()"
+  (cancel)="removing.set(null)"
+/>
+<app-order-invoice-dialog (saved)="changed($event)" (failed)="failed($event)" />

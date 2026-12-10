@@ -1,0 +1,12 @@
+<app-settings-screen
+  [head]="{ title: heading() }"
+  [groups]="groups"
+  [state]="state()"
+  [save]="{ dirty: dirty(), busy: saving() }"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <ng-template screenGroup="form">
+    <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="value.set($event)" />
+  </ng-template>
+</app-settings-screen>

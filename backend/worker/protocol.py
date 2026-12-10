@@ -1,13 +1,13 @@
 """arq worker task: finalize a protocol asynchronously, so `finalize` never blocks.
 
-`render_protocol` builds the `ProtocolService` from the `ctx` dependencies (typst, MinIO
-and the mail queue). It runs the render after the router set the protocol
-to `rendering` and enqueued the job. A transient error (typst 5xx, transport, storage)
-raises `arq.Retry` with a linear backoff up to `pdf_max_tries`. A permanent error resets
-the protocol to `draft`. The protocol is then finalizable again and never stays stuck in
-`rendering`. The finalization sends no mail: the send is an action of its own
-(spec 003019). After a success and after a rollback the task broadcasts `meeting_state` on
-`meeting:{id}`, so live followers see the status change.
+`render_protocol` builds the `ProtocolService` from the `ctx` dependencies (the document
+service for the protocol and the plan Anlagen, MinIO and the mail queue). It runs the render after
+the router set the protocol to `rendering` and enqueued the job. A transient error (an
+outage of a service, storage) raises `arq.Retry` with a linear backoff up to
+`pdf_max_tries`. A permanent error resets the protocol to `draft`. The protocol is then
+finalizable again and never stays stuck in `rendering`. The finalization sends no mail:
+the send is an action of its own (spec 003019). After a success and after a rollback the
+task broadcasts `meeting_state` on `meeting:{id}`, so live followers see the status change.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
+from app.modules.document_store.service import build_printer
 from app.modules.files.storage import build_object_storage
 from app.modules.livevote.broker import RedisBroker
 from app.modules.livevote.events import MeetingStateEvent
@@ -29,8 +30,6 @@ from app.modules.livevote.service import meeting_channel
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.queue import ArqMailQueue, MailQueue
-from app.modules.paperless.queue import request_filing
-from app.modules.pdf.typst_client import build_typst_client
 from app.modules.protocol.service import ProtocolService
 from app.modules.site_config.features import Feature
 from app.settings import Settings, load_settings
@@ -56,7 +55,7 @@ def _service(ctx: dict[str, Any], session: AsyncSession) -> ProtocolService:
     return ProtocolService(
         session,
         storage=ctx.get("object_storage"),
-        typst=ctx.get("typst_client"),
+        printer=ctx.get("document_printer"),
         mail_queue=_mail_queue(ctx),
         settings=ctx.get("settings"),
     )
@@ -102,9 +101,7 @@ async def _broadcast_meeting_state(ctx: dict[str, Any], protocol_id: UUID) -> No
     try:
         await RedisBroker(redis).publish(meeting_channel(meeting.id), event.dump())
     except Exception as exc:
-        logger.warning(
-            "meeting_state broadcast failed (protocol=%s): %s", protocol_id, exc
-        )
+        logger.warning("meeting_state broadcast failed (protocol=%s): %s", protocol_id, exc)
 
 
 async def render_protocol(ctx: dict[str, Any], protocol_id: str) -> str:
@@ -147,14 +144,11 @@ async def render_protocol(ctx: dict[str, Any], protocol_id: str) -> str:
         await _broadcast_meeting_state(ctx, pid)
         return "dead"
     except Exception as exc:
-        logger.error(
-            "protocol render failed permanently (protocol=%s): %s", protocol_id, exc
-        )
+        logger.error("protocol render failed permanently (protocol=%s): %s", protocol_id, exc)
         await _revert_to_draft(ctx, pid)
         await _broadcast_meeting_state(ctx, pid)
         return "failed"
     await _broadcast_meeting_state(ctx, pid)
-    await request_filing(ctx.get("redis"))
     return "final"
 
 
@@ -162,7 +156,7 @@ async def backfill_public_protocols(ctx: dict[str, Any], gremium_id: str) -> str
     """Build the missing public versions of the final protocols of a gremium.
 
     The admin router enqueues the job when a gremium switches `protocols_public` on.
-    A protocol that hit a transient error (typst 5xx, transport, storage) makes the
+    A protocol that hit a transient error (service 5xx, transport, storage) makes the
     job retry with a linear backoff up to `pdf_max_tries`. A permanent error of one
     protocol does not retry: that protocol stays hidden.
 
@@ -231,9 +225,7 @@ async def _heal_one(
     """
     try:
         async with maker() as session:
-            result = await _service(ctx, session).backfill_public(
-                gremium_id, retry_failed=False
-            )
+            result = await _service(ctx, session).backfill_public(gremium_id, retry_failed=False)
     except Exception:
         logger.exception("public heal failed (gremium=%s)", gremium_id)
         return (0, 1)
@@ -243,12 +235,12 @@ async def _heal_one(
 async def on_startup(ctx: dict[str, Any]) -> None:
     """Build the render dependencies once per worker.
 
-    Protocols render through the typst client and store into the object storage, so
-    both are built here.
+    Protocols and the plan Anlagen render through the document service and store into
+    the object storage. Both are built here.
     """
     settings = load_settings()
     ctx.update(
         settings=settings,
-        typst_client=build_typst_client(settings),
+        document_printer=build_printer(settings),
         object_storage=build_object_storage(settings),
     )

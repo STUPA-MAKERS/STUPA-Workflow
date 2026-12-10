@@ -56,7 +56,6 @@ import {
   type LinkHostsSettings,
   type PaperlessConnection,
   type PaperlessConnectionIn,
-  type PaperlessFailedFiling,
   type PaperlessTestResult,
   type LoginSettings,
   type AuditPage,
@@ -139,7 +138,6 @@ import {
   MOCK_FEATURES,
   MOCK_HELP,
   MOCK_PAPERLESS,
-  MOCK_PAPERLESS_FAILED,
   MOCK_LOGIN_SETTINGS,
   MOCK_MAIL_TEMPLATES,
   MOCK_PERMISSIONS,
@@ -1617,12 +1615,11 @@ export class AdminApiService {
     return this.http.put<LinkHostsSettings>(`${this.base}/admin/link-hosts`, body);
   }
 
-  /** The Paperless connection and the failed filings of the mock mode. */
+  /** The Paperless connection of the mock mode. */
   private readonly mockPaperless = signal<PaperlessConnection>({ ...MOCK_PAPERLESS });
-  private readonly mockPaperlessFailed = signal<readonly PaperlessFailedFiling[]>(MOCK_PAPERLESS_FAILED);
 
   /**
-   * GET /admin/paperless — the Paperless connection and the switch of each part, without
+   * GET /admin/paperless — the Paperless connection and the switch of the insert, without
    * the token. Every route of the page needs P(admin.paperless).
    */
   getPaperless(): Observable<PaperlessConnection> {
@@ -1646,29 +1643,6 @@ export class AdminApiService {
   testPaperless(): Observable<PaperlessTestResult> {
     if (this.mock) return of({ ok: true, error: null });
     return this.http.post<PaperlessTestResult>(`${this.base}/admin/paperless/test`, {});
-  }
-
-  /** GET /admin/paperless/failed-filings — the filings whose job failed for the last time. */
-  listPaperlessFailed(): Observable<PaperlessFailedFiling[]> {
-    if (this.mock) return of([...this.mockPaperlessFailed()]);
-    return this.http.get<PaperlessFailedFiling[]>(`${this.base}/admin/paperless/failed-filings`, {
-      context: skipLoading(),
-    });
-  }
-
-  /** POST /admin/paperless/failed-filings/{id}/retry — starts the job again. */
-  retryPaperlessFiling(id: string): Observable<void> {
-    if (this.mock) {
-      this.mockPaperlessFailed.update((list) => list.filter((f) => f.id !== id));
-      return of(undefined);
-    }
-    return this.http.post<void>(`${this.base}/admin/paperless/failed-filings/${id}/retry`, {});
-  }
-
-  /** POST /admin/paperless/backfill — starts a job for each final document without one. */
-  backfillPaperless(): Observable<{ readonly started: number }> {
-    if (this.mock) return of({ started: 3 });
-    return this.http.post<{ readonly started: number }>(`${this.base}/admin/paperless/backfill`, {});
   }
 
   /** The feature switches of the mock mode. */
@@ -1745,10 +1719,13 @@ export class AdminApiService {
     );
   }
 
-  /** Erase an account. The answer names the Paperless documents that stay (spec 002532). */
+  /** Erase an account. */
   erasePrincipal(id: Uuid): Observable<PrincipalErasure> {
-    if (this.mock) return of({ paperlessDocuments: [] });
-    return this.http.post<PrincipalErasure>(`${this.base}/admin/privacy/principals/${id}/erase`, {});
+    if (this.mock) return of({});
+    return this.http.post<PrincipalErasure>(
+      `${this.base}/admin/privacy/principals/${id}/erase`,
+      {},
+    );
   }
 
   getPrivacySettings(): Observable<PrivacySettings> {

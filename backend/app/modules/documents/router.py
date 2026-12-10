@@ -17,9 +17,9 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from app.deps import DbSession, SettingsDep
 from app.modules.applications.access import Access, require_app_view
 from app.modules.applications.service import ApplicationsService
+from app.modules.document_store.service import actor_of, build_printer
 from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.storage import ObjectStorage
-from app.modules.pdf.typst_client import build_typst_client
 from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import ProblemDetail
 from app.shared.filenames import title_token
@@ -47,10 +47,10 @@ def application_pdf_filename(title: str | None, received_on: date | None) -> str
 def get_pdf_service(
     session: DbSession, request: Request, settings: SettingsDep
 ) -> ApplicationPdfService:
-    """Wire the service: storage from the app state, typst from the settings."""
+    """Wire the service: storage from the app state, the printer from the settings."""
     storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
     return ApplicationPdfService(
-        session, storage=storage, typst=build_typst_client(settings), settings=settings
+        session, storage=storage, printer=build_printer(settings), settings=settings
     )
 
 
@@ -76,6 +76,8 @@ async def get_application_pdf(
     not read prints as `(nicht sichtbar)`.
     """
     doc = await service.reader_doc(ApplicationsService(session), access)
-    pdf = await service.render(doc)
+    actor = await actor_of(session, access.principal.sub) if access.principal is not None else None
+    pdf = await service.render(doc, access.application_id, actor)
+    await session.commit()
     name = application_pdf_filename(doc.title, doc.received_on)
     return file_response(pdf, name=name, mime="application/pdf", inline=inline)

@@ -10,7 +10,6 @@ implementation:
   - .
   - backend
   - deploy/docker-compose.yml
-  - typst
 scope:
   - deploy/docker-compose.yml
 ---
@@ -30,7 +29,6 @@ flowchart TD
   minio["minio"]
   postgres["postgres"]
   redis["redis"]
-  typst["typst"]
   web["web"]
   worker["worker"]
   api -->|waits for| migrate
@@ -51,15 +49,14 @@ flowchart TD
 | Element | Path | Meaning |
 | --- | --- | --- |
 | `altcha` | deploy/docker-compose.yml | The service of the image `ghcr.io/altcha-org/sentinel:1.31.1`, on the network internal. |
-| `api` | backend | The service built from `backend`, on the networks internal, typst_net. |
+| `api` | backend | The service built from `backend`, on the network internal. |
 | `clamav` | deploy/docker-compose.yml | The service of the image `clamav/clamav:1.4.3`, on the network internal. |
 | `migrate` | backend | The service built from `backend`, on the network internal. |
 | `minio` | deploy/docker-compose.yml | The service of the image `pgsty/minio:RELEASE.2026-08-04T00-00-00Z`, on the network internal. |
 | `postgres` | deploy/docker-compose.yml | The service of the image `postgres:16-alpine`, on the network internal. |
 | `redis` | deploy/docker-compose.yml | The service of the image `redis:7-alpine`, on the network internal. |
-| `typst` | typst | The service built from `typst`, on the network typst_net. |
 | `web` | . | The service built from `.`, on the networks internal, proxy. |
-| `worker` | backend | The service built from `backend`, on the networks internal, typst_net. |
+| `worker` | backend | The service built from `backend`, on the network internal. |
 
 Reason: The diagram shows what starts before what and which service can reach which other service.
 

@@ -156,6 +156,19 @@ class TranslationService:
         )
         return {key: value for key, value in rows if value is not None}
 
+    async def default_texts(self, prefix: str) -> dict[str, str]:
+        """Return the texts of the default language whose key starts with `prefix`.
+
+        An override of the default language wins over the built-in text. A builder of a
+        document reads its labels here (spec 003363).
+        """
+        own = await self.overrides(DEFAULT_LOCALE)
+        return {
+            key: own.get(key, text.de)
+            for key, text in builtin_texts().items()
+            if key.startswith(prefix)
+        }
+
     async def admin_overrides(self, locale: str) -> dict[str, str]:
         """Return the overrides of a known locale, inactive extra languages included.
 

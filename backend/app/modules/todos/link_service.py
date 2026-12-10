@@ -18,6 +18,8 @@ The routes of ``/api/links`` (spec 001409) use this service. A link has no direc
 * A link with a card end writes the card events ``linked`` and ``unlinked`` and touches
   the board.
 * An Event keeps its Antrag, Buchung or invoice to itself (000481, ``event_link_taken``).
+* A document of an element (``from``, spec 003303) shows in ``Verknüpft`` of the element
+  without a link row, and nobody removes it.
 * Each added or removed link writes an audit entry with the grant of a token
   ((spec 002923), ``link_audit``).
 
@@ -30,11 +32,14 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.auth.principal import Principal
+from app.modules.document_store.models import Document
 from app.modules.events.facts import check_one_event
 from app.modules.todos import link_store
 from app.modules.todos.link_audit import audit_link
@@ -68,6 +73,9 @@ URL_KIND = "url"
 #: The kinds whose end a remove does not read (spec 003258, 003397).
 UNREAD_ON_REMOVE = frozenset({NEXTCLOUD_KIND, URL_KIND})
 
+#: The kind of the documents; a document of an element shows in its links (spec 003303).
+DOCUMENT_KIND = "document"
+
 
 def _invalid(msg: str, code: str, field_name: str) -> ValidationProblem:
     return ValidationProblem(msg, code=code, errors=[{"field": field_name, "msg": msg}])
@@ -79,6 +87,21 @@ def _order(row: LinkRow) -> tuple[bool, int, float]:
         row.kind != EVENT_KIND,
         LINK_KINDS.index(row.kind),
         -row.created_at.timestamp(),
+    )
+
+
+def _source_row(document_id: uuid.UUID, at: datetime, target: Resolved) -> LinkRow:
+    """The entry of a document of the element: no link row, and nobody removes it."""
+    return LinkRow(
+        id=document_id,
+        kind=DOCUMENT_KIND,
+        target_id=document_id,
+        accessible=target.accessible,
+        title=target.title if target.accessible else None,
+        url=target.url if target.accessible else None,
+        detail=target.detail if target.accessible else None,
+        removable=False,
+        created_at=at,
     )
 
 
@@ -128,11 +151,13 @@ class LinkService:
         own: LinkEnd = (kind, target_id)
         if not await self._reads(own, principal):
             raise NotFoundError(f"{kind} {target_id} not found")
-        found = await link_store.edges(
-            self.session, kind, [target_id], await link_kinds_on(self.session)
-        )
+        kinds = await link_kinds_on(self.session)
+        found = await link_store.edges(self.session, kind, [target_id], kinds)
+        made = await self._documents_of(own) if DOCUMENT_KIND in kinds else []
         resolved = await self.todos.links.resolve(
-            {edge.target for edge in found}, principal, grants=kind == GRANTING_KIND
+            {edge.target for edge in found} | {(DOCUMENT_KIND, doc_id) for doc_id, _ in made},
+            principal,
+            grants=kind == GRANTING_KIND,
         )
         cards = await self.todos.linked_cards(
             [e.target_id for e in found if e.kind == "todo"], principal
@@ -149,7 +174,20 @@ class LinkService:
             if (row.kind != "todo" or row.card is not None)
             and (row.kind != URL_KIND or row.accessible)
         ]
-        return LinksOut(can_link=can_link, links=sorted(visible, key=_order))
+        sources = [
+            _source_row(doc_id, at, resolved.get((DOCUMENT_KIND, doc_id), HIDDEN))
+            for doc_id, at in made
+        ]
+        return LinksOut(can_link=can_link, links=sorted([*visible, *sources], key=_order))
+
+    async def _documents_of(self, own: LinkEnd) -> list[tuple[uuid.UUID, datetime]]:
+        """The documents whose ``from`` is the element (spec 003303)."""
+        rows = await self.session.execute(
+            select(Document.id, Document.created_at)
+            .where(Document.from_kind == own[0], Document.from_id == own[1])
+            .order_by(Document.created_at)
+        )
+        return list(rows.tuples())
 
     async def _row(
         self,

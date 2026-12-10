@@ -143,6 +143,9 @@ const MOCK_PRINCIPAL: Principal = {
     'admin.paperless',
     'admin.pretix',
     'admin.mollie',
+    'admin.documents',
+    'document.view',
+    'document.manage',
     'pretix.use',
     'admin.features',
     'admin.link_hosts',
@@ -2088,8 +2091,8 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith(`/applications/${MOCK_APP_ID}/attachments`)) return ok([...MOCK_APP_ATTACHMENTS]);
     if (p.endsWith('/timeline')) return ok(MOCK_TIMELINE);
     if (p.endsWith('/links')) return ok(MOCK_LINKS);
-    if (p.endsWith('/prefill')) return ok({ typeId: MOCK_TYPES.items[0].id, data: { ...MOCK_APP_DATA } });
-    if (p.endsWith('/versions')) return ok([...MOCK_VERSIONS]);
+    if (p.endsWith('/prefill') && !p.includes('/documents/')) return ok({ typeId: MOCK_TYPES.items[0].id, data: { ...MOCK_APP_DATA } });
+    if (p.endsWith('/versions') && !p.includes('/documents/')) return ok([...MOCK_VERSIONS]);
     if (p.endsWith('/comments')) return ok([...MOCK_COMMENTS]);
     if (p.endsWith('/mentionable')) return ok([...MOCK_MENTIONABLE]);
     if (p.endsWith('/transitions')) return ok([...MOCK_TRANSITIONS]);

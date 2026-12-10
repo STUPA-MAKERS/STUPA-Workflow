@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -28,12 +27,13 @@ from app.modules.auth.rbac import vote_group_key
 from app.modules.budget.plan_models import BudgetPlanLine, BudgetPlanVersion
 from app.modules.budget.plan_schemas import PlanLineSet, PlanStateSet
 from app.modules.budget.tree.service import BudgetTreeService
+from app.modules.document_store.models import Document
 from app.modules.files.storage import ObjectStorage
 from app.modules.meetings.models import MeetingAgendaItem
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
+from tests._support.document_service import FakeDocumentClient, echo_printer
 from tests._support.statute import set_statute_rules
 from tests.integration.modules.budget.test_budget_plan import (
     _balanced_draft,
@@ -357,26 +357,9 @@ class _Storage:
         return self.blobs[key]
 
 
-class _Typst:
-    """Keeps each request. A plan gives a real PDF, because the platform stores it."""
-
-    def __init__(self) -> None:
-        self.plans: list[str] = []
-        self.protocols: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        if variant != "plan":
-            self.protocols.append(markdown)
-            return b"%PDF-protocol"
-        self.plans.append(json.dumps(config, ensure_ascii=False))
-        return _pdf()
+def _plan_answer(dataset: dict[str, Any]) -> bytes | None:
+    """A plan gives a real PDF, because the protocol appends its pages."""
+    return _pdf() if dataset.get("format") == "form" else None
 
 
 async def _set_first_expense(
@@ -429,11 +412,14 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
     await _set_first_expense(maker, voted, "11.11")
     await _set_first_expense(maker, reading, "22.22")
 
-    storage, typst = _Storage(), _Typst()
+    storage = _Storage()
+    client = FakeDocumentClient(echo=True, answer=_plan_answer)
     assert s.protocol_id is not None
     async with maker() as session:
         svc = ProtocolService(
-            session, storage=cast("ObjectStorage", storage), typst=cast("TypstClient", typst)
+            session,
+            storage=cast("ObjectStorage", storage),
+            printer=echo_printer(client),
         )
         await svc.finalize(s.protocol_id, now=datetime.now(UTC))
     async with maker() as session:
@@ -453,12 +439,24 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
         assert plain.plan_document_id is None
         assert of_vote.plan_document_id is not None
         assert of_reading.plan_document_id is not None
-    by_vote, by_reading = typst.plans
+        plans = (
+            await session.scalars(select(Document).where(Document.from_kind == "plan_version"))
+        ).all()
+        assert plans == []  # an Anlage is no document (spec 003337)
+    by_vote, by_reading = (
+        json.dumps(d["data"], ensure_ascii=False)
+        for d in client.datasets
+        if d.get("format") == "form"
+    )
     assert "60,00" in by_vote and "11,11" not in by_vote
     assert "22,22" in by_reading
-    assert '"mark": "Beschluss"' in by_vote and '"mark": "Entwurf"' in by_reading
-    internal = typst.protocols[0]
+    assert '"watermark": "Beschluss"' in by_vote and '"watermark": "Entwurf"' in by_reading
+    internal = next(d for d in client.datasets if d.get("format") == "minutes")["data"]
     for row in (of_vote, of_reading):
-        assert f"(/api/media/documents/{row.plan_document_id})" in internal
+        assert f"(doc-{row.plan_document_id}.pdf)" in internal["body"]
         assert f"media/documents/{row.plan_document_id}" in storage.blobs
-    assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in internal
+    assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in internal["body"]
+    assert {a["name"] for a in internal["attachments"]} == {
+        f"doc-{of_vote.plan_document_id}.pdf",
+        f"doc-{of_reading.plan_document_id}.pdf",
+    }

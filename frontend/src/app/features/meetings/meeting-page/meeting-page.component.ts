@@ -83,10 +83,7 @@ import { TodoLinkedListComponent } from '../../todos/linked-list/todo-linked-lis
 import { clock, weekdayDate } from '@shared/date-format';
 import { pageItemTitle } from '../../../layout/page-title.service';
 import { provideVotingApi } from '../../voting/voting-api.provider';
-import { openInPaperless, paperlessLink } from '@core/api/paperless.service';
-
-/** The menu item `In Paperless öffnen` of the protocol. */
-const PAPERLESS_ITEM = 'paperless';
+import { meetingActions } from '../meeting-actions.util';
 
 /** The ids of the session menu. */
 type SessionAction =
@@ -188,8 +185,6 @@ export class MeetingPageComponent {
 
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
-  /** The filed protocol in Paperless, for a holder of `paperless.use` (spec 002525). */
-  private readonly paperlessUrl = paperlessLink('protocol', computed(() => (this.protocol()?.status === 'final' ? this.protocol()?.id : null)));
   readonly agenda = input.required<AgendaItem[]>();
   /** The agenda item open in the sheet, plus its 0-based index. */
   readonly top = input.required<AgendaItem | null>();
@@ -511,6 +506,7 @@ export class MeetingPageComponent {
     const m = this.meeting();
     const t = (key: Parameters<I18nService['translate']>[0]): string => this.i18n.translate(key);
     const when = (on: boolean, item: RowMenuItem): readonly RowMenuItem[] => (on ? [item] : []);
+    const actions = meetingActions(m, t);
     // A phone dock holds the attendance and the votes as icon buttons; it is hidden only while a
     // planned meeting has no item open (no agenda yet).
     const noDock = this.phone() && m.status === 'planned' && !this.top();
@@ -535,11 +531,7 @@ export class MeetingPageComponent {
         label: t('todos.linked.top'),
         icon: 'link',
       }),
-      ...when(m.canEdit ?? m.canManage, {
-        id: 'settings',
-        label: t('meetings.settings.title'),
-        icon: 'edit',
-      }),
+      ...(actions.settings ? [actions.settings] : []),
       ...when(!this.phone() || noDock, {
         id: 'attendance',
         label: t('meetings.page.recordAttendance'),
@@ -576,23 +568,16 @@ export class MeetingPageComponent {
         danger: true,
         disabledReason: this.anyOpenVote() ? t('meetings.page.closeBlocked') : null,
       }),
-      ...when(m.canDelete, {
-        id: 'delete',
-        label: t('meetings.delete.title'),
-        icon: 'trash',
-        danger: true,
-      }),
+      ...(actions.delete ? [actions.delete] : []),
     ];
     const p = this.protocol();
     // The items come from the page inputs, not from the child: the child gets its inputs only
     // after this menu is first read.
-    const filed = this.paperlessUrl();
     const protocol: readonly RowMenuItem[] =
       m.status === 'closed' && p
-        ? [
-            ...protocolMenuItems(protocolActions(m, p, true), p, this.phone(), (key) => this.kitIntl.translate(key)),
-            ...when(!!filed, { id: PAPERLESS_ITEM, label: t('paperless.open'), icon: 'link' }),
-          ]
+        ? protocolMenuItems(protocolActions(m, p, true), p, this.phone(), (key) =>
+            this.kitIntl.translate(key),
+          )
         : [];
     return [
       ...(protocol.length ? [{ label: t('meetings.protocolMenu.caption'), items: protocol }] : []),
@@ -796,7 +781,6 @@ export class MeetingPageComponent {
   }
 
   protected onMenu(item: RowMenuItem): void {
-    if (item.id === PAPERLESS_ITEM) return openInPaperless(this.paperlessUrl() ?? '');
     if (this.protocolBar()?.select(item.id)) return;
     switch (item.id as SessionAction) {
       case 'todos':

@@ -14,7 +14,7 @@ specs/
       applications/    applications, dashboard, flow, forms
       collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos, web-links
       finance/         budget, invoices, orders
-      integrations/    external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
+      integrations/    documents, external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
       meetings/        calendar, delegations, meetings, protocols, voting
       public/          public-pages
     non-functional/
@@ -121,6 +121,7 @@ specs/
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
+| [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | approved |
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
@@ -141,10 +142,12 @@ specs/
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
-| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | approved |
-| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | approved |
+| [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | removed |
+| [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | removed |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -342,6 +345,7 @@ specs/
 | [003041](requirements/functional/collaboration/events/003041_event-bookings-collapsed.md) | Many bookings of an Event fold into one row | approved |
 | [003042](requirements/functional/collaboration/events/003042_event-status-field.md) | The detail of an Event changes the status in a dropdown | approved |
 | [003132](requirements/functional/collaboration/events/003132_event-start-end-pair.md) | The detail of an Event shows the start and the end side by side | approved |
+| [003407](requirements/functional/collaboration/events/003407_event-list-row-menu.md) | Each row of the Veranstaltungen has the menu of its detail | approved |
 | [001420](requirements/functional/collaboration/graph/001420_graph-page.md) | The page Graph shows the elements of a person and their relations | approved |
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
@@ -364,6 +368,7 @@ specs/
 | [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
+| [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | approved |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
@@ -690,6 +695,83 @@ specs/
 | [002937](requirements/functional/finance/orders/002937_order-form-in-pane.md) | The form of a Bestellung opens in the pane of the page | approved |
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
+| [003406](requirements/functional/finance/orders/003406_order-list-row-menu.md) | Each row of the Bestellungen has the menu of its detail | approved |
+| [003415](requirements/functional/finance/orders/003415_order-planned-amount-from-approval.md) | A new Bestellung starts with the rest of the approved amount as planned price | approved |
+| [003416](requirements/functional/finance/orders/003416_order-title-from-antrag.md) | A new Bestellung starts with the title of its Antrag as Bezeichnung | approved |
+| [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
+| [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
+| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
+| [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
+| [003303](requirements/functional/integrations/documents/003303_from.md) | A document of an element names its element | approved |
+| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | approved |
+| [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | removed |
+| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
+| [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | approved |
+| [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | removed |
+| [003309](requirements/functional/integrations/documents/003309_versions.md) | Each PDF of a document is a version | approved |
+| [003310](requirements/functional/integrations/documents/003310_admin-mapping.md) | The admin page maps the fields of a document type to the data of the platform | removed |
+| [003311](requirements/functional/integrations/documents/003311_form-mapping.md) | An Antragsart has an assignment for its documents | approved |
+| [003312](requirements/functional/integrations/documents/003312_mapping-expression.md) | A mapping reads a field with a JsonLogic expression | removed |
+| [003313](requirements/functional/integrations/documents/003313_tab.md) | The tab Dokumente lists the documents that a person sees | approved |
+| [003314](requirements/functional/integrations/documents/003314_audit.md) | Each change of a document is in the audit log | approved |
+| [003315](requirements/functional/integrations/documents/003315_existing-pdfs.md) | Each PDF of the platform comes from the document service | approved |
+| [003316](requirements/functional/integrations/documents/003316_service-outside-stack.md) | The document service runs outside the stack of the platform | approved |
+| [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | approved |
+| [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | approved |
+| [003324](requirements/functional/integrations/documents/003324_document-title.md) | The title of a document names its element or its form | approved |
+| [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | approved |
+| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | approved |
+| [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | approved |
+| [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | approved |
+| [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | approved |
+| [003330](requirements/functional/integrations/documents/003330_upload-refused.md) | The platform refuses an upload that it cannot match | approved |
+| [003331](requirements/functional/integrations/documents/003331_upload-signature-invalid.md) | The platform refuses an upload with a wrong signature | approved |
+| [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | approved |
+| [003333](requirements/functional/integrations/documents/003333_equal-content.md) | A render with equal content adds no version | approved |
+| [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | approved |
+| [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | approved |
+| [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | approved |
+| [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | approved |
+| [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | approved |
+| [003339](requirements/functional/integrations/documents/003339_form-id-edition-title.md) | A document form has an ID, an edition and a title | approved |
+| [003340](requirements/functional/integrations/documents/003340_form-sections.md) | A document form has the sections and values of the form language | approved |
+| [003341](requirements/functional/integrations/documents/003341_form-signatures.md) | A document form has signature fields | approved |
+| [003342](requirements/functional/integrations/documents/003342_form-change-keeps-documents.md) | A change of a document form does not change a document | approved |
+| [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | approved |
+| [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | approved |
+| [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | approved |
+| [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | approved |
+| [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
+| [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
+| [003349](requirements/functional/integrations/documents/003349_protocol-first-page.md) | The first page of a protocol shows configured facts of the Sitzung | approved |
+| [003350](requirements/functional/integrations/documents/003350_protocol-signatures.md) | The signature fields of a protocol are configured | approved |
+| [003351](requirements/functional/integrations/documents/003351_protocol-minutes.md) | The platform writes a protocol as a dataset of the format minutes | approved |
+| [003352](requirements/functional/integrations/documents/003352_protocol-two-documents.md) | A protocol has an internal and a public document | approved |
+| [003353](requirements/functional/integrations/documents/003353_protocol-public-content.md) | The public document of a protocol holds no name and no marked text | approved |
+| [003354](requirements/functional/integrations/documents/003354_plan-assignment.md) | The Haushaltsplan has an assignment for its documents | approved |
+| [003355](requirements/functional/integrations/documents/003355_plan-content.md) | The document of a Haushaltsplan is built from the plan | approved |
+| [003356](requirements/functional/integrations/documents/003356_not-configured-503.md) | A PDF action answers 503 without the document service | approved |
+| [003357](requirements/functional/integrations/documents/003357_protocol-render-fails.md) | A protocol stays a draft when its render fails | approved |
+| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | approved |
+| [003361](requirements/functional/integrations/documents/003361_rerender-migration.md) | A migration marks the documents of elements for a new render | approved |
+| [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | approved |
+| [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | approved |
+| [003364](requirements/functional/integrations/documents/003364_element-delete.md) | The delete of an element deletes its documents | approved |
+| [003365](requirements/functional/integrations/documents/003365_empty-print.md) | The tab Dokumente prints a document form for filling by hand | approved |
+| [003366](requirements/functional/integrations/documents/003366_empty-form-upload.md) | An upload of an empty form becomes a new document | approved |
+| [003368](requirements/functional/integrations/documents/003368_type-uuid.md) | Each document type of the platform has a UUID that does not change | approved |
+| [003369](requirements/functional/integrations/documents/003369_type-revisions.md) | Each saved change of a document type makes a revision | approved |
+| [003370](requirements/functional/integrations/documents/003370_edition-text.md) | The edition of a document type is a text of its revision | approved |
+| [003371](requirements/functional/integrations/documents/003371_revision-config-revision.md) | A revision of a document type is a config revision | approved |
+| [003372](requirements/functional/integrations/documents/003372_deleted-type-kept.md) | The platform keeps a deleted document type and its revisions | approved |
+| [003373](requirements/functional/integrations/documents/003373_version-revision.md) | Each version of a document names its revision | approved |
+| [003382](requirements/functional/integrations/documents/003382_image-upload.md) | An upload of images becomes one PDF | approved |
+| [003383](requirements/functional/integrations/documents/003383_one-printed-copy.md) | An upload shows one printed copy | approved |
+| [003384](requirements/functional/integrations/documents/003384_scan-examination.md) | The platform examines the handwriting of a scan with the dataset of its printed copy | approved |
+| [003388](requirements/functional/integrations/documents/003388_scan-fields.md) | The detail of a scan shows each field with handwriting | approved |
+| [003389](requirements/functional/integrations/documents/003389_incomplete-scan.md) | The platform refuses a scan that does not show each page of its printed copy | approved |
+| [003402](requirements/functional/integrations/documents/003402_download-several.md) | Several documents download as one ZIP file | approved |
+| [003404](requirements/functional/integrations/documents/003404_row-menu.md) | Each row of the Dokumente has a menu with Herunterladen and Löschen | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
@@ -733,37 +815,42 @@ specs/
 | [003261](requirements/functional/integrations/nextcloud/003261_not-in-outputs.md) | No output for other readers names a Nextcloud file | approved |
 | [003264](requirements/functional/integrations/nextcloud/003264_graph.md) | The graph shows a Nextcloud file only to a reader with access | approved |
 | [002511](requirements/functional/integrations/paperless/002511_connection-page.md) | An admin connects one Paperless instance | approved |
-| [002512](requirements/functional/integrations/paperless/002512_switch.md) | Each part of the Paperless integration has its own switch | approved |
+| [002512](requirements/functional/integrations/paperless/002512_switch.md) | The insert from Paperless has its own switch | approved |
 | [002513](requirements/functional/integrations/paperless/002513_service-account.md) | Each call to Paperless uses the token of the connection | approved |
-| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | approved |
-| [002517](requirements/functional/integrations/paperless/002517_file-decided-antrag.md) | The PDF of an Antrag is filed at each decision | replaced |
-| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | approved |
-| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries type, date, Gremium and link | approved |
-| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A file is filed only once | approved |
-| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new version becomes a new document | approved |
-| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform deletes no document in Paperless | approved |
-| [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | approved |
+| [002516](requirements/functional/integrations/paperless/002516_file-final-protocol.md) | A final protocol is filed in Paperless | removed |
+| [002517](requirements/functional/integrations/paperless/002517_file-decided-antrag.md) | The PDF of an Antrag is filed at each decision | removed |
+| [002518](requirements/functional/integrations/paperless/002518_file-plan-in-force.md) | A Haushaltsplan is filed when it comes into force | removed |
+| [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries title, type, correspondent, Gremium, number and link | removed |
+| [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A version or an attachment is filed only once | removed |
+| [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new current version becomes a new Paperless document | removed |
+| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform only reads from Paperless | approved |
+| [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | removed |
 | [002524](requirements/functional/integrations/paperless/002524_permission-use.md) | One permission gives the use of Paperless | approved |
-| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element with a filed document links to Paperless | approved |
-| [002526](requirements/functional/integrations/paperless/002526_failed-filings.md) | The admin page lists the filings that failed | approved |
+| [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element or a document with a filed document links to Paperless | removed |
+| [002526](requirements/functional/integrations/paperless/002526_failed-filings.md) | The admin page lists the filings that failed | removed |
 | [002527](requirements/functional/integrations/paperless/002527_insert-slash-command.md) | The command Paperless opens the Paperless search in a protocol text | approved |
 | [002528](requirements/functional/integrations/paperless/002528_insert-copies.md) | An insert from Paperless copies the document as an embedded PDF | approved |
 | [002529](requirements/functional/integrations/paperless/002529_search-outage.md) | The Paperless search tells an outage and keeps the editor | approved |
-| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | approved |
-| [002531](requirements/functional/integrations/paperless/002531_audit.md) | Each filing and each insert has an audit entry | approved |
+| [002530](requirements/functional/integrations/paperless/002530_backfill.md) | An admin can file the final documents that exist | removed |
+| [002531](requirements/functional/integrations/paperless/002531_audit.md) | Each insert and each change of the connection has an audit entry | approved |
 | [002534](requirements/functional/integrations/paperless/002534_search-like-global-search.md) | The Paperless search looks like the global search | approved |
-| [002535](requirements/functional/integrations/paperless/002535_file-antrag-attachments.md) | The attachments of an Antrag are filed with its PDF | approved |
+| [002535](requirements/functional/integrations/paperless/002535_file-antrag-attachments.md) | The attachments of an Antrag are filed with its PDF | removed |
 | [002762](requirements/functional/integrations/paperless/002762_feature-switch.md) | Paperless has a feature switch | approved |
 | [002763](requirements/functional/integrations/paperless/002763_link-kind.md) | A Paperless document is a kind of link end | approved |
 | [002764](requirements/functional/integrations/paperless/002764_link-permission.md) | A Paperless link needs the Paperless permission | approved |
 | [002765](requirements/functional/integrations/paperless/002765_link-title-stored.md) | A Paperless link keeps the title from the moment of the link | approved |
 | [002766](requirements/functional/integrations/paperless/002766_link-search.md) | The link search finds Paperless documents | approved |
-| [002767](requirements/functional/integrations/paperless/002767_link-switch.md) | The links to Paperless have their own switch | approved |
+| [002767](requirements/functional/integrations/paperless/002767_link-switch.md) | The links to Paperless have their own switch | removed |
 | [002768](requirements/functional/integrations/paperless/002768_link-graph.md) | The graph shows linked Paperless documents | approved |
 | [002813](requirements/functional/integrations/paperless/002813_address-change-needs-token.md) | A change of the Paperless address needs the token again | approved |
 | [002844](requirements/functional/integrations/paperless/002844_links-name-public-address.md) | A link to Paperless names the address for links | approved |
-| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | approved |
-| [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | approved |
+| [003110](requirements/functional/integrations/paperless/003110_file-antrag-at-end-state.md) | The PDF of an Antrag is filed when the Antrag reaches an end state | removed |
+| [003111](requirements/functional/integrations/paperless/003111_no-second-upload.md) | An uploaded file is never uploaded again by a new try | removed |
+| [003374](requirements/functional/integrations/paperless/003374_file-documents-without-element.md) | A document without an element is filed in Paperless | removed |
+| [003375](requirements/functional/integrations/paperless/003375_file-current-version.md) | A filing of an element files the current version of its document | removed |
+| [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | removed |
+| [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | removed |
+| [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | removed |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |
@@ -940,6 +1027,7 @@ specs/
 | [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
 | [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
+| [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |
@@ -985,7 +1073,7 @@ specs/
 | [002780](requirements/functional/meetings/protocols/002780_selection-format-bar.md) | A text selection shows a format bar | approved |
 | [002781](requirements/functional/meetings/protocols/002781_selection-bar-formats.md) | The format bar holds the inline formats | approved |
 | [002782](requirements/functional/meetings/protocols/002782_selection-bar-place.md) | The format bar shows below the selection | approved |
-| [003007](requirements/functional/meetings/protocols/003007_protocol-signature-lines.md) | The signature lines of the protocol PDF are a setting of the Gremium | approved |
+| [003007](requirements/functional/meetings/protocols/003007_protocol-signature-lines.md) | The signature lines of the protocol PDF are a setting of the Gremium | removed |
 | [003019](requirements/functional/meetings/protocols/003019_finalize-and-send-apart.md) | Finalize and send are two actions | approved |
 | [003153](requirements/functional/meetings/protocols/003153_protocol-names-delegates.md) | The protocol names a delegate with the represented members | approved |
 | [000024](requirements/functional/meetings/voting/000024_every-vote-is-secret.md) | Every vote is secret | approved |
@@ -1127,6 +1215,7 @@ specs/
 | [000869](requirements/non-functional/security/files/000869_pdf-upload.md) | An embedded PDF is checked on upload | approved |
 | [000979](requirements/non-functional/security/files/000979_embedded-pdf-read-right.md) | An embedded PDF needs the read right of its Sitzung | approved |
 | [001083](requirements/non-functional/security/files/001083_framable-pdf-preview.md) | A file that the viewer shows has a sandboxed inline preview | approved |
+| [003409](requirements/non-functional/security/files/003409_print-blob-frame.md) | The SPA may frame a blob for the print of the file viewer | approved |
 | [000183](requirements/non-functional/security/integrity/000183_audit-chain.md) | The audit log is append-only | approved |
 | [000184](requirements/non-functional/security/integrity/000184_sandboxed-mail.md) | Mail templates run sandboxed | approved |
 | [000295](requirements/non-functional/security/integrity/000295_canonical-hash.md) | The hash input is canonical | approved |
@@ -1137,7 +1226,7 @@ specs/
 | [002811](requirements/non-functional/security/integrity/002811_secrets-key.md) | The key of the sealed secrets comes from the deploy | approved |
 | [000182](requirements/non-functional/security/network/000182_webhook-ssrf.md) | The webhook SSRF guard runs at send time | approved |
 | [000335](requirements/non-functional/security/network/000335_avatar-fetch.md) | The avatar fetch is fixed and limited | approved |
-| [000389](requirements/non-functional/security/network/000389_typst-isolated.md) | The render service has no network egress | approved |
+| [000389](requirements/non-functional/security/network/000389_typst-isolated.md) | The render service has no network egress | removed |
 | [000391](requirements/non-functional/security/network/000391_host-ports.md) | Only two ports are bound on the host | approved |
 | [000392](requirements/non-functional/security/network/000392_forwarded-ips.md) | Forwarded headers come only from the proxy | approved |
 | [000454](requirements/non-functional/security/network/000454_api-security-headers.md) | The API sends strict security headers and no CORS | approved |
@@ -1253,7 +1342,7 @@ specs/
 | [000437](style/shared/functional/000437_functional-ratchet.md) | A CI ratchet keeps the functional style from getting worse | approved |
 | [000043](style/shared/git/000043_mcp-version.md) | The MCP version rises with the tool set | approved |
 | [000057](style/shared/git/000057_release-notes.md) | Release notes list migrations and steps | approved |
-| [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | approved |
+| [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | removed |
 | [000434](style/shared/git/000434_environments.md) | Dev follows development, production follows tags | approved |
 | [000477](style/shared/git/000477_readme-links-git-specs.md) | The README links to the git specs | approved |
 | [000044](style/shared/testing/000044_test-first.md) | A change comes with its tests | approved |
@@ -1351,6 +1440,7 @@ specs/
 | [003215](structures/backend/models/003215_models-webhooks.md) | The database models of the module webhooks | approved |
 | [003245](structures/backend/models/003245_models-event-sales.md) | The database models of the module event_sales | approved |
 | [003286](structures/backend/models/003286_models-nextcloud.md) | The database models of the module nextcloud | draft |
+| [003319](structures/backend/models/003319_models-document-store.md) | The database models of the module document_store | approved |
 | [003401](structures/backend/models/003401_models-web-links.md) | The database models of the module web_links | approved |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
@@ -1374,6 +1464,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:000165](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001080](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002281](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003408](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/administration/files/003408_viewer-print-button.md) | The file viewer has a print button | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000131](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/000131_comments-button.md) | Comments open from a header button | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001185](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/001185_apply-step-spacing.md) | The blocks of step 1 have one even spacing | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001703](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per element | approved |
@@ -1581,6 +1672,11 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003238](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003239](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003288](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003288_search-in-the-field.md) | A searchable picker searches in its own field | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003298](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003298_inline-edit.md) | A text renamed in place is app-inline-edit | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003321](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003321_repeat-rows.md) | A repeat field shows each row as one card | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003379](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003379_field-shown-by-row.md) | A field of a repeat row can depend on another field of the row | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003403](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003403_row-blocks-selection-action.md) | A selected row can disable an action of the selection bar | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003405](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003405_row-menu-detail-actions.md) | A list row has a ⋮ menu with the actions of its detail | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000192](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000193](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000194](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -1729,6 +1825,8 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002280](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002280_activity-view.md) | The activity view takes entries | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002791](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/002791_uml-view.md) | The UML view takes the drawing of the spec explorer | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003131](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003295](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003295_editable-card-moves.md) | A card that the board marks as editable moves on a read-only board | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003323](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003323_form-editor-settings-lists.md) | The settings and lists of the form editor are row groups | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000074](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000075](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000076](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |

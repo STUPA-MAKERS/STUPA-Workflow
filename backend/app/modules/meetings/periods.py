@@ -60,7 +60,6 @@ PERIOD_FIELDS: tuple[tuple[str, str], ...] = (
 )
 
 
-
 def periods(row: MeetingSettings) -> dict[str, Any]:
     """Return the periods of the settings row by their JSON keys."""
     return {key: getattr(row, attr) for attr, key in PERIOD_FIELDS}
@@ -134,9 +133,7 @@ def counted_kind() -> ColumnElement[bool]:
     without the settings row counts the ordinary meetings.
     """
     stored = (
-        select(MeetingSettings.attendance_kinds)
-        .where(MeetingSettings.id == 1)
-        .scalar_subquery()
+        select(MeetingSettings.attendance_kinds).where(MeetingSettings.id == 1).scalar_subquery()
     )
     kinds = func.coalesce(stored, sql_cast(literal('["ordinary"]'), JSONB))
     return kinds.op("?", return_type=Boolean)(Meeting.kind)

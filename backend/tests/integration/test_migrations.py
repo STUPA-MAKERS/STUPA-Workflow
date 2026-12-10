@@ -2600,8 +2600,8 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
     """Migration e5a1c7d93b20 deletes the open Paperless jobs of Anträge.
 
     Each job of kind `application` or `attachment` that is not filed goes, so the worker
-    opens one job per end state anew (spec 003110, 003111). A filed job and a job of
-    another kind stay.
+    of that time opened one job per end state anew. A filed job and a job of another kind
+    stay.
     """
     command.downgrade(alembic_cfg, "c3ee58a9d4df")
     rows = (
@@ -2635,6 +2635,60 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
         ]
         conn.execute(text("DELETE FROM paperless_filing"))
     command.upgrade(alembic_cfg, "head")
+
+
+def test_paperless_links_only(alembic_cfg: Config, engine: Engine) -> None:
+    """Migration d81e5b3c0a47 drops the filing of Paperless (spec 002762).
+
+    The table `paperless_filing`, the filing switches and the link switch go; the address,
+    the token and the switch of the insert stay. The downgrade brings the table and the
+    columns back.
+    """
+
+    def _columns(conn: Connection) -> set[str]:
+        return set(
+            conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'paperless_settings'"
+                )
+            ).scalars()
+        )
+
+    def _has_filing(conn: Connection) -> bool:
+        return conn.execute(text("SELECT to_regclass('paperless_filing')")).scalar() is not None
+
+    gone = {
+        "file_protocols",
+        "protocols_since",
+        "file_applications",
+        "applications_since",
+        "file_plans",
+        "plans_since",
+        "file_documents",
+        "documents_since",
+        "link_enabled",
+    }
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        assert not _has_filing(conn)
+        columns = _columns(conn)
+        assert not gone & columns
+        assert {"base_url", "public_url", "token", "insert_enabled"} <= columns
+
+    command.downgrade(alembic_cfg, "7f3c1a9e2b54")
+    with engine.begin() as conn:
+        assert _has_filing(conn)
+        assert gone <= _columns(conn)
+        conn.execute(
+            text(
+                "INSERT INTO paperless_filing (kind, element_id, source_id, source_at, state) "
+                "VALUES ('document', gen_random_uuid(), gen_random_uuid(), now(), 'pending')"
+            )
+        )
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        assert not _has_filing(conn)
 
 
 def test_event_cards_become_events(alembic_cfg: Config, engine: Engine) -> None:

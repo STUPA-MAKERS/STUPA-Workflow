@@ -30,9 +30,8 @@ from app.modules.budget.plan_schemas import (
     PlanVersionOut,
 )
 from app.modules.budget.tree_router import get_budget_tree_service
-from app.modules.files.pdf_branding import PdfBranding, RenderGraphic
-from app.modules.pdf.typst_client import TypstError
-from app.shared.errors import NotFoundError
+from app.modules.document_store.service import DocumentStore
+from app.shared.errors import NotFoundError, ServiceUnavailableError
 from app.shared.xlsx import XLSX_MEDIA_TYPE
 
 _TOP = uuid.uuid4()
@@ -79,7 +78,6 @@ class _Tx:
 
     def __init__(self) -> None:
         self.commits = 0
-        self.branding = PdfBranding()
         self.rollbacks = 0
 
     async def commit(self) -> None:
@@ -88,6 +86,10 @@ class _Tx:
     async def rollback(self) -> None:
         self.rollbacks += 1
 
+    async def scalar(self, _query: object) -> None:
+        """The account of the caller: a test principal has no row."""
+        return None
+
 
 class _FakePlans:
     def __init__(self, *, visible: bool = True) -> None:
@@ -95,6 +97,7 @@ class _FakePlans:
         self.session = _Tx()
         self.storage = None
         self.visible = visible
+        self.dropped_keys: tuple[str, ...] = ()
 
     async def can_view_node(self, budget_id: uuid.UUID, member: object) -> bool:
         return self.visible
@@ -155,7 +158,6 @@ class _FakePlans:
     async def set_plan_state(self, version_id: uuid.UUID, payload: Any) -> PlanOut:
         self.calls.append(("state", payload.state))
         return _plan()
-
 
     async def get_plan_steps(self, budget_id: uuid.UUID) -> PlanStepsOut:
         self.calls.append(("steps", budget_id))
@@ -235,14 +237,26 @@ _WRITES: tuple[tuple[str, str, dict[str, Any] | None, tuple[str, Any]], ...] = (
         ("year_before", (Decimal("15.00"), None)),
     ),
     ("DELETE", f"/api/budget-plan-versions/{_VERSION}/lines/{_NODE}", None, ("delete_line", _NODE)),
-    ("POST", f"/api/budget-plan-versions/{_VERSION}/state", {"state": "in_force"},
-     ("state", "in_force")),
-    ("PUT", f"/api/budgets/{_TOP}/plan-steps", {"steps": [{"name": "Beschluss"}]},
-     ("set_steps", ("Beschluss",))),
+    (
+        "POST",
+        f"/api/budget-plan-versions/{_VERSION}/state",
+        {"state": "in_force"},
+        ("state", "in_force"),
+    ),
+    (
+        "PUT",
+        f"/api/budgets/{_TOP}/plan-steps",
+        {"steps": [{"name": "Beschluss"}]},
+        ("set_steps", ("Beschluss",)),
+    ),
     ("POST", f"/api/budget-plan-versions/{_VERSION}/steps/next", None, ("next", _VERSION)),
     ("POST", f"/api/budget-plan-versions/{_VERSION}/steps/next/request", None, ("vote", _VERSION)),
-    ("POST", f"/api/budget-plan-versions/{_VERSION}/cost-centres",
-     {"parentId": str(_TOP), "key": "9", "name": "Sport"}, ("node", "9")),
+    (
+        "POST",
+        f"/api/budget-plan-versions/{_VERSION}/cost-centres",
+        {"parentId": str(_TOP), "key": "9", "name": "Sport"},
+        ("node", "9"),
+    ),
 )
 
 
@@ -297,27 +311,6 @@ def test_state_by_hand_needs_its_own_permission(fake: _FakePlans) -> None:
     assert allowed.status_code == 200, allowed.text
     assert fake.calls == [("by_hand", ("in_progress", 1, "Beschluss vom 3. März"))]
     assert fake.session.commits == 1
-
-
-def test_a_state_change_asks_for_a_paperless_filing_run(
-    fake: _FakePlans, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """(spec 002523): the route asks for the run after the commit."""
-    asked: list[tuple[object | None, int]] = []
-
-    async def _request(pool: object | None) -> None:
-        asked.append((pool, fake.session.commits))
-
-    monkeypatch.setattr(plan_router, "request_filing", _request)
-    client = _client(fake, "budget.structure", "budget.plan.set_state")
-    url = f"/api/budget-plan-versions/{_VERSION}/state"
-    assert client.post(url, json={"state": "in_force"}).status_code == 200
-    assert asked == [(None, 1)]
-    pool = object()
-    client.app.state.arq_pool = pool  # type: ignore[attr-defined]
-    by_hand = {"state": "in_force", "reason": "Beschluss"}
-    assert client.put(url, json=by_hand).status_code == 200
-    assert asked == [(None, 1), (pool, 2)]
 
 
 @pytest.mark.parametrize(
@@ -376,9 +369,19 @@ def test_get_plan_with_the_full_view() -> None:
     body = resp.json()
     assert body["fiscalYearId"] == str(_FY)
     assert body["versions"][0]["lines"][0] == {
-        "budgetId": str(_NODE), "side": None, "amount": "10.00", "note": None, "name": None,
-        "pathKey": None, "key": None, "transferable": False, "coverable": False,
-        "blocked": "0", "predecessorId": None, "prevAmount": None, "prevActual": None,
+        "budgetId": str(_NODE),
+        "side": None,
+        "amount": "10.00",
+        "note": None,
+        "name": None,
+        "pathKey": None,
+        "key": None,
+        "transferable": False,
+        "coverable": False,
+        "blocked": "0",
+        "predecessorId": None,
+        "prevAmount": None,
+        "prevActual": None,
     }
     assert fake.session.commits == 0
 
@@ -456,9 +459,12 @@ def test_line_amount_is_validated(client: TestClient, fake: _FakePlans) -> None:
     url = f"/api/budget-plan-versions/{_VERSION}/lines/{_NODE}"
     for amount in ("-1", "99999999999.00", "1.234"):
         assert client.put(url, json={"amount": amount}).status_code == 422
-    assert client.post(
-        f"/api/budget-plan-versions/{_VERSION}/state", json={"state": "nope"}
-    ).status_code == 422
+    assert (
+        client.post(
+            f"/api/budget-plan-versions/{_VERSION}/state", json={"state": "nope"}
+        ).status_code
+        == 422
+    )
     assert fake.calls == []
 
 
@@ -560,24 +566,6 @@ def test_a_name_needs_a_visible_character(name: str) -> None:
     assert PlanStepIn(name=" Beschluss​ ").name == "Beschluss​"
 
 
-class _Typst:
-    """Stands in for the render client: it keeps the request and answers as told."""
-
-    def __init__(self, error: TypstError | None = None) -> None:
-        self.error = error
-        self.requests: list[tuple[str, str | None, Any]] = []
-        self.assets: list[Any] = []
-
-    async def render_pdf(
-        self, markdown: str, *, variant: str | None, config: Any, assets: Any
-    ) -> bytes:
-        self.requests.append((markdown, variant, config))
-        self.assets.append(assets)
-        if self.error is not None:
-            raise self.error
-        return b"%PDF-1.7 plan"
-
-
 @pytest.fixture
 def audited(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     """Collect the audit entries of the export routes instead of a database write."""
@@ -589,11 +577,7 @@ def audited(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     async def no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
 
-    async def branding(session: _Tx, _storage: object) -> PdfBranding:
-        return session.branding
-
     monkeypatch.setattr(plan_router, "audit_record", record)
-    monkeypatch.setattr(plan_router, "active_pdf_branding", branding)
     monkeypatch.setattr("app.modules.budget.tree_router._member_gremium_ids", no_gremien)
     return entries
 
@@ -618,36 +602,30 @@ def test_a_reader_of_the_plan_loads_the_xlsx_file(audited: list[dict[str, Any]])
 def test_a_reader_of_the_plan_loads_the_pdf_file(
     monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
 ) -> None:
-    """Rule: (spec 000875). The render service gets the plan variant."""
-    typst = _Typst()
-    monkeypatch.setattr(plan_router, "build_typst_client", lambda settings: typst)
-    resp = _client(_FakePlans()).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
+    """Rule: (spec 000875), (spec 003335). The PDF is the document of the version."""
+    calls: list[tuple[uuid.UUID, uuid.UUID | None, date]] = []
+
+    async def plan_version_pdf(
+        store: DocumentStore,
+        version_id: uuid.UUID,
+        actor: uuid.UUID | None,
+        *,
+        today: date,
+        compare: bool = True,
+    ) -> tuple[bytes, Any, Any]:
+        calls.append((version_id, actor, today))
+        return b"%PDF-1.7 plan", None, None
+
+    monkeypatch.setattr(plan_router, "plan_version_pdf", plan_version_pdf)
+    fake = _FakePlans()
+    resp = _client(fake).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
     assert resp.status_code == 200, resp.text
     assert resp.headers["content-type"] == "application/pdf"
     assert "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf" in resp.headers["content-disposition"]
-    assert resp.content.startswith(b"%PDF")
-    ((_source, variant, config),) = typst.requests
-    assert variant == "plan"
-    assert config["plan"]["mark"] == "Entwurf"
+    assert resp.content == b"%PDF-1.7 plan"
+    ((version_id, _actor, _today),) = calls
+    assert version_id == _VERSION
     assert [e["target_id"] for e in audited] == ["haushaltsplan.pdf"]
-    assert (config["logos"], config["footer_logos"]) == ([], [])
-    assert typst.assets == [None]
-
-
-def test_the_pdf_carries_the_export_logo(
-    monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
-) -> None:
-    """Rule: (spec 000891). The export logo is the only logo of the plan."""
-    typst = _Typst()
-    monkeypatch.setattr(plan_router, "build_typst_client", lambda settings: typst)
-    fake = _FakePlans()
-    fake.session.branding = PdfBranding(RenderGraphic("export-logo.png", b"png"))
-    resp = _client(fake).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
-    assert resp.status_code == 200, resp.text
-    ((_source, _variant, config),) = typst.requests
-    assert (config["logos"], config["footer_logos"]) == (["export-logo.png"], [])
-    assert config["plan"]["title"] == "Haushaltsplan VS-Mittel 2026"
-    assert typst.assets == [{"export-logo.png": b"png"}]
 
 
 @pytest.mark.parametrize("extension", ["xlsx", "pdf"])
@@ -662,21 +640,16 @@ def test_the_export_follows_the_read_rule_of_the_budget(
     assert ("export", _VERSION) not in fake.calls
 
 
-@pytest.mark.parametrize(
-    ("retryable", "status", "code"),
-    [(False, 400, "render_failed"), (True, 503, "service_unavailable")],
-)
 def test_a_failed_render_is_a_problem_answer(
-    monkeypatch: pytest.MonkeyPatch,
-    audited: list[dict[str, Any]],
-    retryable: bool,
-    status: int,
-    code: str,
+    monkeypatch: pytest.MonkeyPatch, audited: list[dict[str, Any]]
 ) -> None:
-    """A refusal of the render service gives 400, an outage gives 503."""
-    typst = _Typst(TypstError("no", retryable=retryable))
-    monkeypatch.setattr(plan_router, "build_typst_client", lambda settings: typst)
+    """An outage of the document service gives 503 as problem+json."""
+
+    async def plan_version_pdf(*_args: object, **_kw: object) -> bytes:
+        raise ServiceUnavailableError("down", code="documents_service_unavailable")
+
+    monkeypatch.setattr(plan_router, "plan_version_pdf", plan_version_pdf)
     resp = _client(_FakePlans()).get(f"/api/budget-plan-versions/{_VERSION}/export.pdf")
-    assert resp.status_code == status
+    assert resp.status_code == 503
     assert resp.headers["content-type"].startswith("application/problem+json")
-    assert resp.json()["code"] == code
+    assert resp.json()["code"] == "documents_service_unavailable"

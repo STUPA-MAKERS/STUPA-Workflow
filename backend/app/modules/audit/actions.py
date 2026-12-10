@@ -138,12 +138,12 @@ class AuditAction(StrEnum):
             the actor. The ``GUEST_*`` entries NEVER carry the name of a guest. A
             guest ballot writes VOTE_CAST with the actor ``guest:<meeting_guest.id>``
             and no choice.
-        PAPERLESS_CONNECTION: A change of the Paperless connection or of its switches
-            (spec 002531). ``data`` holds the address, the
-            switches and whether the token changed, never the token.
-        PAPERLESS_FILED: The platform filed one document in Paperless. The target is the
-            element (``protocol``, ``application`` or ``budget_plan``). ``data`` holds
-            the kind of the file and the number of the Paperless document.
+        PAPERLESS_CONNECTION: A change of the Paperless connection or of the switch of
+            the insert (spec 002531). ``data`` holds the address, the switch and whether
+            the token changed, never the token.
+        PAPERLESS_FILED: An old entry: the platform filed one document in Paperless.
+            The platform files no document any more, so only old rows have it
+            (spec 002531). The catalog keeps it, so the audit page names them.
         PAPERLESS_INSERTED: A person copied one Paperless document into a protocol text
             (spec 002528). The target is the stored PDF
             (``markdown_document``). ``data`` holds the Sitzung and the number of the
@@ -168,6 +168,23 @@ class AuditAction(StrEnum):
             the new status and dates, so the entry is revertable.
         ORDER_DELETE: A person deleted a Bestellung. ``data`` holds its last values. A
             delete is not revertable.
+        DOCUMENT_CREATE: A person made a document through the document service
+            (spec 003314). The target is the document (``document``). ``data`` holds the
+            number, the type, the edition and the source, never ``data`` of the dataset.
+        DOCUMENT_UPLOAD: A person uploaded a PDF that became a new document. ``data``
+            holds the number, the read source and the state of the signature.
+        DOCUMENT_REPLACE: An upload or a new render added a version to a document.
+            ``data`` holds the number, the version and the state of the signature.
+        DOCUMENT_RESTORE: A person made an earlier version the current one. ``data``
+            holds the old and the new version.
+        DOCUMENT_UPDATE: A person changed the title or the source of a document. ``data``
+            holds the old and the new values.
+        DOCUMENT_DELETE: A person deleted a document. ``data`` holds the number and the
+            type.
+        DOCUMENT_TYPE_STATE: An admin switched a document form active or not active, or a
+            document type was marked as deleted (spec 003314, 003372). The target is the
+            type (``document_type``). A saved change of a type is a ``CONFIG_CHANGE`` with
+            its revision (spec 003371).
         LINK_ADD: A link between two elements added through ``/api/links`` or with a new
             card (spec 002923). The target is the link. ``data`` holds
             both ends as ``{"kind", "id"}``, a Paperless end also with its ``number``,
@@ -332,6 +349,13 @@ class AuditAction(StrEnum):
     ORDER_UPDATE = "order_update"
     ORDER_STATUS = "order_status"
     ORDER_DELETE = "order_delete"
+    DOCUMENT_CREATE = "document_create"
+    DOCUMENT_UPLOAD = "document_upload"
+    DOCUMENT_REPLACE = "document_replace"
+    DOCUMENT_RESTORE = "document_restore"
+    DOCUMENT_UPDATE = "document_update"
+    DOCUMENT_DELETE = "document_delete"
+    DOCUMENT_TYPE_STATE = "document_type_state"
     LINK_ADD = "link_add"
     LINK_REMOVE = "link_remove"
 

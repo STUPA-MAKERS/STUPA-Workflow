@@ -87,6 +87,11 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
     Feature.MOLLIE: (("GET", "/api/admin/mollie"), ("GET", "/api/admin/mollie/failed-bookings")),
     #: (spec 003253).
     Feature.NEXTCLOUD: (("GET", "/api/nextcloud/accounts"),),
+    #: (spec 003300).
+    Feature.DOCUMENTS: (
+        ("GET", "/api/documents"),
+        ("GET", "/api/admin/documents/forms"),
+    ),
     #: Each public page also needs the feature of its records, so these routes close with
     #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (
@@ -441,6 +446,11 @@ async def test_budget_is_in_use_while_an_antragsart_has_a_budget(
             == 200
         )
     async with maker() as session:
+        await session.execute(
+            text(
+                "UPDATE document_type SET deleted_at = now() WHERE application_type_id IS NOT NULL"
+            )
+        )
         await session.execute(text("DELETE FROM application_type"))
         assert (await session.scalars(select(ApplicationType))).first() is None
         await session.commit()

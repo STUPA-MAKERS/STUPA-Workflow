@@ -16,8 +16,11 @@ import { join, relative } from 'node:path';
 
 const SRC = join(__dirname, '..');
 
-/** The slots that the kit draws as a group. */
-const GROUP_SLOTS = ['dialog-footer', 'sheet-actions', 'actions'];
+/**
+ * The slots that the kit draws as a group. `menu` is the ⋮ slot of a list row, which holds
+ * one row menu, as in the kit list (spec github.com/STUPA-MAKERS/ui-kit:003405).
+ */
+const GROUP_SLOTS = ['dialog-footer', 'sheet-actions', 'actions', 'menu'];
 /** The elements whose content the kit draws as a group. */
 const GROUP_TAGS = ['app-button-group', 'app-sheet-bar', 'app-list-detail-bar'];
 /**

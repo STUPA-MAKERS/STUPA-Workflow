@@ -12,7 +12,6 @@ description: DSGVO/GDPR backend — erasure-request queue (Art. 17), application
 - `schemas.py` — camelCase Pydantic out/in models (`ErasureRequestOut`, `ErasureRejectBody`, `PrivacySettingsOut/Update`). It also defines the `SubjectType`/`ErasureStatus` literals.
 - `service.py` — `PrincipalService.erase`, `ErasureRequestService` (create/list/execute/reject), `PrivacySettingsService`, `AuskunftService.collect`.
 - `router.py` — `/admin/privacy` admin router, gated by `privacy.manage`.
-- `paperless.py` — the Paperless documents that an erasure and the export name (spec 002532, 002533): `documents_of_requests`, `documents_of_principal`, `documents_of_email`, `export_rows`. The documents of a person are the filed documents of the Anträge whose applicant has the address. The platform deletes none of them. The router reads them BEFORE an erasure that removes the address.
 
 **Domain / data model:**
 - `privacy_settings` — single row, `id=1` (CheckConstraint `id = 1`), plus `default_retention_months` (server_default 24, min 1). Admins maintain it as the data protection officer (DSB) placeholder.
@@ -28,8 +27,7 @@ description: DSGVO/GDPR backend — erasure-request queue (Art. 17), application
 - `GET /api/admin/privacy/erasures?status=` — erasure queue, newest first.
 - `POST /api/admin/privacy/erasures/{id}/execute` — run erasure (anonymize/erase), atomic with status flip.
 - `POST /api/admin/privacy/erasures/{id}/reject` — reject with `reason`.
-- `POST /api/admin/privacy/principals/{id}/erase` — direct principal erasure (200, `{paperlessDocuments}`).
-- `paperlessDocuments` (`documentId`, `title`, `url`, `filedAt`) is also a field of each erasure request (list, execute) and of the `erase-email` answer. The export has the sheet `Paperless-Dokumente`.
+- `POST /api/admin/privacy/principals/{id}/erase` — direct principal erasure (200, an empty object).
 - `POST /api/admin/privacy/erase-email` `{email}` — direct erasure of an address without an account (`erase_email`): applicant anonymization of every application under the address. Answers `{applications, principalId}`; an account under the address stays (erase it with the route above). The `erasure_executed` audit entry has `target_type="email"`, no `target_id` and only the counts, because the address is the data that goes.
 - Auskunft export: the sheet "To-Dos" holds the description of the cards that the subject created. The sheets "Kommentare" and "To-Do-Kommentare" name the comment files ("Anhänge"). The principal erasure also deletes the comment files of the personal to-do board. Their objects go only after the commit: `erase` removes them itself with `commit=True`; with `commit=False` it collects the keys in `PrincipalService.storage_keys`, and `ErasureRequestService.execute` calls `files.remove_objects` after its commit.
 - `GET /api/admin/privacy/export?email=` — Art. 15 personal-data export as XLSX (the principal sheet takes the live account of the address: not merged, then active, then the newest login; a merged old account keeps its email) (applicants, applications+`data`, submission-version history, principal row, visible comments, attachment metadata, and the sheet `Anwesenheit`: the meeting attendance of the principal with status, source and the reason of an excuse). The `pii_export` audit entry counts the rows per kind (`attendance` included).

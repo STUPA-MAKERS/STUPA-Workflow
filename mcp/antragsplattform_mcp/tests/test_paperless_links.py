@@ -64,9 +64,6 @@ def test_a_paperless_end_goes_by_its_number(fake_api: _FakeApi) -> None:
     asyncio.run(links.link_targets(exclude_kind="paperless", exclude_id="41"))
     assert fake_api.calls[-1][2]["excludeId"] == _REF_41
 
-    asyncio.run(links.paperless_document_address("protocol", _CARD))
-    assert fake_api.calls[-1] == ("GET", f"/paperless/documents/protocol/{_CARD}", None)
-
 
 def test_a_paperless_end_refuses_an_id_that_is_no_number(fake_api: _FakeApi) -> None:
     """A UUID or a number below 1 is no document number."""

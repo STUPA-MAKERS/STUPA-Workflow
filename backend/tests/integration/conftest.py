@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Connection, Engine, create_engine, text
 
 
 def _make_alembic_config(async_url: str) -> Config:
@@ -85,6 +85,34 @@ def _no_mail_pool(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.main.create_mail_pool", _none)
 
 
+@pytest.fixture(autouse=True)
+def _document_type_per_application_type() -> Iterator[None]:
+    """Give each Antragsart that a test inserts its document type (spec 003368).
+
+    The admin service makes the type with the Antragsart, and the migration made it for
+    the existing ones. A test inserts its Antragsart directly, so this hook does the same.
+    """
+    from sqlalchemy import event
+
+    from app.modules.application_types.models import ApplicationType
+
+    def _made(_mapper: object, connection: Connection, target: ApplicationType) -> None:
+        connection.execute(
+            text(
+                "INSERT INTO document_type (kind, application_type_id) "
+                "VALUES ('application', :id) ON CONFLICT DO NOTHING"
+            ),
+            {"id": target.id},
+        )
+        seed_document_types(connection)
+
+    event.listen(ApplicationType, "after_insert", _made)
+    try:
+        yield
+    finally:
+        event.remove(ApplicationType, "after_insert", _made)
+
+
 @pytest.fixture
 def alembic_cfg(migrated: tuple[str, str]) -> Config:
     return _make_alembic_config(migrated[1])
@@ -136,7 +164,6 @@ _DATA_TABLES = (
     "ui_language",
     "ui_translation",
     "pdf_asset",
-    "paperless_filing",
     "paperless_settings",
     "paperless_document",
 )
@@ -175,3 +202,35 @@ def _truncate(eng: Engine) -> None:
         conn.execute(
             text("TRUNCATE " + ", ".join(_DATA_TABLES) + " RESTART IDENTITY CASCADE")
         )
+        seed_document_types(conn)
+
+
+def seed_document_types(conn: Connection) -> None:
+    """Make the document types of the protocol and of the plan, as the migration does.
+
+    The truncate of ``application_type`` cascades to ``document_type``, and each render of
+    a protocol or a plan needs its type with revision 1 (spec 003368, 003369).
+    """
+    conn.execute(
+        text(
+            "INSERT INTO document_type (kind) SELECT k FROM (VALUES ('protocol'), ('plan')) v(k) "
+            "WHERE NOT EXISTS (SELECT 1 FROM document_type t WHERE t.kind = v.k)"
+        )
+    )
+    conn.execute(
+        text(
+            "INSERT INTO config_revision (id, entity_type, entity_id, version, snapshot) "
+            "SELECT gen_random_uuid(), 'document_type', t.id::text, 1, "
+            "jsonb_build_object('kind', t.kind, 'key', t.key, 'edition', t.edition, "
+            "'title', t.title, 'content', t.content) FROM document_type t "
+            "WHERE NOT EXISTS (SELECT 1 FROM config_revision c "
+            "WHERE c.entity_type = 'document_type' AND c.entity_id = t.id::text)"
+        )
+    )
+    conn.execute(
+        text(
+            "UPDATE document_type t SET revision_id = c.id FROM config_revision c "
+            "WHERE t.revision_id IS NULL AND c.entity_type = 'document_type' "
+            "AND c.entity_id = t.id::text AND c.version = 1"
+        )
+    )

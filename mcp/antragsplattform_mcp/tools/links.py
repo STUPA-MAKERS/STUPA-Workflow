@@ -191,21 +191,6 @@ async def link_view(link_id: str) -> dict:
 
 
 @group.tool
-async def paperless_document_address(kind: S.PaperlessElementKind, element_id: str) -> dict:
-    """Read the address of the filed Paperless document of an element.
-
-    `GET /paperless/documents/{kind}/{id}`. Needs `paperless.use` (scope
-    `paperless:use`). The answer has no address while the element has no filed document
-    or the part of the integration is off.
-
-    Args:
-        kind: `protocol`, `application` or `plan`.
-        element_id: The id of the protocol, the Antrag or the plan version.
-    """
-    return await api().get(f"/paperless/documents/{kind}/{element_id}")
-
-
-@group.tool
 async def nextcloud_accounts() -> list:
     """List the clouds of the platform and the caller's linked account in each.
 

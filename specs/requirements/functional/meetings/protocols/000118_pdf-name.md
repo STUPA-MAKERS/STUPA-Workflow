@@ -10,7 +10,6 @@ implementation:
 scope:
   - backend/app/modules/protocol
   - frontend/src/app/features/meetings
-  - typst/
 ---
 
 # The PDF is named after the meeting

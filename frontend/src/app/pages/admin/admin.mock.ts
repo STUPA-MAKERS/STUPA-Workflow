@@ -24,7 +24,6 @@ import type {
   FeatureSwitches,
   HelpSettings,
   PaperlessConnection,
-  PaperlessFailedFiling,
   LoginSettings,
   MailTemplate,
   FormOverviewItem,
@@ -854,38 +853,14 @@ export const MOCK_HELP: HelpSettings = {
   reportUrl: 'https://forms.example.org/problem',
 };
 
-/** The Paperless connection of the mock: connected, with the protocols filed. */
+/** The Paperless connection of the mock: connected, the insert off. */
 export const MOCK_PAPERLESS: PaperlessConnection = {
   baseUrl: 'https://paperless.example.org',
   publicUrl: null,
   tokenSet: true,
-  fileProtocols: true,
-  fileApplications: false,
-  filePlans: false,
   insertEnabled: false,
-  linkEnabled: false,
   allowedHosts: ['paperless.example.org'],
 };
-
-/** The failed filings of the mock. */
-export const MOCK_PAPERLESS_FAILED: readonly PaperlessFailedFiling[] = [
-  {
-    id: 'pf-1',
-    kind: 'protocol',
-    elementId: 'm-1',
-    title: '3. ordentliche Sitzung',
-    failedAt: '2026-11-20T09:12:00Z',
-    error: 'unreachable',
-  },
-  {
-    id: 'pf-2',
-    kind: 'attachment',
-    elementId: 'a-1',
-    title: 'Erstsemesterfahrt – Angebot.pdf',
-    failedAt: '2026-11-19T16:40:00Z',
-    error: 'rejected',
-  },
-];
 
 /** The feature switches of the mock: every feature on, as the backend defaults them. */
 export const MOCK_FEATURES: FeatureSwitches = {
@@ -905,6 +880,7 @@ export const MOCK_FEATURES: FeatureSwitches = {
   pretix: true,
   mollie: true,
   nextcloud: true,
+  documents: true,
 };
 
 /** The SSO login lifetimes of the mock: the defaults of the server. */
@@ -1051,20 +1027,6 @@ export const MOCK_ERASURES: readonly ErasureRequest[] = [
     applicationId: 'a1000000-0000-0000-0000-000000000001',
     email: 'antrag@example.org',
     status: 'open',
-    paperlessDocuments: [
-      {
-        documentId: 412,
-        title: 'Erstsemesterfahrt',
-        url: 'https://paperless.example.org/documents/412/details',
-        filedAt: '2026-05-12T10:04:00+00:00',
-      },
-      {
-        documentId: 413,
-        title: 'Erstsemesterfahrt – Angebot.pdf',
-        url: 'https://paperless.example.org/documents/413/details',
-        filedAt: '2026-05-12T10:05:00+00:00',
-      },
-    ],
   },
   {
     id: 'e-2',
@@ -1081,20 +1043,6 @@ export const MOCK_ERASURES: readonly ErasureRequest[] = [
     email: null,
     status: 'executed',
     handledAt: '2026-05-21T08:00:00+00:00',
-    paperlessDocuments: [
-      {
-        documentId: 412,
-        title: 'Erstsemesterfahrt',
-        url: 'https://paperless.example.org/documents/412/details',
-        filedAt: '2026-05-12T10:04:00+00:00',
-      },
-      {
-        documentId: 413,
-        title: 'Erstsemesterfahrt – Angebot.pdf',
-        url: 'https://paperless.example.org/documents/413/details',
-        filedAt: '2026-05-12T10:05:00+00:00',
-      },
-    ],
   },
   {
     id: 'e-4',

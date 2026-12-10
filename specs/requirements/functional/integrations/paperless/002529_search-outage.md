@@ -11,7 +11,7 @@ tests:
   - "frontend/src/app/features/meetings/paperless-insert/paperless-insert.component.spec.ts:PaperlessInsertComponent"
 implementation:
   - backend/app/modules/paperless/client.py
-  - backend/app/modules/paperless_filing/router.py
+  - backend/app/modules/paperless/router.py
   - frontend/src/app/features/meetings/paperless-insert/paperless-insert.component.ts
 scope:
   - backend/app/

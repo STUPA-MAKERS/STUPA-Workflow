@@ -2,7 +2,7 @@
 """Count the functional style violations per file and hold them under a baseline.
 
 The rules are the specs in `specs/style/shared/functional/` (spec 000437).
-The Python part reads the AST of `backend/app`, `backend/worker`, `mcp/` and `typst/` and counts
+The Python part reads the AST of `backend/app`, `backend/worker` and `mcp/` and counts
 per file:
 
 - `rebind` (spec github.com/frederikbeimgraben/spezi-functional:000003): a second assignment to a
@@ -55,7 +55,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "functional-baseline"
-PY_ROOTS = ("backend/app", "backend/worker", "mcp/antragsplattform_mcp", "typst/typst_service")
+PY_ROOTS = ("backend/app", "backend/worker", "mcp/antragsplattform_mcp")
 SKIP_PARTS = frozenset({"tests", "migrations", "__pycache__", ".venv", "vendor"})
 MUTATORS = frozenset(
     {

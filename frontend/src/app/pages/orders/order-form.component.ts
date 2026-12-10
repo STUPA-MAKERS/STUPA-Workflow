@@ -32,6 +32,7 @@ import {
 import { applicationTitle } from '../applications/applications.util';
 import { OrdersRefresh } from './orders-refresh';
 import {
+  approvalRest,
   orderBody,
   orderFormValue,
   orderPositions,
@@ -56,11 +57,17 @@ const TOAST_ERROR: Readonly<Record<string, TranslationKey>> = {
 
 /** What the form filled by itself; a field with another value was typed by the person. */
 interface Auto {
+  readonly title: string;
   readonly plannedAmount: number | null;
   readonly url: string;
 }
 
-const NO_AUTO: Auto = { plannedAmount: null, url: '' };
+const NO_AUTO: Auto = { title: '', plannedAmount: null, url: '' };
+
+/** The longest Bezeichnung (spec 002851). */
+const TITLE_MAX = 200;
+
+const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === '';
 
 /** How many Anträge the choice of the empty form offers. */
 const OFFERED_APPLICATIONS = 200;
@@ -77,10 +84,13 @@ const sameIds = (a: unknown, b: unknown): boolean =>
  * A new Bestellung belongs to an approved Antrag of a type with money: the address names
  * it (`?application=<id>`), or the person picks it in the first field. The first field
  * offers "Ohne Antrag" too, for a purchase from the time before the platform; the form
- * never sets it by itself, and such a Bestellung has no positions. When the person
+ * never sets it by itself, and such a Bestellung has no positions. A new Bestellung of an
+ * Antrag starts with the title of the Antrag as Bezeichnung (spec 003416) and the rest of
+ * the approved amount as planned price (spec 003415). When the person
  * picks positions of the Kostenaufstellung, the form sets the planned price to the sum of
  * their preferred offers and, with exactly one position, the link to the first address in
- * the text of its preferred offer. A value that the person typed stays. A position that
+ * the text of its preferred offer; without positions the price is the rest again. A value
+ * that the person typed stays. A position that
  * another Bestellung holds is not offered. The form shows the sum of the Bestellungen of
  * the Antrag and its approved amount; a sum above it warns and blocks nothing.
  *
@@ -258,8 +268,8 @@ export class OrderFormComponent {
     });
   }
 
-  private applicationTitle(): string {
-    return applicationTitle(this.application()?.data, this.i18n.translate('applications.list.untitled'));
+  private applicationTitle(fallback = this.i18n.translate('applications.list.untitled')): string {
+    return applicationTitle(this.application()?.data, fallback);
   }
 
   private loadOrder(id: string): void {
@@ -292,12 +302,50 @@ export class OrderFormComponent {
     this.application.set(null);
     this.list.set(null);
     this.client.getApplication(id, { quiet: true }).subscribe({
-      next: (application) => this.loadedFor === id && this.application.set(application),
+      next: (application) => {
+        if (this.loadedFor !== id) return;
+        this.application.set(application);
+        this.prefillStart();
+      },
       error: () => undefined,
     });
     this.api.list(id).subscribe({
-      next: (list) => this.loadedFor === id && this.list.set(list),
+      next: (list) => {
+        if (this.loadedFor !== id) return;
+        this.list.set(list);
+        this.prefillStart();
+      },
       error: () => undefined,
+    });
+  }
+
+  /** The rest of the approved amount of the Antrag (spec 003415), or null. */
+  private rest(): number | null {
+    const list = this.list();
+    const application = this.application();
+    if (!list || !application) return null;
+    return approvalRest(list.approvedAmount, application.amount, list.total);
+  }
+
+  /**
+   * A new Bestellung of a read Antrag: the title of the Antrag as Bezeichnung (spec
+   * 003416) and, without picked positions, the rest of the approved amount as planned
+   * price (spec 003415). A value that the person typed stays.
+   */
+  private prefillStart(): void {
+    if (this.editing() || !this.application() || !this.list()) return;
+    const value = this.value();
+    const auto = this.auto();
+    const title = this.applicationTitle('').slice(0, TITLE_MAX);
+    const positions = (value['positionIds'] as readonly string[] | undefined) ?? [];
+    const price = positions.length ? auto.plannedAmount : this.rest();
+    const titleOpen = isEmpty(value['title']) || value['title'] === auto.title;
+    const priceOpen = isEmpty(value['plannedAmount']) || Number(value['plannedAmount']) === auto.plannedAmount;
+    this.auto.set({ ...auto, title, plannedAmount: price });
+    this.value.set({
+      ...value,
+      ...(titleOpen ? { title } : {}),
+      ...(priceOpen ? { plannedAmount: price } : {}),
     });
   }
 
@@ -310,22 +358,36 @@ export class OrderFormComponent {
       this.loadedFor = null;
       this.application.set(null);
       this.list.set(null);
+      const auto = this.auto();
       this.auto.set(NO_AUTO);
-      this.value.set({ ...next, positionIds: [] });
+      this.value.set({
+        ...next,
+        positionIds: [],
+        ...(next['title'] === auto.title ? { title: '' } : {}),
+        ...(isEmpty(next['plannedAmount']) || Number(next['plannedAmount']) === auto.plannedAmount
+          ? { plannedAmount: null }
+          : {}),
+      });
       return;
     }
+    this.setValue(next);
     if (picked && picked !== this.loadedFor && !this.editing()) this.loadApplication(picked);
+  }
+
+  /** A change of the picked positions fills the planned price and the link (spec 002861). */
+  private setValue(next: FormValue): void {
     if (sameIds(next['positionIds'], this.value()['positionIds'])) {
       this.value.set(next);
       return;
     }
     const ids = (next['positionIds'] as readonly string[] | undefined) ?? [];
-    const fill = positionPrefill(this.positions().filter((p) => ids.includes(p.id)));
+    const chosen = positionPrefill(this.positions().filter((p) => ids.includes(p.id)));
+    const fill = { ...chosen, plannedAmount: ids.length || this.editing() ? chosen.plannedAmount : this.rest() };
     const auto = this.auto();
     const price = next['plannedAmount'];
-    const priceOpen = price === null || price === undefined || price === '' || Number(price) === auto.plannedAmount;
+    const priceOpen = isEmpty(price) || Number(price) === auto.plannedAmount;
     const urlOpen = !next['url'] || next['url'] === auto.url;
-    this.auto.set(fill);
+    this.auto.set({ ...fill, title: auto.title });
     this.value.set({
       ...next,
       ...(priceOpen ? { plannedAmount: fill.plannedAmount } : {}),

@@ -5,12 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-06
-implementation:
-  - typst/typst_service/document.py
-  - typst/typst_service/markdown.py
+implementation: null
 scope:
   - backend/app/modules/protocol
-  - typst/
 ---
 
 # Protocol text is data, never code

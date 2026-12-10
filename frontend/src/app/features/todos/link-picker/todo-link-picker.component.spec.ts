@@ -240,7 +240,7 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.getByText('Die Suche ist fehlgeschlagen.')).toBeInTheDocument();
   });
 
-  it('does not offer the kind Paperless while the links to Paperless are off (spec 002767)', async () => {
+  it('does not offer the kind Paperless while the links to Paperless are off (spec 002762)', async () => {
     const { open } = await setup();
     await open();
     expect(screen.getByRole('button', { name: 'To-Dos' })).toBeInTheDocument();

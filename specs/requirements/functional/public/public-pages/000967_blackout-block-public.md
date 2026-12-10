@@ -5,18 +5,14 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-20
-tests:
-  - "typst/tests/test_markdown.py:test_empty_blackout_block_is_one_full_bar"
 implementation:
   - backend/app/shared/blackout.py
   - backend/app/modules/protocol/service/document.py
   - backend/app/modules/livevote/guests.py
-  - typst/template/protocol.typ
   - frontend/src/app/shared/markdown
 scope:
   - backend/app/modules/protocol
   - backend/app/modules/livevote
-  - typst/
   - frontend/src/app/features/public-protocols
   - frontend/src/app/features/public-meeting
 ---

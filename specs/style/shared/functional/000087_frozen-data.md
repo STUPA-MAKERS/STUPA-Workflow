@@ -12,7 +12,6 @@ scope:
   - frontend/src/app/
   - frontend/vendor/ui-kit
   - mcp/
-  - typst/typst_service/
 ---
 
 # Data types are frozen by default

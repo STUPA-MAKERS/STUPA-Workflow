@@ -83,7 +83,7 @@ writes into a readonly field or passes a readonly array to a mutable input; `npm
 does not. After you lower a count, run:
 
 ```sh
-python3 scripts/check_functional.py --write                     # backend, mcp, typst
+python3 scripts/check_functional.py --write                     # backend, mcp
 (cd frontend && npx eslint . -f json -o eslint-report.json) && \
   python3 scripts/check_functional.py --eslint frontend/eslint-report.json --write
 ```
@@ -134,7 +134,7 @@ python3 scripts/check_functional.py --write                     # backend, mcp, 
 - Local (BE): `ruff check .` + `basedpyright` (0 errors) + `pytest`. Local (FE): `npm run lint`,
   `npm run typecheck`, `npm test`. CI order: `Lint → Typecheck → BE-Unit → BE-Integration →
   Contract (Schemathesis) → FE-Unit → E2E (Playwright) → Coverage-Gate → Image-Build + Smoke`.
-  The `mcp` job (ruff check + pytest of `mcp/`) and the `typst` job run beside them.
+  The `mcp` job (ruff check + pytest of `mcp/`) runs beside them.
 
 ## Alembic migrations
 

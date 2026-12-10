@@ -1,0 +1,117 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  type DocumentAssignment,
+  type DocumentForm,
+  DocumentsApiService,
+} from '@core/api/documents.service';
+import { I18nService } from '@core/i18n/i18n.service';
+import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { AddRowComponent } from '@stupa-makers/ui-kit';
+import {
+  ScreenGroupDirective,
+  SettingsScreenComponent,
+  type SettingsGroup,
+  type SettingsRow,
+  type SettingsState,
+} from '@stupa-makers/ui-kit/screens';
+
+/**
+ * The page "Dokumente" of the Verwaltung (`/admin/documents`, right `admin.documents`): the
+ * document forms with their ID, edition and title, each opening its editor, and a row that
+ * makes a new form (spec 003338); then the assignments of the Antragsarten, of the
+ * protocol and, while `Budget` is on, of the Haushaltsplan (spec 003311, 003348, 003354).
+ * A deleted form is not listed (spec 003372).
+ */
+@Component({
+  selector: 'app-documents-admin',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, AddRowComponent, ScreenGroupDirective, SettingsScreenComponent],
+  templateUrl: './documents-admin.component.html',
+})
+export class DocumentsAdminComponent {
+  private readonly api = inject(DocumentsApiService);
+  private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
+
+  private readonly forms = signal<readonly DocumentForm[] | null>(null);
+  private readonly assignments = signal<readonly DocumentAssignment[] | null>(null);
+  private readonly failed = signal(false);
+
+  protected readonly state = computed<SettingsState>(() => {
+    if (this.failed()) {
+      return {
+        state: 'error',
+        message: this.i18n.translate('admin.documents.error'),
+        retry: () => this.load(),
+      };
+    }
+    return this.forms() && this.assignments() ? { state: 'ready' } : { state: 'loading' };
+  });
+
+  protected readonly groups = computed<readonly SettingsGroup[]>(() => [
+    {
+      key: 'forms',
+      label: this.i18n.translate('admin.documents.forms'),
+      rows: (this.forms() ?? []).map(
+        (form): SettingsRow => ({
+          key: form.id,
+          label: form.title,
+          meta: [form.key, form.edition, form.active ? '' : this.i18n.translate('common.inactive')]
+            .filter(Boolean)
+            .join(' · '),
+          control: 'link',
+          link: { commands: ['/admin/documents/forms', form.id] },
+        }),
+      ),
+    },
+    { key: 'add', rows: [] },
+    {
+      key: 'assignments',
+      label: this.i18n.translate('admin.documents.assignments'),
+      rows: (this.assignments() ?? []).map(
+        (row): SettingsRow => ({
+          key: row.typeId,
+          label: this.name(row),
+          meta: row.key
+            ? [row.key, row.edition].filter(Boolean).join(' · ')
+            : this.i18n.translate('admin.documents.unassigned'),
+          control: 'link',
+          link: { commands: ['/admin/documents/assignments', row.typeId] },
+        }),
+      ),
+    },
+  ]);
+
+  constructor() {
+    this.load();
+  }
+
+  private name(row: DocumentAssignment): string {
+    switch (row.kind) {
+      case 'protocol':
+        return this.i18n.translate('admin.documents.protocol');
+      case 'plan':
+        return this.i18n.translate('admin.documents.plan');
+      case 'application':
+        return row.name ?? '';
+    }
+  }
+
+  protected add(): void {
+    void this.router.navigate(['/admin/documents/forms/new']);
+  }
+
+  protected load(): void {
+    this.failed.set(false);
+    this.api.adminForms().subscribe({
+      next: (forms) => this.forms.set(forms),
+      error: () => this.failed.set(true),
+    });
+    this.api.assignments().subscribe({
+      next: (rows) => this.assignments.set(rows),
+      error: () => this.failed.set(true),
+    });
+  }
+}

@@ -44,7 +44,7 @@
   "backend/tests/unit/modules/notifications/test_template_race_conflict.py": 1,
   "backend/tests/unit/modules/privacy/test_attendance_privacy_unit.py": 1,
   "backend/tests/unit/modules/protocol/test_header_excused.py": 1,
-  "backend/tests/unit/modules/protocol/test_protocol_images.py": 2,
+  "backend/tests/unit/modules/protocol/test_protocol_images.py": 1,
   "backend/tests/unit/modules/protocol/test_protocol_pdf_files_cov.py": 1,
   "backend/tests/unit/modules/protocol/test_protocol_router.py": 1,
   "backend/tests/unit/modules/protocol/test_public_protocols_unit.py": 1,

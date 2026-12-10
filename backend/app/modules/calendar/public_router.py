@@ -163,9 +163,7 @@ async def public_calendar_feed(
         content=body,
         media_type=_ICS_MEDIA_TYPE,
         headers={
-            "Content-Disposition": content_disposition(
-                "inline", (await _feed_names(service))[1]
-            ),
+            "Content-Disposition": content_disposition("inline", (await _feed_names(service))[1]),
             "Cache-Control": f"public, max-age={FEED_TTL_SECONDS}",
         },
     )

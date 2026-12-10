@@ -46,6 +46,7 @@ export const ADMIN_AREA_PERMISSIONS = [
   'admin.paperless',
   'admin.pretix',
   'admin.mollie',
+  'admin.documents',
   'audit.read',
   'backup.manage',
   'budget.structure',
@@ -59,6 +60,7 @@ export type NavKey =
   | 'tasks'
   | 'activity'
   | 'graph'
+  | 'documents'
   | 'todos'
   | 'calendar'
   | 'meetings'
@@ -175,6 +177,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'events', path: '/events', labelKey: 'nav.events', railLabelKey: 'nav.rail.events', icon: 'mappin', permissions: [], feature: 'events', place: 'main' },
   /** The graph of the elements and their relations (spec 001420, 001421). */
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
+  /** The documents of the document service that the person reads (spec 003313). */
+  { key: 'documents', path: '/documents', labelKey: 'nav.documents', icon: 'file', permissions: [], feature: 'documents', place: 'main' },
   /**
    * The public pages, for a signed-in person (spec 001303): the public start page `/` holds
    * the only other links to them, and it leads a session to the activity page. They form

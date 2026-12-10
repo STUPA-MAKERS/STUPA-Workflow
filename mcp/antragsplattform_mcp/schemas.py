@@ -272,10 +272,6 @@ class GremiumCreate(WireModel, frozen=True):
             "protocols page (public version only)."
         ),
     )
-    protocolSignatures: list[str] = Field(
-        default_factory=list[str],
-        description="The signature lines that end the protocol PDF, in order",
-    )
 
 
 class GremiumUpdate(WireModel, frozen=True):
@@ -300,9 +296,12 @@ class GremiumUpdate(WireModel, frozen=True):
             "missing public versions first."
         ),
     )
-    protocolSignatures: list[str] | None = Field(
+    chairRoleId: str | None = Field(
         default=None,
-        description="Replaces the signature lines that end the protocol PDF, in order",
+        description=(
+            "The id of a role of this Gremium whose one holder signs the protocol as the "
+            "Vorsitz (spec 003381)"
+        ),
     )
 
 
@@ -1012,9 +1011,6 @@ LinkKind = Literal[
     "nextcloud",
     "url",
 ]
-
-#: The kinds of an element whose filed Paperless document has an address.
-PaperlessElementKind = Literal["protocol", "application", "plan"]
 
 
 class LinkEndIn(WireModel, frozen=True):

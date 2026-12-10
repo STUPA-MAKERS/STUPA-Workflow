@@ -66,6 +66,27 @@ def decode_secrets_key(text: str) -> bytes:
     return raw
 
 
+#: The bytes of the Ed25519 private seed that signs the documents (spec 003299).
+SIGNING_SEED_BYTES = 32
+
+
+def decode_signing_seed(text: str) -> bytes:
+    """Decode the Ed25519 signing seed from standard Base64.
+
+    Raises:
+        ValueError: The text is not Base64 of exactly 32 bytes.
+    """
+    try:
+        raw = base64.b64decode(text.strip(), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("DOCUMENT_SIGNING_KEY is not base64.") from exc
+    if len(raw) != SIGNING_SEED_BYTES:
+        raise ValueError(
+            f"DOCUMENT_SIGNING_KEY must be {SIGNING_SEED_BYTES} bytes, got {len(raw)}."
+        )
+    return raw
+
+
 class SettingsError(RuntimeError):
     """Clear startup error for missing/invalid configuration."""
 
@@ -154,7 +175,7 @@ class Settings(BaseSettings):
         `attachment_draft_max_bytes` bytes. `markdown_image_max_bytes` caps the
         uploaded image and the encoded result (413 beyond).
         `markdown_document_max_bytes` caps an embedded PDF of a protocol (413
-        beyond); the typst service takes an asset of at most 20 MiB.
+        beyond).
 
     Backups:
         An archive holds the pg_dump and a mirror of the attachment bucket,
@@ -213,10 +234,13 @@ class Settings(BaseSettings):
         is the zone of the naive `meeting.date` and `start_time` and the basis of the
         delegation deadline.
 
-    typst:
-        `api` and `worker` call only `/render` on the internal container at
-        `typst_url`. A protocol renders in well under a second; the timeout leaves
-        room for a long protocol on a busy host.
+    Documents:
+        `document_service_url` is the address of the document service of the
+        templates repository; the platform calls `GET /documents`, `POST /documents` and
+        `POST /documents/read` there (spec 003299). `document_signing_key` is the Ed25519
+        private seed of 32 bytes in Base64 that signs the `data` of each dataset, and
+        `document_signing_key_name` is the name under which the service knows its public
+        key. Without all three the documents are off. A wrong key stops the start.
 
     Body caps (anti-DoS, 413 beyond):
         `max_application_payload_bytes` applies to the serialized field values of
@@ -447,8 +471,29 @@ class Settings(BaseSettings):
         """ClamAV scan is active only when a clamd host is set."""
         return bool(self.clamav_host)
 
-    typst_url: str = "http://typst:8099"
-    typst_timeout_seconds: int = 60
+    document_service_url: str | None = None
+    document_signing_key: str | None = None
+    document_signing_key_name: str | None = None
+    document_service_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    document_max_bytes: int = Field(default=64 * 1024 * 1024, ge=1, le=64 * 1024 * 1024)
+
+    @field_validator("document_signing_key")
+    @classmethod
+    def _signing_key_valid(cls, value: str | None) -> str | None:
+        """Refuse a signing key that is not the Base64 of a seed of 32 bytes (spec 003299)."""
+        if value:
+            decode_signing_seed(value)
+        return value or None
+
+    @property
+    def documents_configured(self) -> bool:
+        """The documents need the service address, the signing key and its name (spec 003299)."""
+        return bool(
+            self.document_service_url
+            and self.document_signing_key
+            and self.document_signing_key_name
+        )
+
     pdf_max_tries: int = 4
     pdf_retry_backoff_seconds: int = 30
 

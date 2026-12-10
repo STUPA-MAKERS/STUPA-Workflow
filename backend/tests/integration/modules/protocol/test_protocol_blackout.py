@@ -12,7 +12,7 @@ marker stops the finalize with `blackout_unclosed`.
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
 
@@ -25,10 +25,10 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.public import PublicSnapshot
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ValidationProblem
+from tests._support.document_service import echo_printer
 
 pytestmark = pytest.mark.integration
 
@@ -57,22 +57,6 @@ class _FakeStorage:
 
     async def remove(self, key: str) -> None:
         self.blobs.pop(key, None)
-
-
-class _FakeTypst:
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append(markdown)
-        return f"%PDF-{len(self.calls)}::{markdown}".encode()
 
 
 class _FakeMailQueue:
@@ -169,7 +153,7 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
-        typst=cast("TypstClient", _FakeTypst()),
+        printer=echo_printer(),
         mail_queue=mail_queue,
     )
 
@@ -189,18 +173,20 @@ async def test_finalize_with_a_mark_mails_the_public_pdf(session: AsyncSession) 
 
 
 async def test_finalize_without_a_mark_mails_the_internal_pdf(session: AsyncSession) -> None:
-    """(spec 000691): without a mark and without a public gremium only the internal PDF exists."""
+    """(spec 000691, 003352): without a mark both documents exist; the public one is stored."""
     protocol = await _seed(session, body="Ein Text ohne Namen.")
     storage = _FakeStorage()
     svc = ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
-        typst=cast("TypstClient", _FakeTypst()),
+        printer=echo_printer(),
         mail_queue=_FakeMailQueue(),
     )
     await svc.finalize(protocol.id, now=datetime.now(UTC))
     refreshed = await session.get(Protocol, protocol.id)
-    assert refreshed is not None and refreshed.public_pdf_storage_key is None
+    assert refreshed is not None
+    assert refreshed.pdf_storage_key is not None
+    assert refreshed.public_pdf_storage_key is not None
 
 
 async def test_start_finalize_refuses_an_open_marker(session: AsyncSession) -> None:

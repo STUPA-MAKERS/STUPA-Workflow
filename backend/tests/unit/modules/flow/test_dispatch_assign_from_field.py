@@ -24,7 +24,6 @@ from app.modules.flow.dispatch import (
 )
 from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher
 from app.modules.flow.mail_actions import NotificationActionDispatcher
-from app.modules.flow.paperless_actions import PaperlessFilingDispatcher
 from app.settings import load_settings
 
 
@@ -152,9 +151,7 @@ def test_build_worker_dispatcher_chains_all_handlers() -> None:
     maker: Any = object()
     chain = build_worker_dispatcher(None, maker, settings)
     assert isinstance(chain, ChainActionDispatcher)
-    notify, extras, paperless = chain.dispatchers
-    assert isinstance(paperless, PaperlessFilingDispatcher)
-    assert paperless.pool is None
+    notify, extras = chain.dispatchers
     assert isinstance(notify, NotificationActionDispatcher)
     assert isinstance(extras, FlowExtrasActionDispatcher)
     assert notify.queue is None
@@ -166,7 +163,6 @@ def test_build_worker_dispatcher_chains_all_handlers() -> None:
 def test_build_worker_dispatcher_wraps_the_pool() -> None:
     pool: Any = object()
     chain = build_worker_dispatcher(pool, object())  # type: ignore[arg-type]
-    notify, _extras, paperless = chain.dispatchers
-    assert paperless.pool is pool  # type: ignore[attr-defined]
+    notify, _extras = chain.dispatchers
     assert notify.queue is not None  # type: ignore[attr-defined]
     assert notify.settings is not None  # type: ignore[attr-defined]

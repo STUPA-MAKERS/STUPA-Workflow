@@ -21,13 +21,12 @@ from pydantic import AliasChoices
 from app.settings import Settings
 
 #: From tests/unit/, parents[2] is backend and parents[3] is the repo root that holds deploy/.
-_EXAMPLE = (
-    Path(__file__).resolve().parents[3] / "deploy" / ".env.example"
-).read_text(encoding="utf-8")
+_EXAMPLE = (Path(__file__).resolve().parents[3] / "deploy" / ".env.example").read_text(
+    encoding="utf-8"
+)
 
 #: Keys in the template that the API deliberately does not read.
 #: The postgres and ALTCHA images and the compose interpolation read their keys, and
-#: the typst service reads its own (``typst/typst_service/app.py``, ``compiler.py``), and
 #: the start command of the api container reads ``API_WORKERS`` (``backend/Dockerfile``). No
 #: "documented but dead" key is listed on purpose: a key an operator can set that
 #: changes nothing is worse than no key at all, so such a key leaves the template.
@@ -38,11 +37,6 @@ _NOT_READ_BY_THE_API = {
     "ALTCHA_ROOT_PASSWORD": "altcha sidecar",
     "WEB_PORT": "compose interpolation",
     "WEB_HOST": "compose interpolation",
-    "TYPST_MAX_BODY_BYTES": "typst service",
-    "TYPST_MAX_ASSETS": "typst service",
-    "TYPST_MAX_ASSET_BYTES": "typst service",
-    "TYPST_COMPILE_TIMEOUT_S": "typst service",
-    "TYPST_MAX_CONCURRENCY": "typst service",
     "API_WORKERS": "api container command (backend/Dockerfile CMD)",
 }
 

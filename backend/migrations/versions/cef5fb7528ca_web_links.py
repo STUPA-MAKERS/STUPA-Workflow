@@ -19,7 +19,7 @@ The downgrade removes the links with an address end, because the old kind checks
 accept them.
 
 Revision ID: cef5fb7528ca
-Revises: 6fd48a18ac76
+Revises: 5c8d1e7a3f26
 Create Date: 2026-12-09 21:30:00.000000
 """
 
@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "cef5fb7528ca"
-down_revision: str | None = "6fd48a18ac76"
+down_revision: str | None = "5c8d1e7a3f26"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -39,6 +39,7 @@ _OLD: tuple[str, ...] = (
     "application",
     "meeting",
     "agenda_item",
+    "protocol",
     "vote",
     "appointment",
     "gremium",
@@ -47,7 +48,9 @@ _OLD: tuple[str, ...] = (
     "order",
     "event",
     "budget",
+    "plan_version",
     "todo",
+    "document",
     "paperless",
     "nextcloud",
 )

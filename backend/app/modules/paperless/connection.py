@@ -1,6 +1,6 @@
-"""The Paperless connection: the read, the save, the test and the client of the worker.
+"""The Paperless connection: the read, the save, the test and the client.
 
-One row holds the address, the address for links, the token and the five switches. A save
+One row holds the address, the address for links, the token and the switch of the insert. A save
 checks the host of the address against the deploy setting `PAPERLESS_HOST_ALLOWLIST`
 (spec 002514) and writes an audit entry without the token
 (spec 002531). No read returns the token
@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import select, update
@@ -36,9 +35,6 @@ from app.modules.paperless.schemas import ConnectionIn, ConnectionOut, Connectio
 from app.settings import Settings
 from app.shared.errors import ValidationProblem
 
-#: The parts of the integration that file documents.
-Part = Literal["protocols", "applications", "plans"]
-
 #: The time limit of the connection test, so the admin page gets its answer soon.
 TEST_TIMEOUT_SECONDS = 5.0
 #: The problem code of an address change that keeps the stored token.
@@ -52,13 +48,6 @@ ClientFactory = Callable[[str, str, tuple[str, ...]], PaperlessClient]
 def default_client(base_url: str, token: str, allowlist: tuple[str, ...]) -> PaperlessClient:
     """Build the client of a connection."""
     return PaperlessClient(base_url=base_url, token=token, allowlist=allowlist)
-
-
-def _since(on: bool, before: datetime | None, now: datetime) -> datetime | None:
-    """The moment a switch went on: kept while it stays on, new when it goes on."""
-    if not on:
-        return None
-    return before if before is not None else now
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,11 +77,7 @@ class ConnectionService:
             base_url=row.base_url,
             public_url=row.public_url,
             token_set=bool(row.token),
-            file_protocols=bool(row.file_protocols),
-            file_applications=bool(row.file_applications),
-            file_plans=bool(row.file_plans),
             insert_enabled=bool(row.insert_enabled),
-            link_enabled=bool(row.link_enabled),
             allowed_hosts=tuple(self.settings.paperless_host_allowlist),
         )
 
@@ -100,8 +85,8 @@ class ConnectionService:
         """Return the connection without its token."""
         return self._out(await self.row())
 
-    async def save(self, data: ConnectionIn, *, actor: str, now: datetime) -> ConnectionOut:
-        """Save the connection and the switches, and write the audit entry.
+    async def save(self, data: ConnectionIn, *, actor: str) -> ConnectionOut:
+        """Save the connection and the switch of the insert, and write the audit entry.
 
         Raises:
             ValidationProblem: The host of the address is not in the allowlist (422
@@ -149,14 +134,7 @@ class ConnectionService:
                 base_url=base_url,
                 public_url=public_url,
                 token=token,
-                file_protocols=data.file_protocols,
-                protocols_since=_since(data.file_protocols, before.protocols_since, now),
-                file_applications=data.file_applications,
-                applications_since=_since(data.file_applications, before.applications_since, now),
-                file_plans=data.file_plans,
-                plans_since=_since(data.file_plans, before.plans_since, now),
                 insert_enabled=data.insert_enabled,
-                link_enabled=data.link_enabled,
             )
         )
         token_changed = token != old_token
@@ -170,11 +148,7 @@ class ConnectionService:
                 "baseUrl": base_url,
                 "publicUrl": public_url,
                 "tokenChanged": token_changed,
-                "fileProtocols": data.file_protocols,
-                "fileApplications": data.file_applications,
-                "filePlans": data.file_plans,
                 "insertEnabled": data.insert_enabled,
-                "linkEnabled": data.link_enabled,
             },
         )
         return self._out(await self.row())
@@ -200,23 +174,6 @@ class ConnectionService:
         return ConnectionTestOut(ok=True)
 
 
-def part_since(row: PaperlessSettings, part: Part) -> datetime | None:
-    """The moment the switch of a part went on, or None while the part is off.
-
-    A part is off while its switch is off or the connection has no address
-    (spec 002512).
-    """
-    if not row.base_url or not row.token:
-        return None
-    match part:
-        case "protocols":
-            return row.protocols_since if row.file_protocols else None
-        case "applications":
-            return row.applications_since if row.file_applications else None
-        case "plans":
-            return row.plans_since if row.file_plans else None
-
-
 def insert_on(row: PaperlessSettings) -> bool:
     """Tell whether the part `Aus Paperless einfügen` is on.
 
@@ -227,12 +184,12 @@ def insert_on(row: PaperlessSettings) -> bool:
 
 
 def links_on(row: PaperlessSettings) -> bool:
-    """Tell whether the part `Paperless-Dokumente verknüpfen` is on.
+    """Tell whether the links with a Paperless end are on.
 
-    The part is off while its switch is off or the connection has no address
-    ((spec 002512), 002767).
+    The links have no switch of their own: they are on while the connection has an
+    address and a token (spec 002762). The router checks the feature switch.
     """
-    return bool(row.base_url and row.token and row.link_enabled)
+    return bool(row.base_url and row.token)
 
 
 def get_connection_service(db: DbSession, settings: SettingsDep) -> ConnectionService:

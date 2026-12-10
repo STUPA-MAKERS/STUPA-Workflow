@@ -2,16 +2,9 @@
 id: "002526"
 title: The admin page lists the filings that failed
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-23
-tests:
-  - "backend/tests/integration/modules/paperless/test_paperless.py:test_a_job_fails_after_eight_tries_and_starts_again"
-  - "frontend/src/app/pages/admin/paperless/paperless.component.spec.ts:PaperlessComponent"
-implementation:
-  - backend/app/modules/paperless/filings.py
-  - backend/app/modules/paperless_filing/router.py
-  - frontend/src/app/pages/admin/paperless
+updated: 2026-12-09
 scope:
   - backend/app/
   - frontend/src/app/
