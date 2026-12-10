@@ -90,6 +90,9 @@ page of its own; the Antrag detail has no section and no dialog for it.
   transitions in a dialog; nothing fires by itself.
 - `order-form` — kit `app-form-screen`. A new Bestellung takes the Antrag from
   `?application=<id>` or from the first field (`pending-applications?withOrders=true`).
+  A new Bestellung of an Antrag starts with the title of the Antrag as Bezeichnung and
+  the rest of the approved amount (`approvalRest`; the requested amount when none is
+  set) as planned price; without picked positions the price goes back to the rest.
   Picked positions fill the planned price (sum of the preferred offers) and, with one
   position, the link (first address in the text of the preferred offer); a typed value
   stays. The account of the buyer is a picker below the form; in an existing Bestellung

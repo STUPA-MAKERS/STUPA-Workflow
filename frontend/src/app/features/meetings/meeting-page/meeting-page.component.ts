@@ -83,6 +83,7 @@ import { TodoLinkedListComponent } from '../../todos/linked-list/todo-linked-lis
 import { clock, weekdayDate } from '@shared/date-format';
 import { pageItemTitle } from '../../../layout/page-title.service';
 import { provideVotingApi } from '../../voting/voting-api.provider';
+import { meetingActions } from '../meeting-actions.util';
 
 /** The ids of the session menu. */
 type SessionAction =
@@ -505,6 +506,7 @@ export class MeetingPageComponent {
     const m = this.meeting();
     const t = (key: Parameters<I18nService['translate']>[0]): string => this.i18n.translate(key);
     const when = (on: boolean, item: RowMenuItem): readonly RowMenuItem[] => (on ? [item] : []);
+    const actions = meetingActions(m, t);
     // A phone dock holds the attendance and the votes as icon buttons; it is hidden only while a
     // planned meeting has no item open (no agenda yet).
     const noDock = this.phone() && m.status === 'planned' && !this.top();
@@ -529,11 +531,7 @@ export class MeetingPageComponent {
         label: t('todos.linked.top'),
         icon: 'link',
       }),
-      ...when(m.canEdit ?? m.canManage, {
-        id: 'settings',
-        label: t('meetings.settings.title'),
-        icon: 'edit',
-      }),
+      ...(actions.settings ? [actions.settings] : []),
       ...when(!this.phone() || noDock, {
         id: 'attendance',
         label: t('meetings.page.recordAttendance'),
@@ -570,12 +568,7 @@ export class MeetingPageComponent {
         danger: true,
         disabledReason: this.anyOpenVote() ? t('meetings.page.closeBlocked') : null,
       }),
-      ...when(m.canDelete, {
-        id: 'delete',
-        label: t('meetings.delete.title'),
-        icon: 'trash',
-        danger: true,
-      }),
+      ...(actions.delete ? [actions.delete] : []),
     ];
     const p = this.protocol();
     // The items come from the page inputs, not from the child: the child gets its inputs only

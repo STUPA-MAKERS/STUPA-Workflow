@@ -14,6 +14,7 @@ import { OrdersRefresh } from './orders-refresh';
 const APPLICATION = {
   id: 'a-1',
   currency: 'EUR',
+  amount: '150.00',
   data: {
     title: 'Technik für den Saal',
     costs: [
@@ -191,9 +192,53 @@ describe('OrderFormComponent', () => {
     cmp.onValue({ ...cmp.value(), positionIds: ['p-2'] });
     expect(cmp.value()).toMatchObject({ plannedAmount: 99, url: 'https://own.example.org' });
     cmp.onValue({ ...cmp.value(), plannedAmount: '', url: '', positionIds: undefined });
-    expect(cmp.value()).toMatchObject({ plannedAmount: null, url: '' });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 100, url: '' });
     cmp.onValue({ ...cmp.value(), plannedAmount: undefined, positionIds: ['p-1'] });
     expect(cmp.value()).toMatchObject({ plannedAmount: 100 });
+  });
+
+  /** (spec 003415): a new Bestellung starts with the rest of the approved amount. */
+  it('starts with the rest of the approved amount and keeps a typed price', async () => {
+    const { cmp } = await setup({ application: 'a-1' });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 100 });
+    cmp.onValue({ ...cmp.value(), positionIds: ['p-2'] });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 12.5 });
+    cmp.onValue({ ...cmp.value(), positionIds: [] });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 100 });
+    cmp.onValue({ ...cmp.value(), plannedAmount: 42 });
+    cmp.onValue({ ...cmp.value(), positionIds: ['p-1'] });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 42 });
+  });
+
+  it('takes the requested amount without an approved amount', async () => {
+    const requested = await setup({ application: 'a-1', list: { ...LIST, approvedAmount: null, total: '20.00' } });
+    expect(requested.cmp.value()).toMatchObject({ plannedAmount: 130 });
+  });
+
+  it('leaves the planned price empty for a rest of 0', async () => {
+    const spent = await setup({ application: 'a-1', list: { ...LIST, total: '250.00' } });
+    expect(spent.cmp.value()).toMatchObject({ plannedAmount: null });
+  });
+
+  it('keeps the planned price of an existing Bestellung', async () => {
+    const { cmp } = await setup({ id: 'o-1', first: order({ positionIds: [], plannedAmount: '7.00' }) });
+    expect(cmp.value()).toMatchObject({ plannedAmount: 7, title: 'Beamer' });
+  });
+
+  /** (spec 003416): a new Bestellung starts with the title of its Antrag. */
+  it('starts with the title of the Antrag and keeps a typed Bezeichnung', async () => {
+    const { cmp, client } = await setup();
+    cmp.onValue({ ...cmp.value(), applicationId: 'a-1' });
+    expect(cmp.value()).toMatchObject({ title: 'Technik für den Saal' });
+    client.getApplication.mockReturnValueOnce(of({ ...APPLICATION, id: 'a-2', data: { title: 'x'.repeat(250) } }));
+    cmp.onValue({ ...cmp.value(), applicationId: 'a-2' });
+    expect(cmp.value()['title']).toBe('x'.repeat(200));
+    cmp.onValue({ ...cmp.value(), title: 'Eigene Bezeichnung' });
+    cmp.onValue({ ...cmp.value(), applicationId: 'a-1' });
+    expect(cmp.value()).toMatchObject({ title: 'Eigene Bezeichnung' });
+    cmp.onValue({ ...cmp.value(), title: 'Technik für den Saal' });
+    cmp.onValue({ ...cmp.value(), applicationId: NO_APPLICATION });
+    expect(cmp.value()).toMatchObject({ title: '', plannedAmount: null });
   });
 
   /** (spec 002868): the sum and its warning stand in the detail, not in the form. */

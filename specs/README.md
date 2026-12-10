@@ -689,6 +689,8 @@ specs/
 | [003013](requirements/functional/finance/orders/003013_orders-feature-switch.md) | Bestellungen have a feature switch | approved |
 | [003014](requirements/functional/finance/orders/003014_order-without-antrag.md) | A Bestellung can have no Antrag | approved |
 | [003406](requirements/functional/finance/orders/003406_order-list-row-menu.md) | Each row of the Bestellungen has the menu of its detail | approved |
+| [003415](requirements/functional/finance/orders/003415_order-planned-amount-from-approval.md) | A new Bestellung starts with the rest of the approved amount as planned price | approved |
+| [003416](requirements/functional/finance/orders/003416_order-title-from-antrag.md) | A new Bestellung starts with the title of its Antrag as Bezeichnung | approved |
 | [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
 | [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
 | [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
@@ -1018,6 +1020,7 @@ specs/
 | [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
 | [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
+| [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |

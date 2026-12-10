@@ -20,6 +20,8 @@ import { ButtonComponent, ButtonGroupComponent, DateBlockComponent, EmptyStateCo
 import { meetingDay, meetingTimeText } from '../meetings-display.util';
 import { type MeetingGroup, overviewGroups, topsLabel } from '../meetings-overview.util';
 import { MeetingsTimelineService } from '../meetings-timeline.service';
+import { MeetingDialogsService } from '../meeting-dialogs.service';
+import { meetingRowItems } from '../meeting-actions.util';
 import { RowChevronComponent } from '@shared/ui/row-chevron/row-chevron.component';
 import { weekdayName } from '@shared/date-format';
 import { PullRefreshDirective } from '@shared/ui/pull-refresh/pull-refresh.directive';
@@ -35,7 +37,8 @@ import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pu
  * "Anstehend · <Monat>" and "Vergangen · <Monat>". A row shows the date, the title, the
  * status, the Gremium, the time and the number of agenda items. "Frühere Sitzungen laden"
  * ends the list; "Neue Sitzung" is the FAB of the list (on a phone the button of the
- * header). Edit, beamer and delete are in the ⋮ menu of the meeting page.
+ * header). A row has the ⋮ of Einstellungen and Löschen (spec 003417); the beamer and the
+ * rest stay in the ⋮ menu of the meeting page.
  *
  * A search collapses the groups into one list of hits by relevance (server side).
  * `MeetingsComponent` provides the timeline and the dialog services.
@@ -74,6 +77,7 @@ export class MeetingsListComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly timeline = inject(MeetingsTimelineService);
+  private readonly dialogs = inject(MeetingDialogsService);
 
   /** "Neue Sitzung" shows (an admin, or `session.manage` in a Gremium). */
   readonly canCreate = input(false);
@@ -139,6 +143,17 @@ export class MeetingsListComponent {
   /** Open the meeting page. */
   open(id: Uuid): void {
     void this.router.navigate(['/meetings', id]);
+  }
+
+  /** The entries of the ⋮ of a row (spec 003417). */
+  rowItems(m: Meeting): readonly RowMenuItem[] {
+    return meetingRowItems(m, (key) => this.i18n.translate(key));
+  }
+
+  /** A row entry opens the dialog of the meeting page; the dialogs update the list. */
+  onRowMenu(m: Meeting, item: RowMenuItem): void {
+    if (item.id === 'settings') this.dialogs.openSettings(m);
+    else if (item.id === 'delete') this.dialogs.askDeleteMeeting(m);
   }
 
   /** The ⋮ menu of the phone header. */
