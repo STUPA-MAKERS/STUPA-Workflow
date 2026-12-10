@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -18,8 +18,10 @@ import {
   type ListRow,
   type LoadState,
   ToastService,
+  downloadBlob,
 } from '@stupa-makers/ui-kit';
-import { ListDetailScreenComponent, type ScreenAction } from '@stupa-makers/ui-kit/screens';
+import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
+import { type BulkCalls, BulkActionsComponent } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { DocumentsRefresh } from './documents-refresh';
 import { documentRow } from './documents.util';
 
@@ -65,13 +67,14 @@ const absentPages = (problem: UploadProblem | null | undefined): string =>
  * The first chip picks the filter: every document, the documents of document forms or the
  * documents of elements. A person with `document.manage` makes a document from a document
  * form in the pane (spec 003343) and uploads a PDF: it becomes a version of its document or
- * a new document, and the pane then shows it (spec 003307, 003366).
+ * a new document, and the pane then shows it (spec 003307, 003366). Several selected
+ * documents download as one ZIP file or are deleted (spec 003284, 003402).
  */
 @Component({
   selector: 'app-documents-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent],
+  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent],
   templateUrl: './documents-page.component.html',
 })
 export class DocumentsPageComponent {
@@ -90,6 +93,7 @@ export class DocumentsPageComponent {
   private readonly segment = signal<DocumentSegment>('all');
   private readonly search = signal('');
   private readonly uploading = signal(false);
+  private readonly downloading = signal(false);
   /** Counts the reads, so an answer of an older segment is dropped. */
   private seq = 0;
 
@@ -127,10 +131,31 @@ export class DocumentsPageComponent {
       : [],
   );
 
+  /** The multiple selection: download as one ZIP file, and delete for `document.manage` (spec 003284). */
+  protected readonly selection = computed<ScreenSelection>(() => ({
+    actions: [
+      {
+        key: 'bulkDownload',
+        label: this.i18n.translate('documents.page.download'),
+        icon: 'download',
+        busy: this.downloading(),
+      },
+      ...(this.canManage() ? [this.deleteAction()] : []),
+    ],
+  }));
+  private deleteAction(): Action {
+    return { key: 'bulkDelete', label: this.i18n.translate('action.delete'), icon: 'trash', kind: 'danger' };
+  }
+  private readonly bulk = viewChild.required(BulkActionsComponent);
+  protected readonly bulkCalls: BulkCalls = { remove: (id) => this.api.remove(id) };
+
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     const t = (key: TranslationKey): string => this.i18n.translate(key);
     const locale = this.i18n.formatLocale();
-    const rows = this.documents().map((doc) => documentRow(doc, locale, t));
+    const rows = this.documents().map((doc) => ({
+      ...documentRow(doc, locale, t),
+      ...(doc.canDelete ? {} : { blocks: ['bulkDelete'] }),
+    }));
     switch (this.phase()) {
       case 'loading':
         return rows.length ? { state: 'loading', previous: rows } : { state: 'loading' };
@@ -154,8 +179,26 @@ export class DocumentsPageComponent {
     this.load();
   }
 
-  protected onAction({ key }: ScreenAction): void {
-    if (key === 'upload') document.querySelector<HTMLInputElement>('[data-testid="documents-upload"]')?.click();
+  protected onAction({ key, ids }: ScreenAction): void {
+    if (key === 'bulkDownload' && ids?.length) this.downloadMany(ids);
+    else if (this.bulk().open(key, ids, this.documents().length)) return;
+    else if (key === 'upload') document.querySelector<HTMLInputElement>('[data-testid="documents-upload"]')?.click();
+  }
+
+  /** Download the current PDFs of the selected documents as one ZIP file (spec 003402). */
+  private downloadMany(ids: readonly string[]): void {
+    if (this.downloading()) return;
+    this.downloading.set(true);
+    this.api.downloadMany(ids).subscribe({
+      next: (blob) => {
+        this.downloading.set(false);
+        downloadBlob(blob, 'Dokumente.zip');
+      },
+      error: () => {
+        this.downloading.set(false);
+        this.toast.show(this.i18n.translate('documents.error.download'), 'error');
+      },
+    });
   }
 
   /** Upload the picked PDF or images of one printed copy and open its document (spec 003382). */

@@ -113,6 +113,12 @@ class UploadOut(FrozenCamelModel, frozen=True):
     created: bool
 
 
+class DocumentsDownload(FrozenStrictCamelModel, frozen=True):
+    """The documents of one ZIP file (spec 003402)."""
+
+    ids: tuple[UUID, ...] = Field(min_length=1, max_length=50)
+
+
 class DocumentCreate(FrozenStrictCamelModel, frozen=True):
     """A document from a document form and the typed values (spec 003343, 003344)."""
 

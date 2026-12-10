@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import io
 import uuid
+import zipfile
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -565,6 +566,24 @@ async def test_the_read_rule_and_the_filter(
     stranger = api.as_(_STRANGER)
     assert stranger.get("/api/documents").json()["total"] == 0
     assert stranger.get(f"/api/documents/{element_id}").status_code == 404
+
+
+async def test_several_documents_download_as_one_zip(api: _Api) -> None:
+    form_id = _form(api)["id"]
+    first, second = _make(api, form_id), _make(api, form_id)
+    ids = [first["id"], second["id"], first["id"]]
+    got = api.as_(_VIEWER).post("/api/documents/download", json={"ids": ids})
+    assert got.status_code == 200, got.text
+    assert got.headers["content-type"] == "application/zip"
+    assert "Dokumente.zip" in got.headers["content-disposition"]
+    names = zipfile.ZipFile(io.BytesIO(got.content)).namelist()
+    assert names == [f"{first['number']}_v1.pdf", f"{second['number']}_v1.pdf"]
+
+    refused = api.as_(_READER).post("/api/documents/download", json={"ids": ids})
+    assert refused.status_code == 404
+    unknown = api.as_(_VIEWER).post("/api/documents/download", json={"ids": [str(uuid.uuid4())]})
+    assert unknown.status_code == 404
+    assert api.as_(_VIEWER).post("/api/documents/download", json={"ids": []}).status_code == 422
 
 
 async def test_only_a_document_without_an_element_is_deleted(

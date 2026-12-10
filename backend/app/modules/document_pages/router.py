@@ -24,7 +24,9 @@ without the service; a read of a stored PDF works without it (spec 003356).
 
 from __future__ import annotations
 
+import io
 import uuid
+import zipfile
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
@@ -40,6 +42,7 @@ from app.modules.document_pages.reading import DocumentReader, reads_all
 from app.modules.document_pages.schemas import (
     DocumentCreate,
     DocumentOut,
+    DocumentsDownload,
     DocumentsOut,
     DocumentUpdate,
     FieldOut,
@@ -70,6 +73,7 @@ from app.modules.files.storage import ObjectStorage
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError, NotFoundError, PayloadTooLargeError, ProblemDetail
+from app.shared.filenames import content_disposition
 from app.shared.preview import file_response
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -373,6 +377,34 @@ async def upload_document(
     document, created = await store.take(files, await reader.actor(principal))
     await store.session.commit()
     return UploadOut(document=await _fresh(store, reader, document, principal), created=created)
+
+
+@router.post(
+    "/download",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}, **_errors(401, 404, 422, 503)},
+)
+async def download_documents(
+    payload: DocumentsDownload, store: StoreDep, reader: ReaderDep, principal: Member
+) -> Response:
+    """The current PDFs of several documents as one ZIP file (spec 003402).
+
+    One document that the caller cannot read makes the whole answer 404.
+    """
+    documents = [
+        await _readable(store, reader, document_id, principal)
+        for document_id in dict.fromkeys(payload.ids)
+    ]
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        for document in documents:
+            found = await store.version(document, None)
+            archive.writestr(_pdf_name(document, found.number), await store.pdf(found))
+    return Response(
+        buffer.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": content_disposition("attachment", "Dokumente.zip")},
+    )
 
 
 @router.get("/{document_id}", response_model=DocumentOut, responses=_errors(401, 404))
