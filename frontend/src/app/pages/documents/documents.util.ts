@@ -52,8 +52,9 @@ const SOURCE_PAGE: Readonly<Record<string, string>> = {
   event: '/events',
 };
 
-/** The name of a document: its title, else its ID, else its number. */
-export const documentTitle = (doc: DocumentItem): string => doc.title || doc.type || doc.number;
+/** The name of a document: its title, else the name of its element, else its ID, else its number. */
+export const documentTitle = (doc: DocumentItem): string =>
+  doc.title || (doc.from ? doc.fromTitle : '') || doc.type || doc.number;
 
 /** The words of the kind of the element of a document; empty for a kind the app does not know. */
 export function sourceLabel(doc: DocumentItem, t: Translate): string {
@@ -81,7 +82,7 @@ export function documentRow(doc: DocumentItem, locale: string, t: Translate): Li
       doc.type ?? '',
       doc.correspondent ?? '',
       doc.from ? doc.fromTitle || sourceLabel(doc, t) : '',
-    ].filter((part): part is string => !!part),
+    ].filter((part, index, parts): part is string => !!part && part !== title && parts.indexOf(part) === index),
     trailing: dayMonthYear(doc.date, locale) || undefined,
     link: { commands: ['/documents', doc.id] },
   };
