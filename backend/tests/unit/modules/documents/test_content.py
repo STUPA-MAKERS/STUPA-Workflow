@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.modules.documents.content import (
+    LINK_TEXT_LENGTH,
     REDACTED,
     ApplicationDoc,
     DecisionView,
@@ -115,6 +116,33 @@ def test_a_positions_field_is_a_table_with_a_total() -> None:
     assert table["rows"][1]["position"] == ""
     assert table["total"]["label"] == "Summe"
     assert table["total"]["value"].startswith("10,00")
+
+
+def test_an_offer_named_by_a_web_address_is_a_link() -> None:
+    long = "https://www.wir-machen-druck.de/plakat-din-a3-hoch-297-x-420-mm-einseitig.html"
+    kosten = [
+        {
+            "label": "Plakate",
+            "offers": [
+                {"label": "https://www.flyeralarm.com/", "value": 15, "preferred": True},
+                {"label": f" {long} ", "value": 16},
+                {"label": "Druckzentrum, siehe https://example.org", "value": 8},
+                {"label": "ftp://example.org/a", "value": 9},
+            ],
+        }
+    ]
+    doc = _doc(data={**_doc().data, "kosten": kosten}, hidden_keys=frozenset())
+    data = application_data(doc, _TEXTS, "")
+    table = next(s for s in data["sections"] if s["kind"] == "table")
+    offers = [row["offer"] for row in table["rows"]]
+    assert offers[0] == {
+        "text": "flyeralarm.com (bevorzugt)",
+        "link": "https://www.flyeralarm.com/",
+    }
+    assert offers[1] == {"text": "wir-machen-druck.de/plakat-din-a3-hoch-…", "link": long}
+    assert len(offers[1]["text"]) == LINK_TEXT_LENGTH
+    assert offers[2] == "Druckzentrum, siehe https://example.org"
+    assert offers[3] == "ftp://example.org/a"
 
 
 def test_a_title_of_the_assignment_wins_and_a_long_name_is_cut() -> None:
