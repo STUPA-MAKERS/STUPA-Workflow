@@ -13,10 +13,9 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { TodosApiService } from '@core/api/todos.service';
 import { GremienApiService, type GremiumInfo, type GremiumOverview } from '@core/api/gremien.service';
 import type { Uuid } from '@core/api/models';
-import { problemCode } from '@core/api/problem';
+import { teamActionRoute, teamActions, teamDeleteErrorKey, type TeamActionFacts } from '../team-actions.util';
 import { type Team, TeamsApiService } from '@core/api/teams.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -141,7 +140,6 @@ export class GremiumDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly page = inject(GremienComponent, { optional: true });
   protected readonly store = inject(GremienStore);
-  private readonly todos = inject(TodosApiService);
   private readonly features = inject(FeatureService);
   private readonly gremienApi = inject(GremienApiService);
   private readonly teamsApi = inject(TeamsApiService);
@@ -172,30 +170,18 @@ export class GremiumDetailComponent {
 
   readonly gremium = computed<GremiumOverview | null>(() => this.store.find(this.id()));
   /**
-   * The board of the Gremium when the person reads it (spec 000551): `undefined` while it
-   * loads, `null` without one. Only then the detail has the tab "To-Dos".
-   */
-  private readonly gremiumBoardId = toSignal(
-    toObservable(this.id).pipe(
-      switchMap((id) =>
-        id && this.features.isOn('todos')
-          ? this.todos.boards(id).pipe(
-              map((boards) => boards.find((b) => b.kind === 'team' && b.gremiumId === id)?.id ?? null),
-              catchError(() => of(null)),
-            )
-          : of(null),
-      ),
-    ),
-    { initialValue: undefined },
-  );
-  /**
-   * The board of the team when the person reads it: for a free team its members and its
-   * managers (spec 003067).
+   * The board of the team when the person reads it: for a Gremium the field `boardId` of the
+   * list (spec 000551, 003418), `undefined` while the list loads; for a free team its members
+   * and its managers (spec 003067).
    */
   readonly boardId = computed<Uuid | null | undefined>(() => {
     const t = this.team();
-    if (!t || t.gremiumId) return this.gremiumBoardId();
-    return this.features.isOn('todos') && (t.isMember || t.canManage) ? t.boardId : null;
+    if (!this.features.isOn('todos')) return null;
+    if (!t || t.gremiumId) {
+      const g = this.gremium();
+      return g ? (g.boardId ?? null) : undefined;
+    }
+    return t.isMember || t.canManage ? t.boardId : null;
   });
   /** The free team whose Info the person reads: its members and its managers (spec 003077). */
   private readonly infoTeamId = computed<Uuid | null>(() => {
@@ -334,41 +320,21 @@ export class GremiumDetailComponent {
   readonly deleteOpen = signal(false);
   readonly deleting = signal(false);
 
-  readonly menu = computed<RowMenuSection[]>(() => {
-    if (this.free()) return this.freeMenu();
-    const g = this.gremium();
-    const t = (k: Parameters<I18nService['translate']>[0]) => this.i18n.translate(k);
-    const phoneItems = this.phone() ? this.phoneMenu(g, t) : [];
-    const items: RowMenuItem[] = [
-      ...phoneItems,
-      ...(this.canNotify()
-        ? [{ id: 'notify', label: t('gremien.detail.notify'), icon: 'mail' as const }]
-        : []),
-      ...(this.boardId() ? [{ id: 'board', label: t('gremien.detail.openBoard'), icon: 'kanban' as const }] : []),
-      ...(this.features.isOn('meetings')
-        ? [{ id: 'meetings', label: t('gremien.detail.allMeetings'), icon: 'users' as const }]
-        : []),
-      ...(this.features.isOn('voting')
-        ? [{ id: 'votes', label: t('gremien.detail.votes'), icon: 'vote' as const }]
-        : []),
-    ];
-    return [{ items }];
-  });
+  /** What the actions of the team depend on (spec 003418). */
+  private readonly actionFacts = computed<TeamActionFacts>(() => ({
+    gremiumId: this.free() ? null : this.id(),
+    canNotify: this.canNotify(),
+    boardId: this.boardId(),
+    meetingsOn: this.features.isOn('meetings'),
+    votingOn: this.features.isOn('voting'),
+    canManage: this.canManageTeam(),
+  }));
 
-  /** The ⋮ menu of a free team: the board, and rename and delete for a manager. */
-  private freeMenu(): RowMenuSection[] {
+  readonly menu = computed<RowMenuSection[]>(() => {
     const t = (k: TranslationKey) => this.i18n.translate(k);
-    const board: RowMenuItem[] = this.boardId()
-      ? [{ id: 'board', label: t('gremien.detail.openBoard'), icon: 'kanban' }]
-      : [];
-    const manage: RowMenuItem[] = this.canManageTeam()
-      ? [
-          { id: 'rename', label: t('teams.rename'), icon: 'edit' },
-          { id: 'delete', label: t('teams.delete'), icon: 'trash', danger: true },
-        ]
-      : [];
-    return [{ items: [...board, ...manage] }];
-  }
+    const phoneItems = this.free() || !this.phone() ? [] : this.phoneMenu(this.gremium(), t);
+    return [{ items: [...phoneItems, ...teamActions(this.actionFacts(), t)] }];
+  });
 
   /** The menu items only the phone shows: calendar, the next meeting and the admin page. */
   private phoneMenu(
@@ -442,14 +408,7 @@ export class GremiumDetailComponent {
       error: (err: unknown) => {
         this.deleting.set(false);
         this.deleteOpen.set(false);
-        const code = problemCode(err);
-        const key: TranslationKey =
-          code === 'team_has_sub_teams'
-            ? 'teams.toast.hasSubTeams'
-            : code === 'team_board_not_empty'
-              ? 'teams.toast.boardNotEmpty'
-              : 'teams.toast.failed';
-        this.toast.show(this.i18n.translate(key), 'error');
+        this.toast.show(this.i18n.translate(teamDeleteErrorKey(err)), 'error');
       },
     });
   }
@@ -489,21 +448,16 @@ export class GremiumDetailComponent {
       case 'notify':
         this.notifyOpen.set(true);
         break;
-      case 'board':
-        void this.router.navigate(['/todos', this.boardId()]);
-        break;
       case 'rename':
         this.renameOpen.set(true);
         break;
       case 'delete':
         this.deleteOpen.set(true);
         break;
-      case 'meetings':
-        void this.router.navigate(['/meetings'], { queryParams: { committee: this.id() } });
-        break;
-      case 'votes':
-        void this.router.navigate(['/voting'], { queryParams: { committee: this.id() } });
-        break;
+      default: {
+        const route = teamActionRoute(item.id, this.actionFacts());
+        if (route) void this.router.navigate([...route.commands], { queryParams: route.query });
+      }
     }
   }
 }

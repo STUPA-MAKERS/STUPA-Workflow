@@ -126,7 +126,16 @@ def _meeting(
     )
 
 
-async def test_overview_member_rows() -> None:
+def _boards(found: dict[uuid.UUID, uuid.UUID]) -> Any:
+    async def readable(_self: Any, _ids: Any, _principal: Any) -> dict[uuid.UUID, uuid.UUID]:
+        return found
+
+    return readable
+
+
+async def test_overview_member_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    board = uuid.uuid4()
+    monkeypatch.setattr(GremienService, "_readable_boards", _boards({G1: board}))
     g1 = SimpleNamespace(
         id=G1,
         name="AStA",
@@ -168,9 +177,11 @@ async def test_overview_member_rows() -> None:
     assert second.role_name == {} and second.member_count == 0 and not second.live
     assert second.next_meeting is not None and second.next_meeting.id == only_undated.id
     assert second.logo_url is None and second.protocols_public is False
+    assert (first.board_id, second.board_id) == (board, None)
 
 
-async def test_overview_view_all_marks_foreign_gremien() -> None:
+async def test_overview_view_all_marks_foreign_gremien(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(GremienService, "_readable_boards", _boards({}))
     g2 = SimpleNamespace(
         id=G2,
         name="STUPA",
