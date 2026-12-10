@@ -71,7 +71,9 @@ interface StartOptions {
 async function start(url: string, opts: StartOptions = {}) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.media ?? []));
-  const api = gremienApiMock({ overview: opts.overview ?? jest.fn(() => of(ITEMS)) });
+  const boardId = opts.boards?.find((b) => b.kind === 'team' && (b.gremiumId ?? 'g-1') === 'g-1')?.id ?? null;
+  const items = ITEMS.map((g) => (g.id === 'g-1' ? { ...g, boardId } : g));
+  const api = gremienApiMock({ overview: opts.overview ?? jest.fn(() => of(items)) });
   const auth = {
     can: jest.fn((p: string) => (p === 'admin.gremien' && opts.admin === true) || p === 'gremium.view_all'),
     canInGremium: jest.fn((_id: string, p: string) => opts.plan === true && p === 'session.manage'),
@@ -367,7 +369,7 @@ describe('GremiumDetailComponent', () => {
       const s = await start('/teams/g-1?tab=todos', { boards, board: gremiumBoard });
       restore = s.restore;
       const d = s.detail();
-      expect(s.todos.boards).toHaveBeenCalledWith('g-1');
+      expect(s.todos.boards).not.toHaveBeenCalled();
       expect(d.tab()).toBe('todos');
       expect(d.tabs().map((t) => t.label)).toEqual(['Sitzungen', 'Mitglieder', 'Anwesenheit', 'Beschlüsse', 'To-Dos', 'Sub-Teams']);
       expect(s.todos.board).toHaveBeenCalledWith('b-7');
@@ -389,15 +391,6 @@ describe('GremiumDetailComponent', () => {
       expect(d.menu()[0].items.map((i) => i.id)).toEqual(['meetings', 'votes']);
     });
 
-    it('has no tab To-Dos when the boards fail to load', async () => {
-      TestBed.overrideProvider(TodosApiService, {
-        useValue: { boards: jest.fn(() => throwError(() => new Error('x'))), board: jest.fn(), linked: jest.fn() },
-      });
-      const s = await start('/teams/g-1?tab=todos');
-      restore = s.restore;
-      expect(s.detail().tabs().map((t) => t.id)).not.toContain('todos');
-    });
-
     it('shows the empty state when the board fails to load', async () => {
       TestBed.overrideProvider(TodosApiService, {
         useValue: {
@@ -406,7 +399,7 @@ describe('GremiumDetailComponent', () => {
           linked: jest.fn(() => of([])),
         },
       });
-      const s = await start('/teams/g-1?tab=todos');
+      const s = await start('/teams/g-1?tab=todos', { boards });
       restore = s.restore;
       expect(screen.getByText('Keine offenen To-Dos')).toBeTruthy();
     });

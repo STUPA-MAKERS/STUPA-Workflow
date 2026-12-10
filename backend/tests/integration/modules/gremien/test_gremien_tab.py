@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy import delete as sa_delete
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -32,6 +33,8 @@ from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team
+from app.modules.todos.models import TodoBoard
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
@@ -297,6 +300,32 @@ async def test_overview_member_and_view_all(
     viewer = Principal(sub="viewer-x", permissions={"gremium.view_all"})
     ids = {r["id"] for r in _client(app_for, viewer).get("/api/committees/overview").json()}
     assert {str(w.gremium_id), str(w.other_id)} <= ids
+
+
+async def test_overview_board_id_only_for_readers(
+    maker: async_sessionmaker[AsyncSession], app_for: FastAPI
+) -> None:
+    """(spec 003418): ``boardId`` names the board of the team of the Gremium for a reader."""
+    w = await _world(maker)
+    async with maker() as s:
+        team = await s.scalar(sa_select(Team).where(Team.gremium_id == w.gremium_id))
+        if team is None:
+            team = Team(name=None, gremium_id=w.gremium_id)
+            s.add(team)
+            await s.flush()
+        board = TodoBoard(name="STUPA", kind="team", team_id=team.id)
+        s.add(board)
+        await s.commit()
+        board_id = board.id
+    rows = _client(app_for, w.me).get("/api/committees/overview").json()
+    assert rows[0]["boardId"] == str(board_id)
+    viewer = Principal(sub="viewer-b", permissions={"gremium.view_all"})
+    row = next(
+        r
+        for r in _client(app_for, viewer).get("/api/committees/overview").json()
+        if r["id"] == str(w.gremium_id)
+    )
+    assert row["boardId"] is None
 
 
 async def test_overview_logo_url_follows_the_square_logo(
