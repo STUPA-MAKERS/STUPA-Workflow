@@ -92,6 +92,9 @@ class GremiumMeetingOut(_GremienOut, frozen=True):
     protocol_status: ProtocolStatus | None
     #: The final protocol carries the approval mark (spec 000924).
     protocol_approved: bool
+    #: The values of the read of one meeting for the person (spec 003419).
+    can_edit: bool = False
+    can_delete: bool = False
 
 
 class AttendanceMonthOut(_GremienOut, frozen=True):

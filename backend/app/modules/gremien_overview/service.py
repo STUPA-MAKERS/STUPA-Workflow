@@ -61,7 +61,7 @@ from sqlalchemy.orm import aliased
 
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import GREMIUM_VIEW_ALL
+from app.modules.auth.policy import GREMIUM_VIEW_ALL, has_gremium_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.access import views_all
@@ -644,8 +644,15 @@ class GremienService:
         ]
         return sorted(found, key=_member_order)
 
-    async def meetings(self, gremium_id: UUID) -> list[GremiumMeetingOut]:
+    async def meetings(
+        self, gremium_id: UUID, principal: Principal | None = None
+    ) -> list[GremiumMeetingOut]:
         """Return the meetings of a gremium, the newest first.
+
+        ``canEdit`` and ``canDelete`` mirror the read of one meeting for ``principal``
+        (spec 003419): ``session.manage`` in the Gremium or ``meeting.edit_all`` edits;
+        ``session.manage`` deletes, a meeting with a final protocol only with
+        ``meeting.delete_finalized``.
 
         ``memberCount`` is the size of the roster of the meeting (the members of the
         gremium, plus every principal with an attendance record, see
@@ -699,11 +706,25 @@ class GremienService:
                 )
             ).all()
         )
-        return [
+        manage = principal is not None and await has_gremium_permission(
+            self.session, principal, "session.manage", gremium_id
+        )
+        edit_all = principal is not None and principal.has("meeting.edit_all")
+        delete_final = principal is not None and principal.has("meeting.delete_finalized")
+        rows = [
             _meeting_row(
                 m, recorded.get(m.id, {}), members, items.get(m.id, 0), protocols.get(m.id)
             )
             for m in meetings
+        ]
+        return [
+            row.model_copy(
+                update={
+                    "can_edit": manage or edit_all,
+                    "can_delete": manage and (row.protocol_status != "final" or delete_final),
+                }
+            )
+            for row in rows
         ]
 
     def _closed_in(self, gremium_id: UUID, first: _date, end: _date) -> ColumnElement[bool]:

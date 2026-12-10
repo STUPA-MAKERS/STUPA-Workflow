@@ -420,6 +420,7 @@ specs/
 | [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | approved |
 | [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
 | [003418](requirements/functional/collaboration/teams/003418_team-list-row-menu.md) | Each row of the Teams has the menu of its detail | approved |
+| [003419](requirements/functional/collaboration/teams/003419_team-meetings-row-menu.md) | Each row of the tab Sitzungen of a team has the menu of its meeting | approved |
 | [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
 | [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
 | [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | replaced |
