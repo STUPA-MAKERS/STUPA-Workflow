@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -13,14 +16,10 @@ from app.modules.auth import oauth
 from app.modules.site_config.features import FeatureSwitches
 
 
-class _FakeSession:
-    async def commit(self) -> None:
-        return None
-
-
 class _FakeSite:
     def __init__(self) -> None:
-        self.session = _FakeSession()
+        # The route only commits; the save itself is faked, so no query runs.
+        self.session = SimpleNamespace(commit=AsyncMock())
         self.stored = FeatureSwitches()
 
     async def features(self) -> FeatureSwitches:
