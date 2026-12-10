@@ -27,12 +27,18 @@ export interface DocumentSource {
   readonly id: Uuid;
 }
 
+/** The ID of the type of a document with the title of the type, as `<title> (<ID>)` (spec 003420). */
+export const typeLabel = (title: string | null, key: string | null): string =>
+  key ? (title ? `${title} (${key})` : key) : '';
+
 /** One document (spec 003302, 003345). */
 export interface DocumentItem {
   readonly id: Uuid;
   readonly number: string;
   readonly format: 'form' | 'minutes';
   readonly type: string | null;
+  /** The title that the type of the document has now (spec 003420); else null. */
+  readonly typeTitle: string | null;
   readonly edition: string | null;
   readonly title: string | null;
   readonly correspondent: string | null;

@@ -83,7 +83,12 @@ from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear, In
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.appointments import readable as appointment_readable
 from app.modules.calendar.models import Appointment
-from app.modules.document_store.models import Document, format_document_number
+from app.modules.document_store.models import (
+    Document,
+    DocumentType,
+    format_document_number,
+    type_label,
+)
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
@@ -308,14 +313,14 @@ DOCUMENT_VIEW = "document.view"
 DOCUMENT_MANAGE = "document.manage"
 
 
-def _document_target_of(doc: Document) -> Resolved:
-    """A document of the platform with its number and type (spec 003302)."""
+def _document_target_of(doc: Document, type_title: str | None = None) -> Resolved:
+    """A document of the platform with its number and type (spec 003302, 003420)."""
     number = format_document_number(doc.number)
     return Resolved(
         accessible=True,
         title=doc.title or number,
         url=f"/documents/{doc.id}",
-        detail=TodoLinkDetail(number=number, document_type=doc.doc_type),
+        detail=TodoLinkDetail(number=number, document_type=type_label(type_title, doc.doc_type)),
     )
 
 
@@ -1007,9 +1012,20 @@ class LinkResolver:
     ) -> dict[uuid.UUID, Resolved]:
         """Resolve the documents: ``document.view`` or the read of the source (spec 003304)."""
         docs = (await self.session.scalars(select(Document).where(Document.id.in_(ids)))).all()
+        type_ids = {doc.type_id for doc in docs if doc.type_id is not None}
+        titles: dict[uuid.UUID, str | None] = (
+            {
+                row.id: row.title
+                for row in await self.session.execute(
+                    select(DocumentType.id, DocumentType.title).where(DocumentType.id.in_(type_ids))
+                )
+            }
+            if type_ids
+            else {}
+        )
         every = principal.has(DOCUMENT_VIEW) or principal.has(DOCUMENT_MANAGE)
         return {
-            doc.id: _document_target_of(doc)
+            doc.id: _document_target_of(doc, titles.get(doc.type_id) if doc.type_id else None)
             for doc in docs
             if doc.id in open_ids or every or await self.source_readable(doc, principal)
         }

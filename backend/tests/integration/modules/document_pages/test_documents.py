@@ -11,7 +11,7 @@ pages. (spec 003309) an earlier version comes back. (spec 003324) the title chan
 (spec 003359) only a document without an element is deleted. (spec 003365) the empty
 print. (spec 003311) the assignments of the Antragsarten. (spec 003384) the job examines
 a scan with the dataset of its printed copy. (spec 003388) the fields with handwriting and
-their images.
+their images. (spec 003420) the title of the type beside its ID.
 """
 
 from __future__ import annotations
@@ -611,6 +611,19 @@ async def test_the_assignments_name_each_antragsart(api: _Api, seed: GuestSeed) 
     assert ("application", str(seed.type_id)) in kinds
     assert ("protocol", None) in kinds
     assert api.as_(_MANAGER).get("/api/admin/documents/assignments").status_code == 403
+
+
+async def test_a_document_shows_the_title_that_its_type_has_now(api: _Api) -> None:
+    """(spec 003420): the title of the type beside the ID, read at the time of the read."""
+    form = _form(api)
+    doc = _make(api, form["id"])
+    assert doc["typeTitle"] == "Ausgabe Handkasse"
+    renamed = api.as_(_ADMIN).put(
+        f"/api/admin/documents/forms/{form['id']}", json={**_FORM, "title": "Handkasse"}
+    )
+    assert renamed.status_code == 200, renamed.text
+    read = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}").json()
+    assert (read["type"], read["typeTitle"]) == ("VS-FIN-KAS-01", "Handkasse")
 
 
 async def test_the_protocol_keeps_a_chair_signer(api: _Api, seed: GuestSeed) -> None:
