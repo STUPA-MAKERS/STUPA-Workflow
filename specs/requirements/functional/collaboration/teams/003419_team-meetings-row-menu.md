@@ -30,6 +30,6 @@ The dialogs need the whole meeting. An entry must read the meeting with `GET /ap
 
 After a save or a delete from a row, the tab must load its meetings again. A deleted meeting leaves the tab.
 
-Reason: The rule of the ui-kit puts the actions of the detail that act on the whole element on its row. The owner chose the settings and the delete for the rows of meetings. He chose the tab Sitzungen of a team as a stage of its own.
+Reason: The rule of the ui-kit puts the actions of the detail that act on the whole element on its row. The owner chose the settings and the delete for the rows of meetings. The owner also chose the tab Sitzungen of a team as a stage of its own.
 
 Test: A unit test of the tab compares the entries of a row with the entries of the page Sitzungen, with and without `canEdit` and `canDelete`. It checks that a row without an entry has no ⋮ menu. "Sitzung bearbeiten" reads the meeting and opens the settings dialog, "Sitzung löschen" the delete dialog; a failed read opens no dialog. A backend test checks `canEdit` and `canDelete` in the tab for a person with and without the rights.
