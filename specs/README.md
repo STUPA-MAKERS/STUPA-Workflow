@@ -1201,6 +1201,7 @@ specs/
 | [000869](requirements/non-functional/security/files/000869_pdf-upload.md) | An embedded PDF is checked on upload | approved |
 | [000979](requirements/non-functional/security/files/000979_embedded-pdf-read-right.md) | An embedded PDF needs the read right of its Sitzung | approved |
 | [001083](requirements/non-functional/security/files/001083_framable-pdf-preview.md) | A file that the viewer shows has a sandboxed inline preview | approved |
+| [003409](requirements/non-functional/security/files/003409_print-blob-frame.md) | The SPA may frame a blob for the print of the file viewer | draft |
 | [000183](requirements/non-functional/security/integrity/000183_audit-chain.md) | The audit log is append-only | approved |
 | [000184](requirements/non-functional/security/integrity/000184_sandboxed-mail.md) | Mail templates run sandboxed | approved |
 | [000295](requirements/non-functional/security/integrity/000295_canonical-hash.md) | The hash input is canonical | approved |
