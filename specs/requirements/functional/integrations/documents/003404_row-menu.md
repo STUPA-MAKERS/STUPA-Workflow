@@ -2,7 +2,7 @@
 id: "003404"
 title: Each row of the Dokumente has a menu with Herunterladen and Löschen
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
