@@ -373,6 +373,7 @@ specs/
 | [002222](style/framework/forms/002222_form-definition.md) | A form is built from a definition | approved |
 | [002255](style/framework/forms/002255_field-def.md) | A field of a form is a FieldDef of a fixed kind | approved |
 | [002256](style/framework/forms/002256_form-behaviour.md) | A form reports its value, its validity and its dirty state | approved |
+| [003421](style/framework/forms/003421_lookup-field.md) | A lookup field searches its options through the app | approved |
 | [002293](style/framework/material/002293_material-inside-wrappers.md) | A kit component may use an M3 component of Angular Material inside | approved |
 | [002294](style/framework/material/002294_material-tokens-from-kit.md) | The M3 system tokens of Material come from the kit tokens | approved |
 | [002295](style/framework/material/002295_material-display-modes.md) | The display modes reach the Material components | approved |

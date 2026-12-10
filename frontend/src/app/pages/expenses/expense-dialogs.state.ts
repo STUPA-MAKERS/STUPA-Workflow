@@ -1,11 +1,11 @@
 import { computed, inject, signal } from '@angular/core';
-import { map } from 'rxjs';
+import { type Observable, map, of } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 import { type Order, OrdersApiService } from '@core/api/orders.service';
 import { FeatureService } from '@core/features/feature.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { FileOpenService } from '@shared/viewer/file-open.service';
-import { liveSearch, type SelectOption, ToastService } from '@stupa-makers/ui-kit';
+import { type LookupOption, type LookupSearch, type SelectOption, ToastService } from '@stupa-makers/ui-kit';
 import type { Uuid } from '@core/api/models';
 import {
   BudgetTreeApi,
@@ -69,25 +69,24 @@ export class ExpenseDialogsState {
   readonly newApplicationId = signal('');
   /** The Bestellung that the new booking pays ("Buchung anlegen" at a Bestellung). */
   readonly newOrder = signal<{ id: string; label: string } | null>(null);
-  readonly appQuery = signal('');
-  readonly appCandidates = signal<{ id: string; title: string }[]>([]);
-  /**
-   * The search behind "Antrag verknüpfen": debounced like every search field, and a new
-   * query cancels the request that is still out, so a late answer never wins.
-   */
-  readonly appSearch = liveSearch({
-    minLength: 1,
-    run: (q) => this.apps.listApplications({ q, limit: 8 }),
-    result: (page) =>
-      this.appCandidates.set(
-        page.items.map((a) => ({
-          id: a.id,
-          title: a.title || this.i18n.translate('applications.list.untitled'),
-        })),
-      ),
-    reset: () => this.appCandidates.set([]),
-    error: () => this.appCandidates.set([]),
-  });
+  /** The title of the linked Antrag. */
+  readonly appTitle = signal('');
+  /** The linked Antrag as the value of the lookup field "Antrag" (spec 003429). */
+  readonly appChosen = computed<LookupOption | null>(() =>
+    this.newApplicationId() ? { value: this.newApplicationId(), label: this.appTitle() } : null,
+  );
+  /** The search behind "Antrag verknüpfen"; the kit field waits and cancels (spec 003429). */
+  readonly appLookup: LookupSearch = (q) =>
+    q.trim()
+      ? this.apps.listApplications({ q: q.trim(), limit: 8 }).pipe(
+          map((page) =>
+            page.items.map((a) => ({
+              value: a.id,
+              label: a.title || this.i18n.translate('applications.list.untitled'),
+            })),
+          ),
+        )
+      : (of([]) as Observable<readonly LookupOption[]>);
 
   readonly newInvoiceDate = signal('');
   readonly newPaymentDate = signal('');
@@ -292,8 +291,7 @@ export class ExpenseDialogsState {
     this.newPaymentMethod.set('');
     this.newCategory.set('');
     this.newNote.set('');
-    this.appQuery.set('');
-    this.appCandidates.set([]);
+    this.appTitle.set('');
     this.event.load(null);
     this.createOpen.set(true);
     if (opts.invoiceId) this.preselectInvoice(opts.invoiceId);
@@ -387,26 +385,22 @@ export class ExpenseDialogsState {
     this.clearApp();
   }
 
-  onAppSearch(value: string): void {
-    this.appQuery.set(value);
-    if (!value.trim()) this.appCandidates.set([]);
-    this.appSearch.set(value);
+  /** A choice or the × of the lookup field "Antrag". */
+  onAppChoice(option: LookupOption | null): void {
+    if (option) this.pickApp({ id: option.value, title: option.label });
+    else this.clearApp();
   }
 
   pickApp(a: { id: string; title: string }): void {
     if (a.id !== this.newApplicationId()) this.newOrder.set(null);
     this.newApplicationId.set(a.id);
-    this.appQuery.set(a.title);
-    this.appSearch.sync(a.title);
-    this.appCandidates.set([]);
+    this.appTitle.set(a.title);
   }
 
   clearApp(): void {
     this.newOrder.set(null);
     this.newApplicationId.set('');
-    this.appQuery.set('');
-    this.appSearch.sync('');
-    this.appCandidates.set([]);
+    this.appTitle.set('');
   }
 
   /** The cost centre of a new booking. The pair of budget and year stays (spec 000879). */

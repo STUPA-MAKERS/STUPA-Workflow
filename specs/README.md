@@ -775,6 +775,13 @@ specs/
 | [003402](requirements/functional/integrations/documents/003402_download-several.md) | Several documents download as one ZIP file | approved |
 | [003404](requirements/functional/integrations/documents/003404_row-menu.md) | Each row of the Dokumente has a menu with Herunterladen and Löschen | approved |
 | [003420](requirements/functional/integrations/documents/003420_type-title-beside-id.md) | The title of a document type shows beside its ID | approved |
+| [003422](requirements/functional/integrations/documents/003422_dialog-checks-values.md) | The dialog of a document form checks each value against the form language | approved |
+| [003423](requirements/functional/integrations/documents/003423_value-format.md) | A text value of a document form can have a format | approved |
+| [003424](requirements/functional/integrations/documents/003424_required-row.md) | A row of a document form can be required | approved |
+| [003425](requirements/functional/integrations/documents/003425_element-value-kind.md) | A document form has the value kind element | approved |
+| [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
+| [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
+| [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
@@ -1323,6 +1330,7 @@ specs/
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
 | [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
+| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | approved |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |
@@ -1761,6 +1769,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:002222](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002222_form-definition.md) | A form is built from a definition | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002255](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002255_field-def.md) | A field of a form is a FieldDef of a fixed kind | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002256](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/002256_form-behaviour.md) | A form reports its value, its validity and its dirty state | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003421](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/forms/003421_lookup-field.md) | A lookup field searches its options through the app | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002293](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002293_material-inside-wrappers.md) | A kit component may use an M3 component of Angular Material inside | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002294](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002294_material-tokens-from-kit.md) | The M3 system tokens of Material come from the kit tokens | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002295](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/material/002295_material-display-modes.md) | The display modes reach the Material components | approved |

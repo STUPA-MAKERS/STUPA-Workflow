@@ -124,7 +124,8 @@ export type ValueKindName =
   | 'student-id'
   | 'amount'
   | 'choice'
-  | 'markdown';
+  | 'markdown'
+  | 'element';
 export const VALUE_KINDS: readonly ValueKindName[] = [
   'text',
   'boxes',
@@ -135,7 +136,57 @@ export const VALUE_KINDS: readonly ValueKindName[] = [
   'amount',
   'choice',
   'markdown',
+  'element',
 ];
+
+/**
+ * The kinds of elements that a row `element` can name: the link kinds of the platform
+ * without the outside systems (spec 003425).
+ */
+export type ElementKind =
+  | 'application'
+  | 'meeting'
+  | 'agenda_item'
+  | 'protocol'
+  | 'vote'
+  | 'appointment'
+  | 'gremium'
+  | 'invoice'
+  | 'expense'
+  | 'order'
+  | 'event'
+  | 'budget'
+  | 'plan_version'
+  | 'todo'
+  | 'document';
+export const ELEMENT_KINDS: readonly ElementKind[] = [
+  'application',
+  'meeting',
+  'agenda_item',
+  'protocol',
+  'vote',
+  'appointment',
+  'gremium',
+  'invoice',
+  'expense',
+  'order',
+  'event',
+  'budget',
+  'plan_version',
+  'todo',
+  'document',
+];
+
+/** The format of a text value (spec 003423). */
+export type FormatKind = 'email' | 'url' | 'number' | 'phone' | 'pattern';
+export const FORMAT_KINDS: readonly FormatKind[] = ['email', 'url', 'number', 'phone', 'pattern'];
+
+/** A format with the regular expression and the error text of the kind `pattern`. */
+export interface ValueFormat {
+  readonly kind: FormatKind;
+  readonly pattern?: string | null;
+  readonly error?: string | null;
+}
 
 /** The value kind of a row with its settings (spec 003340). */
 export interface ValueKind {
@@ -144,6 +195,16 @@ export interface ValueKind {
   readonly between?: string | null;
   readonly after?: string | null;
   readonly options?: readonly string[] | null;
+  /** The kinds of elements of the kind `element` (spec 003425). */
+  readonly kinds?: readonly ElementKind[] | null;
+}
+
+/** One row of a section `fields` (spec 003340, 003423, 003424). */
+export interface FieldRowDef {
+  readonly label: string;
+  readonly value?: ValueKind;
+  readonly required?: boolean;
+  readonly format?: ValueFormat | null;
 }
 
 /** The kind of a section of the form language (rules 000054 to 000057). */
@@ -154,18 +215,23 @@ export const SECTION_KINDS: readonly SectionKind[] = ['fields', 'table', 'sums',
 export interface FormSectionDef {
   readonly kind: SectionKind;
   readonly title?: string | null;
-  readonly rows?: readonly { readonly label: string; readonly value?: ValueKind }[] | null;
+  readonly rows?: readonly FieldRowDef[] | null;
   readonly columns?:
     | readonly {
         readonly label: string;
         readonly align?: 'left' | 'right' | null;
         readonly width?: number | null;
+        readonly format?: ValueFormat | null;
       }[]
     | null;
   readonly total?: string | null;
   readonly emptyRows?: number;
   readonly sums?:
-    | readonly { readonly label: string; readonly style?: 'row' | 'result' | 'total' | null }[]
+    | readonly {
+        readonly label: string;
+        readonly style?: 'row' | 'result' | 'total' | null;
+        readonly format?: ValueFormat | null;
+      }[]
     | null;
   readonly body?: string | null;
 }

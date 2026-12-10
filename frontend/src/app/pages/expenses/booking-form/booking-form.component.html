@@ -117,20 +117,14 @@
               />
             </div>
             @if (s.newKind() === 'expense') {
-              <app-autocomplete
-                inputId="booking-app"
-                name="appSearch"
+              <app-lookup
                 [label]="'expenses.field.application' | t"
                 [placeholder]="'expenses.field.linkApplicationPlaceholder' | t"
                 [clearLabel]="'expenses.field.unlink' | t"
-                [query]="s.appQuery()"
-                [options]="s.appCandidates()"
-                [optionLabel]="appTitle"
-                [open]="suggestOpen()"
-                [picked]="s.newApplicationId() ? s.appQuery() : null"
-                (queryChange)="s.onAppSearch($event)"
-                (choose)="s.pickApp($event)"
-                (cleared)="s.clearApp()"
+                [emptyLabel]="'applications.lookup.notFound' | t"
+                [search]="s.appLookup"
+                [value]="s.appChosen()"
+                (valueChange)="s.onAppChoice($event)"
               />
               @if (s.newOrder(); as order) {
                 <app-locked-field filled data-testid="bf-order" [label]="'orders.booking.order' | t">{{

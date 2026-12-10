@@ -605,7 +605,7 @@ describe('ExpensesComponent (unit)', () => {
     });
     const d = dlg(cmp);
     expect(d.newApplicationId()).toBe('app-1');
-    expect(d.appQuery()).toBe('Lastenrad');
+    expect(d.appTitle()).toBe('Lastenrad');
     expect(d.newBudgetId()).toBe('');
     expect(d.newCorrespondent()).toBe('');
     expect(d.newNote()).toBe('');
@@ -618,7 +618,7 @@ describe('ExpensesComponent (unit)', () => {
   it('openDuplicate names an application without a title, keeps an income, and survives a failed invoice load', () => {
     const { cmp, http } = build({ tree: ROOT_TREE });
     cmp.openDuplicate({ ...EXPENSE, applicationId: 'app-1', applicationTitle: null, invoiceId: 'inv-x' });
-    expect(dlg(cmp).appQuery()).toBe('Antrag');
+    expect(dlg(cmp).appTitle()).toBe('Antrag');
     http.expectOne((r) => r.url.endsWith('/invoices/inv-x')).error(new ProgressEvent('err'));
     expect(dlg(cmp).newInvoiceId()).toBe('inv-x');
     cmp.openDuplicate({ ...EXPENSE, kind: 'income', applicationId: 'app-1', budgetId: 'child-1' });
@@ -770,22 +770,18 @@ describe('ExpensesComponent (unit)', () => {
 
   it('setNewKindIncome switches to income and clears any application link', () => {
     const { cmp } = build();
-    dlg(cmp).newApplicationId.set('app-1');
-    dlg(cmp).appQuery.set('Antrag X');
-    dlg(cmp).appCandidates.set([{ id: 'app-1', title: 'Antrag X' }]);
+    dlg(cmp).pickApp({ id: 'app-1', title: 'Antrag X' });
     dlg(cmp).setNewKindIncome();
     expect(dlg(cmp).newKind()).toBe('income');
     expect(dlg(cmp).newApplicationId()).toBe('');
-    expect(dlg(cmp).appQuery()).toBe('');
-    expect(dlg(cmp).appCandidates()).toEqual([]);
+    expect(dlg(cmp).appTitle()).toBe('');
+    expect(dlg(cmp).appChosen()).toBeNull();
   });
 
-  /** appQuery holds the raw value, and only the request param is trimmed. */
-  it('onAppSearch queries applications and maps candidates (a nameless one reads "Ohne Titel", never its id)', () => {
+  it('the lookup "Antrag" searches applications with a trimmed query (a nameless one reads "Ohne Titel", never its id)', () => {
     const { cmp, http } = build();
-    dlg(cmp).onAppSearch('  flyer ');
-    dlg(cmp).appSearch.flush();
-    expect(dlg(cmp).appQuery()).toBe('  flyer ');
+    let found: readonly unknown[] = [];
+    dlg(cmp).appLookup('  flyer ').subscribe((o: readonly unknown[]) => (found = o));
     const req = http.expectOne((r) => r.url.endsWith('/applications'));
     expect(req.request.params.get('q')).toBe('flyer');
     expect(req.request.params.get('limit')).toBe('8');
@@ -798,39 +794,30 @@ describe('ExpensesComponent (unit)', () => {
       limit: 8,
       offset: 0,
     });
-    expect(dlg(cmp).appCandidates()).toEqual([
-      { id: 'app-1', title: 'Flyer-Antrag' },
-      { id: 'app-2', title: 'Ohne Titel' },
+    expect(found).toEqual([
+      { value: 'app-1', label: 'Flyer-Antrag' },
+      { value: 'app-2', label: 'Ohne Titel' },
     ]);
   });
 
-  it('onAppSearch clears candidates for an empty query without a request', () => {
+  it('the lookup "Antrag" sends no request for an empty query', () => {
     const { cmp, http } = build();
-    dlg(cmp).appCandidates.set([{ id: 'x', title: 'X' }]);
-    dlg(cmp).onAppSearch('   ');
-    expect(dlg(cmp).appQuery()).toBe('   ');
-    expect(dlg(cmp).appCandidates()).toEqual([]);
+    let found: readonly unknown[] = [{}];
+    dlg(cmp).appLookup('   ').subscribe((o: readonly unknown[]) => (found = o));
+    expect(found).toEqual([]);
     http.expectNone((r) => r.url.endsWith('/applications'));
   });
 
-  it('onAppSearch clears candidates on error', () => {
-    const { cmp, http } = build();
-    dlg(cmp).onAppSearch('z');
-    dlg(cmp).appSearch.flush();
-    http.expectOne((r) => r.url.endsWith('/applications')).error(new ProgressEvent('err'));
-    expect(dlg(cmp).appCandidates()).toEqual([]);
-  });
-
-  it('pickApp / clearApp manage the selected application', () => {
+  it('a choice and the × of the lookup "Antrag" set and clear the application', () => {
     const { cmp } = build();
-    dlg(cmp).appCandidates.set([{ id: 'app-1', title: 'Antrag X' }]);
-    dlg(cmp).pickApp({ id: 'app-1', title: 'Antrag X' });
+    dlg(cmp).newOrder.set({ id: 'o-1', label: 'B-1' });
+    dlg(cmp).onAppChoice({ value: 'app-1', label: 'Antrag X' });
     expect(dlg(cmp).newApplicationId()).toBe('app-1');
-    expect(dlg(cmp).appQuery()).toBe('Antrag X');
-    expect(dlg(cmp).appCandidates()).toEqual([]);
-    dlg(cmp).clearApp();
+    expect(dlg(cmp).appChosen()).toEqual({ value: 'app-1', label: 'Antrag X' });
+    expect(dlg(cmp).newOrder()).toBeNull();
+    dlg(cmp).onAppChoice(null);
     expect(dlg(cmp).newApplicationId()).toBe('');
-    expect(dlg(cmp).appQuery()).toBe('');
+    expect(dlg(cmp).appTitle()).toBe('');
   });
 
   it('onPickInvoice prefills amount, payee, reference and invoice date', () => {
@@ -3215,7 +3202,7 @@ describe('ExpensesComponent (list/detail)', () => {
     const d = dlg(cmp);
     expect(d.newOrder()).toEqual({ id: 'o-1', label: 'B-7K3QX9MD · Beamer' });
     expect(d.newApplicationId()).toBe('app-1');
-    expect(d.appQuery()).toBe(want.app);
+    expect(d.appTitle()).toBe(want.app);
     expect(d.newDescription()).toBe('Beamer');
     expect(d.newAmount()).toBe('72.50');
     expect(d.newCorrespondent()).toBe(want.payee);

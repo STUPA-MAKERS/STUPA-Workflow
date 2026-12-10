@@ -4,7 +4,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LocalizedDatePipe } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  AutocompleteComponent,
   ButtonComponent,
   ButtonGroupComponent,
   ChipGroupComponent,
@@ -14,6 +13,7 @@ import {
   IconComponent,
   InputComponent,
   LockedFieldComponent,
+  LookupComponent,
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
@@ -71,7 +71,7 @@ const PAYMENT_METHODS: readonly ('' | PaymentMethod)[] = [
  * Two equal columns. Start: the kind (Ausgabe | Einnahme), the amount, the description,
  * then "Zuordnung" with the cost centre (`app-cost-centre-select`: search, grouped by
  * top-level budget, the free amount of each), the fiscal year and the category, and the
- * application search (`app-autocomplete`). End: "Beleg" with the invoice, the payee, the
+ * application search (`app-lookup`, spec 003429). End: "Beleg" with the invoice, the payee, the
  * reference number and the two dates; "Zahlung" with the payment method
  * (`app-chip-group`) and the note (`app-textarea`).
  *
@@ -97,7 +97,7 @@ const PAYMENT_METHODS: readonly ('' | PaymentMethod)[] = [
     BookingRowComponent,
     SumRowComponent,
     PaneFormHeadComponent,
-    AutocompleteComponent,
+    LookupComponent,
     ButtonComponent,
     ButtonGroupComponent,
     ChipGroupComponent,
@@ -151,12 +151,6 @@ export class BookingFormComponent {
       ),
     })),
   );
-
-  /** The text of an application hit. */
-  protected readonly appTitle = (a: { title: string }): string => a.title;
-
-  /** The application search lists its hits below the field while there are hits. */
-  protected readonly suggestOpen = computed(() => this.state().appCandidates().length > 0);
 
   protected readonly editingRow = computed(() => this.state().editing());
 

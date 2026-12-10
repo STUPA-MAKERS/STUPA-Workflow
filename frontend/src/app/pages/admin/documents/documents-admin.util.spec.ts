@@ -37,6 +37,11 @@ describe('documents-admin.util', () => {
       groups: '',
       between: '',
       after: '',
+      kinds: [],
+      required: false,
+      format: '',
+      pattern: '',
+      patternError: '',
     });
     expect((value['s0.rows'] as readonly Record<string, unknown>[])[4]).toMatchObject({
       groups: '4 4',
@@ -99,6 +104,54 @@ describe('documents-admin.util', () => {
       's0.emptyRows': 0,
       's0.body': '',
     });
+  });
+
+  it('writes and reads the format, the required mark and the kinds of elements', () => {
+    const content = {
+      sections: [
+        {
+          kind: 'fields' as const,
+          title: null,
+          rows: [
+            { label: 'Telefon', required: true, format: { kind: 'phone' as const }, value: { kind: 'text' as const } },
+            {
+              label: 'Kürzel',
+              format: { kind: 'pattern' as const, pattern: '[A-Z]{3}', error: 'Drei Großbuchstaben.' },
+              value: { kind: 'text' as const },
+            },
+            { label: 'Antrag', value: { kind: 'element' as const, kinds: ['application' as const] } },
+          ],
+        },
+        {
+          kind: 'table' as const,
+          title: null,
+          columns: [{ label: 'Mail', align: null, width: null, format: { kind: 'email' as const } }],
+          total: null,
+          emptyRows: 0,
+        },
+        {
+          kind: 'sums' as const,
+          title: null,
+          sums: [{ label: 'Summe', style: null, format: { kind: 'number' as const } }],
+        },
+      ],
+      signatures: [],
+    };
+    const value = formValue(HEAD, content);
+    expect((value['s0.rows'] as readonly Record<string, unknown>[])[1]).toMatchObject({
+      format: 'pattern',
+      pattern: '[A-Z]{3}',
+      patternError: 'Drei Großbuchstaben.',
+    });
+    expect(contentOf(value)).toEqual(content);
+  });
+
+  it('drops the format of a row with another value kind than text', () => {
+    const content = contentOf({
+      's0.kind': 'fields',
+      's0.rows': [{ label: 'IBAN', kind: 'iban', format: 'phone', required: 'yes' }],
+    });
+    expect(content.sections[0]!.rows).toEqual([{ label: 'IBAN', value: { kind: 'iban' } }]);
   });
 
   it('keeps the head and moves or removes an entry', () => {
@@ -202,6 +255,9 @@ describe('documents-admin.util', () => {
     expect((value['s1.sums'] as readonly Record<string, unknown>[])[0]).toEqual({
       label: 'S',
       style: '',
+      format: '',
+      pattern: '',
+      patternError: '',
     });
     expect(
       contentOf({ 's0.kind': 'sums', 's0.sums': [{ label: 'S', style: '' }] }).sections[0],
