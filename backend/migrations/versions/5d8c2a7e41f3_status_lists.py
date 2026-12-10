@@ -79,6 +79,9 @@ _UPGRADE: tuple[str, ...] = (
         CONSTRAINT ck_status_def_start_open CHECK (NOT is_start OR phase = 'open')
     )
     """,
+    # An earlier step may build the table from the current models, which have no
+    # sets_date since d94346cd7c8e; the seed below needs it.
+    "ALTER TABLE status_def ADD COLUMN IF NOT EXISTS sets_date text",
     "CREATE UNIQUE INDEX IF NOT EXISTS uq_status_def_start ON status_def (list_kind) "
     "WHERE is_start",
     "INSERT INTO status_def "

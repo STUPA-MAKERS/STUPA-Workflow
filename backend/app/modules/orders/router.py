@@ -23,11 +23,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 
@@ -81,9 +79,9 @@ _UPLOAD_ERRORS: dict[int | str, dict[str, object]] = {
 ManagerDep = Annotated[Principal, Depends(require_principal(MANAGE_PERMISSION))]
 
 
-def get_order_service(db: DbSession, settings: SettingsDep) -> OrderService:
-    """Build the service with the current day in the local time zone."""
-    return OrderService(db, today=datetime.now(ZoneInfo(settings.local_timezone)).date())
+def get_order_service(db: DbSession) -> OrderService:
+    """Build the service of the Bestellungen."""
+    return OrderService(db)
 
 
 ServiceDep = Annotated[OrderService, Depends(get_order_service)]
@@ -337,7 +335,7 @@ async def post_order_status(
     service: ServiceDep,
     principal: ManagerDep,
 ) -> OrderOut:
-    """Set the status; "Bestellt" and "Geliefert" set their empty date to the current day."""
+    """Set the status to a status of the list (F/finance/orders/002853)."""
     await _readable(db, service, order_id, principal, None, observers=False)
     row = await service.set_status(order_id, payload.status, payload.version, actor=principal.sub)
     out = await _view(service, row)

@@ -1,4 +1,4 @@
-"""The page "Bestellungen": the Bestellungen of all Anträge and the Anträge without one.
+"""The page "Bestellungen": the Bestellungen of all Anträge, and the Anträge of the form.
 
 Both lists hold only the Anträge that the caller reads as a member
 (F/finance/orders/002883). A caller with a read permission of the Haushalt reads the
@@ -32,9 +32,8 @@ from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
 from app.modules.orders.access import reads_all, reads_free
 from app.modules.orders.models import PurchaseOrder
-from app.modules.orders.rules import OrderKind, Segment
-from app.modules.orders.schemas import PendingApplicationOut
-from app.modules.statuses.service import in_phase
+from app.modules.orders.rules import Billing, OrderKind
+from app.modules.orders.schemas import OrderApplicationOut
 from app.shared.paging import Page
 from app.shared.search import dialect_of, trigram_rank
 
@@ -44,7 +43,8 @@ class OrderFilter:
     """The filter of the page "Bestellungen" (F/finance/orders/002885).
 
     Attributes:
-        segment: The segment, else every Bestellung.
+        statuses: The keys of the picked statuses, else every status (spec 003440).
+        billing: The booking state (F/finance/orders/003441), else every Bestellung.
         fiscal_year_id: The Haushaltsjahr of the Antrag.
         budget_id: The Kostenstelle of the Antrag; its subtree counts.
         gremium_id: The Gremium of the Antrag.
@@ -55,7 +55,8 @@ class OrderFilter:
             booking without an Antrag.
     """
 
-    segment: Segment | None = None
+    statuses: tuple[str, ...] = ()
+    billing: Billing | None = None
     fiscal_year_id: UUID | None = None
     budget_id: UUID | None = None
     gremium_id: UUID | None = None
@@ -78,21 +79,12 @@ def _booked() -> ColumnElement[Decimal]:
     )
 
 
-def segment_clause(segment: Segment) -> ColumnElement[bool]:
-    """Build the rule of `rules.segment_of` as SQL."""
+def billing_clause(billing: Billing) -> ColumnElement[bool]:
+    """Build the rule of `rules.billing_of` as SQL."""
     cost = func.coalesce(PurchaseOrder.actual_amount, PurchaseOrder.planned_amount)
     booked = _booked()
-    waits = or_(and_(cost.is_not(None), booked < cost), and_(cost.is_(None), booked == 0))
-    match segment:
-        case "open":
-            return in_phase(PurchaseOrder.status, "order", "open")
-        case "delivered":
-            return and_(in_phase(PurchaseOrder.status, "order", "done"), waits)
-        case "done":
-            return or_(
-                in_phase(PurchaseOrder.status, "order", "void"),
-                and_(in_phase(PurchaseOrder.status, "order", "done"), ~waits),
-            )
+    done = or_(and_(cost.is_not(None), booked >= cost), and_(cost.is_(None), booked > 0))
+    return done if billing == "booked" else ~done
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,7 +195,8 @@ class OrderListing:
         """
         search = self._search(wanted.q)
         optional = (
-            segment_clause(wanted.segment) if wanted.segment is not None else None,
+            PurchaseOrder.status.in_(wanted.statuses) if wanted.statuses else None,
+            billing_clause(wanted.billing) if wanted.billing is not None else None,
             PurchaseOrder.kind == wanted.kind if wanted.kind is not None else None,
             PurchaseOrder.buyer_id == wanted.buyer_id if wanted.buyer_id is not None else None,
             search[0] if search is not None else None,
@@ -228,38 +221,20 @@ class OrderListing:
         )
         return list(rows), total or 0
 
-    async def pending(
-        self,
-        principal: Principal,
-        wanted: OrderFilter,
-        *,
-        limit: int,
-        offset: int,
-        with_orders: bool = False,
-    ) -> Page[PendingApplicationOut]:
-        """Return the approved Anträge without a Bestellung (F/finance/orders/002934).
+    async def applications(
+        self, principal: Principal, wanted: OrderFilter, *, limit: int, offset: int
+    ) -> Page[OrderApplicationOut]:
+        """Return the approved Anträge that take a Bestellung (F/finance/orders/002937).
 
-        An Antrag counts when its state has the flag approved, its type has money and no
-        Bestellung of it has a status outside the phase ``void``. An archived Antrag is out
-        of the work, so the list leaves it out. The newest Antrag stands first.
-
-        ``with_orders`` keeps the Anträge that have a Bestellung too, because the form of
-        a new Bestellung offers every Antrag that can take one (F/finance/orders/002937).
+        An Antrag counts when its state has the flag approved and its type has money. An
+        archived Antrag is out of the work, so the list leaves it out. The newest Antrag
+        stands first. The form of a new Bestellung offers these Anträge.
         """
-        has_order = (
-            select(PurchaseOrder.id)
-            .where(
-                PurchaseOrder.application_id == Application.id,
-                ~in_phase(PurchaseOrder.status, "order", "void"),
-            )
-            .exists()
-        )
         filters = [
             *(await self._application_filters(principal, wanted)),
             Application.archived_at.is_(None),
             ApplicationType.has_budget.is_(True),
             State.is_approved.is_(True),
-            *(() if with_orders else (~has_order,)),
         ]
         joined = (
             select(
@@ -284,7 +259,7 @@ class OrderListing:
         ).all()
         return Page(
             items=[
-                PendingApplicationOut(
+                OrderApplicationOut(
                     id=application_id,
                     title=_title_of(data),
                     gremiumId=gremium_id,

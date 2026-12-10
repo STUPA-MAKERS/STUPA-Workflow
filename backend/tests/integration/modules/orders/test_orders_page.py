@@ -1,9 +1,9 @@
 """The page "Bestellungen", the search, the links and the webhook events on a real Postgres.
 
 (spec 002883) the list holds the Bestellungen of the Anträge that the caller
-reads as a member. (spec 002884) the segments. (spec 002885) the filters and the search.
-(spec 002886) the
-export. (spec 002934) the approved Anträge without a Bestellung. (spec 002887) a Bestellung is a
+reads as a member. (spec 003440) the status chip and (spec 003441) the booking chip.
+(spec 002885) the filters and the search. (spec 002886) the
+export. (spec 002937) the approved Anträge of the form. (spec 002887) a Bestellung is a
 link
 end and its delete takes the links. (spec 002889) the bookings for the list "Verknüpft".
 (spec 002890)
@@ -71,9 +71,9 @@ async def test_the_page_lists_filters_and_exports(
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """+ + +: the list, the segments, the filters, the file.
+    """+ + +: the list, the status, the booking state, the filters, the file.
 
-    Specs: (spec 002883), (spec 002884), (spec 002885), (spec 002886).
+    Specs: (spec 002883), (spec 003440), (spec 003441), (spec 002885), (spec 002886).
     """
     api = _client(migrated, settings, monkeypatch, _FINANCE)
     first = await _antrag(maker, seed)
@@ -115,9 +115,12 @@ async def test_the_page_lists_filters_and_exports(
 
     api.post(f"/api/orders/{drucker['id']}/status", json={"status": "delivered", "version": 1})
     api.post(f"/api/orders/{kabel['id']}/status", json={"status": "cancelled", "version": 1})
-    assert _titles(api.get("/api/orders", params={"segment": "open"})) == ["Regal"]
-    assert _titles(api.get("/api/orders", params={"segment": "delivered"})) == ["Drucker"]
-    assert _titles(api.get("/api/orders", params={"segment": "done"})) == ["Kabel"]
+    assert _titles(api.get("/api/orders", params={"status": "delivered"})) == ["Drucker"]
+    assert _titles(api.get("/api/orders", params={"status": ["delivered", "cancelled"]})) == [
+        "Kabel",
+        "Drucker",
+    ]
+    assert _titles(api.get("/api/orders", params={"billing": "booked"})) == []
     paid = api.post(
         "/api/expenses",
         json={
@@ -128,14 +131,17 @@ async def test_the_page_lists_filters_and_exports(
         },
     )
     assert paid.status_code == 201
-    assert _titles(api.get("/api/orders", params={"segment": "delivered"})) == []
-    assert _titles(api.get("/api/orders", params={"segment": "done"})) == ["Kabel", "Drucker"]
+    assert _titles(api.get("/api/orders", params={"billing": "booked"})) == ["Drucker"]
+    assert _titles(api.get("/api/orders", params={"billing": "unbooked"})) == ["Kabel", "Regal"]
+    assert (
+        _titles(api.get("/api/orders", params={"status": "delivered", "billing": "unbooked"})) == []
+    )
     bookings = api.get(f"/api/orders/{drucker['id']}/bookings").json()
     assert [(b["description"], b["amount"]) for b in bookings] == [("Drucker", "500.00")]
 
     blind = _client(migrated, settings, monkeypatch, _BLIND)
     assert blind.get("/api/orders").json()["total"] == 0
-    assert blind.get("/api/orders/pending-applications").json()["total"] == 0
+    assert blind.get("/api/orders/applications").json()["total"] == 0
     assert _client(migrated, settings, monkeypatch, _LEDGER).get("/api/orders").json()["total"] == 3
     assert _client(migrated, settings, monkeypatch, _READER).get("/api/orders").status_code == 403
     viewer = _client(migrated, settings, monkeypatch, _VIEWER)
@@ -175,34 +181,29 @@ async def test_the_page_lists_filters_and_exports(
     assert (entry.target_id, entry.data) == ("bestellungen.xlsx", {"rows": 1})
 
 
-async def test_the_approved_antraege_without_a_bestellung(
+async def test_the_approved_antraege_of_the_form(
     migrated: tuple[str, str],
     settings: Settings,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     maker: async_sessionmaker[AsyncSession],  # noqa: F811
     seed: GuestSeed,  # noqa: F811
 ) -> None:
-    """(spec 002934): listed without a Bestellung, gone with one, listed again after its cancel."""
+    """(spec 002937): the form offers an approved Antrag with and without a Bestellung."""
     api = _client(migrated, settings, monkeypatch, _MANAGER)
     app_id = await _antrag(maker, seed)
 
-    def pending() -> list[dict[str, Any]]:
+    def offered() -> list[dict[str, Any]]:
         return [
             item
-            for item in api.get("/api/orders/pending-applications").json()["items"]
+            for item in api.get("/api/orders/applications").json()["items"]
             if item["id"] == str(app_id)
         ]
 
-    listed = pending()
-    assert [(row["title"], row["approvedAmount"]) for row in listed] == [
+    assert [(row["title"], row["approvedAmount"]) for row in offered()] == [
         ("Büroausstattung", "500.00")
     ]
-    order = api.post(f"/api/applications/{app_id}/orders", json={"title": "Regal"}).json()
-    assert pending() == []
-    offered = api.get("/api/orders/pending-applications", params={"withOrders": "true"}).json()
-    assert str(app_id) in [item["id"] for item in offered["items"]]
-    api.post(f"/api/orders/{order['id']}/status", json={"status": "cancelled", "version": 1})
-    assert len(pending()) == 1
+    api.post(f"/api/applications/{app_id}/orders", json={"title": "Regal"})
+    assert len(offered()) == 1
 
 
 async def test_search_links_and_webhooks(

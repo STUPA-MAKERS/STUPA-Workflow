@@ -1,4 +1,4 @@
-"""Pure rules of a status list (F/administration/admin/003035-003038).
+"""Pure rules of a status list (F/administration/admin/003035, 003036, 003038).
 
 Every function takes plain values and returns plain values. The service reads the
 database and calls them.
@@ -23,7 +23,6 @@ class StatusItem:
     key: str
     phase: str
     start: bool
-    sets_date: str | None = None
 
 
 def _error(field: str, msg: str) -> dict[str, str]:
@@ -40,12 +39,11 @@ def _start_errors(items: Sequence[StatusItem]) -> tuple[dict[str, str], ...]:
     return ()
 
 
-def list_errors(kind: str, items: Sequence[StatusItem]) -> list[dict[str, str]]:
+def list_errors(items: Sequence[StatusItem]) -> list[dict[str, str]]:
     """Return the errors of a status list, empty for a valid list.
 
     A key is unique and has the shape of `KEY_PATTERN`. Exactly one status is the start
-    status, and its phase is ``open``. Each phase has at least one status. Only a status
-    of the Bestellungen sets a date.
+    status, and its phase is ``open``. Each phase has at least one status.
     """
     keys = [item.key for item in items]
     shape = [
@@ -61,12 +59,7 @@ def list_errors(kind: str, items: Sequence[StatusItem]) -> list[dict[str, str]]:
         for phase in STATUS_PHASES
         if not any(item.phase == phase for item in items)
     ]
-    dates = (
-        [_error("statuses", "only a status of an order sets a date")]
-        if kind != "order" and any(item.sets_date for item in items)
-        else []
-    )
-    return [*shape, *twice, *_start_errors(items), *phases, *dates]
+    return [*shape, *twice, *_start_errors(items), *phases]
 
 
 def replacement_errors(

@@ -2,8 +2,8 @@
 
 - ``GET /orders`` lists the Bestellungen that the caller reads (F/finance/orders/002863),
   the newest change first. It needs ``order.manage`` or a read permission of the Haushalt.
-- ``GET /orders/pending-applications`` lists the approved Anträge without a Bestellung
-  (F/finance/orders/002934), with the same permissions.
+- ``GET /orders/applications`` lists the approved Anträge that take a Bestellung, for the
+  form (F/finance/orders/002937), with the same permissions.
 - ``GET /orders/export.xlsx`` gives the Bestellungen of the filter as a file and needs
   ``finance.export`` (F/finance/orders/002886).
 
@@ -27,8 +27,8 @@ from app.modules.orders.access import FREE_READ_PERMISSIONS
 from app.modules.orders.listing import OrderFilter, OrderListing
 from app.modules.orders.models import PurchaseOrder
 from app.modules.orders.router import ServiceDep, order_out
-from app.modules.orders.rules import OrderKind, Segment
-from app.modules.orders.schemas import OrderOut, PendingApplicationOut
+from app.modules.orders.rules import Billing, OrderKind
+from app.modules.orders.schemas import OrderApplicationOut, OrderOut
 from app.modules.orders.service import OrderService
 from app.modules.statuses.service import StatusReader
 from app.shared.paging import Page, PageParams
@@ -69,7 +69,8 @@ _MONEY_COLUMNS = frozenset({7, 8, 9})
 
 
 def _wanted(
-    segment: Annotated[Segment | None, Query()] = None,
+    statuses: Annotated[list[str] | None, Query(alias="status", max_length=30)] = None,
+    billing: Annotated[Billing | None, Query()] = None,
     fiscal_year_id: Annotated[UUID | None, Query(alias="fiscalYear")] = None,
     budget_id: Annotated[UUID | None, Query(alias="budget")] = None,
     gremium_id: Annotated[UUID | None, Query(alias="gremium")] = None,
@@ -80,7 +81,8 @@ def _wanted(
 ) -> OrderFilter:
     """Read the filter of the page from the query (F/finance/orders/002885)."""
     return OrderFilter(
-        segment=segment,
+        statuses=tuple(statuses or ()),
+        billing=billing,
         fiscal_year_id=fiscal_year_id,
         budget_id=budget_id,
         gremium_id=gremium_id,
@@ -116,7 +118,8 @@ async def list_all_orders(
 ) -> Page[OrderOut]:
     """List the Bestellungen that the caller reads, the newest change first.
 
-    ``segment`` is ``open``, ``delivered`` or ``done`` (F/finance/orders/002884).
+    ``status`` names the keys of the picked statuses (F/administration/admin/003440), and
+    ``billing`` is ``unbooked`` or ``booked`` (F/finance/orders/003441).
     ``budget`` covers the subtree of the Kostenstelle. ``withoutApplication`` keeps only
     the Bestellungen without an Antrag (F/finance/orders/003014).
     """
@@ -129,24 +132,19 @@ async def list_all_orders(
 
 
 @router.get(
-    "/orders/pending-applications",
-    response_model=Page[PendingApplicationOut],
+    "/orders/applications",
+    response_model=Page[OrderApplicationOut],
     responses=_ERRORS,
 )
-async def list_pending_applications(
+async def list_order_applications(
     db: DbSession,
     principal: ReaderDep,
     wanted: FilterDep,
     page: Annotated[PageParams, Depends()],
-    with_orders: Annotated[bool, Query(alias="withOrders")] = False,
-) -> Page[PendingApplicationOut]:
-    """List the approved Anträge of a type with money that have no Bestellung.
-
-    ``withOrders`` lists the Anträge that have a Bestellung too: the form of a new
-    Bestellung offers each Antrag that can take one.
-    """
-    return await OrderListing(db).pending(
-        principal, wanted, limit=page.limit, offset=page.offset, with_orders=with_orders
+) -> Page[OrderApplicationOut]:
+    """List the approved Anträge of a type with money: the Anträge of the form."""
+    return await OrderListing(db).applications(
+        principal, wanted, limit=page.limit, offset=page.offset
     )
 
 
