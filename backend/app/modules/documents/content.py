@@ -10,6 +10,7 @@ computes nothing.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -35,6 +36,11 @@ REDACTED: Final[dict[str, str]] = {"kind": "redacted"}
 #: files. The files show by name in the head.
 _NOT_SHOWN: Final[frozenset[str]] = frozenset({"markdown", "section", "file"})
 _HEAD_KEYS: Final[frozenset[str]] = frozenset({"title"})
+#: An offer whose name is a web address prints as a link (spec 000881).
+_WEB_ADDRESS: Final = re.compile(r"^https?://\S+$", re.IGNORECASE)
+_SCHEME: Final = re.compile(r"^https?://(www\.)?", re.IGNORECASE)
+#: The link text of an offer has at most 40 characters (spec 000881).
+LINK_TEXT_LENGTH: Final = 40
 
 type Texts = Mapping[str, str]
 type Section = dict[str, Any]
@@ -285,15 +291,29 @@ def _preferred(position: Mapping[str, object]) -> Decimal:
         return Decimal(0)
 
 
+def link_text(address: str) -> str:
+    """The text of a link: no scheme, no leading "www.", no closing slash, cut at 40."""
+    text = _SCHEME.sub("", address).removesuffix("/")
+    return text if len(text) <= LINK_TEXT_LENGTH else f"{text[: LINK_TEXT_LENGTH - 1]}…"
+
+
+def _offer_cell(texts: Texts, offer: Mapping[str, object]) -> object:
+    """The offer cell: a link when the name is a web address (spec 000881, rule 000055)."""
+    name = str(offer.get("label") or "").strip()
+    preferred = f" {_t(texts, 'preferred')}" if offer.get("preferred") else ""
+    if _WEB_ADDRESS.match(name):
+        return {"text": link_text(name) + preferred, "link": name}
+    return name + preferred
+
+
 def _position_rows(
     texts: Texts, position: Mapping[str, object], currency: str
-) -> list[dict[str, str]]:
+) -> list[dict[str, object]]:
     label = str(position.get("label") or "")
-    preferred = f" {_t(texts, 'preferred')}"
     return [
         {
             "position": label if n == 0 else "",
-            "offer": str(o.get("label") or "") + (preferred if o.get("preferred") else ""),
+            "offer": _offer_cell(texts, o),
             "amount": _money(o.get("value"), currency) or "",
         }
         for n, o in enumerate(_offers(position))
