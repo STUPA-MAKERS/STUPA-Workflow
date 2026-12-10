@@ -1123,7 +1123,7 @@ specs/
 | [003144](requirements/functional/meetings/voting/003144_delete-newest-vote-first.md) | A vote with a repeat or a next Wahlgang is deleted after it | approved |
 | [003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | approved |
 | [003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | approved |
-| [003421](requirements/functional/meetings/voting/003421_vote-list-row-menu.md) | Each row of the Abstimmungen has the menu of its vote | draft |
+| [003430](requirements/functional/meetings/voting/003430_vote-list-row-menu.md) | Each row of the Abstimmungen has the menu of its vote | draft |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of public Gremien are public | approved |
 | [000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |
