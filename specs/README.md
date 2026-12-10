@@ -728,7 +728,7 @@ specs/
 | [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | approved |
 | [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | approved |
 | [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | approved |
-| [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | draft |
+| [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | approved |
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
 | [003348](requirements/functional/integrations/documents/003348_protocol-assignment.md) | The protocol has one assignment for the platform | approved |
 | [003349](requirements/functional/integrations/documents/003349_protocol-first-page.md) | The first page of a protocol shows configured facts of the Sitzung | approved |
