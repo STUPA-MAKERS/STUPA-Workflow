@@ -122,6 +122,7 @@ function row(
     status: v.status,
     result: v.result,
     secret: v.secret,
+    kind: v.kind ?? 'motion',
     applicationId: v.applicationId,
     meetingId: meeting ? (v.meetingId as string) : null,
     meetingTitle: meeting ? meeting.title : null,
@@ -134,6 +135,7 @@ function row(
     closedAt,
     closesAt: v.closesAt,
     canCast: v.canCast === true,
+    canManage: v.canManage === true,
     myBallot: v.myBallot as MyBallot,
   };
 }

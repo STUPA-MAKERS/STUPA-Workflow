@@ -3,14 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
-import { screen, within } from '@testing-library/angular';
+import { fireEvent, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ApiClient } from '@core/api/api-client.service';
 import { AuthService } from '@core/auth/auth.service';
 import type { Meeting, Page, Vote, VoteListItem, VoteListQuery } from '@core/api/models';
 import { LiveVoteService, type ConnectionState } from '@core/ws/live-vote.service';
 import type { VoteClosedMsg, VoteOpenedMsg, VoteTallyMsg } from '@core/ws/ws-messages';
-import { Announcer, LIVE_SEARCH_DEBOUNCE_MS, MEDIA } from '@stupa-makers/ui-kit';
+import { Announcer, LIVE_SEARCH_DEBOUNCE_MS, MEDIA, ToastService } from '@stupa-makers/ui-kit';
+import { voteActions } from '../vote-actions.util';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { VotingComponent, VOTE_LIVE_DEBOUNCE, VOTE_MAX_LIMIT } from './voting.component';
 import { VotingNoneComponent } from './voting-none.component';
@@ -82,6 +83,8 @@ interface Opts {
   gremien?: { id: string; name: string }[];
   /** `GET /votes/{id}` of a vote that opened on a channel (default: a ballot to cast). */
   fresh?: Partial<Vote> | 'error';
+  /** The requests of the row menu (spec 003430). */
+  rowApi?: Partial<Record<'openVote' | 'closeVote' | 'deleteVote', jest.Mock>>;
 }
 
 const page = (items: VoteListItem[], total = items.length, offset = 0): Page<VoteListItem> => ({
@@ -110,6 +113,12 @@ async function start(url: string, opts: Opts = {}) {
       ? throwError(() => new Error('boom'))
       : of({ id, canCast: true, myBallot: { cast: false, choice: null }, ...opts.fresh } as Vote),
   );
+  const rowApi = {
+    openVote: jest.fn(() => of(null)),
+    closeVote: jest.fn(() => of(null)),
+    deleteVote: jest.fn(() => of(null)),
+    ...opts.rowApi,
+  };
   const sessions = new Map<string, FakeSession>();
   const live = {
     open: jest.fn((id: string) => {
@@ -135,7 +144,7 @@ async function start(url: string, opts: Opts = {}) {
           ],
         },
       ]),
-      { provide: ApiClient, useValue: { listVotes, listMeetingsTimeline, getVote } },
+      { provide: ApiClient, useValue: { listVotes, listMeetingsTimeline, getVote, ...rowApi } },
       { provide: AuthService, useValue: auth },
       { provide: LiveVoteService, useValue: live },
     ],
@@ -149,7 +158,8 @@ async function start(url: string, opts: Opts = {}) {
     await harness.fixture.whenStable();
     harness.detectChanges();
   };
-  return { harness, cmp, router, pageService, listVotes, listMeetingsTimeline, getVote, sessions, live, settle };
+  const toast = jest.spyOn(harness.routeDebugElement!.injector.get(ToastService), 'show');
+  return { harness, cmp, router, pageService, listVotes, listMeetingsTimeline, getVote, sessions, live, settle, rowApi, toast };
 }
 
 describe('VotingComponent', () => {
@@ -170,6 +180,112 @@ describe('VotingComponent', () => {
     expect(reload).not.toHaveBeenCalled();
     c.onPhoneMenu({ id: 'refresh', label: 'Aktualisieren' });
     expect(reload).toHaveBeenCalled();
+  });
+
+  describe('row menu (spec 003430)', () => {
+    const t = (k: string) => k;
+    const menuOf = (title: string) => screen.queryByRole('button', { name: `Weitere Aktionen: ${title}` });
+    const draftPoll = item('p1', { kind: 'poll', status: 'draft', question: 'Umfrage A', canManage: true, openedAt: null });
+    const openPoll = item('p2', { kind: 'poll', status: 'open', question: 'Umfrage B', canManage: true });
+    const closedPoll = item('p3', { kind: 'poll', status: 'closed', question: 'Umfrage C', canManage: true, closedAt: today(9) });
+    const meetingVote = item('v1', { status: 'closed', meetingId: 'm1', meetingTitle: '34. Sitzung', canManage: true, closedAt: today(9) });
+    const foreign = item('p4', { kind: 'poll', status: 'open', question: 'Umfrage D', canManage: false });
+    const ids = (cmp: VotingComponent, v: VoteListItem) => cmp.rowItems(v).map((i) => i.id);
+
+    it('gives each row the entries of the detail menu, and no ⋮ without an entry', async () => {
+      const { cmp } = await start('/voting', { pages: [page([openPoll, foreign, meetingVote])] });
+      for (const v of [draftPoll, openPoll, closedPoll, meetingVote, foreign]) {
+        expect(ids(cmp, v)).toEqual(voteActions(v, t).map((i) => i.id));
+      }
+      expect(ids(cmp, draftPoll)).toEqual(['start', 'delete']);
+      expect(ids(cmp, openPoll)).toEqual(['close']);
+      expect(ids(cmp, closedPoll)).toEqual(['delete']);
+      expect(ids(cmp, meetingVote)).toEqual([]);
+      expect(ids(cmp, foreign)).toEqual([]);
+      expect(menuOf('Umfrage B')).not.toBeNull();
+      expect(menuOf('Umfrage D')).toBeNull();
+    });
+
+    it('starts and ends a poll with the request of the detail and tells the panes', async () => {
+      const view = await start('/voting', { pages: [page([draftPoll, openPoll])] });
+      view.toast.mockImplementation(() => 0);
+      const changes: unknown[] = [];
+      view.pageService.changes$.subscribe((c) => changes.push(c));
+      view.cmp.onRowMenu(draftPoll, { id: 'start', label: 'Starten' });
+      expect(view.rowApi.openVote).toHaveBeenCalledWith('p1');
+      expect(view.toast).toHaveBeenCalledWith('Umfrage gestartet', 'success');
+      view.cmp.onRowMenu(openPoll, { id: 'close', label: 'Umfrage beenden' });
+      expect(view.rowApi.closeVote).toHaveBeenCalledWith('p2');
+      expect(changes).toEqual([
+        { id: 'p1', kind: 'updated', fromRow: true },
+        { id: 'p2', kind: 'updated', fromRow: true },
+      ]);
+      view.cmp.onRowMenu(openPoll, { id: 'other', label: 'x' });
+      expect(view.rowApi.openVote).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why a poll action was refused', async () => {
+      const view = await start('/voting', {
+        pages: [page([draftPoll])],
+        rowApi: { openVote: jest.fn(() => throwError(() => ({ status: 409, error: { code: 'x' } }))) },
+      });
+      view.toast.mockImplementation(() => 0);
+      view.cmp.onRowMenu(draftPoll, { id: 'start', label: 'Starten' });
+      expect(view.toast).toHaveBeenCalledWith(expect.any(String), 'error');
+      expect(view.cmp.rowBusy()).toBe(false);
+    });
+
+    it('asks with the delete dialog, deletes, and closes the open detail of the vote', async () => {
+      const view = await start('/voting', { pages: [page([closedPoll])] });
+      view.toast.mockImplementation(() => 0);
+      fireEvent.click(menuOf('Umfrage C')!);
+      view.harness.detectChanges();
+      await view.settle();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Abstimmung löschen' }));
+      await view.settle();
+      expect(view.cmp.deleting()?.id).toBe('p3');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await view.harness.navigateByUrl('/voting/p3');
+      view.cmp.confirmDelete();
+      await view.settle();
+      expect(view.rowApi.deleteVote).toHaveBeenCalledWith('p3');
+      expect(view.cmp.deleting()).toBeNull();
+      expect(view.router.url).toBe('/voting');
+      expect(view.cmp.items().map((i) => i.id)).toEqual([]);
+      view.cmp.confirmDelete();
+      expect(view.rowApi.deleteVote).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs one poll action at a time and keeps the route after a delete without an open detail', async () => {
+      const view = await start('/voting', {
+        pages: [page([draftPoll, closedPoll])],
+        rowApi: { openVote: jest.fn(() => NEVER) },
+      });
+      view.toast.mockImplementation(() => 0);
+      view.cmp.onRowMenu(draftPoll, { id: 'start', label: 'Starten' });
+      view.cmp.onRowMenu(draftPoll, { id: 'start', label: 'Starten' });
+      expect(view.rowApi.openVote).toHaveBeenCalledTimes(1);
+      view.cmp.deleting.set(closedPoll);
+      view.cmp.confirmDelete();
+      await view.settle();
+      expect(view.router.url).toBe('/voting');
+      expect(view.cmp.items().map((i) => i.id)).toEqual(['p1']);
+    });
+
+    it('reports a refused delete and reads the list again', async () => {
+      const view = await start('/voting', {
+        pages: [page([closedPoll])],
+        rowApi: { deleteVote: jest.fn(() => throwError(() => ({ status: 403 }))) },
+      });
+      view.toast.mockImplementation(() => 0);
+      const calls = view.listVotes.mock.calls.length;
+      view.cmp.deleting.set(closedPoll);
+      view.cmp.confirmDelete();
+      await view.settle();
+      expect(view.toast).toHaveBeenCalledWith(expect.any(String), 'error');
+      expect(view.cmp.deleting()).toBeNull();
+      expect(view.listVotes.mock.calls.length).toBeGreaterThan(calls);
+    });
   });
 
   describe('rows', () => {

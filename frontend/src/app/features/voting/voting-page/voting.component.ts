@@ -49,6 +49,7 @@ import {
   RowMenuComponent,
   type RowMenuItem,
   type RowMenuSection,
+  ToastService,
 } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
 import { meetingVoteStatus, type StatusView } from '@shared/status-kind.util';
@@ -65,6 +66,9 @@ import { PullRefreshDirective } from '@shared/ui/pull-refresh/pull-refresh.direc
 import { withEntry } from '@shared/util/immutable';
 import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pull-refresh/refresh-menu';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
+import { DeleteVoteDialogComponent } from '../delete-vote-dialog/delete-vote-dialog.component';
+import { pollRefusalMessage } from '../poll-refusal';
+import { pollToastKey, voteActions, voteDeleteErrorKey } from '../vote-actions.util';
 
 /**
  * The status chip: every vote, the open votes, the ended votes, the drafts. A cancelled
@@ -192,6 +196,7 @@ const LIVE_MAX_PAGES = 4;
     RowMenuComponent,
     FabComponent,
     NewPollDialogComponent,
+    DeleteVoteDialogComponent,
     PullRefreshDirective,
     RowChevronComponent,
     LoadErrorComponent,
@@ -232,6 +237,66 @@ export class VotingComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly page = inject(VotingPageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
+
+  /** The vote of the delete dialog that a row opened. */
+  readonly deleting = signal<VoteListItem | null>(null);
+  readonly deleteBusy = signal(false);
+  /** A poll action of a row runs. */
+  readonly rowBusy = signal(false);
+
+  /** The entries of the ⋮ of a row (spec 003430). */
+  rowItems(item: VoteListItem): readonly RowMenuItem[] {
+    return voteActions(item, (key) => this.i18n.translate(key));
+  }
+
+  onRowMenu(item: VoteListItem, entry: RowMenuItem): void {
+    if (entry.id === 'delete') return this.deleting.set(item);
+    if (entry.id === 'start' || entry.id === 'close') this.runPoll(item, entry.id);
+  }
+
+  /** "Starten" or "Umfrage beenden" from a row: the same request as the detail. */
+  private runPoll(item: VoteListItem, action: 'start' | 'close'): void {
+    if (this.rowBusy()) return;
+    this.rowBusy.set(true);
+    const call: Observable<unknown> = action === 'start' ? this.api.openVote(item.id) : this.api.closeVote(item.id);
+    call.subscribe({
+      next: () => {
+        this.rowBusy.set(false);
+        this.toast.show(this.i18n.translate(pollToastKey(action, item.kind)), 'success');
+        this.page.notify({ id: item.id, kind: 'updated', fromRow: true });
+      },
+      error: (err: unknown) => {
+        this.rowBusy.set(false);
+        this.toast.show(pollRefusalMessage(err, (key, params) => this.i18n.translate(key, params)), 'error');
+        this.page.notify({ id: item.id, kind: 'updated', fromRow: true });
+      },
+    });
+  }
+
+  /** The delete dialog of a row confirmed: the vote goes, an open detail of it closes. */
+  confirmDelete(): void {
+    const item = this.deleting();
+    if (!item || this.deleteBusy()) return;
+    this.deleteBusy.set(true);
+    this.api.deleteVote(item.id).subscribe({
+      next: () => {
+        this.deleteBusy.set(false);
+        this.deleting.set(null);
+        this.toast.show(this.i18n.translate('voting.delete.done'), 'success');
+        this.page.notify({ id: item.id, kind: 'deleted', fromRow: true });
+        if (this.selectedId() === item.id) {
+          void this.router.navigate(['/voting'], { queryParamsHandling: 'preserve' });
+        }
+      },
+      error: (err: { status?: number; error?: { code?: string } | null }) => {
+        this.deleteBusy.set(false);
+        this.deleting.set(null);
+        this.toast.show(this.i18n.translate(voteDeleteErrorKey(err)), 'error');
+        this.refresh();
+      },
+    });
+  }
 
   readonly phone = mediaQuery(MEDIA.phone);
 

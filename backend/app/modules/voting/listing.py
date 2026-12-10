@@ -29,6 +29,8 @@ from app.modules.auth.policy import admin_bypass, held_gremium_ids
 from app.modules.auth.rbac import VOTE_GROUP_PREFIX
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.voting import circular as circular_mod
+from app.modules.voting import poll as poll_mod
 from app.modules.voting.models import Vote, VotedMarker
 from app.modules.voting.schemas import (
     CancelReason,
@@ -197,9 +199,11 @@ async def _decorate(
     principal: Principal,
     rows: list[tuple[Vote, str | None, UUID | None]],
 ) -> list[VoteListItem]:
-    """Add the gremium names, the agenda numbers and the own ballots to the rows.
+    """Add the gremium names, the agenda numbers, the own ballots and ``canManage`` to the rows.
 
-    Three queries for the whole page, not three per row.
+    Three queries for the whole page, not three per row. ``canManage`` is the flag of the
+    read of one vote (spec 003430); it is asked once for each kind of right, so the rows of
+    one meeting or one Gremium share the answer.
     """
     if not rows:
         return []
@@ -217,6 +221,8 @@ async def _decorate(
     positions = await _agenda_positions(session, [v for v, _, _ in rows])
     ballots = await _own_ballots(session, principal.sub, [v for v, _, _ in rows])
     voting = VotingService(session)
+    firsts = {_manage_key(vote): vote for vote, _, _ in reversed(rows)}
+    manage = {key: await voting.can_manage(vote, principal) for key, vote in firsts.items()}
     return [
         _list_item(
             vote,
@@ -226,9 +232,17 @@ async def _decorate(
             positions=positions,
             ballot=ballots.get(vote.id, MyBallot()),
             can_cast=voting.can_cast_own(vote, principal),
+            can_manage=manage[_manage_key(vote)],
         )
         for vote, meeting_title, meeting_gremium in rows
     ]
+
+
+def _manage_key(vote: Vote) -> tuple[bool, str, UUID | None]:
+    """Return what ``VotingService.can_manage`` decides on: poll rule, group, meeting."""
+    poll_like = poll_mod.is_poll(vote) or circular_mod.is_circular(vote)
+    standalone = poll_like and vote.meeting_id is None
+    return (standalone, vote.eligible_group, vote.meeting_id)
 
 
 def _list_item(
@@ -240,6 +254,7 @@ def _list_item(
     positions: Mapping[UUID, int],
     ballot: MyBallot,
     can_cast: bool,
+    can_manage: bool = False,
 ) -> VoteListItem:
     """Build one row of the vote list from the vote and the page lookups."""
     return VoteListItem(
@@ -261,6 +276,7 @@ def _list_item(
         closedAt=vote.closed_at,
         closesAt=vote.closes_at,
         canCast=can_cast,
+        canManage=can_manage,
         myBallot=ballot,
     )
 

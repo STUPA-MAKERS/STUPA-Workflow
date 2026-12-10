@@ -481,6 +481,8 @@ class VoteListItem(FrozenCamelModel, frozen=True):
     #: The planned end of the cast window, not the real end.
     closes_at: datetime | None = Field(default=None, alias="closesAt")
     can_cast: bool = Field(default=False, alias="canCast")
+    #: The ``canManage`` of the read of one vote (spec 003430).
+    can_manage: bool = Field(default=False, alias="canManage")
     my_ballot: MyBallot = Field(default_factory=MyBallot, alias="myBallot")
 
 
