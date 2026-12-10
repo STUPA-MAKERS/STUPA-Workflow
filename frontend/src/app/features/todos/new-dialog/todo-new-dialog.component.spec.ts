@@ -147,6 +147,15 @@ describe('TodoNewDialogComponent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verknüpfung mit To-Do · Andere entfernen' }));
     expect(cmp.links()).toEqual([]);
     expect(cmp.icon('order')).toBe(LINK_ICON.order);
+    // (spec 003390): a web link keeps its address and the typed title for the new card.
+    const web = { kind: 'url', targetId: 'u-1', title: 'wiki.example.org', detail: { address: 'https://wiki.example.org/' } } as const;
+    cmp.pickLink({ ...web, typedTitle: 'Wiki' });
+    cmp.pickLink({ ...web, targetId: 'u-2', detail: {} });
+    expect(cmp.links()).toEqual([
+      { kind: 'url', targetId: 'u-1', label: 'Web-Link · Wiki', end: { kind: 'url', url: 'https://wiki.example.org/', title: 'Wiki' } },
+      { kind: 'url', targetId: 'u-2', label: 'Web-Link · wiki.example.org', end: { kind: 'url', url: '' } },
+    ]);
+    cmp.links.set([]);
     fireEvent.click(screen.getByRole('button', { name: /Verknüpfen/ }));
     expect(cmp.pickerOpen()).toBe(true);
   });

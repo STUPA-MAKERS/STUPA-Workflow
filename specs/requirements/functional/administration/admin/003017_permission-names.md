@@ -4,7 +4,7 @@ title: Every global permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-08
+updated: 2026-12-09
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -88,6 +88,7 @@ The names are:
 | `team.create` | Teams anlegen | Create teams |
 | `pretix.use` | Pretix nutzen | Use pretix |
 | `paperless.use` | Paperless nutzen | Use Paperless |
+| `admin.link_hosts` | Link-Hosts verwalten | Manage link hosts |
 
 Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.
 

@@ -25,13 +25,14 @@ describe('documents.util', () => {
     expect(documentRow(documentItem({ correspondent: 'Kasse' }), 'de-DE', t)).toMatchObject({
       id: 'd-1',
       title: 'Ausgabe Handkasse',
-      meta: ['D-7K3QX9MD', 'VS-FIN-KAS-01', 'Kasse', 'Antrag Sommerfest'],
+      meta: ['D-7K3QX9MD', 'Ausgabe Handkasse (VS-FIN-KAS-01)', 'Kasse', 'Antrag Sommerfest'],
       trailing: '02.12.2026',
       link: { commands: ['/documents', 'd-1'] },
     });
     expect(
       documentRow(documentItem({ type: null, from: null, date: '' }), 'de-DE', t),
     ).toMatchObject({ meta: ['D-7K3QX9MD'], trailing: undefined });
+    expect(documentRow(documentItem({ typeTitle: null }), 'de-DE', t).meta).toContain('VS-FIN-KAS-01');
     expect(documentRow(documentItem({ fromTitle: null }), 'de-DE', t).meta).toContain(
       'todos.linkKind.application',
     );

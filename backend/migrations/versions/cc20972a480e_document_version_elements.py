@@ -8,7 +8,7 @@ idempotent.
 The downgrade drops the column.
 
 Revision ID: cc20972a480e
-Revises: 5c8d1e7a3f26
+Revises: cef5fb7528ca
 Create Date: 2026-12-10 19:00:00.000000
 """
 
@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "cc20972a480e"
-down_revision: str | None = "5c8d1e7a3f26"
+down_revision: str | None = "cef5fb7528ca"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

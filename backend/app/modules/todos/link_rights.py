@@ -19,7 +19,8 @@ one of them. The change right of an end is the right that changes the element it
 * document — ``document.manage`` (spec 003304);
 * todo — the write right on the board of the card, or an own assignment with the role
   ``read`` (``BoardAccess.can_edit_card``, spec 003294);
-* paperless — no person changes a Paperless document, so the other end gives the right.
+* paperless — no person changes a Paperless document, so the other end gives the right;
+* url — no person changes a web address, so the other end gives the right (spec 003396).
 
 A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
 the other end is (``may_touch``, spec 001410). A link with a Paperless end also needs

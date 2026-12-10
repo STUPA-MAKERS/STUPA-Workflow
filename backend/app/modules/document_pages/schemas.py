@@ -34,6 +34,7 @@ class DocumentOut(FrozenCamelModel, frozen=True):
     number: str
     format: Literal["form", "minutes"]
     doc_type: str | None = Field(alias="type")
+    type_title: str | None = Field(alias="typeTitle")
     edition: str | None
     title: str | None
     correspondent: str | None

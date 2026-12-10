@@ -4,9 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   type DocumentField,
   type DocumentItem,
+  DocumentsApiService,
   type DocumentScanField,
   type DocumentVersion,
-  DocumentsApiService,
+  typeLabel,
 } from '@core/api/documents.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -150,7 +151,9 @@ export class DocumentDetailComponent {
     const rows: readonly (Fact | null)[] = [
       { key: 'number', label: this.t('documents.field.number'), value: doc.number, mono: true },
       { key: 'title', label: this.t('documents.field.title'), value: doc.title ?? '' },
-      doc.type ? { key: 'type', label: this.t('documents.field.type'), value: doc.type } : null,
+      doc.type
+        ? { key: 'type', label: this.t('documents.field.type'), value: typeLabel(doc.typeTitle, doc.type) }
+        : null,
       doc.edition
         ? { key: 'edition', label: this.t('documents.field.edition'), value: doc.edition }
         : null,

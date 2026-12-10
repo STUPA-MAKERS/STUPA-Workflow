@@ -51,6 +51,9 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("DELETE", "/privacy/documents/{}"),
         # The login lifetime: the server refuses every agent token.
         ("PUT", "/admin/login-settings"),
+        # Link-Hosts: no OAuth scope carries `admin.link_hosts` (spec 003400).
+        ("GET", "/admin/link-hosts"),
+        ("PUT", "/admin/link-hosts"),
         # Paperless: no OAuth scope carries `admin.paperless`.
         ("GET", "/admin/paperless"),
         ("PUT", "/admin/paperless"),

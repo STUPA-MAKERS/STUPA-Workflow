@@ -21,7 +21,7 @@ A link connects any two elements of the kinds of ``LINK_KINDS`` and has no direc
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -31,9 +31,11 @@ from app.deps import require_principal
 from app.modules.auth.principal import Principal
 from app.modules.todos.access import token_reads
 from app.modules.todos.link_service import LinkService
+from app.modules.todos.models import LinkEnd
 from app.modules.todos.router import ServiceDep
 from app.modules.todos.schemas import (
     LinkCreate,
+    LinkEndIn,
     LinksOut,
     TodoLinkKind,
     TodoLinkTarget,
@@ -65,6 +67,13 @@ def get_link_service(service: ServiceDep) -> LinkService:
 LinkServiceDep = Annotated[LinkService, Depends(get_link_service)]
 
 
+async def _end(end: LinkEndIn, service: LinkService) -> LinkEnd:
+    """The end of the body: a web address is checked and stored first (spec 003390)."""
+    if end.url is not None:
+        return await service.url_end(end.url, end.title)
+    return (end.kind, cast(UUID, end.id))
+
+
 @router.get("", response_model=LinksOut, responses=_errors(401, 404, 422))
 async def list_links(
     service: LinkServiceDep,
@@ -87,8 +96,8 @@ async def add_link(payload: LinkCreate, service: LinkServiceDep, principal: Memb
 
     A parallel equal link fails at the commit on ``uq_link_ends``: 409 ``link_exists``.
     """
-    one = (payload.a.kind, payload.a.id)
-    await service.add(one, (payload.b.kind, payload.b.id), principal)
+    one = await _end(payload.a, service)
+    await service.add(one, await _end(payload.b, service), principal)
     try:
         await service.session.commit()
     except IntegrityError as exc:

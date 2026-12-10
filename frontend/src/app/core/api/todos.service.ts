@@ -37,7 +37,8 @@ export type TodoLinkKind =
   | 'todo'
   | 'document'
   | 'paperless'
-  | 'nextcloud';
+  | 'nextcloud'
+  | 'url';
 export type TodoVoteStatus = 'draft' | 'open' | 'closed' | 'cancelled';
 export type TodoVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
 
@@ -109,6 +110,8 @@ export interface TodoLinkDetail {
   readonly folder?: boolean | null;
   /** The status key of an Event (`StatusCatalog`, list `event`). */
   readonly eventStatus?: string | null;
+  /** The normalised address of a web link (spec 003390). */
+  readonly address?: string | null;
 }
 
 export interface TodoLink {
@@ -262,7 +265,7 @@ export interface TodoCardCreate {
   readonly dueDate?: string | null;
   readonly assigneeIds?: readonly Uuid[];
   readonly labelIds?: readonly Uuid[];
-  readonly links?: readonly { readonly kind: TodoLinkKind; readonly targetId: Uuid }[];
+  readonly links?: readonly NewLinkIn[];
   /** The checklist, every item open (a duplicate, spec 000554). */
   readonly checklist?: readonly string[];
 }
@@ -340,6 +343,8 @@ export interface TodoLinkTarget {
   readonly targetId: Uuid;
   readonly title: string;
   readonly detail: TodoLinkDetail;
+  /** The title that the person typed for a web link in the picker (spec 003395). */
+  readonly typedTitle?: string;
 }
 
 /** The board settings a configurer may change. */
@@ -415,6 +420,25 @@ export interface LinkSearch {
 export interface LinkEnd {
   readonly kind: TodoLinkKind;
   readonly id: Uuid;
+}
+
+/** A web address as the end of a new link: its address and a title (spec 003390). */
+export interface UrlLinkEnd {
+  readonly kind: 'url';
+  readonly url: string;
+  readonly title?: string;
+}
+
+/** A link of a new card: an element by its id, or a web address. */
+export type NewLinkIn =
+  | { readonly kind: TodoLinkKind; readonly targetId: Uuid }
+  | UrlLinkEnd;
+
+/** The end of a new link to a hit of the picker; a web address goes by its address. */
+export function targetEnd(hit: TodoLinkTarget): LinkEnd | UrlLinkEnd {
+  if (hit.kind !== 'url') return { kind: hit.kind, id: hit.targetId };
+  const title = hit.typedTitle?.trim();
+  return { kind: 'url', url: hit.detail.address ?? '', ...(title ? { title } : {}) };
 }
 
 /** A link of an element as its reader sees it (`GET /links`, spec 001407). */
@@ -725,8 +749,8 @@ export class TodosApiService {
   }
 
   /** Link a card to an element, then read the card again. */
-  addLink(cardId: Uuid, kind: TodoLinkKind, targetId: Uuid): Observable<TodoCardDetail> {
-    return this.link({ kind: 'todo', id: cardId }, { kind, id: targetId }).pipe(
+  addLink(cardId: Uuid, hit: TodoLinkTarget): Observable<TodoCardDetail> {
+    return this.link({ kind: 'todo', id: cardId }, targetEnd(hit)).pipe(
       switchMap(() => this.card(cardId)),
     );
   }
@@ -743,7 +767,7 @@ export class TodosApiService {
   }
 
   /** Link two elements (spec 001400); the answer is the links of `a`. */
-  link(a: LinkEnd, b: LinkEnd): Observable<LinksOut> {
+  link(a: LinkEnd, b: LinkEnd | UrlLinkEnd): Observable<LinksOut> {
     return this.http.post<LinksOut>(`${this.base}/links`, { a, b }, { context: skipLoading() });
   }
 

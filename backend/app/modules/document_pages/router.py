@@ -116,6 +116,15 @@ def _source(document: Document) -> SourceRef | None:
     return SourceRef.model_validate({"kind": document.from_kind, "id": document.from_id})
 
 
+async def _type_title(store: DocumentStore, document: Document) -> str | None:
+    """The title that the type of the document has now (spec 003420)."""
+    if document.type_id is None:
+        return None
+    return await store.session.scalar(
+        select(DocumentType.title).where(DocumentType.id == document.type_id)
+    )
+
+
 async def _out(
     store: DocumentStore, reader: DocumentReader, document: Document, principal: Principal
 ) -> DocumentOut:
@@ -136,6 +145,7 @@ async def _out(
             "number": number_of(document.number),
             "format": document.format,
             "type": document.doc_type,
+            "typeTitle": await _type_title(store, document),
             "edition": document.edition,
             "title": document.title,
             "correspondent": document.correspondent,

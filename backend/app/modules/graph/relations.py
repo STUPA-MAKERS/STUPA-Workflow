@@ -33,6 +33,7 @@ from app.modules.paperless.models import PaperlessDocument
 from app.modules.teams.models import Team
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
+from app.modules.web_links.models import LinkedUrl
 
 #: A built-in relation: the kinds of its two ends and the read of their ids. A row with a
 #: missing end is no relation.
@@ -212,6 +213,8 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(NextcloudFile.id, none, NextcloudFile.stored_at).where(
                 NextcloudFile.id.in_(wanted)
             )
+        case "url":
+            return select(LinkedUrl.id, none, LinkedUrl.stored_at).where(LinkedUrl.id.in_(wanted))
         case _:
             raise ValueError(f"unknown kind: {kind}")
 

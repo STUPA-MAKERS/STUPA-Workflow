@@ -1,8 +1,9 @@
-import type {
-  DocumentItem,
-  DocumentOrigin,
-  DocumentSignature,
-  DocumentVersion,
+import {
+  type DocumentItem,
+  type DocumentOrigin,
+  type DocumentSignature,
+  type DocumentVersion,
+  typeLabel,
 } from '@core/api/documents.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { dayMonthYear } from '@shared/date-format';
@@ -69,7 +70,8 @@ export function sourcePage(doc: DocumentItem): readonly string[] | undefined {
 }
 
 /**
- * One row of the list of the tab (spec 003313): the number, the title, the ID, the
+ * One row of the list of the tab (spec 003313): the number, the title, the ID with the title of
+ * the type (spec 003420), the
  * correspondent and the date; a document of an element also names its element.
  */
 export function documentRow(doc: DocumentItem, locale: string, t: Translate): ListRow {
@@ -79,7 +81,7 @@ export function documentRow(doc: DocumentItem, locale: string, t: Translate): Li
     title,
     meta: [
       title === doc.number ? '' : doc.number,
-      doc.type ?? '',
+      typeLabel(doc.typeTitle, doc.type),
       doc.correspondent ?? '',
       doc.from ? doc.fromTitle || sourceLabel(doc, t) : '',
     ].filter((part, index, parts): part is string => !!part && part !== title && parts.indexOf(part) === index),

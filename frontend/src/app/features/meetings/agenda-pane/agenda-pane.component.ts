@@ -16,6 +16,7 @@ import {
   type LinkEnd,
   type TodoCardDetail,
   type TodoLinkTarget,
+  targetEnd,
 } from '@core/api/todos.service';
 import { BodyPortalDirective } from '@shared/ui/body-portal/body-portal.directive';
 import { ToastService } from '@stupa-makers/ui-kit';
@@ -108,7 +109,7 @@ export class AgendaPaneComponent {
   protected linkPicked(hit: TodoLinkTarget): void {
     const end = this.linkEnd();
     if (!end) return;
-    this.todosApi.link(end, { kind: hit.kind, id: hit.targetId }).subscribe({
+    this.todosApi.link(end, targetEnd(hit)).subscribe({
       next: () => {
         this.linkOpen.set(false);
         this.linkedRefresh.touch([

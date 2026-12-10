@@ -6,6 +6,7 @@ import { NextcloudService } from '@core/api/nextcloud.service';
 import { PaperlessService } from '@core/api/paperless.service';
 import { signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
+import { BrandingService } from '@core/branding/branding.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { asPhone } from '../../../../testing/todo-fixtures';
 import { TodoLinkPickerComponent, linkKey } from './todo-link-picker.component';
@@ -24,9 +25,17 @@ const found = (hits: TodoLinkTarget[], paperlessDown = false, nextcloudDown = fa
 });
 
 async function setup(
-  opts: { fail?: boolean; linked?: string[]; budgetWrite?: boolean; paperless?: boolean; nextcloud?: boolean } = {},
+  opts: {
+    fail?: boolean;
+    linked?: string[];
+    budgetWrite?: boolean;
+    paperless?: boolean;
+    nextcloud?: boolean;
+    webLinks?: boolean;
+    hits?: TodoLinkTarget[];
+  } = {},
 ) {
-  const linkSearch = jest.fn(() => (opts.fail ? throwError(() => new Error('x')) : of(found(HITS))));
+  const linkSearch = jest.fn(() => (opts.fail ? throwError(() => new Error('x')) : of(found(opts.hits ?? HITS))));
   const picked = jest.fn();
   const view = await render(TodoLinkPickerComponent, {
     inputs: { open: false, exclude: { kind: 'todo', id: 'k-1' }, linked: new Set(opts.linked ?? []) },
@@ -36,6 +45,7 @@ async function setup(
       { provide: TodosApiService, useValue: { linkSearch } },
       { provide: PaperlessService, useValue: { linksOn: () => of(opts.paperless ?? false) } },
       { provide: NextcloudService, useValue: { linked: signal(opts.nextcloud ?? false) } },
+      { provide: BrandingService, useValue: { webLinks: signal(opts.webLinks ?? false) } },
       ...(opts.budgetWrite === undefined
         ? []
         : [{ provide: AuthService, useValue: { can: () => opts.budgetWrite } }]),
@@ -422,5 +432,65 @@ describe('TodoLinkPickerComponent', () => {
     await open();
     const chips = screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());
     expect(chips.includes('Kostenstellen')).toBe(shown);
+  });
+
+  /** (spec 003395): a pasted address is the one hit; a title is typed before the link. */
+  describe('web links', () => {
+    const WEB: TodoLinkTarget = {
+      kind: 'url',
+      targetId: 'u-1',
+      title: 'wiki.example.org/seite',
+      detail: { address: 'https://wiki.example.org/seite' },
+    };
+    const chips = () => screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent?.trim());
+
+    it.each([
+      [false, false],
+      [true, true],
+    ])('offers the kind while the list of hosts has an entry (%s): %s', async (webLinks, shown) => {
+      const { open } = await setup({ webLinks });
+      await open();
+      expect(chips().includes('Web-Links')).toBe(shown);
+    });
+
+    it('asks for a title, then links the address with it', async () => {
+      const { open, type, picked, fixture } = await setup({ webLinks: true, hits: [WEB] });
+      await open();
+      type('https://wiki.example.org/seite');
+      fireEvent.click(screen.getByRole('button', { name: /wiki\.example\.org\/seite/ }));
+      fixture.detectChanges();
+      expect(picked).not.toHaveBeenCalled();
+      const field = screen.getByRole('textbox', { name: 'Titel' });
+      fireEvent.input(field, { target: { value: ' Wiki ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Verknüpfen' }));
+      expect(picked).toHaveBeenCalledWith({ ...WEB, typedTitle: 'Wiki' });
+    });
+
+    it('goes back to the hits on cancel', async () => {
+      const { open, type, picked, fixture } = await setup({ webLinks: true, hits: [WEB] });
+      await open();
+      type('https://wiki.example.org/seite');
+      fireEvent.click(screen.getByRole('button', { name: /wiki\.example\.org\/seite/ }));
+      fixture.detectChanges();
+      fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      fixture.detectChanges();
+      expect(screen.queryByRole('textbox', { name: 'Titel' })).toBeNull();
+      expect(picked).not.toHaveBeenCalled();
+    });
+
+    it('takes a linked address off at once', async () => {
+      const { open, type, picked } = await setup({ webLinks: true, hits: [WEB], linked: [linkKey('url', 'u-1')] });
+      await open();
+      type('https://wiki.example.org/seite');
+      fireEvent.click(screen.getByRole('button', { name: /wiki\.example\.org\/seite/ }));
+      expect(picked).toHaveBeenCalledWith(WEB);
+    });
+
+    it('gives no hit for an address that the server refuses', async () => {
+      const { open, type } = await setup({ webLinks: true, hits: [] });
+      await open();
+      type('https://evil.net/');
+      expect(screen.queryByText('Web-Links', { selector: '.lp__group' })).toBeNull();
+    });
   });
 });

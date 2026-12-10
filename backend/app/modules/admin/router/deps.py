@@ -128,6 +128,8 @@ SiteAdmin = Annotated[Principal, Depends(require_principal("admin.site"))]
 
 #: The feature switches change the platform for every person, so they have their own key.
 FeaturesAdmin = Annotated[Principal, Depends(require_principal("admin.features"))]
+#: The page "Link-Hosts" decides where a web link may lead (spec 003394).
+LinkHostsAdmin = Annotated[Principal, Depends(require_principal("admin.link_hosts"))]
 
 
 RolesAdmin = Annotated[Principal, Depends(require_principal("admin.roles"))]

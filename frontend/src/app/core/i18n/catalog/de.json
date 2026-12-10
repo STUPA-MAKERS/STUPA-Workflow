@@ -5577,5 +5577,20 @@
   "documents.segment.elements": "Aus Elementen",
   "documents.segment.forms": "Formulare",
   "documents.signature.signed": "Signiert",
-  "documents.version.edition": "Ausgabe {edition}"
+  "documents.version.edition": "Ausgabe {edition}",
+  "todos.linkKind.url": "Web-Link",
+  "todos.picker.webLinks": "Web-Links",
+  "todos.picker.webLinkTitle": "Titel",
+  "todos.picker.addWebLink": "Verknüpfen",
+  "admin.perm.admin.link_hosts": "Link-Hosts verwalten",
+  "admin.nav.linkHosts": "Link-Hosts",
+  "admin.nav.linkHostsDesc": "Hosts, zu denen ein Web-Link führen darf",
+  "admin.linkHosts.title": "Link-Hosts",
+  "admin.linkHosts.hosts": "Hosts",
+  "admin.linkHosts.host": "Host",
+  "admin.linkHosts.add": "Host hinzufügen",
+  "admin.linkHosts.invalid": "Kein Host-Name.",
+  "admin.linkHosts.twice": "Dieser Host steht schon in der Liste.",
+  "admin.linkHosts.forbidden": "Für diese Seite fehlt das Recht, die Link-Hosts zu verwalten.",
+  "admin.linkHosts.loadError": "Die Link-Hosts konnten nicht geladen werden."
 }

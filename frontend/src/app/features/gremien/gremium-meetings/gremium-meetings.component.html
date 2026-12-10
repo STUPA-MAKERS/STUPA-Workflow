@@ -75,9 +75,31 @@
               }
               <app-row-chevron />
             </span>
+            @let items = rowItems(row.meeting);
+            @if (items.length) {
+              <app-row-menu
+                menu
+                [sections]="[{ items }]"
+                [label]="('meetings.page.menu' | t) + ': ' + row.meeting.title"
+                (selected)="onRowMenu(row.meeting, $event)"
+              />
+            }
           </app-list-item>
         }
       </div>
     </app-section>
   }
 }
+
+<app-meeting-settings-dialog
+  [meeting]="settingsMeeting()"
+  [protocolFinal]="!!settingsMeeting()?.protocolFinal"
+  (closed)="settingsMeeting.set(null)"
+  (saved)="settingsSaved()"
+/>
+
+<app-delete-meeting-dialog
+  [meeting]="deleteMeeting()"
+  (closed)="deleteMeeting.set(null)"
+  (deleted)="meetingDeleted($event)"
+/>

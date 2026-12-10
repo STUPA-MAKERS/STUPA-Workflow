@@ -844,7 +844,7 @@ describe('TodoCardDetailComponent', () => {
     cmp.pickLink({ kind: 'application', targetId: 'a-1', title: 'Lerncafé', detail: {} });
     expect(api.removeLink).toHaveBeenCalledWith('k-1', 'li-1');
     cmp.pickLink({ kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
-    expect(api.addLink).toHaveBeenCalledWith('k-1', 'order', 'o-1');
+    expect(api.addLink).toHaveBeenCalledWith('k-1', { kind: 'order', targetId: 'o-1', title: 'Beamer', detail: {} });
     fireEvent.click(screen.getByRole('button', { name: 'Verknüpfung mit Lerncafé entfernen' }));
     expect(api.removeLink).toHaveBeenCalledTimes(2);
     // (spec github.com/STUPA-MAKERS/ui-kit:000669): the action of the section is an icon button with its text as name.

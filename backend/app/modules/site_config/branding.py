@@ -297,6 +297,9 @@ class HelpSettings(FrozenStrictCamelModel, frozen=True):
         return v.strip()
 
 
+#: The most entries of the page "Link-Hosts".
+MAX_LINK_HOSTS = 200
+
 #: The keys of an old stored config that the branding drops.
 _OLD_KEYS = frozenset({"footerColumns", "footer_columns", "tickets"})
 
@@ -334,6 +337,11 @@ class Branding(FrozenStrictCamelModel, frozen=True):
     #: The feature switches of the page "Funktionen". A config without the field reads
     #: as every feature on.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
+    #: The entries of the page "Link-Hosts" (spec 003394): the hosts that a web link may
+    #: name. A config without the field reads as an empty list, which hides the kind.
+    link_hosts: list[str] = Field(
+        default_factory=list, alias="linkHosts", max_length=MAX_LINK_HOSTS
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -374,3 +382,4 @@ class PublicBranding(Branding, frozen=True):
 
     help: HelpSettings = Field(default_factory=HelpSettings, exclude=True)
     features: FeatureSwitches = Field(default_factory=FeatureSwitches, exclude=True)
+    link_hosts: list[str] = Field(default_factory=list, alias="linkHosts", exclude=True)

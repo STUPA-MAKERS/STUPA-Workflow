@@ -13,6 +13,7 @@ export function documentItem(over: Partial<DocumentItem> = {}): DocumentItem {
     number: 'D-7K3QX9MD',
     format: 'form',
     type: 'VS-FIN-KAS-01',
+    typeTitle: 'Ausgabe Handkasse',
     edition: '2026-12.1',
     title: 'Ausgabe Handkasse',
     correspondent: null,

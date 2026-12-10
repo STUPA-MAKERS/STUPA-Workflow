@@ -53,6 +53,7 @@ import {
   type MeetingSettings,
   type FeatureSwitches,
   type HelpSettings,
+  type LinkHostsSettings,
   type PaperlessConnection,
   type PaperlessConnectionIn,
   type PaperlessTestResult,
@@ -1594,6 +1595,24 @@ export class AdminApiService {
       return of(structuredCopy(this.store.help));
     }
     return this.http.put<HelpSettings>(`${this.base}/admin/help`, body);
+  }
+
+  /** The list of the page Link-Hosts in the mock mode. */
+  private readonly mockLinkHosts = signal<LinkHostsSettings>({ hosts: ['*.example.org', 'wiki.example.net'] });
+
+  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.link_hosts)). */
+  getLinkHosts(): Observable<LinkHostsSettings> {
+    if (this.mock) return of(structuredCopy(this.mockLinkHosts()));
+    return this.http.get<LinkHostsSettings>(`${this.base}/admin/link-hosts`, { context: skipLoading() });
+  }
+
+  /** PUT /admin/link-hosts — writes a new active site-config version. */
+  putLinkHosts(body: LinkHostsSettings): Observable<LinkHostsSettings> {
+    if (this.mock) {
+      this.mockLinkHosts.set({ hosts: [...new Set(body.hosts)] });
+      return of(structuredCopy(this.mockLinkHosts()));
+    }
+    return this.http.put<LinkHostsSettings>(`${this.base}/admin/link-hosts`, body);
   }
 
   /** The Paperless connection of the mock mode. */

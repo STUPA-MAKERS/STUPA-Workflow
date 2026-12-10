@@ -112,7 +112,7 @@ async def gremium_meetings(
 ) -> list[GremiumMeetingOut]:
     """List the meetings of a gremium, the newest first, with attendance and protocol state."""
     await require_gremium(db, principal, gremium_id)
-    return await service.meetings(gremium_id)
+    return await service.meetings(gremium_id, principal)
 
 
 @router.get(

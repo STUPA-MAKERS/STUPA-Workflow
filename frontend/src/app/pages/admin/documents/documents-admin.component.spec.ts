@@ -23,7 +23,7 @@ async function setup(fail = false) {
           key: null,
           edition: null,
         }),
-        documentAssignment({ typeId: 't-3', kind: 'plan', name: null, edition: null }),
+        documentAssignment({ typeId: 't-3', kind: 'plan', name: null, edition: null, title: null }),
         documentAssignment({ typeId: 't-4', name: null }),
       ]),
     ),
@@ -51,10 +51,10 @@ describe('DocumentsAdminComponent', () => {
     expect(forms.rows[0].link).toEqual({ commands: ['/admin/documents/forms', 'f-1'] });
     expect(assignments.rows.map((r: { label: string; meta: string }) => [r.label, r.meta])).toEqual(
       [
-        ['Förderantrag', 'VS-ANT-FOE-01 · 2026-12.1'],
+        ['Förderantrag', 'Förderantrag (VS-ANT-FOE-01) · 2026-12.1'],
         ['Protokoll', 'Nicht zugeordnet'],
         ['Haushaltsplan', 'VS-ANT-FOE-01'],
-        ['', 'VS-ANT-FOE-01 · 2026-12.1'],
+        ['', 'Förderantrag (VS-ANT-FOE-01) · 2026-12.1'],
       ],
     );
     expect(assignments.rows[1].link).toEqual({ commands: ['/admin/documents/assignments', 't-2'] });

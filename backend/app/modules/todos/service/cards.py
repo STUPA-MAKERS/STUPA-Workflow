@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import cast
 
 from pydantic import JsonValue
 from sqlalchemy import delete, func, select
@@ -26,6 +27,7 @@ from app.modules.todos.schemas import (
     CardMove,
     CardPatch,
     CardTransfer,
+    LinkIn,
     TodoCardDetail,
     TodoCardTile,
 )
@@ -39,6 +41,8 @@ from app.modules.todos.service.ranks import (
     _place,
     _slot,
 )
+from app.modules.web_links.address import AddressError
+from app.modules.web_links.links import UrlLinks
 from app.shared.errors import ConflictError
 
 
@@ -66,7 +70,7 @@ class CardOps(DetailOps):
         label_ids = list(dict.fromkeys(payload.label_ids))
         if label_ids and not set(label_ids) <= {label.id for label in await self._labels(board.id)}:
             raise _invalid("A label is not on this board.", "label_not_on_board", "labelIds")
-        links = list(dict.fromkeys((link.kind, link.target_id) for link in payload.links))
+        links = list(dict.fromkeys([await self._link_end(link) for link in payload.links]))
         await self.links.prepare(links, principal)
         for kind, target_id in links:
             if not await self.links.readable(kind, target_id, principal):
@@ -114,6 +118,20 @@ class CardOps(DetailOps):
         await self.session.commit()
         self._mail("assigned", card, assignees, actor)
         return await self._detail(card, board, principal)
+
+    async def _link_end(self, link: LinkIn) -> tuple[str, uuid.UUID]:
+        """The end of a new link; a web address is checked and stored (spec 003390).
+
+        Raises:
+            ValidationProblem: ``link_url_invalid`` or ``link_url_host_not_allowed``
+                (HTTP 422).
+        """
+        if link.url is None:
+            return (link.kind, cast(uuid.UUID, link.target_id))
+        try:
+            return (link.kind, await UrlLinks(self.session).checked_store(link.url, link.title))
+        except AddressError as exc:
+            raise _invalid("The web address is not allowed.", exc.code, "links") from exc
 
     async def patch(
         self, card_id: uuid.UUID, payload: CardPatch, principal: Principal
