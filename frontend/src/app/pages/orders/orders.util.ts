@@ -75,6 +75,22 @@ export function positionPrefill(picked: readonly OrderPosition[]): {
 }
 
 /**
+ * The start value of the planned price of a new Bestellung (spec 003415): the approved
+ * amount, else the requested amount, minus the sum of the other Bestellungen of the
+ * Antrag. Null for a rest of 0 or when no amount is known.
+ */
+export function approvalRest(
+  approved: string | null | undefined,
+  requested: string | null | undefined,
+  others: string | null | undefined,
+): number | null {
+  const amount = moneyNumber(approved) ?? moneyNumber(requested);
+  if (amount === null) return null;
+  const cents = Math.round(amount * 100) - Math.round((moneyNumber(others) ?? 0) * 100);
+  return cents > 0 ? cents / 100 : null;
+}
+
+/**
  * The ids of the positions that another Bestellung holds whose status is not in the phase
  * `void` (spec 003036): `isVoid` reads the phase of a status key.
  */
