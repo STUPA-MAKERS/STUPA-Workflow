@@ -295,6 +295,9 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     #: final protocol also the global ``meeting.delete_finalized``. An open vote still
     #: blocks the delete (409), because it can open after this read.
     can_delete: bool = Field(default=False, alias="canDelete")
+    #: The protocol of the meeting is final, which locks every setting of a closed
+    #: meeting (spec 000982). The row menu of the list needs it (spec 003417).
+    protocol_final: bool = Field(default=False, alias="protocolFinal")
     votes: list[MeetingVoteOut] = Field(default_factory=list)
     #: The periods of the protocol keepers in time order (running and ended),
     #: and the planned handover of the next agenda item.

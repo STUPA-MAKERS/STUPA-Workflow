@@ -65,6 +65,7 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
             can_manage=can_manage,
             can_edit=principal.has("meeting.edit_all"),
             can_delete=self._can_delete(principal, can_manage=can_manage, final=final),
+            protocol_final=final,
             can_write=await self.can_write(meeting, principal),
             can_manage_votes=await self.can_manage_votes(meeting, principal),
             can_vote=await self.can_vote(meeting, principal),

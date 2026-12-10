@@ -355,6 +355,7 @@ class ListingOps(PermissionOps, VoteReadOps):
                     can_manage=m.gremium_id in manage_ids,
                     final=m.id in final_ids,
                 ),
+                protocol_final=m.id in final_ids,
                 can_write=can_write,
                 can_manage_votes=(m.gremium_id in votes_mgmt_ids) or (is_prot and prot_votes),
                 can_vote=m.gremium_id in vote_ids,
