@@ -71,6 +71,8 @@ export interface GremiumOverview {
   readonly allowVoteDelegation: boolean;
   /** The square logo of the CD variant (`/api/committees/{id}/logo`), else null. */
   readonly logoUrl: string | null;
+  /** The board of the team of the Gremium when the person reads it, else null (spec 003418). */
+  readonly boardId?: Uuid | null;
 }
 
 /** One membership (`GET /committees/{id}/members`). */
