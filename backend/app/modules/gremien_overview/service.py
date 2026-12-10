@@ -61,7 +61,7 @@ from sqlalchemy.orm import aliased
 
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import GREMIUM_VIEW_ALL
+from app.modules.auth.policy import GREMIUM_VIEW_ALL, has_gremium_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.access import views_all
@@ -99,6 +99,9 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.cd_logos import ALLOWED_SQUARE_LOGO_MIME
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.site_config.models import CdVariantLogo
+from app.modules.teams.models import Team
+from app.modules.todos.access import BoardAccess
+from app.modules.todos.models import TodoBoard
 from app.modules.voting.election import election_config, is_election
 from app.modules.voting.listing import read_scope
 from app.modules.voting.models import SecretBallot, Vote
@@ -353,6 +356,7 @@ def _overview_row(
     member_count: int,
     *,
     has_logo: bool,
+    board_id: UUID | None = None,
 ) -> GremiumOverviewOut:
     """Build one row of the list of gremien."""
     return GremiumOverviewOut(
@@ -370,6 +374,7 @@ def _overview_row(
         protocols_public=bool(g.protocols_public),
         allow_vote_delegation=bool(g.allow_vote_delegation),
         logo_url=logo_url(g.id) if has_logo else None,
+        board_id=board_id,
     )
 
 
@@ -502,6 +507,7 @@ class GremienService:
             else {}
         )
         logos = await self._square_logos(ids)
+        boards = await self._readable_boards(ids, principal)
         return [
             _overview_row(
                 g,
@@ -509,9 +515,20 @@ class GremienService:
                 upcoming.get(g.id),
                 counts.get(g.id, 0),
                 has_logo=g.id in logos,
+                board_id=boards.get(g.id),
             )
             for g in gremien
         ]
+
+    async def _readable_boards(self, ids: list[UUID], principal: Principal) -> dict[UUID, UUID]:
+        """The board of the team of each Gremium that the principal reads (spec 003418)."""
+        scope = await BoardAccess(self.session).scope(principal)
+        rows = await self.session.execute(
+            select(Team.gremium_id, TodoBoard.id)
+            .join(TodoBoard, TodoBoard.team_id == Team.id)
+            .where(Team.gremium_id.in_(ids), TodoBoard.kind == "team", scope.condition())
+        )
+        return {gremium_id: board_id for gremium_id, board_id in rows.tuples() if gremium_id}
 
     async def _own_roles(self, principal: Principal) -> dict[UUID, tuple[str, Mapping[str, str]]]:
         """Return the active roles of ``principal``: gremium → (role key, role names)."""
@@ -627,8 +644,15 @@ class GremienService:
         ]
         return sorted(found, key=_member_order)
 
-    async def meetings(self, gremium_id: UUID) -> list[GremiumMeetingOut]:
+    async def meetings(
+        self, gremium_id: UUID, principal: Principal | None = None
+    ) -> list[GremiumMeetingOut]:
         """Return the meetings of a gremium, the newest first.
+
+        ``canEdit`` and ``canDelete`` mirror the read of one meeting for ``principal``
+        (spec 003419): ``session.manage`` in the Gremium or ``meeting.edit_all`` edits;
+        ``session.manage`` deletes, a meeting with a final protocol only with
+        ``meeting.delete_finalized``.
 
         ``memberCount`` is the size of the roster of the meeting (the members of the
         gremium, plus every principal with an attendance record, see
@@ -682,11 +706,25 @@ class GremienService:
                 )
             ).all()
         )
-        return [
+        manage = principal is not None and await has_gremium_permission(
+            self.session, principal, "session.manage", gremium_id
+        )
+        edit_all = principal is not None and principal.has("meeting.edit_all")
+        delete_final = principal is not None and principal.has("meeting.delete_finalized")
+        rows = [
             _meeting_row(
                 m, recorded.get(m.id, {}), members, items.get(m.id, 0), protocols.get(m.id)
             )
             for m in meetings
+        ]
+        return [
+            row.model_copy(
+                update={
+                    "can_edit": manage or edit_all,
+                    "can_delete": manage and (row.protocol_status != "final" or delete_final),
+                }
+            )
+            for row in rows
         ]
 
     def _closed_in(self, gremium_id: UUID, first: _date, end: _date) -> ColumnElement[bool]:

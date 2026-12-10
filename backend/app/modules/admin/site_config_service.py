@@ -25,6 +25,7 @@ from app.modules.admin.page_head import app_name, app_short_name, description, r
 from app.modules.admin.schemas import (
     AttachmentLimitsOut,
     HelpPageSettings,
+    LinkHostsSettings,
     PublicHelpOut,
     PublicSiteConfigOut,
     SiteConfigOut,
@@ -54,6 +55,7 @@ from app.modules.site_config.features import (
 )
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.site_config.reads import branding_of
+from app.modules.web_links.address import host_entry
 from app.settings import Settings, get_settings
 from app.shared.errors import ConflictError, ValidationProblem
 
@@ -196,7 +198,7 @@ class SiteConfigService:
         *,
         action: AuditAction = AuditAction.CONFIG_CHANGE,
         extra_data: dict[str, Any] | None = None,
-        with_features: bool = False,
+        section: str | None = None,
     ) -> SiteConfigOut:
         """Replay a branding config as the new active version (restore or revert).
 
@@ -205,29 +207,30 @@ class SiteConfigService:
         entry. Earlier versions stay. ``help`` keeps the value of the active version,
         because the page "Hilfe" is its only writer: a restore of an older snapshot would
         otherwise bring back its links. ``features`` keeps the active value for the same
-        reason, and because the switches need their own permission. ``with_features`` is the
-        revert of a save of the page "Funktionen": it takes only the switches of the
-        snapshot and keeps the rest of the active branding, and it refuses a feature in use
+        reason, and because the switches need their own permission; so does ``linkHosts``
+        for the page "Link-Hosts". ``section`` is the revert of a save of one of these pages
+        (``features`` or ``linkHosts``): it takes only that part of the snapshot and keeps
+        the rest of the active branding. A revert of the switches refuses a feature in use
         like the save does. The inline logos pass the virus scan first (``_scan_logos``).
 
         Raises:
-            ConflictError: ``with_features`` would switch off a feature in use (409
-                ``feature_in_use``).
+            ConflictError: The revert of the switches would switch off a feature in use
+                (409 ``feature_in_use``).
         """
         await self._scan_logos(branding)
         active = branding_of(await self._active())
-        if with_features:
+        if section == "features":
             await self._refuse_in_use(branding.features)
         payload = (
-            active.model_copy(update={"features": branding.features}).model_dump(by_alias=True)
-            if with_features
+            active.model_copy(update=_section_of(branding, section)).model_dump(by_alias=True)
+            if section is not None
             else _with_sections_of(branding, active)
         )
         await self._write(
             payload,
             actor,
             action=action,
-            extra_data={**(extra_data or {}), **({"section": "features"} if with_features else {})},
+            extra_data={**(extra_data or {}), **({"section": section} if section else {})},
         )
         await self.session.commit()
         return await self.get()
@@ -281,6 +284,7 @@ class SiteConfigService:
                 wiki_url=branding.help.wiki_url, report_url=branding.help.report_url
             ),
             features=_enabled_switches(branding.features),
+            web_links=bool(branding.link_hosts),
             confirm_ttl_hours=guest.confirm_ttl_hours,
             link_ttl_days=guest.link_ttl_days,
             attachment_limits=AttachmentLimitsOut(
@@ -350,6 +354,39 @@ class SiteConfigService:
         )
         return payload
 
+    async def link_hosts(self) -> LinkHostsSettings:
+        """Return the entries of the page "Link-Hosts" (spec 003394)."""
+        return LinkHostsSettings(hosts=list(branding_of(await self._active()).link_hosts))
+
+    async def put_link_hosts(self, payload: LinkHostsSettings, actor: str) -> LinkHostsSettings:
+        """Save the entries of the page "Link-Hosts" as a new active version.
+
+        Each entry is a host name or a host name after ``*.``, in lower case and
+        punycode; the same entry stays once. The save writes a config revision with
+        ``section = linkHosts`` and the ``config_activation`` audit entry, so a revert
+        sets only the list back. The caller commits.
+
+        Raises:
+            ValidationProblem: An entry is no host name (422 ``link_host_invalid``).
+        """
+        entries = [host_entry(raw) for raw in payload.hosts]
+        wrong = [i for i, entry in enumerate(entries) if entry is None]
+        if wrong:
+            raise ValidationProblem(
+                "Each entry must be a host name or a host name after *.",
+                code="link_host_invalid",
+                errors=[{"field": f"hosts.{i}", "msg": "invalid"} for i in wrong],
+            )
+        hosts = list(dict.fromkeys(entry for entry in entries if entry is not None))
+        branding = branding_of(await self._active()).model_copy(update={"link_hosts": hosts})
+        await self._write(
+            branding.model_dump(by_alias=True),
+            actor,
+            action=AuditAction.CONFIG_ACTIVATION,
+            extra_data={"section": "linkHosts"},
+        )
+        return LinkHostsSettings(hosts=hosts)
+
     async def _refuse_in_use(self, switches: FeatureSwitches) -> None:
         """Refuse switches that turn off a feature in use.
 
@@ -414,10 +451,19 @@ class SiteConfigService:
 
 
 def _with_sections_of(branding: Branding, source: Branding) -> dict[str, Any]:
-    """Dump ``branding`` with ``help`` and ``features`` taken from ``source``."""
+    """Dump ``branding`` with ``help``, ``features`` and ``linkHosts`` taken from ``source``."""
     return branding.model_copy(
-        update={"help": source.help, "features": source.features}
+        update={"help": source.help, "features": source.features, "link_hosts": source.link_hosts}
     ).model_dump(by_alias=True)
+
+
+def _section_of(branding: Branding, section: str) -> dict[str, Any]:
+    """The part ``section`` of ``branding`` as a ``model_copy`` update."""
+    return (
+        {"link_hosts": branding.link_hosts}
+        if section == "linkHosts"
+        else {"features": branding.features}
+    )
 
 
 def _enabled_switches(switches: FeatureSwitches) -> FeatureSwitches:

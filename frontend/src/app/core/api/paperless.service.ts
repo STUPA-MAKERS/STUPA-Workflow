@@ -1,25 +1,16 @@
 /**
- * API of the entry `In Paperless öffnen` (`/api/paperless`, (spec 002525)):
- * the address of the document that the platform filed for an element.
- *
- * It also serves the insert from Paperless (spec 002527, 002528, 002529): whether
- * the part is on, the search and the copy of a picked document into a protocol text.
- *
- * Only a person with `paperless.use` asks. The answer has no address while the element has
- * no filed document or its part of the integration is off, and the entry then does not show.
+ * API of the Paperless integration for a person with `paperless.use` (`/api/paperless`):
+ * whether the links (spec 002762) and the insert (spec 002512) are on, and the search and
+ * the copy of a picked document into a protocol text (spec 002527, 002528, 002529).
  */
 import { HttpClient } from '@angular/common/http';
-import { Injectable, type Signal, inject } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { type Observable, catchError, map, of, shareReplay, switchMap } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { type Observable, catchError, map, of, shareReplay } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import type { Uuid } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
 import { FeatureService } from '@core/features/feature.service';
 import { skipLoading } from '@stupa-makers/ui-kit';
-
-/** The kinds of element whose page links to its filed document. */
-export type PaperlessElementKind = 'protocol' | 'application' | 'plan';
 
 /** One hit of the Paperless search (spec 002534). */
 export interface PaperlessHit {
@@ -44,11 +35,6 @@ interface PartState {
 
 const PARTS_OFF: PartState = { enabled: false, linkEnabled: false };
 
-interface ElementDocument {
-  readonly url: string | null;
-  readonly documentId: number | null;
-}
-
 @Injectable({ providedIn: 'root' })
 export class PaperlessService {
   private readonly http = inject(HttpClient);
@@ -60,27 +46,11 @@ export class PaperlessService {
   private partState: Observable<PartState> | null = null;
 
   /**
-   * The right to see the entry while the feature `paperless` is on
+   * The right to use the integration while the feature `paperless` is on
    * (spec 002762). The server checks both again.
    */
   canUse(): boolean {
     return this.features.isOn('paperless') && this.auth.can('paperless.use');
-  }
-
-  /**
-   * The address of the filed document of an element. `null` without the right, without a
-   * document, and after an error: an outage of the integration never breaks a detail page.
-   */
-  documentUrl(kind: PaperlessElementKind, id: Uuid): Observable<string | null> {
-    if (!this.canUse()) return of(null);
-    return this.http
-      .get<ElementDocument>(`${this.base}/paperless/documents/${kind}/${id}`, {
-        context: skipLoading(),
-      })
-      .pipe(
-        map((doc) => doc.url),
-        catchError(() => of(null)),
-      );
   }
 
   /**
@@ -92,8 +62,8 @@ export class PaperlessService {
   }
 
   /**
-   * Whether the part `Paperless-Dokumente verknüpfen` is on (spec 002767).
-   * `false` without the right and after an error. The answer is read once.
+   * Whether the links with a Paperless end are on: the connection has an address and a
+   * token (spec 002762). `false` without the right and after an error. Read once.
    */
   linksOn(): Observable<boolean> {
     return this.parts().pipe(map((state) => state.linkEnabled === true));
@@ -130,24 +100,4 @@ export class PaperlessService {
       documentId,
     });
   }
-}
-
-/**
- * The address of the filed document of the element that `id` names, as a signal. It reads
- * again when the id changes. Call it in an injection context.
- */
-export function paperlessLink(
-  kind: PaperlessElementKind,
-  id: Signal<Uuid | null | undefined>,
-): Signal<string | null> {
-  const api = inject(PaperlessService);
-  return toSignal(
-    toObservable(id).pipe(switchMap((value) => (value ? api.documentUrl(kind, value) : of(null)))),
-    { initialValue: null },
-  );
-}
-
-/** Open a filed document in Paperless in a new tab. */
-export function openInPaperless(url: string): void {
-  window.open(url, '_blank', 'noopener');
 }

@@ -22,13 +22,6 @@ from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.privacy.mails import notify_erasure_executed, notify_erasure_rejected
 from app.modules.privacy.models import ErasureRequest
 from app.modules.privacy.nextcloud import account_rows
-from app.modules.privacy.paperless import (
-    Documents,
-    documents_of_email,
-    documents_of_principal,
-    documents_of_requests,
-    export_rows,
-)
 from app.modules.privacy.schemas import (
     EmailErasureBody,
     EmailErasureOut,
@@ -104,10 +97,8 @@ ErasureServiceDep = Annotated[ErasureRequestService, Depends(get_erasure_service
 SettingsServiceDep = Annotated[PrivacySettingsService, Depends(get_settings_service)]
 
 
-def _out(request_row: ErasureRequest, documents: Documents = ()) -> ErasureRequestOut:
-    return ErasureRequestOut.model_validate(request_row, from_attributes=True).model_copy(
-        update={"paperless_documents": documents}
-    )
+def _out(request_row: ErasureRequest) -> ErasureRequestOut:
+    return ErasureRequestOut.model_validate(request_row, from_attributes=True)
 
 
 @router.get(
@@ -118,13 +109,11 @@ def _out(request_row: ErasureRequest, documents: Documents = ()) -> ErasureReque
 )
 async def list_erasures(
     service: ErasureServiceDep,
-    session: DbSession,
     status: Annotated[str | None, Query()] = None,
 ) -> list[ErasureRequestOut]:
-    """List the erasure requests, optionally by status, with their Paperless documents."""
+    """List the erasure requests, optionally by status."""
     rows = await service.list(status=status)
-    documents = await documents_of_requests(session, rows)
-    return [_out(r, documents.get(r.id, ())) for r in rows]
+    return [_out(r) for r in rows]
 
 
 @router.post(
@@ -154,8 +143,7 @@ async def execute_erasure(
         email=result.email,
         subject_type=result.subject_type,
     )
-    documents = await documents_of_requests(session, [result])
-    return _out(result, documents.get(result.id, ()))
+    return _out(result)
 
 
 @router.post(
@@ -199,18 +187,13 @@ async def erase_principal(
     session: DbSession,
     request: Request,
 ) -> PrincipalErasureOut:
-    """Erase a principal (GDPR Art. 17) and name the documents that stay in Paperless.
-
-    The route reads the documents before the erasure, because the erasure removes the
-    address that finds them.
-    """
-    documents = await documents_of_principal(session, principal_id)
+    """Erase a principal (GDPR Art. 17)."""
     await PrincipalService(session).erase(
         principal_id,
         actor=principal.sub,
         files=_files_with_storage(session, request),
     )
-    return PrincipalErasureOut.model_validate({"paperlessDocuments": documents})
+    return PrincipalErasureOut()
 
 
 @router.post(
@@ -232,16 +215,13 @@ async def erase_by_email(
     account under the address stays and comes back as ``principalId``.
     """
     email = _canonical_email(body.email)
-    documents = await documents_of_email(session, email)
     result = await erase_email(
         session,
         email,
         actor=principal.sub,
         files=_files_with_storage(session, request),
     )
-    return EmailErasureOut.model_validate(result).model_copy(
-        update={"paperless_documents": documents}
-    )
+    return EmailErasureOut.model_validate(result)
 
 
 @router.get(
@@ -283,10 +263,8 @@ async def auskunft(
     """
     email = _canonical_email(email)
     data = await AuskunftService(session).collect(email)
-    paperless_documents = await export_rows(session, email)
     workbook = build_auskunft_workbook(
         **data,
-        paperless_documents=paperless_documents,
         nextcloud_accounts=await account_rows(session, email),
     )
     await audit_record(
@@ -305,7 +283,6 @@ async def auskunft(
             "todoComments": len(data["todo_comments"]),
             "appointments": len(data["appointments"]),
             "orders": len(data["orders"]),
-            "paperlessDocuments": len(paperless_documents),
             "hasPrincipal": data["principal"] is not None,
         },
     )

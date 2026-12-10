@@ -112,11 +112,17 @@ describe('TodosApiService', () => {
   });
 
   it('links a card and reads the card again', () => {
-    api.addLink('k', 'order', 'o').subscribe();
+    api.addLink('k', { kind: 'order', targetId: 'o', title: 'Beamer', detail: {} }).subscribe();
     const add = http.expectOne('/api/links');
     expect(add.request.body).toEqual({ a: { kind: 'todo', id: 'k' }, b: { kind: 'order', id: 'o' } });
     add.flush({ canLink: true, links: [] });
     http.expectOne('/api/todos/cards/k').flush({});
+    // (spec 003390): a web address goes by its address and the typed title.
+    const web = { kind: 'url', targetId: 'u', title: 'x', detail: { address: 'https://wiki.example.org/' } } as const;
+    api.addLink('k', { ...web, typedTitle: ' Wiki ' }).subscribe();
+    expect(http.expectOne('/api/links').request.body.b).toEqual({ kind: 'url', url: 'https://wiki.example.org/', title: 'Wiki' });
+    api.addLink('k', web).subscribe();
+    expect(http.expectOne('/api/links').request.body.b).toEqual({ kind: 'url', url: 'https://wiki.example.org/' });
     api.removeLink('k', 'li').subscribe();
     http.expectOne('/api/links/li').flush(null);
     http.expectOne('/api/todos/cards/k').flush({});

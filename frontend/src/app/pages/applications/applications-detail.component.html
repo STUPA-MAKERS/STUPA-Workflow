@@ -593,6 +593,7 @@
   [applicationTitle]="title()"
   [requested]="app()?.amount ?? null"
   [approved]="app()?.approvedAmount ?? null"
+  [conditions]="app()?.decision?.conditions ?? []"
   [currency]="app()?.currency ?? 'EUR'"
   [gremiumId]="app()?.gremiumId ?? null"
   [(open)]="amendOpen"

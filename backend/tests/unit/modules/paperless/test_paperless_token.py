@@ -14,8 +14,8 @@ import pytest
 from app.deps import refuse_agent_token
 from app.modules.auth import oauth
 from app.modules.auth.principal import Principal
+from app.modules.paperless import router as paperless_router
 from app.modules.paperless.schemas import InsertIn
-from app.modules.paperless_filing import router as paperless_router
 from app.modules.protocol import documents_router
 from app.shared.errors import ForbiddenError
 

@@ -62,7 +62,6 @@ def test_backend_test_change_does_not_run_mcp() -> None:
         ("frontend/src/app/core/i18n/catalog/de.json", "backend"),
         ("specs/protocols/integrations/webhooks/x.schema.json", "backend"),
         ("specs/structures/backend/models/003201_models-meetings.md", "backend"),
-        ("typst/vendor/hsrtreport-typst", "backend"),
         ("deploy/db/roles.sql", "backend"),
         ("frontend/Dockerfile", "backend"),
         ("scripts/functional-baseline/frontend-app.json", "frontend"),
@@ -70,7 +69,6 @@ def test_backend_test_change_does_not_run_mcp() -> None:
         ("deploy/docker-compose.yml", "stack"),
         ("scripts/e2e.sh", "stack"),
         ("deploy/docker-compose.yml", "compose"),
-        ("typst/src/main.py", "typst"),
         ("admin-cli/antragsplattform_admin/app.py", "admin_cli"),
     ],
 )
@@ -166,13 +164,13 @@ def test_write_sets_outputs(tmp_path: Path) -> None:
     """(spec 001240): the flags reach the outputs of the job detect."""
     output = tmp_path / "out"
     summary = tmp_path / "summary"
-    scope = ci.scope_of(["typst/src/main.py"], "abc")
+    scope = ci.scope_of(["admin-cli/antragsplattform_admin/app.py"], "abc")
     ci.write(scope, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary)})
     lines = output.read_text(encoding="utf-8").splitlines()
-    assert "typst=true" in lines
+    assert "admin_cli=true" in lines
     assert "backend=false" in lines
     assert "base=abc" in lines
-    assert "| typst | runs |" in summary.read_text(encoding="utf-8")
+    assert "| admin_cli | runs |" in summary.read_text(encoding="utf-8")
 
 
 def test_paths_flag_prints_parts(capsys: pytest.CaptureFixture[str]) -> None:

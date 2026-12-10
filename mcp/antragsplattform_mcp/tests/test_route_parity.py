@@ -44,15 +44,20 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/admin/privacy/erase-email"),
         ("POST", "/admin/privacy/principals/{}/erase"),
         ("POST", "/admin/privacy/erasures/{}/execute"),
+        # One ZIP file of several documents is for a person; an agent reads each PDF with
+        # its own tool (spec 003402).
+        ("POST", "/documents/download"),
+        # The delete of the document of an erased Antrag cannot be undone (spec 003367).
+        ("DELETE", "/privacy/documents/{}"),
         # The login lifetime: the server refuses every agent token.
         ("PUT", "/admin/login-settings"),
+        # Link-Hosts: no OAuth scope carries `admin.link_hosts` (spec 003400).
+        ("GET", "/admin/link-hosts"),
+        ("PUT", "/admin/link-hosts"),
         # Paperless: no OAuth scope carries `admin.paperless`.
         ("GET", "/admin/paperless"),
         ("PUT", "/admin/paperless"),
         ("POST", "/admin/paperless/test"),
-        ("GET", "/admin/paperless/failed-filings"),
-        ("POST", "/admin/paperless/failed-filings/{}/retry"),
-        ("POST", "/admin/paperless/backfill"),
         # A token does not copy documents into or out of Paperless (spec 002921).
         ("GET", "/paperless/insert"),
         ("GET", "/paperless/search"),
@@ -133,6 +138,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/public/meetings/{}/me"),
         ("PATCH", "/public/meetings/{}/me"),
         ("DELETE", "/public/meetings/{}/me"),
+        # The public key of the documents: a machine reads it without a login (spec 003301).
+        ("GET", "/.well-known/document-key"),
         # Browser assets: branding images, manifest, page head, texts, avatars, health.
         ("GET", "/branding/favicon"),
         ("GET", "/branding/icons/{}"),

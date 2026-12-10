@@ -414,13 +414,17 @@ class OutsideDecisionOut(FrozenCamelModel, frozen=True):
 
 
 class AmountChangeOut(FrozenCamelModel, frozen=True):
-    """A later change of the approved amount, as the timeline shows it (spec 001621).
+    """A later change of the approval, as the timeline shows it (spec 001621).
 
     The applicant view leaves out the reason, because it is an internal note.
+    `previous_conditions` is None for a change from before spec 001621, which kept the
+    conditions.
     """
 
     previous_amount: Decimal | None = Field(default=None, alias="previousAmount")
     approved_amount: Decimal | None = Field(default=None, alias="approvedAmount")
+    previous_conditions: list[str] | None = Field(default=None, alias="previousConditions")
+    conditions: list[str] = Field(default_factory=list)
     reason: str | None = None
     decision_date: date | None = Field(default=None, alias="decisionDate")
     gremium_name: str | None = Field(default=None, alias="gremiumName")

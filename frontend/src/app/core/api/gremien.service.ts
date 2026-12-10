@@ -71,6 +71,8 @@ export interface GremiumOverview {
   readonly allowVoteDelegation: boolean;
   /** The square logo of the CD variant (`/api/committees/{id}/logo`), else null. */
   readonly logoUrl: string | null;
+  /** The board of the team of the Gremium when the person reads it, else null (spec 003418). */
+  readonly boardId?: Uuid | null;
 }
 
 /** One membership (`GET /committees/{id}/members`). */
@@ -99,6 +101,9 @@ export interface GremiumMeeting {
   readonly protocolStatus: GremiumProtocolStatus | null;
   /** The final protocol has the mark "genehmigt" (spec 000924). */
   readonly protocolApproved?: boolean;
+  /** The values of the read of one meeting for the person (spec 003419). */
+  readonly canEdit?: boolean;
+  readonly canDelete?: boolean;
 }
 
 /** One month of the attendance range: `YYYY-MM` and the number of closed meetings. */

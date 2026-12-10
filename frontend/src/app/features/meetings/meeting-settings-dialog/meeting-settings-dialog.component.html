@@ -122,7 +122,7 @@
           (ngModelChange)="form.set($event)"
         />
       </div>
-      @if (meeting()?.canManage) {
+      @if (meeting()?.canEdit ?? meeting()?.canManage) {
         <app-public-join-settings
           [publicJoin]="publicJoin()"
           (publicJoinChange)="setPublicJoin($event)"

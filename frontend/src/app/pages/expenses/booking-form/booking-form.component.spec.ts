@@ -292,25 +292,22 @@ describe('BookingFormComponent', () => {
     expect(view.container.querySelectorAll('app-locked-field')).toHaveLength(0);
     expect(dialogs.newReferenceNumber()).toBe('RE-2026-0412');
 
-    dialogs.newApplicationId.set('app');
-    dialogs.appQuery.set('Lastenrad');
+    dialogs.pickApp({ id: 'app', title: 'Lastenrad' });
     view.fixture.detectChanges();
     expect(screen.queryByRole('button', { name: /^Kostenstelle/ })).toBeNull();
     expect(screen.getAllByText('Aus dem Antrag')).toHaveLength(2);
     expect(screen.getByText('Lastenrad')).toBeInTheDocument();
   });
 
-  it('lists the application hits below the search and picks one', async () => {
+  it('searches the Anträge with the lookup field of the kit and picks one (spec 003429)', async () => {
     const { dialogs, view, user } = await setup('create');
-    dialogs.appCandidates.set([{ id: 'a1', title: 'Lastenrad' }]);
+    expect(view.container.querySelector('app-lookup')).not.toBeNull();
+    expect(view.container.querySelector('app-booking-form app-autocomplete:not(app-lookup app-autocomplete)')).toBeNull();
+    jest.spyOn(dialogs, 'appLookup').mockReturnValue(of([{ value: 'a1', label: 'Lastenrad' }]));
+    dialogs.onAppChoice({ value: 'a1', label: 'Lastenrad' });
     view.fixture.detectChanges();
-    expect(screen.getByRole('combobox', { name: 'Antrag' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    await user.click(screen.getByRole('option', { name: 'Lastenrad' }));
     expect(dialogs.newApplicationId()).toBe('a1');
-    view.fixture.detectChanges();
+    expect(screen.getAllByText('Lastenrad').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Verknüpfung lösen' }));
     expect(dialogs.newApplicationId()).toBe('');
     view.fixture.detectChanges();

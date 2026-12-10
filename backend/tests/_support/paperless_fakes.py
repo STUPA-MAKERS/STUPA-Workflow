@@ -1,8 +1,8 @@
 """A fake Paperless-ngx instance behind an `httpx.MockTransport`.
 
-The fake keeps the document types, the tags, the custom fields, the consume tasks and
-the documents in memory and answers the routes that the client of the platform calls. A
-test reads `requests` to prove what the platform sent.
+The fake keeps the document types, the tags, the correspondents, the custom fields, the
+consume tasks and the documents in memory and answers the routes that the client of the
+platform calls. A test reads `requests` to prove what the platform sent.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ HOST = "paperless.test"
 BASE_URL = f"https://{HOST}"
 TOKEN = "secret-token-0123456789"
 
-_LISTS = ("document_types", "tags", "custom_fields")
+_LISTS = ("document_types", "tags", "correspondents", "custom_fields")
 
 
 @dataclass
@@ -88,6 +88,7 @@ class FakePaperless:
                 "created": part("created")[0],
                 "document_type": int(part("document_type")[0]),
                 "tags": [int(tag) for tag in part("tags")],
+                "correspondent": next((int(c) for c in part("correspondent")), None),
                 "bytes": part("document")[0],
             }
         )
@@ -109,6 +110,7 @@ class FakePaperless:
                 "created": upload["created"],
                 "document_type": upload["document_type"],
                 "tags": list(upload["tags"]),
+                "correspondent": upload["correspondent"],
                 "custom_fields": [],
             }
             self.tasks[task_id] = document_id

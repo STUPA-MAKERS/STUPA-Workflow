@@ -36,11 +36,33 @@ describe('timeline lines', () => {
           t,
         ),
       ),
-    ).toEqual(['Bisher: 100,00 € · Neu: 1.222,50 €', 'Mehrkosten', 'Beschluss vom 18.11.2026 · StuPa']);
+    ).toEqual(['Betrag bisher: 100,00 € · Neu: 1.222,50 €', 'Mehrkosten', 'Beschluss vom 18.11.2026 · StuPa']);
     expect(
       plain(amountChangeLines({ previousAmount: null, approvedAmount: '5.00', decisionDate: '2026-11-18' }, 'de-DE', 'EUR', t)),
-    ).toEqual(['Bisher: — · Neu: 5,00 €', 'Beschluss vom 18.11.2026']);
-    expect(plain(amountChangeLines({ approvedAmount: '5.00' }, 'de-DE', 'EUR', t))).toEqual(['Bisher: — · Neu: 5,00 €']);
+    ).toEqual(['Betrag bisher: — · Neu: 5,00 €', 'Beschluss vom 18.11.2026']);
+    expect(plain(amountChangeLines({ approvedAmount: '5.00' }, 'de-DE', 'EUR', t))).toEqual(['Betrag bisher: — · Neu: 5,00 €']);
+  });
+
+  /** Spec 001621: the old and the new conditions when only they changed. */
+  it('names the old and the new conditions of a change', () => {
+    expect(
+      amountChangeLines(
+        { previousAmount: '100.00', approvedAmount: '100.00', previousConditions: ['Belege'], conditions: ['Belege', 'Bericht'] },
+        'de-DE',
+        'EUR',
+        t,
+      ),
+    ).toEqual(['Auflagen bisher: Belege', 'Auflagen neu: Belege; Bericht']);
+    expect(
+      plain(
+        amountChangeLines(
+          { previousAmount: '100.00', approvedAmount: '80.00', previousConditions: ['Belege'], conditions: [] },
+          'de-DE',
+          'EUR',
+          t,
+        ),
+      ),
+    ).toEqual(['Betrag bisher: 100,00 € · Neu: 80,00 €', 'Auflagen bisher: Belege', 'Auflagen neu: keine']);
   });
 
   /** Specs 001650, 001652: a known reason, else "Ohne Grund". */

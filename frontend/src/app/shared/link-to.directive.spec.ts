@@ -51,7 +51,7 @@ describe('LinkToDirective', () => {
     const { a, go } = setup('https://paperless.example/documents/7/details');
     expect(a.getAttribute('href')).toBe('https://paperless.example/documents/7/details');
     expect(a.getAttribute('target')).toBe('_blank');
-    expect(a.getAttribute('rel')).toBe('noopener');
+    expect(a.getAttribute('rel')).toBe('noopener noreferrer');
     a.addEventListener('click', (event) => event.preventDefault());
     a.click();
     expect(go).not.toHaveBeenCalled();

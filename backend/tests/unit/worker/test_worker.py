@@ -29,8 +29,9 @@ def test_worker_settings_registers_tasks() -> None:
     The cron jobs are the nightly budget rollup, the deadline scan every minute, the hourly
     task reminders, the daily DSGVO retention, the nightly backup, the hourly draft purge,
     the nightly audit-chain check, the hourly heal of the public protocols, the daily to-do
-    archive, the hourly draft reminders, the Paperless
-    filing every minute, the pretix read every 15 minutes and the hourly Mollie read.
+    archive, the hourly draft reminders, the pretix read every 15 minutes, the hourly
+    Mollie read, the rerender of the marked documents every five minutes and the
+    examination of the scans every minute.
     """
     assert ping in WorkerSettings.functions
     assert refresh_budget_stats in WorkerSettings.functions
@@ -38,11 +39,11 @@ def test_worker_settings_registers_tasks() -> None:
     assert process_retention in WorkerSettings.functions
     assert purge_draft_attachments in WorkerSettings.functions
     assert WorkerSettings.redis_settings is not None
-    assert len(WorkerSettings.cron_jobs) == 15
-    from worker.paperless import process_paperless_filings
+    assert len(WorkerSettings.cron_jobs) == 16
+    from worker.documents import examine_scans
 
-    assert process_paperless_filings in WorkerSettings.functions
-    assert any(job.coroutine is process_paperless_filings for job in WorkerSettings.cron_jobs)
+    assert examine_scans in WorkerSettings.functions
+    assert any(job.coroutine is examine_scans for job in WorkerSettings.cron_jobs)
     from worker.event_sales import read_mollie_money, read_pretix_sales
 
     assert read_pretix_sales in WorkerSettings.functions

@@ -17,9 +17,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { localToday } from '@shared/date-format';
+import { DecisionEditorComponent } from '@shared/decision/decision-editor.component';
+import { type DecisionDraft, cleanConditions, draftError } from '@shared/decision/decision.util';
 import {
   ButtonComponent,
-  CurrencyInputComponent,
   DatepickerComponent,
   DialogComponent,
   NoteComponent,
@@ -38,7 +39,7 @@ export const MAX_REASON = 2000;
 
 /** The server refused the change: the codes of the 422 answers. */
 const REFUSALS: Record<string, TranslationKey> = {
-  approved_amount_unchanged: 'amendAmount.error.unchanged',
+  approval_unchanged: 'amendAmount.error.unchanged',
   approved_amount_invalid: 'decision.error.amountInvalid',
   decision_date_invalid: 'outsideDecision.error.date',
   gremium_unknown: 'outsideDecision.error.gremium',
@@ -51,13 +52,15 @@ function toNumber(value: string | null | undefined): number | null {
 }
 
 /**
- * "Genehmigten Betrag ändern" (spec 001620): change the approved amount of an approved
- * application after a new decision of a Gremium. Needs `application.amend_decision`.
+ * "Bewilligung bearbeiten" (spec 001620): change the approved amount and the conditions
+ * of an approved application after a new decision of a Gremium. Needs
+ * `application.amend_decision`.
  *
- * The dialog asks for the new amount, a reason of at least 10 characters, the date of
- * the decision (not after today) and the Gremium. A new amount above the requested one
+ * The dialog shows the amount and the conditions of the valid decision and asks for a
+ * reason of at least 10 characters, the date of the decision (not after today) and the
+ * Gremium, also when only the conditions change. A new amount above the requested one
  * is allowed and shows a warning (spec 001622). The applicant gets a mail with the old
- * and the new amount (spec 001621).
+ * and the new amount and conditions (spec 001621).
  */
 @Component({
   selector: 'app-amend-amount-dialog',
@@ -69,7 +72,7 @@ function toNumber(value: string | null | undefined): number | null {
     FormsModule,
     TranslatePipe,
     ButtonComponent,
-    CurrencyInputComponent,
+    DecisionEditorComponent,
     DatepickerComponent,
     DialogComponent,
     NoteComponent,
@@ -90,6 +93,8 @@ export class AmendAmountDialogComponent {
   readonly requested = input<string | null>(null);
   /** The approved amount now, or null for "as requested". */
   readonly approved = input<string | null>(null);
+  /** The conditions of the valid decision. */
+  readonly conditions = input<readonly string[]>([]);
   readonly currency = input<string | null>('EUR');
   /** The preset of the Gremium picker. */
   readonly gremiumId = input<Uuid | null>(null);
@@ -97,7 +102,9 @@ export class AmendAmountDialogComponent {
   /** The amount was changed: the caller loads again. */
   readonly done = output<void>();
 
-  readonly amount = signal('');
+  /** The new approval: always on, with the amount and the conditions. */
+  readonly draft = signal<DecisionDraft>({ enabled: true, amount: '', conditions: [] });
+  readonly amount = computed(() => this.draft().amount);
   readonly reason = signal('');
   readonly date = signal('');
   readonly gremium = signal('');
@@ -116,22 +123,24 @@ export class AmendAmountDialogComponent {
     this.gremien().map((g) => ({ value: g.id, label: g.name })),
   );
 
-  readonly amountError = computed(() => {
-    const text = this.amount();
-    if (text.trim() === '') return '';
-    const n = toNumber(text);
-    if (n === null || n < 0 || !/^\d+(\.\d{1,2})?$/.test(text)) {
-      return this.i18n.translate('decision.error.amountInvalid');
-    }
+  /** The first problem of the draft, as the decision editor shows it. */
+  readonly draftProblem = computed(() =>
+    draftError(this.draft(), this.requested(), true, true),
+  );
+
+  /** The amount and the conditions are the same as now: nothing to change. */
+  readonly unchanged = computed(() => {
+    const n = toNumber(this.amount());
     const current = toNumber(this.current());
-    return current !== null && n === current ? this.i18n.translate('amendAmount.error.unchanged') : '';
+    const same = cleanConditions(this.draft().conditions).join('\n') === this.conditions().join('\n');
+    return n !== null && current !== null && n === current && same;
   });
 
   /** Spec 001622: an amount above the requested one is allowed, with a warning. */
   readonly aboveRequested = computed(() => {
     const n = toNumber(this.amount());
     const req = toNumber(this.requested());
-    return n !== null && req !== null && n > req && !this.amountError();
+    return n !== null && req !== null && n > req && !this.draftProblem();
   });
 
   readonly reasonShort = computed(() => {
@@ -148,7 +157,8 @@ export class AmendAmountDialogComponent {
   readonly ready = computed(
     () =>
       this.amount().trim() !== '' &&
-      !this.amountError() &&
+      !this.draftProblem() &&
+      !this.unchanged() &&
       this.reason().trim().length >= MIN_REASON &&
       this.reason().trim().length <= MAX_REASON &&
       !!this.date() &&
@@ -172,7 +182,7 @@ export class AmendAmountDialogComponent {
 
   private reset(): void {
     this.today.set(localToday());
-    this.amount.set(this.current() ?? '');
+    this.draft.set({ enabled: true, amount: this.current() ?? '', conditions: [...this.conditions()] });
     this.reason.set('');
     this.date.set('');
     this.gremium.set(this.gremiumId() ?? '');
@@ -192,6 +202,7 @@ export class AmendAmountDialogComponent {
     this.api
       .amendApprovedAmount(id, {
         approvedAmount: this.amount(),
+        conditions: cleanConditions(this.draft().conditions),
         reason: this.reason().trim(),
         decisionDate: this.date(),
         gremiumId: this.gremium(),

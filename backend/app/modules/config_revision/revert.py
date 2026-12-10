@@ -28,6 +28,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
 from app.modules.config_revision.reapply import reapply_snapshot
 from app.modules.config_revision.service import (
+    ENTITY_DOCUMENT_TYPE,
     ENTITY_FLOW,
     ENTITY_FORM,
     ENTITY_SITE_CONFIG,
@@ -47,6 +48,7 @@ _CONFIG_REVERT_PERM: dict[str, str] = {
     ENTITY_FORM: "form.configure",
     ENTITY_FLOW: "flow.configure",
     ENTITY_SITE_CONFIG: "admin.site",
+    ENTITY_DOCUMENT_TYPE: "admin.documents",
 }
 
 #: Budget mutations need the same permission as the original mutation. Structure work
@@ -65,15 +67,24 @@ _BUDGET_REVERT_PERM: dict[AuditAction, str] = {
 #: A save of the feature switches needs ``admin.features``, not ``admin.site``, and so
 #: does its revert.
 FEATURES_REVERT_PERM = "admin.features"
+#: The permission of each page that saves one part of the site config, and of its revert.
+SECTION_REVERT_PERM: dict[str, str] = {
+    "features": FEATURES_REVERT_PERM,
+    "linkHosts": "admin.link_hosts",
+}
 
 
-def _is_features_save(entity_type: str, data: Mapping[str, object]) -> bool:
-    """Return whether the audit entry is a save of the feature switches.
+def _saved_section(entity_type: str, data: Mapping[str, object]) -> str | None:
+    """Return the part of the site config that the audit entry saved alone, or None.
 
-    Such an entry carries ``section = features``. Its revert sets only the switches
-    back, and a revert of that revert is again a save of the switches.
+    A save of the feature switches carries ``section = features``, a save of the page
+    "Link-Hosts" ``section = linkHosts`` (spec 003394). Its revert sets only that part
+    back, and a revert of that revert is again a save of that part.
     """
-    return entity_type == ENTITY_SITE_CONFIG and data.get("section") == "features"
+    section = data.get("section")
+    if entity_type == ENTITY_SITE_CONFIG and isinstance(section, str):
+        return section if section in SECTION_REVERT_PERM else None
+    return None
 
 
 def _uuid_or_none(raw: object) -> UUID | None:
@@ -167,10 +178,10 @@ class RevertService:
         if recorded is None:
             raise NotFoundError(f"config revision {revision_id} not found")
 
-        features_only = _is_features_save(recorded.entity_type, entry.data or {})
+        section = _saved_section(recorded.entity_type, entry.data or {})
         perm = (
-            FEATURES_REVERT_PERM
-            if features_only
+            SECTION_REVERT_PERM[section]
+            if section is not None
             else STATUS_LIST_PERMISSIONS.get(recorded.entity_id)
             if recorded.entity_type == ENTITY_STATUS_LIST
             else _CONFIG_REVERT_PERM.get(recorded.entity_type)
@@ -206,7 +217,7 @@ class RevertService:
                 "revertedAuditId": entry.id,
                 "revertedRevisionId": str(recorded.id),
             },
-            features_only=features_only,
+            section=section,
         )
         return RevertResult(
             entity_type=recorded.entity_type,
@@ -239,8 +250,8 @@ class RevertService:
         event_raw = data.get("statusEventId")
         swap = (
             DecisionSwap(
-                undone_id=_uuid_or_none(data.get("decisionRestoredId")),
-                restored_id=_uuid_or_none(data.get("decisionUndoneId")),
+                undone_id=_uuid_or_none(data.get("decisionUndoneId")),
+                restored_id=_uuid_or_none(data.get("decisionRestoredId")),
             )
             if "decisionUndoneId" in data or "decisionRestoredId" in data
             else None

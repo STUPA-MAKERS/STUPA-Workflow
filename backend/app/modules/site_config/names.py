@@ -42,7 +42,6 @@ def name_slug(name: str) -> str:
     return slug or DEFAULT_APP_SHORT_NAME.lower()
 
 
-
 #: The name of a calendar feed when the branding has no short name (spec 001094).
 DEFAULT_FEED_NAME = "Kalender"
 

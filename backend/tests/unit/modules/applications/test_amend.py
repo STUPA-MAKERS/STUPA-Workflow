@@ -55,23 +55,47 @@ def test_reason_is_trimmed_and_needs_ten_characters() -> None:
 
 def test_check_allows_an_amount_above_the_request() -> None:
     """(spec 001622): a change may exceed the requested amount."""
-    check_amendment(_payload(), requested=Decimal("100.00"), old=Decimal("100.00"), today=TODAY)
-    check_amendment(_payload(), requested=Decimal("100.00"), old=None, today=TODAY)
+    check_amendment(
+        _payload(),
+        requested=Decimal("100.00"),
+        old=Decimal("100.00"),
+        old_conditions=[],
+        today=TODAY,
+    )
+    check_amendment(
+        _payload(), requested=Decimal("100.00"), old=None, old_conditions=[], today=TODAY
+    )
+
+
+def test_check_allows_a_change_of_only_the_conditions() -> None:
+    """(spec 001620): the same amount with new conditions is a change."""
+    check_amendment(
+        _payload(approvedAmount="100.00", conditions=["Belege bis 31.12."]),
+        requested=Decimal("100.00"),
+        old=Decimal("100.00"),
+        old_conditions=["Belege"],
+        today=TODAY,
+    )
 
 
 @pytest.mark.parametrize(
     ("change", "code"),
     [
-        ({"approvedAmount": "100.00"}, "approved_amount_unchanged"),
+        ({"approvedAmount": "100.00"}, "approval_unchanged"),
+        ({"approvedAmount": "100.00", "conditions": ["Belege"]}, "approval_unchanged"),
         ({"approvedAmount": "-1.00"}, "approved_amount_invalid"),
         ({"approvedAmount": "1.001"}, "approved_amount_invalid"),
         ({"decisionDate": "2026-11-20"}, "decision_date_invalid"),
     ],
 )
-def test_check_refuses(change: dict[str, str], code: str) -> None:
+def test_check_refuses(change: dict[str, Any], code: str) -> None:
     with pytest.raises(ValidationProblem) as err:
         check_amendment(
-            _payload(**change), requested=Decimal("100.00"), old=Decimal("100.00"), today=TODAY
+            _payload(**change),
+            requested=Decimal("100.00"),
+            old=Decimal("100.00"),
+            old_conditions=["Belege"],
+            today=TODAY,
         )
     assert err.value.code == code
 
@@ -111,9 +135,7 @@ class _Service:
         return True
 
 
-def _facts(
-    found: bool = True, currency: str | None = "EUR", gremium: str | None = "StuPa"
-) -> Any:
+def _facts(found: bool = True, currency: str | None = "EUR", gremium: str | None = "StuPa") -> Any:
     """Stub `mail_facts`; the integration suite runs the query on Postgres."""
 
     async def _read(*_a: object) -> mail_mod.MailFacts | None:
@@ -144,7 +166,11 @@ def service(monkeypatch: pytest.MonkeyPatch) -> type[_Service]:
     return _Service
 
 
-async def _send(previous: Decimal | None = Decimal("100.00")) -> int:
+async def _send(
+    previous: Decimal | None = Decimal("100.00"),
+    previous_conditions: list[str] | None = None,
+    conditions: list[str] | None = None,
+) -> int:
     return await mail_mod.send_amount_changed_mail(
         object(),  # type: ignore[arg-type]
         queue=None,
@@ -154,6 +180,8 @@ async def _send(previous: Decimal | None = Decimal("100.00")) -> int:
         approved=Decimal("1222.50"),
         gremium_id=uuid.uuid4(),
         decision_date=TODAY,
+        previous_conditions=previous_conditions,
+        conditions=conditions,
     )
 
 
@@ -163,10 +191,22 @@ async def test_mail_names_the_old_and_the_new_amount(service: type[_Service]) ->
     assert service.last is not None
     kind, rendered = service.last.sent[0]
     assert kind == "builtin"
-    assert "Bisher: 100,00 €" in rendered.text
-    assert "Neu: 1.222,50 €" in rendered.text
+    assert "Genehmigter Betrag bisher: 100,00 €" in rendered.text
+    assert "Genehmigter Betrag neu: 1.222,50 €" in rendered.text
+    assert "Auflagen" not in rendered.text
     assert "StuPa" in rendered.text
     assert "19.11.2026" in rendered.text
+
+
+async def test_mail_names_the_old_and_the_new_conditions(service: type[_Service]) -> None:
+    """(spec 001621): the applicant gets the old and the new conditions."""
+    assert await _send(previous_conditions=["Belege"], conditions=["Belege", "Bericht"]) == 1
+    assert service.last is not None
+    _kind, rendered = service.last.sent[0]
+    assert "Auflagen bisher:\n- Belege\nAuflagen neu:\n- Belege\n- Bericht" in rendered.text
+    assert await _send(previous_conditions=["Belege"], conditions=[]) == 1
+    _kind, rendered = service.last.sent[0]
+    assert "Auflagen neu: keine" in rendered.text
 
 
 async def test_mail_uses_a_stored_template(

@@ -61,6 +61,8 @@ class GremiumOverviewOut(_GremienOut, frozen=True):
     protocols_public: bool
     allow_vote_delegation: bool
     logo_url: str | None
+    #: The board of the team of the Gremium when the caller reads it, else null (spec 003418).
+    board_id: UUID | None = None
 
 
 class GremiumMemberOut(_GremienOut, frozen=True):
@@ -90,6 +92,9 @@ class GremiumMeetingOut(_GremienOut, frozen=True):
     protocol_status: ProtocolStatus | None
     #: The final protocol carries the approval mark (spec 000924).
     protocol_approved: bool
+    #: The values of the read of one meeting for the person (spec 003419).
+    can_edit: bool = False
+    can_delete: bool = False
 
 
 class AttendanceMonthOut(_GremienOut, frozen=True):

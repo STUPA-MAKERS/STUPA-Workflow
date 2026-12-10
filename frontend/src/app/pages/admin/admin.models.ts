@@ -262,8 +262,8 @@ export interface Gremium {
   readonly roleCount?: number;
   /** The final protocols of the gremium show on the public protocol page. */
   readonly protocolsPublic?: boolean;
-  /** The signature lines that end the protocol PDF, in order (spec 003007). */
-  readonly protocolSignatures?: readonly string[];
+  /** The role of the gremium whose one holder signs as the Vorsitz (spec 003381). */
+  readonly chairRoleId?: Uuid | null;
 }
 
 /** `GET /admin/committees/{id}/public-preview`: what a switch to "public" publishes. */
@@ -295,8 +295,6 @@ export interface GremiumCreateBody {
   /** Without a value the gremium takes the month of the meeting periods. */
   readonly termStartMonth?: number;
   readonly protocolsPublic?: boolean;
-  /** The signature lines that end the protocol PDF, in order (spec 003007). */
-  readonly protocolSignatures?: readonly string[];
 }
 
 /** Body for `PATCH /admin/committees/{id}` (`GremiumUpdate`) — all fields optional. */
@@ -319,8 +317,8 @@ export interface GremiumUpdateBody {
   readonly guestsMayVote?: boolean;
   readonly termStartMonth?: number;
   readonly protocolsPublic?: boolean;
-  /** The signature lines that end the protocol PDF, in order (spec 003007). */
-  readonly protocolSignatures?: readonly string[];
+  /** The role of the gremium whose one holder signs as the Vorsitz (spec 003381). */
+  readonly chairRoleId?: Uuid | null;
 }
 
 /**
@@ -1319,23 +1317,10 @@ export interface ErasureRequest {
   readonly handledBy?: string | null;
   readonly handledAt?: string | null;
   readonly reason?: string | null;
-  /** The Paperless documents of the data of the request. They stay after the erasure. */
-  readonly paperlessDocuments?: readonly PaperlessDocument[];
 }
 
-/** A document that the platform filed in Paperless (spec 002532). */
-export interface PaperlessDocument {
-  readonly documentId: number;
-  readonly title: string;
-  /** The address of the document in Paperless; `null` without a connection. */
-  readonly url?: string | null;
-  readonly filedAt?: string | null;
-}
-
-/** The answer of the erasure of an account: what stays in Paperless. */
-export interface PrincipalErasure {
-  readonly paperlessDocuments: readonly PaperlessDocument[];
-}
+/** The answer of the erasure of an account. It has no fields. */
+export type PrincipalErasure = Readonly<Record<string, never>>;
 
 /** Platform-wide DSGVO config (global retention default, P privacy.manage). */
 export interface PrivacySettings {
@@ -1447,6 +1432,12 @@ export type FeatureSwitches = Readonly<Record<FeatureKey, boolean>>;
  * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `admin.site`). A save writes a new
  * active site-config version.
  */
+/** The page Link-Hosts: the hosts that a web link may lead to (spec 003392, 003394). */
+export interface LinkHostsSettings {
+  /** `example.org` or `*.example.org`; empty hides the kind Web-Link. */
+  readonly hosts: readonly string[];
+}
+
 export interface HelpSettings {
   /** The handbook of the help menu, http(s) only. */
   readonly wikiUrl: string;
@@ -1456,7 +1447,7 @@ export interface HelpSettings {
 
 /**
  * The page "Paperless" (`GET`/`PUT /admin/paperless`, permission `admin.paperless`): the
- * connection to one Paperless-ngx instance and the switch of each part. The server never
+ * connection to one Paperless-ngx instance and the switch of the insert. The server never
  * returns the token; `tokenSet` tells only whether one is stored.
  */
 export interface PaperlessConnection {
@@ -1464,11 +1455,7 @@ export interface PaperlessConnection {
   /** The address for links; `null`: the links use `baseUrl` (spec 002844). */
   readonly publicUrl: string | null;
   readonly tokenSet: boolean;
-  readonly fileProtocols: boolean;
-  readonly fileApplications: boolean;
-  readonly filePlans: boolean;
   readonly insertEnabled: boolean;
-  readonly linkEnabled: boolean;
   /** The hosts of the deploy setting `PAPERLESS_HOST_ALLOWLIST`. */
   readonly allowedHosts: readonly string[];
 }
@@ -1478,35 +1465,12 @@ export interface PaperlessConnectionIn {
   readonly baseUrl: string | null;
   readonly publicUrl: string | null;
   readonly token?: string;
-  readonly fileProtocols: boolean;
-  readonly fileApplications: boolean;
-  readonly filePlans: boolean;
   readonly insertEnabled: boolean;
-  readonly linkEnabled: boolean;
 }
 
 /** The result of `POST /admin/paperless/test`. `error` is the cause code of a failure. */
 export interface PaperlessTestResult {
   readonly ok: boolean;
-  readonly error: string | null;
-}
-
-/** The kind of a filed file. */
-export type PaperlessFilingKind =
-  | 'protocol'
-  | 'protocol_public'
-  | 'application'
-  | 'attachment'
-  | 'plan';
-
-/** A filing whose job failed for the last time (`GET /admin/paperless/failed-filings`). */
-export interface PaperlessFailedFiling {
-  readonly id: string;
-  readonly kind: PaperlessFilingKind;
-  readonly elementId: string;
-  readonly title: string;
-  readonly failedAt: string | null;
-  /** The cause code of the newest failure. */
   readonly error: string | null;
 }
 

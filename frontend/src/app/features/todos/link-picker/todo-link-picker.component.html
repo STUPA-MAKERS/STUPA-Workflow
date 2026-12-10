@@ -28,19 +28,33 @@
       }
     </button>
   </div>
-  <div class="lp__chips" role="group" [attr.aria-label]="'todos.picker.kind' | t">
-    @for (chip of chips(); track chip.value) {
-      <button
-        type="button"
-        class="chip lp__chip"
-        [class.on]="kind() === chip.value"
-        [attr.aria-pressed]="kind() === chip.value"
-        (click)="setKind(chip.value)"
-      >
-        <span class="chip__text">{{ chip.label | t }}</span>
-      </button>
-    }
-  </div>
+  @if (naming()) {
+    <app-input
+      (keydown.enter)="addNamed()"
+      [label]="'todos.picker.webLinkTitle' | t"
+      [placeholder]="naming()?.title ?? ''"
+      [ngModel]="typedTitle()"
+      (ngModelChange)="typedTitle.set($event)"
+    />
+    <app-button-group>
+      <app-button variant="secondary" (click)="stopNaming()">{{ 'action.cancel' | t }}</app-button>
+      <app-button (click)="addNamed()">{{ 'todos.picker.addWebLink' | t }}</app-button>
+    </app-button-group>
+  } @else {
+    <div class="lp__chips" role="group" [attr.aria-label]="'todos.picker.kind' | t">
+      @for (chip of chips(); track chip.value) {
+        <button
+          type="button"
+          class="chip lp__chip"
+          [class.on]="kind() === chip.value"
+          [attr.aria-pressed]="kind() === chip.value"
+          (click)="setKind(chip.value)"
+        >
+          <span class="chip__text">{{ chip.label | t }}</span>
+        </button>
+      }
+    </div>
+  }
   <div class="lp__results" aria-live="polite">
     @if (failed()) {
       <ng-container [ngTemplateOutlet]="note" [ngTemplateOutletContext]="{ $implicit: 'todos.picker.error', error: true }" />
@@ -90,15 +104,22 @@
 </ng-template>
 
 <ng-template #pop>
-  <div class="lp__scrim" aria-hidden="true" animate.enter="motion-fade-in" (click)="close()"></div>
   <div
-    class="lp lp--pop"
-    animate.enter="motion-pop-in"
-    role="dialog"
-    aria-modal="true"
-    [attr.aria-label]="'todos.picker.title' | t"
-    (keydown)="onKey($event)"
+    class="lp__scrim"
+    role="presentation"
+    popover="manual"
+    animate.enter="motion-fade-in"
+    (click)="$event.target === $event.currentTarget && close()"
   >
-    <ng-container *ngTemplateOutlet="body" />
+    <div
+      class="lp lp--pop"
+      animate.enter="motion-pop-in"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="'todos.picker.title' | t"
+      (keydown)="onKey($event)"
+    >
+      <ng-container *ngTemplateOutlet="body" />
+    </div>
   </div>
 </ng-template>

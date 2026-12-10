@@ -1010,10 +1010,10 @@ describe('FormEditorComponent — layout of the redesign', () => {
     expect(screen.getByLabelText('Sichtbar wenn (JsonLogic)')).toHaveAttribute('placeholder', 'leer: immer sichtbar');
   });
 
-  /** The ui-kit checkbox takes its value once the model settles. */
-  it('the required box sets the flag of the question', async () => {
+  /** The required switch is a settings row; it takes its value once the model settles. */
+  it('the required switch sets the flag of the question', async () => {
     const { c } = await setup(draft(TWO_GROUPS));
-    const boxes = screen.getAllByRole('checkbox', { name: 'Pflichtfeld' });
+    const boxes = screen.getAllByRole('switch', { name: 'Pflichtfeld' });
     await waitFor(() => expect(boxes[0]).toBeChecked());
     await userEvent.click(boxes[1]);
     expect(c.groups()[0].fields[1].required).toBe(true);
@@ -1278,26 +1278,30 @@ describe('group serialize/deserialize round-trip', () => {
       severity: 'block' as const,
     };
 
-    it('loads, changes, orders and saves the rules', async () => {
+    it('loads, changes, orders and saves the rules through the rule dialog', async () => {
       const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
       const { c, v, fixture, createFormVersion } = await setup(d);
       v.page.set('rules');
       fixture.detectChanges();
-      expect(screen.getByText('Regel 1')).toBeInTheDocument();
+      expect(screen.getByText('Ab 500 €.')).toBeInTheDocument();
       expect(c.rules()[0].logic).toBe(JSON.stringify(rule.logic));
-      v.addRule();
+      await userEvent.click(screen.getByText('Regel hinzufügen'));
       fixture.detectChanges();
-      expect(v.ruleErrors()[1]).toBe('admin.forms.rules.logicInvalid');
-      expect(c.formValid()).toBe(false);
-      v.setRule(1, { logic: '{"var":"costTotal"}' });
-      expect(v.ruleErrors()[1]).toBe('admin.forms.rules.messageMissing');
-      v.setRule(1, { message: { de: 'Kosten', en: 'Cost' }, severity: 'warn' });
+      expect(screen.getByRole('dialog', { name: 'Neue Regel' })).toBeInTheDocument();
+      expect(v.ruleEditProblem()).toBe('admin.forms.rules.logicInvalid');
+      v.patchRule({ logic: '{"var":"costTotal"}' });
+      expect(v.ruleEditProblem()).toBe('admin.forms.rules.messageMissing');
+      v.patchRule({ message: { de: 'Kosten', en: 'Cost' }, severity: 'warn' });
+      expect(v.ruleEditProblem()).toBeNull();
+      v.patchRule({ logic: '{"eval":["x"]}' });
+      expect(v.ruleEditProblem()).toBe('admin.forms.rules.logicInvalid');
+      v.patchRule({ logic: '[1]' });
+      expect(v.ruleEditProblem()).toBe('admin.forms.rules.logicInvalid');
+      v.patchRule({ logic: '{"var":"costTotal"}' });
+      expect(c.rules()).toHaveLength(1);
+      v.onRuleAction('apply');
+      expect(c.rules()).toHaveLength(2);
       expect(v.ruleErrors()).toEqual([null, null]);
-      v.setRule(1, { logic: '{"eval":["x"]}' });
-      expect(v.ruleErrors()[1]).toBe('admin.forms.rules.logicInvalid');
-      v.setRule(1, { logic: '[1]' });
-      expect(v.ruleErrors()[1]).toBe('admin.forms.rules.logicInvalid');
-      v.setRule(1, { logic: '{"var":"costTotal"}' });
       v.moveRule(1, -1);
       v.moveRule(0, -1);
       v.moveRule(1, 1);
@@ -1309,8 +1313,16 @@ describe('group serialize/deserialize round-trip', () => {
         { logic: { var: 'costTotal' }, message: { de: 'Kosten', en: 'Cost' }, severity: 'warn' },
         rule,
       ]);
-      v.removeRule(0);
+      v.openRule(0);
+      v.patchRule({ severity: 'block' });
+      v.onRuleAction('cancel');
+      expect(c.rules()[0].severity).toBe('warn');
+      fixture.detectChanges();
+      expect(screen.getAllByRole('button', { name: /^Aktionen für / })).toHaveLength(2);
+      v.removing.set({ kind: 'rule', index: 0 });
+      v.confirmRemove();
       expect(c.rules()).toHaveLength(1);
+      expect(v.removing()).toBeNull();
     });
 
     it('lets one number field be the number of participants', async () => {
@@ -1361,14 +1373,25 @@ describe('group serialize/deserialize round-trip', () => {
       v.page.set('form');
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Unterschriftenzeilen');
+      expect(screen.getByText('Geprüft')).toBeInTheDocument();
       v.moveSignatureRow(0, 1);
       v.moveSignatureRow(1, 1);
-      v.addSignatureRow();
-      v.setSignatureRow(2, { label: ' Halb ' });
-      v.setSignatureRow(0, { signer: ' Vorstand ' });
-      v.removeSignatureRow(1);
-      v.addSignatureRow();
-      v.setSignatureRow(2, { label: 'Neu', signer: 'Wer' });
+      await userEvent.click(screen.getByText('Zeile hinzufügen'));
+      fixture.detectChanges();
+      expect(screen.getByRole('dialog', { name: 'Neue Unterschriftenzeile' })).toBeInTheDocument();
+      v.patchSignature({ label: 'Halb' });
+      v.onSignatureAction('apply');
+      v.openSignature(0);
+      v.patchSignature({ signer: ' Vorstand ' });
+      v.onSignatureAction('apply');
+      v.removing.set({ kind: 'signature', index: 1 });
+      v.confirmRemove();
+      v.openSignature(1);
+      v.patchSignature({ label: 'Neu', signer: 'Wer' });
+      v.onSignatureAction('apply');
+      v.openSignature(null);
+      v.patchSignature({ label: 'Weg' });
+      v.onSignatureAction('cancel');
       c.save();
       expect(updateApplicationType.mock.calls[0][1]).toMatchObject({
         signatureRows: [
@@ -1387,15 +1410,15 @@ describe('adminFormTabs', () => {
     const rule = { logic: { '==': [1, 1] }, message: { de: 'Hinweis', en: 'Note' }, severity: 'warn' as const };
     const d = { ...draft([{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }]), rules: [rule] };
     const { v, fixture } = await setup(d);
-    expect(screen.queryByText('Regel 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hinweis')).not.toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Fragen', 'Formular', 'Regeln', 'Versionen']);
     await userEvent.click(screen.getByRole('tab', { name: 'Regeln' }));
     fixture.detectChanges();
     expect(v.page()).toBe('rules');
-    expect(screen.getByText('Regel 1')).toBeInTheDocument();
+    expect(screen.getByText('Hinweis')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Fragen' }));
     fixture.detectChanges();
     expect(v.page()).toBe('questions');
-    expect(screen.queryByText('Regel 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hinweis')).not.toBeInTheDocument();
   });
 });

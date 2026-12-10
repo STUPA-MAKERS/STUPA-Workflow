@@ -129,8 +129,8 @@ def test_uses_of_keeps_the_uses_of_the_given_features() -> None:
         ("/api/ws/todos", {Feature.TODOS}),
         ("/api/calendar/{token}.ics", {Feature.CALENDAR}),
         ("/api/push/actions/{token}", {Feature.PUSH}),
-        ("/api/paperless/documents/{kind}/{element_id}", {Feature.PAPERLESS}),
-        ("/api/admin/paperless/failed-filings", {Feature.PAPERLESS}),
+        ("/api/paperless/search", {Feature.PAPERLESS}),
+        ("/api/admin/paperless/test", {Feature.PAPERLESS}),
         (
             "/api/meetings/{meeting_id}/documents/paperless",
             {Feature.MEETINGS, Feature.PAPERLESS},

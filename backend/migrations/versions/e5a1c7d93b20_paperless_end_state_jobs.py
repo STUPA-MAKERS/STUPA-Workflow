@@ -1,7 +1,7 @@
 """Paperless: drop the open jobs of Anträge, so each Antrag is filed anew at its end state.
 
-An Antrag is filed only when it enters an end state (F/integrations/paperless/003110),
-and a new try never uploads again (F/integrations/paperless/003111). Before, each change
+An Antrag was then filed only when it entered an end state, and a new try never
+uploaded again. Before, each change
 into an approved or a denied state opened a job, and each try uploaded a copy. The
 upgrade deletes each job of kind ``application`` or ``attachment`` that is not filed.
 The next run of the worker opens one job for each change into an end state since the

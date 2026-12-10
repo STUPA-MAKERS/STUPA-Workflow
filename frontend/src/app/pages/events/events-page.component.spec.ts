@@ -1,6 +1,6 @@
 import { provideTestStatuses } from '@core/api/statuses.service';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { Subject, of, throwError } from 'rxjs';
 import { type EventOption, type EventPage, EventsApiService } from '@core/api/events.service';
@@ -269,5 +269,58 @@ describe('EventsPageComponent', () => {
   it('gives no selection without the right', async () => {
     const { cmp } = await setup({ teams: [] });
     expect(cmp.selection()).toBeNull();
+  });
+
+  /** (spec 003407): the ⋮ of a row holds Folgeveranstaltung anlegen and Löschen, as the detail. */
+  it('gives each row the actions of its detail without Bearbeiten', async () => {
+    const { cmp, rows } = await setup();
+    cmp.onQuery(query());
+    const data = (rows() as { data: readonly ListRow[] }).data;
+    expect(data[0].actions?.map((a) => a.key)).toEqual(['followUp', 'delete']);
+    expect(data[0].actions?.[0].route).toEqual({ commands: ['/events', 'new'], query: { from: data[0].id } });
+  });
+
+  /** (spec 003407): Löschen of a row asks first, deletes, reads the list again and closes its detail. */
+  it('deletes the Event of a row after the confirm', async () => {
+    const { cmp, api, toast, fixture } = await setup();
+    const router = fixture.debugElement.injector.get(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    cmp.onQuery(query());
+    const id = PAGE.items[0].id;
+    cmp.onAction({ key: 'delete', ids: [id] });
+    fixture.detectChanges();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    jest.spyOn(router, 'url', 'get').mockReturnValue(`/events/${id}?segment=past`);
+    api.page.mockClear();
+    cmp.remove();
+    expect(api.remove).toHaveBeenCalledWith(id);
+    expect(cmp.removing()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/events'], { queryParamsHandling: 'preserve' });
+    expect(api.page).toHaveBeenCalled();
+
+    navigate.mockClear();
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/events/e-9');
+    cmp.onAction({ key: 'delete', ids: [id] });
+    cmp.remove();
+    expect(navigate).not.toHaveBeenCalled();
+
+    const show = jest.spyOn(toast, 'show');
+    api.remove.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    cmp.onAction({ key: 'delete', ids: [id] });
+    cmp.remove();
+    expect(show).toHaveBeenCalledWith(expect.any(String), 'error');
+    expect(cmp.removing()).toBeNull();
+
+    cmp.onAction({ key: 'delete', ids: [id] });
+    cmp.removeBusy.set(true);
+    api.remove.mockClear();
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
+    cmp.removeBusy.set(false);
+    cmp.removing.set(null);
+    cmp.remove();
+    expect(api.remove).not.toHaveBeenCalled();
+    cmp.onAction({ key: 'delete' });
+    expect(cmp.removing()).toBeNull();
   });
 });

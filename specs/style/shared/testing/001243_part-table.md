@@ -4,7 +4,7 @@ title: A part also runs for a change of a file that it reads
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-08
 tests:
   - "backend/tests/unit/scripts/test_ci_scope.py:test_backend_change_runs_mcp_too"
   - "backend/tests/unit/scripts/test_ci_scope.py:test_backend_test_change_does_not_run_mcp"
@@ -24,11 +24,10 @@ The table `PARTS` in `scripts/ci_scope.py` must list for each part its own folde
 
 | Part | Jobs | Reads also |
 | --- | --- | --- |
-| backend | be-lint, be-typecheck, be-unit, be-integration, be-contract, be-migrations, coverage-gate | scripts/, deploy/, Dockerfiles, specs/protocols/, specs/structures/, the UI text catalog, typst/vendor/ |
+| backend | be-lint, be-typecheck, be-unit, be-integration, be-contract, be-migrations, coverage-gate | scripts/, deploy/, Dockerfiles, specs/protocols/, specs/structures/, the UI text catalog |
 | frontend | fe-unit | the functional baseline |
 | stack | axe, e2e | backend/, frontend/, deploy/, scripts/e2e.sh |
 | mcp | mcp | backend/app/ |
-| typst | typst | |
 | admin_cli | admin-cli | |
 | compose | compose | |
 | functional | functional | all code, no spec |

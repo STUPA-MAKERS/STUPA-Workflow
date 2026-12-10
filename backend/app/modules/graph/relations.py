@@ -18,18 +18,22 @@ from sqlalchemy import Select, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.models import Application, ApplicationLink
+from app.modules.budget.plan_models import BudgetPlanVersion
 from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.models import Appointment, Invitation
+from app.modules.document_store.models import Document
 from app.modules.events.models import Event
 from app.modules.graph.build import Ref, Relation
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
 from app.modules.teams.models import Team
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
+from app.modules.web_links.models import LinkedUrl
 
 #: A built-in relation: the kinds of its two ends and the read of their ids. A row with a
 #: missing end is no relation.
@@ -109,6 +113,7 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "application": select(Application.id),
         "meeting": select(Meeting.id),
         "agenda_item": select(MeetingAgendaItem.id),
+        "protocol": select(Protocol.id),
         "vote": select(Vote.id),
         "appointment": select(Appointment.id),
         "gremium": select(Gremium.id),
@@ -117,7 +122,9 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "order": select(PurchaseOrder.id),
         "event": select(Event.id),
         "budget": select(Budget.id),
+        "plan_version": select(BudgetPlanVersion.id),
         "todo": select(TodoCard.id).where(TodoCard.archived_at.is_(None)),
+        "document": select(Document.id),
         "paperless": select(PaperlessDocument.id),
         "nextcloud": select(NextcloudFile.id),
     }
@@ -158,6 +165,16 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
                 .join(Meeting, Meeting.id == MeetingAgendaItem.meeting_id)
                 .where(MeetingAgendaItem.id.in_(wanted))
             )
+        case "protocol":
+            return (
+                select(Protocol.id, Meeting.date, Protocol.created_at)
+                .join(Meeting, Meeting.id == Protocol.meeting_id)
+                .where(Protocol.id.in_(wanted))
+            )
+        case "plan_version":
+            return select(
+                BudgetPlanVersion.id, BudgetPlanVersion.in_force_at, BudgetPlanVersion.created_at
+            ).where(BudgetPlanVersion.id.in_(wanted))
         case "vote":
             return select(Vote.id, Vote.created_at, none).where(Vote.id.in_(wanted))
         case "appointment":
@@ -186,6 +203,8 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(TodoCard.id, TodoCard.due_date, TodoCard.created_at).where(
                 TodoCard.id.in_(wanted)
             )
+        case "document":
+            return select(Document.id, none, Document.created_at).where(Document.id.in_(wanted))
         case "paperless":
             return select(
                 PaperlessDocument.id, PaperlessDocument.created, PaperlessDocument.stored_at
@@ -194,6 +213,8 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(NextcloudFile.id, none, NextcloudFile.stored_at).where(
                 NextcloudFile.id.in_(wanted)
             )
+        case "url":
+            return select(LinkedUrl.id, none, LinkedUrl.stored_at).where(LinkedUrl.id.in_(wanted))
         case _:
             raise ValueError(f"unknown kind: {kind}")
 

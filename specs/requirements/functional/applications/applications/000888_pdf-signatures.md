@@ -13,7 +13,6 @@ scope:
   - backend/app/modules/application_types
   - backend/app/modules/admin
   - backend/app/modules/documents
-  - typst
   - mcp
   - frontend/src/app/pages/admin/forms
 ---

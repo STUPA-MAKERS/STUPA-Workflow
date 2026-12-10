@@ -2,7 +2,8 @@
 
 A link connects two elements of the kinds `application`, `meeting`, `agenda_item`,
 `vote`, `appointment`, `gremium`, `invoice`, `expense`, `budget`, `todo`
-(a card) and `paperless` (a Paperless document). A link has no direction: it shows in
+(a card), `paperless` (a Paperless document), `nextcloud` (a Nextcloud file) and `url`
+(a web address). A link has no direction: it shows in
 the links of both ends. Two elements link at most once, never an element to itself, and
 two Paperless documents never link.
 
@@ -19,6 +20,11 @@ lets through (spec 002920): set `ANTRAGSPLATTFORM_SCOPE` to a list with it. A to
 a Paperless end as the number of the document in Paperless, and each row and hit with a
 Paperless end gives that number as `documentNumber` (spec 002922). The server names the
 end by the id of its row, which comes from the number (`document_ref`).
+
+A web address end goes by its address: `{"kind": "url", "url": "https://...", "title":
+"..."}` (spec 003400). The address must be https on port 443, and the page Link-Hosts
+must allow its host. It needs no scope of its own. Each reader of the other element sees
+it, and the change right of the other element is enough to add or remove it.
 """
 
 from __future__ import annotations
@@ -35,6 +41,8 @@ group = ToolGroup()
 
 #: The kind of a Paperless document.
 PAPERLESS = "paperless"
+#: The kind of a web address (spec 003390).
+WEB_LINK = "url"
 #: The high half of the row id of a Paperless document: the bytes of `paperles`. The same
 #: rule as `app.modules.paperless.links.document_ref` of the platform.
 _PREFIX = int.from_bytes(b"paperles") << 64
@@ -69,6 +77,13 @@ def _wire_id(kind: str, element_id: str) -> str:
 
 
 def _end(end: S.LinkEndIn) -> dict[str, str]:
+    """The end as the server takes it; a web address goes by its address (spec 003400)."""
+    if end.kind == WEB_LINK:
+        if end.url is None:
+            raise ValueError("a url end takes `url`, not an id")
+        return {"kind": WEB_LINK, "url": end.url, **({"title": end.title} if end.title else {})}
+    if end.id is None:
+        raise ValueError(f"a {end.kind} end takes `id`")
     return {"kind": end.kind, "id": _wire_id(end.kind, end.id)}
 
 
@@ -114,7 +129,8 @@ async def link_add(a: S.LinkEndIn, b: S.LinkEndIn) -> dict:
     `link_paperless_pair` (two Paperless documents) or `link_target_not_found` (an end
     that the caller does not read), 403 `link_forbidden` (the caller changes neither end,
     an end is a cost centre and the caller holds neither `budget.book` nor
-    `budget.structure`, or a Paperless end without `paperless.use`), 409 `link_exists` or
+    `budget.structure`, or a Paperless end without `paperless.use`), 422 `link_url_invalid`,
+    `link_url_host_not_allowed` or `link_url_pair` for a web address end, 409 `link_exists` or
     `event_link_taken` (an Event card and an Antrag, Buchung or invoice that another Event
     links), 503 `paperless_unavailable` while Paperless does not answer.
     """
@@ -172,21 +188,6 @@ async def link_targets(
 async def link_view(link_id: str) -> dict:
     """Read the other end of a link of a card as a reader of the card sees it."""
     return await api().get(f"/links/{link_id}/view")
-
-
-@group.tool
-async def paperless_document_address(kind: S.PaperlessElementKind, element_id: str) -> dict:
-    """Read the address of the filed Paperless document of an element.
-
-    `GET /paperless/documents/{kind}/{id}`. Needs `paperless.use` (scope
-    `paperless:use`). The answer has no address while the element has no filed document
-    or the part of the integration is off.
-
-    Args:
-        kind: `protocol`, `application` or `plan`.
-        element_id: The id of the protocol, the Antrag or the plan version.
-    """
-    return await api().get(f"/paperless/documents/{kind}/{element_id}")
 
 
 @group.tool

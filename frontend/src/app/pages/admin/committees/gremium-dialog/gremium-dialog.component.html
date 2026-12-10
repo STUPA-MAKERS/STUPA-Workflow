@@ -210,15 +210,16 @@
           </label>
         </div>
 
-        <app-textarea [label]="'admin.gremien.protocolSignatures' | t">
-          <textarea
-            rows="3"
-            name="protocolSignatures"
-            [ngModel]="form().protocolSignatures"
-            (ngModelChange)="patch('protocolSignatures', $event)"
-            [placeholder]="'admin.gremien.protocolSignaturesPlaceholder' | t"
-          ></textarea>
-        </app-textarea>
+        @if (!isNew()) {
+          <app-select
+            [label]="'admin.gremien.chairRole' | t"
+            [placeholder]="'admin.gremien.chairRoleNone' | t"
+            [options]="roleOptions()"
+            [ngModel]="form().chairRoleId"
+            (ngModelChange)="patch('chairRoleId', $event)"
+            name="chairRoleId"
+          />
+        }
 
         <div class="gd__public">
           <div class="rowgroup rowgroup--settings">

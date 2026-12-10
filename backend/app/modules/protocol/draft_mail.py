@@ -79,8 +79,7 @@ class DraftMailer:
         if meeting is not None and meeting.status == "live":
             raise ConflictError("The draft of a live meeting cannot be sent.", code=MEETING_LIVE)
         public = await svc._mails_public(protocol)
-        markdown = await svc._build_document(protocol, public=public)
-        pdf = await svc._render_pdf(protocol, markdown, public=public, watermark=WATERMARK)
+        pdf = await svc._render_pdf(protocol, public=public, watermark=WATERMARK)
         if pdf is None or svc.mail_queue is None:
             raise ServiceUnavailableError("The draft cannot be sent now.")
         members = await RecipientResolver(svc.session).resolve(
@@ -124,8 +123,7 @@ class DraftMailer:
         meeting = await svc.session.get(Meeting, protocol.meeting_id)
         if meeting is not None and meeting.status == "live":
             raise ConflictError("A live meeting has no draft PDF.", code=MEETING_LIVE)
-        markdown = await svc._build_document(protocol, public=public)
-        pdf = await svc._render_pdf(protocol, markdown, public=public, watermark=WATERMARK)
+        pdf = await svc._render_pdf(protocol, public=public, watermark=WATERMARK)
         if pdf is None:
             raise ServiceUnavailableError("The draft cannot be rendered now.")
         name = (

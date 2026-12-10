@@ -85,4 +85,3 @@ def read_action(
         )
     except (KeyError, ValueError) as exc:
         raise PushTokenError("invalid push token") from exc
-

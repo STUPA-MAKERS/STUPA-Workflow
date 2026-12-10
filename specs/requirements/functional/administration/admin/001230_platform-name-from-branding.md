@@ -21,7 +21,6 @@ scope:
   - frontend/src
   - frontend/public
   - mcp/antragsplattform_mcp
-  - typst
 ---
 
 # Every visible name of the platform comes from the branding

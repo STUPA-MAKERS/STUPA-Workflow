@@ -300,7 +300,7 @@ export const routes: Routes = [
         canMatch: [featureMatch('meetings')],
         data: {
           title: 'nav.meetings',
-          permission: ['meeting.view_all'],
+          permission: ['meeting.view_all', 'meeting.edit_all'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           wide: true,
@@ -315,7 +315,7 @@ export const routes: Routes = [
         data: {
           title: 'meetings.detailCrumb',
           parent: ['meetings'],
-          permission: ['meeting.view_all'],
+          permission: ['meeting.view_all', 'meeting.edit_all'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           allowAuthenticated: true,
@@ -434,6 +434,36 @@ export const routes: Routes = [
             path: ':id',
             loadComponent: () =>
               import('./pages/orders/order-detail.component').then((m) => m.OrderDetailComponent),
+          },
+        ],
+      },
+      {
+        path: 'documents',
+        canMatch: [featureMatch('documents')],
+        data: { title: 'nav.documents', wide: true },
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/documents/documents-page.component').then((m) => m.DocumentsPageComponent),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            data: { none: { icon: 'file', heading: '', emptyHeading: '' } },
+            loadComponent: () =>
+              import('./pages/documents/document-none').then((m) => m.DocumentNoneComponent),
+          },
+          {
+            path: 'new',
+            data: { permission: ['document.manage'] },
+            canActivate: [authGuard],
+            canDeactivate: [leaveUnsaved],
+            loadComponent: () =>
+              import('./pages/documents/document-form.component').then((m) => m.DocumentFormComponent),
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./pages/documents/document-detail.component').then((m) => m.DocumentDetailComponent),
           },
         ],
       },
@@ -729,6 +759,44 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'documents',
+            canMatch: [featureMatch('documents')],
+            data: { title: 'admin.documents.title', permission: ['admin.documents'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/documents-admin.component').then(
+                (m) => m.DocumentsAdminComponent,
+              ),
+          },
+          {
+            path: 'documents/forms/:id',
+            canMatch: [featureMatch('documents')],
+            data: {
+              title: 'admin.documents.formTitle',
+              permission: ['admin.documents'],
+              parent: ['admin', 'admin/documents'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/document-form-editor.component').then(
+                (m) => m.DocumentFormEditorComponent,
+              ),
+          },
+          {
+            path: 'documents/assignments/:typeId',
+            canMatch: [featureMatch('documents')],
+            data: {
+              title: 'admin.documents.assignmentTitle',
+              permission: ['admin.documents'],
+              parent: ['admin', 'admin/documents'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/document-assignment.component').then(
+                (m) => m.DocumentAssignmentComponent,
+              ),
+          },
+          {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
             data: { title: 'admin.paperless.title', permission: ['admin.paperless'], parent: ['admin'] },
@@ -753,6 +821,13 @@ export const routes: Routes = [
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
+          },
+          {
+            path: 'link-hosts',
+            data: { title: 'admin.linkHosts.title', permission: ['admin.link_hosts'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),
           },
           {
             path: 'help',

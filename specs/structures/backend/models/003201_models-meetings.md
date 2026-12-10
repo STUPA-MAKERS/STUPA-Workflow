@@ -136,6 +136,7 @@ classDiagram
     +approved_meeting_id: CHAR NULL
     +approved_by: TEXT NULL
     +draft_sent_at: DATETIME NULL
+    +signer_names: JSONB NULL
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME

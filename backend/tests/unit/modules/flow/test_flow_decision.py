@@ -30,6 +30,7 @@ __all__ = ["_ctx"]
 class _Calls:
     def __init__(self) -> None:
         self.checks: list[str | None] = []
+        self.was_approved: list[bool] = []
         self.records: list[dict[str, Any]] = []
         self.reverts: list[UUID | None] = []
         self.redos: list[DecisionSwap] = []
@@ -41,8 +42,9 @@ class _Calls:
 def calls(monkeypatch: pytest.MonkeyPatch) -> _Calls:
     out = _Calls()
 
-    def _check(target: Any) -> None:
+    def _check(target: Any, *, was_approved: bool = False) -> None:
         out.checks.append(None if target is None else target.key)
+        out.was_approved.append(was_approved)
         if out.refuse:
             raise not_allowed_problem("no")
 
@@ -89,6 +91,7 @@ async def test_fire_with_decision_sets_the_amount_and_records_it(calls: _Calls) 
     res = await FlowService(db).fire(app.id, transition.id, _principal(), decision=decision)
 
     assert calls.checks == ["approved"]
+    assert calls.was_approved == [False]
     assert app.approved_amount == Decimal("800.00")
     (rec,) = calls.records
     assert rec["decision"] is decision
@@ -160,6 +163,59 @@ async def test_available_flags_transitions_into_approved_states() -> None:
     assert out[to_no.id].allows_decision is False
     assert out[to_gone.id].allows_decision is False
     assert out[to_ok.id].model_dump(by_alias=True)["allowsDecision"] is True
+
+
+async def test_fire_with_decision_between_approved_states_is_refused() -> None:
+    """A move between two approved states takes no decision (spec 001610)."""
+    flow_id, approved, done = uuid4(), uuid4(), uuid4()
+    app = _decision_app(approved, flow_id)
+    transition = _transition(flow_id=flow_id, from_id=approved, to_id=done)
+    target = SimpleNamespace(id=done, key="done", kind="normal", config={}, is_approved=True)
+    db = fake_session(result(app), result(transition), result(target))
+    db.scalar_results = [True]
+    with pytest.raises(ValidationProblem) as exc:
+        await FlowService(db).fire(
+            app.id,
+            transition.id,
+            _principal(),
+            decision=DecisionIn(approvedAmount=Decimal("500.00"), conditions=["B"]),
+        )
+    assert exc.value.code == "decision_not_allowed"
+    assert app.approved_amount == Decimal("900.00")
+
+
+async def test_fire_between_approved_states_keeps_the_approval(calls: _Calls) -> None:
+    """A move between two approved states needs no amount and keeps it (spec 001610)."""
+    flow_id, approved, done = uuid4(), uuid4(), uuid4()
+    app = _decision_app(approved, flow_id)
+    transition = _transition(flow_id=flow_id, from_id=approved, to_id=done)
+    db = fake_session(result(app), result(transition), result(rowcount=1))
+    db.get_results = [
+        SimpleNamespace(id=done, key="done", kind="normal", config={}, is_approved=True)
+    ]
+    db.scalar_results = [False, True]  # no file missing, then the left state is approved
+    await FlowService(db).fire(app.id, transition.id, _principal())
+    assert calls.checks == []
+    assert calls.records == []
+    assert app.approved_amount == Decimal("900.00")
+
+
+async def test_available_between_approved_states_flags_no_decision() -> None:
+    """Only a move from a state that is not approved takes a decision (spec 001610)."""
+    flow_id, approved, done = uuid4(), uuid4(), uuid4()
+    app = _decision_app(approved, flow_id)
+    t = _transition(flow_id=flow_id, from_id=approved, to_id=done)
+    db = fake_session(result(app), result(t))
+    db.get_results = [
+        SimpleNamespace(
+            id=done, key="done", kind="normal", config={}, is_approved=True, is_terminal=True
+        )
+    ]
+    db.scalar_results = [True, True]
+    (out,) = await FlowService(db).available_transitions(app.id, _principal())
+    assert out.allows_decision is False
+    assert out.requires_amount is False
+    assert out.model_dump(by_alias=True)["allowsDecision"] is False
 
 
 async def test_available_without_approved_states_flags_nothing() -> None:

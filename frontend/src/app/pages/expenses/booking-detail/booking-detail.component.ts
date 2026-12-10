@@ -27,6 +27,17 @@ import { dayMonth } from '@shared/date-format';
 import { formatMoney } from '@shared/format-money';
 import { RowChevronComponent } from '../../../shared/ui/row-chevron/row-chevron.component';
 
+/** One value of the Kostenstelle card: its label, amount and tone. */
+interface CardFigure {
+  readonly label: TranslationKey;
+  readonly value: number;
+  readonly tone: 'pos' | 'neg' | null;
+}
+
+function figure(label: TranslationKey, value: number, tone: CardFigure['tone'] = null): CardFigure {
+  return { label, value, tone };
+}
+
 /**
  * The detail of a booking:
  * "Buchung · HHJ 2026", the description, "Art · Kostenstelle · Betrag" and the sections
@@ -152,12 +163,16 @@ export class BookingDetailComponent {
     };
   });
 
-  /** The figures of the cost centre in the fiscal year of the booking. */
+  /** The figures of the cost centre in the fiscal year of the booking; an income Titel
+   *  shows only its Ist (spec 003385). */
   protected readonly figures = computed(() => {
     const e = this.expense();
     const node = findBudgetNode(this.tree(), e.budgetId);
     const f = costCentreFigures(node, e.fiscalYearId);
     if (!f) return null;
+    if (f.income) {
+      return { ...f, total: null, segments: [], values: [figure('budget.dash.fig.actual', f.incomeActual)] };
+    }
     const total = f.available + f.expended + f.bound;
     return {
       ...f,
@@ -165,6 +180,11 @@ export class BookingDetailComponent {
       segments: [
         { value: f.expended, tone: f.available < 0 ? ('error' as const) : ('filled' as const) },
         { value: f.bound, tone: f.available < 0 ? ('error' as const) : ('second' as const) },
+      ],
+      values: [
+        figure('expenses.detail.expended', f.expended),
+        figure('expenses.detail.bound', f.bound),
+        figure('expenses.detail.available', f.available, f.available < 0 ? 'neg' : 'pos'),
       ],
     };
   });

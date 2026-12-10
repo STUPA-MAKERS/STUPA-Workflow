@@ -66,6 +66,7 @@ from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear, In
 from app.modules.calendar.models import Appointment as CalendarAppointment
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
 from app.modules.gremien.models import (
@@ -85,7 +86,6 @@ from app.modules.meetings.models import (
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.models import NotificationPreference
 from app.modules.orders.models import PurchaseOrder
-from app.modules.paperless.models import PaperlessFiling
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
@@ -458,6 +458,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         session.add(card)
         await session.flush()
         order_id = uuid.uuid4()
+        document_id = uuid.uuid4()
         team = Team(name=f"Team {tag}")
         session.add(team)
         await session.flush()
@@ -495,6 +496,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ApplicationOrderEvent(
                     application_id=app_id, order_id=order_id, actor=old.sub, kind="created"
                 ),
+                Document(id=document_id, title=f"Dokument {tag}", created_by=old.id),
                 CalendarAppointment(
                     title=f"Termin {tag}",
                     starts_on=date(2031, 5, 5),
@@ -512,6 +514,15 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         await session.flush()
         session.add_all(
             [
+                DocumentVersion(
+                    document_id=document_id,
+                    number=1,
+                    origin="uploaded",
+                    storage_key=f"documents/{document_id}/1.pdf",
+                    size=1,
+                    signature="absent",
+                    created_by=old.id,
+                ),
                 SiteConfigVersion(version=secrets.randbelow(10**8) + 10**6, created_by=old.sub),
                 PdfAsset(slot="footer", builtin="Skyline", created_by=old.sub),
                 ConfigRevision(
@@ -534,13 +545,6 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                     handled_by=old.sub,
                 ),
                 Backup(created_by=old.sub),
-                PaperlessFiling(
-                    kind="plan",
-                    element_id=uuid.uuid4(),
-                    source_id=uuid.uuid4(),
-                    source_at=datetime.now(UTC),
-                    actor=old.sub,
-                ),
                 AuditVerification(
                     started_at=datetime.now(UTC),
                     valid=True,

@@ -16,6 +16,8 @@ import { MeetingDialogsService } from '../meeting-dialogs.service';
 import { MeetingSessionService } from '../meeting-session.service';
 import { MeetingsTimelineService, PAST_PREVIEW, TIMELINE_PAGE } from '../meetings-timeline.service';
 import { MeetingsListComponent } from './meetings-list.component';
+import { mapMeeting } from '@core/api/mappers';
+import { meetingActions } from '../meeting-actions.util';
 
 const local = (d: string, h: number, m: number) => {
   const [y, mo, day] = d.split('-').map(Number);
@@ -147,6 +149,54 @@ const titles = (el: HTMLElement): (string | undefined)[] =>
 jest.setTimeout(15_000);
 
 describe('MeetingsListComponent', () => {
+  describe('row menu (spec 003417)', () => {
+    const menuOf = (title: string) =>
+      screen.queryByRole('button', { name: `Sitzungsmenü: ${title}` });
+
+    it('offers the settings and the delete of the meeting page', async () => {
+      const view = await setup();
+      load(view);
+      const page = meetingActions(mapMeeting(PLANNED), (k) => k);
+      expect([page.settings?.id, page.delete?.id]).toEqual(['settings', 'delete']);
+      await userEvent.click(menuOf('35. Sitzung')!);
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual([
+        'Sitzung bearbeiten',
+        'Sitzung löschen',
+      ]);
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Sitzung bearbeiten' }));
+      expect(view.dialogs.settingsMeeting()?.id).toBe('m-35');
+      await userEvent.click(menuOf('33. Sitzung')!);
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Sitzung löschen' }));
+      expect(view.dialogs.deleteMeeting()?.id).toBe('m-33');
+    });
+
+    it('shows only the entries the rights allow, and no ⋮ without any', async () => {
+      const view = await setup();
+      const noRights = { canManage: false, canEdit: false, canDelete: false };
+      load(view, {
+        upcoming: {
+          items: [
+            wire('m-a', 'Nur löschen', 'planned', { canManage: false, canEdit: false, canDelete: true }),
+            wire('m-b', 'Nur bearbeiten', 'planned', { canManage: false, canEdit: true, canDelete: false }),
+            wire('m-c', 'Ohne Rechte', 'planned', noRights),
+          ],
+          nextCursor: null,
+        },
+        past: { items: [], nextCursor: null },
+      });
+      expect(menuOf('Ohne Rechte')).toBeNull();
+      expect(meetingActions(mapMeeting(wire('m-c', 'x', 'planned', noRights)), (k) => k)).toEqual({
+        settings: null,
+        delete: null,
+      });
+      await userEvent.click(menuOf('Nur löschen')!);
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Sitzung löschen']);
+      await userEvent.keyboard('{Escape}');
+      await userEvent.click(menuOf('Nur bearbeiten')!);
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Sitzung bearbeiten']);
+    });
+  });
+
   it('groups the meetings: "Jetzt", the coming months, then the past months', async () => {
     const view = await setup();
     load(view);

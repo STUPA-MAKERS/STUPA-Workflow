@@ -54,6 +54,7 @@ from app.modules.budget.tree_models import (
     BudgetExpense,
     FiscalYear,
 )
+from app.modules.document_store.service import remove_element_documents
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.models import Vote
@@ -594,6 +595,8 @@ class PlanOps(NodeOps, AllocationOps):
                 str(version.id) for _fy, plan in plans for version in await self._versions(plan.id)
             ],
         }
+        gone = [uuid.UUID(v) for v in deleted["deletedVersions"]]
+        self.dropped_keys = await remove_element_documents(self.session, "plan_version", gone, None)
         for _fy, plan in plans:
             await self.session.delete(plan)
         await self.session.flush()
@@ -2208,6 +2211,8 @@ class PlanOps(NodeOps, AllocationOps):
                 "planDeleted": alone,
             },
         )
+        gone = [v.id for v in await self._versions(plan.id)] if alone else [version.id]
+        self.dropped_keys = await remove_element_documents(self.session, "plan_version", gone, None)
         await self.session.delete(plan if alone else version)
         await self.session.flush()
 

@@ -11,7 +11,6 @@ scope:
   - frontend/src/app/
   - frontend/vendor/ui-kit
   - mcp/
-  - typst/typst_service/
 ---
 
 # A value is not mutated

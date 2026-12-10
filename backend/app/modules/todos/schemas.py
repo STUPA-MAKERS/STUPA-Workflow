@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, JsonValue
+from pydantic import ConfigDict, Field, JsonValue, model_validator
 
 from app.modules.auth.people import PersonRef
 from app.modules.files.schemas import MessageAttachmentOut, MessageFilesIn
@@ -27,6 +27,7 @@ TodoLinkKind = Literal[
     "application",
     "meeting",
     "agenda_item",
+    "protocol",
     "vote",
     "appointment",
     "gremium",
@@ -35,9 +36,12 @@ TodoLinkKind = Literal[
     "order",
     "event",
     "budget",
+    "plan_version",
     "todo",
+    "document",
     "paperless",
     "nextcloud",
+    "url",
 ]
 TodoEventKind = Literal[
     "created",
@@ -124,6 +128,8 @@ class TodoLinkDetail(FrozenCamelModel, frozen=True):
     event_status: str | None = Field(default=None, serialization_alias="eventStatus")
     content_type: str | None = Field(default=None, serialization_alias="contentType")
     folder: bool | None = None
+    #: The normal form of a web address (spec 003390, 003395).
+    address: str | None = None
 
 
 class TodoLinkOut(FrozenCamelModel, frozen=True):
@@ -512,17 +518,45 @@ class LabelPatch(FrozenStrictCamelModel, frozen=True):
 
 
 class LinkIn(FrozenStrictCamelModel, frozen=True):
-    """A new link of a card."""
+    """A new link of a card; a web address goes by its address (spec 003390)."""
 
     kind: TodoLinkKind
-    target_id: UUID = Field(alias="targetId")
+    target_id: UUID | None = Field(default=None, alias="targetId")
+    url: str | None = Field(default=None, max_length=2000)
+    title: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_way(self) -> LinkIn:
+        """A web address has an address and no id; each other kind has an id only."""
+        if self.kind == "url":
+            if self.url is None or self.target_id is not None:
+                raise ValueError("a url link needs url and no targetId")
+        elif self.target_id is None or self.url is not None or self.title is not None:
+            raise ValueError("this link needs targetId and no url or title")
+        return self
 
 
 class LinkEndIn(FrozenStrictCamelModel, frozen=True):
-    """One end of a link: an element by its kind and id (spec 001400)."""
+    """One end of a link: an element by its kind and id (spec 001400).
+
+    A web address names no id: it carries its address and an optional title, and the id
+    comes from the address (spec 001409, 003390).
+    """
 
     kind: TodoLinkKind
-    id: UUID
+    id: UUID | None = None
+    url: str | None = Field(default=None, max_length=2000)
+    title: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_way(self) -> LinkEndIn:
+        """A web address has an address and no id; each other kind has an id only."""
+        if self.kind == "url":
+            if self.url is None or self.id is not None:
+                raise ValueError("a url end needs url and no id")
+        elif self.id is None or self.url is not None or self.title is not None:
+            raise ValueError("this end needs id and no url or title")
+        return self
 
 
 class LinkCreate(FrozenStrictCamelModel, frozen=True):

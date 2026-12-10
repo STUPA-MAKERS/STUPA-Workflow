@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
+import { ApiClient } from '@core/api/api-client.service';
+import type { Meeting, Uuid } from '@core/api/models';
 import {
   GremienApiService,
   type GremiumMeeting,
@@ -28,11 +30,17 @@ import {
   ListItemComponent,
   MEDIA,
   mediaQuery,
+  RowMenuComponent,
+  type RowMenuItem,
   SkeletonComponent,
   StatusTextComponent,
   SectionComponent,
+  ToastService,
 } from '@stupa-makers/ui-kit';
 import { topsLabel } from '../../meetings/meetings-overview.util';
+import { meetingRowItems } from '../../meetings/meeting-actions.util';
+import { MeetingSettingsDialogComponent } from '../../meetings/meeting-settings-dialog/meeting-settings-dialog.component';
+import { DeleteMeetingDialogComponent } from '../../meetings/delete-meeting-dialog/delete-meeting-dialog.component';
 import { GREMIEN_NOW } from '../gremien.store';
 import { groupInOrder, monthKey, shiftMonth } from '../gremien.util';
 import { isoDay, monthYear, shortTime, weekdayDate } from '@shared/date-format';
@@ -71,7 +79,8 @@ const NO_PROTOCOL: StatusView = { kind: 'muted', key: 'gremien.meetings.protocol
  * The sub-tab "Sitzungen" of a gremium: the coming meetings first, then the closed ones
  * by month, the newest first. A row shows the date, the title, the time, the agenda
  * items, the protocol state and "x/y anwesend", and opens the meeting in `/meetings/:id`.
- * The chips "Zeitraum" and "Protokoll" filter in the browser.
+ * The chips "Zeitraum" and "Protokoll" filter in the browser. The ⋮ of a row opens the
+ * settings or the delete dialog of the meeting page (spec 003419).
  */
 @Component({
   selector: 'app-gremium-meetings',
@@ -91,12 +100,17 @@ const NO_PROTOCOL: StatusView = { kind: 'muted', key: 'gremien.meetings.protocol
     ListItemComponent,
     SkeletonComponent,
     StatusTextComponent,
+    RowMenuComponent,
+    MeetingSettingsDialogComponent,
+    DeleteMeetingDialogComponent,
   ],
   templateUrl: './gremium-meetings.component.html',
   styleUrl: './gremium-meetings.component.scss',
 })
 export class GremiumMeetingsComponent {
   private readonly api = inject(GremienApiService);
+  private readonly meetingsApi = inject(ApiClient);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
   private readonly now = inject(GREMIEN_NOW);
 
@@ -110,6 +124,10 @@ export class GremiumMeetingsComponent {
   readonly range = signal<MeetingsRange>('');
   readonly protocol = signal<MeetingsProtocol>('');
   private sub: Subscription | null = null;
+  /** The meeting of the open settings dialog. */
+  readonly settingsMeeting = signal<Meeting | null>(null);
+  /** The meeting of the open delete dialog. */
+  readonly deleteMeeting = signal<Meeting | null>(null);
 
   readonly rangeOptions = computed<FilterSelectOption[]>(() =>
     (
@@ -210,6 +228,32 @@ export class GremiumMeetingsComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  /** The entries of the ⋮ of a row (spec 003419). */
+  rowItems(m: GremiumMeeting): readonly RowMenuItem[] {
+    return meetingRowItems(m, (key) => this.i18n.translate(key));
+  }
+
+  /** A row entry reads the whole meeting, then opens its dialog. */
+  onRowMenu(m: GremiumMeeting, item: RowMenuItem): void {
+    const target = item.id === 'settings' ? this.settingsMeeting : item.id === 'delete' ? this.deleteMeeting : null;
+    if (!target) return;
+    this.meetingsApi.getMeeting(m.id).subscribe({
+      next: (meeting) => target.set(meeting),
+      error: () => this.toast.show(this.i18n.translate('meetings.toast.actionFailed'), 'error'),
+    });
+  }
+
+  settingsSaved(): void {
+    this.settingsMeeting.set(null);
+    this.load();
+  }
+
+  meetingDeleted(id: Uuid): void {
+    this.deleteMeeting.set(null);
+    this.items.update((rows) => rows.filter((r) => r.id !== id));
+    this.load();
   }
 
   setRange(value: string): void {

@@ -11,7 +11,6 @@ tests:
   - "backend/tests/unit/modules/admin/test_pdf_branding_router.py:test_the_pdf_branding_routes"
   - "backend/tests/integration/modules/admin/test_pdf_branding_db.py:test_the_export_logo_is_uploaded_replaced_and_removed"
   - "backend/tests/unit/modules/budget/test_plan_router.py:test_the_pdf_carries_the_export_logo"
-  - "backend/tests/unit/modules/documents/test_application_markdown.py:test_the_pdf_carries_the_export_logo"
   - "frontend/src/app/pages/admin/branding/branding-editor.component.spec.ts:BrandingEditorComponent"
 implementation:
   - backend/app/modules/site_config/models.py

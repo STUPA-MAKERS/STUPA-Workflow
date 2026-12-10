@@ -291,6 +291,11 @@ class StatusEvent(UUIDPkMixin, Base):
             ``vote:<result>`` stays, so the timeline shows "vote deleted (with its
             meeting)" for such an event. The foreign key is ``SET NULL`` as a second
             line of defense.
+        cleared_decision_id: The decision that this manual move out of the approved
+            states cleared (spec 003380). A revert of the move makes it valid again.
+            NULL when the move cleared no decision. No foreign key: `application_decision`
+            already refers to `status_event`, and a cycle would break `drop_all`. Both rows
+            go with their application (cascade), and a decision row is never deleted alone.
     """
 
     __tablename__ = "status_event"
@@ -312,6 +317,7 @@ class StatusEvent(UUIDPkMixin, Base):
     forced: Mapped[bool] = mapped_column(Boolean, server_default="false")
     force_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     outside_decision: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    cleared_decision_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
     __table_args__ = (
         Index("ix_status_event_application_id_at", "application_id", "at"),
@@ -341,6 +347,8 @@ class ApplicationDecision(UUIDPkMixin, Base):
         amend_reason: The reason of a later change of the approved amount. Set only on
             such a change, which has no status event: the state stays.
         previous_amount: The approved amount before the change, for the timeline.
+        previous_conditions: The conditions before the change, for the timeline. NULL
+            on a change from before spec 001621 and on every other decision.
         basis_date: The date of the decision that allows the change.
         basis_gremium_id: The Gremium of that decision. No foreign key, because the
             row is history: a deleted Gremium leaves the id, and the name read gives
@@ -365,6 +373,7 @@ class ApplicationDecision(UUIDPkMixin, Base):
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     amend_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     previous_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    previous_conditions: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     basis_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     basis_gremium_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 

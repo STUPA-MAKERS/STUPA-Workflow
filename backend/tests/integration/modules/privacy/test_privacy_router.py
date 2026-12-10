@@ -264,7 +264,6 @@ async def test_erase_email_anonymizes_the_applications(
     assert r.json() == {
         "applications": 1,
         "principalId": str(principal.id),
-        "paperlessDocuments": [],
     }
 
     applicant = (
@@ -293,7 +292,6 @@ async def test_erase_email_anonymizes_the_applications(
     assert again.json() == {
         "applications": 0,
         "principalId": str(principal.id),
-        "paperlessDocuments": [],
     }
 
 
@@ -306,7 +304,6 @@ async def test_erase_email_without_matches_reports_zero(
     assert r.json() == {
         "applications": 0,
         "principalId": None,
-        "paperlessDocuments": [],
     }
 
 
@@ -365,7 +362,7 @@ async def test_erase_principal_endpoint_nulls_pii(
     _as_dpo(app)
     r = client.post(f"/api/admin/privacy/principals/{pid}/erase")
     assert r.status_code == 200
-    assert r.json() == {"paperlessDocuments": []}
+    assert r.json() == {}
 
     await session.refresh(principal)
     assert principal.email is None

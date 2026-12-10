@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { screen } from '@testing-library/angular';
+import { fireEvent, screen, within } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+import { teamActions } from '../team-actions.util';
 import { of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 import { GremienApiService, type GremiumOverview } from '@core/api/gremien.service';
@@ -59,6 +61,8 @@ async function start(
     /** Teams besides the inherent teams of the Gremien. */
     teams?: readonly Team[];
     create?: boolean;
+    /** The own role in g-1 holds `members.notify`. */
+    notify?: boolean;
   } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
@@ -68,6 +72,7 @@ async function start(
     can: jest.fn(
       (p: string) => (opts.viewAll === true && p === GREMIUM_VIEW_ALL) || (opts.create === true && p === 'team.create'),
     ),
+    gremiumPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['members.notify'] } : {})),
   };
   const teamsApi = teamsApiMock(api, opts.teams ?? []);
   TestBed.configureTestingModule({
@@ -81,6 +86,9 @@ async function start(
             { path: ':id', component: DetailStub },
           ],
         },
+        { path: 'meetings', component: DetailStub },
+        { path: 'voting', component: DetailStub },
+        { path: 'todos/:id', component: DetailStub },
       ]),
       { provide: GremienApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
@@ -106,6 +114,121 @@ describe('GremienComponent', () => {
     restore?.();
     restore = null;
     localStorage.clear();
+  });
+
+  describe('row menu (spec 003418)', () => {
+    const entries = () => screen.getAllByRole('menuitem').map((i) => i.textContent?.trim());
+    const menuOf = (name: string) => screen.queryByRole('button', { name: `Weitere Aktionen: ${name}` });
+    const label = (k: string) => k;
+
+    it('offers the actions of the detail of a Gremium, by the rights of the person', async () => {
+      const s = await start('/teams', {
+        notify: true,
+        items: [gremium({ boardId: 'b-1' }), gremium({ id: 'g-2', name: 'Wahlausschuss', slug: 'wa' })],
+      });
+      restore = s.restore;
+      expect(
+        teamActions(
+          { gremiumId: 'g-1', canNotify: true, boardId: 'b-1', meetingsOn: true, votingOn: true, canManage: false },
+          label,
+        ).map((i) => i.id),
+      ).toEqual(['notify', 'board', 'meetings', 'votes']);
+      fireEvent.click(menuOf('Studierendenparlament')!);
+      s.harness.detectChanges();
+      await s.settle();
+      expect(entries()).toEqual([
+        'Mitglieder benachrichtigen',
+        'Board öffnen',
+        'In „Sitzungen“ öffnen',
+        'In „Abstimmungen“ öffnen',
+      ]);
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Board öffnen' }));
+      await s.settle();
+      expect(s.router.url).toBe('/todos/b-1');
+    });
+
+    it('leaves out the notify and the board without the right and the board', async () => {
+      const s = await start('/teams', { items: [gremium()] });
+      restore = s.restore;
+      fireEvent.click(menuOf('Studierendenparlament')!);
+      s.harness.detectChanges();
+      await s.settle();
+      expect(entries()).toEqual(['In „Sitzungen“ öffnen', 'In „Abstimmungen“ öffnen']);
+      await userEvent.click(screen.getByRole('menuitem', { name: 'In „Sitzungen“ öffnen' }));
+      await s.settle();
+      expect(s.router.url).toBe('/meetings?committee=g-1');
+    });
+
+    it('renames and deletes a free team for a manager, and shows no ⋮ to a person outside', async () => {
+      const s = await start('/teams', {
+        viewAll: true,
+        items: [],
+        teams: [freeTeam(), freeTeam({ id: 't-2', name: 'Fremdes Team', isMember: false, canManage: false })],
+      });
+      restore = s.restore;
+      expect(menuOf('Fremdes Team')).toBeNull();
+      fireEvent.click(menuOf('Ersti-Woche')!);
+      s.harness.detectChanges();
+      await s.settle();
+      expect(entries()).toEqual(['Board öffnen', 'Umbenennen', 'Team löschen']);
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Umbenennen' }));
+      await s.settle();
+      expect(s.cmp.renaming()?.id).toBe('t-1');
+      s.cmp.renamed();
+      expect(s.cmp.renaming()).toBeNull();
+      fireEvent.click(menuOf('Ersti-Woche')!);
+      s.harness.detectChanges();
+      await s.settle();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Team löschen' }));
+      await s.settle();
+      const dialog = screen.getByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Team löschen' }));
+      await s.settle();
+      expect(s.teamsApi.remove).toHaveBeenCalledWith('t-1');
+      expect(s.cmp.removing()).toBeNull();
+    });
+
+    it('reports a failed delete and keeps the list', async () => {
+      const s = await start('/teams/t-1', { items: [], teams: [freeTeam()] });
+      restore = s.restore;
+      s.teamsApi.remove.mockReturnValue(throwError(() => ({ error: { code: 'team_has_sub_teams' } })));
+      s.cmp.removing.set(freeTeam());
+      s.cmp.remove();
+      await s.settle();
+      expect(s.cmp.removing()).toBeNull();
+      expect(s.router.url).toBe('/teams/t-1');
+    });
+
+    it('does nothing without a team to delete or for an entry without a route', async () => {
+      const s = await start('/teams', { items: [], teams: [freeTeam()] });
+      restore = s.restore;
+      s.cmp.remove();
+      expect(s.teamsApi.remove).not.toHaveBeenCalled();
+      const row = s.cmp.mine()[0]!;
+      s.cmp.onRowMenu(row, { id: 'other', label: 'Andere' });
+      await s.settle();
+      expect(s.router.url).toBe('/teams');
+    });
+
+    it('closes the open detail of a deleted team', async () => {
+      const s = await start('/teams/t-1', { items: [], teams: [freeTeam()] });
+      restore = s.restore;
+      s.cmp.removing.set(freeTeam());
+      s.cmp.remove();
+      await s.settle();
+      expect(s.router.url).toBe('/teams');
+    });
+
+    it('opens the notify dialog of a Gremium from its row', async () => {
+      const s = await start('/teams', { notify: true, items: [gremium()] });
+      restore = s.restore;
+      fireEvent.click(menuOf('Studierendenparlament')!);
+      s.harness.detectChanges();
+      await s.settle();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Mitglieder benachrichtigen' }));
+      await s.settle();
+      expect(s.cmp.notifyFor()?.id).toBe('g-1');
+    });
   });
 
   it('opens no gremium by itself when the panes sit side by side (spec github.com/STUPA-MAKERS/ui-kit:000664)', async () => {

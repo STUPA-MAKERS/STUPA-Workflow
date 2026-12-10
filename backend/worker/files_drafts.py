@@ -86,9 +86,7 @@ async def _purge_batch(
         ).all()
         if not rows:
             return 0, []
-        await session.execute(
-            delete(Attachment).where(Attachment.id.in_([row.id for row in rows]))
-        )
+        await session.execute(delete(Attachment).where(Attachment.id.in_([row.id for row in rows])))
         await session.commit()
     return len(rows), [row.storage_key for row in rows if row.storage_key is not None]
 
@@ -105,9 +103,7 @@ async def _purge_tokens(maker: async_sessionmaker[AsyncSession], now: datetime) 
                 delete(AttachmentDraftToken)
                 .where(
                     AttachmentDraftToken.expires_at <= now,
-                    ~exists().where(
-                        Attachment.draft_token_hash == AttachmentDraftToken.token_hash
-                    ),
+                    ~exists().where(Attachment.draft_token_hash == AttachmentDraftToken.token_hash),
                 )
                 .returning(AttachmentDraftToken.token_hash)
             )
@@ -152,9 +148,7 @@ async def _purged_batches(
             return
 
 
-async def purge_draft_attachments(
-    ctx: dict[str, Any], now: datetime | None = None
-) -> int:
+async def purge_draft_attachments(ctx: dict[str, Any], now: datetime | None = None) -> int:
     """Delete the expired draft uploads and their objects.
 
     Returns:
@@ -165,7 +159,5 @@ async def purge_draft_attachments(
     purged = sum([count async for count in _purged_batches(ctx, maker, moment)])
     tokens = await _purge_tokens(maker, moment)
     if purged or tokens:
-        logger.info(
-            "purged %d expired draft attachment(s) and %d draft token(s)", purged, tokens
-        )
+        logger.info("purged %d expired draft attachment(s) and %d draft token(s)", purged, tokens)
     return purged

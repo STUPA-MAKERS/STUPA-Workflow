@@ -12,7 +12,6 @@ scope:
   - backend/app/modules/protocol
   - backend/app/modules/livevote
   - backend/app/modules/applications
-  - typst
 ---
 
 # The Anlage holds the Antrag as the Sitzung treated it

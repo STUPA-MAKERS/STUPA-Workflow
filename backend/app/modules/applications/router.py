@@ -69,6 +69,7 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.people import PersonRef
+from app.modules.document_store.service import drop_keys
 from app.modules.files.service import FilesService
 from app.modules.flow.dispatch import ActionDispatcher
 from app.modules.flow.router import get_action_dispatcher, get_flow_service
@@ -606,6 +607,7 @@ async def patch_application(
 )
 async def delete_application(
     application_id: UUID,
+    request: Request,
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal(DELETE_PERMISSION))],
 ) -> None:
@@ -614,9 +616,11 @@ async def delete_application(
     The route gates on ``application.delete``. An admin holds that permission
     through the role bypass, and any other role holds it through an explicit
     grant. ``application.manage`` alone is not enough, and the creator may not
-    delete either. The delete is irreversible.
+    delete either. The delete is irreversible. The documents of the Antrag leave with it
+    (spec 003364).
     """
-    await service.delete(application_id, actor=principal.sub)
+    keys = await service.delete(application_id, actor=principal.sub)
+    await drop_keys(getattr(request.app.state, "object_storage", None), keys)
 
 
 @router.post(

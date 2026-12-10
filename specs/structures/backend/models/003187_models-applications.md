@@ -78,6 +78,7 @@ classDiagram
     +superseded_at: DATETIME NULL
     +amend_reason: TEXT NULL
     +previous_amount: NUMERIC NULL
+    +previous_conditions: JSONB NULL
     +basis_date: DATE NULL
     +basis_gremium_id: CHAR NULL
     +id: CHAR PK
@@ -149,6 +150,7 @@ classDiagram
     +forced: BOOLEAN
     +force_reason: TEXT NULL
     +outside_decision: JSONB NULL
+    +cleared_decision_id: CHAR NULL
     +id: CHAR PK
   }
   class SubmissionVersion {

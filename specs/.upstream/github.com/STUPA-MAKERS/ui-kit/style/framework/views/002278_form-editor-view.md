@@ -4,7 +4,7 @@ title: The form editor view takes the body of the Formular-Editor
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-08
 implementation:
   - views/form-editor/src/form-editor-view.component.ts
   - views/form-editor/src/form-editor.util.ts
@@ -19,7 +19,7 @@ scope:
 
 - the tabs "Fragen", "Formular", "Regeln" and "Versionen";
 - in "Fragen": every group one below the other, each with its heading, + ("Frage hinzufügen" with the menu of the question types, a bottom sheet on a phone) and the ⋮ menu of the group in one button group, the group title and one card per question with its type, key, required flag, texts, type options and "Erweiterte Optionen" as an expandable settings row; then "+ Gruppe";
-- the card "Formular" (title, description, Mit Budget, signature rows, Anhang Pflicht, Vergleichsangebote) and the rules across fields;
+- the tab "Formular" (title, description, the switches Mit Budget, Anhang Pflicht and Vergleichsangebote, the signature rows) and the tab "Regeln" (the rules across fields), as spec 003323 says;
 - the preview of the form;
 - the skeleton of the first load.
 

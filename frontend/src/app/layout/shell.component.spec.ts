@@ -297,6 +297,7 @@ describe('ShellComponent', () => {
         'Einkäufe',
         'Events',
         'Graph',
+        'Dokumente',
         'Protokolle',
         'Beschlüsse',
         'Kalender',

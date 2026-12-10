@@ -101,6 +101,17 @@ def _full_match(pattern: str, value: str) -> bool:
     return re.fullmatch(pattern, value) is not None
 
 
+def pattern_matches(pattern: str, value: str) -> bool:
+    """Tell if ``value`` matches ``pattern`` whole, within the limits of spec 000287.
+
+    A broken pattern, a timeout and a too long value are no match.
+    """
+    try:
+        return _pattern_matches(pattern, value)
+    except _PatternMatchError:
+        return False
+
+
 #: Reserved key of the system title field. Every application MUST have a title. The server
 #: prepends the field to every effective form. The builder cannot edit it.
 SYSTEM_TITLE_KEY = "title"

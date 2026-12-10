@@ -7,6 +7,7 @@ of its own module:
 * application — the application read access (``resolve_app_read``), confirmed only;
 * meeting — the meeting read scope (``meeting_read_scope``);
 * agenda_item — the read scope of its meeting;
+* protocol — the read scope of its meeting (spec 003317);
 * vote — the read scope of the vote list (``voting.listing.read_scope``, the SQL form
   of ``VotingService.assert_can_read``);
 * appointment (a Termin) — the read rule of the Termine (``calendar.appointments.readable``:
@@ -23,6 +24,9 @@ of its own module:
 * budget (a cost centre) — every reader of the card sees its name and path key (spec
   000552); the url to the cost centre page and the link picker follow the gate of the
   budget pages (``has_budget_read``), so only a budget reader links one;
+* plan_version (a Haushaltsplan) — the read of its Haushalt: the full budget read or a
+  Gremium that views the cost centre (spec 000890, 003317);
+* document — ``document.view`` or the read of its source element (spec 003304);
 * todo — the board read rule (``BoardAccess``);
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
@@ -31,6 +35,10 @@ of its own module:
   (spec 003257). The name and the type come from that answer, the url is the address of
   the file in Nextcloud (spec 003260). A cloud that does not answer gives
   ``unavailable``.
+* url (a web address) — no read rule of its own: each reader of the other end sees it
+  (spec 003396), while the list of the page ``Link-Hosts`` allows its host (spec 003397).
+  The title is the typed title, else the address; the url is the address itself. The
+  server never calls the address (spec 003393).
 
 A card also gives read access to its links (spec 000487): a target that the viewer
 cannot read by the rule of its kind resolves as ``granted`` when a card on a board
@@ -70,15 +78,23 @@ from app.modules.applications.service.service_base import _title_of
 from app.modules.auth.policy import gremium_view_scope
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import has_budget_read
-from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
+from app.modules.budget.plan_models import BudgetPlan, BudgetPlanVersion
+from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear, Invoice
 from app.modules.calendar.appointments import AppointmentService
 from app.modules.calendar.appointments import readable as appointment_readable
 from app.modules.calendar.models import Appointment
+from app.modules.document_store.models import (
+    Document,
+    DocumentType,
+    format_document_number,
+    type_label,
+)
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
 from app.modules.nextcloud.files import LINK_KIND as NEXTCLOUD
 from app.modules.nextcloud.files import FileLinks, FileView
@@ -110,6 +126,10 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import TodoLinkDetail, TodoLinkTarget
 from app.modules.voting.listing import read_scope as vote_read_scope
 from app.modules.voting.models import Vote
+from app.modules.web_links.address import AddressError, checked_address, shown_address
+from app.modules.web_links.links import LINK_KIND as WEB_LINK
+from app.modules.web_links.links import StoredUrl, UrlLinks, link_hosts, url_ref
+from app.settings import get_settings
 from app.shared.errors import ForbiddenError, ServiceUnavailableError
 from app.shared.search import dialect_of, escape_like, trigram_rank
 
@@ -133,11 +153,13 @@ GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
     "event",
     PAPERLESS,
     NEXTCLOUD,
+    WEB_LINK,
 }
 #: The feature that a link kind belongs to; a kind without an entry has no switch.
 LINK_FEATURE: dict[str, Feature] = {
     "meeting": Feature.MEETINGS,
     "agenda_item": Feature.MEETINGS,
+    "protocol": Feature.MEETINGS,
     "vote": Feature.VOTING,
     "appointment": Feature.CALENDAR,
     "invoice": Feature.INVOICES,
@@ -145,6 +167,8 @@ LINK_FEATURE: dict[str, Feature] = {
     "event": Feature.EVENTS,
     "expense": Feature.BUDGET,
     "budget": Feature.BUDGET,
+    "plan_version": Feature.BUDGET,
+    "document": Feature.DOCUMENTS,
     PAPERLESS: Feature.PAPERLESS,
     NEXTCLOUD: Feature.NEXTCLOUD,
 }
@@ -281,6 +305,25 @@ def _event_target(event: Event) -> Resolved:
     )
 
 
+#: The kind of a document (spec 003303).
+DOCUMENT = "document"
+#: The right that reads every document (spec 003304).
+DOCUMENT_VIEW = "document.view"
+#: The right that changes documents; its holder reads each document (spec 003304).
+DOCUMENT_MANAGE = "document.manage"
+
+
+def _document_target_of(doc: Document, type_title: str | None = None) -> Resolved:
+    """A document of the platform with its number and type (spec 003302, 003420)."""
+    number = format_document_number(doc.number)
+    return Resolved(
+        accessible=True,
+        title=doc.title or number,
+        url=f"/documents/{doc.id}",
+        detail=TodoLinkDetail(number=number, document_type=type_label(type_title, doc.doc_type)),
+    )
+
+
 def card_url(card_id: uuid.UUID) -> str:
     """The app route of a card: the card id only.
 
@@ -316,6 +359,16 @@ def _file_target(view: FileView) -> Resolved:
             return HIDDEN
 
 
+def _url_target(stored: StoredUrl) -> Resolved:
+    """A web address with its title (spec 003390); it opens the address itself."""
+    return Resolved(
+        accessible=True,
+        title=stored.label,
+        url=stored.url,
+        detail=TodoLinkDetail(address=stored.url),
+    )
+
+
 def nextcloud_unavailable() -> ServiceUnavailableError:
     """The error of a link change or a link search while a Nextcloud does not answer."""
     return ServiceUnavailableError("Nextcloud does not answer.", code="nextcloud_unavailable")
@@ -329,15 +382,18 @@ def paperless_unavailable() -> ServiceUnavailableError:
 async def link_kinds_on(session: AsyncSession) -> tuple[str, ...]:
     """Return the link kinds whose feature is on, in the order of the link picker.
 
-    The kind of the Paperless documents also needs its own switch
-    (spec 002767), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
-    (spec 003252).
+    The kind of the Paperless documents also needs a connection with an address and a
+    token (spec 002762), the kind of the Nextcloud files a cloud in `NEXTCLOUD_CLOUDS`
+    (spec 003252), the kind of the web addresses an entry of the page ``Link-Hosts``
+    (spec 003394).
     """
     on = await active_features(session)
     kinds = tuple(k for k in LINK_KINDS if k not in LINK_FEATURE or LINK_FEATURE[k] in on)
     off = {
         *((PAPERLESS,) if PAPERLESS in kinds and not await links_part_on(session) else ()),
         *((NEXTCLOUD,) if not nextcloud_clouds() else ()),
+        *((DOCUMENT,) if not get_settings().documents_configured else ()),
+        *((WEB_LINK,) if not await link_hosts(session) else ()),
     }
     return tuple(k for k in kinds if k not in off)
 
@@ -457,6 +513,7 @@ class LinkResolver:
             "application": self._applications,
             "meeting": self._meetings,
             "agenda_item": self._agenda_items,
+            "protocol": self._protocols,
             "vote": self._votes,
             "appointment": self._appointments,
             "gremium": self._gremien,
@@ -465,9 +522,12 @@ class LinkResolver:
             "order": self._orders,
             "event": self._events,
             "budget": self._budgets,
+            "plan_version": self._plan_versions,
             "todo": self._todos,
+            DOCUMENT: self._documents,
             PAPERLESS: self._paperless,
             NEXTCLOUD: self._nextcloud,
+            WEB_LINK: self._urls,
         }
         found = {
             kind: await handlers[kind](
@@ -540,6 +600,36 @@ class LinkResolver:
         """Resolve Nextcloud files with the token of the reader (spec 003257)."""
         views = await FileLinks.on(self.session).see(principal, ids)
         return {target_id: _file_target(view) for target_id, view in views.items()}
+
+    async def _urls(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve web addresses whose host the list allows (spec 003396, 003397)."""
+        stored = await UrlLinks(self.session).stored(ids)
+        return {target_id: _url_target(row) for target_id, row in stored.items()}
+
+    async def _url_targets(self, term: str) -> list[TodoLinkTarget]:
+        """The pasted address as the one hit of its kind (spec 003395).
+
+        An address that (spec 003391) refuses gives no hit. The search lists no other
+        address.
+        """
+        try:
+            url, _host = checked_address(term, await link_hosts(self.session))
+        except AddressError:
+            return []
+        stored = await UrlLinks(self.session).find(url)
+        return [
+            TodoLinkTarget(
+                kind=WEB_LINK,
+                target_id=stored.id if stored is not None else url_ref(url),
+                title=stored.label if stored is not None else shown_address(url),
+                detail=TodoLinkDetail(address=url),
+            )
+        ]
 
     async def _nextcloud_targets(
         self, term: str, principal: Principal, *, strict: bool
@@ -914,6 +1004,74 @@ class LinkResolver:
             if event.id in open_ids or event.team_id in teams
         }
 
+    async def _documents(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve the documents: ``document.view`` or the read of the source (spec 003304)."""
+        docs = (await self.session.scalars(select(Document).where(Document.id.in_(ids)))).all()
+        type_ids = {doc.type_id for doc in docs if doc.type_id is not None}
+        titles: dict[uuid.UUID, str | None] = (
+            {
+                row.id: row.title
+                for row in await self.session.execute(
+                    select(DocumentType.id, DocumentType.title).where(DocumentType.id.in_(type_ids))
+                )
+            }
+            if type_ids
+            else {}
+        )
+        every = principal.has(DOCUMENT_VIEW) or principal.has(DOCUMENT_MANAGE)
+        return {
+            doc.id: _document_target_of(doc, titles.get(doc.type_id) if doc.type_id else None)
+            for doc in docs
+            if doc.id in open_ids or every or await self.source_readable(doc, principal)
+        }
+
+    async def source_readable(self, doc: Document, principal: Principal) -> bool:
+        """Tell if the principal reads a document through its element (spec 003304).
+
+        The document of an Antrag needs the full view of the Antrag; the public document
+        of a protocol is open to each reader of the public protocol; each other document
+        follows the read of its element.
+        """
+        if doc.from_kind is None or doc.from_id is None or doc.from_kind == DOCUMENT:
+            return False
+        if doc.from_kind not in LINK_KINDS:
+            return False
+        if doc.from_kind == "application":
+            return await self._reads_as_member(doc.from_id, principal)
+        if doc.from_kind == "protocol" and doc.variant == "public":
+            return await self.public_protocol(doc.from_id) or await self.readable(
+                doc.from_kind, doc.from_id, principal
+            )
+        return await self.readable(doc.from_kind, doc.from_id, principal)
+
+    async def public_protocol(self, protocol_id: uuid.UUID) -> bool:
+        """Tell if a protocol is on the public protocols page (spec 000172)."""
+        from app.modules.meetings.protocol_models import Protocol
+        from app.modules.protocol.public import visible_clause
+
+        found = await self.session.scalar(
+            select(Protocol.id)
+            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .where(Protocol.id == protocol_id, visible_clause())
+        )
+        return found is not None
+
+    async def _document_candidates(self, term: str) -> list[uuid.UUID]:
+        """The newest documents whose number or title holds the term."""
+        pattern = f"%{escape_like(term.removeprefix('D-').removeprefix('d-'))}%"
+        rows = await self.session.scalars(
+            select(Document.id)
+            .where(or_(Document.number.ilike(pattern), Document.title.ilike(pattern)))
+            .order_by(Document.created_at.desc())
+            .limit(PER_KIND * 4)
+        )
+        return list(rows.all())
+
     async def _reads_as_member(self, application_id: uuid.UUID, principal: Principal) -> bool:
         """Tell whether the principal reads the Antrag in the member view."""
         try:
@@ -948,6 +1106,105 @@ class LinkResolver:
             )
             for bid, name, path_key in rows
         }
+
+    async def _protocols(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve protocols under the read scope of their meeting (spec 003317)."""
+        rows = (
+            await self.session.execute(
+                select(Protocol.id, Meeting)
+                .join(Meeting, Meeting.id == Protocol.meeting_id)
+                .where(Protocol.id.in_(ids))
+            )
+        ).all()
+        return {
+            pid: Resolved(
+                accessible=True,
+                title=m.title,
+                url=f"/meetings/{m.id}",
+                detail=TodoLinkDetail(date=_iso(m.date)),
+            )
+            for pid, m in rows
+            if pid in open_ids or await self._meeting_visible(m, principal)
+        }
+
+    async def _plan_versions(
+        self,
+        ids: AbstractSet[uuid.UUID],
+        principal: Principal,
+        open_ids: frozenset[uuid.UUID] = NONE,
+    ) -> dict[uuid.UUID, Resolved]:
+        """Resolve plan versions under the read of their Haushalt (spec 000890, 003317)."""
+        rows = (
+            await self.session.execute(
+                select(BudgetPlanVersion, FiscalYear, Budget)
+                .join(BudgetPlan, BudgetPlan.id == BudgetPlanVersion.plan_id)
+                .join(FiscalYear, FiscalYear.id == BudgetPlan.fiscal_year_id)
+                .join(Budget, Budget.id == FiscalYear.budget_id)
+                .where(BudgetPlanVersion.id.in_(ids))
+            )
+        ).all()
+        return {
+            version.id: Resolved(
+                accessible=True,
+                title=f"{budget.name} {fy.year}",
+                url=f"/budget/plan?budget={budget.id}&fy={fy.id}",
+                detail=TodoLinkDetail(
+                    cost_centre=budget.path_key,
+                    number=str(version.number),
+                    date=_iso(version.in_force_at or version.created_at),
+                ),
+            )
+            for version, fy, budget in rows
+            if version.id in open_ids or await self._budget_viewable(budget.id, principal)
+        }
+
+    async def _budget_viewable(self, budget_id: uuid.UUID, principal: Principal) -> bool:
+        """The read of a Haushalt: the full budget read or a Gremium that views it."""
+        if has_budget_read(principal):
+            return True
+        from app.modules.budget.tree.service import BudgetTreeService
+        from app.modules.gremien.gremium_roles import gremium_reader_ids
+
+        member = await gremium_reader_ids(self.session, principal.sub)
+        return bool(member) and await BudgetTreeService(self.session).can_view_node(
+            budget_id, member
+        )
+
+    async def _protocol_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
+        """The protocols of the meetings whose title holds the term, in the meeting scope."""
+        scope = await self._meeting_scope_condition(principal)
+        stmt = (
+            select(Protocol.id)
+            .join(Meeting, Meeting.id == Protocol.meeting_id)
+            .where(Meeting.title.ilike(pattern, escape="\\"), *_present(scope))
+            .order_by(Meeting.date.desc().nulls_last(), Protocol.id)
+            .limit(PER_KIND)
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def _plan_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
+        """The plan versions of the cost centres whose name or key holds the term."""
+        stmt = (
+            select(BudgetPlanVersion.id)
+            .join(BudgetPlan, BudgetPlan.id == BudgetPlanVersion.plan_id)
+            .join(FiscalYear, FiscalYear.id == BudgetPlan.fiscal_year_id)
+            .join(Budget, Budget.id == FiscalYear.budget_id)
+            .where(
+                or_(
+                    Budget.name.ilike(pattern, escape="\\"),
+                    Budget.path_key.ilike(pattern, escape="\\"),
+                    cast(FiscalYear.year, String).ilike(pattern, escape="\\"),
+                )
+            )
+            .order_by(FiscalYear.year.desc(), BudgetPlanVersion.number.desc())
+            .limit(PER_KIND * 4)
+        )
+        return list((await self.session.scalars(stmt)).all())
 
     async def _todos(
         self,
@@ -997,6 +1254,10 @@ class LinkResolver:
                 while Paperless does not answer (HTTP 503).
         """
         term = q.strip()
+        if kind == WEB_LINK:
+            if WEB_LINK not in await link_kinds_on(self.session):
+                return []
+            return await self._url_targets(term)
         if kind == NEXTCLOUD:
             if NEXTCLOUD not in await link_kinds_on(self.session):
                 return []
@@ -1027,6 +1288,8 @@ class LinkResolver:
         if kind == NEXTCLOUD:
             found = await self._nextcloud_targets(term, principal, strict=False)
             return found[:PER_KIND]
+        if kind == WEB_LINK:
+            return await self._url_targets(term)
         ids = await self._candidates(kind, term, principal, exclude_card_id)
         return await self._as_targets(kind, ids, principal)
 
@@ -1077,6 +1340,12 @@ class LinkResolver:
                 return await self._event_candidates(pattern, principal)
             case "budget":
                 return await self._budget_candidates(pattern, principal)
+            case "protocol":
+                return await self._protocol_candidates(pattern, principal)
+            case "plan_version":
+                return await self._plan_candidates(pattern, principal)
+            case "document":
+                return await self._document_candidates(term)
             case _:
                 return await self._todo_candidates(pattern, principal, exclude_card_id)
 

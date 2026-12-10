@@ -143,8 +143,12 @@ const MOCK_PRINCIPAL: Principal = {
     'admin.paperless',
     'admin.pretix',
     'admin.mollie',
+    'admin.documents',
+    'document.view',
+    'document.manage',
     'pretix.use',
     'admin.features',
+    'admin.link_hosts',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',
@@ -2004,6 +2008,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         linkTtlDays: null,
         attachmentLimits: null,
         branding: null,
+        webLinks: true,
       };
       return ok(config);
     }
@@ -2073,6 +2078,25 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         inviteDaysExtraordinary: 3,
       });
     }
+    if (/\/committees\/[^/]+\/meetings$/.test(p)) {
+      return ok(
+        [MOCK_MEETING, plannedMeeting()].map((m) => ({
+          id: m.id,
+          title: m.title,
+          date: m.date,
+          startTime: m.startTime,
+          endTime: m.endTime,
+          status: m.status,
+          agendaItemCount: MOCK_AGENDA.length,
+          presentCount: 0,
+          memberCount: MOCK_ATTENDANCE.length,
+          protocolStatus: null,
+          protocolApproved: false,
+          canEdit: true,
+          canDelete: true,
+        })),
+      );
+    }
     if (/\/committees\/[^/]+\/meeting-members$/.test(p)) {
       return ok(
         MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a) => ({
@@ -2086,8 +2110,8 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith(`/applications/${MOCK_APP_ID}/attachments`)) return ok([...MOCK_APP_ATTACHMENTS]);
     if (p.endsWith('/timeline')) return ok(MOCK_TIMELINE);
     if (p.endsWith('/links')) return ok(MOCK_LINKS);
-    if (p.endsWith('/prefill')) return ok({ typeId: MOCK_TYPES.items[0].id, data: { ...MOCK_APP_DATA } });
-    if (p.endsWith('/versions')) return ok([...MOCK_VERSIONS]);
+    if (p.endsWith('/prefill') && !p.includes('/documents/')) return ok({ typeId: MOCK_TYPES.items[0].id, data: { ...MOCK_APP_DATA } });
+    if (p.endsWith('/versions') && !p.includes('/documents/')) return ok([...MOCK_VERSIONS]);
     if (p.endsWith('/comments')) return ok([...MOCK_COMMENTS]);
     if (p.endsWith('/mentionable')) return ok([...MOCK_MENTIONABLE]);
     if (p.endsWith('/transitions')) return ok([...MOCK_TRANSITIONS]);

@@ -2,8 +2,8 @@
 # One VM, plain HTTP inside, behind an external Caddy reverse proxy (the TLS edge).
 # The stack holds no TLS, no certificate and no Keycloak. The only host port is `web`
 # (127.0.0.1:${WEB_PORT:-8080}). Every other service stays internal, so nothing enters from the
-# internet. Egress stays allowed (worker: SMTP/WebDAV/webhooks, api: OIDC). The typst
-# render service has none.
+# internet. Egress stays allowed (worker: SMTP/WebDAV/webhooks/document service, api: OIDC
+# and the document service).
 
 name: antragsplattform
 
@@ -109,9 +109,7 @@ services:
         condition: service_healthy
     networks:
       # The internal network carries the egress for OIDC plus the internal services.
-      # typst_net is the render path without egress.
       - internal
-      - typst_net
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')\" || exit 1"]
       interval: 15s
@@ -145,9 +143,8 @@ services:
         condition: service_started
     networks:
       # The internal network carries the egress for SMTP, WebDAV and webhooks, plus the
-      # internal services. typst_net is the render path.
+      # internal services.
       - internal
-      - typst_net
     healthcheck:
       test: ["CMD-SHELL", "arq --check worker.main.WorkerSettings || exit 1"]
       interval: 20s
@@ -237,36 +234,6 @@ services:
       retries: 6
       start_period: 300s
 
-  typst:
-    # Render service: protocol Markdown -> PDF with typst in the HSRT design. The
-    # converter turns the Markdown into data, so no part of it runs as code. POST
-    # /render also takes a multipart body that carries a config object and binary
-    # assets (uploaded Corporate-Design logos). The image holds the typst binary, the
-    # fonts, the design and the math package; a render needs no network and no cache.
-    build:
-      context: ../typst
-      dockerfile: Dockerfile
-    <<: *restart
-    env_file: .env
-    networks:
-      # ONLY typst_net, which has no egress (internal: true). api and worker reach the
-      # service over this network.
-      - typst_net
-    # OS sandbox: typst writes only the per-job directory under /tmp.
-    read_only: true
-    tmpfs:
-      - /tmp:size=256m,mode=1777
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8099/health')\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   altcha:
     # Captcha verifier: ALTCHA Sentinel (the official self-hosted image).
     # It listens internally on :8080 and persists to /data. There is NO host port. Only
@@ -304,12 +271,6 @@ networks:
     # These services publish no host ports, so nothing enters from the internet.
     # Egress to the internet and the intranet stays allowed for worker and api.
     driver: bridge
-  typst_net:
-    # Render path api/worker <-> typst. `internal: true` means NO egress: the typst
-    # container cannot send anything to the internet. The image already holds all it
-    # needs. This closes an exfiltration channel.
-    driver: bridge
-    internal: true
   proxy:
     # In production this is the external Caddy network. Set `external: true` here and
     # reference the network of the Caddy container.

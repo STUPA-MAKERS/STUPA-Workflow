@@ -9,14 +9,13 @@ network, so the internet cannot reach it.
 ## Start
 
 ```bash
-git submodule update --init --recursive   # frontend/vendor/ui-kit, typst/vendor/hsrtreport-typst
+git submodule update --init --recursive   # frontend/vendor/ui-kit
 cp .env.example .env        # fill in the values, NEVER commit
 docker compose config -q    # validate the topology
 docker compose up -d --build
 ```
 
-> The frontend (`web`) takes the UI kit from the git submodule `frontend/vendor/ui-kit`,
-> and `typst` takes the HSRT design (fonts, logos) from `typst/vendor/hsrtreport-typst`.
+> The frontend (`web`) takes the UI kit from the git submodule `frontend/vendor/ui-kit`.
 > Check out the submodule before every `--build`. If you do not, `npm run build` fails on
 > an unresolved `@stupa-makers/ui-kit` path. `deploy/deploy.sh` does this for you and syncs
 > the submodule after `git pull`.
@@ -33,7 +32,6 @@ docker compose up -d --build
 | `redis` | Redis 7 (arq broker, rate limit, ALTCHA replay) | — |
 | `minio` | S3 object store (attachments, backup archives) | — |
 | `clamav` | virus scan (the first start is slow because it loads the signatures) | — |
-| `typst` | internal Markdown→PDF render service | — |
 | `altcha` | ALTCHA Sentinel (captcha verifier) | — |
 
 Docker builds `web` from the repository root `..` in two stages (`web/Dockerfile`). Stage 1
@@ -82,13 +80,12 @@ Then point `DATABASE_URL` to user `app` and `DB_MIGRATION_URL` to user `migrator
 ## Networks
 
 - `internal` — bridge with no published ports, so there is no ingress. Egress stays open.
-  The worker needs SMTP, WebDAV and webhooks. The api needs OIDC and outbound HTTPS to
+  The worker needs SMTP, WebDAV, webhooks and the document service. The api needs OIDC,
+  the document service (the PDFs, `DOCUMENT_SERVICE_URL`) and outbound HTTPS to
   `gravatar.com` (port 443) for the avatar proxy (`GET /api/principals/{id}/avatar`).
   If your firewall limits the egress of the VM, allow that host, or turn the proxy off
   in the admin area (site config, "Gravatar-Bilder zeigen"). Without the egress the
   proxy answers 404 after its timeout and the app shows the initials.
-- `typst_net` — `internal: true`, so there is no egress. api and worker reach the typst
-  render service over it, and the typst container sits on this network only.
 - `proxy` — in production this is the network of the Caddy container. Set `external: true`
   there and reference the Caddy network.
 

@@ -156,9 +156,7 @@
       >{{ c.name.after }}</span
     >
     @if (c.free) {
-      <span class="ccs__free mono" [class.ccs__free--neg]="c.negative">{{
-        'expenses.field.costCentreFree' | t: { amount: c.free }
-      }}</span>
+      <span class="ccs__free mono" [class.ccs__free--neg]="c.negative">{{ c.free }}</span>
     }
     @if (c.id === value()) {
       <app-icon class="ccs__check" name="check" [size]="18" />

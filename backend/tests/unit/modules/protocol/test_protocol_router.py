@@ -245,9 +245,7 @@ def test_update_protocol_rejects_empty_body_422(app: FastAPI, client: TestClient
     assert client.patch(f"/api/protocols/{PROTOCOL_ID}", json={}).status_code == 422
 
 
-def test_update_protocol_rejects_oversized_markdown_422(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_update_protocol_rejects_oversized_markdown_422(app: FastAPI, client: TestClient) -> None:
     """The API caps the Markdown at 512 kB and answers 422 in any deployment.
 
     A body just under the limit stays valid, and the service answers 200.
@@ -338,13 +336,13 @@ def test_send_protocol_mails_behind_the_finalize_gate(
 
 def test_get_protocol_service_wires_state_infra() -> None:
     """The storage and the mail queue come from the app state, not a copy."""
-    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
-        object_storage="STORE", arq_pool=object()
-    )))
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(object_storage="STORE", arq_pool=object()))
+    )
     service = get_protocol_service(_FakeSession(), request, get_settings())  # type: ignore[arg-type]
     assert service.storage == "STORE"
     assert isinstance(service.mail_queue, ArqMailQueue)
-    assert service.typst is not None
+    assert service.printer is None or service.printer.client is not None
 
 
 def test_mail_queue_none_without_pool() -> None:
@@ -481,9 +479,7 @@ async def test_schedule_public_backfill_runs_inline_without_a_pool(
     await router_mod.schedule_public_backfill(request, object(), get_settings(), gid)  # type: ignore[arg-type]
 
 
-def test_pdf_streams_are_named_after_the_meeting(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_pdf_streams_are_named_after_the_meeting(app: FastAPI, client: TestClient) -> None:
     """Both PDF streams name the file after the meeting, with an ASCII fallback."""
     _writer(app)
     r = client.get(f"/api/protocols/{PROTOCOL_ID}/pdf")
@@ -496,6 +492,7 @@ def test_pdf_streams_are_named_after_the_meeting(
     r = client.get(f"/api/protocols/{PROTOCOL_ID}/pdf/public")
     assert r.status_code == 200
     assert r.content == b"%PDF public"
-    assert "Protokoll_Sitzung_Okonomie_2026-11-05_oeffentlich.pdf" in (
-        r.headers["content-disposition"]
+    assert (
+        "Protokoll_Sitzung_Okonomie_2026-11-05_oeffentlich.pdf"
+        in (r.headers["content-disposition"])
     )

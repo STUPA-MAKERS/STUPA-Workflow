@@ -272,10 +272,6 @@ class GremiumCreate(WireModel, frozen=True):
             "protocols page (public version only)."
         ),
     )
-    protocolSignatures: list[str] = Field(
-        default_factory=list[str],
-        description="The signature lines that end the protocol PDF, in order",
-    )
 
 
 class GremiumUpdate(WireModel, frozen=True):
@@ -300,9 +296,12 @@ class GremiumUpdate(WireModel, frozen=True):
             "missing public versions first."
         ),
     )
-    protocolSignatures: list[str] | None = Field(
+    chairRoleId: str | None = Field(
         default=None,
-        description="Replaces the signature lines that end the protocol PDF, in order",
+        description=(
+            "The id of a role of this Gremium whose one holder signs the protocol as the "
+            "Vorsitz (spec 003381)"
+        ),
     )
 
 
@@ -1010,19 +1009,32 @@ LinkKind = Literal[
     "todo",
     "paperless",
     "nextcloud",
+    "url",
 ]
-
-#: The kinds of an element whose filed Paperless document has an address.
-PaperlessElementKind = Literal["protocol", "application", "plan"]
 
 
 class LinkEndIn(WireModel, frozen=True):
     kind: LinkKind
-    id: str = Field(
+    id: str | None = Field(
+        default=None,
         description=(
             "The id of the element; the caller must be able to read it. For the kind "
-            "`paperless` the number of the document in Paperless, for example `41`"
-        )
+            "`paperless` the number of the document in Paperless, for example `41`. "
+            "The kind `url` has no id"
+        ),
+    )
+    url: str | None = Field(
+        default=None,
+        max_length=2000,
+        description=(
+            "Only for the kind `url`: the web address, https on port 443 with a host of "
+            "the page Link-Hosts"
+        ),
+    )
+    title: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Only for the kind `url`: an optional title; it replaces the stored one",
     )
 
 

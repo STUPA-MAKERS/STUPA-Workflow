@@ -28,18 +28,19 @@ async def reapply_snapshot(
     actor: str,
     action: AuditAction,
     extra_data: dict[str, Any] | None = None,
-    features_only: bool = False,
+    section: str | None = None,
 ) -> None:
     """Replay ``snapshot`` as the new active version of the entity.
 
     The responsible config service writes a new version. It also writes the linked
     ``config_revision`` and the audit entry with the given ``action`` and
-    ``extra_data``. ``entity_type`` is one of ``form``, ``flow``, ``site_config`` or
-    ``status_list``.
+    ``extra_data``. ``entity_type`` is one of ``form``, ``flow``, ``site_config``,
+    ``status_list`` or ``document_type`` (spec 003371).
     ``entity_id`` holds the application type id for a form, or ``global`` for the flow
-    and the site config. ``actor`` is the OIDC ``sub`` to record. ``features_only`` is
-    the revert of a save of the feature switches: the site config takes only the
-    switches of the snapshot.
+    and the site config. ``actor`` is the OIDC ``sub`` to record. ``section`` is
+    the revert of a save of one page of the site config (``features`` for the feature
+    switches, ``linkHosts`` for the page "Link-Hosts"): the site config takes only that
+    part of the snapshot.
 
     Raises:
         ValidationProblem: ``entity_type`` is not a known config entity.
@@ -76,7 +77,7 @@ async def reapply_snapshot(
 
             branding = Branding.model_validate(snapshot)
             await SiteConfigService(session).restore_branding(
-                branding, actor, action=action, extra_data=extra_data, with_features=features_only
+                branding, actor, action=action, extra_data=extra_data, section=section
             )
         case entities.ENTITY_STATUS_LIST:
             from app.modules.admin.service.statuses import StatusListAdmin
@@ -85,6 +86,12 @@ async def reapply_snapshot(
             statuses = [StatusIn.model_validate(s) for s in snapshot.get("statuses", []) or []]
             await StatusListAdmin(session).restore(
                 entity_id, statuses, actor, action=action, extra_data=extra_data
+            )
+        case entities.ENTITY_DOCUMENT_TYPE:
+            from app.modules.document_pages.types import DocumentTypes
+
+            await DocumentTypes(session).restore(
+                UUID(entity_id), snapshot, actor, action=action, extra_data=extra_data
             )
         case _:  # pragma: no cover - defensive; entity_type comes from a closed list
             raise ValidationProblem(

@@ -88,6 +88,7 @@ LINK_KINDS: tuple[str, ...] = (
     "application",
     "meeting",
     "agenda_item",
+    "protocol",
     "vote",
     "appointment",
     "gremium",
@@ -96,15 +97,19 @@ LINK_KINDS: tuple[str, ...] = (
     "order",
     "event",
     "budget",
+    "plan_version",
     "todo",
+    "document",
     "paperless",
     "nextcloud",
+    "url",
 )
 #: The table of each link kind; a trigger on it deletes the links of a deleted row.
 LINK_TABLES: dict[str, str] = {
     "application": "application",
     "meeting": "meeting",
     "agenda_item": "meeting_agenda_item",
+    "protocol": "protocol",
     "vote": "vote",
     "appointment": "calendar_appointment",
     "gremium": "gremium",
@@ -113,9 +118,12 @@ LINK_TABLES: dict[str, str] = {
     "order": "purchase_order",
     "event": "event",
     "budget": "budget",
+    "plan_version": "budget_plan_version",
     "todo": "todo_card",
+    "document": "document",
     "paperless": "paperless_document",
     "nextcloud": "nextcloud_file",
+    "url": "linked_url",
 }
 #: The columns of a new board, by position; the last one is the done column.
 DEFAULT_COLUMNS: tuple[str, ...] = ("Offen", "In Arbeit", "Wartet", "Erledigt")
@@ -403,6 +411,7 @@ class Link(UUIDPkMixin, Base):
         CheckConstraint(
             "NOT (a_kind = 'nextcloud' AND b_kind = 'nextcloud')", name="one_nextcloud"
         ),
+        CheckConstraint("NOT (a_kind = 'url' AND b_kind = 'url')", name="one_url"),
         Index("uq_link_ends", "a_kind", "a_id", "b_kind", "b_id", unique=True),
         Index("ix_link_b", "b_kind", "b_id"),
     )

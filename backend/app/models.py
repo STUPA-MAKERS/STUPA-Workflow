@@ -55,6 +55,7 @@ from app.modules.calendar.models import ExternalEntry as CalendarExternalEntry
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.config_revision.models import ConfigRevision
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.event_sales.models import SalesSyncState
 from app.modules.events.models import Event
 from app.modules.files.models import Attachment, AttachmentDraftToken
@@ -93,7 +94,6 @@ from app.modules.notifications.push_models import (
 from app.modules.orders.models import PurchaseOrder, PurchaseOrderPosition
 from app.modules.paperless.models import (
     PaperlessDocument,
-    PaperlessFiling,
     PaperlessSettings,
 )
 from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
@@ -115,9 +115,13 @@ from app.modules.todos.models import (
 )
 from app.modules.translations.models import UiLanguage, UiTranslation
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
+from app.modules.web_links.models import LinkedUrl
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 
 __all__ = [
+    "Document",
+    "DocumentType",
+    "DocumentVersion",
     "ApplicationBudgetSkip",
     "ApplicationOrderEvent",
     "Event",
@@ -179,8 +183,8 @@ __all__ = [
     "ErasureRequest",
     "NextcloudAccount",
     "NextcloudFile",
+    "LinkedUrl",
     "PaperlessDocument",
-    "PaperlessFiling",
     "PaperlessSettings",
     "MollieBooking",
     "MollieMove",

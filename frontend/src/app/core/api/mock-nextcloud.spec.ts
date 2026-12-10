@@ -13,7 +13,7 @@ describe('mockNextcloudBody', () => {
     const found = mockNextcloudBody(get('/api/links/targets', { kind: 'nextcloud', q: 'KOSTEN' }), '/api/links/targets');
     expect(found).toEqual([expect.objectContaining({ title: 'Kostenplan Sommerfest.xlsx' })]);
     const links = mockNextcloudBody(get('/api/links', { kind: 'application' }), '/api/links') as { links: unknown[] };
-    expect(links.links).toHaveLength(2);
+    expect(links.links).toHaveLength(3);
   });
 
   it('leaves every other call to the rest of the mock', () => {

@@ -35,6 +35,7 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   application: 'file',
   meeting: 'users',
   agenda_item: 'list',
+  protocol: 'book',
   vote: 'vote',
   appointment: 'cal',
   gremium: 'landmark',
@@ -43,15 +44,19 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   order: 'package',
   event: 'cal',
   budget: 'pie',
+  plan_version: 'table',
   todo: 'circleok',
   paperless: 'archive',
   nextcloud: 'cloud',
+  document: 'form',
+  url: 'globe',
 };
 
 export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   application: 'todos.linkKind.application',
   meeting: 'todos.linkKind.meeting',
   agenda_item: 'todos.linkKind.agenda_item',
+  protocol: 'todos.linkKind.protocol',
   vote: 'todos.linkKind.vote',
   appointment: 'todos.linkKind.appointment',
   gremium: 'todos.linkKind.gremium',
@@ -60,9 +65,12 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   order: 'todos.linkKind.order',
   event: 'todos.linkKind.event',
   budget: 'todos.linkKind.budget',
+  plan_version: 'todos.linkKind.plan_version',
   todo: 'todos.linkKind.todo',
   paperless: 'todos.linkKind.paperless',
   nextcloud: 'todos.linkKind.nextcloud',
+  document: 'todos.linkKind.document',
+  url: 'todos.linkKind.url',
 };
 
 /** The state of a vote link: the result once closed, else the status. */
@@ -192,19 +200,37 @@ function linkFacts(
         eventDays(d.date ?? null, d.endDate ?? null, locale),
         d.place,
       ];
+    case 'protocol':
+      return [d.date ? weekdayDate(d.date, locale) : null];
     case 'budget':
       return [d.costCentre];
+    case 'plan_version':
+      return [d.costCentre, d.date ? weekdayDate(d.date, locale) : null];
     case 'todo':
       return [d.boardName, d.columnName];
     case 'gremium':
       return [];
+    case 'document':
+      return [numberPart(d.number, title), d.documentType];
     case 'paperless':
       return [d.documentType, d.date ? weekdayDate(d.date, locale) : null];
     case 'nextcloud':
       return [];
+    case 'url':
+      return [webAddress(d.address, title)];
     default:
       return assertNever(kind);
   }
+}
+
+/**
+ * A web address without `https://` and without a lone `/` at its end (spec 003390); null
+ * when the title already shows it.
+ */
+export function webAddress(address: string | null | undefined, title: string): string | null {
+  if (!address) return null;
+  const shown = address.replace(/^https:\/\//, '').replace(/^([^/]*)\/$/, '$1');
+  return shown === title ? null : shown;
 }
 
 /** The name of a status key of a status list (`StatusCatalog.label`, spec 003035). */

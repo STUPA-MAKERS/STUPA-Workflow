@@ -602,7 +602,7 @@ function outsideDecision(d: DemoApp, req: OutsideDecisionBody): unknown {
   } satisfies TransitionResult;
 }
 
-/** `POST …/approved-amount`: change the approved amount of a demo row (spec 001620). */
+/** `POST …/approved-amount`: change the approval of a demo row (spec 001620). */
 function amendAmount(d: DemoApp, req: AmendAmountBody): unknown {
   if (d.state !== 'approved') {
     return {
@@ -611,6 +611,8 @@ function amendAmount(d: DemoApp, req: AmendAmountBody): unknown {
     } satisfies MockFailure;
   }
   const previous = d.decision?.approved ?? d.amount;
+  const previousConditions = [...(d.decision?.conditions ?? [])];
+  const conditions = [...(req.conditions ?? previousConditions)];
   const at = new Date().toISOString();
   const event: TimelineEventOutWire = {
     fromStateId: STATES[d.state].id,
@@ -623,18 +625,22 @@ function amendAmount(d: DemoApp, req: AmendAmountBody): unknown {
     amountChange: {
       previousAmount: previous === null ? null : previous.toFixed(2),
       approvedAmount: req.approvedAmount,
+      previousConditions,
+      conditions,
       reason: req.reason,
       decisionDate: req.decisionDate,
       gremiumName: 'Studierendenparlament',
     },
   };
   replaceRow(d, {
-    decision: { approved: Number(req.approvedAmount), conditions: d.decision?.conditions ?? [], at },
+    decision: { approved: Number(req.approvedAmount), conditions, at },
     events: [...(d.events ?? []), event],
   });
   return {
     previousAmount: previous === null ? null : previous.toFixed(2),
     approvedAmount: req.approvedAmount,
+    previousConditions,
+    conditions,
     decidedAt: at,
   } satisfies AmendAmountResult;
 }

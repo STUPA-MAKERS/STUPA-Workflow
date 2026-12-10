@@ -1,4 +1,4 @@
-"""Paperless documents as the ends of links (spec 002763, 002764, 002765, 002766, 002767).
+"""Paperless documents as the ends of links (spec 002762, 002763, 002764, 002765, 002766).
 
 A link names a Paperless document by the id of its row in ``paperless_document``. The
 id comes from the number of the document (``document_ref``), so the link search names a

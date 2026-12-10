@@ -24,7 +24,6 @@ import type {
   FeatureSwitches,
   HelpSettings,
   PaperlessConnection,
-  PaperlessFailedFiling,
   LoginSettings,
   MailTemplate,
   FormOverviewItem,
@@ -300,7 +299,7 @@ export const MOCK_FORMS: readonly FormOverviewItem[] = [
 
 /** Application types/forms for the forms builder — mock until the backend is real. */
 export const MOCK_APP_TYPES: readonly ApplicationTypeFull[] = [
-  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0 },
+  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
   { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1 },
   { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
 ];
@@ -326,6 +325,10 @@ export const MOCK_FORM_DRAFTS: Record<string, FormDraft> = {
     formVersionId: 'fv-foerderung-3',
     version: 3,
     active: true,
+    rules: [
+      { logic: { '>=': [{ var: 'amount' }, 500] }, message: { de: 'Ab 500 € braucht der Antrag drei Angebote.', en: 'From 500 € the application needs three offers.' }, severity: 'warn' },
+      { logic: { '<=': [{ var: 'amount' }, 0] }, message: { de: 'Der Betrag muss größer als 0 € sein.', en: 'The amount must be above 0 €.' }, severity: 'block' },
+    ],
     description: {
       de: 'Bitte beschreibe dein Förderprojekt möglichst genau.\n\nAnträge werden im STUPA beraten.',
       en: 'Please describe your funding project as precisely as possible.',
@@ -850,38 +853,14 @@ export const MOCK_HELP: HelpSettings = {
   reportUrl: 'https://forms.example.org/problem',
 };
 
-/** The Paperless connection of the mock: connected, with the protocols filed. */
+/** The Paperless connection of the mock: connected, the insert off. */
 export const MOCK_PAPERLESS: PaperlessConnection = {
   baseUrl: 'https://paperless.example.org',
   publicUrl: null,
   tokenSet: true,
-  fileProtocols: true,
-  fileApplications: false,
-  filePlans: false,
   insertEnabled: false,
-  linkEnabled: false,
   allowedHosts: ['paperless.example.org'],
 };
-
-/** The failed filings of the mock. */
-export const MOCK_PAPERLESS_FAILED: readonly PaperlessFailedFiling[] = [
-  {
-    id: 'pf-1',
-    kind: 'protocol',
-    elementId: 'm-1',
-    title: '3. ordentliche Sitzung',
-    failedAt: '2026-11-20T09:12:00Z',
-    error: 'unreachable',
-  },
-  {
-    id: 'pf-2',
-    kind: 'attachment',
-    elementId: 'a-1',
-    title: 'Erstsemesterfahrt – Angebot.pdf',
-    failedAt: '2026-11-19T16:40:00Z',
-    error: 'rejected',
-  },
-];
 
 /** The feature switches of the mock: every feature on, as the backend defaults them. */
 export const MOCK_FEATURES: FeatureSwitches = {
@@ -901,6 +880,7 @@ export const MOCK_FEATURES: FeatureSwitches = {
   pretix: true,
   mollie: true,
   nextcloud: true,
+  documents: true,
 };
 
 /** The SSO login lifetimes of the mock: the defaults of the server. */
@@ -1047,20 +1027,6 @@ export const MOCK_ERASURES: readonly ErasureRequest[] = [
     applicationId: 'a1000000-0000-0000-0000-000000000001',
     email: 'antrag@example.org',
     status: 'open',
-    paperlessDocuments: [
-      {
-        documentId: 412,
-        title: 'Erstsemesterfahrt',
-        url: 'https://paperless.example.org/documents/412/details',
-        filedAt: '2026-05-12T10:04:00+00:00',
-      },
-      {
-        documentId: 413,
-        title: 'Erstsemesterfahrt – Angebot.pdf',
-        url: 'https://paperless.example.org/documents/413/details',
-        filedAt: '2026-05-12T10:05:00+00:00',
-      },
-    ],
   },
   {
     id: 'e-2',
@@ -1077,20 +1043,6 @@ export const MOCK_ERASURES: readonly ErasureRequest[] = [
     email: null,
     status: 'executed',
     handledAt: '2026-05-21T08:00:00+00:00',
-    paperlessDocuments: [
-      {
-        documentId: 412,
-        title: 'Erstsemesterfahrt',
-        url: 'https://paperless.example.org/documents/412/details',
-        filedAt: '2026-05-12T10:04:00+00:00',
-      },
-      {
-        documentId: 413,
-        title: 'Erstsemesterfahrt – Angebot.pdf',
-        url: 'https://paperless.example.org/documents/413/details',
-        filedAt: '2026-05-12T10:05:00+00:00',
-      },
-    ],
   },
   {
     id: 'e-4',

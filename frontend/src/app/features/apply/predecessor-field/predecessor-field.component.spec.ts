@@ -37,14 +37,35 @@ async function setup(opts: { picked?: string | null; fail?: boolean } = {}) {
   });
   const type = (text: string) => {
     fireEvent.input(screen.getByRole('combobox', { name: 'Vorgänger' }), { target: { value: text } });
-    view.fixture.componentInstance.search.flush();
+    jest.advanceTimersByTime(250);
     view.fixture.detectChanges();
   };
   return { ...view, listApplications, choose, cleared, type };
 }
 
 describe('PredecessorFieldComponent', () => {
-  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+  beforeEach(() => {
+    localStorage.setItem('ap.locale', 'de');
+    jest.useFakeTimers();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('is the lookup field of the kit (spec 003429)', async () => {
+    const { container } = await setup();
+    expect(container.querySelector('app-lookup')).not.toBeNull();
+    expect(container.querySelector('app-predecessor-field > app-autocomplete')).toBeNull();
+  });
+
+  it('does not search an empty query and shows a text for no hits', async () => {
+    const { type, listApplications, fixture } = await setup();
+    let found: readonly unknown[] = [{}];
+    fixture.componentInstance.search(' ').subscribe((o) => (found = o));
+    expect(found).toEqual([]);
+    expect(listApplications).not.toHaveBeenCalled();
+    listApplications.mockReturnValueOnce(of({ items: [], nextCursor: null }));
+    type('Nichts');
+    expect(screen.getAllByText('Kein Antrag gefunden.').length).toBeGreaterThan(0);
+  });
 
   it('searches Anträge of the type, archived ones too, without the Antrag itself', async () => {
     const { type, listApplications } = await setup();
@@ -70,7 +91,6 @@ describe('PredecessorFieldComponent', () => {
     fixture.detectChanges();
     expect(choose).toHaveBeenCalledWith(HITS[0]);
     expect(screen.queryByRole('option')).toBeNull();
-    expect(fixture.componentInstance.query()).toBe('');
   });
 
   it('a failed search shows no hits', async () => {

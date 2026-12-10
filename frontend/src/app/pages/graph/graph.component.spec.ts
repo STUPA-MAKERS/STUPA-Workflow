@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BrandingService } from '@core/branding/branding.service';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { screen, within } from '@testing-library/angular';
@@ -180,14 +181,22 @@ describe('GraphComponent', () => {
     expect(cmp.kindOptions().map((o) => o.label)).toContain('Nextcloud-Datei');
   });
 
+  it('offers the kind Web-Link while the page Link-Hosts has an entry (spec 003399)', async () => {
+    const { cmp } = await start();
+    TestBed.inject(BrandingService).setWebLinks(true);
+    expect(cmp.kinds()).toContain('url');
+    expect(cmp.kindOptions().map((o) => o.label)).toContain('Web-Link');
+  });
+
   /** (spec 001432): a kind of a feature that is off is not offered. */
   it('does not offer the kinds of a feature that is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['invoices']));
     const { cmp } = await start();
     // A Paperless document is a kind only with `paperless.use` and its switch (spec 002768),
-    // a Nextcloud file only with an allowed cloud (spec 003264).
+    // a Nextcloud file only with an allowed cloud (spec 003264), a web link only with an
+    // entry on the page Link-Hosts (spec 003399).
     expect(cmp.kinds()).toEqual(
-      GRAPH_KINDS.filter((k) => k !== 'invoice' && k !== 'paperless' && k !== 'nextcloud'),
+      GRAPH_KINDS.filter((k) => k !== 'invoice' && k !== 'paperless' && k !== 'nextcloud' && k !== 'url'),
     );
     expect(cmp.kindOptions().map((o) => o.label)).not.toContain('Rechnung');
     expect(cmp.kindOptions().map((o) => o.label)).toContain('TOP');

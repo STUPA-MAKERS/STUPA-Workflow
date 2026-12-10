@@ -10,8 +10,6 @@ implementation:
   - frontend/src/app/pages/applications
 scope:
   - backend/app/modules/applications
-  - backend/app/modules/pdf
-  - typst
   - frontend/src/app/pages/applications
 ---
 

@@ -281,6 +281,10 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     #: and for a meeting manager. The granular flags follow below.
     can_control: bool = Field(default=False, alias="canControl")
     can_manage: bool = Field(default=False, alias="canManage")
+    #: The principal may change the settings and the agenda items of the meeting:
+    #: ``canManage`` or the global ``meeting.edit_all`` (spec 003318). The agenda items
+    #: are open to ``canWrite`` too.
+    can_edit: bool = Field(default=False, alias="canEdit")
     can_write: bool = Field(default=False, alias="canWrite")
     can_manage_votes: bool = Field(default=False, alias="canManageVotes")
     can_vote: bool = Field(default=False, alias="canVote")
@@ -291,6 +295,9 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     #: final protocol also the global ``meeting.delete_finalized``. An open vote still
     #: blocks the delete (409), because it can open after this read.
     can_delete: bool = Field(default=False, alias="canDelete")
+    #: The protocol of the meeting is final, which locks every setting of a closed
+    #: meeting (spec 000982). The row menu of the list needs it (spec 003417).
+    protocol_final: bool = Field(default=False, alias="protocolFinal")
     votes: list[MeetingVoteOut] = Field(default_factory=list)
     #: The periods of the protocol keepers in time order (running and ended),
     #: and the planned handover of the next agenda item.

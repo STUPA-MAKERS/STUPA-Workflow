@@ -12,7 +12,6 @@ scope:
   - backend/app/modules/protocol
   - backend/app/modules/livevote
   - backend/app/modules/applications
-  - typst
 ---
 
 # An Antrag on the agenda is an Anlage of the protocol

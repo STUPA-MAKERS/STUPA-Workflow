@@ -112,6 +112,7 @@ from app.modules.calendar.models import Answer as CalendarAnswer
 from app.modules.calendar.models import Appointment as CalendarAppointment
 from app.modules.calendar.models import Invitation as CalendarInvitation
 from app.modules.delegations.models import MeetingDelegation
+from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
 from app.modules.gremien.membership_sync import sync_principal_memberships
@@ -134,7 +135,6 @@ from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.models import NotificationPreference
 from app.modules.notifications.push_models import PushPreference, PushSubscription
 from app.modules.orders.models import PurchaseOrder
-from app.modules.paperless.models import PaperlessFiling
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
@@ -217,7 +217,6 @@ SUB_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("config", LoginSettings.updated_by),
     ("config", UiLanguage.updated_by),
     ("config", UiTranslation.updated_by),
-    ("config", PaperlessFiling.actor),
     ("roles", RoleAssignment.granted_by),
     ("privacy", ErasureRequest.requested_by),
     ("privacy", ErasureRequest.handled_by),
@@ -246,6 +245,8 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("todos", PretixEventLink.created_by),
     ("calendar", CalendarAppointment.creator_id),
     ("budget", PurchaseOrder.buyer_id),
+    ("applications", Document.created_by),
+    ("applications", DocumentVersion.created_by),
 )
 
 #: The rows of the source that the merge deletes, by area. Rights never move to the

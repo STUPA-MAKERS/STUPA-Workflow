@@ -1,7 +1,7 @@
 # E2E tests — Playwright against the real compose stack
 
 End-to-end coverage of the core user journeys against the **real**
-stack (FastAPI + Angular + Postgres + Redis + MinIO + typst behind Nginx), **not**
+stack (FastAPI + Angular + Postgres + Redis + MinIO behind Nginx), **not**
 against the mock API (the mock API is off). Magic-link mails land in the `mailpit` SMTP
 sink.
 
@@ -19,7 +19,7 @@ Playwright and cleans up fully (`down -v`). Precondition: run
 
 ## Covered — gating (blocking, every PR, CI job `e2e`)
 
-Deterministic. No Keycloak, typst or ClamAV on the gate path:
+Deterministic. No Keycloak, document service or ClamAV on the gate path:
 
 - **01 apply** — the public apply wizard through ALL steps to the review summary
   (application type → "Angaben" with the dynamic form of the seeded form version and
@@ -51,7 +51,7 @@ would only fake coverage.
 
 - 3 async voting
 - 4 live vote (WebSocket, 2 contexts + beamer)
-- 5 protocol → PDF → send (typst)
+- 5 protocol → PDF → send
 - OIDC login over a Keycloak test realm
 
 ## Architecture notes

@@ -29,7 +29,6 @@ READ_TIMEOUT_SECONDS = 10.0
 Read = tuple[tuple[FeedEntry, ...] | None, FetchError | None]
 
 
-
 class Channel(Protocol):
     """One end of the pipe between the worker and the child."""
 

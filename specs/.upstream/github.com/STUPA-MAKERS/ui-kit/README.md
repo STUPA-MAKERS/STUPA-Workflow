@@ -55,6 +55,7 @@ specs/
 | [000165](requirements/functional/administration/admin/000165_admin-start.md) | Verwaltung keeps its frame widths | approved |
 | [001080](requirements/functional/administration/files/001080_download-opens-viewer.md) | A download of a viewable file opens the file viewer | approved |
 | [002281](requirements/functional/administration/files/002281_drop-zone.md) | A drop target accepts files by drag and drop | approved |
+| [003408](requirements/functional/administration/files/003408_viewer-print-button.md) | The file viewer has a print button | approved |
 | [000131](requirements/functional/applications/applications/000131_comments-button.md) | Comments open from a header button | approved |
 | [001185](requirements/functional/applications/applications/001185_apply-step-spacing.md) | The blocks of step 1 have one even spacing | approved |
 | [001703](requirements/functional/applications/applications/001703_bulk-result.md) | The bulk result shows success or error per element | approved |
@@ -279,6 +280,12 @@ specs/
 | [003238](requirements/non-functional/usability/controls/003238_search-hits-over-dialog.md) | The hits of a search field open over the dialog | approved |
 | [003239](requirements/non-functional/usability/controls/003239_tight-dialog-bottom-space.md) | A tight dialog without a footer keeps the space at its bottom | approved |
 | [003288](requirements/non-functional/usability/controls/003288_search-in-the-field.md) | A searchable picker searches in its own field | approved |
+| [003298](requirements/non-functional/usability/controls/003298_inline-edit.md) | A text renamed in place is app-inline-edit | approved |
+| [003321](requirements/non-functional/usability/controls/003321_repeat-rows.md) | A repeat field shows each row as one card | approved |
+| [003322](requirements/non-functional/usability/controls/003322_pick-field.md) | A pick field looks like a select and opens a dialog of the app | removed |
+| [003379](requirements/non-functional/usability/controls/003379_field-shown-by-row.md) | A field of a repeat row can depend on another field of the row | approved |
+| [003403](requirements/non-functional/usability/controls/003403_row-blocks-selection-action.md) | A selected row can disable an action of the selection bar | approved |
+| [003405](requirements/non-functional/usability/controls/003405_row-menu-detail-actions.md) | A list row has a ⋮ menu with the actions of its detail | approved |
 | [000192](requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [000193](requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [000194](requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -366,6 +373,7 @@ specs/
 | [002222](style/framework/forms/002222_form-definition.md) | A form is built from a definition | approved |
 | [002255](style/framework/forms/002255_field-def.md) | A field of a form is a FieldDef of a fixed kind | approved |
 | [002256](style/framework/forms/002256_form-behaviour.md) | A form reports its value, its validity and its dirty state | approved |
+| [003421](style/framework/forms/003421_lookup-field.md) | A lookup field searches its options through the app | approved |
 | [002293](style/framework/material/002293_material-inside-wrappers.md) | A kit component may use an M3 component of Angular Material inside | approved |
 | [002294](style/framework/material/002294_material-tokens-from-kit.md) | The M3 system tokens of Material come from the kit tokens | approved |
 | [002295](style/framework/material/002295_material-display-modes.md) | The display modes reach the Material components | approved |
@@ -433,6 +441,8 @@ specs/
 | [002280](style/framework/views/002280_activity-view.md) | The activity view takes entries | approved |
 | [002791](style/framework/views/002791_uml-view.md) | The UML view takes the drawing of the spec explorer | approved |
 | [003131](style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
+| [003295](style/framework/views/003295_editable-card-moves.md) | A card that the board marks as editable moves on a read-only board | approved |
+| [003323](style/framework/views/003323_form-editor-settings-lists.md) | The settings and lists of the form editor are row groups | approved |
 | [000074](style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
 | [000075](style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
 | [000076](style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |

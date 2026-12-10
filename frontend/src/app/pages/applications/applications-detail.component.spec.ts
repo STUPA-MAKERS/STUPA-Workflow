@@ -15,7 +15,6 @@ import { RailStatusService } from '../../layout/rail-status.service';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@core/auth/auth.service';
 import { USE_MOCK_API } from '@core/api/api.config';
-import { PaperlessService } from '@core/api/paperless.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { provideFormly } from '@shared/formly/formly.providers';
 import type {
@@ -219,35 +218,6 @@ function flushTypes(http: HttpTestingController) {
 describe('ApplicationsDetailComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   /** No filed document by default, so the page asks Paperless nothing. */
-  let paperless: jest.SpyInstance;
-  beforeEach(() => {
-    paperless = jest.spyOn(PaperlessService.prototype, 'documentUrl').mockReturnValue(of(null));
-  });
-  afterEach(() => paperless.mockRestore());
-
-  /** (spec 002525) */
-  it('offers "In Paperless öffnen" only for a filed Antrag', async () => {
-    const ids = (c: { menuSections(): readonly { items: readonly { id: string }[] }[] }) =>
-      c.menuSections().flatMap((sec) => sec.items.map((i) => i.id));
-    const none = await setup(['application.read']);
-    none.http.expectOne(url('')).flush(appWire());
-    none.detectChanges();
-    expect(ids(none.cmp)).not.toContain('paperless');
-
-    TestBed.resetTestingModule();
-    paperless.mockReturnValue(of('https://paperless.example.org/documents/7/details'));
-    const view = await setup(['application.read']);
-    view.http.expectOne(url('')).flush(appWire());
-    view.detectChanges();
-    await view.fixture.whenStable();
-    expect(paperless).toHaveBeenLastCalledWith('application', 'app-1');
-    expect(ids(view.cmp)).toContain('paperless');
-    const open = jest.spyOn(window, 'open').mockReturnValue(null);
-    view.cmp.onMenu({ id: 'paperless', label: '' });
-    expect(open).toHaveBeenCalledWith('https://paperless.example.org/documents/7/details', '_blank', 'noopener');
-    open.mockRestore();
-  });
-
   const g = globalThis as unknown as { structuredClone?: <T>(v: T) => T };
   const savedClone = g.structuredClone;
   beforeAll(() => {
@@ -1530,8 +1500,8 @@ describe('ApplicationsDetailComponent', () => {
     expect(failed.link).toBeNull();
     expect(forced.body).toBe('Status erzwungen · Korrektur eines Fehlers\nDoppelt');
     expect(oldForced.body).toBe('Status erzwungen · Ohne Grund');
-    expect(change.title).toBe('Genehmigter Betrag geändert');
-    expect(change.body).toBe('Bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
+    expect(change.title).toBe('Bewilligung geändert');
+    expect(change.body).toBe('Betrag bisher: 100,00 € · Neu: 122,00 €\nMehrkosten Druck\nBeschluss vom 09.06.2026 · StuPa');
     flushAttachments(http);
     http.verify();
   });
@@ -2253,6 +2223,40 @@ describe('ApplicationsDetailComponent', () => {
     http.expectNone((r) => r.url === '/api/applications/app-1/transition');
     expect(cmp.decisionOpen()).toBe(true);
     expect(cmp.decisionTransition()?.id).toBe('tr-ok');
+  });
+
+  /** Spec 001610: a move between two approved states fires without the decision dialog. */
+  it('fires a move between two approved states at once', async () => {
+    const { http, detectChanges, cmp } = await setup(['application.read', 'application.transition']);
+    http.expectOne(url('')).flush({
+      ...appWire(),
+      state: { ...SUBMITTED, isApproved: true },
+      budgetId: 'c1',
+      approvedAmount: '200.00',
+    });
+    http.expectOne(url('/versions')).flush(VERSIONS);
+    http.expectOne(url('/comments')).flush([]);
+    http.expectOne(url('/transitions')).flush([
+      {
+        id: 'tr-done',
+        fromStateId: 's2',
+        toStateId: 's3',
+        label: { de: 'Abschließen' },
+        color: null,
+        allowsDecision: false,
+        requiresAmount: false,
+      },
+    ]);
+    for (const req of http.match((r) => r.method === 'GET' && r.url === '/api/budgets')) {
+      req.flush([]);
+    }
+    flushForm(http);
+    detectChanges();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+    const post = http.expectOne((r) => r.url === '/api/applications/app-1/transition');
+    expect(post.request.body).toEqual({ transitionId: 'tr-done' });
+    expect(cmp.decisionOpen()).toBe(false);
   });
 
   it('names no approved amount when it equals the requested one', async () => {

@@ -10,13 +10,19 @@ from app.deps import require_principal
 from app.modules.admin.router.deps import (
     _SITE,
     FeaturesAdmin,
+    LinkHostsAdmin,
     PdfBrandingServiceDep,
     SiteAdmin,
     SiteServiceDep,
     _enforce_cd_logo_body,
     _errors,
 )
-from app.modules.admin.schemas import HelpPageSettings, PdfAssetOut, SiteConfigOut
+from app.modules.admin.schemas import (
+    HelpPageSettings,
+    LinkHostsSettings,
+    PdfAssetOut,
+    SiteConfigOut,
+)
 from app.modules.files.pdf_branding import PdfSlot
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.cd_logos import sniff_cd_logo
@@ -180,5 +186,34 @@ async def put_features(
     gives 422.
     """
     saved = await service.put_features(payload, principal.sub)
+    await service.session.commit()
+    return saved
+
+
+@router.get(
+    "/link-hosts",
+    response_model=LinkHostsSettings,
+    dependencies=[Depends(require_principal("admin.link_hosts"))],
+    responses=_errors(401, 403),
+)
+async def get_link_hosts(service: SiteServiceDep) -> LinkHostsSettings:
+    """Read the entries of the page "Link-Hosts" (spec 003394)."""
+    return await service.link_hosts()
+
+
+@router.put(
+    "/link-hosts",
+    response_model=LinkHostsSettings,
+    responses=_errors(401, 403, 422),
+)
+async def put_link_hosts(
+    payload: LinkHostsSettings, service: SiteServiceDep, principal: LinkHostsAdmin
+) -> LinkHostsSettings:
+    """Save the entries of the page "Link-Hosts" as a new active site-config version.
+
+    An entry that is no host name, or no host name after ``*.``, gives 422
+    ``link_host_invalid`` (spec 003394).
+    """
+    saved = await service.put_link_hosts(payload, principal.sub)
     await service.session.commit()
     return saved

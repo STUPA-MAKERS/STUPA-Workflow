@@ -22,6 +22,7 @@ export const GRAPH_KINDS: readonly GraphKind[] = [
   'application',
   'meeting',
   'agenda_item',
+  'protocol',
   'vote',
   'appointment',
   'gremium',
@@ -30,9 +31,12 @@ export const GRAPH_KINDS: readonly GraphKind[] = [
   'order',
   'event',
   'budget',
+  'plan_version',
   'todo',
+  'document',
   'paperless',
   'nextcloud',
+  'url',
 ];
 
 /** `link` is a link that a person made, `builtin` a relation of the data (spec 001424). */

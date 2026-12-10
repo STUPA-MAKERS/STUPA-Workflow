@@ -13,8 +13,6 @@ tests:
   - "backend/tests/unit/modules/budget/test_plan_export.py:test_the_file_name"
   - "backend/tests/unit/modules/budget/test_plan_export.py:test_a_version_in_progress_shows_its_open_step"
   - "backend/tests/unit/modules/budget/test_plan_router.py:test_the_export_follows_the_read_rule_of_the_budget"
-  - "backend/tests/unit/modules/budget/test_plan_router.py:test_the_pdf_carries_the_export_logo"
-  - "typst/tests/test_plan.py:test_the_plan_renders_landscape_with_its_mark_on_each_page"
   - "frontend/src/app/pages/budget/plan/budget-plan.component.spec.ts:BudgetPlanComponent"
 implementation:
   - backend/app/modules/budget/plan_export.py
@@ -22,14 +20,11 @@ implementation:
   - backend/app/modules/budget/plan_router.py
   - backend/app/modules/files/pdf_branding.py
   - backend/app/shared/xlsx.py
-  - typst/template/plan.typ
-  - typst/typst_service/document.py
   - frontend/src/app/pages/budget/plan/budget-plan.component.ts
 scope:
   - backend/app/modules/budget
   - backend/app/modules/files/cd_resolver.py
   - backend/app/shared/xlsx.py
-  - typst
   - frontend/src/app/pages/budget/plan
 ---
 

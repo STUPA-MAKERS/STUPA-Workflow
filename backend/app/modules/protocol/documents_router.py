@@ -2,7 +2,7 @@
 
 ``POST /api/meetings/{meeting_id}/documents`` takes one PDF (multipart field ``file``)
 for the protocol of a meeting. Only a person who can write that protocol may upload
-(`ProtocolService.authorize_write_meeting`), because only that person can put the
+(`ProtocolService.authorize_text_meeting`), because only that person can put the
 reference into a text. The route caps the body, applies its own rate limit and lets
 `MediaService.upload_document` scan, check and store the file (spec 000869). The route
 commits, so the service never does (spec 000474).
@@ -89,7 +89,7 @@ async def upload_document(
     PDF only (sniffed, not claimed), unencrypted, at most 20 MiB and 100 pages. The
     answer names the canonical path for ``[<name>](<url>)`` and the page count.
     """
-    await protocols.authorize_write_meeting(meeting_id, principal)
+    await protocols.authorize_text_meeting(meeting_id, principal)
     data = await read_capped(file, media.max_document_bytes)
     out = await media.upload_document(data, file.filename, meeting_id)
     await session.commit()
@@ -122,7 +122,7 @@ async def insert_paperless_document(
     if not principal.has("paperless.use"):
         raise ForbiddenError("Missing permission paperless.use.")
     refuse_agent_token(principal, "Agent tokens cannot copy a Paperless document.")
-    await protocols.authorize_write_meeting(meeting_id, principal)
+    await protocols.authorize_text_meeting(meeting_id, principal)
     client = await connection.client() if insert_on(await connection.row()) else None
     if client is None:
         raise NotFoundError("The insert from Paperless is off.")

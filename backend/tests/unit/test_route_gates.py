@@ -61,6 +61,11 @@ _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of th
 
 _TEAM_MANAGE = "TeamService (managed_team_ids: team.manage or a manager row, spec 003066)"
 
+_DOCUMENT_READ = (
+    "document_pages.reading.DocumentReader (document.view or the read of the source, "
+    "spec 003304)"
+)
+
 OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/admin/config-revisions/{revision_id}/restore"): (
         "config_revision.router._require_restore_perm (permission of the entity type)"
@@ -75,6 +80,12 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/orders/{order_id}/attachments"): (
         "orders.router._readable (resolve_app_read) and no applicant view"
     ),
+    ("GET", "/api/documents"): _DOCUMENT_READ,
+    ("GET", "/api/documents/{document_id}"): _DOCUMENT_READ,
+    ("GET", "/api/documents/{document_id}/versions"): _DOCUMENT_READ,
+    ("GET", "/api/documents/{document_id}/pdf"): _DOCUMENT_READ,
+    ("POST", "/api/documents/download"): _DOCUMENT_READ,
+    ("GET", "/api/documents/{document_id}/versions/{number}/fields/{index}/image"): _DOCUMENT_READ,
     ("GET", "/api/activity"): "ActivityService sources (resolve_app_read, BoardAccess.can_read, "
     "MeetingRules.assert_can_read)",
     ("GET", "/api/activity/status"): "ActivityService sources, as GET /api/activity",
@@ -175,9 +186,9 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("DELETE", "/api/meetings/{meeting_id}/attendance/{principal_id}"): (
         "livevote.router._require_lead (PermissionOps.can_write)"
     ),
-    ("POST", "/api/meetings/{meeting_id}/documents"): "ProtocolService.authorize_write_meeting",
+    ("POST", "/api/meetings/{meeting_id}/documents"): "ProtocolService.authorize_text_meeting",
     ("POST", "/api/meetings/{meeting_id}/documents/paperless"): (
-        "ProtocolService.authorize_write_meeting (paperless.use in the route)"
+        "ProtocolService.authorize_text_meeting (paperless.use in the route)"
     ),
     ("GET", "/api/meetings/{meeting_id}/guests"): _MEETING_MANAGE,
     ("POST", "/api/meetings/{meeting_id}/guests/admit-all"): _MEETING_MANAGE,
@@ -190,7 +201,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/meetings/{meeting_id}/join-code/rotate"): _MEETING_MANAGE,
     ("GET", "/api/meetings/{meeting_id}/protocol"): "ProtocolService.authorize_read_meeting",
     ("POST", "/api/meetings/{meeting_id}/protocol"): "ProtocolService.authorize_write_meeting",
-    ("GET", "/api/meetings/{meeting_id}/known-names"): "ProtocolService.authorize_write_meeting",
+    ("GET", "/api/meetings/{meeting_id}/known-names"): "ProtocolService.authorize_text_meeting",
     ("POST", "/api/meetings/{meeting_id}/minute-taker-handover"): "HandoverOps.can_hand_over",
     ("DELETE", "/api/meetings/{meeting_id}/minute-taker-handover"): "HandoverOps.can_hand_over",
     ("POST", "/api/meetings/{meeting_id}/votes"): (

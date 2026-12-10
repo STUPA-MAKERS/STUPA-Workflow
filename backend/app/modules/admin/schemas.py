@@ -9,10 +9,10 @@ definitions come from the ``config_schemas`` models. The branding model is
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.modules.applications.models import (
     DEFAULT_CONFIRM_TTL_HOURS,
@@ -134,13 +134,8 @@ class CdVariantLogoReorder(FrozenCamelModel, frozen=True):
     logo_ids: list[UUID] = Field(alias="logoIds")
 
 
-#: The most signature rows of one Antragsart or lines of one Gremium (spec 003005, 003007).
+#: The most signature rows of one Antragsart (spec 003005).
 MAX_SIGNATURE_ROWS = 10
-
-#: One signature line of the protocol PDF (spec 003007), for example "Schriftführung".
-SignatureLine = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
-]
 
 
 class GremiumOut(FrozenCamelModel, frozen=True):
@@ -186,10 +181,8 @@ class GremiumOut(FrozenCamelModel, frozen=True):
     )
     #: The final protocols of the gremium appear on the public protocols page.
     protocols_public: bool = Field(default=False, serialization_alias="protocolsPublic")
-    #: The signature lines that end the protocol PDF, in order (spec 003007).
-    protocol_signatures: list[str] = Field(
-        default_factory=list[str], serialization_alias="protocolSignatures"
-    )
+    #: The role of the gremium whose one holder signs as the Vorsitz (spec 003381).
+    chair_role_id: UUID | None = Field(default=None, serialization_alias="chairRoleId")
 
 
 class GremiumAdminOut(GremiumOut, frozen=True):
@@ -232,11 +225,6 @@ class GremiumCreate(FrozenCamelModel, frozen=True):
     #: Without a value the gremium takes ``termStartMonth`` of the meeting settings.
     term_start_month: int | None = Field(default=None, alias="termStartMonth", ge=1, le=12)
     protocols_public: bool = Field(default=False, alias="protocolsPublic")
-    protocol_signatures: list[SignatureLine] = Field(
-        default_factory=list[SignatureLine],
-        alias="protocolSignatures",
-        max_length=MAX_SIGNATURE_ROWS,
-    )
 
 
 class GremiumUpdate(FrozenCamelModel, frozen=True):
@@ -264,10 +252,8 @@ class GremiumUpdate(FrozenCamelModel, frozen=True):
     guests_may_vote: bool | None = Field(default=None, alias="guestsMayVote")
     term_start_month: int | None = Field(default=None, alias="termStartMonth", ge=1, le=12)
     protocols_public: bool | None = Field(default=None, alias="protocolsPublic")
-    #: A sent list replaces the lines; an omitted field keeps them.
-    protocol_signatures: list[SignatureLine] | None = Field(
-        default=None, alias="protocolSignatures", max_length=MAX_SIGNATURE_ROWS
-    )
+    #: Clearable to null: a role of this gremium, or no Vorsitz role (spec 003381).
+    chair_role_id: UUID | None = Field(default=None, alias="chairRoleId")
 
 
 class GremiumPublicPreview(FrozenCamelModel, frozen=True):
@@ -1017,6 +1003,23 @@ class PublicHelpOut(FrozenCamelModel, frozen=True):
     report_url: str = Field(default="", serialization_alias="reportUrl")
 
 
+class LinkHostsSettings(FrozenStrictCamelModel, frozen=True):
+    """The admin page "Link-Hosts" (``GET``/``PUT /admin/link-hosts``, spec 003394).
+
+    Each entry is a host name, such as ``example.org``, or a host name after ``*.``. The
+    service refuses another entry with 422 ``link_host_invalid``.
+    """
+
+    hosts: list[str] = Field(default_factory=list, max_length=200)
+
+    @field_validator("hosts")
+    @classmethod
+    def _short(cls, v: list[str]) -> list[str]:
+        if any(len(entry) > 260 for entry in v):
+            raise ValueError("an entry has at most 260 characters")
+        return v
+
+
 class HelpPageSettings(FrozenStrictCamelModel, frozen=True):
     """The admin page "Hilfe" (``GET``/``PUT /admin/help``).
 
@@ -1058,6 +1061,9 @@ class PublicSiteConfigOut(FrozenCamelModel, frozen=True):
     help: PublicHelpOut | None = None
     #: The features that are on. A feature that needs a feature that is off reads as off.
     features: FeatureSwitches = Field(default_factory=FeatureSwitches)
+    #: The page "Link-Hosts" has at least one entry, so the kind `Web-Link` shows
+    #: (spec 003394). The entries themselves stay out.
+    web_links: bool = Field(default=False, serialization_alias="webLinks")
 
 
 #: The API caps the link lifetime at ten years. A larger value adds nothing, and a

@@ -56,6 +56,9 @@ dependencies = [
     # age encryption for the backup archives. pyrage is the rust `age` implementation,
     # so an archive stays readable with the standard `age` CLI off host.
     "pyrage>=1.2",
+    # The canonical JSON of RFC 8785, which the signature of a document dataset signs
+    # (spec 003306). Pure Python package.
+    "rfc8785>=0.1.4",
     # QR code of the join link of a public meeting. segno is BSD-3-Clause, pure
     # Python and has no dependencies. The API sends the module matrix; the browser
     # draws it, so no QR library runs in the frontend bundle.
@@ -116,12 +119,13 @@ type = "layers"
 containers = ["app.modules"]
 exhaustive = true
 layers = [
-    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : paperless_filing : team_pages : event_sales",
+    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : team_pages : event_sales : document_pages",
     "protocol : livevote : todos : calendar : events",
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",
-    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud",
-    "gremien : site_config : audit : auth : antiabuse : pdf",
+    "document_store",
+    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud : web_links",
+    "gremien : site_config : audit : auth : antiabuse",
 ]
 
 [[tool.importlinter.contracts]]

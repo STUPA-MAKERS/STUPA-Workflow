@@ -96,6 +96,8 @@ export interface PublicSiteConfig {
    * spec 003280). Missing on an older server.
    */
   readonly help?: { readonly wikiUrl: string; readonly reportUrl?: string };
+  /** The page Link-Hosts has at least one entry, so the kind Web-Link shows (spec 003395). */
+  readonly webLinks?: boolean;
 }
 
 /** Upload limits of the wizard (`attachmentLimits` of the public site config). */
@@ -572,7 +574,7 @@ export interface TimelineEventOutWire {
   readonly voteDeleted?: boolean;
   /** The decision that this status change carried. */
   readonly decision?: TimelineDecision | null;
-  /** `amountChange`: a later change of the approved amount; the state stays. */
+  /** `amountChange`: a later change of the approval; the state stays. */
   readonly kind?: TimelineKind;
   /** A person forced this state. */
   readonly forced?: boolean;
@@ -580,7 +582,7 @@ export interface TimelineEventOutWire {
   readonly forceReason?: string | null;
   /** The decision made outside the platform that fired this branch. */
   readonly outsideDecision?: OutsideDecision | null;
-  /** The change of the approved amount of an `amountChange` entry. */
+  /** The change of the approval of an `amountChange` entry. */
   readonly amountChange?: AmountChange | null;
   /** The event of a Bestellung of an `order` entry. */
   readonly order?: TimelineOrderEvent | null;
@@ -632,6 +634,9 @@ export interface OutsideDecision {
 export interface AmountChange {
   readonly previousAmount?: string | null;
   readonly approvedAmount?: string | null;
+  /** The conditions before the change; null for a change before spec 001621. */
+  readonly previousConditions?: readonly string[] | null;
+  readonly conditions?: readonly string[];
   /** The reason; null in the applicant view. */
   readonly reason?: string | null;
   readonly decisionDate?: string | null;
@@ -898,18 +903,22 @@ export interface OutsideDecisionBody {
   readonly decision?: DecisionProposal | null;
 }
 
-/** `POST /applications/{id}/approved-amount`: a later change of the approved amount. */
+/** `POST /applications/{id}/approved-amount`: a later change of the approval. */
 export interface AmendAmountBody {
   readonly approvedAmount: string;
+  /** The new conditions; left out keeps the conditions (spec 001620). */
+  readonly conditions?: readonly string[];
   readonly reason: string;
   readonly decisionDate: string;
   readonly gremiumId: Uuid;
 }
 
-/** The answer of a change of the approved amount. */
+/** The answer of a change of the approval. */
 export interface AmendAmountResult {
   readonly previousAmount: string | null;
   readonly approvedAmount: string;
+  readonly previousConditions?: readonly string[];
+  readonly conditions?: readonly string[];
   readonly decidedAt: IsoDateTime;
 }
 
@@ -2018,6 +2027,9 @@ export interface MeetingOutWire {
   readonly canManage?: boolean;
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite?: boolean;
+  /** Change the settings and the agenda items: `canManage` or the global
+   *  `meeting.edit_all` (spec 003318). */
+  readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes?: boolean;
   /** Eligible to vote in this meeting. The user needs a role with `vote.cast`. */
@@ -2027,6 +2039,8 @@ export interface MeetingOutWire {
   readonly canFinalize?: boolean;
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol. */
   readonly canDelete?: boolean;
+  /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417). */
+  readonly protocolFinal?: boolean;
   /** The periods of the protocol keepers, running and ended, in time order. */
   readonly keeperPeriods?: readonly KeeperPeriod[];
   /** The handover planned for the next agenda item. */
@@ -2252,6 +2266,9 @@ export interface Meeting {
   readonly canManage: boolean;
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite: boolean;
+  /** Change the settings and the agenda items: `canManage` or the global
+   *  `meeting.edit_all` (spec 003318). The mapper fills it; a mock may leave it out. */
+  readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes: boolean;
   /** Eligible to vote in this meeting. */
@@ -2262,6 +2279,9 @@ export interface Meeting {
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol.
    *  The server sets it, because the client does not know the protocol status. */
   readonly canDelete: boolean;
+  /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417).
+   *  The mapper fills it; a mock may leave it out. */
+  readonly protocolFinal?: boolean;
   /** The periods of the protocol keepers, running and ended, in time order. */
   readonly keeperPeriods: readonly KeeperPeriod[];
   /** The handover planned for the next agenda item, or `null`. */

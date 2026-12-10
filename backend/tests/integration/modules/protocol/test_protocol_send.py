@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
@@ -23,9 +22,9 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
+from tests._support.document_service import echo_printer
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -45,18 +44,6 @@ class _Storage:
         self.blobs.pop(key, None)
 
 
-class _Typst:
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        return b"%PDF-final"
-
-
 class _Queue:
     def __init__(self) -> None:
         self.sent: list[MailMessage] = []
@@ -69,7 +56,7 @@ def _service(session: AsyncSession, storage: _Storage, queue: _Queue) -> Protoco
     return ProtocolService(
         session,
         storage=cast("ObjectStorage", storage),
-        typst=cast("TypstClient", _Typst()),
+        printer=echo_printer(),
         mail_queue=queue,
     )
 
@@ -113,7 +100,7 @@ async def test_send_mails_the_final_pdf(maker: async_sessionmaker[AsyncSession])
     assert count >= 1 and out.is_sent is True
     assert len(queue.sent) == 1
     assert "verteiler@example.org" in queue.sent[0].to
-    assert [a.content for a in queue.sent[0].attachments] == [b"%PDF-final"]
+    assert [a.content[:4] for a in queue.sent[0].attachments] == [b"%PDF"]
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)
         assert protocol is not None and protocol.sent_at == now + timedelta(minutes=5)
@@ -160,10 +147,10 @@ async def test_send_of_a_draft_is_refused(
     assert missing.status_code == 404, missing.text
 
 
-async def test_send_without_the_public_pdf_is_refused(
+async def test_an_item_that_turned_non_public_mails_the_public_pdf(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """An item that turned non-public after the finalize needs the public PDF: 409, no mail."""
+    """(spec 003352): both documents exist, so a later non-public item mails the public PDF."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
     await _with_list(maker, s.gremium_id)
@@ -177,20 +164,16 @@ async def test_send_without_the_public_pdf_is_refused(
         item.non_public = True
         await session.commit()
     async with maker() as session:
-        with pytest.raises(ConflictError) as caught:
-            await _service(session, storage, queue).send(
-                s.protocol_id, now=now + timedelta(minutes=5), actor=ADMIN_SUB
-            )
-    assert caught.value.code == "protocol_pdf_missing"
-    assert queue.sent == []
+        await _service(session, storage, queue).send(
+            s.protocol_id, now=now + timedelta(minutes=5), actor=ADMIN_SUB
+        )
+        await session.commit()
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)
-        assert protocol is not None and protocol.sent_at is None
-    assert [
-        e
-        for e in await audit_actions(maker, target_id=s.protocol_id)
-        if e.action == "protocol_send"
-    ] == []
+        assert protocol is not None and protocol.public_pdf_storage_key is not None
+        public = storage.blobs[protocol.public_pdf_storage_key]
+    assert len(queue.sent) == 1
+    assert [a.content for a in queue.sent[0].attachments or []] == [public]
 
 
 class _BrokenStorage(_Storage):

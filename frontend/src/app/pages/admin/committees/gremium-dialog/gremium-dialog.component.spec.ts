@@ -42,6 +42,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
     updateGremium: jest.fn((id: string, b: Partial<Gremium>) => of({ ...STUPA, id, ...b })),
     getGremiumPublicPreview: jest.fn(() => of({ finalCount: 6, missingCount: 5 })),
     getGremiumDefaults: jest.fn(() => of(NO_DEFAULTS)),
+    listGremiumRoles: jest.fn(() => of([])),
     ...over,
   };
 }
@@ -107,6 +108,36 @@ describe('GremiumDialogComponent', () => {
    * The switches are the guest ballot, delegation, delegation to externals, delegation in
    * elections and the public page.
    */
+  it('picks the Vorsitz role among the roles of the gremium (spec 003381)', async () => {
+    const roles = [
+      { id: 'r-1', gremiumId: 'g-1', key: 'member', name: { de: 'Mitglied' } },
+      { id: 'r-2', gremiumId: 'g-1', key: 'vorsitz', name: { de: 'Vorsitz' } },
+    ];
+    const { api } = await setup(STUPA, makeApi({ listGremiumRoles: jest.fn(() => of(roles)) }));
+    expect(api.listGremiumRoles).toHaveBeenCalledWith('g-1', { quiet: true });
+    await pickOption(screen.getByRole('combobox', { name: 'Vorsitz-Rolle' }), 'Vorsitz');
+    await userEvent.click(save());
+    await waitFor(() =>
+      expect(api.updateGremium).toHaveBeenCalledWith('g-1', expect.objectContaining({ chairRoleId: 'r-2' })),
+    );
+  });
+
+  it('saves no Vorsitz role without a choice and lists none when the roles fail', async () => {
+    const { api } = await setup(
+      { ...STUPA, chairRoleId: null },
+      makeApi({ listGremiumRoles: jest.fn(() => throwError(() => new Error('x'))) }),
+    );
+    await userEvent.click(save());
+    await waitFor(() =>
+      expect(api.updateGremium).toHaveBeenCalledWith('g-1', expect.objectContaining({ chairRoleId: null })),
+    );
+  });
+
+  it('shows no Vorsitz role for a new gremium', async () => {
+    await setup(null);
+    expect(screen.queryByRole('combobox', { name: 'Vorsitz-Rolle' })).toBeNull();
+  });
+
   it('has no switch to change a ballot after casting', async () => {
     await setup(STUPA);
     expect(screen.queryByText(/Stimme nach Abgabe/)).toBeNull();
@@ -129,13 +160,11 @@ describe('GremiumDialogComponent', () => {
     const mail = screen.getByRole('textbox', { name: 'Zusätzliche Protokoll-Empfänger' });
     await userEvent.clear(mail);
     await userEvent.type(mail, 'a@x.de, b@x.de;{enter}c@x.de');
-    const signs = screen.getByRole('textbox', { name: 'Unterschriften im Protokoll' });
-    await userEvent.type(signs, ' Kasse {enter}{enter}Vorsitz');
     await userEvent.click(save());
     expect(api.updateGremium).toHaveBeenCalledWith('g-1', {
+      chairRoleId: null,
       name: 'Studierendenparlament',
       protocolsPublic: false,
-      protocolSignatures: ['Kasse', 'Vorsitz'],
       cdVariantId: 'cd-2',
       defaultLang: 'en',
       allowVoteDelegation: true,
@@ -175,7 +204,6 @@ describe('GremiumDialogComponent', () => {
     expect(api.createGremium).toHaveBeenCalledWith({
       name: 'Finanz Ausschuss',
       protocolsPublic: false,
-      protocolSignatures: [],
       slug: 'finanz-ausschuss',
       cdVariantId: null,
       defaultLang: 'de',

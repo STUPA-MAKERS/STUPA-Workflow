@@ -2,17 +2,11 @@
 id: "003111"
 title: An uploaded file is never uploaded again by a new try
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-25
-tests:
-  - "backend/tests/integration/modules/paperless/test_paperless.py:test_a_failed_task_read_does_not_upload_again"
-implementation:
-  - backend/app/modules/paperless/filings.py
-  - backend/app/modules/paperless_filing/runner.py
+updated: 2026-12-09
 scope:
   - backend/app/modules/paperless
-  - backend/app/modules/paperless_filing
 ---
 
 # An uploaded file is never uploaded again by a new try
