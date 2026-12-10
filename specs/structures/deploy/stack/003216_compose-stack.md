@@ -48,9 +48,9 @@ flowchart TD
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `altcha` | deploy/docker-compose.yml | The service of the image `ghcr.io/altcha-org/sentinel:1.31.1`, on the network internal. |
+| `altcha` | deploy/docker-compose.yml | The service of the image `ghcr.io/altcha-org/sentinel:1.31.2`, on the network internal. |
 | `api` | backend | The service built from `backend`, on the network internal. |
-| `clamav` | deploy/docker-compose.yml | The service of the image `clamav/clamav:1.4.3`, on the network internal. |
+| `clamav` | deploy/docker-compose.yml | The service of the image `clamav/clamav:1.4.7`, on the network internal. |
 | `migrate` | backend | The service built from `backend`, on the network internal. |
 | `minio` | deploy/docker-compose.yml | The service of the image `pgsty/minio:RELEASE.2026-08-04T00-00-00Z`, on the network internal. |
 | `postgres` | deploy/docker-compose.yml | The service of the image `postgres:16-alpine`, on the network internal. |
