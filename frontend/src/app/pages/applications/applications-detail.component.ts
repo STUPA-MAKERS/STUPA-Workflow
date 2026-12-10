@@ -619,7 +619,7 @@ export class ApplicationsDetailComponent {
    */
   readonly canOrder = computed(() => {
     const app = this.app();
-    return !!app && !!this.orderList()?.canCreate && Number(app.approvedAmount ?? app.amount ?? 0) > 0;
+    return !!app && !!this.orderList()?.canCreate && Number(app.approvedAmount ?? 0) > 0;
   });
 
   /** Open the form of a new Bestellung with this Antrag on the page "Bestellungen". */

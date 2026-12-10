@@ -1380,7 +1380,7 @@ describe('ApplicationsDetailComponent', () => {
       }),
     );
     const { http, detectChanges, cmp } = await setup();
-    http.expectOne(url('')).flush(appWire());
+    http.expectOne(url('')).flush({ ...appWire(), approvedAmount: '500.00' });
     detectChanges();
     expect(list).toHaveBeenCalledWith('app-1');
     const rows = cmp.linkedRows().filter((row) => row.icon === 'package');
