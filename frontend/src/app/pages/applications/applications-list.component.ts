@@ -22,6 +22,7 @@ import { searchPlaceholder } from '@shared/util/search-placeholder';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import type {
+  Application,
   ApplicationListItem,
   ApplicationListQuery,
   ApplicationType,
@@ -79,10 +80,12 @@ import { DecisionDialogComponent } from './decision-dialog/decision-dialog.compo
 import {
   RowTransitionsMenuComponent,
   type RowAction,
-  rowArchiveItem,
-  rowForceItem,
-  rowMenuShown,
+  rowFacts,
 } from './row-transitions-menu/row-transitions-menu.component';
+import { applicationPdfFile, archiveItem, forceItem } from './application-actions.util';
+import { OutsideDecisionDialogComponent } from './outside-decision-dialog/outside-decision-dialog.component';
+import { API_BASE_URL } from '@core/api/api.config';
+import { FileOpenService } from '@shared/viewer/file-open.service';
 import { ApplicationCaptureComponent } from './capture/application-capture.component';
 import { BULK_MAX, BulkDialogComponent, type BulkMode } from './bulk-dialog/bulk-dialog.component';
 import { debounced } from '@shared/debounced';
@@ -172,6 +175,7 @@ type FilterSheet = 'more' | null;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    OutsideDecisionDialogComponent,
     SheetBodyDirective,
     RowChevronComponent,
     MetaLineComponent,
@@ -229,12 +233,12 @@ export class ApplicationsListComponent {
   private readonly toast = inject(ToastService);
   private readonly railStatus = inject(RailStatusService);
   private readonly page = inject(ApplicationsPageService);
+  private readonly apiBase = inject(API_BASE_URL);
+  private readonly files = inject(FileOpenService);
 
   readonly canExport = computed(() => this.auth.can('application.export'));
   /** The multiple selection with its bulk actions (spec 001700). */
   readonly canBulk = computed(() => this.auth.can('application.manage'));
-  /** The ⋮ of a row shows only when it holds an action (spec github.com/STUPA-MAKERS/ui-kit:001981). */
-  readonly showRowMenu = computed(() => rowMenuShown(this.auth));
   /** The rows show check boxes. */
   readonly selecting = signal(false);
   readonly selected = signal<ReadonlySet<Uuid>>(new Set());
@@ -486,8 +490,9 @@ export class ApplicationsListComponent {
    */
   private swipeOf(item: ApplicationListItem): Pick<ListRow, 'swipeRight' | 'swipeLeft'> {
     const t = (key: TranslationKey) => this.i18n.translate(key);
-    const force = rowForceItem(this.auth, t);
-    const archive = rowArchiveItem(this.auth, t, item);
+    const facts = rowFacts(this.auth, item);
+    const force = forceItem(facts, t);
+    const archive = archiveItem(facts, t);
     return {
       swipeRight: force ? { id: force.id, label: force.label, icon: 'flow' } : null,
       swipeLeft: archive
@@ -758,6 +763,15 @@ export class ApplicationsListComponent {
 
   onRowAction(item: ApplicationListItem, action: RowAction): void {
     switch (action.kind) {
+      case 'newVersion':
+        this.createNewVersion(item);
+        return;
+      case 'outside':
+        this.openOutside(item);
+        return;
+      case 'pdf':
+        this.files.open(applicationPdfFile(this.apiBase, item.id, this.titleOf(item)));
+        return;
       case 'force':
         this.forceFor.set(item);
         this.forceOpen.set(true);
@@ -781,6 +795,45 @@ export class ApplicationsListComponent {
         }
         this.fire(item, action.transition.id);
     }
+  }
+
+  /** The Antrag of the dialog "Beschluss erfassen", read in full for its vote Gremium. */
+  readonly outsideFor = signal<Application | null>(null);
+  readonly outsideTitle = signal('');
+  readonly outsideOpen = signal(false);
+
+  /** "Beschluss erfassen" from a row: read the Antrag, then open the dialog of the detail. */
+  private openOutside(item: ApplicationListItem): void {
+    this.api.getApplication(item.id, { quiet: true }).subscribe({
+      next: (app) => {
+        this.outsideFor.set(app);
+        this.outsideTitle.set(this.titleOf(item));
+        this.outsideOpen.set(true);
+      },
+      error: (err: { status?: number }) => this.toast.show(this.i18n.translate(actionErrorKey(err.status)), 'error'),
+    });
+  }
+
+  onOutsideDone(): void {
+    const app = this.outsideFor();
+    if (app) this.changed(app.id, 'updated');
+  }
+
+  /** "Neue Fassung" from a row (spec 001720): make it and open it, as the detail does. */
+  private createNewVersion(item: ApplicationListItem): void {
+    if (this.busyRow()) return;
+    this.busyRow.set(item.id);
+    this.api.newVersion(item.id).subscribe({
+      next: (res) => {
+        this.busyRow.set(null);
+        this.changed(item.id, 'updated');
+        void this.router.navigate(['/applications', res.applicationId]);
+      },
+      error: () => {
+        this.busyRow.set(null);
+        this.toast.show(this.i18n.translate('status.newVersion.failed'), 'error');
+      },
+    });
   }
 
   private fire(item: ApplicationListItem, transitionId: Uuid): void {

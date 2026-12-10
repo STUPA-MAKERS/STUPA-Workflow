@@ -11,50 +11,31 @@ import { ApiClient } from '@core/api/api-client.service';
 import type { ApplicationListItem, Transition } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import { isRejection } from '../applications.util';
+import {
+  applicationActions,
+  applicationRowSections,
+  mayFireTransitions,
+  type ApplicationActionFacts,
+} from '../application-actions.util';
 import { RowMenuComponent, type RowMenuItem, type RowMenuSection, ButtonGroupComponent } from '@stupa-makers/ui-kit';
 
-type T = (key: Parameters<I18nService['translate']>[0]) => string;
-
-/** "Archivieren" or "Aus Archiv holen" of a row, or null without the permission. */
-export function rowArchiveItem(auth: AuthService, t: T, item: ApplicationListItem): RowMenuItem | null {
-  if (!auth.can('application.archive')) return null;
-  const archived = item.archivedAt !== null;
+/** The facts of the actions of a list row (spec 003433). */
+export function rowFacts(auth: AuthService, item: ApplicationListItem): ApplicationActionFacts {
   return {
-    id: 'archive',
-    label: t(archived ? 'applications.row.unarchive' : 'applications.row.archive'),
-    icon: 'archive',
+    can: (permission) => auth.can(permission),
+    observed: item.observed === true,
+    state: item.state,
+    archived: item.archivedAt !== null,
   };
-}
-
-/**
- * "Status setzen" of a row, or null without the permission. The menu and the swipe of
- * the row both use it, so the two show the same item with the same rule.
- */
-export function rowForceItem(auth: AuthService, t: T): RowMenuItem | null {
-  if (!auth.can('application.force_status')) return null;
-  return { id: 'force', label: t('applications.detail.forceStatus'), icon: 'flow' };
-}
-
-const ROW_MENU_PERMISSIONS = [
-  'application.transition',
-  'application.archive',
-  'application.force_status',
-  'application.delete',
-] as const;
-
-/**
- * True when the reader may do anything from the row menu. Without one of these rights the list
- * draws no ⋮ at all, because a press on the row already opens it (spec github.com/STUPA-MAKERS/ui-kit:001981).
- */
-export function rowMenuShown(auth: AuthService): boolean {
-  return ROW_MENU_PERMISSIONS.some((p) => auth.can(p));
 }
 
 /** What the reader chose in the row menu. The list page carries it out. */
 export type RowAction =
-  | { readonly kind: 'archive' }
+  | { readonly kind: 'newVersion' }
+  | { readonly kind: 'outside' }
   | { readonly kind: 'force' }
+  | { readonly kind: 'archive' }
+  | { readonly kind: 'pdf' }
   | { readonly kind: 'delete' }
   | { readonly kind: 'transition'; readonly transition: Transition };
 
@@ -90,40 +71,21 @@ export class RowTransitionsMenuComponent {
   private readonly transitions = signal<Transition[]>([]);
   private seq = 0;
 
-  private readonly canTransition = computed(() => this.auth.can('application.transition'));
+  private readonly facts = computed(() => rowFacts(this.auth, this.item()));
 
   protected readonly label = computed(() =>
     this.i18n.translate('applications.row.menu', { title: this.title() }),
   );
 
-  protected readonly sections = computed<RowMenuSection[]>(() => {
-    const t: T = (key) => this.i18n.translate(key);
-    const transitions: RowMenuItem[] = this.transitions().map((tr) => ({
-      id: `t:${tr.id}`,
-      label: tr.label || t('applications.transitions.fallback'),
-      icon: isRejection(tr) ? 'x' : tr.addsToAgenda ? 'cal' : 'play',
-      danger: isRejection(tr),
-    }));
-    const archive = rowArchiveItem(this.auth, t, this.item());
-    const force = rowForceItem(this.auth, t);
-    const actions: RowMenuItem[] = [
-      ...(archive ? [archive] : []),
-      ...(force ? [force] : []),
-    ];
-    const danger: RowMenuItem[] = this.auth.can('application.delete')
-      ? [{ id: 'delete', label: t('applications.detail.delete'), icon: 'trash', danger: true }]
-      : [];
-    return [
-      { label: t('applications.transitions.title'), items: transitions },
-      { items: actions },
-      { items: danger },
-    ];
+  protected readonly sections = computed<readonly RowMenuSection[]>(() => {
+    const t = (key: Parameters<I18nService['translate']>[0]): string => this.i18n.translate(key);
+    return applicationRowSections(applicationActions(this.facts(), this.transitions(), t), t);
   });
 
   /** The menu opened: load the transitions of this row afresh. */
   protected onOpened(): void {
     this.transitions.set([]);
-    if (!this.canTransition()) return;
+    if (!mayFireTransitions(this.facts())) return;
     this.seq = this.seq + 1;
     const seq = this.seq;
     this.pending.set(true);
