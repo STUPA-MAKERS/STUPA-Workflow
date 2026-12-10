@@ -2,7 +2,7 @@
 id: "003430"
 title: Each row of the Abstimmungen has the menu of its vote
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
