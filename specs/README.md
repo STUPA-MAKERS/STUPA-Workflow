@@ -12,7 +12,7 @@ specs/
     functional/
       administration/  accounts, admin, audit, backups, files, privacy, translations
       applications/    applications, dashboard, flow, forms
-      collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos
+      collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos, web-links
       finance/         budget, invoices, orders
       integrations/    documents, external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
       meetings/        calendar, delegations, meetings, protocols, voting
@@ -122,6 +122,7 @@ specs/
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
 | [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | approved |
+| [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -506,6 +507,13 @@ specs/
 | [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | approved |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every person with a role on a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
+| [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |
+| [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | approved |
+| [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | approved |
+| [003397](requirements/functional/collaboration/web-links/003397_host-removed.md) | A web link whose host is no longer allowed does not show | approved |
+| [003398](requirements/functional/collaboration/web-links/003398_not-in-outputs.md) | No output for other readers names a web link | approved |
+| [003399](requirements/functional/collaboration/web-links/003399_graph.md) | The graph shows web links | approved |
+| [003400](requirements/functional/collaboration/web-links/003400_mcp.md) | An MCP link tool names a web address by its address | approved |
 | [000138](requirements/functional/finance/budget/000138_cost-centre-picker.md) | The cost centre pickers are fixed | approved |
 | [000139](requirements/functional/finance/budget/000139_close-fiscal-year.md) | A fiscal year closes and reopens | approved |
 | [000140](requirements/functional/finance/budget/000140_default-fiscal-year.md) | The default fiscal year holds today | approved |
@@ -1233,6 +1241,9 @@ specs/
 | [003100](requirements/non-functional/security/network/003100_pretix-mollie-hosts.md) | The pretix and Mollie clients call only allowed hosts | approved |
 | [003101](requirements/non-functional/security/network/003101_pretix-mollie-tokens.md) | The pretix and Mollie tokens never leave the server | approved |
 | [003252](requirements/non-functional/security/network/003252_nextcloud-clouds-from-env.md) | The allowed Nextcloud instances come from the deploy settings | approved |
+| [003391](requirements/non-functional/security/network/003391_web-link-address.md) | A linked web address is https on port 443 with an allowed host | approved |
+| [003392](requirements/non-functional/security/network/003392_web-link-host-match.md) | A host entry matches its host exactly, and `*.` matches the subdomains | approved |
+| [003393](requirements/non-functional/security/network/003393_web-link-no-fetch.md) | The server never calls a linked web address | approved |
 | [000668](requirements/non-functional/usability/controls/000668_fiscal-year-chip.md) | The fiscal year is chosen with a chip | approved |
 | [000676](requirements/non-functional/usability/controls/000676_tickets-word-in-admin.md) | Verwaltung says "Tickets" | removed |
 | [000931](requirements/non-functional/usability/controls/000931_back-closes-budget-dialogs.md) | The dialogs of the Haushalt close on Back | approved |
@@ -1431,6 +1442,7 @@ specs/
 | [003245](structures/backend/models/003245_models-event-sales.md) | The database models of the module event_sales | approved |
 | [003286](structures/backend/models/003286_models-nextcloud.md) | The database models of the module nextcloud | draft |
 | [003319](structures/backend/models/003319_models-document-store.md) | The database models of the module document_store | approved |
+| [003401](structures/backend/models/003401_models-web-links.md) | The database models of the module web_links | approved |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
 ## Upstream

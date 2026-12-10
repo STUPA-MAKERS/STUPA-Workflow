@@ -21,6 +21,8 @@ import {
   type TodoLinkKind,
   type TodoLinkTarget,
   type TodoMember,
+  type UrlLinkEnd,
+  targetEnd,
 } from '@core/api/todos.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -54,6 +56,8 @@ export interface NewTodoLink {
   readonly kind: TodoLinkKind;
   readonly targetId: Uuid;
   readonly label: string;
+  /** The end of a web link: its address and the typed title (spec 003390). */
+  readonly end?: UrlLinkEnd;
 }
 
 /**
@@ -257,8 +261,11 @@ export class TodoNewDialogComponent {
       this.links.update((list) => list.filter((l) => linkKey(l.kind, l.targetId) !== key));
       return;
     }
-    const label = `${this.i18n.translate(LINK_KIND_LABEL[hit.kind])} · ${hit.title}`;
-    this.links.update((list) => [...list, { kind: hit.kind, targetId: hit.targetId, label }]);
+    const end = targetEnd(hit);
+    const title = 'url' in end ? end.title || hit.title : hit.title;
+    const label = `${this.i18n.translate(LINK_KIND_LABEL[hit.kind])} · ${title}`;
+    const link = { kind: hit.kind, targetId: hit.targetId, label };
+    this.links.update((list) => [...list, 'url' in end ? { ...link, end } : link]);
   }
 
   unlink(link: NewTodoLink): void {
@@ -283,7 +290,7 @@ export class TodoNewDialogComponent {
         descriptionMd: this.description().trim() || null,
         dueDate: this.due() || null,
         ...this.copied(),
-        links: this.links().map((l) => ({ kind: l.kind, targetId: l.targetId })),
+        links: this.links().map((l) => l.end ?? { kind: l.kind, targetId: l.targetId }),
       })
       .subscribe({
         next: (card) => {

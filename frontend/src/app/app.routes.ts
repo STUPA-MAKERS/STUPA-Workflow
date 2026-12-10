@@ -823,6 +823,13 @@ export const routes: Routes = [
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
+            path: 'link-hosts',
+            data: { title: 'admin.linkHosts.title', permission: ['admin.link_hosts'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),
+          },
+          {
             path: 'help',
             data: { title: 'admin.help.title', permission: 'admin.site', parent: ['admin'] },
             canActivate: [authGuard],

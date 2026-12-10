@@ -1116,7 +1116,7 @@ export class TodoCardDetailComponent {
     if (!c) return;
     const link = c.links.find((l) => l.kind === hit.kind && l.targetId === hit.targetId);
     if (link) this.write(this.api.removeLink(c.id, link.id));
-    else this.write(this.api.addLink(c.id, hit.kind, hit.targetId));
+    else this.write(this.api.addLink(c.id, hit));
   }
 
   removeLink(link: TodoLink): void {

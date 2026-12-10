@@ -42,6 +42,7 @@ export const ADMIN_AREA_PERMISSIONS = [
   'admin.order_statuses',
   'admin.event_statuses',
   'admin.features',
+  'admin.link_hosts',
   'admin.paperless',
   'admin.pretix',
   'admin.mollie',

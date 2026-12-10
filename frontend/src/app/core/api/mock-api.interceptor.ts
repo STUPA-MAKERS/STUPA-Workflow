@@ -148,6 +148,7 @@ const MOCK_PRINCIPAL: Principal = {
     'document.manage',
     'pretix.use',
     'admin.features',
+    'admin.link_hosts',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',
@@ -2007,6 +2008,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         linkTtlDays: null,
         attachmentLimits: null,
         branding: null,
+        webLinks: true,
       };
       return ok(config);
     }

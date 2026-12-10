@@ -36,6 +36,7 @@ export const GRAPH_KINDS: readonly GraphKind[] = [
   'document',
   'paperless',
   'nextcloud',
+  'url',
 ];
 
 /** `link` is a link that a person made, `builtin` a relation of the data (spec 001424). */

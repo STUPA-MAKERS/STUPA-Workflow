@@ -1,0 +1,43 @@
+<app-settings-screen
+  [head]="{ title: 'admin.linkHosts.title' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: !body() }"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <ng-template screenGroup="hosts">
+    @if (draft().hosts.length) {
+      <app-field-group>
+        @for (host of draft().hosts; track host) {
+          <app-field-row [label]="'admin.linkHosts.host' | t" [value]="host">
+            <app-button-group trail>
+              <app-button
+                variant="text"
+                size="sm"
+                [iconOnly]="true"
+                [ariaLabel]="('admin.common.remove' | t) + ': ' + host"
+                (click)="remove(host)"
+              ><app-icon name="trash" /></app-button>
+            </app-button-group>
+          </app-field-row>
+        }
+      </app-field-group>
+    }
+  </ng-template>
+  <ng-template screenGroup="add">
+    <app-input
+      name="newHost"
+      [label]="'admin.linkHosts.host' | t"
+      [error]="newError()"
+      [ngModel]="newHost()"
+      (ngModelChange)="newHost.set($event)"
+      (keydown.enter)="add()"
+    />
+    <app-button-group>
+      <app-button variant="secondary" [disabled]="!newEntry()" (click)="add()">
+        <app-icon name="plus" /> {{ 'admin.linkHosts.add' | t }}
+      </app-button>
+    </app-button-group>
+  </ng-template>
+</app-settings-screen>

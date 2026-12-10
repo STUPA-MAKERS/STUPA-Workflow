@@ -107,3 +107,17 @@ def paperless_links_off(monkeypatch: pytest.MonkeyPatch) -> None:
         return False
 
     monkeypatch.setattr("app.modules.todos.links.links_part_on", _off)
+
+
+@pytest.fixture(autouse=True)
+def web_links_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stub the list of the page "Link-Hosts" as empty, so a session fake needs no row for it.
+
+    The web links have their tests on a real Postgres
+    (`tests/integration/modules/todos/test_web_links.py`).
+    """
+
+    async def _none(_session: AsyncSession) -> tuple[str, ...]:
+        return ()
+
+    monkeypatch.setattr("app.modules.todos.links.link_hosts", _none)

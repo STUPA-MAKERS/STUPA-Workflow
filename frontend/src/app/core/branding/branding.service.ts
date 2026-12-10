@@ -133,6 +133,15 @@ export class BrandingService {
 
   private readonly _wikiUrl = signal(BrandingService.DEFAULT_WIKI_URL);
   private readonly _reportUrl = signal('');
+  private readonly _webLinks = signal(false);
+
+  /** The kind Web-Link shows in "Verknüpfen": the page Link-Hosts has an entry (spec 003395). */
+  readonly webLinks = this._webLinks.asReadonly();
+
+  /** The page Link-Hosts saved its list: the kind Web-Link shows at once, or goes. */
+  setWebLinks(on: boolean): void {
+    this._webLinks.set(on);
+  }
 
   /** The link "Handbuch" of the help menu (`help.wikiUrl`). */
   readonly wikiUrl = this._wikiUrl.asReadonly();
@@ -283,6 +292,7 @@ export class BrandingService {
         if (cfg.attachmentLimits) this._attachmentLimits.set(cfg.attachmentLimits);
         if (cfg.help?.wikiUrl) this._wikiUrl.set(cfg.help.wikiUrl);
         this._reportUrl.set(cfg.help?.reportUrl ?? '');
+        this._webLinks.set(cfg.webLinks === true);
         this.features.apply(cfg.features);
         this._loaded.set(true);
       },

@@ -393,6 +393,7 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'todos.linkKind.invoice': 'todos.linkKind.invoice',
   'todos.linkKind.meeting': 'todos.linkKind.meeting',
   'todos.linkKind.nextcloud': 'todos.linkKind.nextcloud',
+  'todos.linkKind.url': 'todos.linkKind.url',
   'todos.linkKind.todo': 'todos.linkKind.todo',
   'todos.linkKind.vote': 'todos.linkKind.vote',
   'todos.list.due': 'todos.list.due',

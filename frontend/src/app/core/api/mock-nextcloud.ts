@@ -55,12 +55,20 @@ function row(file: TodoLinkTarget, extra: Partial<LinkRow> = {}): LinkRow {
   };
 }
 
-/** The links of a demo Antrag: two Nextcloud files, one of a cloud that does not answer. */
+/** The links of a demo Antrag: two Nextcloud files, one of a cloud that does not answer, and a web link. */
 const MOCK_LINKS_OUT: LinksOut = {
   canLink: true,
   links: [
     row(FILES[0]),
     row(FILES[2], { id: 'l-nc-down', targetId: 'nc000000-0000-0000-0000-000000000009', accessible: false, title: null, url: null, detail: null, unavailable: true }),
+    row(FILES[0], {
+      id: 'l-web-1',
+      kind: 'url',
+      targetId: 'we000000-0000-0000-0000-000000000001',
+      title: 'Angebotsseite Bühnentechnik',
+      url: 'https://shop.example.org/buehne/angebot',
+      detail: { address: 'https://shop.example.org/buehne/angebot' },
+    }),
   ],
 };
 

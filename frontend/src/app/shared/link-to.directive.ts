@@ -10,14 +10,14 @@ export function isExternalUrl(url: string | null | undefined): url is string {
  * A link to the address of a linked element (spec 002765).
  *
  * An address of the app ("/meetings/m-1?item=a-1") opens through the router. An address that
- * leaves the app opens in a new tab.
+ * leaves the app opens in a new tab, without the referrer (spec 003393).
  */
 @Directive({
   selector: 'a[appLinkTo]',
   host: {
     '[attr.href]': 'appLinkTo()',
     '[attr.target]': "external() ? '_blank' : null",
-    '[attr.rel]': "external() ? 'noopener' : null",
+    '[attr.rel]': "external() ? 'noopener noreferrer' : null",
     '(click)': 'onClick($event)',
   },
 })
