@@ -36,6 +36,7 @@ from app.modules.applications.webhook_fields import emit_application_event
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.budget.form_options import budget_field_options
+from app.modules.document_store.service import remove_element_documents
 from app.modules.forms.models import FormField
 from app.modules.forms.service import FormsService
 from app.modules.forms.validation import (
@@ -238,8 +239,11 @@ class EditOps(ApplicationsServiceBase):
         await self.session.refresh(app)
         return await self._to_out(app, include_pii=False, strip_pii_fields=strip_pii_fields)
 
-    async def delete(self, application_id: UUID, *, actor: str | None) -> None:
+    async def delete(self, application_id: UUID, *, actor: str | None) -> list[str]:
         """Delete an application and cascade to the dependent rows.
+
+        The documents of the Antrag leave with it (spec 003364); the method returns the
+        storage keys of their PDFs, which the caller drops after the commit.
 
         The cascade covers the PII, the versions, the events and the budget rows.
         The delete is irreversible, so the method audits it. It writes an
@@ -267,8 +271,10 @@ class EditOps(ApplicationsServiceBase):
                 "versionCount": int(version_count or 0),
             },
         )
+        keys = await remove_element_documents(self.session, "application", [app.id], None)
         await self.session.delete(app)
         await self.session.commit()
+        return keys
 
     async def versions(
         self,

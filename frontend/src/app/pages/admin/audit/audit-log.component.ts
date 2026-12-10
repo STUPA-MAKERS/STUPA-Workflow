@@ -198,6 +198,13 @@ export const AUDIT_ACTIONS = [
   'order_update',
   'order_status',
   'order_delete',
+  'document_create',
+  'document_upload',
+  'document_replace',
+  'document_restore',
+  'document_update',
+  'document_delete',
+  'document_mapping',
   'link_add',
   'link_remove',
 ] as const;

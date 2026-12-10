@@ -8,10 +8,10 @@ updated: 2026-12-02
 tests:
   - "backend/tests/unit/modules/paperless/test_paperless_token.py:test_a_token_does_not_insert_or_file"
 implementation:
-  - backend/app/modules/paperless_filing/router.py
+  - backend/app/modules/paperless/router.py
   - backend/app/modules/protocol/documents_router.py
 scope:
-  - backend/app/modules/paperless_filing
+  - backend/app/modules/paperless
   - backend/app/modules/protocol
   - mcp/
 ---

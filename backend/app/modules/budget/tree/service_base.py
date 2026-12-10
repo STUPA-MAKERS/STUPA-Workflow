@@ -123,6 +123,9 @@ class BudgetTreeServiceBase:
         """
         self.session = session
         self.storage = storage
+        #: The keys of the PDFs of the documents that a delete removed (spec 003364); the
+        #: route drops them after its commit.
+        self.dropped_keys: list[str] = []
         self.settings = settings or get_settings()
         self.actor = actor
 
@@ -407,8 +410,10 @@ class BudgetTreeServiceBase:
         Raises:
             ValidationProblem: `cost_centre_income` (422).
         """
-        if node is not None and fiscal_year_id is not None and await self.is_income(
-            node, fiscal_year_id
+        if (
+            node is not None
+            and fiscal_year_id is not None
+            and await self.is_income(node, fiscal_year_id)
         ):
             raise ValidationProblem(
                 "An Antrag takes only a Kostenstelle on the expense side.",

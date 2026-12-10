@@ -4,7 +4,7 @@ title: The scope paperless:use carries only paperless.use
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-09
 tests:
   - "backend/tests/unit/modules/auth/test_paperless_scope.py:test_the_scope_carries_only_paperless_use"
   - "backend/tests/unit/modules/auth/test_paperless_scope.py:test_the_consent_shows_the_scope_only_to_a_holder"
@@ -22,7 +22,7 @@ implementation:
 scope:
   - backend/app/modules/auth
   - backend/app/modules/todos
-  - backend/app/modules/paperless_filing
+  - backend/app/modules/paperless
   - frontend/src/app/pages/account
   - mcp/
 ---
@@ -31,7 +31,8 @@ scope:
 
 The OAuth scope `paperless:use` must carry exactly the permission `paperless.use`. The default scope of the server and of the MCP must hold it, so the MCP asks for it without a setting. The consent page must show it with its own text in German and English, and only to a person who holds `paperless.use`. The consent page must show it unticked, also for a holder, so the person gives it on purpose by ticking it. A token with the scope must reach these routes, under the rules of (spec 002764) and (spec 001404):
 
-- `POST /api/links`, `GET /api/links` and `DELETE /api/links/{id}` with a Paperless end - `GET /api/links/targets?kind=paperless` - `GET /api/paperless/documents/{kind}/{id}`
+- `POST /api/links`, `GET /api/links` and `DELETE /api/links/{id}` with a Paperless end
+- `GET /api/links/targets?kind=paperless`
 
 A token without the scope must get 403 there as before (`link_forbidden` or `forbidden`). No scope must carry `admin.paperless`.
 

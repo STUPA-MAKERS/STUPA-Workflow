@@ -7,10 +7,8 @@ owner: frederikbeimgraben
 updated: 2026-11-06
 implementation:
   - backend/app/modules/protocol/service/render.py
-  - typst/template/protocol.typ
 scope:
   - backend/app/modules/protocol
-  - typst/
 ---
 
 # The CD variant selects the layout

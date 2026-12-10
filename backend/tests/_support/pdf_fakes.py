@@ -1,15 +1,13 @@
-"""Test fakes for the PDF unit tests. They use no real typst, MinIO, Redis or database.
+"""Test fakes for the PDF unit tests. They use no real service, MinIO, Redis or database.
 
 `FakePdfSession` serves the database methods that `PdfService` and `RenderPipeline` call
 (`get`, `scalar`, `add`, `flush`, `commit`) from an in-memory store. `FakeSessionmaker`
-hands that session out as an async context manager. `FakeTypst` returns fixed results or
-raises a configured error. `FakeRenderQueue` collects the enqueued job ids.
+hands that session out as an async context manager. `FakeRenderQueue` collects the enqueued job ids.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from typing import Any
 
 
@@ -63,37 +61,6 @@ class FakeSessionmaker:
         return None
 
 
-class FakeTypst:
-    """Fake typst client. It returns fixed PDF bytes or raises a given error."""
-
-    def __init__(self, *, pdf: bytes = b"%PDF-1.4 fake", error: Exception | None = None) -> None:
-        """Set up the call records.
-
-        The fake records the corporate-design config and the logo assets of each call. A
-        render without a CD variant records ``None`` for both.
-        """
-        self.pdf = pdf
-        self.error = error
-        self.calls: list[tuple[str, str | None]] = []
-        self.configs: list[Mapping[str, object] | None] = []
-        self.assets: list[Mapping[str, bytes] | None] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append((markdown, variant))
-        self.configs.append(config)
-        self.assets.append(assets)
-        if self.error is not None:
-            raise self.error
-        return self.pdf
-
-
 class FakeRenderQueue:
     """Collects the enqueued job ids."""
 
@@ -102,3 +69,88 @@ class FakeRenderQueue:
 
     async def enqueue(self, job_id: uuid.UUID) -> None:
         self.enqueued.append(job_id)
+
+
+class FakeProtocolRender:
+    """Stand-in for the protocol render of ``RenderOps`` through the document service.
+
+    The real render reads the database and stores a version of the document of each
+    variant (spec 003352). The fake records each render, raises the given error, or sets
+    the key column of the variant and returns the PDF. The finalize renders both variants.
+    """
+
+    def __init__(
+        self,
+        *,
+        pdf: bytes = b"%PDF-1.4 fake",
+        error: Exception | None = None,
+        build: bool = False,
+    ) -> None:
+        """With `build`, an internal render also builds the Markdown of the protocol.
+
+        The public Markdown is built once by the snapshot of `_render_both`, so the fake
+        reads the same rows in the same order as the render through typst once did.
+        """
+        self.pdf = pdf
+        self.error = error
+        self.build = build
+        self.calls: list[dict[str, Any]] = []
+        self.markdowns: list[str] = []
+
+    def key(self, protocol: Any, *, public: bool) -> str:
+        return f"documents/{protocol.id}/{'public' if public else 'internal'}.pdf"
+
+    def install(self, monkeypatch: Any) -> FakeProtocolRender:
+        fake = self
+
+        async def _render_pdf(
+            svc: Any, protocol: Any, *, public: bool = False, watermark: str | None = None
+        ) -> bytes | None:
+            fake.calls.append({"protocol": protocol, "public": public, "watermark": watermark})
+            if svc.storage is None:
+                return None
+            if fake.build and not public:
+                await svc._build_document(protocol)
+            if fake.error is not None:
+                raise fake.error
+            if not watermark:
+                setattr(
+                    protocol,
+                    "public_pdf_storage_key" if public else "pdf_storage_key",
+                    fake.key(protocol, public=public),
+                )
+            return fake.pdf
+
+        async def _render_both(
+            svc: Any, protocol: Any, *, mail_public: bool, compare: bool = True
+        ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
+            from app.modules.protocol.public import PublicSnapshot, apply_public_snapshot
+
+            if svc.storage is None:
+                return (), None
+            internal = await _render_pdf(svc, protocol, public=False)
+            snapshot = PublicSnapshot()
+            await svc._build_document(protocol, public=True, snapshot=snapshot)
+            public = await _render_pdf(svc, protocol, public=True)
+            apply_public_snapshot(protocol, snapshot, public or b"")
+            return (), (public if mail_public else internal)
+
+        async def _render_public(svc: Any, protocol: Any) -> bytes | None:
+            return await _render_pdf(svc, protocol, public=True)
+
+        base = "app.modules.protocol.service.render.RenderOps"
+        monkeypatch.setattr(f"{base}._render_pdf", _render_pdf)
+        monkeypatch.setattr(f"{base}._render_both", _render_both)
+        monkeypatch.setattr(f"{base}._render_public", _render_public)
+        if self.build:
+            from app.modules.protocol.service.document import DocumentOps
+
+            built = DocumentOps._build_document
+
+            async def _recorded(svc: Any, protocol: Any, **kwargs: Any) -> str:
+                markdown = await built(svc, protocol, **kwargs)
+                fake.markdowns.append(markdown)
+                return markdown
+
+            monkeypatch.setattr(DocumentOps, "_build_document", _recorded)
+        return self

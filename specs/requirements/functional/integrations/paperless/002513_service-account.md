@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-11-23
 tests:
-  - "backend/tests/unit/modules/paperless/test_client.py:test_each_request_carries_the_token_and_none_deletes"
+  - "backend/tests/unit/modules/paperless/test_client.py:test_each_request_carries_the_token_and_only_reads"
 implementation:
   - backend/app/modules/paperless/client.py
 scope:

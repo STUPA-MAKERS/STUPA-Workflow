@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import uuid
 from datetime import UTC, datetime
 from datetime import date as _date
@@ -10,15 +11,10 @@ from typing import Any
 
 import pytest
 
-from app.modules.files.pdf_branding import PdfBranding, RenderGraphic
-from app.modules.meetings.protocol_models import Protocol
+from app.modules.protocol import dataset as ds
 from app.modules.protocol.markdown import sanitize_user_markdown
 from app.modules.protocol.public import PublicProtocolService, PublicSnapshot, PublicTop
-from app.modules.protocol.service import ProtocolService
-from app.settings import get_settings
 from app.shared.errors import NotFoundError
-from tests._support.media_fakes import MediaSession, MediaStorage, add_image
-from tests._support.pdf_fakes import FakeTypst
 
 A = uuid.UUID("0b7c6f0e-3a51-4c3e-9b8e-6f1d2a3b4c5d")
 B = uuid.UUID("1b7c6f0e-3a51-4c3e-9b8e-6f1d2a3b4c5d")
@@ -36,95 +32,31 @@ def test_sanitizer_still_neutralizes_other_absolute_paths() -> None:
     assert out.count("(Bild entfernt)") == 2
 
 
-class _RenderSession(MediaSession):
-    """The media session plus `scalar` for the CD lookup (no variant)."""
-
-    async def scalar(self, _stmt: object) -> None:
-        return None
-
-
-def _protocol(cd_variant: str | None = None) -> Protocol:
-    proto = Protocol(meeting_id=uuid.uuid4(), gremium_id=uuid.uuid4(), markdown="", status="draft")
-    proto.id = uuid.uuid4()
-    proto.cd_variant = cd_variant
-    return proto
+def test_the_dataset_refers_to_each_loaded_image_by_name() -> None:
+    """Rule: (spec 003315). A loaded image goes into ``images``; the body names it."""
+    body = f"![b](/api/media/images/{B})\n\n![a](/api/media/images/{A})\n"
+    text, images = ds.with_images(body, {f"img-{B}.jpg": b"BBB", f"img-{A}.png": b"AAA"})
+    assert text == f"![b](img-{B}.jpg)\n\n![a](img-{A}.png)\n"
+    assert [(i["name"], i["media_type"]) for i in images] == [
+        (f"img-{B}.jpg", "image/jpeg"),
+        (f"img-{A}.png", "image/png"),
+    ]
+    assert images[0]["content"] == base64.b64encode(b"BBB").decode()
 
 
-def _service(session: _RenderSession, storage: MediaStorage, typst: FakeTypst) -> ProtocolService:
-    return ProtocolService(
-        session,  # pyright: ignore[reportArgumentType]
-        storage=storage,
-        typst=typst,  # pyright: ignore[reportArgumentType]
-        settings=get_settings(),
-    )
+def test_an_image_that_did_not_load_keeps_its_path() -> None:
+    """The PDF then shows the text of the image."""
+    body = f"![weg](/api/media/images/{C})"
+    assert ds.with_images(body, {}) == (body, [])
 
 
-_BRANDING: list[PdfBranding] = []
-
-
-@pytest.fixture(autouse=True)
-def _pdf_branding(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The footer graphic is the Skyline unless a test puts another branding first."""
-
-    async def branding(_session: object, _storage: object) -> PdfBranding:
-        return _BRANDING.pop(0) if _BRANDING else PdfBranding(footer=RenderGraphic("Skyline"))
-
-    monkeypatch.setattr("app.modules.protocol.service.render.active_pdf_branding", branding)
-
-
-async def test_render_sends_the_footer_graphic() -> None:
-    """Rule: (spec 000892). The protocol carries the footer graphic."""
-    session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
-    _BRANDING.append(PdfBranding(footer=RenderGraphic("footer-graphic.svg", b"<svg/>")))
-    await _service(session, storage, typst)._render_pdf(_protocol(), "# TOP\n")
-    assert typst.configs[-1] == {"footer_graphic": "footer-graphic.svg"}
-    assert typst.assets[-1] == {"footer-graphic.svg": b"<svg/>"}
-    _BRANDING.append(PdfBranding())
-    await _service(session, storage, typst)._render_pdf(_protocol(), "# TOP\n")
-    assert typst.configs[-1] == {"footer_graphic": ""}
-
-
-async def test_render_sends_the_images_as_assets() -> None:
-    session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
-    a = add_image(session, storage, b"A" * 3, "image/png")
-    b = add_image(session, storage, b"B" * 3, "image/jpeg")
-    markdown = f"# TOP\n\n![b](/api/media/images/{b})\n\n![a](/api/media/images/{a})\n"
-    pdf = await _service(session, storage, typst)._render_pdf(_protocol(), markdown)
-    assert pdf == typst.pdf
-    assert typst.assets[-1] == {f"img-{b}.jpg": b"BBB", f"img-{a}.png": b"AAA"}
-
-
-async def test_render_merges_the_images_with_the_logos(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _cd(*_args: object) -> Any:
-        return SimpleNamespace(assets={"a1-logo.png": b"LOGO"})
-
-    monkeypatch.setattr("app.modules.protocol.service.render.resolve_cd_variant_by_key", _cd)
-    monkeypatch.setattr(
-        "app.modules.protocol.service.render.cd_render_config", lambda _cd: {"logos": ["x"]}
-    )
-    session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
-    a = add_image(session, storage, b"A", "image/webp")
-    await _service(session, storage, typst)._render_pdf(
-        _protocol("custom"), f"![a](/api/media/images/{a})"
-    )
-    assert typst.assets[-1] == {"a1-logo.png": b"LOGO", f"img-{a}.webp": b"A"}
-    assert typst.configs[-1] == {"logos": ["x"], "footer_graphic": "Skyline"}
-
-
-async def test_render_without_images_and_logos_sends_no_assets() -> None:
-    session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
-    await _service(session, storage, typst)._render_pdf(_protocol(), "# TOP\n\nText\n")
-    assert typst.assets[-1] is None
-
-
-async def test_render_never_fails_for_a_missing_image() -> None:
-    session, storage, typst = _RenderSession(), MediaStorage(), FakeTypst()
-    gone = add_image(session, storage, b"G")
-    storage.objects.clear()
-    markdown = f"![weg](/api/media/images/{gone}) ![nie](/api/media/images/{uuid.uuid4()})"
-    pdf = await _service(session, storage, typst)._render_pdf(_protocol(), markdown)
-    assert pdf == typst.pdf
-    assert typst.assets[-1] is None
+def test_the_head_logo_is_the_first_uploaded_title_logo() -> None:
+    assets = {"a1-logo.png": b"LOGO", "b2.svg": b"<svg/>"}
+    assert ds.logo(assets, ("Vendored", "b2.svg", "a1-logo.png")) == {
+        "media_type": "image/png",
+        "content": base64.b64encode(b"LOGO").decode(),
+    }
+    assert ds.logo({}, ("Vendored",)) is None
 
 
 class _Result:

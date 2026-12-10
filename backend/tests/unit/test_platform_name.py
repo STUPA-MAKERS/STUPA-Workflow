@@ -12,16 +12,13 @@ from pathlib import Path
 #: From tests/unit/, parents[3] is the repo root.
 _ROOT = Path(__file__).resolve().parents[3]
 
-#: The sources of every text that a person sees: the frontend, the backend, the MCP server
-#: and the PDF render service. Tests are left out, because they may name the old text to
-#: prove that it is gone.
+#: The sources of every text that a person sees: the frontend, the backend and the MCP
+#: server. Tests are left out, because they may name the old text to prove that it is gone.
 _SOURCES = (
     "frontend/src",
     "frontend/public",
     "backend/app",
     "mcp/antragsplattform_mcp",
-    "typst/typst_service",
-    "typst/template",
 )
 
 _SUFFIXES = {".ts", ".html", ".json", ".webmanifest", ".py", ".j2", ".typ", ".md", ".txt"}

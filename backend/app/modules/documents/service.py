@@ -1,23 +1,21 @@
-"""Collect the data of an Antrag PDF and render it with the typst service.
+"""Collect the data of an Antrag and make its document (spec 003335, 003346, 003347).
 
-`ApplicationPdfService` reads an Antrag the way a reader sees it, builds the Markdown
-with `build_application_document` and renders it in the design of the Gremium of the
-Antrag. Two callers use it:
+`ApplicationPdfService` reads an Antrag the way a reader sees it. Two callers use it:
 
-* The export route (`GET /api/applications/{id}/pdf`) renders the current version for
-  the reader. It reads through `ApplicationsService.get_for`, so the PDF shows the same
-  fields as the detail page (spec 000882).
-* The protocol renders a frozen version as an Anlage (spec 000884). It reads one
-  `SubmissionVersion` and leaves out the status and the decision, because the protocol
-  holds the vote result. The public variant prints the ``isPII`` answers and the
-  applicant as a black bar (spec 000886).
+* The export route (`GET /api/applications/{id}/pdf`, "Als PDF öffnen") renders the
+  current version. For a reader who sees each field it is the document of the Antrag:
+  the store adds a version unless the content is equal (spec 003333, 003335). A reader
+  with a limited view gets a PDF that is not stored (spec 003337, 003347).
+* The protocol renders a frozen version as an Anlage (spec 000884). It is not stored. The
+  public variant shows the ``isPII`` answers and the applicant as a black bar
+  (spec 000886).
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import KW_ONLY, dataclass
 from datetime import date, datetime
 from typing import Any
@@ -33,41 +31,43 @@ from app.modules.applications.models import Applicant, Application, SubmissionVe
 from app.modules.applications.schemas import ApplicationOut
 from app.modules.applications.service import ApplicationsService
 from app.modules.applications.service.service_base import pii_keys_for_type
-from app.modules.documents.application_markdown import (
+from app.modules.document_store.models import DocumentType
+from app.modules.document_store.service import (
+    Content,
+    DocumentStore,
+    Element,
+    Printer,
+    Rendered,
+    Revision,
+)
+from app.modules.documents.content import (
+    LANG,
+    TEXTS,
     ApplicationDoc,
     DecisionView,
     FormSection,
-    anlage_link,
-    build_application_document,
+    application_data,
 )
 from app.modules.files.models import Attachment
-from app.modules.files.pdf_branding import (
-    active_pdf_branding,
-    export_render_assets,
-    export_render_config,
-)
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import EffectiveFormOut
 from app.modules.gremien.models import Gremium
 from app.modules.media.refs import document_path
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.pdf.typst_client import TypstClient, TypstError
+from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.settings import Settings
-from app.shared.errors import BadRequestError, NotFoundError, ServiceUnavailableError
+from app.shared.errors import AppError, NotFoundError
 from app.shared.i18n import resolve_i18n
-
-LANG = "de"
-"""The language of the PDF."""
 
 logger = logging.getLogger("app.documents")
 
-#: The results of a motion vote as the Antrag PDF prints them. A tie rejects a motion
-#: (spec 000026), so a stored ``tie`` prints as a rejection.
+#: The result of a motion vote as the document names it; the label comes from the text
+#: catalog. A tie rejects a motion (spec 000026), so a stored ``tie`` is a rejection.
 _RESULTS: dict[str, str] = {
-    "passed": "Angenommen",
-    "rejected": "Abgelehnt",
-    "tie": "Abgelehnt",
+    "passed": "passed",
+    "rejected": "rejected",
+    "tie": "rejected",
 }
 
 _ANLAGE_NAMESPACE = uuid.UUID("6f1c4d1e-9a51-4c43-8f0e-2b7d3c9a8e15")
@@ -91,8 +91,13 @@ Anlagen only in a text that holds it."""
 
 
 def anlage_reference(item_id: uuid.UUID, title: str, *, public: bool) -> str:
-    """Write the reference line of the Antrag Anlage of one agenda item (spec 000884)."""
-    return anlage_link(title, document_path(anlage_id(item_id, public=public)))
+    """Write the reference line of the Antrag Anlage of one agenda item (spec 000884).
+
+    The protocol refers to the Anlage with a link to its embedded PDF; the dataset turns
+    it into an entry of ``attachments`` (spec 003351).
+    """
+    label = (title or "-").replace("[", "(").replace("]", ")").replace("\n", " ")
+    return f"[Antrag {label}]({document_path(anlage_id(item_id, public=public))})"
 
 
 def _uuid_or_none(value: str) -> uuid.UUID | None:
@@ -121,9 +126,10 @@ def _sections(form: EffectiveFormOut) -> tuple[FormSection, ...]:
     )
 
 
-def _title(data: Mapping[str, Any]) -> str:
+def _title(data: Mapping[str, Any], type_name: str | None) -> str:
+    """The title of the Antrag, else the name of its Antragsart."""
     title = data.get("title")
-    return title.strip() if isinstance(title, str) and title.strip() else "Antrag"
+    return title.strip() if isinstance(title, str) and title.strip() else (type_name or "-")
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,15 +138,15 @@ class ApplicationPdfService:
 
     Attributes:
         session: The database session of the request.
-        storage: The object storage, for the PDF branding.
-        typst: The client of the render service, or `None` when it is not configured.
+        storage: The object storage.
+        printer: The printer of the document service, or `None` when it is not configured.
         settings: The settings, for the local time zone.
     """
 
     session: AsyncSession
     _: KW_ONLY
     storage: ObjectStorage | None
-    typst: TypstClient | None
+    printer: Printer | None
     settings: Settings
 
     def _received_on(self, app: Application) -> date:
@@ -255,14 +261,15 @@ class ApplicationPdfService:
                 conditions=tuple(out.decision.conditions),
                 decided_at=out.decision.decided_at,
                 gremium_name=out.decision.gremium_name if voted else None,
-                result=_RESULTS["passed"] if voted else None,
+                result="passed" if voted else None,
             )
             if out.decision is not None
             else await self._vote_decision(app.id)
         )
+        type_name = await self._type_name(app.type_id)
         return ApplicationDoc(
-            title=_title(out.data),
-            type_name=await self._type_name(app.type_id),
+            title=_title(out.data, type_name),
+            type_name=type_name,
             gremium_name=gremium.name if gremium is not None else None,
             state_label=resolve_i18n(out.state.label, LANG) if out.state is not None else None,
             received_on=self._received_on(app),
@@ -277,6 +284,7 @@ class ApplicationPdfService:
             files=await self._file_names(app.id, app.data, hidden),
             decision=decision,
             signatures=await self._signs(app.type_id),
+            full_view=not hidden and not access.is_observer,
         )
 
     async def version_doc(
@@ -328,9 +336,10 @@ class ApplicationPdfService:
         applicant = await self.session.scalar(
             select(Applicant).where(Applicant.application_id == application_id)
         )
+        type_name = await self._type_name(app.type_id)
         return ApplicationDoc(
-            title=_title(data),
-            type_name=await self._type_name(app.type_id),
+            title=_title(data, type_name),
+            type_name=type_name,
             gremium_name=gremium.name if gremium is not None else None,
             state_label=None,
             received_on=self._received_on(app),
@@ -409,34 +418,64 @@ class ApplicationPdfService:
         if doc is None:
             return None
         try:
-            return await self.render(doc)
-        except (BadRequestError, ServiceUnavailableError):
+            return await self.view(doc, item.application_id)
+        except AppError:
             logger.warning(
                 "antrag anlage not rendered", extra={"application_id": str(item.application_id)}
             )
             return None
 
-    async def render(self, doc: ApplicationDoc) -> bytes:
-        """Render a document with the export logo and the footer graphic (spec 000891, 000892).
+    def _store(self) -> DocumentStore:
+        return DocumentStore(
+            self.session, storage=self.storage, printer=self.printer, settings=self.settings
+        )
+
+    async def element(self, doc: ApplicationDoc, application_id: uuid.UUID) -> Element:
+        """The element of the document of an Antrag (spec 003303, 003324, 003325)."""
+        type_id = await self.session.scalar(
+            select(DocumentType.id)
+            .join(Application, Application.type_id == DocumentType.application_type_id)
+            .where(Application.id == application_id)
+        )
+        if type_id is None:  # pragma: no cover - each Antragsart has its type
+            raise NotFoundError("Document type not found.", code="document_type_not_found")
+        base = self.settings.public_base_url.rstrip("/")
+        return Element(
+            kind="application",
+            id=application_id,
+            type_id=type_id,
+            title=doc.title,
+            correspondent=doc.gremium_name,
+            uri=f"{base}/applications/{application_id}",
+        )
+
+    def builder(self, doc: ApplicationDoc) -> Callable[[Revision], Awaitable[Content]]:
+        """The builder of the content of an Antrag for a revision of its type (spec 003346)."""
+
+        async def build(revision: Revision) -> Content:
+            texts = await TranslationService(self.session).default_texts(TEXTS)
+            return Content("form", application_data(doc, texts, revision.title))
+
+        return build
+
+    async def render(
+        self, doc: ApplicationDoc, application_id: uuid.UUID, actor: uuid.UUID | None
+    ) -> bytes:
+        """Make the PDF of "Als PDF öffnen" (spec 003335, 003337, 003347).
+
+        A reader who sees each field gets the current version of the document of the
+        Antrag; a reader with a limited view gets a PDF that is not stored.
 
         Raises:
-            ServiceUnavailableError: The render service is not configured or failed for
-                a short time (503).
-            BadRequestError: The render service refused the document (400).
+            ServiceUnavailableError: The service is not configured or does not answer (503).
+            ValidationProblem: The service refused the data (422).
         """
-        if self.typst is None:
-            raise ServiceUnavailableError("PDF rendering is not available.")
-        branding = await active_pdf_branding(self.session, self.storage)
-        try:
-            return await self.typst.render_pdf(
-                build_application_document(doc),
-                variant=None,
-                config=export_render_config(branding, footer=True),
-                assets=export_render_assets(branding),
-            )
-        except TypstError as exc:
-            if not exc.retryable:
-                raise BadRequestError(
-                    f"Application could not be rendered: {exc}", code="render_failed"
-                ) from exc
-            raise ServiceUnavailableError("PDF rendering temporarily unavailable.") from exc
+        element = await self.element(doc, application_id)
+        if not doc.full_view:
+            return await self._store().view(element, self.builder(doc))
+        rendered: Rendered = await self._store().render_element(element, self.builder(doc), actor)
+        return rendered.pdf
+
+    async def view(self, doc: ApplicationDoc, application_id: uuid.UUID) -> bytes:
+        """Make a PDF of an Antrag that is not stored: an Anlage (spec 003337)."""
+        return await self._store().view(await self.element(doc, application_id), self.builder(doc))

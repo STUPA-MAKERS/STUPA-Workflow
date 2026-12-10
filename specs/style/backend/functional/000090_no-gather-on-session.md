@@ -9,12 +9,10 @@ implementation:
   - backend/app/
   - backend/worker/
   - mcp/
-  - typst/typst_service/
 scope:
   - backend/app/
   - backend/worker/
   - mcp/
-  - typst/typst_service/
 ---
 
 # One AsyncSession is never used concurrently

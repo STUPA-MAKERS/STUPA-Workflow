@@ -5,10 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-11-06
-implementation:
-  - typst/template/protocol.typ
+implementation: null
 scope:
-  - typst/
+  - backend/app/modules/document_store
 ---
 
 # The signature block stays on one page

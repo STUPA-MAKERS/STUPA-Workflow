@@ -9,11 +9,12 @@ applicant as a black bar, and a non-public TOP has no Anlage there.
 
 from __future__ import annotations
 
+import base64
+import json
 import uuid
-from collections.abc import AsyncIterator, Mapping
-from dataclasses import dataclass, field
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import Engine, update
@@ -24,17 +25,18 @@ from app.modules.application_types.models import ApplicationType
 from app.modules.applications.models import Application, SubmissionVersion
 from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
-from app.modules.documents.application_markdown import BAR, field_row
+from app.modules.document_store.client import DocumentServiceError
+from app.modules.documents.content import REDACTED
 from app.modules.documents.service import ApplicationPdfService, anlage_id
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import FormVersionCreate
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.pdf.typst_client import TypstClient, TypstError
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.settings import get_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.document_service import PDF, FakeDocumentClient, echo_printer, rows
 from tests._support.guest_apps import GuestSeed, seed_guest_flow
 
 pytestmark = pytest.mark.integration
@@ -84,29 +86,6 @@ class _Storage:
 
     async def remove(self, key: str) -> None:
         self.blobs.pop(key, None)
-
-
-@dataclass
-class _Typst:
-    """Record each render; an Antrag render answers its Markdown as the PDF bytes."""
-
-    calls: list[tuple[str, Mapping[str, bytes]]] = field(
-        default_factory=list[tuple[str, Mapping[str, bytes]]]
-    )
-    fail_antrag: bool = False
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        if self.fail_antrag and "typ: antrag" in markdown:
-            raise TypstError("down", retryable=True)
-        self.calls.append((markdown, dict(assets or {})))
-        return markdown.encode()
 
 
 async def _application(session: AsyncSession, seed: GuestSeed, *, zweck: str) -> uuid.UUID:
@@ -166,12 +145,25 @@ async def _meeting(
     return protocol, rows
 
 
-def _antrag_calls(typst: _Typst) -> list[str]:
-    return [md for md, _ in typst.calls if "typ: antrag" in md]
+class _FailAntrag(FakeDocumentClient):
+    """The service refuses every Antrag; the protocol still renders."""
+
+    async def render(self, dataset: dict[str, Any]) -> bytes:
+        if dataset.get("format") == "form":
+            raise DocumentServiceError("down")
+        return await super().render(dataset)
 
 
-def _protocol_calls(typst: _Typst) -> list[tuple[str, Mapping[str, bytes]]]:
-    return [(md, a) for md, a in typst.calls if "typ: antrag" not in md]
+def _protocols(client: FakeDocumentClient) -> list[dict[str, Any]]:
+    return [d["data"] for d in client.datasets if d.get("format") == "minutes"]
+
+
+def _anlagen(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The Anlagen of a protocol by name, each as the ``data`` of its Antrag."""
+    return {
+        a["name"]: json.loads(base64.b64decode(a["content"])[len(PDF) :].rsplit(b" #", 1)[0])
+        for a in data["attachments"]
+    }
 
 
 async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top(
@@ -198,36 +190,39 @@ async def test_the_protocol_appends_the_antrag_as_it_was_at_the_close_of_the_top
         protocol, (open_item, secret_item) = await _meeting(session, seed, tops)
         await _edit(session, open_id, "neue Fassung", start + timedelta(hours=1))
 
-        typst = _Typst()
+        client = FakeDocumentClient(echo=True)
         svc = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
-            typst=cast("TypstClient", typst),
+            printer=echo_printer(client),
         )
         await svc.finalize(protocol.id, now=datetime.now(UTC))
 
-    (internal_md, internal_assets), (public_md, public_assets) = _protocol_calls(typst)
-    internal_ref = f"/api/media/documents/{anlage_id(open_item.id, public=False)}"
-    public_ref = f"/api/media/documents/{anlage_id(open_item.id, public=True)}"
-    assert f"[Antrag Druckauftrag Plakate]({internal_ref})" in internal_md
-    assert f"[Antrag Druckauftrag Plakate]({public_ref})" in public_md
+    internal, public = _protocols(client)
+    internal_name = f"doc-{anlage_id(open_item.id, public=False)}.pdf"
+    public_name = f"doc-{anlage_id(open_item.id, public=True)}.pdf"
+    assert f"[Antrag Druckauftrag Plakate]({internal_name})" in internal["body"]
+    assert f"[Antrag Druckauftrag Plakate]({public_name})" in public["body"]
     secret_internal = anlage_id(secret_item.id, public=False)
     secret_public = anlage_id(secret_item.id, public=True)
-    assert f"doc-{secret_internal}.pdf" in internal_assets
-    assert f"doc-{secret_public}.pdf" not in public_assets
-    assert str(secret_public) not in public_md
+    assert f"doc-{secret_internal}.pdf" in _anlagen(internal)
+    assert f"doc-{secret_public}.pdf" not in _anlagen(public)
+    assert str(secret_public) not in public["body"]
 
-    internal_antrag = internal_assets[f"doc-{anlage_id(open_item.id, public=False)}.pdf"].decode()
-    public_antrag = public_assets[f"doc-{anlage_id(open_item.id, public=True)}.pdf"].decode()
-    assert "alte Fassung" in internal_antrag and "neue Fassung" not in internal_antrag
-    assert "\n".join(field_row("Version", ["`1`"])) in internal_antrag
-    assert _IBAN in internal_antrag and "Luis Meyer" in internal_antrag
-    assert "[!feld] Status" not in internal_antrag and "# Beschluss" not in internal_antrag
-    assert internal_antrag.count("[!unterschrift]") == 1  # (spec 003009)
-    assert public_antrag.count("[!unterschrift]") == 1
-    assert _IBAN not in public_antrag and "Luis Meyer" not in public_antrag
-    assert "\n".join(field_row("IBAN", [BAR])) in public_antrag
-    assert "\n".join(field_row("Antragsteller", [BAR])) in public_antrag
+    internal_antrag = _anlagen(internal)[internal_name]
+    public_antrag = _anlagen(public)[public_name]
+    found = rows(internal_antrag)
+    assert ("Antrag", "Version", "1") in found
+    assert "alte Fassung" in str(internal_antrag) and "neue Fassung" not in str(internal_antrag)
+    assert _IBAN in str(internal_antrag) and "Luis Meyer" in str(internal_antrag)
+    assert all(label != "Status" for _, label, _ in found)
+    assert all(section != "Beschluss" for section, _, _ in found)
+    assert len(internal_antrag["signatures"]) == 1  # (spec 003009)
+    assert len(public_antrag["signatures"]) == 1
+    assert _IBAN not in str(public_antrag) and "Luis Meyer" not in str(public_antrag)
+    public_rows = [(label, value) for _, label, value in rows(public_antrag)]
+    assert ("IBAN", REDACTED) in public_rows
+    assert ("Antragsteller", REDACTED) in public_rows
 
 
 async def test_the_vote_opening_fixes_the_version(
@@ -239,7 +234,7 @@ async def test_the_vote_opening_fixes_the_version(
         app_id = await _application(session, seed, zweck="v1")
         await _versions_at(session, app_id, start)
         _, (item,) = await _meeting(session, seed, [(app_id, False, None)])
-        pdfs = ApplicationPdfService(session, storage=None, typst=None, settings=get_settings())
+        pdfs = ApplicationPdfService(session, storage=None, printer=None, settings=get_settings())
         assert await pdfs.frozen_version(item) is None
 
         await _edit(session, app_id, "v2", start + timedelta(hours=2))
@@ -276,15 +271,15 @@ async def test_an_antrag_that_does_not_render_leaves_the_protocol_whole(
     async with maker() as session:
         app_id = await _application(session, seed, zweck="x")
         protocol, (item,) = await _meeting(session, seed, [(app_id, False, None)])
-        typst = _Typst(fail_antrag=True)
+        client = _FailAntrag(echo=True)
         svc = ProtocolService(
             session,
             storage=cast("ObjectStorage", _Storage()),
-            typst=cast("TypstClient", typst),
+            printer=echo_printer(client),
         )
         await svc.finalize(protocol.id, now=datetime.now(UTC))
 
-    ((internal_md, internal_assets),) = _protocol_calls(typst)
-    assert str(anlage_id(item.id, public=False)) in internal_md
-    assert not any(name.startswith("doc-") for name in internal_assets)
-    assert _antrag_calls(typst) == []
+    internal, _public = _protocols(client)
+    assert str(anlage_id(item.id, public=False)) in internal["body"]
+    assert internal["attachments"] == []
+    assert all(d.get("format") == "minutes" for d in client.datasets)

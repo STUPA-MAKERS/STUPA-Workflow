@@ -7,16 +7,13 @@ owner: frederikbeimgraben
 updated: 2026-11-15
 tests:
   - "backend/tests/unit/shared/test_blackout.py:test_black_out_parses_a_block_with_paragraphs_and_a_pdf"
-  - "typst/tests/test_markdown.py:test_blackout_block_keeps_its_content_in_the_internal_variant"
 implementation:
   - backend/app/shared/blackout.py
-  - typst/typst_service/markdown.py
   - frontend/src/app/shared/markdown/markdown.util.ts
   - frontend/vendor/ui-kit/markdown-editor/src/blackout.extension.ts
 scope:
   - backend/app/modules/protocol
   - backend/app/modules/livevote
-  - typst/
   - frontend/src/app/shared/markdown
   - frontend/src/app/features/meetings
   - frontend/vendor/ui-kit/markdown-editor

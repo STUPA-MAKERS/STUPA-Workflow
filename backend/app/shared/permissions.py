@@ -118,7 +118,7 @@ Keys that need a note:
 - `graph.view`: open the page "Graph", which draws the elements of every area and their
   relations at once. It opens the page only and gives no read access: each node keeps
   the read rule of its kind. No seeded role but the admin holds it.
-- `admin.paperless`: set the connection to Paperless, its switches and the actions of
+- `admin.paperless`: set the connection to Paperless and the switch of the insert on
   the page /admin/paperless. The holder gives the server an address to call and a token,
   so the key is separate from `admin.site`. No OAuth scope carries it, so an agent token
   never changes the connection.
@@ -136,9 +136,17 @@ Keys that need a note:
 - `pretix.use`: link an Event that the holder writes to a pretix event
   (spec 003091). A link acts with the token of the platform in pretix,
   so no seeded role but the admin holds it and no OAuth scope carries it (spec 003102).
-- `paperless.use`: open the filed document of an element in Paperless and insert a
-  document from Paperless. The holder reads what the account of the platform reads in
-  Paperless, so no seeded role but the admin holds it and no OAuth scope carries it.
+- `paperless.use`: link a Paperless document and insert a document from Paperless
+  (spec 002524). The holder reads what the account of the platform reads in Paperless,
+  so no seeded role but the admin holds it. Only the opt-in scope `paperless:use`
+  carries it (spec 002920).
+- `document.view`: read every document of the page "Dokumente" (/documents,
+  spec 003304). A person without it reads the documents of the elements that the person
+  reads.
+- `document.manage`: make, upload, replace, restore and delete a document
+  (spec 003304).
+- `admin.documents`: map the fields of the document types and of the forms to the data of
+  the platform on the page /admin/documents (spec 003338).
 """
 
 from __future__ import annotations
@@ -208,6 +216,9 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "admin.pretix",
     "admin.mollie",
     "pretix.use",
+    "document.view",
+    "document.manage",
+    "admin.documents",
 )
 
 

@@ -65,9 +65,7 @@ def _mail_queue(ctx: dict[str, Any]) -> MailQueue | None:
     return ctx.get("mail_queue") or mail_queue_from_pool(ctx.get("redis"))
 
 
-async def process_task_reminders(
-    ctx: dict[str, Any], *, now: datetime | None = None
-) -> int:
+async def process_task_reminders(ctx: dict[str, Any], *, now: datetime | None = None) -> int:
     """Send the due task reminders.
 
     This function is the arq cron entry point.
@@ -95,8 +93,7 @@ async def process_task_reminders(
             else None,
         )
         sent = [
-            await _remind_one_logged(session, service, settings, moment, entry)
-            for entry in due
+            await _remind_one_logged(session, service, settings, moment, entry) for entry in due
         ]
     return sum(sent)
 
@@ -174,9 +171,7 @@ async def _due_applications(
         s.id: s
         for s in (
             await session.scalars(
-                select(State).where(
-                    State.id.in_({r[1] for r in rows if r[1] is not None})
-                )
+                select(State).where(State.id.in_({r[1] for r in rows if r[1] is not None}))
             )
         ).all()
     }
@@ -282,9 +277,7 @@ async def _remind_one(
     because without it every run re-checks the same opted-out set.
     """
     app_row = (
-        await session.execute(
-            select(Application.data).where(Application.id == application_id)
-        )
+        await session.execute(select(Application.data).where(Application.id == application_id))
     ).first()
     if app_row is None:
         return False

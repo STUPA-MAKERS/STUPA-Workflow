@@ -26,6 +26,7 @@ ENTITY_FORM = "form"
 ENTITY_FLOW = "flow"
 ENTITY_SITE_CONFIG = "site_config"
 ENTITY_STATUS_LIST = "status_list"
+ENTITY_DOCUMENT_TYPE = "document_type"
 
 #: Entities that do not belong to one type share this ``entity_id``.
 GLOBAL_ID = "global"

@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.document_store.service import drop_keys, remove_element_documents
 from app.modules.files.cd_resolver import cd_variant_key_for_gremium
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
@@ -128,8 +129,10 @@ class DraftOps(ProtocolServiceBase):
                 "gremiumId": str(protocol.gremium_id),
             },
         )
+        keys = await remove_element_documents(self.session, "protocol", [protocol.id], None)
         await self.session.delete(protocol)
         await self.session.commit()
+        await drop_keys(self.storage, keys)
 
     async def drop_vote_callout(self, meeting_id: UUID, vote: Vote) -> None:
         """Prepare the protocol for the delete of a closed vote (spec 003142), no commit.
@@ -224,8 +227,7 @@ class DraftOps(ProtocolServiceBase):
         tz = self._tz()
         views = [await voting.get(other.id) for other in votes]
         snippets = [
-            _snippet(view, _vote_title(view.application_id, view.question), tz=tz)
-            for view in views
+            _snippet(view, _vote_title(view.application_id, view.question), tz=tz) for view in views
         ]
         index = next(i for i, other in enumerate(votes) if other.id == vote.id)
         protocol.markdown = drop_vote_block(protocol.markdown, snippets, index)

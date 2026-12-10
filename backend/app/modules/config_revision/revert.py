@@ -28,6 +28,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
 from app.modules.config_revision.reapply import reapply_snapshot
 from app.modules.config_revision.service import (
+    ENTITY_DOCUMENT_TYPE,
     ENTITY_FLOW,
     ENTITY_FORM,
     ENTITY_SITE_CONFIG,
@@ -47,6 +48,7 @@ _CONFIG_REVERT_PERM: dict[str, str] = {
     ENTITY_FORM: "form.configure",
     ENTITY_FLOW: "flow.configure",
     ENTITY_SITE_CONFIG: "admin.site",
+    ENTITY_DOCUMENT_TYPE: "admin.documents",
 }
 
 #: Budget mutations need the same permission as the original mutation. Structure work

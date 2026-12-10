@@ -16,7 +16,7 @@ import pytest
 from app.modules.audit.actions import AuditAction
 from app.modules.files.storage import StorageError
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.protocol.public import PublicSnapshot, PublicTop
+from app.modules.protocol.public import PublicSnapshot, PublicTop, apply_public_snapshot
 from app.modules.protocol.service import (
     ProtocolService,
     protocol_public_storage_key,
@@ -159,21 +159,32 @@ async def test_finalize_public_gremium_renders_public_version(
             snapshot.tops.append(PublicTop(number=1, title="A", markdown="x"))
         return "public" if public else "internal"
 
-    async def _render(protocol: Protocol, markdown: str, *, public: bool = False) -> bytes:
-        if public:
-            protocol.public_pdf_storage_key = protocol_public_storage_key(protocol.id)
-        else:
-            protocol.pdf_storage_key = protocol_storage_key(protocol.id)
-        return f"%PDF-{markdown}".encode()
+    async def _render(protocol: Protocol, *, public: bool = False) -> bytes:
+        key = (protocol_public_storage_key if public else protocol_storage_key)(protocol.id)
+        setattr(protocol, "public_pdf_storage_key" if public else "pdf_storage_key", key)
+        pdf = f"%PDF-{'public' if public else 'internal'}".encode()
+        await svc.storage.put(key, pdf, "application/pdf")  # type: ignore[union-attr]
+        return pdf
 
     async def _send(
         protocol: Protocol, pdf: bytes | None, recipients: object, *, queue: object, at: datetime
     ) -> None:
         mailed.append(pdf)
 
+    async def _render_both(
+        protocol: Protocol, *, mail_public: bool, compare: bool = True
+    ) -> tuple[tuple[tuple[str, bytes], ...], bytes | None]:
+        internal = await _render(protocol)
+        snapshot = PublicSnapshot()
+        await _build(protocol, public=True, snapshot=snapshot)
+        public = await _render(protocol, public=True)
+        apply_public_snapshot(protocol, snapshot, public)
+        return (), (public if mail_public else internal)
+
     monkeypatch.setattr(svc, "_has_non_public", _has_non_public)
     monkeypatch.setattr(svc, "_build_document", _build)
     monkeypatch.setattr(svc, "_render_pdf", _render)
+    monkeypatch.setattr(svc, "_render_both", _render_both)
 
     async def _recipients(_protocol: Protocol) -> list[str]:
         return ["a@x.de"]
@@ -299,7 +310,7 @@ async def test_gremien_missing_public_lists_the_gremien() -> None:
         return await original(stmt)
 
     session.scalars = _scalars  # type: ignore[method-assign]
-    with_storage = _service(session, storage=FakeStorage(), typst=object())
+    with_storage = _service(session, storage=FakeStorage(), printer=object())
     assert await with_storage.gremien_missing_public() == [gid]
     assert "public_pdf_storage_key" in statements[0]
     assert await _service(session).gremien_missing_public() == []
@@ -316,7 +327,7 @@ async def test_backfill_counts_each_outcome(monkeypatch: pytest.MonkeyPatch) -> 
         rolled.append(1)
 
     session.rollback = _rollback  # type: ignore[attr-defined]
-    svc = _service(session, storage=FakeStorage(), typst=object())
+    svc = _service(session, storage=FakeStorage(), printer=object())
     outcomes = {
         ids[0]: None,
         ids[1]: ServiceUnavailableError("later"),
@@ -410,13 +421,16 @@ def _wire_build(svc: ProtocolService, monkeypatch: pytest.MonkeyPatch) -> list[s
         snapshot.markdown = "Freitext"
         return "md"
 
-    async def _render(protocol: Protocol, markdown: str, *, public: bool = False) -> bytes:
-        rendered.append(markdown)
+    async def _render(protocol: Protocol, *, public: bool = False) -> bytes:
+        rendered.append("public" if public else "internal")
         protocol.public_pdf_storage_key = protocol_public_storage_key(protocol.id)
         return b"%PDF-new"
 
+    async def _render_public(protocol: Protocol) -> bytes:
+        return await _render(protocol, public=True)
+
     monkeypatch.setattr(svc, "_build_document", _build)
-    monkeypatch.setattr(svc, "_render_pdf", _render)
+    monkeypatch.setattr(svc, "_render_public", _render_public)
     return rendered
 
 
@@ -426,11 +440,11 @@ async def test_backfill_one_renders_a_missing_pdf(monkeypatch: pytest.MonkeyPatc
     svc = _service(FakeSession(results=[result(proto)]), storage=storage)
     rendered = _wire_build(svc, monkeypatch)
     await svc._backfill_one(PID)
-    assert rendered == ["md"]
+    assert rendered == ["public"]
     assert proto.public_render_failures == 0
     assert proto.public_content is not None and proto.public_content["markdown"] == "Freitext"
     assert proto.public_pdf_size == len(b"%PDF-new")
-    assert storage.blobs[protocol_public_storage_key(PID)] == b"%PDF-new"
+    assert proto.public_pdf_storage_key == protocol_public_storage_key(PID)
 
 
 async def test_backfill_one_reads_the_size_of_an_existing_pdf(

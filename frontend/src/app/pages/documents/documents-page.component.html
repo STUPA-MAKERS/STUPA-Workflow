@@ -1,0 +1,24 @@
+<app-list-detail-screen
+  [head]="{ title: 'nav.documents' | t }"
+  [search]="{ placeholder: 'documents.page.search' | t }"
+  [rows]="rows()"
+  [filters]="filters()"
+  [filtersLabel]="'documents.page.filters' | t"
+  [actions]="actions()"
+  [none]="{ heading: 'documents.page.none' | t, icon: 'file' }"
+  [config]="{ reset: true }"
+  (query)="onQuery($event)"
+  (action)="onAction($event)"
+  (more)="more()"
+/>
+<input
+  #file
+  type="file"
+  accept="application/pdf,.pdf,image/png,.png,image/jpeg,.jpg,.jpeg"
+  multiple
+  hidden
+  data-testid="documents-upload"
+  [attr.aria-label]="'documents.page.upload' | t"
+  (click)="file.value = ''"
+  (change)="upload(file)"
+/>

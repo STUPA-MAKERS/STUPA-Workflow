@@ -14,9 +14,7 @@ from app.modules.protocol.service.common import (
     PUBLIC_RENDER_MAX_FAILURES,
     BackfillOutcome,
     BackfillResult,
-    _upload,
     logger,
-    protocol_public_storage_key,
 )
 from app.modules.protocol.service.render import RenderOps
 from app.shared.errors import ServiceUnavailableError
@@ -28,7 +26,7 @@ class BackfillOps(RenderOps):
     def _missing_public_clause(self) -> ColumnElement[bool]:
         """Return the rule "final, and the public version is missing"."""
         missing = Protocol.public_content.is_(None)
-        renders = self.storage is not None and self.typst is not None
+        renders = self.storage is not None and self.printer is not None
         return and_(
             Protocol.status == "final",
             or_(missing, Protocol.public_pdf_storage_key.is_(None)) if renders else missing,
@@ -139,16 +137,14 @@ class BackfillOps(RenderOps):
             await self.session.commit()
             return
         snapshot = PublicSnapshot()
-        markdown = await self._build_document(protocol, public=True, snapshot=snapshot)
+        await self._build_document(protocol, public=True, snapshot=snapshot)
         key = protocol.public_pdf_storage_key
         pdf = (
-            await self._render_pdf(protocol, markdown, public=True)
+            await self._render_public(protocol)
             if key is None
             else (await self._stored_pdf(key) if protocol.public_pdf_size is None else None)
         )
-        uploads = _upload(protocol_public_storage_key(protocol.id), pdf) if key is None else ()
         apply_public_snapshot(protocol, snapshot, pdf)
         protocol.public_render_failures = 0
         await self.session.flush()
         await self.session.commit()
-        await self._store(uploads)

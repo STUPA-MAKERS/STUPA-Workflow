@@ -127,6 +127,7 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/.well-known/oauth-protected-resource"),
         ("GET", "/.well-known/oauth-authorization-server"),
         ("GET", "/.well-known/oauth-protected-resource"),
+        ("GET", "/.well-known/document-key"),
         ("GET", "/api/application-types/{type_id}/form"),
         ("GET", "/api/public/meetings/{code}"),
         ("POST", "/api/public/meetings/join/{code}"),

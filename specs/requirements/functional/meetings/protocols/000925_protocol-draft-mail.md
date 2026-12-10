@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-11-14
 implementation:
   - backend/app/modules/protocol/draft_mail.py
-  - typst/typst_service/document.py
   - frontend/vendor/ui-kit/views/protocol/src/protocol-bar-view.component.ts
 scope:
   - backend/app/modules/protocol

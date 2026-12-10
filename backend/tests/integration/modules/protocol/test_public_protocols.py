@@ -1,7 +1,7 @@
 """Integration tests of the public protocols page (real Postgres, real app wiring).
 
-The tests finalize protocols through `ProtocolService` with fake storage and typst,
-then read them through the public API without login. They check the fail-closed
+The tests finalize protocols through `ProtocolService` with fake storage and a fake
+document service, then read them through the public API without login. They check the fail-closed
 visibility (non-public gremium, draft, held back: 404), that a non-public TOP keeps
 its number only, that no name of any person reaches a public answer, the
 `X-Robots-Tag: noindex` header, the search, the semester filter, the PDF stream,
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from datetime import date as _date
 from typing import Any
@@ -39,6 +38,7 @@ from app.modules.meetings.models import (
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
+from tests._support.document_service import echo_printer
 from tests.integration.modules.livevote.conftest import CONFIG
 
 pytestmark = pytest.mark.integration
@@ -64,22 +64,6 @@ class _Storage:
 
     async def get(self, key: str) -> bytes:
         return self.blobs[key]
-
-
-class _Typst:
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    async def render_pdf(
-        self,
-        markdown: str,
-        *,
-        variant: str | None = None,
-        config: Mapping[str, object] | None = None,
-        assets: Mapping[str, bytes] | None = None,
-    ) -> bytes:
-        self.calls.append(markdown)
-        return f"%PDF-{len(self.calls)}::{markdown}".encode()
 
 
 async def _seed(
@@ -170,7 +154,7 @@ async def _finalize(
     withheld: bool = False,
 ) -> None:
     async with maker() as session:
-        svc = ProtocolService(session, storage=storage, typst=_Typst())  # type: ignore[arg-type]
+        svc = ProtocolService(session, storage=storage, printer=echo_printer())  # type: ignore[arg-type]
         await svc.start_finalize(protocol_id, actor="admin-p5a", public_withheld=withheld)
         await svc.finalize(protocol_id, now=datetime.now(UTC))
 
@@ -181,11 +165,11 @@ def _enter(client: TestClient, api: FastAPI, storage: _Storage | None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _fake_typst(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Route the API render calls (finalize, inline backfill) to the fake typst."""
+def _fake_printer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Route the API render calls (finalize, inline backfill) to the fake document service."""
     from app.modules.protocol import router as protocol_router
 
-    monkeypatch.setattr(protocol_router, "build_typst_client", lambda _settings: _Typst())
+    monkeypatch.setattr(protocol_router, "build_printer", lambda _settings: echo_printer())
 
 
 def _assert_no_names(payload: Any) -> None:
@@ -406,11 +390,10 @@ async def _audit(maker: async_sessionmaker[AsyncSession], target: uuid.UUID) -> 
 async def test_switch_on_backfills_and_audits(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """The switch to public builds the missing public versions and audits the change.
+    """The switch to public shows the public versions at once and audits the change.
 
-    The protocol was finalized while the gremium was private and has no non-public TOP,
-    so no public version exists yet. Without Redis the backfill runs inline, and the
-    protocol is public at once. The switch off hides it at once.
+    The finalize made the public document also while the gremium was private
+    (spec 003352), so nothing is missing. The switch off hides it at once.
     """
     storage = _Storage()
     gremium_id, _, protocol_id = await _seed(maker, public=False, non_public_item=False)
@@ -418,13 +401,13 @@ async def test_switch_on_backfills_and_audits(
     async with maker() as session:
         row = await session.get(Protocol, protocol_id)
         assert row is not None
-        assert row.public_content is None
-        assert row.public_pdf_storage_key is None
+        assert row.public_content is not None
+        assert row.public_pdf_storage_key is not None
 
     with TestClient(api) as client:
         _enter(client, api, storage)
         preview = client.get(f"/api/admin/committees/{gremium_id}/public-preview").json()
-        assert preview == {"finalCount": 1, "missingCount": 1}
+        assert preview == {"finalCount": 1, "missingCount": 0}
         assert client.get(f"/api/admin/committees/{uuid.uuid4()}/public-preview").status_code == 404
 
         res = client.patch(f"/api/admin/committees/{gremium_id}", json={"protocolsPublic": True})

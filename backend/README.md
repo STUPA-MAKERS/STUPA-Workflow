@@ -30,7 +30,6 @@ app/
     delegations/     meeting-bound delegations + substitute pool
     budget/          cost center tree, fiscal years, allocation, bookings, invoices (ZUGFeRD)
     files/           upload, wizard drafts, MIME sniff, ClamAV scan, MinIO/S3, download route
-    pdf/             HTTP client of the typst render service (protocol PDFs)
     notifications/   mail templates and rules, per-user preferences, arq dispatch
     webhooks/        outgoing event webhooks (SSRF guard, HMAC signature)
     audit/           append-only hash chain + verification (live and stored)

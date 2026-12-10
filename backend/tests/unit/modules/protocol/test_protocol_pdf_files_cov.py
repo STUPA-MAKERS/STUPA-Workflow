@@ -6,8 +6,8 @@ public PDF variant, plus `_quorate`, `_header_meta` and `_local_end_time`. Final
 covers the `AttachmentService` operations `list_for_application`, `delete` and
 `delete_for_application`.
 
-The suite runs without a database, typst, MinIO or Redis. The sessions are fakes with
-a store and ordered result queues. The storage, typst and mail fakes come from
+The suite runs without a database, a document service, MinIO or Redis. The sessions are fakes with
+a store and ordered result queues. The storage and mail fakes come from
 `tests._support`.
 """
 
@@ -28,7 +28,6 @@ from app.modules.attachments.service import AttachmentService
 from app.modules.files import service as files_service
 from app.modules.files.models import Attachment
 from app.modules.meetings.protocol_models import Protocol
-from app.modules.pdf.typst_client import TypstError
 from app.modules.protocol.service import (
     ProtocolService,
     protocol_public_storage_key,
@@ -36,13 +35,14 @@ from app.modules.protocol.service import (
 )
 from app.settings import get_settings, load_settings
 from app.shared.errors import (
-    BadRequestError,
     NotFoundError,
     ServiceUnavailableError,
+    ValidationProblem,
 )
+from tests._support.document_service import echo_printer
 from tests._support.files_fakes import FailingStorage, FakeScanQueue, FakeStorage
 from tests._support.notifications_fakes import FakeSession as NotifSession
-from tests._support.pdf_fakes import FakeTypst
+from tests._support.pdf_fakes import FakeProtocolRender
 from tests._support.protocol_fakes import (
     FakeMailQueue,
     FakeSession,
@@ -207,7 +207,7 @@ async def test_get_pdf_bytes_storage_error_503() -> None:
         await _service(session, storage=FailingStorage()).get_pdf_bytes(PID)
 
 
-async def test_finalize_dual_render_with_non_public_top() -> None:
+async def test_finalize_dual_render_with_non_public_top(monkeypatch: pytest.MonkeyPatch) -> None:
     """At least one non-public agenda item forces an internal and a public PDF.
 
     The mail carries only the public variant.
@@ -226,14 +226,15 @@ async def test_finalize_dual_render_with_non_public_top() -> None:
     - scalar: ``_has_non_public`` (1), the internal protokollant, the internal member count,
       the public protokollant, the public member count, the gremium name for ``_send``.
     """
+    render = FakeProtocolRender(pdf=b"%PDF dual", build=True).install(monkeypatch)
     proto = _protocol()
     storage = ProtoStorage()
-    typst = FakeTypst(pdf=b"%PDF dual")
     mail = FakeMailQueue()
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},
         results=[
-            result(proto), result(),
+            result(proto),
+            result(),
             result(),
             result(),
             result("m@x.de"),
@@ -248,16 +249,12 @@ async def test_finalize_dual_render_with_non_public_top() -> None:
         0,
         "StuPa",
     ]
-    out = await _service(
-        session, storage=storage, typst=typst, mail_queue=mail
-    ).finalize(PID, now=NOW)
+    out = await _service(session, storage=storage, mail_queue=mail).finalize(PID, now=NOW)
 
     assert out.status == "final"
-    assert proto.pdf_storage_key == protocol_storage_key(PID)
-    assert proto.public_pdf_storage_key == protocol_public_storage_key(PID)
-    assert len(typst.calls) == 2
-    keys = {k for k, _len, _ct in storage.puts}
-    assert keys == {protocol_storage_key(PID), protocol_public_storage_key(PID)}
+    assert proto.pdf_storage_key == render.key(proto, public=False)
+    assert proto.public_pdf_storage_key == render.key(proto, public=True)
+    assert [c["public"] for c in render.calls] == [False, True]
     assert mail.sent == []
 
 
@@ -290,15 +287,15 @@ async def test_finalize_dual_render_without_storage_skips_uploads() -> None:
         0,
         "StuPa",
     ]
-    out = await _service(
-        session, storage=None, typst=FakeTypst(), mail_queue=mail
-    ).finalize(PID, now=NOW)
+    out = await _service(session, storage=None, mail_queue=mail).finalize(PID, now=NOW)
     assert out.status == "final"
     assert proto.pdf_storage_key is None and proto.public_pdf_storage_key is None
     assert mail.sent == []
 
 
-async def test_assemble_from_agenda_builds_blocks_with_votes() -> None:
+async def test_assemble_from_agenda_builds_blocks_with_votes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Existing agenda items build the protocol from the bodies and the vote snippets.
 
     An empty item gets the fallback title "Tagesordnungspunkt".
@@ -313,16 +310,15 @@ async def test_assemble_from_agenda_builds_blocks_with_votes() -> None:
     """
     proto = _protocol(markdown="# Fallback (sollte ignoriert werden)")
     item_with_vote = _agenda_item(title="Haushalt", body="Body Haushalt", position=1)
-    item_empty = _agenda_item(
-        title=None, body=None, position=2, non_public=False
-    )
+    item_empty = _agenda_item(title=None, body=None, position=2, non_public=False)
     vote = _vote_row(agenda_item_id=item_with_vote.id, question="Genehmigen?")
     storage = ProtoStorage()
-    typst = FakeTypst(pdf=b"%PDF asm")
+    render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium(), vote.id: vote},
         results=[
-            result(proto), result(),
+            result(proto),
+            result(),
             result(item_with_vote, item_empty),
             result(vote),
             result(vote),
@@ -333,18 +329,17 @@ async def test_assemble_from_agenda_builds_blocks_with_votes() -> None:
         ],
     )
     session.scalar_results = [0, None, 0]
-    out = await _service(
-        session, storage=storage, typst=typst, mail_queue=None
-    ).finalize(PID, now=NOW)
+    service = _service(session, storage=storage, printer=echo_printer(), mail_queue=None)
+    out = await service.finalize(PID, now=NOW)
     assert out.status == "final"
-    rendered_md = typst.calls[0][0]
+    rendered_md = render.markdowns[0]
     assert "# Haushalt" in rendered_md
     assert "Body Haushalt" in rendered_md
     assert "# Tagesordnungspunkt" in rendered_md
     assert "[!abstimmung]" in rendered_md
 
 
-async def test_assemble_public_redacts_non_public_top() -> None:
+async def test_assemble_public_redacts_non_public_top(monkeypatch: pytest.MonkeyPatch) -> None:
     """`public=True` replaces the body and the snippets of non-public agenda items.
 
     A placeholder takes their place. The heading stays, so the numbering stays stable.
@@ -361,11 +356,12 @@ async def test_assemble_public_redacts_non_public_top() -> None:
     np_item = _agenda_item(title="Personalie", body="Geheim", non_public=True)
     pub_item = _agenda_item(title="Offenes", body="Sichtbar", non_public=False)
     storage = ProtoStorage()
-    typst = FakeTypst(pdf=b"%PDF red")
+    render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},
         results=[
-            result(proto), result(),
+            result(proto),
+            result(),
             result(np_item, pub_item),
             result(),
             result(),
@@ -376,11 +372,11 @@ async def test_assemble_public_redacts_non_public_top() -> None:
         ],
     )
     session.scalar_results = [1, None, 0, None, 0, "StuPa"]
-    await _service(
-        session, storage=storage, typst=typst, mail_queue=None
-    ).finalize(PID, now=NOW)
-    internal_md = typst.calls[0][0]
-    public_md = typst.calls[1][0]
+    await _service(session, storage=storage, printer=echo_printer(), mail_queue=None).finalize(
+        PID, now=NOW
+    )
+    internal_md = render.markdowns[0]
+    public_md = render.markdowns[1]
     assert "Geheim" in internal_md
     assert "Geheim" not in public_md
     assert "nicht-öffentlicher Tagesordnungspunkt" in public_md
@@ -389,7 +385,7 @@ async def test_assemble_public_redacts_non_public_top() -> None:
     assert "# Nicht-öffentlicher Tagesordnungspunkt" in public_md
 
 
-async def test_assemble_skips_cancelled_votes_in_query() -> None:
+async def test_assemble_skips_cancelled_votes_in_query(monkeypatch: pytest.MonkeyPatch) -> None:
     """A cancelled vote gives no snippet.
 
     The SELECT filters it out. An empty result covers the branch.
@@ -400,11 +396,12 @@ async def test_assemble_skips_cancelled_votes_in_query() -> None:
     proto = _protocol()
     item = _agenda_item(title="X", body=None)
     storage = ProtoStorage()
-    typst = FakeTypst()
+    render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},
         results=[
-            result(proto), result(),
+            result(proto),
+            result(),
             result(item),
             result(),
             result(),
@@ -412,11 +409,9 @@ async def test_assemble_skips_cancelled_votes_in_query() -> None:
         ],
     )
     session.scalar_results = [0, None, 0]
-    out = await _service(
-        session, storage=storage, typst=typst, mail_queue=None
-    ).finalize(PID, now=NOW)
+    out = await _service(session, storage=storage, mail_queue=None).finalize(PID, now=NOW)
     assert out.status == "final"
-    assert "[!abstimmung]" not in typst.calls[0][0]
+    assert "[!abstimmung]" not in render.markdowns[0]
 
 
 async def test_quorate_with_explicit_percent_threshold() -> None:
@@ -555,50 +550,34 @@ def test_local_end_time_converts_utc_to_local() -> None:
     assert end == _time(19, 30)
 
 
-async def test_finalize_uses_meeting_closed_at_end_time() -> None:
+async def test_finalize_uses_meeting_closed_at_end_time(monkeypatch: pytest.MonkeyPatch) -> None:
     """The full finalize path with a set closed_at activates `_local_end_time`."""
     proto = _protocol()
     meeting = _meeting(closed_at=datetime(2026, 6, 12, 17, 30, tzinfo=UTC))
     storage = ProtoStorage()
-    typst = FakeTypst()
+    FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
         store={MID: meeting, GID: _gremium()},
         results=[result(proto), result(), result(), result()],
     )
     session.scalar_results = [0, None, 0]
-    out = await _service(
-        session, storage=storage, typst=typst, mail_queue=None
-    ).finalize(PID, now=NOW)
+    out = await _service(session, storage=storage, mail_queue=None).finalize(PID, now=NOW)
     assert out.status == "final"
 
 
-async def test_finalize_non_retryable_render_error_400() -> None:
+async def test_finalize_refused_dataset_422(monkeypatch: pytest.MonkeyPatch) -> None:
     proto = _protocol()
-    typst = FakeTypst(error=TypstError("bad markup", retryable=False))
+    FakeProtocolRender(error=ValidationProblem("bad data", code="document_data_invalid")).install(
+        monkeypatch
+    )
     session = FakeSession(
         store={MID: _meeting(), GID: _gremium()},
         results=[result(proto), result()],
     )
     session.scalar_results = [0, None, 0]
-    with pytest.raises(BadRequestError) as exc:
-        await _service(session, storage=ProtoStorage(), typst=typst).finalize(
-            PID, now=NOW
-        )
-    assert exc.value.code == "render_failed"
-
-
-async def test_finalize_storage_error_during_render_503() -> None:
-    """A failed storage put gives a 503."""
-    proto = _protocol()
-    session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
-        results=[result(proto), result()],
-    )
-    session.scalar_results = [0, None, 0]
-    with pytest.raises(ServiceUnavailableError):
-        await _service(
-            session, storage=FailingStorage(), typst=FakeTypst()
-        ).finalize(PID, now=NOW)
+    with pytest.raises(ValidationProblem) as exc:
+        await _service(session, storage=ProtoStorage()).finalize(PID, now=NOW)
+    assert exc.value.code == "document_data_invalid"
 
 
 async def test_send_subject_and_body_include_gremium_and_date() -> None:
@@ -669,32 +648,30 @@ def test_vote_title_generic_question_fallbacks() -> None:
     assert _vote_title(None, None) == "Beschlussfrage"
 
 
-async def test_build_document_fallback_title_without_meeting() -> None:
+async def test_build_document_fallback_title_without_meeting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Without agenda items the build falls back to ``protocol.markdown``.
 
     The store holds no meeting and no gremium, so both resolve to None.
     ``has_non_public`` is false.
     """
     proto = _protocol(markdown="# Bestehendes Markdown")
-    typst = FakeTypst()
+    render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
         store={},
         results=[result(proto), result(), result(), result()],
     )
     session.scalar_results = [0]
-    out = await _service(
-        session, storage=ProtoStorage(), typst=typst, mail_queue=None
-    ).finalize(PID, now=NOW)
+    out = await _service(session, storage=ProtoStorage(), mail_queue=None).finalize(PID, now=NOW)
     assert out.status == "final"
-    assert "# Bestehendes Markdown" in typst.calls[0][0]
+    assert "# Bestehendes Markdown" in render.markdowns[0]
 
 
 @pytest.fixture(autouse=True)
 def _mock_mime(monkeypatch: pytest.MonkeyPatch) -> None:
     """Mock the sniff and validate step to accept a PDF, so libmagic is not needed."""
-    monkeypatch.setattr(
-        files_service, "validate_upload", lambda filename, data: "application/pdf"
-    )
+    monkeypatch.setattr(files_service, "validate_upload", lambda filename, data: "application/pdf")
 
 
 class _FilesSession(NotifSession):
@@ -748,19 +725,27 @@ async def test_list_for_application_returns_outs() -> None:
     """list_for_application maps the rows to AttachmentOut."""
     session = NotifSession()
     a1 = Attachment(
-        application_id=uuid.uuid4(), filename="a.pdf", mime="application/pdf",
-        size=1, storage_key="k1", scanned=True, scan_result=SETTINGS and "clean",
+        application_id=uuid.uuid4(),
+        filename="a.pdf",
+        mime="application/pdf",
+        size=1,
+        storage_key="k1",
+        scanned=True,
+        scan_result=SETTINGS and "clean",
     )
     a1.id = uuid.uuid4()
     a2 = Attachment(
-        application_id=uuid.uuid4(), filename="b.pdf", mime="application/pdf",
-        size=2, storage_key="k2", scanned=False, scan_result=None,
+        application_id=uuid.uuid4(),
+        filename="b.pdf",
+        mime="application/pdf",
+        size=2,
+        storage_key="k2",
+        scanned=False,
+        scan_result=None,
     )
     a2.id = uuid.uuid4()
     session._scalars = [[a1, a2]]
-    out = await _files_service(session, storage=FakeStorage()).list_for_application(
-        uuid.uuid4()
-    )
+    out = await _files_service(session, storage=FakeStorage()).list_for_application(uuid.uuid4())
     assert [o.filename for o in out] == ["a.pdf", "b.pdf"]
     assert out[1].scanned is False
 
@@ -802,6 +787,7 @@ async def test_delete_tolerates_storage_remove_error(
 
     The delete must NOT raise.
     """
+
     async def _record(session: object, **kw: object) -> None:
         return None
 
@@ -820,6 +806,7 @@ async def test_delete_without_storage_or_key_skips_remove(
 
     Case 1 has no storage. Case 2 has a storage, but storage_key is None.
     """
+
     async def _record(session: object, **kw: object) -> None:
         return None
 
@@ -838,9 +825,7 @@ async def test_delete_without_storage_or_key_skips_remove(
 async def test_delete_unknown_attachment_404() -> None:
     session = NotifSession()
     with pytest.raises(NotFoundError):
-        await _files_service(session, storage=FakeStorage()).delete(
-            uuid.uuid4(), actor="a"
-        )
+        await _files_service(session, storage=FakeStorage()).delete(uuid.uuid4(), actor="a")
 
 
 async def test_delete_for_application_removes_all_and_audits(
@@ -876,6 +861,7 @@ async def test_delete_for_application_tolerates_remove_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """delete_for_application swallows a storage remove error."""
+
     async def _record(session: object, **kw: object) -> None:
         return None
 
@@ -883,9 +869,9 @@ async def test_delete_for_application_tolerates_remove_error(
     session = _FilesSession()
     a1 = _attachment(session, storage_key="k/1")
     session._scalars = [[a1]]
-    n = await _files_service(
-        session, storage=FailingStorage()
-    ).delete_for_application(uuid.uuid4(), comments=_NO_COMMENTS, actor="dsgvo")
+    n = await _files_service(session, storage=FailingStorage()).delete_for_application(
+        uuid.uuid4(), comments=_NO_COMMENTS, actor="dsgvo"
+    )
     assert n == 1
 
 

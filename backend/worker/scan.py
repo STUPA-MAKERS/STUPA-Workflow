@@ -80,9 +80,9 @@ async def scan_attachment(ctx: dict[str, Any], attachment_id: str) -> str:
             verdict = await scanner.scan(data)
         except (StorageError, ScannerError) as exc:
             return _retry_or_dead(ctx, settings, attachment_id, exc)
-        stored = await FilesService(
-            session, storage=storage, settings=settings
-        ).finalize_scan(aid, verdict, actor="system")
+        stored = await FilesService(session, storage=storage, settings=settings).finalize_scan(
+            aid, verdict, actor="system"
+        )
     if not stored:
         logger.info("scan target %s removed during the scan — skipped", attachment_id)
         return "gone"

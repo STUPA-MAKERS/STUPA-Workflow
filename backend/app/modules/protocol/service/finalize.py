@@ -118,7 +118,7 @@ class FinalizeOps(RenderOps):
         )
 
     async def finalize(self, protocol_id: UUID, *, now: datetime) -> ProtocolOut:
-        """Render the Markdown into a PDF, store it and set the protocol to `final`.
+        """Render the protocol through the document service and set it to `final`.
 
         The finalization sends no mail (spec 003019): `send` mails the stored PDF.
 
@@ -127,11 +127,10 @@ class FinalizeOps(RenderOps):
         sets the status to `final`. The method is idempotent. An already final
         protocol comes back unchanged, with no second render.
 
-        The typst render runs BEFORE the commit. A permanent render error (4xx) or a
-        short typst outage (5xx) rolls the session back, and the protocol stays draft.
-        The storage `put` runs only AFTER a successful commit, because a failed commit
-        would otherwise leave an orphaned MinIO object for a row that never became
-        `final`.
+        The render runs BEFORE the commit and stores each PDF as a version of the
+        document of its variant (spec 003315). A refused dataset (422) or an outage of
+        the service (503) rolls the session back, and the protocol stays draft; a PDF
+        that the store already put then stays as an object without a row.
 
         The method renders two PDFs when the meeting has a non-public item or the
         gremium publishes its protocols: the full internal PDF and the redacted public
@@ -145,13 +144,10 @@ class FinalizeOps(RenderOps):
             return await self._to_out(protocol)
 
         mail_public = await self._mails_public(protocol)
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
-        await attach_plans(self.session, self.storage, self.typst, protocol.meeting_id, now.date())
-        uploads, _ = (
-            await self._render_both(protocol, mail_public=mail_public)
-            if mail_public or bool(getattr(gremium, "protocols_public", False))
-            else await self._render_internal(protocol)
+        await attach_plans(
+            self.session, self.storage, self.printer, protocol.meeting_id, now.date()
         )
+        uploads, _ = await self._render_both(protocol, mail_public=mail_public)
         _mark_final(protocol, now)
         await emit_protocol_finalized(self.session, protocol)
         await self.session.flush()

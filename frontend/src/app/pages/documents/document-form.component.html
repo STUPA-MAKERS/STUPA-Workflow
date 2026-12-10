@@ -1,0 +1,20 @@
+<app-form-screen
+  [head]="{ title: 'documents.page.new' | t }"
+  icon="file"
+  [form]="form()"
+  [value]="value()"
+  [errors]="errors()"
+  [submit]="{ label: 'documents.form.make' | t, busy: saving() }"
+  (valueChange)="onValue($event)"
+  (submit)="save($event)"
+  (cancel)="close()"
+>
+  <ng-template appFormSlot="__print">
+    <app-button-group>
+      <app-button variant="text" size="sm" [loading]="printing()" (click)="print()">
+        <app-icon name="download" />
+        {{ 'documents.form.print' | t }}
+      </app-button>
+    </app-button-group>
+  </ng-template>
+</app-form-screen>

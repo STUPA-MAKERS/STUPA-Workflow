@@ -7,14 +7,11 @@ owner: frederikbeimgraben
 updated: 2026-11-14
 tests:
   - "backend/tests/unit/modules/protocol/test_protocol_markdown.py:test_header_names_the_kind_the_place_and_the_form"
-  - "typst/tests/test_document.py:test_the_header_names_the_kind_the_place_and_the_form"
 implementation:
   - backend/app/modules/protocol/markdown.py
   - backend/app/modules/protocol/service/document.py
-  - typst/typst_service/document.py
 scope:
   - backend/app/modules/protocol
-  - typst
 ---
 
 # The protocol names the kind, the place and the form of the meeting

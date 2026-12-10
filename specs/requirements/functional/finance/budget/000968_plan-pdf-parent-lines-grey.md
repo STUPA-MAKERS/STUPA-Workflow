@@ -7,15 +7,10 @@ owner: frederikbeimgraben
 updated: 2026-11-16
 tests:
   - "backend/tests/unit/modules/budget/test_plan_export.py:test_the_pdf_marks_a_line_with_lines_below_as_grey"
-  - "typst/tests/test_plan.py:test_a_line_with_lines_below_keeps_its_leaf_flag"
 implementation:
   - backend/app/modules/budget/plan_export.py
-  - typst/typst_service/document.py
-  - typst/template/plan.typ
 scope:
   - backend/app/modules/budget/plan_export.py
-  - typst/typst_service/document.py
-  - typst/template/plan.typ
 ---
 
 # The plan PDF prints a line with lines below it in grey

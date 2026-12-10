@@ -2,11 +2,9 @@
 id: "002517"
 title: The PDF of an Antrag is filed at each decision
 kind: functional
-status: replaced
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-25
-replaced_by:
-  - "003110"
+updated: 2026-12-09
 scope:
   - backend/app/
   - frontend/src/app/

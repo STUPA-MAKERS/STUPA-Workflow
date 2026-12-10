@@ -69,8 +69,8 @@ describe('GraphApiService', () => {
     req.flush({ nodes: [], edges: [], nextCursor: null });
   });
 
-  it('lists the fourteen kinds, the last Nextcloud (spec 003264), and the three choices of the relations', () => {
-    expect(GRAPH_KINDS).toHaveLength(14);
+  it('lists the seventeen kinds, the last Nextcloud (spec 003264, 003317), and the three choices of the relations', () => {
+    expect(GRAPH_KINDS).toHaveLength(17);
     expect(GRAPH_KINDS.at(-1)).toBe('nextcloud');
     expect(GRAPH_RELATIONS).toEqual(['all', 'links', 'builtin']);
   });

@@ -15,8 +15,8 @@ VM, `docker compose`.
 
 **Stack:** Backend = Python 3.13 / FastAPI / Pydantic v2 / SQLAlchemy 2.0 async + Alembic / arq
 worker. Frontend = Angular 22 (strict TS, standalone, separate `.html`/`.scss`, signals,
-ngx-formly). Postgres 16 (versioned JSONB), Redis, MinIO (S3), ClamAV, typst (internal
-Markdown→PDF), ALTCHA.
+ngx-formly). Postgres 16 (versioned JSONB), Redis, MinIO (S3), ClamAV, ALTCHA. PDFs
+come from the document service of STUPA-MAKERS/templates (module `document_store`).
 
 Full prose: `README.md`. Workflow & Definition of Done: the `conventions` skill.
 
@@ -83,8 +83,6 @@ Backend domain modules (`backend/app/modules/<module>`):
 - **be-files** — MinIO attachments, ClamAV scan, downloads streamed through the API
 - **be-media** — Markdown images: upload, Pillow re-encode, canonical `/api/media/images/<id>`,
   public protocol images, images in the protocol PDF
-- **be-pdf** — client to the typst render service (protocols, the plan export, and the Antrag PDF
-  of the `documents` module)
 - **be-privacy** — DSGVO/GDPR anonymization, export/erasure
 - **be-calendar** — calendar/ICS feed for meetings
 - **be-avatars** — Gravatar proxy for person avatars (`/principals/{id}/avatar`), Redis cache,
@@ -94,9 +92,9 @@ Backend domain modules (`backend/app/modules/<module>`):
   gate of its own module
 - **be-graph** — the graph page: `GET /api/graph` (elements and relations as nodes and edges,
   paged), permission `graph.view`, read rules through the link resolver
-- **be-paperless** — optional Paperless-ngx integration: connection at `/admin/paperless`
-  (`admin.paperless`), the filing cron for protocols, Anträge, attachments and plans, the failed
-  list, the backfill, the entry "In Paperless öffnen" (`paperless.use`)
+- **be-paperless** — optional Paperless-ngx integration, only for links and the insert:
+  connection at `/admin/paperless` (`admin.paperless`), links with Paperless documents and the
+  insert into protocol texts (`paperless.use`); the platform files nothing in Paperless
 - **be-todos** — to-do boards (gremium, personal, team): RBAC `todo.write`/`todo.configure`,
   lexorank moves, ETag, links with per-kind read checks, agenda coupling, mails
 
@@ -104,8 +102,6 @@ Components:
 - **frontend** — Angular 22 SPA (`frontend/`): core/shared/features/pages, design system, build
 - **mcp** — MCP server (`mcp/`): act on the platform through its API as the logged-in user, PKCE
   browser grant
-- **typst** — internal Markdown→PDF render service (`typst/`), data-driven Typst template,
-  layout calibrated to the pytex reference, variants
 - **deploy** — docker-compose production stack (`deploy/`) behind an external Caddy reverse
   proxy (the TLS edge), services, networking
 

@@ -40,7 +40,7 @@ from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.webhooks.models import Webhook
-from app.shared.errors import ConflictError, NotFoundError
+from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 pytestmark = pytest.mark.integration
 
@@ -246,15 +246,6 @@ async def test_gremium_crud_and_slug_conflict(session: AsyncSession) -> None:
         created.id, GremiumUpdate(name="AStA neu"), _ACTOR
     )
     assert updated.name == "AStA neu"
-    assert updated.protocol_signatures == []
-    signed = await svc.update_gremium(
-        created.id,
-        GremiumUpdate.model_validate({"protocolSignatures": [" Kasse ", "Vorsitz"]}),
-        _ACTOR,
-    )
-    assert signed.protocol_signatures == ["Kasse", "Vorsitz"]
-    kept = await svc.update_gremium(created.id, GremiumUpdate(name="AStA"), _ACTOR)
-    assert kept.protocol_signatures == ["Kasse", "Vorsitz"]
 
 
 async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession) -> None:
@@ -484,3 +475,42 @@ async def test_site_config_save_cycle(session: AsyncSession) -> None:
         )
     ).all()
     assert acts.count("config_activation") == 2
+
+async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: AsyncSession) -> None:
+    """(spec 003381): an own role saves, a role of another gremium is 422, a delete clears."""
+    svc = ConfigService(session)
+    own = await svc.create_gremium(
+        GremiumCreate(name="Vorsitzgremium", slug=f"v-{uuid.uuid4().hex[:8]}"), _ACTOR
+    )
+    other = await svc.create_gremium(
+        GremiumCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
+    )
+    chair = GremiumRole(
+        gremium_id=own.id, key="vorsitz", name_i18n={"de": "Vorsitz"}, permissions=[]
+    )
+    foreign = GremiumRole(gremium_id=other.id, key="vorsitz", name_i18n={}, permissions=[])
+    session.add_all([chair, foreign])
+    await session.commit()
+    chair_id, foreign_id = chair.id, foreign.id
+    assert own.chair_role_id is None
+    saved = await svc.update_gremium(
+        own.id, GremiumUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
+    )
+    assert saved.chair_role_id == chair_id
+    with pytest.raises(ValidationProblem):
+        await svc.update_gremium(
+            own.id, GremiumUpdate.model_validate({"chairRoleId": str(foreign_id)}), _ACTOR
+        )
+    await session.rollback()
+    kept = await svc.update_gremium(own.id, GremiumUpdate(name="Vorsitzgremium"), _ACTOR)
+    assert kept.chair_role_id == chair_id
+    await session.delete(await session.get(GremiumRole, chair_id))
+    await session.commit()
+    row = await session.get(Gremium, own.id)
+    assert row is not None
+    await session.refresh(row)
+    assert row.chair_role_id is None
+    cleared = await svc.update_gremium(
+        own.id, GremiumUpdate.model_validate({"chairRoleId": None}), _ACTOR
+    )
+    assert cleared.chair_role_id is None

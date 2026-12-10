@@ -7,11 +7,9 @@ owner: frederikbeimgraben
 updated: 2026-11-15
 implementation:
   - backend/Dockerfile
-  - typst/Dockerfile
   - .github/workflows/ci.yml
 scope:
   - backend/Dockerfile
-  - typst/Dockerfile
   - deploy/
   - .github/workflows
 ---

@@ -12,7 +12,7 @@ implementation:
   - frontend/vendor/ui-kit/markdown-editor/src/slash-menu.ts
   - frontend/src/app/features/meetings/top-sheet/top-sheet.component.ts
   - frontend/src/app/core/api/paperless.service.ts
-  - backend/app/modules/paperless_filing/router.py
+  - backend/app/modules/paperless/router.py
 scope:
   - frontend/src/app/
   - backend/app/

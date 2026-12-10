@@ -66,6 +66,7 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'application', label: 'todos.picker.applications' },
   { value: 'meeting', label: 'todos.picker.meetings' },
   { value: 'agenda_item', label: 'todos.picker.tops' },
+  { value: 'protocol', label: 'todos.picker.protocols' },
   { value: 'vote', label: 'todos.picker.votes' },
   { value: 'appointment', label: 'todos.picker.appointments' },
   { value: 'gremium', label: 'todos.picker.gremien' },
@@ -74,7 +75,9 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'order', label: 'todos.picker.orders' },
   { value: 'event', label: 'todos.picker.events' },
   { value: 'budget', label: 'todos.picker.budgets' },
+  { value: 'plan_version', label: 'todos.picker.planVersions' },
   { value: 'todo', label: 'todos.picker.todos' },
+  { value: 'document', label: 'todos.picker.documents' },
   { value: 'paperless', label: 'todos.picker.paperless' },
   { value: 'nextcloud', label: 'todos.picker.nextcloud' },
 ];
@@ -86,6 +89,7 @@ const BUDGET_WRITE = ['budget.book', 'budget.structure'] as const;
 const LINK_FEATURE: Partial<Record<TodoLinkKind, FeatureKey>> = {
   meeting: 'meetings',
   agenda_item: 'meetings',
+  protocol: 'meetings',
   vote: 'voting',
   appointment: 'calendar',
   invoice: 'invoices',
@@ -93,8 +97,10 @@ const LINK_FEATURE: Partial<Record<TodoLinkKind, FeatureKey>> = {
   order: 'orders',
   event: 'events',
   budget: 'budget',
+  plan_version: 'budget',
   paperless: 'paperless',
   nextcloud: 'nextcloud',
+  document: 'documents',
 };
 
 const NOTHING: LinkSearch = { hits: [], paperlessDown: false, nextcloudDown: false };
@@ -148,8 +154,8 @@ export class TodoLinkPickerComponent {
   protected readonly escLabel = isApplePlatform() ? '⎋' : 'Esc';
   /**
    * The chips of the kinds that this platform has (spec 000758). A cost centre needs a budget
-   * write right (spec 001410), a Paperless document `paperless.use` and its switch
-   * ((spec 002766), 002767).
+   * write right (spec 001410), a Paperless document `paperless.use` and a connection
+   * ((spec 002762), 002766).
    */
   private readonly paperless = inject(PaperlessService);
   /** The picker asks for the part when it opens first, so a page with a closed picker sends nothing. */
@@ -239,6 +245,7 @@ export class TodoLinkPickerComponent {
     const all: PickerGroup[] = [
       { key: 'application', label: 'todos.picker.applications', hits: by(['application']) },
       { key: 'meeting', label: 'todos.picker.meetingsAndTops', hits: by(['meeting', 'agenda_item']) },
+      { key: 'protocol', label: 'todos.picker.protocols', hits: by(['protocol']) },
       { key: 'vote', label: 'todos.picker.votes', hits: by(['vote']) },
       { key: 'appointment', label: 'todos.picker.appointments', hits: by(['appointment']) },
       { key: 'gremium', label: 'todos.picker.gremien', hits: by(['gremium']) },
@@ -247,7 +254,9 @@ export class TodoLinkPickerComponent {
       { key: 'order', label: 'todos.picker.orders', hits: by(['order']) },
       { key: 'event', label: 'todos.picker.events', hits: by(['event']) },
       { key: 'budget', label: 'todos.picker.budgets', hits: by(['budget']) },
+      { key: 'plan_version', label: 'todos.picker.planVersions', hits: by(['plan_version']) },
       { key: 'todo', label: 'todos.picker.todos', hits: by(['todo']) },
+      { key: 'document', label: 'todos.picker.documents', hits: by(['document']) },
       {
         key: 'paperless',
         label: 'todos.picker.paperless',

@@ -78,6 +78,8 @@ ROUTE_PATTERNS: Final[tuple[tuple[Feature, re.Pattern[str]], ...]] = tuple(
         (Feature.PUSH, r"/push"),
         (Feature.PAPERLESS, r"/paperless"),
         (Feature.NEXTCLOUD, r"/nextcloud"),
+        (Feature.DOCUMENTS, r"/documents"),
+        (Feature.DOCUMENTS, r"/admin/documents/forms"),
         (Feature.PRETIX, r"/pretix"),
         (Feature.PRETIX, r"/admin/pretix"),
         (Feature.MOLLIE, r"/mollie"),

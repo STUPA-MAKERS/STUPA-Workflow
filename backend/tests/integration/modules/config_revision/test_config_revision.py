@@ -69,7 +69,7 @@ async def test_truncate_is_rejected(session: AsyncSession) -> None:
     await _seed_one(session)
     with pytest.raises(DBAPIError, match="append-only"):
         async with session.begin():
-            await session.execute(text("TRUNCATE config_revision"))
+            await session.execute(text("TRUNCATE config_revision CASCADE"))
 
 
 async def test_record_chains_versions_and_diffs(session: AsyncSession) -> None:

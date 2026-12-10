@@ -11,12 +11,12 @@ The service binds to an `AsyncSession` and drives the protocol lifecycle.
   vote of another meeting gives 422 `vote_not_in_meeting`.
 * `start_finalize` starts the finalization once, and only after the close of the
   meeting. It writes `protocol_finalize`.
-* `finalize` renders the Markdown through typst into a PDF. It stores the PDF
-  in MinIO and mails it to MAIL_LIST(gremium). It sets `status='final'` and
-  `finalized_at`, and `sent_at` when the mail goes out.
+* `finalize` makes the internal and the public document of the protocol through
+  the document service (spec 003315) and stores their PDFs in MinIO. It sets
+  `status='final'` and `finalized_at`.
 
-The service reuses the typst client, the object storage and the mail queue of
-`app.modules.pdf` and `app.modules.notifications` without a change.
+The service reuses the printer of `app.modules.document_store`, the object storage
+and the mail queue of `app.modules.notifications` without a change.
 
 Failure discipline: if storage is off by design (dev or demo without MinIO),
 `finalize` still completes. The protocol becomes `final` and the mail goes out

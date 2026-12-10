@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.document_store.service import Printer
 from app.modules.files.storage import ObjectStorage
 from app.modules.gremien.models import Gremium
 from app.modules.livevote.service import MeetingService
@@ -19,7 +20,6 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.queue import MailQueue
 from app.modules.notifications.recipients import RecipientResolver
 from app.modules.notifications.service import filter_recipients_by_preference
-from app.modules.pdf.typst_client import TypstClient
 from app.modules.protocol.approval import approval_fields
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.common import is_sent
@@ -36,14 +36,14 @@ class ProtocolServiceBase:
         session: AsyncSession,
         *,
         storage: ObjectStorage | None = None,
-        typst: TypstClient | None = None,
+        printer: Printer | None = None,
         mail_queue: MailQueue | None = None,
         settings: Settings | None = None,
     ) -> None:
         """Bind the service to a session and its optional backends."""
         self.session = session
         self.storage = storage
-        self.typst = typst
+        self.printer: Printer | None = printer
         self.mail_queue = mail_queue
         self.settings = settings
 
