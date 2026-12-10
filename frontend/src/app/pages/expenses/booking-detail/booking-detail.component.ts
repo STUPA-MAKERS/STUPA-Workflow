@@ -5,6 +5,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LocalizedDatePipe } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
+import { bookingActions } from '../booking-actions.util';
 import { ButtonComponent, EditButtonComponent, ButtonGroupComponent, EmptyStateComponent, IconComponent, MetaLineComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SectionComponent, SegBarComponent, SheetBarComponent, SheetBarTitleDirective, SkeletonComponent, StatusTextComponent, FactsComponent } from '@stupa-makers/ui-kit';
 import { flowColorKind, invoiceStatus } from '@shared/ui';
 import { simplifyPathKey } from '@shared/budget-path';
@@ -206,26 +207,19 @@ export class BookingDetailComponent {
     return signedEur(e.kind, e.amount, this.i18n.formatLocale());
   });
 
-  protected readonly menu = computed<RowMenuSection[]>(() => {
+  /** The ⋮ menu of the head: the same actions as the row of the booking (spec 003432). */
+  protected readonly menu = computed<readonly RowMenuSection[]>(() => {
     const e = this.expense();
     const inv = this.invoice();
-    const t = (key: TranslationKey): string => this.i18n.translate(key);
-    const duplicate: RowMenuItem = {
-      id: 'duplicate',
-      label: t('expenses.action.duplicate'),
-      icon: 'copy',
-    };
-    const sub: RowMenuItem = { id: 'sub', label: t('expenses.sub.add'), icon: 'plus' };
-    const file: RowMenuItem = { id: 'file', label: t('invoices.openFile'), icon: 'file' };
-    const items: RowMenuItem[] = [
-      ...(this.canDuplicate() && !e.parentExpenseId ? [duplicate] : []),
-      ...(this.canManage() && !e.parentExpenseId ? [sub] : []),
-      ...(inv && inv.id === e.invoiceId && inv.hasFile ? [file] : []),
-    ];
-    const remove: RowMenuSection = {
-      items: [{ id: 'delete', label: t('action.delete'), icon: 'trash', danger: true }],
-    };
-    return [...(items.length ? [{ items }] : []), ...(this.canManage() ? [remove] : [])];
+    return bookingActions(
+      {
+        isSub: e.parentExpenseId !== null,
+        canDuplicate: this.canDuplicate(),
+        canChange: this.canManage(),
+        hasInvoiceFile: !!inv && inv.id === e.invoiceId && inv.hasFile,
+      },
+      (key) => this.i18n.translate(key),
+    );
   });
 
   onMenu(item: RowMenuItem): void {

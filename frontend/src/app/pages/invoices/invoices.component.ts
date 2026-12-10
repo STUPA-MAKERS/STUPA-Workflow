@@ -88,6 +88,7 @@ import { prefetchDetails } from '@core/cache/detail-prefetch';
 import { PullRefreshDirective } from '@shared/ui/pull-refresh/pull-refresh.directive';
 import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pull-refresh/refresh-menu';
 import { RowChevronComponent } from '../../shared/ui/row-chevron/row-chevron.component';
+import { invoiceActions } from './invoice-actions.util';
 
 /** What the import found, for the note at the top of the review form. */
 export type ImportNotice = 'parsed' | 'manual' | null;
@@ -1038,28 +1039,16 @@ export class InvoicesComponent implements InvoiceFormHost {
   }
 
   /** The row menu of an invoice. */
-  rowMenu(i: Invoice): RowMenuSection[] {
-    const manage = this.canManage();
-    const t = (key: TranslationKey): string => this.i18n.translate(key);
-    const edit: RowMenuItem = { id: 'edit', label: t('action.edit'), icon: 'edit' };
-    const paid: RowMenuItem = { id: 'paid', label: t('invoices.markPaid'), icon: 'check' };
-    const book: RowMenuItem = { id: 'book', label: t('invoices.createBooking'), icon: 'plus' };
-    const file: RowMenuItem = { id: 'file', label: t('invoices.openFile'), icon: 'file' };
-    const items: RowMenuItem[] = [
-      ...(manage ? [edit] : []),
-      ...(manage && i.status === 'open' ? [paid] : []),
-      ...(this.canBook() ? [book] : []),
-      ...(i.hasFile ? [file] : []),
-    ];
-    const remove: RowMenuSection = {
-      items: [{ id: 'delete', label: t('action.delete'), icon: 'trash', danger: true }],
-    };
-    return [...(items.length ? [{ items }] : []), ...(manage ? [remove] : [])];
+  /** The ⋮ menu of an invoice row: the actions of its detail (spec 003432). */
+  rowMenu(i: Invoice): readonly RowMenuSection[] {
+    return invoiceActions(
+      { canManage: this.canManage(), canBook: this.canBook(), isOpen: i.status === 'open', hasFile: i.hasFile },
+      (key) => this.i18n.translate(key),
+    );
   }
 
   onRowMenu(item: RowMenuItem, i: Invoice): void {
-    if (item.id === 'edit') this.openEdit(i);
-    else if (item.id === 'paid') this.markPaid(i);
+    if (item.id === 'paid') this.markPaid(i);
     else if (item.id === 'book') this.createBooking(i);
     else if (item.id === 'file') this.openFile(i);
     else if (item.id === 'delete') this.askDelete(i);

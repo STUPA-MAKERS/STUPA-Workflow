@@ -19,6 +19,7 @@ import {
   type CostCentreLabel,
   costCentreLabel,
 } from '../../budget/expense-display.util';
+import { transferActions } from '../booking-actions.util';
 import { TransferLegComponent } from '../transfer-leg/transfer-leg.component';
 import { formatMoney } from '@shared/format-money';
 
@@ -60,14 +61,10 @@ export class TransferDetailComponent {
 
   protected readonly amount = computed(() => formatMoney(this.transfer().amount, this.i18n.formatLocale()));
 
-  protected readonly menu = computed<RowMenuSection[]>(() => {
-    if (!this.canManage()) return [];
-    return [
-      {
-        items: [{ id: 'delete', label: this.i18n.translate('action.delete'), icon: 'trash', danger: true }],
-      },
-    ];
-  });
+  /** The ⋮ menu of the head: the same actions as the row of the transfer (spec 003432). */
+  protected readonly menu = computed<readonly RowMenuSection[]>(() =>
+    transferActions(this.canManage(), (key) => this.i18n.translate(key)),
+  );
 
   onMenu(item: RowMenuItem): void {
     if (item.id === 'delete') this.remove.emit();

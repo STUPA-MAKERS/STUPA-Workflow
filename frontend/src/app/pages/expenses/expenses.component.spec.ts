@@ -3336,24 +3336,26 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(cmp.detailView()).toBe('none');
   });
 
-  /** A row without an invoice gets no invoice item. */
+  /** The row takes the actions of the detail (spec 003432): no "Bearbeiten", "Beleg öffnen" only with an invoice file. */
   it('builds the row menus from the rights and runs them', () => {
     const { cmp, http } = build({ expenses: page([EXPENSE]) });
-    const withInvoice = { ...EXPENSE, invoiceId: 'inv-1' };
-    expect(cmp.rowMenu(withInvoice).flatMap((s) => s.items.map((i) => i.id))).toEqual([
-      'edit',
+    const withFile = { ...EXPENSE, invoiceId: 'inv-1', invoiceFileName: 'beleg.pdf' };
+    const ids = (sections: readonly { readonly items: readonly { readonly id: string }[] }[]): string[] =>
+      sections.flatMap((s) => s.items.map((i) => i.id));
+    expect(ids(cmp.rowMenu(withFile))).toEqual(['duplicate', 'sub', 'file', 'delete']);
+    expect(ids(cmp.rowMenu({ ...EXPENSE, invoiceId: 'inv-1', invoiceFileName: null }))).toEqual([
       'duplicate',
       'sub',
-      'invoice',
       'delete',
     ]);
-    const router = TestBed.inject(Router);
-    const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-    cmp.onRowMenu({ id: 'invoice', label: '' }, withInvoice);
-    expect(nav).toHaveBeenCalledWith(['/invoices'], { queryParams: { id: 'inv-1' } });
-    cmp.onRowMenu({ id: 'invoice', label: '' }, EXPENSE);
-    cmp.onRowMenu({ id: 'edit', label: '' }, EXPENSE);
-    expect(cmp.editing()).toBe(EXPENSE);
+    const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
+    cmp.onRowMenu({ id: 'file', label: '' }, withFile);
+    expect(open).toHaveBeenCalledWith({ name: 'beleg.pdf', url: expect.stringContaining('inv-1'), kind: 'pdf' });
+    cmp.onRowMenu({ id: 'file', label: '' }, { ...withFile, invoiceFileName: '' });
+    expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Beleg.pdf' }));
+    open.mockClear();
+    cmp.onRowMenu({ id: 'file', label: '' }, EXPENSE);
+    expect(open).not.toHaveBeenCalled();
     cmp.onRowMenu({ id: 'duplicate', label: '' }, EXPENSE);
     expect(cmp.createOpen()).toBe(true);
     expect(dlg(cmp).newDescription()).toBe('Druckkosten Flyer');
@@ -3361,23 +3363,23 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(cmp.subParent()).toBe(EXPENSE);
     cmp.onRowMenu({ id: 'delete', label: '' }, EXPENSE);
     expect(cmp.confirmDelete()).toBe(EXPENSE);
-    cmp.onRowMenu({ id: 'other', label: '' }, EXPENSE);
+    cmp.onRowMenu({ id: 'edit', label: '' }, EXPENSE);
+    expect(cmp.editing()).toBeNull();
     expect(cmp.rowMenuLabel(EXPENSE)).toBe('Aktionen für „Druckkosten Flyer“');
-    nav.mockRestore();
 
-    cmp.onTransferMenu({ id: 'edit', label: '' }, TRANSFER);
-    expect(cmp.editingTransfer()).toBe(TRANSFER);
     cmp.onTransferMenu({ id: 'delete', label: '' }, TRANSFER);
     expect(cmp.confirmDeleteTransfer()).toBe(TRANSFER);
-    cmp.onTransferMenu({ id: 'other', label: '' }, TRANSFER);
-    expect(cmp.transferMenu().length).toBe(2);
+    cmp.onTransferMenu({ id: 'edit', label: '' }, TRANSFER);
+    expect(cmp.editingTransfer()).toBeNull();
+    expect(ids(cmp.transferMenu(TRANSFER))).toEqual(['delete']);
     http.match((r) => r.url.endsWith('/orders'));
     http.verify();
 
     TestBed.resetTestingModule();
     const reader = build({ perms: ['budget.view'] });
     expect(reader.cmp.rowMenu(EXPENSE)).toEqual([]);
-    expect(reader.cmp.rowMenu(withInvoice).flatMap((s) => s.items.map((i) => i.id))).toEqual(['invoice']);
+    expect(ids(reader.cmp.rowMenu(withFile))).toEqual(['file']);
+    expect(reader.cmp.transferMenu(TRANSFER)).toEqual([]);
   });
 
   /**
@@ -3548,19 +3550,13 @@ describe('ExpensesComponent (row swipe)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('takes "edit" from the row menu, never "delete", and a reader gets none', () => {
-    const { cmp } = build({ expenses: page([EXPENSE], 1) });
-    expect(cmp.swipeRight(cmp.rowMenu(EXPENSE))).toEqual({ id: 'edit', label: 'Bearbeiten', icon: 'edit', leaves: false });
-    TestBed.resetTestingModule();
-    const reader = build({ perms: ['budget.view'], expenses: page([EXPENSE], 1) }).cmp;
-    expect(reader.swipeRight(reader.rowMenu(EXPENSE))).toBeNull();
-  });
-
-  it('opens the edit form like the menu', () => {
+  /** "Bearbeiten" left the row menu, so a swipe to the right does nothing (spec 003432). */
+  it('has no swipe to the right, and the swipe to the left still selects', () => {
     const { cmp } = build({ expenses: page([EXPENSE], 1) });
     cmp.onRowSwiped({ id: 'edit', label: 'x', icon: 'edit' }, EXPENSE);
-    expect(cmp.editing()?.id).toBe('e-1');
-    cmp.onRowSwiped({ id: 'other', label: 'x', icon: 'x' }, EXPENSE);
+    expect(cmp.editing()).toBeNull();
+    cmp.onRowSwiped({ id: 'select', label: 'x', icon: 'check' }, EXPENSE);
+    expect(cmp.selecting()).toBe(true);
     TestBed.inject(HttpTestingController).match((r) => r.url.endsWith('/orders'));
   });
 
