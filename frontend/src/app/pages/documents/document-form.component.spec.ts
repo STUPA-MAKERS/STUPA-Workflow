@@ -2,6 +2,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { render } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { DocumentsApiService } from '@core/api/documents.service';
+import { TodosApiService } from '@core/api/todos.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { documentForm, documentItem } from '../../../testing/document-fixtures';
 import { DocumentFormComponent } from './document-form.component';
@@ -24,10 +25,16 @@ async function setup({ query = {}, failForms = false }: Setup = {}) {
     create: jest.fn(() => of(documentItem({ id: 'd-5' }))),
     printForHand: jest.fn(() => of(new Blob(['%PDF']))),
   };
+  const todos = {
+    linkTargets: jest.fn((q: string, kind: string) =>
+      of([{ kind, targetId: `${kind}-1`, title: `${q} Tisch`, detail: { number: 'A-1' } }]),
+    ),
+  };
   const view = await render(DocumentFormComponent, {
     providers: [
       provideRouter([]),
       { provide: DocumentsApiService, useValue: api },
+      { provide: TodosApiService, useValue: todos },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
     ],
   });
@@ -38,7 +45,7 @@ async function setup({ query = {}, failForms = false }: Setup = {}) {
   const refresh = view.fixture.debugElement.injector.get(DocumentsRefresh);
   jest.spyOn(router, 'navigate').mockResolvedValue(true);
   jest.spyOn(refresh, 'touch');
-  return { ...view, cmp, api, toast, router, refresh };
+  return { ...view, cmp, api, todos, toast, router, refresh };
 }
 
 const keys = (cmp: { form: () => { sections: readonly { key: string }[] } }): string[] =>
@@ -143,5 +150,34 @@ describe('DocumentFormComponent', () => {
     expect(toast.show).toHaveBeenCalledWith('Die Formulare konnten nicht geladen werden.', 'error');
     cmp.close();
     expect(router.navigate).toHaveBeenCalledWith(['/documents']);
+  });
+
+  it('searches the link targets of the kinds of a row element (spec 003426)', async () => {
+    const { cmp, todos } = await setup();
+    let found: readonly unknown[] = [];
+    cmp.search(['application', 'order'])('Kauf').subscribe((o: readonly unknown[]) => (found = o));
+    expect(todos.linkTargets).toHaveBeenCalledWith('Kauf', 'application');
+    expect(todos.linkTargets).toHaveBeenCalledWith('Kauf', 'order');
+    expect(found).toEqual([
+      { value: 'application:application-1', label: 'A-1 Kauf Tisch', detail: 'Antrag' },
+      { value: 'order:order-1', label: 'A-1 Kauf Tisch', detail: 'Bestellung' },
+    ]);
+    cmp.search([])('x').subscribe((o: readonly unknown[]) => (found = o));
+    expect(found).toEqual([]);
+  });
+
+  it('does not send a Markdown value over the limit (spec 003422)', async () => {
+    const { cmp, api } = await setup();
+    cmp.forms.set([
+      {
+        ...cmp.forms()[0],
+        id: 'f-9',
+        content: { sections: [{ kind: 'fields', rows: [{ label: 'Text', value: { kind: 'markdown' } }] }], signatures: [] },
+      },
+    ]);
+    cmp.onValue({ __form: 'f-9' });
+    cmp.save({ __form: 'f-9', 's0.f0': 'x'.repeat(20001) });
+    expect(api.create).not.toHaveBeenCalled();
+    expect(cmp.errors()).toEqual({ 's0.f0': 'Höchstens 20000 Zeichen.' });
   });
 });

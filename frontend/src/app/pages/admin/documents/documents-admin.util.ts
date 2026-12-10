@@ -12,6 +12,9 @@ import type {
   AssignmentChange,
   DocumentAssignment,
   DocumentFormChange,
+  ElementKind,
+  FormatKind,
+  ValueFormat,
   FormContent,
   FormSectionDef,
   ProtocolContent,
@@ -57,6 +60,35 @@ function groups(value: unknown): readonly number[] {
     .filter((n) => Number.isInteger(n) && n > 0);
 }
 
+/** The kinds of elements of a row `element` (spec 003425). */
+function kinds(value: unknown): readonly ElementKind[] {
+  return Array.isArray(value) ? (value as readonly ElementKind[]) : [];
+}
+
+/** The format of a row, a column or a sum; the kind `pattern` with its expression and text. */
+function formatOf(row: Row): ValueFormat | null {
+  const kind = optional(row['format']) as FormatKind | null;
+  if (!kind) return null;
+  return kind === 'pattern'
+    ? { kind, pattern: optional(row['pattern']), error: optional(row['patternError']) }
+    : { kind };
+}
+
+/** The key `format` only for a set format. */
+function withFormat(row: Row): { readonly format?: ValueFormat } {
+  const format = formatOf(row);
+  return format ? { format } : {};
+}
+
+/** The flat value of a format in the editor. */
+function formatValue(format: ValueFormat | null | undefined): Row {
+  return {
+    format: format?.kind ?? '',
+    pattern: format?.pattern ?? '',
+    patternError: format?.error ?? '',
+  };
+}
+
 /** The number of indexed entries with this prefix in a flat value (`s` gives `s0.kind`, …). */
 export function countOf(value: FormValue, prefix: string, field: string): number {
   const pattern = new RegExp(`^${prefix}(\\d+)\\.${field}$`);
@@ -79,9 +111,12 @@ function sectionOf(value: FormValue, i: number): FormSectionDef {
           const valueKind = (text(row['kind']) || 'text') as ValueKindName;
           return {
             label: text(row['label']),
+            ...(row['required'] === true ? { required: true } : {}),
+            ...(valueKind === 'text' ? withFormat(row) : {}),
             value: {
               kind: valueKind,
               ...(valueKind === 'choice' ? { options: list(row['options']) } : {}),
+              ...(valueKind === 'element' ? { kinds: kinds(row['kinds']) } : {}),
               ...(valueKind === 'boxes'
                 ? {
                     groups: groups(row['groups']),
@@ -102,6 +137,7 @@ function sectionOf(value: FormValue, i: number): FormSectionDef {
           label: text(row['label']),
           align: (optional(row['align']) as 'left' | 'right' | null) ?? null,
           width: typeof row['width'] === 'number' ? row['width'] : null,
+          ...withFormat(row),
         })),
         total: optional(at('total')),
         emptyRows: Number.isInteger(empty) && empty > 0 ? Math.min(empty, MAX_EMPTY_ROWS) : 0,
@@ -114,6 +150,7 @@ function sectionOf(value: FormValue, i: number): FormSectionDef {
         sums: rowsOf(at('sums')).map((row) => ({
           label: text(row['label']),
           style: (optional(row['style']) as 'row' | 'result' | 'total' | null) ?? null,
+          ...withFormat(row),
         })),
       };
     case 'text':
@@ -158,17 +195,22 @@ function sectionValue(i: number, section: FormSectionDef): FormValue {
       groups: (row.value?.groups ?? []).join(' '),
       between: row.value?.between ?? '',
       after: row.value?.after ?? '',
+      kinds: row.value?.kinds ?? [],
+      required: !!row.required,
+      ...formatValue(row.format),
     })),
     [`s${i}.columns`]: (section.columns ?? []).map((c) => ({
       label: c.label,
       align: c.align ?? '',
       width: c.width ?? null,
+      ...formatValue(c.format),
     })),
     [`s${i}.total`]: section.total ?? '',
     [`s${i}.emptyRows`]: section.emptyRows ?? 0,
     [`s${i}.sums`]: (section.sums ?? []).map((row) => ({
       label: row.label,
       style: row.style ?? '',
+      ...formatValue(row.format),
     })),
     [`s${i}.body`]: section.body ?? '',
   };
