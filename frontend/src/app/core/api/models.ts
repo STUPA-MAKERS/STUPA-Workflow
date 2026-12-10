@@ -1867,6 +1867,8 @@ export interface VoteListItem {
   /** The planned end of the cast window, not the real end. */
   readonly closesAt: IsoDateTime | null;
   readonly canCast: boolean;
+  /** The `canManage` of the read of one vote (spec 003430). */
+  readonly canManage?: boolean;
   readonly myBallot: MyBallot;
 }
 

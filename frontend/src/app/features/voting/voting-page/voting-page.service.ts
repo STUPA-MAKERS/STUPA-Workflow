@@ -42,6 +42,8 @@ export function visibleTicks(zone?: NgZone, ms: number = VOTE_POLL_MS): Observab
 export interface VoteChange {
   readonly id: Uuid;
   readonly kind: 'cast' | 'deleted' | 'updated';
+  /** A row of the list made the change (spec 003430): an open detail of the vote reads it again. */
+  readonly fromRow?: boolean;
 }
 
 /** The vote in the detail pane, as the detail read it last. */

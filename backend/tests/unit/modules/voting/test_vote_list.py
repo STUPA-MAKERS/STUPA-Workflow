@@ -225,14 +225,22 @@ async def test_list_without_gremium_or_agenda_skips_those_queries(scope: dict[st
     assert len(db.statements) == 2
 
 
-async def test_list_votes_without_agenda_skip_the_agenda_query(scope: dict[str, Any]) -> None:
+async def test_list_votes_without_agenda_skip_the_agenda_query(
+    scope: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Votes without an agenda item read the rows, the gremium names and the markers."""
+
+    async def _manages(self: VotingService, vote: Any, principal: Principal) -> bool:
+        return True
+
+    monkeypatch.setattr(VotingService, "can_manage", _manages)
     plain = _vote(status="closed", result="rejected")
     db = fake_session(result((plain, None, None)), result((GID, "StuPa")), result())
     db.scalar_results = [1]
     page = await listing.list_votes(db, Principal(sub="x"), limit=5, offset=0)
     assert page.items[0].my_ballot == MyBallot(cast=False)
     assert page.items[0].gremium_name == "StuPa"
+    assert page.items[0].can_manage is True
     assert len(db.statements) == 3
 
 
