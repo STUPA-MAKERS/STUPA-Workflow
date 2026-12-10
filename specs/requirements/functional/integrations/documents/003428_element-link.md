@@ -2,7 +2,7 @@
 id: "003428"
 title: A document links each element that its form names
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

@@ -2,7 +2,7 @@
 id: "003427"
 title: A chosen element becomes its number and title with a link to it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

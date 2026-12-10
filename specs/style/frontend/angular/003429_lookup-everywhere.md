@@ -2,7 +2,7 @@
 id: "003429"
 title: Each search for a record in a form uses the lookup field of the kit
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

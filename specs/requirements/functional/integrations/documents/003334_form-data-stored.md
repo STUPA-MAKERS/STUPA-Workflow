@@ -2,7 +2,7 @@
 id: "003334"
 title: Only a version of a document form stores its data
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

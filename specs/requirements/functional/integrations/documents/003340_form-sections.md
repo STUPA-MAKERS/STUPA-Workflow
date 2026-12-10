@@ -2,7 +2,7 @@
 id: "003340"
 title: A document form has the sections and values of the form language
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

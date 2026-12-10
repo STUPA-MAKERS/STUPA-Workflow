@@ -2,7 +2,7 @@
 id: "003426"
 title: The dialog searches the elements that the person may read
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

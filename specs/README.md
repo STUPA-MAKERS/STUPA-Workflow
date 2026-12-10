@@ -721,17 +721,17 @@ specs/
 | [003331](requirements/functional/integrations/documents/003331_upload-signature-invalid.md) | The platform refuses an upload with a wrong signature | approved |
 | [003332](requirements/functional/integrations/documents/003332_upload-fields.md) | The form fields of an upload are stored and shown | approved |
 | [003333](requirements/functional/integrations/documents/003333_equal-content.md) | A render with equal content adds no version | approved |
-| [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | draft |
+| [003334](requirements/functional/integrations/documents/003334_form-data-stored.md) | Only a version of a document form stores its data | approved |
 | [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | approved |
 | [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | approved |
 | [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | approved |
 | [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | approved |
 | [003339](requirements/functional/integrations/documents/003339_form-id-edition-title.md) | A document form has an ID, an edition and a title | approved |
-| [003340](requirements/functional/integrations/documents/003340_form-sections.md) | A document form has the sections and values of the form language | draft |
+| [003340](requirements/functional/integrations/documents/003340_form-sections.md) | A document form has the sections and values of the form language | approved |
 | [003341](requirements/functional/integrations/documents/003341_form-signatures.md) | A document form has signature fields | approved |
 | [003342](requirements/functional/integrations/documents/003342_form-change-keeps-documents.md) | A change of a document form does not change a document | approved |
-| [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | draft |
-| [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | draft |
+| [003343](requirements/functional/integrations/documents/003343_make-from-form.md) | The tab Dokumente makes a document from a document form | approved |
+| [003344](requirements/functional/integrations/documents/003344_typed-values.md) | A typed value becomes a value of the form language | approved |
 | [003345](requirements/functional/integrations/documents/003345_detail.md) | The detail of a document shows its PDF, its facts and its versions | approved |
 | [003346](requirements/functional/integrations/documents/003346_antrag-content.md) | The document of an Antrag is built from its form | approved |
 | [003347](requirements/functional/integrations/documents/003347_limited-view-pdf.md) | A reader with a limited view gets an Antrag PDF without the hidden answers | approved |
@@ -765,13 +765,13 @@ specs/
 | [003389](requirements/functional/integrations/documents/003389_incomplete-scan.md) | The platform refuses a scan that does not show each page of its printed copy | approved |
 | [003402](requirements/functional/integrations/documents/003402_download-several.md) | Several documents download as one ZIP file | approved |
 | [003404](requirements/functional/integrations/documents/003404_row-menu.md) | Each row of the Dokumente has a menu with Herunterladen and Löschen | approved |
-| [003422](requirements/functional/integrations/documents/003422_dialog-checks-values.md) | The dialog of a document form checks each value against the form language | draft |
+| [003422](requirements/functional/integrations/documents/003422_dialog-checks-values.md) | The dialog of a document form checks each value against the form language | approved |
 | [003423](requirements/functional/integrations/documents/003423_value-format.md) | A text value of a document form can have a format | draft |
-| [003424](requirements/functional/integrations/documents/003424_required-row.md) | A row of a document form can be required | draft |
-| [003425](requirements/functional/integrations/documents/003425_element-value-kind.md) | A document form has the value kind element | draft |
-| [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | draft |
-| [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | draft |
-| [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | draft |
+| [003424](requirements/functional/integrations/documents/003424_required-row.md) | A row of a document form can be required | approved |
+| [003425](requirements/functional/integrations/documents/003425_element-value-kind.md) | A document form has the value kind element | approved |
+| [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
+| [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
+| [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
@@ -1317,7 +1317,7 @@ specs/
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
 | [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
-| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | draft |
+| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | approved |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |

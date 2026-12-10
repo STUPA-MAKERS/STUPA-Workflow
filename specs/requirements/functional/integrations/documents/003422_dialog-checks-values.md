@@ -2,7 +2,7 @@
 id: "003422"
 title: The dialog of a document form checks each value against the form language
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

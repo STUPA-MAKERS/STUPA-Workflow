@@ -2,7 +2,7 @@
 id: "003344"
 title: A typed value becomes a value of the form language
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

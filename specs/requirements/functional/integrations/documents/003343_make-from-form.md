@@ -2,7 +2,7 @@
 id: "003343"
 title: The tab Dokumente makes a document from a document form
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null

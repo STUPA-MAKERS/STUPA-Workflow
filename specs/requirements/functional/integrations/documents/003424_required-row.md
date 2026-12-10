@@ -2,7 +2,7 @@
 id: "003424"
 title: A row of a document form can be required
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation: null
