@@ -110,6 +110,28 @@
   </app-list-detail>
 </div>
 
+@if (notifyFor(); as g) {
+  <app-gremium-notify-dialog [open]="true" [gremiumId]="g.id" [gremiumName]="g.name" (closed)="notifyFor.set(null)" />
+}
+@if (renaming(); as team) {
+  <app-team-name-dialog
+    [open]="true"
+    (openChange)="$event || renaming.set(null)"
+    [renameId]="team.id"
+    [current]="team.name"
+    (saved)="renamed()"
+  />
+}
+<app-confirm-dialog
+  [open]="!!removing()"
+  [title]="'teams.deleteHeading' | t: { name: removing()?.name ?? '' }"
+  [body]="'teams.deleteBody' | t"
+  [confirmLabel]="'teams.delete' | t"
+  [busy]="removeBusy()"
+  (confirm)="remove()"
+  (cancel)="removing.set(null)"
+/>
+
 <ng-template #group let-rows let-label="label">
   <app-list-group [label]="label">
     <div class="grl__rows" [class.rowgroup]="!split()" role="list">
@@ -133,6 +155,15 @@
               <app-row-chevron />
             }
           </span>
+          @let items = rowItems(row);
+          @if (items.length) {
+            <app-row-menu
+              menu
+              [sections]="[{ items }]"
+              [label]="('gremien.detail.menu' | t) + ': ' + row.team.name"
+              (selected)="onRowMenu(row, $event)"
+            />
+          }
         </app-list-item>
       }
     </div>

@@ -61,6 +61,8 @@ class GremiumOverviewOut(_GremienOut, frozen=True):
     protocols_public: bool
     allow_vote_delegation: bool
     logo_url: str | None
+    #: The board of the team of the Gremium when the caller reads it, else null (spec 003418).
+    board_id: UUID | None = None
 
 
 class GremiumMemberOut(_GremienOut, frozen=True):

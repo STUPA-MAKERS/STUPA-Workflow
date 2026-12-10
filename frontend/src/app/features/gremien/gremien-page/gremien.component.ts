@@ -13,13 +13,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import type { GremiumOverview } from '@core/api/gremien.service';
-import type { Team, TeamDetail } from '@core/api/teams.service';
+import { type Team, type TeamDetail, TeamsApiService } from '@core/api/teams.service';
+import { FeatureService } from '@core/features/feature.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { searchPlaceholder } from '@shared/util/search-placeholder';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
   ButtonComponent,
+  ConfirmDialogComponent,
   EmptyStateComponent,
   FilterSelectComponent,
   type FilterSelectOption,
@@ -36,6 +38,7 @@ import {
   SkeletonComponent,
   StickyBarComponent,
   PageHeaderComponent,
+  ToastService,
 } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
 import { CalendarSubscribeComponent } from '../../meetings/calendar-subscribe/calendar-subscribe.component';
@@ -45,6 +48,8 @@ import { GremienStore } from '../gremien.store';
 import { teamTree } from '../gremien.util';
 import { GremiumLogoComponent } from '../gremium-logo/gremium-logo.component';
 import { TeamNameDialogComponent } from '../team-name-dialog/team-name-dialog.component';
+import { GremiumNotifyDialogComponent } from '../gremium-notify-dialog/gremium-notify-dialog.component';
+import { teamActionRoute, teamActions, teamDeleteErrorKey, type TeamActionFacts } from '../team-actions.util';
 import { RowChevronComponent } from '@shared/ui/row-chevron/row-chevron.component';
 import { PullRefreshDirective } from '@shared/ui/pull-refresh/pull-refresh.directive';
 import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pull-refresh/refresh-menu';
@@ -112,6 +117,8 @@ export interface GremiumRow {
     StickyBarComponent,
     CalendarSubscribeComponent,
     GremiumLogoComponent,
+    GremiumNotifyDialogComponent,
+    ConfirmDialogComponent,
     TeamNameDialogComponent,
   ],
   providers: [GremienStore],
@@ -125,6 +132,15 @@ export class GremienComponent {
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(GremienStore);
   private readonly preload = inject(IMAGE_PRELOADER);
+  private readonly features = inject(FeatureService);
+  private readonly teamsApi = inject(TeamsApiService);
+  private readonly toast = inject(ToastService);
+
+  /** The Gremium whose members a row writes to (spec 003418). */
+  readonly notifyFor = signal<GremiumOverview | null>(null);
+  readonly renaming = signal<Team | null>(null);
+  readonly removing = signal<Team | null>(null);
+  readonly removeBusy = signal(false);
 
   /**
    * The logos of the first answer are still loading (spec 001280): the skeleton stays until
@@ -271,6 +287,59 @@ export class GremienComponent {
   created(detail: TeamDetail): void {
     this.store.reloadTeams();
     void this.router.navigate(['/teams', detail.team.id]);
+  }
+
+  /** What the actions of a row depend on: the same facts as in the detail (spec 003418). */
+  private facts(row: GremiumRow): TeamActionFacts {
+    const g = row.item;
+    const t = row.team;
+    const todos = this.features.isOn('todos');
+    return {
+      gremiumId: g?.id ?? null,
+      canNotify: !!g && (this.auth.gremiumPermissions()[g.id] ?? []).includes('members.notify'),
+      boardId: !todos ? null : g ? (g.boardId ?? null) : t.isMember || t.canManage ? t.boardId : null,
+      meetingsOn: this.features.isOn('meetings'),
+      votingOn: this.features.isOn('voting'),
+      canManage: !!t.canManage,
+    };
+  }
+
+  /** The entries of the ⋮ of a row (spec 003418). */
+  rowItems(row: GremiumRow): readonly RowMenuItem[] {
+    return teamActions(this.facts(row), (key) => this.i18n.translate(key));
+  }
+
+  onRowMenu(row: GremiumRow, item: RowMenuItem): void {
+    if (item.id === 'notify') return this.notifyFor.set(row.item);
+    if (item.id === 'rename') return this.renaming.set(row.team);
+    if (item.id === 'delete') return this.removing.set(row.team);
+    const route = teamActionRoute(item.id, this.facts(row));
+    if (route) void this.router.navigate([...route.commands], { queryParams: route.query });
+  }
+
+  renamed(): void {
+    this.renaming.set(null);
+    this.store.reloadTeams();
+  }
+
+  /** Delete the team after the confirmation; an open detail of it closes. */
+  remove(): void {
+    const team = this.removing();
+    if (!team) return;
+    this.removeBusy.set(true);
+    this.teamsApi.remove(team.id).subscribe({
+      next: () => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        this.store.reloadTeams();
+        if (this.selectedId() === team.id) this.closeDetail();
+      },
+      error: (err: unknown) => {
+        this.removeBusy.set(false);
+        this.removing.set(null);
+        this.toast.show(this.i18n.translate(teamDeleteErrorKey(err)), 'error');
+      },
+    });
   }
 
   private toRow(team: Team, depth: number): GremiumRow {
