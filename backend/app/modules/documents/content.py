@@ -388,11 +388,11 @@ def application_data(doc: ApplicationDoc, texts: Texts, title: str | None) -> di
     """``data`` of the document of an Antrag (spec 003346).
 
     ``title`` is the title of the assignment of the Antragsart (spec 003311); without one
-    the title of the Antrag, cut at 40 characters.
+    the name of the Antragsart, cut at 40 characters.
     """
     ctx = answer_context(doc)
     return {
-        "title": title or cut_title(doc.title),
+        "title": title or cut_title(doc.type_name or doc.title),
         **({"date": doc.received_on.isoformat()} if doc.received_on else {}),
         "sections": [
             *_head(doc, texts),
