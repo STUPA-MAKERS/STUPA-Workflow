@@ -427,7 +427,7 @@
 
 <app-outside-decision-dialog
   [applicationId]="outsideFor()?.id ?? null"
-  [applicationTitle]="outsideFor()?.title ?? ''"
+  [applicationTitle]="outsideTitle()"
   [requested]="outsideFor()?.amount ?? null"
   [currency]="outsideFor()?.currency ?? 'EUR'"
   [gremiumId]="outsideFor()?.voteGremiumId ?? outsideFor()?.gremiumId ?? null"

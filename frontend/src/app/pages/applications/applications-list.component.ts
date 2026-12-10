@@ -799,6 +799,7 @@ export class ApplicationsListComponent {
 
   /** The Antrag of the dialog "Beschluss erfassen", read in full for its vote Gremium. */
   readonly outsideFor = signal<Application | null>(null);
+  readonly outsideTitle = signal('');
   readonly outsideOpen = signal(false);
 
   /** "Beschluss erfassen" from a row: read the Antrag, then open the dialog of the detail. */
@@ -806,6 +807,7 @@ export class ApplicationsListComponent {
     this.api.getApplication(item.id, { quiet: true }).subscribe({
       next: (app) => {
         this.outsideFor.set(app);
+        this.outsideTitle.set(this.titleOf(item));
         this.outsideOpen.set(true);
       },
       error: (err: { status?: number }) => this.toast.show(this.i18n.translate(actionErrorKey(err.status)), 'error'),

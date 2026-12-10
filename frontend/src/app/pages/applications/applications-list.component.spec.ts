@@ -1384,6 +1384,7 @@ describe('ApplicationsListComponent', () => {
       http.expectOne((r) => r.method === 'GET' && r.url === '/api/applications/app-2').flush({ ...ROWS[1], voteGremiumId: 'g-vote' });
       expect(cmp.outsideOpen()).toBe(true);
       expect(cmp.outsideFor()?.id).toBe('app-2');
+      expect(cmp.outsideTitle()).toBe('Flyer für die Hochschulgruppen-Messe');
       cmp.outsideOpen.set(false);
       cmp.onOutsideDone();
       http.expectOne(LIST).flush(page(ROWS));
