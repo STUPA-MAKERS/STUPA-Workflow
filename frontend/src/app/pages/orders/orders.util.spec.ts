@@ -1,6 +1,7 @@
 import { order } from '../../../testing/order-fixtures';
 import {
   amountText,
+  approvalRest,
   factRows,
   firstAddress,
   orderBody,
@@ -203,5 +204,15 @@ describe('orders.util', () => {
     expect(bookingPayee(order({ supplier: 'Technikhaus' }))).toBe('Technikhaus');
     expect(bookingPayee(order({ kind: 'outlay', buyerLabel: 'Lea Hoffmann' }))).toBe('Lea Hoffmann');
     expect(bookingPayee(order({ kind: 'outlay', buyerLabel: null }))).toBe('');
+  });
+
+  /** (spec 003415) */
+  it('reads the rest of the approved amount, else of the requested amount', () => {
+    expect(approvalRest('200.00', '150.00', '0.00')).toBe(200);
+    expect(approvalRest(null, '150.00', '20.10')).toBe(129.9);
+    expect(approvalRest('200.00', null, '200.00')).toBeNull();
+    expect(approvalRest('200.00', null, '250.00')).toBeNull();
+    expect(approvalRest(null, null, null)).toBeNull();
+    expect(approvalRest('80.00', null, null)).toBe(80);
   });
 });
