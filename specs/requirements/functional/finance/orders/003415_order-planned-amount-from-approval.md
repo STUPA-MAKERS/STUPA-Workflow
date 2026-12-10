@@ -2,7 +2,7 @@
 id: "003415"
 title: A new Bestellung starts with the rest of the approved amount as planned price
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-10
 implementation:
