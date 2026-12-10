@@ -93,7 +93,7 @@ def _section(data: dict[str, Any], title: str) -> dict[str, Any]:
 
 def test_the_document_has_the_head_the_answers_and_the_older_answers() -> None:
     data = application_data(_doc(), _TEXTS, None)
-    assert data["title"] == cut_title("Stifte für die Fachschaft")
+    assert data["title"] == "Finanzantrag"
     assert data["date"] == "2026-12-08"
     head = {row["label"]: row["value"] for row in _section(data, "Antrag")["fields"]}
     assert head["Betreff"] == "Stifte für die Fachschaft"
@@ -117,8 +117,14 @@ def test_a_positions_field_is_a_table_with_a_total() -> None:
     assert table["total"]["value"].startswith("10,00")
 
 
-def test_a_title_of_the_assignment_wins_and_a_long_title_is_cut() -> None:
-    assert application_data(_doc(), _TEXTS, "Finanzantrag")["title"] == "Finanzantrag"
+def test_a_title_of_the_assignment_wins_and_a_long_name_is_cut() -> None:
+    assert application_data(_doc(), _TEXTS, "Auslagen")["title"] == "Auslagen"
+    named = application_data(_doc(type_name="y" * 60), _TEXTS, None)["title"]
+    assert named == cut_title("y" * 60)
+    assert len(named) == 40
+    assert application_data(_doc(type_name=None), _TEXTS, None)["title"] == cut_title(
+        "Stifte für die Fachschaft"
+    )
     long = cut_title("x" * 50)
     assert len(long) == 40
     assert long.endswith("…")
