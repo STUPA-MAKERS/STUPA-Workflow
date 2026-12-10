@@ -1,19 +1,5 @@
 @use '../../budget/finance-form';
 
-.cap__option {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.cap__optionName {
-  overflow-wrap: anywhere;
-}
-.cap__optionMail {
-  color: var(--color-text-muted);
-  font-size: var(--fs-small);
-  overflow-wrap: anywhere;
-}
-
 .cap__noHit {
   display: inline;
 }

@@ -29,37 +29,22 @@
             (valueChange)="setMode($event ?? 'account')"
           />
           @if (mode() === 'account') {
-            <app-autocomplete
-              inputId="cap-applicant"
-              name="applicantSearch"
+            <app-lookup
+              [id]="'cap-applicant'"
               [label]="'applications.capture.account' | t"
               [placeholder]="'applications.capture.searchPlaceholder' | t"
               [clearLabel]="'applications.capture.clearAccount' | t"
-              [query]="query()"
-              [options]="candidates()"
-              [open]="suggestOpen()"
-              [picked]="picked() ? pickedLabel() : null"
-              [wrapPicked]="true"
-              (queryChange)="onSearch($event)"
-              (choose)="pick($event)"
-              (cleared)="clearPick()"
-            >
-              <app-icon acPickedIcon name="user" [size]="16" />
-              <ng-template let-c>
-                <span class="cap__option">
-                  <span class="cap__optionName">{{ c.displayName || c.email }}</span>
-                  @if (c.displayName && c.email) {
-                    <span class="cap__optionMail">{{ c.email }}</span>
-                  }
-                </span>
-              </ng-template>
-            </app-autocomplete>
+              [emptyLabel]="'applications.capture.noHits' | t"
+              icon="user"
+              [search]="applicantLookup"
+              [value]="pickedOption()"
+              (valueChange)="onChoice($event)"
+            />
             @if (emailMatch(); as match) {
               <app-note icon="user" [surface]="layout() === 'sheet' ? 3 : 2" role="status" data-testid="cap-email-match">{{ 'applications.capture.emailMatch' | t: { name: match.displayName || match.email || '' } }}</app-note>
             }
             @if (noHits()) {
               <app-note icon="info" [surface]="layout() === 'sheet' ? 3 : 2" role="status"><span class="cap__noHit">
-                  {{ 'applications.capture.noHits' | t }}
                   <button type="button" class="cap__link" (click)="useAsGuest()">
                     {{ 'applications.capture.useGuest' | t }}
                   </button>

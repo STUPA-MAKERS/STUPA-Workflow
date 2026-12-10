@@ -2078,6 +2078,25 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         inviteDaysExtraordinary: 3,
       });
     }
+    if (/\/committees\/[^/]+\/meetings$/.test(p)) {
+      return ok(
+        [MOCK_MEETING, plannedMeeting()].map((m) => ({
+          id: m.id,
+          title: m.title,
+          date: m.date,
+          startTime: m.startTime,
+          endTime: m.endTime,
+          status: m.status,
+          agendaItemCount: MOCK_AGENDA.length,
+          presentCount: 0,
+          memberCount: MOCK_ATTENDANCE.length,
+          protocolStatus: null,
+          protocolApproved: false,
+          canEdit: true,
+          canDelete: true,
+        })),
+      );
+    }
     if (/\/committees\/[^/]+\/meeting-members$/.test(p)) {
       return ok(
         MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a) => ({

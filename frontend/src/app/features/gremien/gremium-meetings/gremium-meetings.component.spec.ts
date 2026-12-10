@@ -1,15 +1,18 @@
 import { provideRouter } from '@angular/router';
-import { render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen, within } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+import { ApiClient } from '@core/api/api-client.service';
 import { of, throwError } from 'rxjs';
 import { GremienApiService } from '@core/api/gremien.service';
-import { MEDIA } from '@stupa-makers/ui-kit';
+import { MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import {
   GREMIEN_TEST_NOW,
   gremienApiMock,
   gremiumMeeting,
 } from '../../../../testing/gremien-fixtures';
-import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
+import { matchMediaQueries, meeting } from '../../../../testing/meeting-fixtures';
+import { meetingRowItems } from '../../meetings/meeting-actions.util';
 import { GREMIEN_NOW } from '../gremien.store';
 import { GremiumMeetingsComponent } from './gremium-meetings.component';
 import { loadErrorToast, retryLoadError } from '../../../../testing/load-error';
@@ -25,19 +28,24 @@ const MEETINGS = [
   gremiumMeeting({ id: 'm-5', title: 'Alte Sitzung', date: null, protocolStatus: null }),
 ];
 
-async function setup(opts: { api?: ReturnType<typeof gremienApiMock>; phone?: boolean } = {}) {
+async function setup(
+  opts: { api?: ReturnType<typeof gremienApiMock>; phone?: boolean; meetingsApi?: Partial<Record<keyof ApiClient, jest.Mock>> } = {},
+) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
   const api = opts.api ?? gremienApiMock({ meetings: jest.fn(() => of(MEETINGS)) });
+  const meetingsApi = opts.meetingsApi ?? {};
   const view = await render(GremiumMeetingsComponent, {
     inputs: { gremiumId: 'g-1' },
     providers: [
       provideRouter([]),
       { provide: GremienApiService, useValue: api },
+      { provide: ApiClient, useValue: meetingsApi },
       { provide: GREMIEN_NOW, useValue: GREMIEN_TEST_NOW },
     ],
   });
-  return { ...view, api, restore, cmp: view.fixture.componentInstance };
+  const toast = { show: jest.spyOn(view.fixture.debugElement.injector.get(ToastService), 'show') };
+  return { ...view, api, meetingsApi, toast, restore, cmp: view.fixture.componentInstance };
 }
 
 describe('GremiumMeetingsComponent', () => {
@@ -55,6 +63,85 @@ describe('GremiumMeetingsComponent', () => {
     restore = view.restore;
     expect(view.cmp.groups()[0].rows[0].status.key).toBe('gremien.meetings.protocolApproved');
     expect(screen.getByText('Protokoll genehmigt')).toBeInTheDocument();
+  });
+
+  describe('row menu (spec 003419)', () => {
+    const t = (k: string) => k;
+    const menuOf = (title: string) => screen.queryByRole('button', { name: `Sitzungsmenü: ${title}` });
+    const rows = [
+      gremiumMeeting({ id: 'm-1', title: '33. Sitzung', date: '2026-10-06', canEdit: true, canDelete: true }),
+      gremiumMeeting({ id: 'm-2', title: '32. Sitzung', date: '2026-09-29', canEdit: true, canDelete: false }),
+      gremiumMeeting({ id: 'm-3', title: '31. Sitzung', date: '2026-09-15' }),
+    ];
+    const open = async (view: Awaited<ReturnType<typeof setup>>, title: string, entry: string) => {
+      fireEvent.click(menuOf(title)!);
+      view.fixture.detectChanges();
+      await view.fixture.whenStable();
+      await userEvent.click(screen.getByRole('menuitem', { name: entry }));
+      await view.fixture.whenStable();
+      view.fixture.detectChanges();
+    };
+
+    it('gives a row the entries of the page Sitzungen, and no ⋮ without an entry', async () => {
+      const view = await setup({ api: gremienApiMock({ meetings: jest.fn(() => of(rows)) }) });
+      restore = view.restore;
+      expect(view.cmp.rowItems(rows[0]!).map((i) => i.id)).toEqual(meetingRowItems(rows[0]!, t).map((i) => i.id));
+      expect(view.cmp.rowItems(rows[0]!).map((i) => i.id)).toEqual(['settings', 'delete']);
+      expect(view.cmp.rowItems(rows[1]!).map((i) => i.id)).toEqual(['settings']);
+      expect(menuOf('33. Sitzung')).not.toBeNull();
+      expect(menuOf('31. Sitzung')).toBeNull();
+      fireEvent.click(menuOf('33. Sitzung')!);
+      view.fixture.detectChanges();
+      await view.fixture.whenStable();
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual([
+        'Sitzung bearbeiten',
+        'Sitzung löschen',
+      ]);
+    });
+
+    it('reads the meeting and opens the settings dialog, then loads the tab again', async () => {
+      const full = meeting({ id: 'm-1', title: '33. Sitzung', canEdit: true, protocolFinal: true });
+      const view = await setup({
+        api: gremienApiMock({ meetings: jest.fn(() => of(rows)) }),
+        meetingsApi: { getMeeting: jest.fn(() => of(full)), listAttendance: jest.fn(() => of([])) },
+      });
+      restore = view.restore;
+      await open(view, '33. Sitzung', 'Sitzung bearbeiten');
+      expect(view.meetingsApi.getMeeting).toHaveBeenCalledWith('m-1');
+      expect(view.cmp.settingsMeeting()).toBe(full);
+      expect(view.cmp.deleteMeeting()).toBeNull();
+      view.cmp.settingsSaved();
+      expect(view.cmp.settingsMeeting()).toBeNull();
+      expect(view.api.meetings).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens the delete dialog, and a deleted meeting leaves the tab', async () => {
+      const full = meeting({ id: 'm-1', title: '33. Sitzung', canDelete: true });
+      const view = await setup({
+        api: gremienApiMock({ meetings: jest.fn().mockReturnValueOnce(of(rows)).mockReturnValue(of(rows.slice(1))) }),
+        meetingsApi: { getMeeting: jest.fn(() => of(full)), listAttendance: jest.fn(() => of([])) },
+      });
+      restore = view.restore;
+      await open(view, '33. Sitzung', 'Sitzung löschen');
+      expect(view.cmp.deleteMeeting()).toBe(full);
+      expect(within(screen.getByRole('dialog')).getByRole('heading')).toBeInTheDocument();
+      view.cmp.meetingDeleted('m-1');
+      expect(view.cmp.deleteMeeting()).toBeNull();
+      expect(view.cmp.items().map((m) => m.id)).toEqual(['m-2', 'm-3']);
+    });
+
+    it('opens no dialog when the read fails', async () => {
+      const view = await setup({
+        api: gremienApiMock({ meetings: jest.fn(() => of(rows)) }),
+        meetingsApi: { getMeeting: jest.fn(() => throwError(() => new Error('x'))) },
+      });
+      restore = view.restore;
+      await open(view, '32. Sitzung', 'Sitzung bearbeiten');
+      expect(view.cmp.settingsMeeting()).toBeNull();
+      expect(view.toast.show).toHaveBeenCalledWith('Aktion fehlgeschlagen.', 'error');
+      view.cmp.onRowMenu(rows[0]!, { id: 'other', label: 'x' });
+      expect(view.meetingsApi.getMeeting).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('groups the coming meetings first, then the closed ones by month', async () => {

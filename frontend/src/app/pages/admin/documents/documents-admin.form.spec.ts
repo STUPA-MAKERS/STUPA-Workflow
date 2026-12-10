@@ -34,6 +34,11 @@ describe('documents-admin.form', () => {
       'groups',
       'between',
       'after',
+      'kinds',
+      'format',
+      'pattern',
+      'patternError',
+      'required',
     ]);
     expect(fieldKeys(form.sections[2]!.fields)).toEqual([
       's1.tools',

@@ -4,6 +4,8 @@
  * The field keys are the flat keys of `documents-admin.util.ts`.
  */
 import {
+  ELEMENT_KINDS,
+  FORMAT_KINDS,
   PROTOCOL_FACTS,
   SECTION_KINDS,
   type SectionKind,
@@ -20,10 +22,47 @@ const ALIGNS = ['left', 'right'] as const;
 /** The settings of a row that only one value kind uses (spec 003340). */
 const CHOICE = { field: 'kind', values: ['choice'] } as const;
 const BOXES = { field: 'kind', values: ['boxes'] } as const;
+const TEXT = { field: 'kind', values: ['text'] } as const;
+const ELEMENT = { field: 'kind', values: ['element'] } as const;
+const PATTERN = { field: 'format', values: ['pattern'] } as const;
 const SUM_STYLES = ['row', 'result', 'total'] as const;
 
 function options(values: readonly string[], prefix: string, t: Translate) {
   return values.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
+}
+
+/**
+ * The format of a text value with the regular expression and the error text of the kind
+ * `pattern` (spec 003423). `when` shows the format only for a row with the value kind text.
+ */
+function formatFields(t: Translate, when?: typeof TEXT): readonly FieldDef[] {
+  return [
+    {
+      key: 'format',
+      kind: 'select',
+      label: t('admin.documents.field.format'),
+      width: 'half',
+      options: options(FORMAT_KINDS, 'admin.documents.format', t),
+      ...(when ? { shownWhen: when } : {}),
+    },
+    {
+      key: 'pattern',
+      kind: 'text',
+      label: t('admin.documents.field.pattern'),
+      required: true,
+      maxLength: 500,
+      width: 'half',
+      shownWhen: PATTERN,
+    },
+    {
+      key: 'patternError',
+      kind: 'text',
+      label: t('admin.documents.field.patternError'),
+      required: true,
+      maxLength: 200,
+      shownWhen: PATTERN,
+    },
+  ];
 }
 
 /** The ID, the edition and the title of a form or an assignment (rule 000040 of templates). */
@@ -108,6 +147,16 @@ function kindFields(i: number, kind: SectionKind, t: Translate): readonly FieldD
               label: t('admin.documents.field.after'),
               shownWhen: BOXES,
             },
+            {
+              key: 'kinds',
+              kind: 'multi-select',
+              label: t('admin.documents.field.elementKinds'),
+              required: true,
+              shownWhen: ELEMENT,
+              options: options(ELEMENT_KINDS, 'todos.linkKind', t),
+            },
+            ...formatFields(t, TEXT),
+            { key: 'required', kind: 'switch', label: t('admin.documents.field.required') },
           ],
         },
       ];
@@ -135,6 +184,7 @@ function kindFields(i: number, kind: SectionKind, t: Translate): readonly FieldD
               min: 1,
               width: 'half',
             },
+            ...formatFields(t),
           ],
         },
         {
@@ -175,6 +225,7 @@ function kindFields(i: number, kind: SectionKind, t: Translate): readonly FieldD
               width: 'half',
               options: options(SUM_STYLES, 'admin.documents.style', t),
             },
+            ...formatFields(t),
           ],
         },
       ];

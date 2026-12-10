@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { type Observable, Subject, of, throwError } from 'rxjs';
-import { render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ApiClient } from '@core/api/api-client.service';
 import type {
@@ -135,6 +135,13 @@ async function setup(opts: Opts = {}) {
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
+/** Type into the account field and wait for the search of the kit field. */
+function typeAccount(s: Setup, text: string): void {
+  fireEvent.input(screen.getByRole('combobox', { name: 'Konto suchen' }), { target: { value: text } });
+  jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
+  s.flush();
+}
+
 /** Fill a complete capture for Anna: the account, the type and the title. */
 async function fillAccount(s: Setup) {
   s.comp.pick(ANNA);
@@ -167,65 +174,49 @@ describe('ApplicationCaptureComponent', () => {
     expect(screen.getByText('Erfassen')).toBeTruthy();
   });
 
-  it('searches accounts after a pause and picks one', async () => {
+  it('searches accounts with the lookup field of the kit after a pause and picks one (spec 003429)', async () => {
     jest.useFakeTimers();
     const s = await setup();
-    s.comp.onSearch('a');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
+    expect(s.container.querySelector('app-lookup')).not.toBeNull();
+    typeAccount(s, 'a');
     expect(s.search).not.toHaveBeenCalled();
-    s.comp.onSearch('an');
-    s.comp.onSearch('ann');
-    expect(s.comp.searching()).toBe(true);
+    fireEvent.input(screen.getByRole('combobox', { name: 'Konto suchen' }), { target: { value: 'an' } });
+    fireEvent.input(screen.getByRole('combobox', { name: 'Konto suchen' }), { target: { value: 'ann' } });
     jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
+    s.flush();
     expect(s.search).toHaveBeenCalledTimes(1);
     expect(s.search).toHaveBeenCalledWith('ann');
-    s.flush();
     expect(screen.getByRole('option', { name: /Anna Antrag/ })).toBeTruthy();
     expect(screen.getByText('anna@example.org')).toBeTruthy();
     screen.getByRole('option', { name: /Anna Antrag/ }).click();
     s.flush();
+    expect(s.comp.picked()).toEqual(ANNA);
     expect(s.container.querySelector('.ac__picked')?.textContent).toContain('Anna Antrag · anna@example.org');
-    s.comp.clearPick();
+    s.comp.onChoice(null);
     s.flush();
     expect(s.comp.picked()).toBeNull();
     expect(s.comp.query()).toBe('');
+    s.comp.onChoice({ value: 'gone', label: 'X' });
+    expect(s.comp.picked()).toBeNull();
   });
 
-  /**
-   * The failed second search clears the hits; the late first answer changes nothing. A short text
-   * cancels the running search. The error of an old search is ignored when a later stale answer
-   * comes.
-   */
-  it('drops a late answer and a failed search', async () => {
+  it('shows the way to a new person after a search without a hit, and a failed search has no hits', async () => {
     jest.useFakeTimers();
-    const first = new Subject<ApplicantCandidate[]>();
     const search = jest
       .fn()
-      .mockReturnValueOnce(first)
       .mockReturnValueOnce(throwError(() => new Error('down')))
-      .mockReturnValueOnce(of([]));
+      .mockReturnValueOnce(of([]))
+      .mockReturnValueOnce(of([{ id: 'p2', displayName: null, email: 'x@example.org' }]));
     const s = await setup({ search });
-    s.comp.onSearch('an');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
-    s.comp.onSearch('ann');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
-    first.next([ANNA]);
+    typeAccount(s, 'an');
     expect(s.comp.candidates()).toEqual([]);
     expect(s.comp.searching()).toBe(false);
-    s.comp.onSearch('x');
-    expect(s.comp.searching()).toBe(false);
-    s.comp.onSearch('zz');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
-    s.flush();
-    expect(screen.getByText('Kein Konto gefunden.')).toBeTruthy();
-    const late = new Subject<ApplicantCandidate[]>();
-    search.mockReturnValueOnce(late).mockReturnValueOnce(of([ANNA]));
-    s.comp.onSearch('aa');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
-    s.comp.onSearch('ann');
-    jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
-    late.error(new Error('late'));
-    expect(s.comp.candidates()).toEqual([ANNA]);
+    typeAccount(s, 'zz');
+    expect(screen.getAllByText('Kein Konto gefunden.').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Als neue Person erfassen' })).toBeTruthy();
+    typeAccount(s, 'xx');
+    expect(screen.getByRole('option', { name: 'x@example.org' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Als neue Person erfassen' })).toBeNull();
   });
 
   it('turns the search text into a new person', async () => {
@@ -511,7 +502,7 @@ describe('ApplicationCaptureComponent', () => {
   it('clears a pending search when it is destroyed', async () => {
     jest.useFakeTimers();
     const s = await setup();
-    s.comp.onSearch('anna');
+    fireEvent.input(screen.getByRole('combobox', { name: 'Konto suchen' }), { target: { value: 'anna' } });
     s.fixture.destroy();
     jest.advanceTimersByTime(APPLICANT_SEARCH_DELAY_MS);
     expect(s.search).not.toHaveBeenCalled();

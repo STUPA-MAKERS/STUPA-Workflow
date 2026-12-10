@@ -27,14 +27,16 @@ import type { TranslationKey } from '@core/i18n/translations';
 import { toFormlySections } from '@shared/forms/formly-mapper';
 import { applyServerErrors, clearServerErrors } from '@shared/forms/server-errors';
 import { debounced } from '@shared/debounced';
+import { type Observable, catchError, map, of, tap } from 'rxjs';
 import {
-  AutocompleteComponent,
   DatepickerComponent,
   FabComponent,
   revealFirstInvalid,
   IconComponent,
   InputComponent,
-  liveSearch,
+  LookupComponent,
+  type LookupOption,
+  type LookupSearch,
   NoteComponent,
   SectionComponent,
   SegmentedComponent,
@@ -123,7 +125,7 @@ function withDraftFiles(
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SectionComponent,
-    AutocompleteComponent,
+    LookupComponent,
     PaneFormHeadComponent,
     NoteComponent,
     FormsModule,
@@ -166,22 +168,30 @@ export class ApplicationCaptureComponent {
   readonly created = output<Uuid>();
 
   readonly mode = signal<ApplicantMode>('account');
+  /** The text of the last search of the account field. */
   readonly query = signal('');
-  readonly candidates = signal<ApplicantCandidate[]>([]);
+  /** The accounts of the last search, to keep the whole chosen one. */
+  readonly candidates = signal<readonly ApplicantCandidate[]>([]);
+  readonly searching = signal(false);
   /**
-   * The account search behind the field: after a pause, from two characters on; a new
-   * text cancels the request that is still out, so a late answer never replaces a newer
-   * one, and a failed search clears the hits.
+   * The account search behind the lookup field of the kit (spec 003429), from two
+   * characters on. The kit field waits and cancels an older search; a failed search has no
+   * hits.
    */
-  private readonly applicantSearch = liveSearch<ApplicantCandidate[]>({
-    run: (q) => this.api.searchOnBehalfApplicants(q),
-    result: (hits) => this.candidates.set(hits),
-    reset: () => this.candidates.set([]),
-    error: () => this.candidates.set([]),
-    minLength: APPLICANT_SEARCH_MIN,
-    debounceMs: APPLICANT_SEARCH_DELAY_MS,
-  });
-  readonly searching = this.applicantSearch.pending;
+  readonly applicantLookup: LookupSearch = (q) => {
+    this.query.set(q);
+    this.candidates.set([]);
+    if (q.trim().length < APPLICANT_SEARCH_MIN) return of([]) as Observable<readonly LookupOption[]>;
+    this.searching.set(true);
+    return this.api.searchOnBehalfApplicants(q).pipe(
+      catchError(() => of([] as ApplicantCandidate[])),
+      tap((hits) => {
+        this.candidates.set(hits);
+        this.searching.set(false);
+      }),
+      map((hits) => hits.map((c) => ({ value: c.id, label: c.displayName || c.email || '', detail: c.displayName ? (c.email ?? undefined) : undefined }))),
+    );
+  };
   readonly picked = signal<ApplicantCandidate | null>(null);
   readonly guestName = signal('');
   readonly guestEmail = signal('');
@@ -225,10 +235,6 @@ export class ApplicationCaptureComponent {
       .map((t) => ({ value: t.id, label: t.name })),
   );
 
-  /** The search lists its hits below the field while there are hits. */
-  protected readonly suggestOpen = computed(
-    () => this.picked() === null && this.candidates().length > 0,
-  );
   /** "Keine Treffer": a finished search of two or more characters without a hit. */
   protected readonly noHits = computed(
     () =>
@@ -276,9 +282,10 @@ export class ApplicationCaptureComponent {
     );
   });
 
-  protected readonly pickedLabel = computed(() => {
+  /** The chosen account as the value of the lookup field. */
+  protected readonly pickedOption = computed<LookupOption | null>(() => {
     const p = this.picked();
-    return p ? candidateLabel(p) : '';
+    return p ? { value: p.id, label: candidateLabel(p) } : null;
   });
 
   setMode(value: string): void {
@@ -286,24 +293,23 @@ export class ApplicationCaptureComponent {
     this.emailMatch.set(null);
   }
 
-  /** The search field: it searches by itself after a short pause. */
-  onSearch(text: string): void {
-    this.query.set(text);
-    this.applicantSearch.set(text);
+  /** A choice or the × of the account field. */
+  onChoice(option: LookupOption | null): void {
+    const candidate = option ? this.candidates().find((c) => c.id === option.value) : undefined;
+    if (candidate) this.pick(candidate);
+    if (!option) this.clearPick();
   }
 
   pick(candidate: ApplicantCandidate): void {
     this.picked.set(candidate);
     this.candidates.set([]);
-    this.query.set(candidateLabel(candidate));
-    this.applicantSearch.sync(this.query());
+    this.query.set('');
   }
 
   clearPick(): void {
     this.picked.set(null);
     this.emailMatch.set(null);
     this.query.set('');
-    this.applicantSearch.sync('');
   }
 
   /**
