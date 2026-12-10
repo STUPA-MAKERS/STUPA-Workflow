@@ -766,7 +766,7 @@ specs/
 | [003402](requirements/functional/integrations/documents/003402_download-several.md) | Several documents download as one ZIP file | approved |
 | [003404](requirements/functional/integrations/documents/003404_row-menu.md) | Each row of the Dokumente has a menu with Herunterladen and Löschen | approved |
 | [003422](requirements/functional/integrations/documents/003422_dialog-checks-values.md) | The dialog of a document form checks each value against the form language | approved |
-| [003423](requirements/functional/integrations/documents/003423_value-format.md) | A text value of a document form can have a format | draft |
+| [003423](requirements/functional/integrations/documents/003423_value-format.md) | A text value of a document form can have a format | approved |
 | [003424](requirements/functional/integrations/documents/003424_required-row.md) | A row of a document form can be required | approved |
 | [003425](requirements/functional/integrations/documents/003425_element-value-kind.md) | A document form has the value kind element | approved |
 | [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
