@@ -5,12 +5,14 @@
   [filters]="filters()"
   [filtersLabel]="'documents.page.filters' | t"
   [actions]="actions()"
+  [selection]="selection()"
   [none]="{ heading: 'documents.page.none' | t, icon: 'file' }"
   [config]="{ reset: true }"
   (query)="onQuery($event)"
   (action)="onAction($event)"
   (more)="more()"
 />
+<app-bulk-actions [calls]="bulkCalls" (done)="load()" />
 <input
   #file
   type="file"

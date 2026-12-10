@@ -22,7 +22,8 @@ export type BulkKey = 'bulkStatus' | 'bulkDelete';
 
 /** What the page gives for each selected id: set its status, or delete it. */
 export interface BulkCalls {
-  readonly setStatus: (id: string, status: string) => Observable<unknown>;
+  /** Absent for a list without a status list, such as the Dokumente. */
+  readonly setStatus?: (id: string, status: string) => Observable<unknown>;
   readonly remove: (id: string) => Observable<unknown>;
 }
 
@@ -54,7 +55,8 @@ export class BulkActionsComponent {
   private readonly toast = inject(ToastService);
   private readonly catalog = inject(StatusCatalog);
 
-  readonly kind = input.required<StatusListKind>();
+  /** The status list of `Status setzen`; null for a list that only deletes. */
+  readonly kind = input<StatusListKind | null>(null);
   readonly calls = input.required<BulkCalls>();
   /** The list or the request answered: the page reads its rows again. */
   readonly done = output<void>();
@@ -64,9 +66,10 @@ export class BulkActionsComponent {
   protected readonly busy = signal(false);
   protected readonly status = signal('');
 
-  protected readonly statusOptions = computed<readonly SelectFieldOption[]>(() =>
-    this.catalog.list(this.kind())().map((s) => ({ value: s.key, label: this.catalog.name(s) })),
-  );
+  protected readonly statusOptions = computed<readonly SelectFieldOption[]>(() => {
+    const kind = this.kind();
+    return kind ? this.catalog.list(kind)().map((s) => ({ value: s.key, label: this.catalog.name(s) })) : [];
+  });
   protected readonly count = computed(() => String(this.ids().length));
 
   /**
@@ -98,8 +101,9 @@ export class BulkActionsComponent {
 
   protected applyStatus(): void {
     const status = this.status();
-    if (!status) return;
-    this.run((id) => this.calls().setStatus(id, status), 'bulk.statusDone');
+    const setStatus = this.calls().setStatus;
+    if (!status || !setStatus) return;
+    this.run((id) => setStatus(id, status), 'bulk.statusDone');
   }
 
   protected applyDelete(): void {

@@ -371,6 +371,11 @@ export class DocumentsApiService {
     return this.http.patch<DocumentItem>(`${this.base}/documents/${id}`, { title });
   }
 
+  /** The current PDFs of 1 to 50 documents as one ZIP file (spec 003402). */
+  downloadMany(ids: readonly Uuid[]): Observable<Blob> {
+    return this.http.post(`${this.base}/documents/download`, { ids }, { responseType: 'blob' });
+  }
+
   /** Delete a document without an element (spec 003359). */
   remove(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/documents/${id}`);

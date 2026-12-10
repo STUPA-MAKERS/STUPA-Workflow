@@ -1,5 +1,5 @@
 import { provideRouter, Router } from '@angular/router';
-import { render } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { DocumentsApiService } from '@core/api/documents.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -16,6 +16,8 @@ async function setup(permissions: readonly string[] = ['document.manage']) {
   const api = {
     page: jest.fn(() => of({ items: [documentItem()], total: 2 })),
     upload: jest.fn(() => of({ document: documentItem({ id: 'd-9' }), created: true })),
+    downloadMany: jest.fn(() => of(new Blob(['zip']))),
+    remove: jest.fn(() => of(undefined)),
   };
   const view = await render(DocumentsPageComponent, {
     providers: [
@@ -149,5 +151,64 @@ describe('DocumentsPageComponent', () => {
     api.upload.mockClear();
     cmp.upload(picked(file));
     expect(api.upload).not.toHaveBeenCalled();
+  });
+
+  /** (spec 003284): the selection starts with a long press on a row. */
+  it('starts the selection with a long press on a row', async () => {
+    const { cmp, fixture } = await setup();
+    cmp.onQuery(query());
+    fixture.detectChanges();
+    const row = screen.getByText('Ausgabe Handkasse').closest('app-list-item')!;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(screen.getByRole('checkbox', { name: 'Ausgabe Handkasse auswählen' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Herunterladen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Löschen' })).toBeInTheDocument();
+  });
+
+  /** (spec 003284): a document that the person cannot delete blocks the bulk delete. */
+  it('offers the delete only with document.manage and blocks it for a kept document', async () => {
+    const { cmp, rows } = await setup();
+    cmp.documents.set([documentItem({ id: 'd-1', canDelete: true }), documentItem({ id: 'd-2', canDelete: false })]);
+    const data = (rows() as { data: readonly ListRow[] }).data;
+    expect(data.map((r) => r.blocks)).toEqual([undefined, ['bulkDelete']]);
+    expect(cmp.selection().actions.map((a: { key: string }) => a.key)).toEqual(['bulkDownload', 'bulkDelete']);
+  });
+
+  it('offers only the download without document.manage', async () => {
+    const { cmp } = await setup(['document.view']);
+    expect(cmp.selection().actions.map((a: { key: string }) => a.key)).toEqual(['bulkDownload']);
+  });
+
+  /** (spec 003402): the selected documents download as one ZIP file. */
+  it('downloads the selected documents as one ZIP file', async () => {
+    const { cmp, api, toast } = await setup();
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    URL.createObjectURL = jest.fn(() => 'blob:zip');
+    URL.revokeObjectURL = jest.fn();
+    cmp.onAction({ key: 'bulkDownload', ids: ['d-1', 'd-2'] });
+    expect(api.downloadMany).toHaveBeenCalledWith(['d-1', 'd-2']);
+    expect(cmp.downloading()).toBe(false);
+    api.downloadMany.mockReturnValueOnce(throwError(() => ({ status: 404 })));
+    cmp.onAction({ key: 'bulkDownload', ids: ['d-1'] });
+    expect(toast.show).toHaveBeenCalledWith('Die Dokumente konnten nicht heruntergeladen werden.', 'error');
+    cmp.downloading.set(true);
+    api.downloadMany.mockClear();
+    cmp.onAction({ key: 'bulkDownload', ids: ['d-1'] });
+    expect(api.downloadMany).not.toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  /** (spec 003284): the bulk delete runs through the shared bulk actions. */
+  it('deletes the selected documents after the confirm', async () => {
+    const { cmp, api } = await setup();
+    cmp.documents.set([documentItem({ id: 'd-1' }), documentItem({ id: 'd-2' }), documentItem({ id: 'd-3' })]);
+    cmp.onAction({ key: 'bulkDelete', ids: ['d-1', 'd-2'] });
+    const bulk = cmp.bulk();
+    expect(bulk.mode()).toBe('bulkDelete');
+    bulk.applyDelete();
+    expect(api.remove.mock.calls.map((c: unknown[]) => c[0])).toEqual(['d-1', 'd-2']);
   });
 });
