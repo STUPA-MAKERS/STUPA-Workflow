@@ -298,7 +298,10 @@ def link_text(address: str) -> str:
 
 
 def _offer_cell(texts: Texts, offer: Mapping[str, object]) -> object:
-    """The offer cell: a link when the name is a web address (spec 000881, rule 000055)."""
+    """The offer cell: a link when the name is a web address (spec 000881).
+
+    The link is a cell object of rule 000055 of STUPA-MAKERS/templates.
+    """
     name = str(offer.get("label") or "").strip()
     preferred = f" {_t(texts, 'preferred')}" if offer.get("preferred") else ""
     if _WEB_ADDRESS.match(name):
