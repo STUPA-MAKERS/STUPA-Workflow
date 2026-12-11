@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
-  EVENT_SEGMENTS,
+  EVENT_PERIODS,
   type EventItem,
   type EventOption,
   type EventQuery,
-  type EventSegment,
   EventsApiService,
 } from '@core/api/events.service';
 import { StatusCatalog } from '@core/api/statuses.service';
@@ -26,7 +25,8 @@ import {
 import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
 import { type BulkCalls, BulkActionsComponent, bulkActions } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { SalesSyncAction } from '@shared/sales-sync';
-import { SEGMENT_LABEL, eventQuery, eventRowActions, eventWhen, isSegment } from './events.util';
+import { STATUS_CHIP, openKeys, pickedKeys, statusChip, wantedKeys } from '@shared/status-chip';
+import { PERIOD_LABEL, eventQuery, eventRowActions, eventWhen } from './events.util';
 import { EventsRefresh } from './events-refresh';
 
 /** How many rows one read of the list brings. */
@@ -36,9 +36,10 @@ export const EVENTS_PAGE_SIZE = 50;
  * The page "Veranstaltungen" (spec 003027): the Events of the teams of the person, as a
  * list with the detail beside it.
  *
- * The first chip picks the segment (spec 003028): `Kommend` (the default), `Vergangen`,
- * `Erledigt` and `Verworfen`. No segment shows a count. The chips `Team` and `Reihe` and
- * the search filter the list, and all of them live in the URL. A row shows the name, the
+ * The chip `Status` offers the statuses of the list "Veranstaltungszustände" and starts
+ * with those of the kind `open` (spec 003440). The chip `Zeitraum` splits by the day
+ * (spec 003442); the coming Events stand first. No chip shows a count. The chips `Team`
+ * and `Reihe` and the search filter the list, and all of them live in the URL. A row shows the name, the
  * status, the dates and the place, and opens the Event in the pane. The action
  * "Veranstaltung anlegen" shows for a member of a team, the export (spec 003034) for a person
  * with `finance.export`. A member of a team selects several Events to set one status or to
@@ -66,7 +67,12 @@ export class EventsPageComponent {
   private readonly events = signal<readonly EventItem[]>([]);
   private readonly total = signal(0);
   private readonly phase = signal<'loading' | 'ready' | 'error'>('loading');
-  private readonly segment = signal<EventSegment>('upcoming');
+  private readonly statusList = this.statuses.list('event');
+  /** The statuses picked in the chip; none means those of the kind `open`. */
+  private readonly picked = signal<readonly string[]>([]);
+  private readonly openStatuses = computed(() => openKeys(this.statusList()));
+  /** The first query arrived; before it, a loaded status list starts no read. */
+  private queried = false;
   private readonly filter = signal<EventQuery>({});
   /** Counts the reads, so an answer of an older filter is dropped. */
   private seq = 0;
@@ -79,12 +85,13 @@ export class EventsPageComponent {
     const t = this.i18n.translate.bind(this.i18n);
     const option = (o: EventOption): { value: string; label: string } => ({ value: o.id, label: o.name });
     return [
+      statusChip(t('events.filter.status'), this.statusList(), (s) => this.statuses.name(s)),
       {
-        key: 'segment',
-        label: t('events.filter.segment'),
+        key: 'period',
+        label: t('events.filter.period'),
         kind: 'single',
-        options: EVENT_SEGMENTS.map((value) => ({ value, label: t(SEGMENT_LABEL[value]) })),
-        value: 'upcoming',
+        options: EVENT_PERIODS.map((value) => ({ value, label: t(PERIOD_LABEL[value]) })),
+        value: null,
       },
       ...(this.teams().length > 1
         ? [{ key: 'team', label: t('events.filter.team'), kind: 'single', options: this.teams().map(option), value: null } as const]
@@ -155,13 +162,24 @@ export class EventsPageComponent {
     this.api.teams().subscribe({ next: (list) => this.teams.set(list), error: () => undefined });
     this.api.series().subscribe({ next: (list) => this.series.set(list), error: () => undefined });
     this.sync.load();
+    effect(() => {
+      const open = this.openStatuses();
+      untracked(() => {
+        if (this.queried && open.length && !this.picked().length) this.load();
+      });
+    });
   }
 
   protected onQuery(query: ListQuery): void {
-    const wanted = query.filters['segment'];
-    this.segment.set(isSegment(wanted) ? wanted : 'upcoming');
+    this.queried = true;
+    this.picked.set(pickedKeys(query.filters[STATUS_CHIP]));
     this.filter.set(eventQuery(query));
     this.load();
+  }
+
+  /** The filter of the API with the statuses that the list reads (spec 003440). */
+  private wanted(): EventQuery {
+    return { ...this.filter(), status: wantedKeys(this.picked(), this.statusList()) };
   }
 
   /** The multiple selection for a member of a team (spec 003284). */
@@ -187,7 +205,7 @@ export class EventsPageComponent {
     if (this.bulk().open(key, ids, this.events().length)) return;
     switch (key) {
       case 'export':
-        this.api.exportXlsx({ ...this.filter(), segment: this.segment() }).subscribe({
+        this.api.exportXlsx(this.wanted()).subscribe({
           next: (blob) => downloadBlob(blob, 'veranstaltungen.xlsx'),
           error: () => this.toast.show(this.i18n.translate('events.page.exportError'), 'error'),
         });
@@ -220,18 +238,18 @@ export class EventsPageComponent {
     });
   }
 
-  /** Read the next rows of the segment. */
+  /** Read the next rows of the list. */
   protected more(): void {
     this.load(this.events().length);
   }
 
-  /** Read the segment with the filter; `offset` above 0 adds the next rows. */
+  /** Read the list with the filter; `offset` above 0 adds the next rows. */
   protected load(offset = 0): void {
     this.seq += 1;
     const seq = this.seq;
     this.phase.set('loading');
     this.api
-      .page({ ...this.filter(), segment: this.segment(), limit: EVENTS_PAGE_SIZE, offset })
+      .page({ ...this.wanted(), limit: EVENTS_PAGE_SIZE, offset })
       .subscribe({
         next: (page) => {
           if (seq !== this.seq) return;

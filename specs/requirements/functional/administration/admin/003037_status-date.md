@@ -2,11 +2,9 @@
 id: "003037"
 title: A status of a Bestellung can set a date
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-25
-implementation:
-  - backend/app/modules/orders/rules.py
+updated: 2026-12-10
 scope:
   - backend/app/modules/statuses
   - backend/app/modules/orders

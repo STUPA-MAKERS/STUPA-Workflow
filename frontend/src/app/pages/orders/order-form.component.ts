@@ -9,7 +9,7 @@ import {
   type Order,
   type OrderList,
   OrdersApiService,
-  type PendingApplication,
+  type OrderApplication,
 } from '@core/api/orders.service';
 import { StatusCatalog } from '@core/api/statuses.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -127,7 +127,7 @@ export class OrderFormComponent {
   protected readonly order = signal<Order | null>(null);
   /** The Antrag that the address names; the form then has no choice of an Antrag. */
   private readonly fixedApplication = signal<Uuid | null>(null);
-  private readonly applications = signal<readonly PendingApplication[]>([]);
+  private readonly applications = signal<readonly OrderApplication[]>([]);
   private readonly application = signal<Application | null>(null);
   private readonly list = signal<OrderList | null>(null);
   protected readonly value = signal<FormValue>(orderFormValue(null));
@@ -289,7 +289,7 @@ export class OrderFormComponent {
 
   /** The Anträge that can take a Bestellung, for the choice of the empty form. */
   private loadChoice(): void {
-    this.api.pending({ limit: OFFERED_APPLICATIONS }, true).subscribe({
+    this.api.applications({ limit: OFFERED_APPLICATIONS }).subscribe({
       next: (page) => this.applications.set(page.items),
       error: () => undefined,
     });

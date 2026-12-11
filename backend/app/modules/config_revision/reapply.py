@@ -83,7 +83,11 @@ async def reapply_snapshot(
             from app.modules.admin.service.statuses import StatusListAdmin
             from app.modules.statuses.schemas import StatusIn
 
-            statuses = [StatusIn.model_validate(s) for s in snapshot.get("statuses", []) or []]
+            # A snapshot from before spec 003037 was removed holds the key "setsDate".
+            statuses = [
+                StatusIn.model_validate({k: v for k, v in s.items() if k != "setsDate"})
+                for s in snapshot.get("statuses", []) or []
+            ]
             await StatusListAdmin(session).restore(
                 entity_id, statuses, actor, action=action, extra_data=extra_data
             )

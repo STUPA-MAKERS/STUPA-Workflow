@@ -2,8 +2,7 @@
 
 A list is named by its element kind (``order``, ``event``). A row holds the key, which
 never changes after the create, the name per UI language, the tone of the display, the
-position in the list, the phase and the flag of the start status (spec 003035). ``sets_date``
-names the date of a Bestellung that a change to the status fills (spec 003037).
+position in the list, the phase and the flag of the start status (spec 003035).
 
 The stored elements hold the key of their status, not the id of the row, because a save
 of a list replaces its rows and the key stays the same (spec 003040).
@@ -25,8 +24,6 @@ STATUS_LISTS: tuple[str, ...] = ("order", "event")
 STATUS_PHASES: tuple[str, ...] = ("open", "done", "void")
 #: The tones of the display of a status: the kinds of the kit status text.
 STATUS_TONES: tuple[str, ...] = ("neutral", "accent", "warn", "error", "muted")
-#: The dates of a Bestellung that a status can fill (spec 003037).
-STATUS_DATES: tuple[str, ...] = ("orderedOn", "deliveredOn")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -46,7 +43,6 @@ class StatusDef(UUIDPkMixin, CreatedAtMixin, Base):
     tone: Mapped[str] = mapped_column(Text, server_default="neutral")
     phase: Mapped[str] = mapped_column(Text)
     is_start: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
-    sets_date: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("list_kind", "key", name="uq_status_def_list_key"),
@@ -54,10 +50,6 @@ class StatusDef(UUIDPkMixin, CreatedAtMixin, Base):
         CheckConstraint(f"list_kind IN ({_in(STATUS_LISTS)})", name="list_kind"),
         CheckConstraint(f"phase IN ({_in(STATUS_PHASES)})", name="phase"),
         CheckConstraint(f"tone IN ({_in(STATUS_TONES)})", name="tone"),
-        CheckConstraint(
-            f"sets_date IS NULL OR (list_kind = 'order' AND sets_date IN ({_in(STATUS_DATES)}))",
-            name="sets_date",
-        ),
         CheckConstraint("position >= 0", name="position"),
         CheckConstraint("NOT is_start OR phase = 'open'", name="start_open"),
         Index(

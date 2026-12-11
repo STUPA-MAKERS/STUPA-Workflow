@@ -2,7 +2,8 @@
 
 Covers the create, the rights of the team, the fields and their checks, the status, the
 version, the totals of the linked Anträge and Buchungen, the decisions, one Event per
-element, the series and the other editions, the segments, the search, the calendar, the
+element, the series and the other editions, the status and the period, the search, the
+calendar, the
 picker of a Buchung, the export, the webhook events and the card without event data.
 """
 
@@ -337,10 +338,10 @@ async def test_totals_decisions_and_one_event_per_element(
         assert [r["title"] for r in refs] == ["Erstiparty"]
 
 
-async def test_series_editions_and_segments(
+async def test_series_editions_status_and_period(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """003028, 003029 and 000483: the series, the other editions and the segments."""
+    """003029, 003440, 003442 and 000483: the series, the editions, the status and the period."""
     gid, _board = await add_gremium(maker, "Kultur")
     team = await team_of(maker, gid)
     other_gid, _other_board = await add_gremium(maker, "AStA")
@@ -378,11 +379,16 @@ async def test_series_editions_and_segments(
         def titles(**params: Any) -> list[str]:
             return [e["title"] for e in _ok(client.get("/api/events", params=params))["items"]]
 
-        assert titles(segment="upcoming") == ["Erstiparty WiSe"]
-        assert titles(segment="past") == ["Erstiparty SoSe"]
-        assert titles(segment="done") == ["Erstiparty 2025"]
-        assert titles(segment="void") == []
-        assert titles(series=series["id"], segment="past") == [old["title"]]
+        assert titles() == ["Erstiparty WiSe", "Erstiparty SoSe", "Erstiparty 2025"]
+        assert titles(status="planned", period="upcoming") == ["Erstiparty WiSe"]
+        assert titles(status="planned", period="past") == ["Erstiparty SoSe"]
+        assert titles(status="settled") == ["Erstiparty 2025"]
+        assert titles(status=["planned", "settled"], period="past") == [
+            "Erstiparty SoSe",
+            "Erstiparty 2025",
+        ]
+        assert titles(status="cancelled") == []
+        assert titles(series=series["id"], period="past") == [old["title"]]
         assert titles(q="WiSe") == ["Erstiparty WiSe"]
 
 

@@ -1,16 +1,14 @@
 """Pure rules, numbers and schemas of the Bestellungen.
 
-(spec 002851) the fields, (spec 002853) the statuses and their dates, (spec 002855) the
+(spec 002851) the fields, (spec 002853) the statuses, (spec 002855) the
 number, (spec 002856) the link, (spec 002852) the buyer of an Auslage, (spec 002860) the position
 ids and
-(spec 002868) the sum. (spec 002874) the real price from the invoice. (spec 002884) the segments of
-the
-page.
+(spec 002868) the sum. (spec 002874) the real price from the invoice. (spec 003441) the booking
+state.
 """
 
 from __future__ import annotations
 
-from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -19,19 +17,15 @@ from pydantic import ValidationError
 from app.modules.applications.position_ids import position_ids
 from app.modules.orders.numbers import NUMBER_ALPHABET, draw_number, format_number
 from app.modules.orders.rules import (
+    billing_of,
     buyer_missing,
     orders_sum,
     over_by,
     price,
     price_from_invoice,
-    segment_of,
-    status_dates,
     url_valid,
 )
 from app.modules.orders.schemas import OrderCreate, OrderStatusIn
-
-_TODAY = date(2026, 11, 24)
-_TYPED = date(2026, 11, 2)
 
 
 def test_number_form_and_difference() -> None:
@@ -62,16 +56,6 @@ def test_an_auslage_needs_its_buyer() -> None:
     assert not buyer_missing("outlay", None, "Anna")
     assert not buyer_missing("outlay", "id", None)
     assert not buyer_missing("order", None, None)
-
-
-def test_status_sets_only_an_empty_date() -> None:
-    """(spec 003037): a status sets the date that it names, when empty."""
-    assert status_dates("orderedOn", None, None, _TODAY) == (_TODAY, None)
-    assert status_dates("orderedOn", _TYPED, None, _TODAY) == (_TYPED, None)
-    assert status_dates("deliveredOn", None, None, _TODAY) == (None, _TODAY)
-    assert status_dates("deliveredOn", _TYPED, _TYPED, _TODAY) == (_TYPED, _TYPED)
-    assert status_dates(None, None, None, _TODAY) == (None, None)
-    assert status_dates(None, _TYPED, None, _TODAY) == (_TYPED, None)
 
 
 def test_position_ids_come_from_every_list_with_offers() -> None:
@@ -154,22 +138,17 @@ def test_the_invoice_fills_only_an_empty_price_of_its_only_bestellung() -> None:
 
 
 @pytest.mark.parametrize(
-    ("phase", "cost", "booked", "segment"),
+    ("cost", "booked", "billing"),
     [
-        ("open", "60.00", "0", "open"),
-        ("open", None, "0", "open"),
-        ("done", "60.00", "0", "delivered"),
-        ("done", "60.00", "20.00", "delivered"),
-        ("done", None, "0", "delivered"),
-        ("done", "60.00", "60.00", "done"),
-        ("done", "60.00", "75.00", "done"),
-        ("done", None, "20.00", "done"),
-        ("void", "60.00", "0", "done"),
+        ("60.00", "0", "unbooked"),
+        ("60.00", "20.00", "unbooked"),
+        (None, "0", "unbooked"),
+        ("60.00", "60.00", "booked"),
+        ("60.00", "75.00", "booked"),
+        (None, "20.00", "booked"),
     ],
 )
-def test_the_segment_of_a_bestellung(
-    phase: str, cost: str | None, booked: str, segment: str
-) -> None:
-    """(spec 002884): a Bestellung in the phase done waits until its price is booked in full."""
+def test_the_booking_state_of_a_bestellung(cost: str | None, booked: str, billing: str) -> None:
+    """(spec 003441): booked when the bookings reach the price, else with one booking."""
     price_of = Decimal(cost) if cost is not None else None
-    assert segment_of(phase, price_of, Decimal(booked)) == segment
+    assert billing_of(price_of, Decimal(booked)) == billing

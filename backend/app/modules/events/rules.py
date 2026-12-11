@@ -1,4 +1,4 @@
-"""Pure rules of the Veranstaltungen: the shop link and the segment of the page.
+"""Pure rules of the Veranstaltungen: the shop link, the dates and the period of the page.
 
 Every function here takes plain values and returns a plain value. The service and the
 listing read the database, call these functions or their SQL twins and write the result.
@@ -11,10 +11,10 @@ from typing import Literal
 
 from app.modules.orders.rules import url_valid
 
-#: The segments of the page "Veranstaltungen" (F/collaboration/events/003028).
-Segment = Literal["upcoming", "past", "done", "void"]
+#: The values of the chip "Zeitraum" of the page "Veranstaltungen" (spec 003442).
+Period = Literal["upcoming", "past"]
 
-__all__ = ["Segment", "dates_problem", "segment_of", "shop_valid"]
+__all__ = ["Period", "dates_problem", "period_of", "shop_valid"]
 
 
 def shop_valid(url: str) -> bool:
@@ -22,21 +22,14 @@ def shop_valid(url: str) -> bool:
     return url_valid(url)
 
 
-def segment_of(phase: str, starts_on: date | None, ends_on: date | None, today: date) -> Segment:
-    """Return the segment of an Event (F/collaboration/events/003028).
+def period_of(starts_on: date | None, ends_on: date | None, today: date) -> Period:
+    """Return the period of an Event (spec 003442).
 
-    An Event of the phase ``open`` is ``upcoming`` while its end, else its start, is today
-    or later, or while it has no start. After that day it is ``past`` until a person
-    settles it. `EventListing` holds the same rule as SQL.
+    An Event is ``upcoming`` while its end, else its start, is today or later, or while it
+    has no start. After that day it is ``past``. `EventListing` holds the same rule as SQL.
     """
-    match phase:
-        case "done":
-            return "done"
-        case "void":
-            return "void"
-        case _:
-            day = ends_on or starts_on
-            return "upcoming" if day is None or day >= today else "past"
+    day = ends_on or starts_on
+    return "upcoming" if day is None or day >= today else "past"
 
 
 def dates_problem(

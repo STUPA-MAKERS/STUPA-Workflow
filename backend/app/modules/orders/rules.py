@@ -1,4 +1,4 @@
-"""Pure rules of the Bestellungen: the link, the dates, the positions and the sum.
+"""Pure rules of the Bestellungen: the link, the buyer, the sum and the booking state.
 
 Every function here takes plain values and returns a plain value. The service reads the
 database, calls these functions and writes the result.
@@ -7,15 +7,14 @@ database, calls these functions and writes the result.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import date
 from decimal import Decimal
 from typing import Literal
 
 #: The key of a status of the list of the Bestellungen (F/administration/admin/003035).
 OrderStatus = str
 OrderKind = Literal["order", "outlay"]
-#: The segments of the page "Bestellungen" that hold a Bestellung (F/finance/orders/002884).
-Segment = Literal["open", "delivered", "done"]
+#: The values of the chip "Abrechnung" of the page "Bestellungen" (F/finance/orders/003441).
+Billing = Literal["unbooked", "booked"]
 
 #: The schemes that the link of a Bestellung can have. A different scheme, for example
 #: ``javascript:``, runs code in the page.
@@ -36,24 +35,6 @@ def buyer_missing(kind: str, buyer_id: object, buyer_name: str | None) -> bool:
     account or as a name.
     """
     return kind == "outlay" and buyer_id is None and not (buyer_name or "").strip()
-
-
-def status_dates(
-    sets_date: str | None, ordered_on: date | None, delivered_on: date | None, today: date
-) -> tuple[date | None, date | None]:
-    """Return the two dates after a change to a status with the setting ``sets_date``.
-
-    A status sets the date that it names (``orderedOn`` or ``deliveredOn``) to ``today``
-    when the date is empty (F/administration/admin/003037). A date that a person set
-    stays, because it is more exact than the day of the click.
-    """
-    match sets_date:
-        case "orderedOn":
-            return (ordered_on or today, delivered_on)
-        case "deliveredOn":
-            return (ordered_on, delivered_on or today)
-        case _:
-            return (ordered_on, delivered_on)
 
 
 def price(actual: Decimal | None, planned: Decimal | None) -> Decimal | None:
@@ -93,20 +74,12 @@ def price_from_invoice(actual: Decimal | None, gross: Decimal, others: int) -> D
     return gross if actual is None and others == 0 else actual
 
 
-def segment_of(phase: str, cost: Decimal | None, booked: Decimal) -> Segment:
-    """Return the segment of a Bestellung on the page "Bestellungen" (F/finance/orders/002884).
+def billing_of(cost: Decimal | None, booked: Decimal) -> Billing:
+    """Return the booking state of a Bestellung (F/finance/orders/003441).
 
-    ``phase`` is the phase of its status (F/administration/admin/003036), ``cost`` the
-    price of the Bestellung (`price`) and ``booked`` the sum of its bookings. A
-    Bestellung in the phase ``done`` waits in "Geliefert" until its price is booked in
-    full. Without a price it usually waits for its invoice, so it stays there until a
-    person books it. `OrderListing` holds the same rule as SQL.
+    ``cost`` is the price of the Bestellung (`price`) and ``booked`` the sum of its
+    bookings. A Bestellung is ``booked`` when its bookings are at least its price, or,
+    without a price, when it has a booking. `OrderListing` holds the same rule as SQL.
     """
-    match phase:
-        case "open":
-            return "open"
-        case "void":
-            return "done"
-        case _:
-            waits = booked < cost if cost is not None else booked == 0
-            return "delivered" if waits else "done"
+    done = booked >= cost if cost is not None else booked > 0
+    return "booked" if done else "unbooked"

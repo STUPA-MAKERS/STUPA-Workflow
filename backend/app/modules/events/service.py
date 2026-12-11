@@ -121,7 +121,7 @@ class EventService:
 
     Attributes:
         session: The database session.
-        today: The current day in the local time zone, for the segments.
+        today: The current day in the local time zone, for the period of the list.
     """
 
     session: AsyncSession

@@ -193,8 +193,8 @@ class OrderBookingOut(FrozenCamelModel, frozen=True):
     amount: Decimal
 
 
-class PendingApplicationOut(FrozenCamelModel, frozen=True):
-    """One approved Antrag without a Bestellung (F/finance/orders/002934).
+class OrderApplicationOut(FrozenCamelModel, frozen=True):
+    """One approved Antrag that takes a Bestellung (F/finance/orders/002937).
 
     Attributes:
         approved_amount: The approved amount of the Antrag, else null.

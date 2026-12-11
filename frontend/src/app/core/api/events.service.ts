@@ -120,13 +120,15 @@ export interface EventInput {
   readonly shopUrl?: string | null;
 }
 
-/** The segments of the page "Veranstaltungen" (spec 003028), in their order. */
-export type EventSegment = 'upcoming' | 'past' | 'done' | 'void';
-export const EVENT_SEGMENTS: readonly EventSegment[] = ['upcoming', 'past', 'done', 'void'];
+/** The period of an Event, the chip "Zeitraum" of the page (spec 003442). */
+export type EventPeriod = 'upcoming' | 'past';
+export const EVENT_PERIODS: readonly EventPeriod[] = ['upcoming', 'past'];
 
 /** The filter of the page. An empty value is no filter. */
 export interface EventQuery {
-  readonly segment?: EventSegment;
+  /** The keys of the picked statuses; none for every status (spec 003440). */
+  readonly status?: readonly string[];
+  readonly period?: EventPeriod;
   readonly team?: string;
   readonly series?: string;
   readonly q?: string;

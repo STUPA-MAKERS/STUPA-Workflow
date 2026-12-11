@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 import { type Observable, map } from 'rxjs';
 import { problemCode } from '@core/api/problem';
 import {
-  STATUS_DATES,
   STATUS_PHASES,
   STATUS_TONES,
   type StatusDef,
@@ -74,14 +73,13 @@ interface Deleting {
 
 /**
  * "Bestellzustände" (`/admin/order-statuses`) and "Veranstaltungszustände" (`/admin/event-statuses`):
- * one page per status list (spec 003035, 003036, 003037, 003038, 003039, 003040). The route data `statusList` names the list,
+ * one page per status list (spec 003035, 003036, 003038, 003039, 003040). The route data `statusList` names the list,
  * and each page needs its own permission.
  *
  * Above the list the field "Startzustand" picks the start status of a new element among the
  * statuses of the kind `open`. The list is the kit step list without numbers, because the
  * statuses have no sequence (spec 003040): per row the name and the delete, under it the selects of
- * the kind (`open`, `done`, `void`), the color and, for a Bestellung, the date that the status
- * sets; the add button under the list. A new status goes to the end.
+ * the kind (`open`, `done`, `void`) and the color; the add button under the list. A new status goes to the end.
  *
  * The delete of a stored row that elements have opens a select sheet: the admin picks the
  * row that takes the elements, and only the pick removes the row (spec 003038). "Speichern" sends
@@ -143,7 +141,7 @@ export class AdminStatusesComponent {
     if (!stored) return null;
     const lang = this.lang();
     return listValid(this.draft(), stored, lang)
-      ? bodyOf(this.kind, this.draft(), stored, lang)
+      ? bodyOf(this.draft(), stored, lang)
       : null;
   });
 
@@ -191,18 +189,7 @@ export class AdminStatusesComponent {
     })),
   );
 
-  protected readonly dateOptions = computed<SelectOption[]>(() => [
-    { value: '', label: this.i18n.translate('admin.statuses.date.none') },
-    ...STATUS_DATES.map((date) => ({
-      value: date,
-      label: this.i18n.translate(`admin.statuses.date.${date}`),
-    })),
-  ]);
-
   protected readonly rows = computed(() => this.draft().rows);
-
-  /** The columns of the selects under a name: phase and color, and the date of a Bestellung. */
-  protected readonly columns = computed(() => (this.kind === 'order' ? 3 : 2));
 
   /** The phases that the list misses, as one line under the list; empty when none. */
   protected readonly missing = computed(() => {

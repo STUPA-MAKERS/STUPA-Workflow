@@ -151,10 +151,11 @@ async def test_a_reader_downloads_the_antrag_with_every_field(
     assert "Antrag_Druckauftrag_Plakate_" in disposition
     dataset = client.datasets[0]
     assert "type" not in dataset
-    found = {(label, value) for _, label, value in rows(dataset["data"])}
+    found = [(label, value) for _, label, value in rows(dataset["data"])]
     assert ("Zweck", "Werbung") in found
     assert ("IBAN", "DE02120300000000202051") in found
-    assert ("Antragsteller", "Luis Meyer, luis@example.org") in found
+    applicant = {"kind": "link", "text": "Luis Meyer\nluis@example.org"}
+    assert ("Antragsteller", applicant | {"link": "mailto:luis@example.org"}) in found
 
 
 async def test_the_decision_names_only_the_gremium_of_its_vote(

@@ -84,9 +84,9 @@ async def order_set_status(order_id: str, status: S.OrderStatus, version: int) -
     """Set the status of a Bestellung; any status follows any other. Requires `order.manage`.
 
     `status` is a key of the list `order` (`status_list`); 422 `status_unknown` for
-    another. A status with `setsDate` sets that empty date to the current day. A status in
-    the phase `void` frees the positions. 409 `order_version_conflict` on an old
-    `version`. The timeline of the Antrag shows the change. Audited.
+    another. A status in the phase `void` frees the positions. 409
+    `order_version_conflict` on an old `version`. The timeline of the Antrag shows the
+    change. Audited.
     """
     return await api().post(
         f"/orders/{order_id}/status", json={"status": status, "version": version}
@@ -160,7 +160,8 @@ async def order_attachment_delete(order_id: str, attachment_id: str) -> dict:
     return await api().delete(f"/orders/{order_id}/attachments/{attachment_id}")
 
 
-OrderSegment = Literal["open", "delivered", "done"]
+#: The booking state of a Bestellung: its bookings reach its price, or not yet.
+OrderBilling = Literal["unbooked", "booked"]
 
 
 def _filter(
@@ -179,7 +180,8 @@ def _filter(
 
 @group.tool
 async def order_list_all(
-    segment: OrderSegment | None = None,
+    status: list[str] | None = None,
+    billing: OrderBilling | None = None,
     fiscal_year: str | None = None,
     budget: str | None = None,
     gremium: str | None = None,
@@ -192,8 +194,9 @@ async def order_list_all(
     """List the Bestellungen that the caller reads, the newest change first.
 
     Requires `order.manage` or a read permission of the Haushalt, and a read permission of
-    the Haushalt lists every Bestellung. `segment` is `open` (planned or ordered),
-    `delivered` (delivered and not fully booked) or `done`. `fiscal_year`, `budget`
+    the Haushalt lists every Bestellung. `status` holds keys of the list `order`
+    (`status_list`), none for every status. `billing` is `booked` (the bookings reach the
+    price, or a Bestellung without a price has a booking) or `unbooked`. `fiscal_year`, `budget`
     (a Kostenstelle with its subtree), `gremium` and `buyer` are ids. `q` searches the
     number, the title, the supplier and the order number of the supplier. The answer is
     a page: `items` (as in `order_list`, with `applicationId` and `applicationTitle`),
@@ -202,34 +205,31 @@ async def order_list_all(
     return await api().get(
         "/orders",
         params={
-            **params(segment=segment, limit=limit, offset=offset),
+            **params(status=status or None, billing=billing, limit=limit, offset=offset),
             **_filter(fiscal_year, budget, gremium, kind, buyer, q),
         },
     )
 
 
 @group.tool
-async def order_pending_applications(
+async def order_applications(
     fiscal_year: str | None = None,
     budget: str | None = None,
     gremium: str | None = None,
     q: str | None = None,
-    with_orders: bool = False,
     limit: int | None = None,
     offset: int | None = None,
 ) -> dict:
-    """List the approved Anträge of a type with money that have no Bestellung.
+    """List the approved Anträge of a type with money: each Antrag that takes a Bestellung.
 
-    Requires `order.manage` or a read permission of the Haushalt. A cancelled Bestellung
-    does not count.
-    `with_orders` lists the Anträge that have a Bestellung too: each Antrag that can
-    take a new one. Each item has `id`, `title`, `gremiumId`, `gremiumName` and
-    `approvedAmount`. The platform never creates a Bestellung for them.
+    Requires `order.manage` or a read permission of the Haushalt. Each item has `id`,
+    `title`, `gremiumId`, `gremiumName` and `approvedAmount`. The platform never creates a
+    Bestellung for them.
     """
     return await api().get(
-        "/orders/pending-applications",
+        "/orders/applications",
         params={
-            **params(limit=limit, offset=offset, withOrders=True if with_orders else None),
+            **params(limit=limit, offset=offset),
             **_filter(fiscal_year, budget, gremium, None, None, q),
         },
     )
@@ -247,7 +247,8 @@ async def order_bookings(order_id: str) -> dict:
 @group.tool
 async def export_orders_xlsx(
     target_path: str,
-    segment: OrderSegment | None = None,
+    status: list[str] | None = None,
+    billing: OrderBilling | None = None,
     fiscal_year: str | None = None,
     budget: str | None = None,
     gremium: str | None = None,
@@ -266,7 +267,10 @@ async def export_orders_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="bestellungen.xlsx",
-        query={**params(segment=segment), **_filter(fiscal_year, budget, gremium, kind, buyer, q)},
+        query={
+            **params(status=status or None, billing=billing),
+            **_filter(fiscal_year, budget, gremium, kind, buyer, q),
+        },
     )
 
 

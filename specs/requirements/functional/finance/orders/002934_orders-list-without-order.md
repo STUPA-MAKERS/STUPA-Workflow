@@ -2,12 +2,9 @@
 id: "002934"
 title: The list shows the approved Anträge without a Bestellung
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-02
-implementation:
-  - frontend/src/app/pages/orders/orders-page.component.ts
-  - backend/app/modules/orders/listing.py
+updated: 2026-12-10
 scope:
   - frontend/src/app/pages
   - backend/app/modules/orders

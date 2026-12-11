@@ -65,7 +65,7 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
     #: (spec 003013). The Bestellungen of an invoice close with `Rechnungen` too.
     Feature.ORDERS: (
         ("GET", "/api/orders"),
-        ("GET", "/api/orders/pending-applications"),
+        ("GET", "/api/orders/applications"),
         ("GET", f"/api/applications/{uuid.uuid4()}/orders"),
     ),
     #: (spec 003022).

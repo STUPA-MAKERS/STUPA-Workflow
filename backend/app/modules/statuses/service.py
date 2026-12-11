@@ -1,4 +1,4 @@
-"""Read and replace a status list (F/administration/admin/003035-003038).
+"""Read and replace a status list (F/administration/admin/003035, 003036, 003038).
 
 `StatusReader` gives the other modules the phases of the statuses, so their code never
 names a status key. `StatusWriter` replaces a list and moves the elements of a removed
@@ -120,7 +120,6 @@ class StatusReader:
                     tone=row.tone,  # pyright: ignore[reportArgumentType]
                     phase=row.phase,  # pyright: ignore[reportArgumentType]
                     start=row.is_start,
-                    setsDate=row.sets_date,  # pyright: ignore[reportArgumentType]
                     used=used.get(row.key, 0),
                 )
                 for row in await self.rows(kind)
@@ -152,12 +151,12 @@ class StatusWriter:
             ConflictError: ``status_in_use`` (409) for a removed key in use without a
                 replacement, ``status_in_flow`` (409) for a removed key in ``locked``.
         """
-        items = [StatusItem(s.key, s.phase, s.start, s.sets_date) for s in statuses]
+        items = [StatusItem(s.key, s.phase, s.start) for s in statuses]
         keys = [s.key for s in statuses]
         reader = StatusReader(self.session)
         before = [row.key for row in await reader.rows(kind)]
         removed = [key for key in before if key not in keys]
-        errors = [*list_errors(kind, items), *replacement_errors(removed, replacements, keys)]
+        errors = [*list_errors(items), *replacement_errors(removed, replacements, keys)]
         if errors:
             raise ValidationProblem(
                 "The status list breaks a rule.", code="status_list_invalid", errors=errors
@@ -191,7 +190,6 @@ class StatusWriter:
                     tone=s.tone,
                     phase=s.phase,
                     is_start=s.start,
-                    sets_date=s.sets_date,
                 )
                 for position, s in enumerate(statuses)
             ]

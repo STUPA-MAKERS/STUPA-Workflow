@@ -101,13 +101,15 @@ export interface OrderInput {
   readonly note?: string | null;
 }
 
-/** The segments of the page "Bestellungen"; `pending` lists Anträge without a Bestellung. */
-export type OrderSegment = 'pending' | 'open' | 'delivered' | 'done';
-export const ORDER_SEGMENTS: readonly OrderSegment[] = ['pending', 'open', 'delivered', 'done'];
+/** The booking state of a Bestellung, the chip "Abrechnung" (spec 003441). */
+export type OrderBilling = 'unbooked' | 'booked';
+export const ORDER_BILLINGS: readonly OrderBilling[] = ['unbooked', 'booked'];
 
 /** The filter of the page "Bestellungen". An empty value is no filter. */
 export interface OrderQuery {
-  readonly segment?: Exclude<OrderSegment, 'pending'>;
+  /** The keys of the picked statuses; none for every status (spec 003440). */
+  readonly status?: readonly string[];
+  readonly billing?: OrderBilling;
   readonly fiscalYear?: string;
   readonly budget?: string;
   readonly gremium?: string;
@@ -126,8 +128,8 @@ export interface OrderPage {
   readonly total: number;
 }
 
-/** An approved Antrag of a type with money, for the segment "Ohne Bestellung" and the form. */
-export interface PendingApplication {
+/** An approved Antrag of a type with money, for the form of a new Bestellung. */
+export interface OrderApplication {
   readonly id: Uuid;
   readonly title: string | null;
   readonly gremiumId: Uuid | null;
@@ -135,8 +137,8 @@ export interface PendingApplication {
   readonly approvedAmount: string | null;
 }
 
-export interface PendingPage {
-  readonly items: readonly PendingApplication[];
+export interface OrderApplicationPage {
+  readonly items: readonly OrderApplication[];
   readonly total: number;
 }
 
@@ -166,13 +168,10 @@ export class OrdersApiService {
     });
   }
 
-  /**
-   * The approved Anträge of a type with money without a Bestellung. `withOrders` gives
-   * those with a Bestellung too, for the form of a new Bestellung.
-   */
-  pending(query: OrderQuery = {}, withOrders = false): Observable<PendingPage> {
-    return this.http.get<PendingPage>(`${this.base}/orders/pending-applications`, {
-      params: httpParams({ ...query, segment: undefined, ...(withOrders ? { withOrders: true } : {}) }),
+  /** The approved Anträge of a type with money, for the form of a new Bestellung (spec 002937). */
+  applications(query: OrderQuery = {}): Observable<OrderApplicationPage> {
+    return this.http.get<OrderApplicationPage>(`${this.base}/orders/applications`, {
+      params: httpParams({ ...query, status: undefined, billing: undefined }),
       context: skipLoading(),
     });
   }
