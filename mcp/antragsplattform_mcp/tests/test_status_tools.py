@@ -23,7 +23,7 @@ def test_status_tools_read_and_replace_a_list(fake_api: _FakeApi) -> None:
     payload = S.StatusListSet(
         statuses=[
             S.StatusIn(key="open", name={"de": "Offen"}, phase="open", start=True),
-            S.StatusIn(key="done", name={"de": "Fertig"}, phase="done", setsDate="deliveredOn"),
+            S.StatusIn(key="done", name={"de": "Fertig"}, phase="done"),
             S.StatusIn(key="gone", name={"de": "Weg"}, tone="muted", phase="void"),
         ],
         replacements={"cancelled": "gone"},
@@ -45,4 +45,4 @@ def test_status_tools_read_and_replace_a_list(fake_api: _FakeApi) -> None:
         "phase": "open",
         "start": True,
     }
-    assert body["statuses"][1]["setsDate"] == "deliveredOn"
+    assert "setsDate" not in body["statuses"][1]

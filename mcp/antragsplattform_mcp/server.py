@@ -121,13 +121,13 @@ TYPICAL FLOWS:
   `order_update` (needs `version`), `order_set_status`, `order_delete`,
   `order_set_invoice` (the invoice of a Bestellung), `invoice_orders`, and the files of
   a Bestellung `order_attachments`, `order_attachment_upload`, `order_attachment_delete`.
-  The list of every Antrag: `order_list_all` (segment and filters),
-  `order_pending_applications` (approved Anträge without a Bestellung), `order_bookings`
+  The list of every Antrag: `order_list_all` (status, booking state and filters),
+  `order_applications` (the approved Anträge that take a Bestellung), `order_bookings`
   and `export_orders_xlsx`.
   Only a person creates a Bestellung, for an approved Antrag of a type with money. A
   write needs `order.manage`.
 - Veranstaltungen (Events) belong to a team, and a member of the team reads and writes
-  them: `event_list` (segment, team, series, search), `event_get`, `event_teams`,
+  them: `event_list` (status, period, team, series, search), `event_get`, `event_teams`,
   `event_create`, `event_update` (needs `version`), `event_set_status`, `event_delete`,
   `event_series`/`event_series_create` (the Reihen), `event_refs` and
   `export_events_xlsx`. The money comes from links: `link_add` an Antrag, a Buchung or

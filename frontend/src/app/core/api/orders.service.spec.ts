@@ -98,27 +98,24 @@ describe('OrdersApiService', () => {
     expect(got).toHaveBeenCalledWith({ items: [], total: '0' });
   });
 
-  /** (spec 002883), 002934, 002886: the list, the Anträge without a Bestellung, the export. */
-  it('reads a page of the Bestellungen, the waiting Anträge, the export and the bookings', () => {
-    svc.page({ segment: 'open', q: 'Beamer', limit: 50, offset: 0 }).subscribe();
+  /** (spec 002883), 003440, 003441, 002937, 002886: the list, the Anträge of the form, the export. */
+  it('reads a page of the Bestellungen, the Anträge of the form, the export and the bookings', () => {
+    svc.page({ status: ['planned', 'ordered'], billing: 'unbooked', q: 'Beamer', limit: 50, offset: 0 }).subscribe();
     const page = http.expectOne((r) => r.url === '/api/orders');
-    expect(page.request.params.get('segment')).toBe('open');
+    expect(page.request.params.getAll('status')).toEqual(['planned', 'ordered']);
+    expect(page.request.params.get('billing')).toBe('unbooked');
     expect(page.request.params.get('q')).toBe('Beamer');
     expect(page.request.params.get('limit')).toBe('50');
     page.flush({ items: [], total: 0 });
     svc.page().subscribe();
     http.expectOne('/api/orders').flush({ items: [], total: 0 });
 
-    svc.pending({ gremium: 'g-1', segment: 'open' }).subscribe();
-    const pending = http.expectOne((r) => r.url === '/api/orders/pending-applications');
-    expect(pending.request.params.get('gremium')).toBe('g-1');
-    expect(pending.request.params.has('segment')).toBe(false);
-    expect(pending.request.params.has('withOrders')).toBe(false);
-    pending.flush({ items: [], total: 0 });
-    svc.pending(undefined, true).subscribe();
-    const all = http.expectOne((r) => r.url === '/api/orders/pending-applications');
-    expect(all.request.params.get('withOrders')).toBe('true');
-    all.flush({ items: [], total: 0 });
+    svc.applications({ gremium: 'g-1', status: ['planned'], billing: 'booked' }).subscribe();
+    const offered = http.expectOne((r) => r.url === '/api/orders/applications');
+    expect(offered.request.params.get('gremium')).toBe('g-1');
+    expect(offered.request.params.has('status')).toBe(false);
+    expect(offered.request.params.has('billing')).toBe(false);
+    offered.flush({ items: [], total: 0 });
 
     const got = jest.fn();
     svc.exportXlsx({ kind: 'outlay', limit: 50, offset: 50 }).subscribe(got);

@@ -1,4 +1,4 @@
-import { provideTestStatuses } from '@core/api/statuses.service';
+import { DEFAULT_STATUS_LISTS, StatusCatalog, provideTestStatuses } from '@core/api/statuses.service';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
@@ -68,15 +68,15 @@ async function setup(options: Options = {}) {
 describe('EventsPageComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** (spec 003027) and 003028: the rows of `Kommend`, the default segment. */
-  it('lists the Events of the segment "Kommend" with status, dates, place and link', async () => {
+  /** (spec 003027) and 003440: the rows of the open statuses. */
+  it('lists the Events of the open statuses with status, dates, place and link', async () => {
     const { cmp, api, rows } = await setup();
     cmp.onQuery(query({ team: 't-1' }, ' party '));
     expect(api.page).toHaveBeenLastCalledWith({
       team: 't-1',
       series: undefined,
       q: 'party',
-      segment: 'upcoming',
+      status: ['planned'],
       limit: EVENTS_PAGE_SIZE,
       offset: 0,
     });
@@ -94,25 +94,45 @@ describe('EventsPageComponent', () => {
     expect(state.data[1]).toMatchObject({ meta: [], status: { label: 'Abgerechnet' } });
   });
 
-  /** (spec 003028): four segments in their order, `Kommend` first, no count. */
-  it('offers the segments and the chips Team and Reihe', async () => {
-    const { cmp } = await setup();
-    const [segment, ...chips] = cmp.filters();
-    expect(segment).toMatchObject({ key: 'segment', value: 'upcoming' });
-    expect(segment.options.map((o: { label: string }) => o.label)).toEqual(['Kommend', 'Vergangen', 'Erledigt', 'Verworfen']);
+  /** (spec 003440, 003442): the chips Status and Zeitraum, then Team and Reihe, no count. */
+  it('offers the chips Status, Zeitraum, Team and Reihe', async () => {
+    const { cmp, api } = await setup();
+    const [status, period, ...chips] = cmp.filters();
+    expect(status).toMatchObject({ key: 'status', kind: 'multi', value: ['planned'] });
+    expect(status.options.map((o: { label: string }) => o.label)).toEqual(['Geplant', 'Abgerechnet', 'Abgesagt']);
+    expect(period).toMatchObject({ key: 'period', kind: 'single', value: null });
+    expect(period.options.map((o: { label: string }) => o.label)).toEqual(['Kommend', 'Vergangen']);
     expect(chips.map((f: { key: string }) => f.key)).toEqual(['team', 'series']);
-    cmp.onQuery(query({ segment: 'void' }));
-    cmp.onQuery(query({ segment: 'nonsense' }));
+    cmp.onQuery(query({ status: ['settled', 'cancelled'], period: 'past' }));
+    expect(api.page).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: ['settled', 'cancelled'], period: 'past', offset: 0 }),
+    );
+    cmp.onQuery(query({ period: 'nonsense' }));
+    expect(api.page).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['planned'], period: undefined }));
+  });
+
+  it('reads the list again when the status list arrives after the first query', async () => {
+    const { cmp, api, fixture } = await setup();
+    const catalog = fixture.debugElement.injector.get(StatusCatalog);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lists = (catalog as any).lists;
+    lists.event.set([]);
+    fixture.detectChanges();
+    cmp.onQuery(query());
+    expect(api.page).toHaveBeenLastCalledWith(expect.objectContaining({ status: [] }));
+    lists.event.set(DEFAULT_STATUS_LISTS.event);
+    fixture.detectChanges();
+    expect(api.page).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['planned'] }));
   });
 
   it('leaves the chips out with one team and no series', async () => {
     const one = await setup({ teams: [TEAMS[0]], series: [] });
-    expect(one.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment']);
+    expect(one.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'period']);
   });
 
   it('leaves the chips out when their read failed', async () => {
     const failed = await setup({ teams: null, series: null });
-    expect(failed.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['segment']);
+    expect(failed.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'period']);
     expect(failed.cmp.actions().map((a: { key: string }) => a.key)).toEqual(['export']);
   });
 
@@ -144,18 +164,18 @@ describe('EventsPageComponent', () => {
     cmp.onQuery(query());
     const late = new Subject<EventPage>();
     api.page.mockReturnValueOnce(late);
-    cmp.onQuery(query({ segment: 'past' }));
+    cmp.onQuery(query({ period: 'past' }));
     expect(rows()).toMatchObject({ state: 'loading' });
     expect((rows() as { previous?: unknown[] }).previous).toHaveLength(2);
     api.page.mockReturnValueOnce(throwError(() => ({ status: 500 })));
-    cmp.onQuery(query({ segment: 'done' }));
+    cmp.onQuery(query({ status: ['settled'] }));
     late.next({ items: [], total: 0 });
     late.error({ status: 500 });
     const failed = rows();
     expect(failed).toMatchObject({ state: 'error', message: 'Die Veranstaltungen konnten nicht geladen werden.' });
     if (failed.state === 'error') failed.retry?.();
     expect(rows()).toMatchObject({ state: 'ready' });
-    expect(api.page).toHaveBeenLastCalledWith(expect.objectContaining({ segment: 'done', offset: 0 }));
+    expect(api.page).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['settled'], offset: 0 }));
   });
 
   it('shows the first read as loading without rows', async () => {
@@ -166,17 +186,17 @@ describe('EventsPageComponent', () => {
     expect(rows()).toEqual({ state: 'loading' });
   });
 
-  /** (spec 003034): the export takes the segment and the filter. */
+  /** (spec 003034): the export takes the search and the chips. */
   it('exports the list with its filter and says when the export fails', async () => {
     const { cmp, api, toast } = await setup();
     const show = jest.spyOn(toast, 'show');
     const created = jest.fn(() => 'blob:x');
     Object.assign(URL, { createObjectURL: created, revokeObjectURL: jest.fn() });
-    cmp.onQuery(query({ segment: 'past', series: 's-1' }));
+    cmp.onQuery(query({ period: 'past', series: 's-1' }));
     cmp.onAction({ key: 'new' });
     expect(api.exportXlsx).not.toHaveBeenCalled();
     cmp.onAction({ key: 'export' });
-    expect(api.exportXlsx).toHaveBeenLastCalledWith({ team: undefined, series: 's-1', q: undefined, segment: 'past' });
+    expect(api.exportXlsx).toHaveBeenLastCalledWith({ period: 'past', team: undefined, series: 's-1', q: undefined, status: ['planned'] });
     expect(created).toHaveBeenCalled();
     api.exportXlsx.mockReturnValueOnce(throwError(() => ({ status: 500 })));
     cmp.onAction({ key: 'export' });
@@ -290,7 +310,7 @@ describe('EventsPageComponent', () => {
     cmp.onAction({ key: 'delete', ids: [id] });
     fixture.detectChanges();
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    jest.spyOn(router, 'url', 'get').mockReturnValue(`/events/${id}?segment=past`);
+    jest.spyOn(router, 'url', 'get').mockReturnValue(`/events/${id}?period=past`);
     api.page.mockClear();
     cmp.remove();
     expect(api.remove).toHaveBeenCalledWith(id);

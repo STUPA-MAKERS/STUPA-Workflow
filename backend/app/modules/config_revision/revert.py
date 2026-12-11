@@ -275,12 +275,10 @@ class RevertService:
         self, entry: AuditEntry, actor: str, principal: Principal | None
     ) -> RevertResult:
         """Take back a change or a status change of a Bestellung (needs ``order.manage``)."""
-        from datetime import UTC, datetime
-
         from app.modules.orders.service import MANAGE_PERMISSION, OrderService
 
         self._require(principal, MANAGE_PERMISSION, "a change of a Bestellung")
-        await OrderService(self.session, today=datetime.now(UTC).date()).revert_audit(entry, actor)
+        await OrderService(self.session).revert_audit(entry, actor)
         return RevertResult(
             entity_type="order", entity_id=entry.target_id or "", reverted_audit_id=entry.id
         )

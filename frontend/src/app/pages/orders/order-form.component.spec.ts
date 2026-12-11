@@ -53,7 +53,7 @@ async function setup(options: Options = {}) {
   const api = {
     get: jest.fn(() => of(first)),
     list: jest.fn(() => of(options.list ?? LIST)),
-    pending: jest.fn(() =>
+    applications: jest.fn(() =>
       of({
         items: [
           { id: 'a-1', title: 'Technik', gremiumId: 'g-1', gremiumName: 'StuPa', approvedAmount: '200.00' },
@@ -102,7 +102,7 @@ describe('OrderFormComponent', () => {
   /** (spec 002937): the empty form asks for the Antrag first. */
   it('offers the Anträge that can take a Bestellung in the empty form', async () => {
     const { cmp, api, client, field, fields } = await setup();
-    expect(api.pending).toHaveBeenCalledWith({ limit: 200 }, true);
+    expect(api.applications).toHaveBeenCalledWith({ limit: 200 });
     expect(cmp.title()).toBe('Bestellung anlegen');
     expect(cmp.editing()).toBe(false);
     expect(fields()[0].key).toBe('applicationId');
@@ -157,7 +157,7 @@ describe('OrderFormComponent', () => {
 
   it('leaves the choice empty when the Anträge do not load', async () => {
     const view = await setup();
-    view.api.pending.mockReturnValueOnce(throwError(() => ({ status: 500 })));
+    view.api.applications.mockReturnValueOnce(throwError(() => ({ status: 500 })));
     view.paramMap.next(convertToParamMap({}));
     expect(view.field('applicationId').options).toHaveLength(3);
   });
@@ -165,7 +165,7 @@ describe('OrderFormComponent', () => {
   /** (spec 002937): `?application=<id>` fixes the Antrag, and the save creates for it. */
   it('saves a new Bestellung for the Antrag of the address and opens it', async () => {
     const { cmp, api, field, fields, navigate, touched } = await setup({ application: 'a-1' });
-    expect(api.pending).not.toHaveBeenCalled();
+    expect(api.applications).not.toHaveBeenCalled();
     expect(fields()[0]).toMatchObject({ key: 'applicationName', kind: 'display', text: 'Technik für den Saal' });
     expect(field('applicationId')).toBeUndefined();
     cmp.setBuyer({ id: 'p-9', name: 'Ada' });

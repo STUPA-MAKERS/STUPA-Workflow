@@ -1,7 +1,7 @@
 """Pure rules of the status lists.
 
-(spec 003035) the list, (spec 003036) the phases, (spec 003037) the dates and
-(spec 003038) the replacement of a removed status.
+(spec 003035) the list, (spec 003036) the phases and (spec 003038) the replacement of a
+removed status.
 """
 
 from __future__ import annotations
@@ -14,19 +14,18 @@ from app.modules.statuses.schemas import StatusListSet
 
 _GOOD = (
     StatusItem("planned", "open", True),
-    StatusItem("ordered", "open", False, "orderedOn"),
-    StatusItem("delivered", "done", False, "deliveredOn"),
+    StatusItem("ordered", "open", False),
+    StatusItem("delivered", "done", False),
     StatusItem("cancelled", "void", False),
 )
 
 
-def _msgs(kind: str, items: tuple[StatusItem, ...]) -> list[str]:
-    return [error["msg"] for error in list_errors(kind, items)]
+def _msgs(items: tuple[StatusItem, ...]) -> list[str]:
+    return [error["msg"] for error in list_errors(items)]
 
 
 def test_a_good_list_has_no_errors() -> None:
-    assert list_errors("order", _GOOD) == []
-    assert list_errors("event", tuple(StatusItem(i.key, i.phase, i.start) for i in _GOOD)) == []
+    assert list_errors(_GOOD) == []
 
 
 @pytest.mark.parametrize(
@@ -43,12 +42,7 @@ def test_a_good_list_has_no_errors() -> None:
     ],
 )
 def test_a_wrong_list_names_its_error(items: tuple[StatusItem, ...], part: str) -> None:
-    assert any(part in msg for msg in _msgs("order", items))
-
-
-def test_only_an_order_status_sets_a_date() -> None:
-    """(spec 003037): the date belongs to the Bestellungen."""
-    assert any("only a status of an order" in msg for msg in _msgs("event", _GOOD))
+    assert any(part in msg for msg in _msgs(items))
 
 
 def test_a_replacement_names_a_removed_and_a_kept_key() -> None:

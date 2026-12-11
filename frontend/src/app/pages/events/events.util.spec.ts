@@ -1,15 +1,17 @@
 import { eventDetail } from '../../../testing/event-fixtures';
-import { eventBody, eventFormValue, eventQuery, eventWhen, followUpValue, isSegment, shortTime } from './events.util';
+import { eventBody, eventFormValue, eventQuery, eventWhen, followUpValue, isPeriod, shortTime } from './events.util';
 
 describe('events.util', () => {
   it('reads the filter of the screen', () => {
-    expect(eventQuery({ search: '  fest ', filters: { team: 't-1', series: '', segment: 'past' } } as never)).toEqual({
+    expect(eventQuery({ search: '  fest ', filters: { team: 't-1', series: '', period: 'past' } } as never)).toEqual({
+      period: 'past',
       team: 't-1',
       series: undefined,
       q: 'fest',
     });
-    expect(isSegment('void')).toBe(true);
-    expect(isSegment('open')).toBe(false);
+    expect(eventQuery({ search: '', filters: { period: 'done' } } as never).period).toBeUndefined();
+    expect(isPeriod('upcoming')).toBe(true);
+    expect(isPeriod('void')).toBe(false);
   });
 
   it('writes the days and the times of an Event', () => {

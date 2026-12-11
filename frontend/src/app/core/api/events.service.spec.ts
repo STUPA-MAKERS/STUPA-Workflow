@@ -18,11 +18,12 @@ describe('EventsApiService', () => {
 
   afterEach(() => http.verify());
 
-  /** (spec 003027) and 003028: the list with its segment and filter. */
+  /** (spec 003027), 003440 and 003442: the list with its statuses, period and filter. */
   it('reads the list, one Event, the teams, the picker and the series', () => {
-    svc.page({ segment: 'past', team: 't-1', q: undefined }).subscribe();
+    svc.page({ status: ['planned', 'settled'], period: 'past', team: 't-1', q: undefined }).subscribe();
     const page = http.expectOne((r) => r.url === '/api/events');
-    expect(page.request.params.get('segment')).toBe('past');
+    expect(page.request.params.getAll('status')).toEqual(['planned', 'settled']);
+    expect(page.request.params.get('period')).toBe('past');
     expect(page.request.params.get('team')).toBe('t-1');
     expect(page.request.params.has('q')).toBe(false);
     page.flush({ items: [], total: 0 });
@@ -61,10 +62,10 @@ describe('EventsApiService', () => {
 
   /** (spec 003034): the export takes the filter and no paging. */
   it('exports the list as a file without the paging', () => {
-    svc.exportXlsx({ segment: 'done', limit: 50, offset: 100 }).subscribe();
+    svc.exportXlsx({ period: 'upcoming', limit: 50, offset: 100 }).subscribe();
     const req = http.expectOne((r) => r.url === '/api/events/export.xlsx');
     expect(req.request.responseType).toBe('blob');
-    expect(req.request.params.get('segment')).toBe('done');
+    expect(req.request.params.get('period')).toBe('upcoming');
     expect(req.request.params.has('limit')).toBe(false);
     expect(req.request.params.has('offset')).toBe(false);
     svc.exportXlsx().subscribe();

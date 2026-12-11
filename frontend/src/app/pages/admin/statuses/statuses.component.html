@@ -23,7 +23,7 @@
     <form (submit)="$event.preventDefault(); save()">
       <app-step-list>
         @for (row of rows(); track $index; let i = $index) {
-          <app-step-row [columns]="columns()" [attr.data-testid]="'status-' + i">
+          <app-step-row [columns]="2" [attr.data-testid]="'status-' + i">
             <app-input
               stepMain
               [label]="'admin.statuses.name' | t"
@@ -64,17 +64,6 @@
               (ngModelChange)="patch(i, { tone: $event })"
               [name]="'tone' + i"
             />
-            @if (kind === 'order') {
-              <app-select
-                stepField
-                [label]="'admin.statuses.date' | t"
-                [clearable]="false"
-                [options]="dateOptions()"
-                [ngModel]="row.setsDate ?? ''"
-                (ngModelChange)="patch(i, { setsDate: $event || null })"
-                [name]="'date' + i"
-              />
-            }
           </app-step-row>
         }
         @if (missing(); as text) {

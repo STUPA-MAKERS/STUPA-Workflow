@@ -4,7 +4,7 @@
  *
  * An admin names the statuses of the Bestellungen and of the Events on the pages
  * "Bestellzustände" and "Veranstaltungszustände". Each status has a key, a name per language,
- * a tone, a kind (`phase`) and, for a Bestellung, the date that it sets. The statuses have no
+ * a tone and a kind (`phase`). The statuses have no
  * sequence (spec 003035). The code reads the phase of a status and never names a
  * key (spec 003036). The catalog loads each list once and keeps it in a signal, so every view
  * shows the same names and tones.
@@ -23,12 +23,9 @@ export type StatusListKind = 'order' | 'event';
 export type StatusPhase = 'open' | 'done' | 'void';
 /** The tone of a status: the `StatusKind` of the kit. */
 export type StatusTone = StatusKind;
-/** The date of a Bestellung that a status sets when it is empty (spec 003037). */
-export type StatusDate = 'orderedOn' | 'deliveredOn';
 
 export const STATUS_PHASES: readonly StatusPhase[] = ['open', 'done', 'void'];
 export const STATUS_TONES: readonly StatusTone[] = ['neutral', 'accent', 'warn', 'error', 'muted'];
-export const STATUS_DATES: readonly StatusDate[] = ['orderedOn', 'deliveredOn'];
 
 /** One status of a list. */
 export interface StatusDef {
@@ -37,7 +34,6 @@ export interface StatusDef {
   readonly tone: StatusTone;
   readonly phase: StatusPhase;
   readonly start: boolean;
-  readonly setsDate?: StatusDate | null;
   /** Only in the admin read: the number of elements with the status. */
   readonly used?: number;
 }
@@ -52,22 +48,8 @@ export interface StatusList {
 export const DEFAULT_STATUS_LISTS: Readonly<Record<StatusListKind, readonly StatusDef[]>> = {
   order: [
     { key: 'planned', name: { de: 'Geplant', en: 'Planned' }, tone: 'neutral', phase: 'open', start: true },
-    {
-      key: 'ordered',
-      name: { de: 'Bestellt', en: 'Ordered' },
-      tone: 'warn',
-      phase: 'open',
-      start: false,
-      setsDate: 'orderedOn',
-    },
-    {
-      key: 'delivered',
-      name: { de: 'Geliefert', en: 'Delivered' },
-      tone: 'accent',
-      phase: 'done',
-      start: false,
-      setsDate: 'deliveredOn',
-    },
+    { key: 'ordered', name: { de: 'Bestellt', en: 'Ordered' }, tone: 'warn', phase: 'open', start: false },
+    { key: 'delivered', name: { de: 'Geliefert', en: 'Delivered' }, tone: 'accent', phase: 'done', start: false },
     { key: 'cancelled', name: { de: 'Storniert', en: 'Cancelled' }, tone: 'muted', phase: 'void', start: false },
   ],
   event: [

@@ -71,9 +71,9 @@ describe('the rules of a list', () => {
     start,
   }));
 
-  it('reads a stored status without count or date', () => {
+  it('reads a stored status without a count', () => {
     expect(rowOf(bare[0])).toEqual(
-      expect.objectContaining({ used: 0, setsDate: null, fresh: false }),
+      expect.objectContaining({ used: 0, fresh: false }),
     );
     expect(removedInUse(bare, [])).toEqual([]);
     expect(

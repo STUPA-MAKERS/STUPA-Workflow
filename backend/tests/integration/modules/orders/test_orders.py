@@ -234,8 +234,7 @@ async def test_create_needs_an_approved_antrag_of_a_type_with_money(
     assert body["number"].startswith("B-")
     assert len(body["number"]) == 10
     assert (body["status"], body["version"], body["buyerName"]) == ("ordered", 1, "Anna")
-    assert body["orderedOn"] is not None
-    assert body["deliveredOn"] is None
+    assert (body["orderedOn"], body["deliveredOn"]) == (None, None)
     listed = api.get(base).json()
     assert listed["canManage"] is True
     assert listed["canCreate"] is True
@@ -261,8 +260,7 @@ async def test_status_version_and_change(
     delivered = api.post(f"{url}/status", json={"status": "delivered", "version": 1})
     assert delivered.status_code == 200, delivered.text
     assert (delivered.json()["status"], delivered.json()["version"]) == ("delivered", 2)
-    assert delivered.json()["deliveredOn"] is not None
-    assert delivered.json()["orderedOn"] is None
+    assert (delivered.json()["orderedOn"], delivered.json()["deliveredOn"]) == (None, None)
     old = api.post(f"{url}/status", json={"status": "planned", "version": 1})
     assert (old.status_code, old.json()["code"]) == (409, "order_version_conflict")
     for step, status in enumerate(("planned", "cancelled", "ordered", "delivered"), start=2):
@@ -697,8 +695,7 @@ async def test_the_invoice_of_a_bestellung(
     of_invoice = api.get(f"/api/invoices/{invoice_id}/orders").json()
     assert of_invoice["total"] == "72.50"
     assert [
-        (item["number"], item["title"], item["actualAmount"])
-        for item in of_invoice["items"]
+        (item["number"], item["title"], item["actualAmount"]) for item in of_invoice["items"]
     ] == [(regal["number"], "Regal", "72.50"), (stuhl["number"], "Stuhl", None)]
     assert of_invoice["items"][0]["applicationTitle"] == "Büroausstattung"
     ledger = _client(migrated, settings, monkeypatch, _LEDGER)
@@ -798,9 +795,7 @@ async def test_a_booking_names_a_bestellung(
             )
         with pytest.raises(ValidationProblem) as other:
             await booking.book_expense(
-                ExpenseCreate(
-                    **wanted, applicationId=other_id, orderId=uuid.UUID(regal["id"])
-                ),
+                ExpenseCreate(**wanted, applicationId=other_id, orderId=uuid.UUID(regal["id"])),
                 actor="finance-sub",
             )
         assert other.value.code == "order_application_mismatch"

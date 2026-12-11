@@ -116,7 +116,7 @@ Links between any two elements (spec 001409): `link_list`, `link_add`, `link_rem
 Bestellungen of an Antrag (writes need `order.manage`): `order_list`, `order_get`,
 `order_create`, `order_update`, `order_set_status`, `order_delete`, `order_set_invoice`,
 `invoice_orders`, `order_attachments`, `order_attachment_upload`, `order_attachment_delete`,
-`order_list_all`, `order_pending_applications`, `order_bookings`, `export_orders_xlsx`.
+`order_list_all`, `order_applications`, `order_bookings`, `export_orders_xlsx`.
 Veranstaltungen of the teams of the caller (a write needs the scope `todos:write`):
 `event_list`, `event_get`, `event_teams`, `event_create`, `event_update`,
 `event_set_status`, `event_delete`, `event_refs`, `event_series`, `event_series_create`,

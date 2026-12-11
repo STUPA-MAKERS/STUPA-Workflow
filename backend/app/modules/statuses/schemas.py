@@ -12,7 +12,6 @@ from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 StatusList = Literal["order", "event"]
 StatusPhase = Literal["open", "done", "void"]
 StatusTone = Literal["neutral", "accent", "warn", "error", "muted"]
-StatusDate = Literal["orderedOn", "deliveredOn"]
 
 #: The most statuses of one list.
 MAX_STATUSES = 30
@@ -26,7 +25,6 @@ class StatusIn(FrozenStrictCamelModel, frozen=True):
     tone: StatusTone = "neutral"
     phase: StatusPhase
     start: bool = False
-    sets_date: StatusDate | None = Field(default=None, alias="setsDate")
 
 
 class StatusListSet(FrozenStrictCamelModel, frozen=True):
@@ -44,7 +42,6 @@ class StatusOut(FrozenCamelModel, frozen=True):
     tone: StatusTone
     phase: StatusPhase
     start: bool
-    sets_date: StatusDate | None = Field(default=None, alias="setsDate")
     #: How many elements have the status: the editor asks for a replacement on a delete.
     used: int = 0
 

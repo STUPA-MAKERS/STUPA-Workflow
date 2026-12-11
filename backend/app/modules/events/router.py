@@ -4,8 +4,8 @@ Every route needs a session. The rights come from the team of the Event (spec 00
 member of the team reads and writes it, and every other person gets 404. The feature
 switch ``events`` closes every route under ``/events`` (003032, ``feature_gate``).
 
-- ``GET /events`` lists the Events of the teams of the caller, by segment, team, series
-  and search (spec 003028).
+- ``GET /events`` lists the Events of the teams of the caller, by status, period, team, series
+  and search (spec 003440, 003442).
 - ``GET /events/teams`` lists the teams of the caller, ``GET /events/refs`` the Events of
   the picker of a Buchung (spec 003033), ``GET``/``POST /events/series`` the series (spec 000483).
 - ``GET /events/export.xlsx`` gives the list of the filter as a file and needs
@@ -30,7 +30,7 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import EXPORT_PERMISSION
 from app.modules.events.listing import EventFilter, EventListing
-from app.modules.events.rules import Segment
+from app.modules.events.rules import Period
 from app.modules.events.schemas import (
     EventCreate,
     EventDetailOut,
@@ -88,13 +88,16 @@ ServiceDep = Annotated[EventService, Depends(get_event_service)]
 
 
 def _wanted(
-    segment: Annotated[Segment | None, Query()] = None,
+    statuses: Annotated[list[str] | None, Query(alias="status", max_length=30)] = None,
+    period: Annotated[Period | None, Query()] = None,
     team_id: Annotated[UUID | None, Query(alias="team")] = None,
     series_id: Annotated[UUID | None, Query(alias="series")] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> EventFilter:
-    """Read the filter of the page from the query (spec 003028)."""
-    return EventFilter(segment=segment, team_id=team_id, series_id=series_id, q=q)
+    """Read the filter of the page from the query (spec 003440, 003442)."""
+    return EventFilter(
+        statuses=tuple(statuses or ()), period=period, team_id=team_id, series_id=series_id, q=q
+    )
 
 
 FilterDep = Annotated[EventFilter, Depends(_wanted)]
@@ -110,7 +113,8 @@ async def list_events(
 ) -> Page[EventOut]:
     """List the Events of the teams of the caller.
 
-    ``segment`` is ``upcoming``, ``past``, ``done`` or ``void`` (spec 003028).
+    ``status`` names the keys of the picked statuses (spec 003440), and ``period`` is
+    ``upcoming`` or ``past`` (spec 003442).
     """
     rows, total = await EventListing(db, service.today).page(
         await service.teams(principal), wanted, limit=page.limit, offset=page.offset

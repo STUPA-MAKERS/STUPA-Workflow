@@ -39,15 +39,15 @@ _BUYER = Principal(sub="status-buyer", roles=["member"], permissions={"order.man
 _MEMBER = Principal(sub="status-member", roles=["member"], permissions=set())
 
 _ORDER_LIST = [
-    ("planned", "open", True, None),
-    ("ordered", "open", False, "orderedOn"),
-    ("delivered", "done", False, "deliveredOn"),
-    ("cancelled", "void", False, None),
+    ("planned", "open", True),
+    ("ordered", "open", False),
+    ("delivered", "done", False),
+    ("cancelled", "void", False),
 ]
 
 
-def _shape(body: dict[str, Any]) -> list[tuple[str, str, bool, str | None]]:
-    return [(s["key"], s["phase"], s["start"], s.get("setsDate")) for s in body["statuses"]]
+def _shape(body: dict[str, Any]) -> list[tuple[str, str, bool]]:
+    return [(s["key"], s["phase"], s["start"]) for s in body["statuses"]]
 
 
 def _body(statuses: list[dict[str, Any]], **replacements: str) -> dict[str, Any]:
@@ -83,9 +83,9 @@ async def test_the_migration_creates_both_lists(
     assert _shape(orders.json()) == _ORDER_LIST
     assert orders.json()["statuses"][3]["name"] == {"de": "Storniert", "en": "Cancelled"}
     assert _shape(member.get("/api/statuses/event").json()) == [
-        ("planned", "open", True, None),
-        ("settled", "done", False, None),
-        ("cancelled", "void", False, None),
+        ("planned", "open", True),
+        ("settled", "done", False),
+        ("cancelled", "void", False),
     ]
     assert member.get("/api/statuses/other").status_code == 422
     assert member.get("/api/admin/statuses/order").status_code == 403
@@ -123,9 +123,6 @@ async def test_admin_saves_a_list_and_refuses_a_wrong_one(
 
         no_start = [{**s, "start": False} for s in changed]
         wrong = admin.put("/api/admin/statuses/event", json=_body(no_start))
-        assert (wrong.status_code, wrong.json()["code"]) == (422, "status_list_invalid")
-        dated = [{**changed[0], "setsDate": "orderedOn"}, *changed[1:]]
-        wrong = admin.put("/api/admin/statuses/event", json=_body(dated))
         assert (wrong.status_code, wrong.json()["code"]) == (422, "status_list_invalid")
 
         async with maker() as session:

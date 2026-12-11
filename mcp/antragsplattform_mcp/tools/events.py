@@ -20,19 +20,25 @@ from .meetings import download_to
 
 group = ToolGroup()
 
-EventSegment = Literal["upcoming", "past", "done", "void"]
+#: The period of an Event: its end, else its start, is today or later (or no date), or before.
+EventPeriod = Literal["upcoming", "past"]
 
 
 def _filter(
-    segment: EventSegment | None, team: str | None, series: str | None, q: str | None
+    status: list[str] | None,
+    period: EventPeriod | None,
+    team: str | None,
+    series: str | None,
+    q: str | None,
 ) -> dict[str, object]:
     """The filter of the event list as query parameters, without the empty ones."""
-    return params(segment=segment, team=team, series=series, q=q)
+    return params(status=status or None, period=period, team=team, series=series, q=q)
 
 
 @group.tool
 async def event_list(
-    segment: EventSegment | None = None,
+    status: list[str] | None = None,
+    period: EventPeriod | None = None,
     team: str | None = None,
     series: str | None = None,
     q: str | None = None,
@@ -41,15 +47,16 @@ async def event_list(
 ) -> dict:
     """List the Events of the teams of the caller (paged).
 
-    `segment` is `upcoming` (open, the end today or later, or no date), `past` (open,
-    the end before today), `done` or `void` (the phase of the status). `team` and
+    `status` holds keys of the list `event` (`status_list`), none for every status.
+    `period` is `upcoming` (the end, else the start, today or later, or no date) or `past`.
+    Without a period the upcoming Events come first, the earliest first. `team` and
     `series` are ids. `q` searches the number (`V-` and eight characters), the title and
     the place. An item has `id`, `number`, `title`, `status`, `phase`, `teamId`,
     `teamName`, `seriesId`, `seriesName`, the dates and times, `place`, `participants`,
     `shopUrl`, `descriptionMd`, `totals` (`requested`, `approved`, `expenses`, `income`,
     `balance`) and `version`.
     """
-    query = {**_filter(segment, team, series, q), **params(limit=limit, offset=offset)}
+    query = {**_filter(status, period, team, series, q), **params(limit=limit, offset=offset)}
     return await api().get("/events", params=query)
 
 
@@ -135,7 +142,8 @@ async def event_series_create(name: str) -> dict:
 @group.tool
 async def export_events_xlsx(
     target_path: str,
-    segment: EventSegment | None = None,
+    status: list[str] | None = None,
+    period: EventPeriod | None = None,
     team: str | None = None,
     series: str | None = None,
     q: str | None = None,
@@ -151,7 +159,7 @@ async def export_events_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="veranstaltungen.xlsx",
-        query=_filter(segment, team, series, q),
+        query=_filter(status, period, team, series, q),
     )
 
 

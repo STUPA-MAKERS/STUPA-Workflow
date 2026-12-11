@@ -1,4 +1,4 @@
-"""Unit: the pure rules, the number and the body checks of an Event (003022-003028)."""
+"""Unit: the pure rules, the number and the body checks of an Event (003022-003027, 003442)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.modules.events.models import Event, format_event_number
-from app.modules.events.rules import dates_problem, segment_of, shop_valid
+from app.modules.events.rules import dates_problem, period_of, shop_valid
 from app.modules.events.schemas import EventCreate, EventUpdate
 
 TODAY = date(2026, 11, 25)
@@ -36,22 +36,20 @@ def test_the_shop_is_an_http_address(url: str, ok: bool) -> None:
 
 
 @pytest.mark.parametrize(
-    ("phase", "starts", "ends", "segment"),
+    ("starts", "ends", "period"),
     [
-        ("done", None, None, "done"),
-        ("void", date(2027, 1, 1), None, "void"),
-        ("open", None, None, "upcoming"),
-        ("open", TODAY, None, "upcoming"),
-        ("open", date(2026, 11, 20), TODAY, "upcoming"),
-        ("open", date(2026, 11, 20), date(2026, 11, 24), "past"),
-        ("open", date(2026, 11, 24), None, "past"),
+        (None, None, "upcoming"),
+        (TODAY, None, "upcoming"),
+        (date(2026, 11, 20), TODAY, "upcoming"),
+        (date(2026, 11, 20), date(2026, 11, 24), "past"),
+        (date(2026, 11, 24), None, "past"),
     ],
 )
-def test_the_segment_follows_the_phase_and_the_last_day(
-    phase: str, starts: date | None, ends: date | None, segment: str
+def test_the_period_follows_the_last_day(
+    starts: date | None, ends: date | None, period: str
 ) -> None:
-    """003028: open Events split at today by their end, else their start."""
-    assert segment_of(phase, starts, ends, TODAY) == segment
+    """003442: Events split at today by their end, else their start."""
+    assert period_of(starts, ends, TODAY) == period
 
 
 @pytest.mark.parametrize(

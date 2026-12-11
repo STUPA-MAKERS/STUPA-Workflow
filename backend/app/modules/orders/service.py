@@ -33,7 +33,7 @@ from app.modules.budget.tree_models import BudgetExpense, Invoice
 from app.modules.flow.models import State
 from app.modules.orders.models import PurchaseOrder, PurchaseOrderPosition
 from app.modules.orders.numbers import format_number
-from app.modules.orders.rules import buyer_missing, price_from_invoice, status_dates, url_valid
+from app.modules.orders.rules import buyer_missing, price_from_invoice, url_valid
 from app.modules.orders.schemas import OrderCreate, OrderUpdate
 from app.modules.orders.webhook_fields import emit_order_event
 from app.modules.statuses.service import StatusReader, in_phase
@@ -108,14 +108,9 @@ class Marks:
 
 @dataclass(frozen=True, slots=True)
 class OrderService:
-    """The Bestellungen, bound to an ``AsyncSession``.
-
-    Attributes:
-        today: The current day in the local time zone, for the status dates.
-    """
+    """The Bestellungen, bound to an ``AsyncSession``."""
 
     session: AsyncSession
-    today: date
 
     async def get(self, order_id: UUID) -> PurchaseOrder:
         """Return one Bestellung.
@@ -457,9 +452,6 @@ class OrderService:
         status = await statuses.require(
             "order", payload.status or await statuses.start_key("order")
         )
-        ordered_on, delivered_on = status_dates(
-            status.sets_date, payload.ordered_on, payload.delivered_on, self.today
-        )
         row = PurchaseOrder(
             application_id=application_id,
             kind=payload.kind,
@@ -470,8 +462,8 @@ class OrderService:
             order_number=payload.order_number or None,
             planned_amount=payload.planned_amount,
             actual_amount=payload.actual_amount,
-            ordered_on=ordered_on,
-            delivered_on=delivered_on,
+            ordered_on=payload.ordered_on,
+            delivered_on=payload.delivered_on,
             buyer_id=payload.buyer_id,
             buyer_name=payload.buyer_name or None,
             note=payload.note or None,
@@ -610,10 +602,7 @@ class OrderService:
         if (was is None or was.phase == "void") and target.phase != "void":
             own = (await self.positions_of([row.id]))[row.id]
             await self._check_positions(row.application_id, own, own=row.id)
-        ordered_on, delivered_on = status_dates(
-            target.sets_date, row.ordered_on, row.delivered_on, self.today
-        )
-        values = {"status": status, "orderedOn": ordered_on, "deliveredOn": delivered_on}
+        values = {"status": status}
         result = await self._write(row, values, None, actor=actor, action=AuditAction.ORDER_STATUS)
         if previous != status:
             await self._event(row, actor, "status", **{"from": previous, "to": status})

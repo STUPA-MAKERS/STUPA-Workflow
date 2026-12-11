@@ -1,8 +1,6 @@
 import type { I18nMap } from '@core/api/models';
 import type {
-  StatusDate,
   StatusDef,
-  StatusListKind,
   StatusPhase,
   StatusTone,
 } from '@core/api/statuses.service';
@@ -15,7 +13,6 @@ export interface StatusRow {
   readonly name: I18nMap;
   readonly tone: StatusTone;
   readonly phase: StatusPhase;
-  readonly setsDate: StatusDate | null;
   /** The start status of a new element; exactly one row of the kind `open` (spec 003040). */
   readonly start: boolean;
   /** The number of elements with the stored status; 0 for a new row. */
@@ -47,7 +44,6 @@ export function rowOf(status: StatusDef): StatusRow {
     name: status.name,
     tone: status.tone,
     phase: status.phase,
-    setsDate: status.setsDate ?? null,
     start: status.start,
     used: status.used ?? 0,
     fresh: false,
@@ -65,7 +61,6 @@ export function newRow(): StatusRow {
     name: {},
     tone: 'neutral',
     phase: 'open',
-    setsDate: null,
     start: false,
     used: 0,
     fresh: true,
@@ -152,12 +147,8 @@ export function listValid(draft: ListDraft, stored: readonly StatusDef[], lang: 
   );
 }
 
-/**
- * The body of the save, in the order in which the statuses were added. The date applies only
- * to the list of the Bestellungen (spec 003037).
- */
+/** The body of the save, in the order in which the statuses were added. */
 export function bodyOf(
-  kind: StatusListKind,
   draft: ListDraft,
   stored: readonly StatusDef[],
   lang: string,
@@ -171,7 +162,6 @@ export function bodyOf(
       tone: row.tone,
       phase: row.phase,
       start: row.start,
-      ...(kind === 'order' && row.setsDate ? { setsDate: row.setsDate } : {}),
     })),
     replacements: Object.fromEntries(
       Object.entries(draft.replacements).filter(([key]) => removed.has(key)),
@@ -182,7 +172,7 @@ export function bodyOf(
 /** The draft sends the stored list again. */
 export function unchanged(body: StatusListBody, stored: readonly StatusDef[]): boolean {
   const plain = (s: Omit<StatusDef, 'used'>): string =>
-    JSON.stringify([s.key, s.name, s.tone, s.phase, s.start, s.setsDate ?? null]);
+    JSON.stringify([s.key, s.name, s.tone, s.phase, s.start]);
   return (
     body.statuses.length === stored.length &&
     body.statuses.every((s, i) => plain(s) === plain(stored[i])) &&

@@ -1198,9 +1198,6 @@ class StatusIn(WireModel, frozen=True):
     start: bool = Field(
         default=False, description="Exactly one status is the start, in the phase `open`"
     )
-    setsDate: Literal["orderedOn", "deliveredOn"] | None = Field(
-        default=None, description="Only list `order`: the date that the status sets when empty"
-    )
 
 
 class StatusListSet(WireModel, frozen=True):

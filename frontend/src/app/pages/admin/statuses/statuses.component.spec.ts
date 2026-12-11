@@ -73,7 +73,7 @@ describe('AdminStatusesComponent', () => {
       'Storniert',
     ]);
     expect(screen.getAllByLabelText(/^Art/)).toHaveLength(4);
-    expect(screen.getAllByLabelText(/^Datum/)).toHaveLength(4);
+    expect(screen.queryByLabelText(/^Datum/)).toBeNull();
     expect(container.querySelector('.steprow__no')).toBeNull();
     expect(container.querySelector('app-move-buttons')).toBeNull();
     expect(c.startOptions().map((o: { label: string }) => o.label)).toEqual(['Geplant', 'Bestellt']);
@@ -212,7 +212,6 @@ describe('AdminStatusesComponent', () => {
 
   it('ignores a delete or a pick without its row', async () => {
     const { c } = await setup({ kind: 'event' });
-    expect(c.columns()).toBe(2);
     expect([c.deleteTitle(), c.deleteSub()]).toEqual(['', '']);
     c.remove(9);
     c.replaceWith('planned');
