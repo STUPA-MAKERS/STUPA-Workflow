@@ -788,6 +788,7 @@ specs/
 | [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
 | [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
 | [003443](requirements/functional/integrations/documents/003443_signed-shows-algorithm.md) | The state signed shows the name of the algorithm | approved |
+| [003444](requirements/functional/integrations/documents/003444_print-fab-viewer.md) | The print for filling by hand is a FAB and opens in the file viewer | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
