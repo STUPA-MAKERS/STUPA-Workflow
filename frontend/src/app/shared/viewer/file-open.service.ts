@@ -19,7 +19,12 @@ export interface OpenableFile {
 export interface ShownFile {
   readonly item: FileViewerItem;
   readonly downloadUrl: string;
+  /** The name of the download of a blob, which has no name of the server. */
+  readonly downloadName?: string;
 }
+
+/** A phone tab of a blob PDF keeps its URL this long before the page frees it. */
+const TAB_BLOB_MS = 60_000;
 
 /**
  * Opens a file of a download button (spec github.com/STUPA-MAKERS/ui-kit:001080). A PDF or a raster image opens in the
@@ -32,6 +37,8 @@ export interface ShownFile {
 export class FileOpenService {
   private readonly coarse = mediaQuery(MEDIA.coarse);
   private readonly shownFile = signal<ShownFile | null>(null);
+  /** The blob of `openPdf` in the viewer; freed on close. */
+  private blobUrl: string | null = null;
 
   /** The file in the viewer; null while it is closed. */
   readonly shown = this.shownFile.asReadonly();
@@ -60,6 +67,7 @@ export class FileOpenService {
 
   /** Open a viewable file in the viewer, else download it. */
   open(file: OpenableFile): void {
+    this.close();
     if (!this.canView(file)) {
       this.download(file.url);
       return;
@@ -73,8 +81,31 @@ export class FileOpenService {
     this.shownFile.set({ item, downloadUrl: file.url });
   }
 
+  /**
+   * Open a PDF that the page holds and the server stores nowhere, for example a print
+   * (spec 003444). The page checks the bytes; the blob is always `application/pdf`, so the
+   * browser never reads it as a page. The viewer frees the blob when it closes.
+   */
+  openPdf(name: string, bytes: Blob): void {
+    this.close();
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    if (this.coarse()) {
+      this.newTab(url);
+      setTimeout(() => URL.revokeObjectURL(url), TAB_BLOB_MS);
+      return;
+    }
+    this.blobUrl = url;
+    this.shownFile.set({
+      item: { name, url, mime: 'application/pdf', kind: 'pdf' },
+      downloadUrl: url,
+      downloadName: name,
+    });
+  }
+
   close(): void {
     this.shownFile.set(null);
+    if (this.blobUrl) URL.revokeObjectURL(this.blobUrl);
+    this.blobUrl = null;
   }
 
   private item(file: OpenableFile, url: string): FileViewerItem {
