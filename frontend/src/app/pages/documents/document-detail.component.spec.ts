@@ -86,12 +86,12 @@ async function setup(doc = documentItem(), versions = VERSIONS) {
 }
 
 describe('DocumentDetailComponent', () => {
-  it('shows the head, the facts and the versions', async () => {
+  it('shows the head, the facts and the versions (spec 003443)', async () => {
     const { cmp, fixture } = await setup(documentItem({ correspondent: 'AStA' }));
     expect(cmp.head()).toMatchObject({
       title: 'Ausgabe Handkasse',
       kicker: 'D-7K3QX9MD',
-      status: { label: 'Signiert', kind: 'accent' },
+      status: { label: 'Ed25519', kind: 'accent' },
     });
     expect(keys(cmp.facts())).toEqual(['number', 'title', 'type', 'edition', 'correspondent', 'date', 'from']);
     expect(cmp.facts()[2]).toMatchObject({ value: 'Ausgabe Handkasse (VS-FIN-KAS-01)' });
@@ -100,7 +100,8 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.versionTitle(VERSIONS[0])).toBe('Version 2 (aktuell)');
     expect(cmp.versionTitle(VERSIONS[1])).toBe('Version 1');
     expect(cmp.versionSub(VERSIONS[0])).toContain('Erstellt · Ada Admin · ');
-    expect(cmp.versionSub(VERSIONS[0])).toContain('Signiert · Ausgabe 2026-12.1');
+    expect(cmp.versionSub(VERSIONS[0])).toContain('Ed25519 · Ausgabe 2026-12.1');
+    expect(fixture.nativeElement.textContent).not.toContain('Signiert');
     expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
     expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
