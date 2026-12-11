@@ -787,6 +787,7 @@ specs/
 | [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
 | [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
 | [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
+| [003444](requirements/functional/integrations/documents/003444_print-fab-viewer.md) | "Zum Ausfüllen drucken" is a FAB and opens the print in the file viewer | draft |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
