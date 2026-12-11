@@ -12,7 +12,7 @@ scope:
   - frontend/src/app/
 ---
 
-# "Zum Ausfüllen drucken" is a FAB and opens the print in the file viewer
+# The print for filling by hand is a FAB and opens in the file viewer
 
 When a person has picked a document form in "Dokument erstellen" (spec 003343), the page must show "Zum Ausfüllen drucken" (spec 003365) as the `action` of the form screen (spec github.com/STUPA-MAKERS/ui-kit:002242): a neutral FAB with the icon `printer`, before "Dokument erstellen". The form must have no row with a button for the print.
 
