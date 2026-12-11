@@ -9,21 +9,14 @@ import {
 import { type TodoLinkTarget, TodosApiService } from '@core/api/todos.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { type FormDef, type LookupOption, ToastService } from '@stupa-makers/ui-kit';
 import {
-  ButtonComponent,
-  ButtonGroupComponent,
-  type FormDef,
-  IconComponent,
-  type LookupOption,
-  ToastService,
-  downloadBlob,
-} from '@stupa-makers/ui-kit';
-import {
+  type FormScreenAction,
   FormScreenComponent,
-  FormSlotDirective,
   type FormValue,
 } from '@stupa-makers/ui-kit/screens';
-import { type Observable, forkJoin, map, of } from 'rxjs';
+import { FileOpenService } from '@shared/viewer/file-open.service';
+import { type Observable, forkJoin, from, map, of, switchMap } from 'rxjs';
 import { LINK_KIND_LABEL } from '../../features/todos/todos.util';
 import { DocumentsRefresh } from './documents-refresh';
 import {
@@ -47,7 +40,8 @@ const FORM = '__form';
  * 003325); a row `element` names an element in the data (spec 003426). The dialog checks
  * each value before it sends the values (spec 003422, 003423, 003424). The
  * platform makes the PDF; a refusal of the service shows at its field (spec 003306). The
- * picked form also prints empty, for a paper that people fill by hand (spec 003365).
+ * picked form also prints for filling by hand (spec 003365): a FAB beside "Dokument
+ * erstellen" opens the print in the file viewer (spec 003444).
  *
  * The address `/documents/new?form=<id>` picks the form.
  */
@@ -55,14 +49,7 @@ const FORM = '__form';
   selector: 'app-document-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    TranslatePipe,
-    ButtonComponent,
-    ButtonGroupComponent,
-    FormScreenComponent,
-    FormSlotDirective,
-    IconComponent,
-  ],
+  imports: [TranslatePipe, FormScreenComponent],
   templateUrl: './document-form.component.html',
 })
 export class DocumentFormComponent {
@@ -73,6 +60,7 @@ export class DocumentFormComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(DocumentsRefresh);
   private readonly todos = inject(TodosApiService);
+  private readonly files = inject(FileOpenService);
 
   private readonly forms = signal<readonly DocumentForm[]>([]);
   protected readonly value = signal<FormValue>({
@@ -117,20 +105,22 @@ export class DocumentFormComponent {
             search: true,
             options: this.forms().map((f) => ({ value: f.id, label: typeLabel(f.title, f.key) })),
           },
-          ...(this.chosen()
-            ? [
-                {
-                  key: '__print',
-                  kind: 'slot' as const,
-                  label: this.i18n.translate('documents.form.print'),
-                },
-              ]
-            : []),
         ],
       },
       ...this.dialog().sections,
     ],
   }));
+
+  /** "Zum Ausfüllen drucken" as the FAB of the screen, once a form is picked (spec 003444). */
+  protected readonly printAction = computed<FormScreenAction | null>(() =>
+    this.chosen()
+      ? {
+          label: this.i18n.translate('documents.form.print'),
+          icon: 'printer',
+          busy: this.printing(),
+        }
+      : null,
+  );
 
   constructor() {
     this.api.forms().subscribe({
@@ -162,21 +152,28 @@ export class DocumentFormComponent {
     if (changed) this.errors.set({});
   }
 
-  /** Print the picked form with the typed values for filling by hand (spec 003365). */
+  /**
+   * Print the picked form with the typed values for filling by hand (spec 003365) and open
+   * the PDF in the file viewer (spec 003444).
+   */
   protected print(): void {
     const form = this.chosen();
     if (!form || this.printing()) return;
     this.printing.set(true);
-    this.api.printForHand(form.id, documentValues(form.content, this.value())).subscribe({
-      next: (blob) => {
-        this.printing.set(false);
-        downloadBlob(blob, `${form.key}.pdf`);
-      },
-      error: (err: DocumentRefusal) => {
-        this.printing.set(false);
-        this.toast.show(this.i18n.translate(this.failure(err)), 'error');
-      },
-    });
+    this.api
+      .printForHand(form.id, documentValues(form.content, this.value()))
+      .pipe(switchMap((blob) => from(pdfOnly(blob))))
+      .subscribe({
+        next: (pdf) => {
+          this.printing.set(false);
+          if (pdf) this.files.openPdf(`${form.key}.pdf`, pdf);
+          else this.toast.show(this.i18n.translate('documents.error.save'), 'error');
+        },
+        error: (err: DocumentRefusal) => {
+          this.printing.set(false);
+          this.toast.show(this.i18n.translate(this.failure(err)), 'error');
+        },
+      });
   }
 
   protected save(value: FormValue): void {
@@ -221,4 +218,14 @@ export class DocumentFormComponent {
   protected close(): void {
     void this.router.navigate(['/documents']);
   }
+}
+
+/** The answer of the print when it starts as a PDF, else null (spec 003444). */
+function pdfOnly(blob: Blob): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(reader.result === '%PDF-' ? blob : null));
+    reader.addEventListener('error', () => resolve(null));
+    reader.readAsText(blob.slice(0, 5));
+  });
 }
