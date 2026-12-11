@@ -2,7 +2,7 @@
 id: "003444"
 title: The print for filling by hand is a FAB and opens in the file viewer
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-11
 implementation:
