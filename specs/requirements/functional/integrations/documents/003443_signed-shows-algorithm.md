@@ -2,7 +2,7 @@
 id: "003443"
 title: The state signed shows the name of the algorithm
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-11
 implementation: null

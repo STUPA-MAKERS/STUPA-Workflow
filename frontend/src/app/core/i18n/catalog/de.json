@@ -5586,7 +5586,7 @@
   "documents.read.none": "Nicht erkannt",
   "documents.segment.elements": "Aus Elementen",
   "documents.segment.forms": "Formulare",
-  "documents.signature.signed": "Signiert",
+  "documents.signature.signed": "Ed25519",
   "documents.version.edition": "Ausgabe {edition}",
   "documents.form.elementEmpty": "Kein Element gefunden.",
   "documents.form.elementClear": "Auswahl entfernen",
