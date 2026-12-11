@@ -257,12 +257,17 @@ def _fields(title: str, rows: Sequence[dict[str, object]]) -> list[Section]:
     return [{"kind": "fields", "title": title, "fields": list(rows)}] if rows else []
 
 
+def _applicant(doc: ApplicationDoc) -> object:
+    """The name, and the e-mail on its own line as a ``mailto:`` link (spec 000881)."""
+    email = (doc.applicant_email or "").strip()
+    if not email:
+        return doc.applicant or None
+    text = "\n".join(v for v in (doc.applicant, email) if v)
+    return {"kind": "link", "text": text, "link": f"mailto:{email}"}
+
+
 def _head(doc: ApplicationDoc, texts: Texts) -> list[Section]:
-    applicant: object = (
-        REDACTED
-        if doc.redact_applicant
-        else ", ".join(v for v in (doc.applicant, doc.applicant_email) if v) or None
-    )
+    applicant: object = REDACTED if doc.redact_applicant else _applicant(doc)
     rows: list[tuple[str, object]] = [
         ("subject", doc.title),
         ("type", doc.type_name),

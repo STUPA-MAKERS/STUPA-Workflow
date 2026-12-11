@@ -98,7 +98,11 @@ def test_the_document_has_the_head_the_answers_and_the_older_answers() -> None:
     assert data["date"] == "2026-12-08"
     head = {row["label"]: row["value"] for row in _section(data, "Antrag")["fields"]}
     assert head["Betreff"] == "Stifte für die Fachschaft"
-    assert head["Antragsteller*in"] == "Luis Meyer, luis@example.org"
+    assert head["Antragsteller*in"] == {
+        "kind": "link",
+        "text": "Luis Meyer\nluis@example.org",
+        "link": "mailto:luis@example.org",
+    }
     answers = {row["label"]: row["value"] for row in _section(data, "Angaben")["fields"]}
     assert answers["zweck"] == {"kind": "markdown", "value": "Für das Semester"}
     assert answers["iban"] == "(nicht sichtbar)"
@@ -143,6 +147,20 @@ def test_an_offer_named_by_a_web_address_is_a_link() -> None:
     assert len(offers[1]["text"]) == LINK_TEXT_LENGTH
     assert offers[2] == "Druckzentrum, siehe https://example.org"
     assert offers[3] == "ftp://example.org/a"
+
+
+def test_an_applicant_without_an_e_mail_has_no_link() -> None:
+    def head(doc: ApplicationDoc) -> object:
+        rows = _section(application_data(doc, _TEXTS, None), "Antrag")["fields"]
+        return next((r["value"] for r in rows if r["label"] == "Antragsteller*in"), None)
+
+    assert head(_doc(applicant_email=None)) == "Luis Meyer"
+    assert head(_doc(applicant=None, applicant_email=" a@b.de ")) == {
+        "kind": "link",
+        "text": "a@b.de",
+        "link": "mailto:a@b.de",
+    }
+    assert head(_doc(applicant=None, applicant_email=None)) is None
 
 
 def test_a_title_of_the_assignment_wins_and_a_long_name_is_cut() -> None:
