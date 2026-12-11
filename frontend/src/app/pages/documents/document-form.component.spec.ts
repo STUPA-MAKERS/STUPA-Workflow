@@ -1,9 +1,11 @@
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { render } from '@testing-library/angular';
+import { TestBed } from '@angular/core/testing';
+import { render, waitFor } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { DocumentsApiService } from '@core/api/documents.service';
 import { TodosApiService } from '@core/api/todos.service';
 import { ToastService } from '@stupa-makers/ui-kit';
+import { FileOpenService } from '@shared/viewer/file-open.service';
 import { documentForm, documentItem } from '../../../testing/document-fixtures';
 import { DocumentFormComponent } from './document-form.component';
 import { DocumentsRefresh } from './documents-refresh';
@@ -23,7 +25,7 @@ async function setup({ query = {}, failForms = false }: Setup = {}) {
         : of([documentForm(), documentForm({ id: 'f-2', key: 'VS-X', title: 'Leer', content: { sections: [], signatures: [] } })]),
     ),
     create: jest.fn(() => of(documentItem({ id: 'd-5' }))),
-    printForHand: jest.fn(() => of(new Blob(['%PDF']))),
+    printForHand: jest.fn(() => of(new Blob(['%PDF-1.7']))),
   };
   const todos = {
     linkTargets: jest.fn((q: string, kind: string) =>
@@ -65,7 +67,7 @@ describe('DocumentFormComponent', () => {
     ]);
     cmp.onValue({ __form: 'f-1' });
     expect(keys(cmp)).toEqual(['form', 's0', 's1', 's2', 'g']);
-    expect(cmp.form().sections[0].fields.map((f: { key: string }) => f.key)).toEqual(['__form', '__print']);
+    expect(cmp.form().sections[0].fields.map((f: { key: string }) => f.key)).toEqual(['__form']);
   });
 
   it('picks the form of the address and clears the values on another form', async () => {
@@ -131,18 +133,36 @@ describe('DocumentFormComponent', () => {
     expect(toast.show).toHaveBeenLastCalledWith('Das konnte nicht gespeichert werden.', 'error');
   });
 
-  it('prints the picked form with the typed values for filling by hand', async () => {
+  it('(spec 003444) offers the print as a FAB once a form is picked', async () => {
+    const { cmp, fixture } = await setup();
+    expect(cmp.printAction()).toBeNull();
+    cmp.onValue({ __form: 'f-1' });
+    fixture.detectChanges();
+    expect(cmp.printAction()).toEqual({ label: 'Zum Ausfüllen drucken', icon: 'printer', busy: false });
+    const fab = Array.from(document.querySelectorAll('app-fab')).map((f) => f.textContent?.trim());
+    expect(fab).toContain('Zum Ausfüllen drucken');
+  });
+
+  it('(spec 003444) prints the picked form with the typed values into the file viewer', async () => {
     const { cmp, api, toast } = await setup({ query: { form: 'f-1' } });
+    const files = TestBed.inject(FileOpenService);
+    jest.spyOn(files, 'openPdf');
+    (toast.show as jest.Mock).mockClear();
     cmp.print();
     expect(api.printForHand).toHaveBeenCalledWith('f-1', expect.objectContaining({}));
-    expect(URL.createObjectURL).toHaveBeenCalled();
+    await waitFor(() => expect(files.openPdf).toHaveBeenCalledWith('VS-FIN-KAS-01.pdf', expect.any(Blob)));
+    expect(cmp.printing()).toBe(false);
+    api.printForHand.mockReturnValueOnce(of(new Blob(['<html>'])));
+    cmp.print();
+    await waitFor(() => expect(toast.show).toHaveBeenCalledWith('Das konnte nicht gespeichert werden.', 'error'));
+    expect(files.openPdf).toHaveBeenCalledTimes(1);
     expect(cmp.printing()).toBe(false);
     api.printForHand.mockReturnValueOnce(throwError(() => ({ error: { code: 'documents_not_configured' } })));
     cmp.print();
     expect(toast.show).toHaveBeenLastCalledWith(expect.stringContaining('Dokumentdienst'), 'error');
     cmp.printing.set(true);
     cmp.print();
-    expect(api.printForHand).toHaveBeenCalledTimes(2);
+    expect(api.printForHand).toHaveBeenCalledTimes(3);
   });
 
   it('tells when the forms do not load and goes back on cancel', async () => {

@@ -20,7 +20,7 @@ import { FileOpenService } from './file-open.service';
           viewerActions
           class="fv__btn"
           [href]="f.downloadUrl"
-          download
+          [attr.download]="f.downloadName ?? ''"
           [attr.aria-label]="'viewer.download' | t"
           [title]="'viewer.download' | t"
         >
