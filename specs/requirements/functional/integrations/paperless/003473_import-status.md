@@ -1,0 +1,20 @@
+---
+id: "003473"
+title: The admin page shows the state of the import
+kind: functional
+status: draft
+owner: frederikbeimgraben
+updated: 2026-12-13
+implementation: null
+scope:
+  - backend/app/
+  - frontend/src/app/
+---
+
+# The admin page shows the state of the import
+
+The admin page `Paperless` must show the last run of the import (spec 003463). It must show the time, the counts of accepted and of refused scans and the code of the last error. The page must list the last 20 refused scans, newest first. Each row must show the Paperless ID, a link to the document in Paperless (spec 002844), the time and the code. The platform must not send a mail about the import.
+
+Reason: An admin must see if the import works and which scans it refused, without a search in Paperless.
+
+Test: An integration test runs the import with one accepted and one refused scan. It reads the run with the counts 1 and 1 and one row in the list of refusals.
