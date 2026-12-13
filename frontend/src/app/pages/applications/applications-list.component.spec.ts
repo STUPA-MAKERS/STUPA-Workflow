@@ -1345,7 +1345,7 @@ describe('ApplicationsListComponent', () => {
       });
     });
 
-    /** (spec 003433): "Neue Fassung" from a row makes the version and opens it, as the detail does. */
+    /** (spec 003433): "Erneut beantragen" from a row makes the version and opens it, as the detail does. */
     it('makes a new version from a row and opens it, and says when it fails', async () => {
       const { http, cmp, router, toast } = await start();
       const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -1357,7 +1357,7 @@ describe('ApplicationsListComponent', () => {
       const error = jest.spyOn(kindSpies(toast), 'error');
       cmp.onRowAction(cmp.items()[1], { kind: 'newVersion' });
       http.expectOne((r) => r.url === '/api/applications/app-2/new-version').flush({}, { status: 409, statusText: 'x' });
-      expect(error).toHaveBeenCalledWith('Die neue Fassung konnte nicht angelegt werden.');
+      expect(error).toHaveBeenCalledWith('Der neue Antrag konnte nicht angelegt werden.');
       http.verify();
     });
 

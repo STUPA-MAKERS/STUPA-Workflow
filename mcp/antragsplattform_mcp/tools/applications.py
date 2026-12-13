@@ -624,13 +624,12 @@ def register(mcp: FastMCP) -> None:
 
 @group.tool
 async def create_application_new_version(application_id: str) -> dict:
-    """Create the new version ("Neue Fassung") of a denied or returned application.
+    """Apply again ("Erneut beantragen"): a new draft from an application in a terminal state.
 
     The new draft has the type, the applicant and the answers of the old application
-    (no files) and names it. Submitting the draft closes the old application in the
-    state that the flow marks as the target for replaced applications. Only the
-    applicant and a holder of `application.manage` may; a state that offers no new
-    version answers 409 `new_version_not_allowed`. Returns `applicationId`.
+    (no files) and names it. The old application keeps its state. Only the applicant
+    and a holder of `application.manage` may; a state that is not terminal answers 409
+    `new_version_not_allowed`. Returns `applicationId`.
     """
     return await api().post(f"/applications/{application_id}/new-version")
 

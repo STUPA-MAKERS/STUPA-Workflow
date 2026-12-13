@@ -23,7 +23,6 @@ import { API_BASE_URL } from '@core/api/api.config';
 import {
   applicationActions,
   applicationPdfFile,
-  offersNewVersion,
   visibleTransitions,
   type ApplicationActionFacts,
 } from './application-actions.util';
@@ -645,15 +644,6 @@ export class ApplicationsDetailComponent {
     ];
   });
 
-  /**
-   * A denied Antrag, or one sent back for changes, offers a new version to a person with
-   * `application.manage` (spec 001720).
-   */
-  readonly offersNewVersion = computed(() => {
-    const facts = this.facts();
-    return !!facts && offersNewVersion(facts);
-  });
-
   /** The facts of the actions of this Antrag, shared with its list row (spec 003433). */
   readonly facts = computed<ApplicationActionFacts | null>(() => {
     const app = this.app();
@@ -671,7 +661,7 @@ export class ApplicationsDetailComponent {
     const facts = this.facts();
     return facts ? visibleTransitions(facts, this.transitions()) : [];
   });
-  /** "Neue Fassung" is running. */
+  /** "Erneut beantragen" is running. */
   readonly creatingVersion = signal(false);
 
   /** Create the new version (spec 001720) and open it. */
@@ -1101,8 +1091,8 @@ export class ApplicationsDetailComponent {
     const t = (key: TranslationKey) => this.i18n.translate(key);
     const when = (shown: boolean, item: RowMenuItem): RowMenuItem[] => (shown ? [item] : []);
     const phone = this.phone();
-    // The transitions and "Neue Fassung" are buttons; "Als PDF öffnen" is the head button of a wide screen.
-    const shared = applicationActions(facts, [], t, phone ? ['newVersion'] : ['newVersion', 'pdf']);
+    // "Als PDF öffnen" is the head button of a wide screen.
+    const shared = applicationActions(facts, [], t, phone ? [] : ['pdf']);
     const quick = when(phone && this.canEditData(), {
       id: 'edit',
       label: t('applications.detail.edit'),
@@ -1212,6 +1202,9 @@ export class ApplicationsDetailComponent {
         break;
       case 'archive':
         this.toggleArchived();
+        break;
+      case 'newVersion':
+        this.createNewVersion();
         break;
       case 'force':
         this.openForceDialog();

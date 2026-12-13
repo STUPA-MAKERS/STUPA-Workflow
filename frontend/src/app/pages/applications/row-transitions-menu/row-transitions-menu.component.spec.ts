@@ -155,7 +155,12 @@ describe('RowTransitionsMenuComponent', () => {
   });
 
   it.each([
-    ['Neue Fassung', 'newVersion', ['application.manage'], ITEM],
+    [
+      'Erneut beantragen',
+      'newVersion',
+      ['application.manage'],
+      { ...ITEM, state: { ...ITEM.state!, editAllowed: false, isTerminal: true } },
+    ],
     [
       'Beschluss erfassen',
       'outside',

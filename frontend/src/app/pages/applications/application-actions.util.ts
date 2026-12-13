@@ -9,6 +9,7 @@ type Translate = (key: TranslationKey) => string;
 export interface ApplicationActionState {
   readonly kind?: string;
   readonly isInitial?: boolean;
+  readonly isTerminal?: boolean;
   readonly isDenied?: boolean;
   readonly editAllowed: boolean;
 }
@@ -42,11 +43,9 @@ export function visibleTransitions(
   return mayFireTransitions(facts) ? transitions : [];
 }
 
-/** "Neue Fassung" for a denied Antrag or one sent back for changes (spec 001720). */
+/** "Erneut beantragen" for an Antrag in a terminal state (spec 001720). */
 export function offersNewVersion(facts: ApplicationActionFacts): boolean {
-  const state = facts.state;
-  if (!state || !facts.can('application.manage') || facts.observed) return false;
-  return Boolean(state.isDenied) || (state.editAllowed && !state.isInitial);
+  return Boolean(facts.state?.isTerminal) && facts.can('application.manage') && !facts.observed;
 }
 
 /** "Beschluss erfassen" for an Antrag in a vote state (spec 001600). */
@@ -82,7 +81,7 @@ export function forceItem(facts: ApplicationActionFacts, t: Translate): RowMenuI
 
 /**
  * The actions of an Antrag (spec 003433). The row shows them all in its ⋮ menu. The detail
- * shows the transitions and "Neue Fassung" as buttons and leaves out the ids in `omit`.
+ * shows the transitions as buttons and leaves out the ids in `omit`.
  */
 export function applicationActions(
   facts: ApplicationActionFacts,
