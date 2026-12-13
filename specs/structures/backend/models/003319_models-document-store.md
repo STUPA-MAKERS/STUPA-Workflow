@@ -58,7 +58,7 @@ classDiagram
   class DocumentVersion {
     +document_id: CHAR
     +number: INTEGER
-    +origin: TEXT in generated, uploaded
+    +origin: TEXT in generated, uploaded, paperless
     +storage_key: TEXT
     +size: INTEGER
     +revision_id: CHAR NULL
@@ -74,6 +74,8 @@ classDiagram
     +scan_state: TEXT NULL
     +scan_tries: INTEGER
     +scan_fields: JSONB NULL
+    +file_sha256: TEXT NULL
+    +paperless_id: INTEGER NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
