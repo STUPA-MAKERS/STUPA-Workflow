@@ -137,9 +137,7 @@ async def test_diff_against_previous_snapshot() -> None:
 
 
 async def test_diff_first_revision_is_all_added() -> None:
-    cur = _rev(
-        entity_type="site_config", entity_id=GLOBAL_ID, version=1, snapshot={"appName": "X"}
-    )
+    cur = _rev(entity_type="site_config", entity_id=GLOBAL_ID, version=1, snapshot={"appName": "X"})
     d = await ConfigRevisionService(fake_session()).diff(cur)
     assert d["added"] == {"appName": "X"}
     assert d["removed"] == {} and d["changed"] == {}
@@ -187,9 +185,7 @@ async def test_revert_first_state_nothing_to_revert() -> None:
 
 async def test_revert_status_missing_state_ids_not_revertable() -> None:
     """Return not_revertable for a status_change without from and to in data."""
-    entry = AuditEntry(
-        id=1, action="status_change", target_id="app-1", data={"toStateId": "b"}
-    )
+    entry = AuditEntry(id=1, action="status_change", target_id="app-1", data={"toStateId": "b"})
     with pytest.raises(ConflictError) as ei:
         await RevertService(fake_session(result(entry))).revert(1, "admin")
     assert ei.value.code == "not_revertable"
@@ -197,9 +193,7 @@ async def test_revert_status_missing_state_ids_not_revertable() -> None:
 
 async def test_revert_non_revertable_budget_action() -> None:
     """Refuse a deletion such as budget_expense_delete, which is not revertable by design."""
-    entry = AuditEntry(
-        id=1, action="budget_expense_delete", target_id="x", data={}
-    )
+    entry = AuditEntry(id=1, action="budget_expense_delete", target_id="x", data={})
     with pytest.raises(ConflictError) as ei:
         await RevertService(fake_session(result(entry))).revert(1, "admin")
     assert ei.value.code == "not_revertable"
@@ -235,6 +229,41 @@ async def test_reapply_unsupported_entity_type() -> None:
             actor="admin",
             action=AuditAction.CONFIG_CHANGE,
         )
+
+
+async def test_reapply_flow_drops_the_removed_replaced_target_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A flow snapshot that still holds "isReplacedTarget" restores."""
+    from app.modules.admin.service import ConfigService
+
+    seen: list[object] = []
+
+    async def _create(_self: object, payload: object, *_args: object, **_kw: object) -> None:
+        seen.append(payload)
+
+    monkeypatch.setattr(ConfigService, "create_global_flow_version", _create)
+    snapshot = {
+        "states": [
+            {"key": "draft", "label": {"de": "Entwurf"}, "isInitial": True},
+            {
+                "key": "done",
+                "label": {"de": "Erledigt"},
+                "isTerminal": True,
+                "isReplacedTarget": False,
+            },
+        ],
+        "transitions": [{"from": "draft", "to": "done"}],
+    }
+    await reapply_snapshot(
+        fake_session(),
+        entity_type=ENTITY_FLOW,
+        entity_id=GLOBAL_ID,
+        snapshot=snapshot,
+        actor="admin",
+        action=AuditAction.CONFIG_CHANGE,
+    )
+    assert [s.key for s in seen[0].graph.states] == ["draft", "done"]  # type: ignore[attr-defined]
 
 
 def test_config_revision_out_from_row() -> None:

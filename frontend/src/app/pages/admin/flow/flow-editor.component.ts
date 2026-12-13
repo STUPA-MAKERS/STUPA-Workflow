@@ -862,10 +862,6 @@ export class FlowEditorComponent {
     this.graph.update((g) => ops.setStateTerminal(g, key, on));
   }
 
-  protected setStateReplacedTarget(key: string, on: boolean): void {
-    this.graph.update((g) => ops.setStateReplacedTarget(g, key, on));
-  }
-
   /** The selected transition withdraws a draft (spec 001712): the inspector warns. */
   protected draftWithdrawal(t: TransitionDef): boolean {
     return isDraftWithdrawal(t, this.graph().states);

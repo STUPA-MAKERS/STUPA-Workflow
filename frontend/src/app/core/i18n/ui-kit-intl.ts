@@ -554,7 +554,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'admin.flow.recipientKind.role': 'admin.flow.recipientKind.role',
   'admin.flow.removeState': 'admin.flow.removeState',
   'admin.flow.removeTransition': 'admin.flow.removeTransition',
-  'admin.flow.replacedTarget': 'admin.flow.replacedTarget',
   'admin.flow.requiresAction': 'admin.flow.requiresAction',
   'admin.flow.stateInspector': 'admin.flow.stateInspector',
   'admin.flow.terminal': 'admin.flow.terminal',
