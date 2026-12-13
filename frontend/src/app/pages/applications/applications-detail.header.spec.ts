@@ -48,6 +48,7 @@ function appWire(over: Partial<ApplicationOutWire> = {}): ApplicationOutWire {
   return {
     id: 'app-1',
     typeId: 't1',
+    typeName: { de: 'Förderantrag' },
     state: SUBMITTED,
     gremiumId: 'g1',
     amount: '1250.00',
@@ -293,7 +294,7 @@ describe('ApplicationsDetailComponent — header', () => {
   });
 
   it('shows the amount alone when the state and the type are missing', async () => {
-    await setup({ app: { state: null, gremiumId: null, typeId: 'other' } });
+    await setup({ app: { state: null, gremiumId: null, typeId: 'other', typeName: {} } });
     const line = document.querySelector('.ad__line') as HTMLElement;
     expect(line.querySelectorAll('.ad__part')).toHaveLength(1);
     expect(line.textContent?.replace(/\s+/g, '')).toBe('1.250,00€');
@@ -315,7 +316,7 @@ describe('ApplicationsDetailComponent — header', () => {
 
   /** The title opens the sheet on the line of the actions; no line stands above it. */
   it('leaves out an unknown type and a missing amount', async () => {
-    const { http } = await setup({ app: { gremiumId: null, amount: null, typeId: 'other' } });
+    const { http } = await setup({ app: { gremiumId: null, amount: null, typeId: 'other', typeName: {} } });
     expect(
       document.querySelector('app-sheet-bar .sheet-bar__title [appSheetBarTitle]'),
     ).not.toBeNull();

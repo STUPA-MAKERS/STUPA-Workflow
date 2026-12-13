@@ -150,10 +150,6 @@ export class TasksComponent {
   /** Fetch sequence number. The handler drops a late response of an older request. */
   private fetchSeq = 0;
 
-  private readonly types = signal<ApplicationType[]>([]);
-  private readonly typesById = computed(
-    () => new Map(this.types().map((t) => [t.id, t.name])),
-  );
 
   /** The list-detail layout, for its split state. */
   private readonly layout = viewChild(ListDetailLayoutComponent);
@@ -247,7 +243,7 @@ export class TasksComponent {
       item,
       createdAt: item.createdAt,
       title: this.titleOf(item),
-      typeLabel: this.typesById().get(item.typeId) ?? '',
+      typeLabel: item.typeName ?? '',
       stateLabel: item.state?.label ?? null,
       stateKind: flowColorKind(item.state?.color),
       amount: this.money(item),
@@ -302,10 +298,6 @@ export class TasksComponent {
       when: this.showTodos,
     });
     this.page.listPath.set(['/tasks']);
-    this.api.applicationTypes({ quiet: true }).subscribe({
-      next: (t) => this.types.set(t),
-      error: () => this.types.set([]),
-    });
     this.load();
     this.loadTodos();
 

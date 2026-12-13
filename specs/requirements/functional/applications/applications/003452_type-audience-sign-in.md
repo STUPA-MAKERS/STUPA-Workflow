@@ -2,7 +2,7 @@
 id: "003452"
 title: A link to an Antragsart asks a visitor to sign in first
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 tests:

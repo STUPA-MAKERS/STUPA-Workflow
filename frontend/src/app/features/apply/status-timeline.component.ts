@@ -202,12 +202,8 @@ export class StatusTimelineComponent {
     { id: 'history', label: this.i18n.translate('applications.detail.tab.history') },
     { id: 'files', label: this.i18n.translate('applications.detail.tab.files') },
   ]);
-  /** The names of the application types, for "Status · Typ · Betrag". */
-  private readonly typeNames = signal<ReadonlyMap<string, string>>(new Map());
-  readonly typeName = computed(() => {
-    const app = this.application();
-    return app ? (this.typeNames().get(app.typeId) ?? null) : null;
-  });
+  /** The name of the Antragsart from the read, for "Status · Typ · Betrag" (spec 003456). */
+  readonly typeName = computed(() => this.application()?.typeName || null);
 
   readonly phase = signal<Phase>('loading');
   readonly application = signal<Application | null>(null);
@@ -437,10 +433,6 @@ export class StatusTimelineComponent {
    */
   constructor() {
     pageItemTitle(() => (this.application() ? this.title() : null));
-    this.api.applicationTypes({ quiet: true }).subscribe({
-      next: (types) => this.typeNames.set(new Map(types.map((t) => [t.id, t.name]))),
-      error: () => this.typeNames.set(new Map()),
-    });
     effect(() => {
       const panel = this.filesPanel();
       const files = this.droppedFiles();

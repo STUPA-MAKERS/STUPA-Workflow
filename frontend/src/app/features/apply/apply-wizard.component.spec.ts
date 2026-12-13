@@ -1,3 +1,4 @@
+import { AuthService } from '@core/auth/auth.service';
 import { computed, signal } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, convertToParamMap, provideRouter, type Event } from '@angular/router';
 import { ReplaySubject, Subject, of, throwError } from 'rxjs';
@@ -689,6 +690,25 @@ describe('ApplyWizardComponent', () => {
     expect(s.navigate).not.toHaveBeenCalled();
   });
 
+  /** (spec 003452) */
+  it('sends a visitor with an unknown type key to the sign-in and back to the link', async () => {
+    const login = jest.spyOn(AuthService.prototype, 'login').mockImplementation(() => undefined);
+    try {
+      const s = await setup({ params: { type: 'nur-fuer-teams' } });
+      await waitFor(() => expect(login).toHaveBeenCalledWith('/apply/nur-fuer-teams'));
+      expect(s.toast.error).not.toHaveBeenCalled();
+    } finally {
+      login.mockRestore();
+    }
+  });
+
+  /** (spec 003451) */
+  it('offers only the types whose audience holds the person', async () => {
+    const types = [...TYPES, { ...TYPES[0], id: 't3', name: 'Intern', key: 'intern', usable: false }];
+    const s = await setup({ loggedIn: true, types: () => of(types) });
+    expect(s.comp.types().map((t) => t.id)).toEqual(['t1']);
+  });
+
   /** (spec 001170) */
   it('opens the type that the URL names on the step of its autosave', async () => {
     sessionStorage.setItem(`${DRAFT_PREFIX}t1`, JSON.stringify({ v: 1, model: { title: 'X' }, step: 'review' }));
@@ -705,7 +725,7 @@ describe('ApplyWizardComponent', () => {
 
   /** (spec 001171) */
   it('sends an unknown type key back to the type step', async () => {
-    const s = await setup({ params: { type: 'gibt-es-nicht' } });
+    const s = await setup({ loggedIn: true, params: { type: 'gibt-es-nicht' } });
     expect(s.navigate).toHaveBeenCalledWith(['/apply'], { replaceUrl: true });
     expect(s.toast.error).toHaveBeenCalledWith('Diese Antragsart gibt es nicht oder sie nimmt keine Anträge mehr an.');
     expect(s.comp.typeId()).toBeNull();

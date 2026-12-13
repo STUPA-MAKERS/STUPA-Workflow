@@ -357,7 +357,7 @@ async def test_get_carries_the_capture_block() -> None:
     session = _Session(
         get_results=[app, state],
         execute_results=[[], [("draft", "#zzz")]],
-        scalar_results=[None, "StuPa"],
+        scalar_results=[None, {"de": "Antrag"}, "StuPa"],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
     out = await svc.get(app.id, include_pii=False, requester_sub="anna", applicant_view=True)
@@ -1114,7 +1114,7 @@ async def test_list_applications_no_filters_default_sort() -> None:
     state = _state()
     session = _Session(
         get_results=[state],
-        execute_results=[[(app, None)], [("draft", "#z")]],
+        execute_results=[[(app, None, {"de": "Antrag"})], [("draft", "#z")]],
         scalar_results=[1],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
@@ -1123,6 +1123,7 @@ async def test_list_applications_no_filters_default_sort() -> None:
     assert len(page.items) == 1
     assert page.items[0].title == "Antrag"
     assert page.items[0].state_since == app.created_at
+    assert page.items[0].type_name == {"de": "Antrag"}
 
 
 async def test_list_applications_all_filters_postgres_search(
@@ -1135,7 +1136,7 @@ async def test_list_applications_all_filters_postgres_search(
     since = datetime(2026, 7, 1, tzinfo=UTC)
     session = _Session(
         get_results=[state],
-        execute_results=[[(app, since)], [("draft", "#z")]],
+        execute_results=[[(app, since, {"de": "Antrag"})], [("draft", "#z")]],
         scalar_results=[node_path, 1],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
@@ -1166,7 +1167,7 @@ async def test_list_applications_sort_state_since() -> None:
     since = datetime(2026, 7, 1, tzinfo=UTC)
     session = _Session(
         get_results=[_state()],
-        execute_results=[[(app, since)], [("draft", "#z")]],
+        execute_results=[[(app, since, {"de": "Antrag"})], [("draft", "#z")]],
         scalar_results=[1],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
@@ -1306,7 +1307,7 @@ async def test_list_tasks_keeps_ballot_and_transition_rows_only(
     ballot, transition, nothing = _app(), _app(), _app()
     _task_checks.casts = {ballot.id}
     _task_checks.fires = {transition.id}
-    rows = [(ballot, _state()), (transition, _state()), (nothing, _state())]
+    rows = [(a, _state(), {"de": "Antrag"}) for a in (ballot, transition, nothing)]
     svc = ApplicationsService(_Session(execute_results=[rows]))  # type: ignore[arg-type]
     out = await svc.list_tasks(_principal(_perms=set()))
     assert [t.id for t in out] == [ballot.id, transition.id]

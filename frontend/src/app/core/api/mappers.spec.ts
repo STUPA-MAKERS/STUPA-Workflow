@@ -96,6 +96,7 @@ describe('mapApplication', () => {
     expect(view).toEqual({
       id: 'a1',
       typeId: 't1',
+      typeName: '',
       state: { id: 's1', key: 'submitted', label: 'Eingereicht', color: '#4a90d9', editAllowed: true, kind: 'normal', isApproved: false },
       gremiumId: 'g1',
       budgetId: 'c1',
@@ -397,6 +398,7 @@ describe('mapApplicationType', () => {
       key: null,
       gremiumId: null,
       groupId: null,
+      usable: true,
     });
   });
 

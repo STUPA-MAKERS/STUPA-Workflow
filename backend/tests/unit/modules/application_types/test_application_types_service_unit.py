@@ -1,8 +1,9 @@
 """Unit tests without a database: ApplicationTypesService mapping and query branches.
 
-A fake replaces the `AsyncSession`. It serves `scalar` for the total and `scalars` for
-the rows. This keeps the paging envelope, the i18n name resolution and the admin versus
-public field branch testable without Postgres. The integration suite covers the real
+A fake replaces the `AsyncSession`. It serves `scalar` for the total and `execute` for
+the rows with their ``usable`` flag. This keeps the paging envelope, the i18n name
+resolution and the admin versus public field branch testable without Postgres. The
+integration suite covers the real
 SQL paths.
 """
 
@@ -37,6 +38,10 @@ class _FakeSession:
 
     async def scalars(self, _stmt: object) -> _ScalarsResult:
         return _ScalarsResult(self.rows)
+
+    async def execute(self, _stmt: object) -> _ScalarsResult:
+        """The list reads each row with its ``usable`` flag (spec 003451)."""
+        return _ScalarsResult([(row, True) for row in self.rows])
 
 
 def _row(**over: object) -> SimpleNamespace:

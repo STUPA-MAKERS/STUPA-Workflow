@@ -2,7 +2,7 @@
 id: "003453"
 title: The navigation has the tab Antrag stellen
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 tests:

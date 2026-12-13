@@ -20,19 +20,21 @@ definition validation.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import DbSession, require_principal
+from app.deps import DbSession, Principal, get_current_principal, require_principal
 from app.modules.forms.schemas import (
     EffectiveFormOut,
     FormActiveSet,
     FormDraftOut,
 )
 from app.modules.forms.service import BudgetOptions, FormsService
-from app.shared.errors import ProblemDetail
+from app.shared.errors import NotFoundError, ProblemDetail
 
 router = APIRouter(tags=["forms"])
 
@@ -69,6 +71,21 @@ def get_forms_service(
 
 ServiceDep = Annotated[FormsService, Depends(get_forms_service)]
 
+#: The gate of the audience of an Antragsart: may the person read its form (spec 003451)?
+FormGate = Callable[[AsyncSession, Principal | None, UUID], Awaitable[bool]]
+
+
+def get_form_gate() -> FormGate:
+    """Return the gate of the audience of an Antragsart (spec 003451).
+
+    The app overrides this dependency with the gate of the module `applications`,
+    because `forms` imports no higher module (spec 000651).
+
+    Raises:
+        RuntimeError: The app did not wire the gate.
+    """
+    raise RuntimeError("the app did not wire the gate of the audience")
+
 
 @router.get(
     "/application-types/{type_id}/form",
@@ -78,8 +95,16 @@ ServiceDep = Annotated[FormsService, Depends(get_forms_service)]
 async def get_effective_form(
     type_id: UUID,
     service: ServiceDep,
+    principal: Annotated[Principal | None, Depends(get_current_principal)],
+    gate: Annotated[FormGate, Depends(get_form_gate)],
+    session: DbSession,
 ) -> EffectiveFormOut:
-    """Return the effective form definition for a submission (public endpoint)."""
+    """Return the effective form definition for a submission (public endpoint).
+
+    A type outside the audience of the caller answers 404 like an unknown type (spec 003451).
+    """
+    if not await gate(session, principal, type_id):
+        raise NotFoundError(f"application type {type_id} not found")
     return await service.get_effective_form(type_id)
 
 

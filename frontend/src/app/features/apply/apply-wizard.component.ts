@@ -478,7 +478,7 @@ export class ApplyWizardComponent {
       });
     this.api.applicationTypes().subscribe({
       next: (t) => {
-        this.types.set(t.filter((x) => x.active));
+        this.types.set(t.filter((x) => x.active && x.usable !== false));
         this.typesLoaded = true;
         this.openFromUrl(true);
       },
@@ -548,13 +548,30 @@ export class ApplyWizardComponent {
     }
     const type = this.typeBySlug(slug);
     if (!type) {
-      this.toast.show(this.i18n.translate('apply.error.typeUnknown'), 'error');
-      this.activeIndex.set(0);
-      this.navigateToType(null, true);
+      this.unknownType(slug);
       return;
     }
     if (this.typeId() !== type.id) this.selectType(type.id, true);
     else if (this.activeIndex() === 0 && this.effForm()) this.goTo(1);
+  }
+
+  /**
+   * A key that names no type of the list. A visitor signs in first and comes back to the
+   * link (spec 003452); a signed-in person gets the type step and a toast (spec 001171).
+   */
+  private unknownType(slug: string): void {
+    this.auth
+      .ensureLoaded()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((principal) => {
+        if (!principal && !this.auth.loginJustFailed()) {
+          this.auth.login(`/apply/${encodeURIComponent(slug)}`);
+          return;
+        }
+        this.toast.show(this.i18n.translate('apply.error.typeUnknown'), 'error');
+        this.activeIndex.set(0);
+        this.navigateToType(null, true);
+      });
   }
 
   /** Go to `/apply/<slug>`, or to `/apply` without a slug. */

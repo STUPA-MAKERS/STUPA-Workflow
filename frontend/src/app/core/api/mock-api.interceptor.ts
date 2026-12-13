@@ -68,9 +68,9 @@ const MOCK_OBSERVED_ID = '4f8a03b6-0000-4000-8000-000000000002';
 const MOCK_APPLICANT_APPLICATIONS = {
   email: 'lena.berger@example.org',
   items: [
-    { id: '7c2e91d4-0000-4000-8000-000000000003', title: 'Zuschuss Erstsemesterfahrt 2027', state: { id: '00000000-0000-4000-8000-0000000000a1', key: 'eingereicht', label: { de: 'Eingereicht', en: 'Submitted' }, color: '#2563eb', editAllowed: true }, typeId: '11111111-1111-1111-1111-111111111111', amount: '480.00', approvedAmount: null, currency: 'EUR', createdAt: '2026-11-04T09:12:00Z' },
-    { id: MOCK_OBSERVED_ID, title: 'Technik für das Sommerfest', state: { id: '00000000-0000-4000-8000-0000000000a2', key: 'bewilligt', label: { de: 'Bewilligt', en: 'Approved' }, color: '#16a34a', editAllowed: false }, typeId: '11111111-1111-1111-1111-111111111111', amount: '1250.00', approvedAmount: '1000.00', currency: 'EUR', createdAt: '2026-06-18T15:40:00Z', observed: true },
-    { id: 'b915e2c0-0000-4000-8000-000000000001', title: 'Neue Bänke im Innenhof', state: { id: '00000000-0000-4000-8000-0000000000a3', key: 'abgelehnt', label: { de: 'Abgelehnt', en: 'Rejected' }, color: '#dc2626', editAllowed: false }, typeId: '22222222-2222-2222-2222-222222222222', amount: null, approvedAmount: null, currency: null, createdAt: '2026-03-02T11:05:00Z' },
+    { id: '7c2e91d4-0000-4000-8000-000000000003', title: 'Zuschuss Erstsemesterfahrt 2027', state: { id: '00000000-0000-4000-8000-0000000000a1', key: 'eingereicht', label: { de: 'Eingereicht', en: 'Submitted' }, color: '#2563eb', editAllowed: true }, typeId: '11111111-1111-1111-1111-111111111111', typeName: { de: 'Finanzantrag' }, amount: '480.00', approvedAmount: null, currency: 'EUR', createdAt: '2026-11-04T09:12:00Z' },
+    { id: MOCK_OBSERVED_ID, title: 'Technik für das Sommerfest', state: { id: '00000000-0000-4000-8000-0000000000a2', key: 'bewilligt', label: { de: 'Bewilligt', en: 'Approved' }, color: '#16a34a', editAllowed: false }, typeId: '11111111-1111-1111-1111-111111111111', typeName: { de: 'Finanzantrag' }, amount: '1250.00', approvedAmount: '1000.00', currency: 'EUR', createdAt: '2026-06-18T15:40:00Z', observed: true },
+    { id: 'b915e2c0-0000-4000-8000-000000000001', title: 'Neue Bänke im Innenhof', state: { id: '00000000-0000-4000-8000-0000000000a3', key: 'abgelehnt', label: { de: 'Abgelehnt', en: 'Rejected' }, color: '#dc2626', editAllowed: false }, typeId: '22222222-2222-2222-2222-222222222222', typeName: { de: 'Sonstiger Antrag' }, amount: null, approvedAmount: null, currency: null, createdAt: '2026-03-02T11:05:00Z' },
   ],
 } as const;
 
@@ -749,6 +749,7 @@ function mockApplication(data: Record<string, unknown> = MOCK_APP_DATA): Applica
   return {
     id: MOCK_APP_ID,
     typeId: MOCK_TYPES.items[0].id,
+    typeName: { de: 'Finanzantrag' },
     state: SUBMITTED_STATE,
     stateSince: '2026-06-05T13:00:00Z',
     gremiumId: null,
@@ -771,6 +772,7 @@ const MOCK_APPLICATIONS: Page<ApplicationOutWire> = {
     {
       id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       typeId: '11111111-1111-1111-1111-111111111111',
+      typeName: { de: 'Finanzantrag' },
       state: { ...SUBMITTED_STATE, editAllowed: false },
       gremiumId: null,
       amount: '250.00',
@@ -785,6 +787,7 @@ const MOCK_APPLICATIONS: Page<ApplicationOutWire> = {
     {
       id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
       typeId: '22222222-2222-2222-2222-222222222222',
+      typeName: { de: 'Sonstiger Antrag' },
       state: {
         id: '66666666-6666-6666-6666-666666666663',
         key: 'draft',
@@ -819,6 +822,7 @@ const MOCK_TASKS: readonly ApplicationListItemWire[] = [
   {
     id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
     typeId: '11111111-1111-1111-1111-111111111111',
+    typeName: { de: 'Finanzantrag' },
     state: {
       id: '66666666-6666-6666-6666-666666666671',
       key: 'finance_approval',
@@ -839,6 +843,7 @@ const MOCK_TASKS: readonly ApplicationListItemWire[] = [
   {
     id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
     typeId: '22222222-2222-2222-2222-222222222222',
+    typeName: { de: 'Sonstiger Antrag' },
     state: {
       id: '66666666-6666-6666-6666-666666666672',
       key: 'plenum_vote',

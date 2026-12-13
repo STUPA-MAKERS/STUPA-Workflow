@@ -400,6 +400,10 @@ class ApplicationTypeOut(FrozenCamelModel, frozen=True):
     active_form_version_id: UUID | None = Field(serialization_alias="activeFormVersionId")
     #: The number of the active form version. ``None`` while no version is active.
     active_form_version: int | None = Field(default=None, serialization_alias="activeFormVersion")
+    #: The switch "Öffentlich" of the audience (spec 003450).
+    public: bool = True
+    #: The teams of the audience, in no order (spec 003450).
+    team_ids: list[UUID] = Field(default_factory=list[UUID], serialization_alias="teamIds")
 
 
 class ApplicationTypeCreate(FrozenCamelModel, frozen=True):
@@ -416,6 +420,9 @@ class ApplicationTypeCreate(FrozenCamelModel, frozen=True):
     comparison_offers: ComparisonOffers | None = Field(default=None, alias="comparisonOffers")
     retention_months: int | None = Field(default=None, alias="retentionMonths", ge=1)
     group_id: UUID | None = Field(default=None, alias="groupId")
+    #: The audience (spec 003450): a new type is public and has no team.
+    public: bool = True
+    team_ids: list[UUID] = Field(default_factory=list[UUID], alias="teamIds", max_length=200)
 
 
 class ApplicationTypeUpdate(FrozenCamelModel, frozen=True):
@@ -433,6 +440,10 @@ class ApplicationTypeUpdate(FrozenCamelModel, frozen=True):
     retention_months: int | None = Field(default=None, alias="retentionMonths", ge=1)
     #: A sent null takes the type out of its group. An omitted field keeps the group.
     group_id: UUID | None = Field(default=None, alias="groupId")
+    #: The audience (spec 003450). An omitted field keeps the value; a sent list replaces
+    #: the teams.
+    public: bool | None = None
+    team_ids: list[UUID] | None = Field(default=None, alias="teamIds", max_length=200)
 
 
 class ApplicationTypeGroupOut(FrozenCamelModel, frozen=True):

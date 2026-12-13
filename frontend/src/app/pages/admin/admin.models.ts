@@ -748,6 +748,10 @@ export interface ApplicationTypeFull {
   readonly groupId?: Uuid | null;
   /** The order inside the group (spec 001183). The server sends the list in this order. */
   readonly position?: number;
+  /** The switch "Öffentlich" of the audience (spec 003450). Absent counts as on. */
+  readonly public?: boolean;
+  /** The teams of the audience (spec 003450). */
+  readonly teamIds?: readonly Uuid[];
 }
 
 /** One signature row of the Antrag PDF (spec 003005): the label and the signer. */
@@ -791,6 +795,9 @@ export interface ApplicationTypeUpdateBody {
   readonly comparisonOffers?: ComparisonOffers | null;
   /** `null` takes the type out of its group (spec 001180); absent keeps it. */
   readonly groupId?: Uuid | null;
+  /** The audience (spec 003450): the switch "Öffentlich" and the teams; absent keeps it. */
+  readonly public?: boolean;
+  readonly teamIds?: readonly Uuid[];
 }
 
 /**

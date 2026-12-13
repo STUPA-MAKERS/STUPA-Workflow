@@ -19,6 +19,7 @@ const LIST: ApplicantApplications = {
       title: 'Zuschuss Erstsemesterfahrt',
       state: { id: 's1', key: 'submitted', label: { de: 'Eingereicht', en: 'Submitted' }, color: null, editAllowed: true, kind: 'normal' },
       typeId: 't1',
+      typeName: { de: 'Finanzantrag' },
       amount: '480.00',
       approvedAmount: null,
       currency: 'EUR',
@@ -29,6 +30,7 @@ const LIST: ApplicantApplications = {
       title: 'Neue Bänke',
       state: null,
       typeId: 't2',
+      typeName: { de: 'Sonstiger Antrag' },
       amount: null,
       approvedAmount: null,
       currency: null,
@@ -102,7 +104,7 @@ describe('MyApplicationsComponent', () => {
 
   it('marks an Antrag that the address only observes', async () => {
     const watched = { ...LIST.items[0], id: 'a4', observed: true };
-    const bare = { ...LIST.items[1], id: 'a5', typeId: 'unknown', observed: true };
+    const bare = { ...LIST.items[1], id: 'a5', typeId: 'unknown', typeName: {}, observed: true };
     await setup({ list: () => of({ ...LIST, items: [watched, bare] }) });
     expect(await screen.findAllByText('Beobachtet')).toHaveLength(2);
     expect(dots()).toBe(2);
@@ -185,8 +187,8 @@ describe('MyApplicationsComponent', () => {
     expect(fixture.componentInstance.searchPlaceholder()).toBe('2 Anträge durchsuchen');
   });
 
-  it('names no type when the types cannot load', async () => {
-    await setup({ typesFail: true });
+  it('names no type when the read carries none (spec 003456)', async () => {
+    await setup({ list: () => of({ ...LIST, items: LIST.items.map((i) => ({ ...i, typeName: {} })) } as ApplicantApplications) });
     await screen.findByText('Zuschuss Erstsemesterfahrt');
     expect(screen.queryByText('Finanzantrag')).toBeNull();
   });

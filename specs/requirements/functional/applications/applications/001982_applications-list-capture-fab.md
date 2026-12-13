@@ -2,7 +2,7 @@
 id: "001982"
 title: The Anträge list has only the FAB Antrag erfassen
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 tests:

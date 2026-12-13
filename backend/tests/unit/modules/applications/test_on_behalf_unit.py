@@ -31,6 +31,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.applications.service import ApplicationsService
 from app.modules.applications.service.create import Capture
+from app.modules.applications.type_audience import get_type_gate
 from app.modules.auth.principal import Principal
 from app.modules.notifications.mail import MailMessage
 from app.modules.notifications.templates_catalogue import CATALOGUE_BY_KEY
@@ -77,6 +78,7 @@ def mails() -> list[tuple[str, UUID, bool]]:
 def api(service: _FakeService, mails: list[tuple[str, UUID, bool]]) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_applications_service] = lambda: service
+    application.dependency_overrides[get_type_gate] = lambda: _open_gate
 
     async def _sender(_settings: Any, email: str, app_id: UUID, guest: bool, _pool: Any) -> None:
         mails.append((email, app_id, guest))
@@ -186,7 +188,6 @@ def test_schema_needs_exactly_one_applicant(body: dict[str, Any]) -> None:
     """
     with pytest.raises(ValidationError):
         OnBehalfCreate.model_validate({"typeId": str(uuid4()), "data": {}, **body})
-
 
 
 class _Row:
@@ -332,9 +333,7 @@ async def test_received_date_older_than_a_year_answers_422() -> None:
     )
 
 
-async def test_search_route_has_a_rate_limit(
-    api: FastAPI, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_search_route_has_a_rate_limit(api: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.shared.antiabuse import get_rate_limiter
     from app.shared.ratelimit import RateLimitResult
 
@@ -361,7 +360,6 @@ async def test_applicant_search() -> None:
     assert len(session.statements) == 1
 
 
-
 def test_application_out_carries_the_capture() -> None:
     out = ApplicationOut.model_validate(
         {
@@ -382,7 +380,6 @@ def test_application_out_carries_the_capture() -> None:
     dumped = out.model_dump(by_alias=True, mode="json")
     assert dumped["capture"]["receivedOn"] == "2026-10-01"
     assert dumped["capture"]["capturedBy"]["kind"] == "gremium"
-
 
 
 def test_mail_template_is_in_the_catalogue() -> None:
@@ -516,8 +513,16 @@ async def test_deliver_capture_mail_wraps_the_notifier(monkeypatch: pytest.Monke
     monkeypatch.setattr(router_mod, "notify_application_captured", _notify)
     app_id = uuid4()
     await router_mod._deliver_capture_mail(
-        object(), "a@example.org", app_id, True, None  # type: ignore[arg-type]
+        object(),
+        "a@example.org",
+        app_id,
+        True,
+        None,  # type: ignore[arg-type]
     )
     assert calls[0]["application_id"] == app_id
     assert calls[0]["guest"] is True
     assert calls[0]["queue"] is None
+
+
+async def _open_gate(*_args: object) -> None:
+    """Let every Antragsart through (the gate of spec 003451 has its own tests)."""

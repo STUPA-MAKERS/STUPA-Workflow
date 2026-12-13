@@ -49,6 +49,10 @@
     [(cmpMinCount)]="cmpMinCount"
     [(rules)]="rules"
     [(selected)]="selected"
+    [(audiencePublic)]="audiencePublic"
+    [audienceTeams]="audienceTeams()"
+    (audienceTeamsChange)="setAudienceTeams($event)"
+    (teamAdd)="teamDialog.set(true)"
   >
     @if (typeId()) {
       <app-version-history
@@ -59,6 +63,22 @@
       />
     }
   </app-form-editor-view>
+
+  <app-dialog
+    [open]="teamDialog()"
+    [heading]="'admin.forms.audienceTeamAdd' | t"
+    [closeLabel]="'action.close' | t"
+    (closed)="teamDialog.set(false)"
+  >
+    <ng-template dialogBody>
+      <app-gremium-person-picker
+        [placeholder]="'admin.forms.audienceTeamSearch' | t"
+        [teams]="allTeams()"
+        [taken]="audienceTeamIds()"
+        (picked)="addTeam($event)"
+      />
+    </ng-template>
+  </app-dialog>
 
   @if (dirty()) {
     <app-fab icon="check" [label]="'action.save' | t" [loading]="saving()" [disabled]="!formValid()" (activate)="save()" />

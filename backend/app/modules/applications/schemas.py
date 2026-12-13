@@ -204,6 +204,8 @@ class ApplicationOut(FrozenCamelModel, frozen=True):
 
     id: UUID
     type_id: UUID = Field(alias="typeId")
+    #: The name of the Antragsart in every language (spec 003456).
+    type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     state: StateOut | None = None
     gremium_id: UUID | None = Field(default=None, alias="gremiumId")
     vote_gremium_id: UUID | None = Field(default=None, alias="voteGremiumId")
@@ -550,6 +552,8 @@ class ApplicationListItem(FrozenCamelModel, frozen=True):
 
     id: UUID
     type_id: UUID = Field(alias="typeId")
+    #: The name of the Antragsart in every language (spec 003456).
+    type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     title: str | None = None
     state: StateOut | None = None
     gremium_id: UUID | None = Field(default=None, alias="gremiumId")
@@ -581,6 +585,8 @@ class ApplicantApplicationItem(FrozenCamelModel, frozen=True):
     title: str | None = None
     state: StateOut | None = None
     type_id: UUID = Field(alias="typeId")
+    #: The name of the Antragsart in every language (spec 003456).
+    type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     amount: Decimal | None = None
     approved_amount: Decimal | None = Field(default=None, alias="approvedAmount")
     currency: str | None = None
