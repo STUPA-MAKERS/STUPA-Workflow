@@ -63,7 +63,9 @@ class _FakeService:
         )
 
     async def preview_template(self, template_id, req):
-        return MailPreviewOut(subject="Anmeldung", text="Hallo Max", html=None, lang=req.lang)
+        return MailPreviewOut(
+            subject="Anmeldung", text="Hallo Max", html=None, lang=req.lang
+        )
 
     async def upsert_template(self, payload: MailTemplateUpsert) -> MailTemplateOut:
         self.upserted = payload

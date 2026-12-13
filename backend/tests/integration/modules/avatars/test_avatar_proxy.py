@@ -70,7 +70,9 @@ async def maker(
         conn.execute(text("TRUNCATE site_config_version RESTART IDENTITY CASCADE"))
 
 
-async def _principal(maker: async_sessionmaker[AsyncSession], email: str | None) -> PrincipalRow:
+async def _principal(
+    maker: async_sessionmaker[AsyncSession], email: str | None
+) -> PrincipalRow:
     async with maker() as session:
         row = PrincipalRow(sub=f"av-{uuid.uuid4()}", display_name="Mara Keller", email=email)
         session.add(row)

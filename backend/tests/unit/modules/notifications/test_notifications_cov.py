@@ -213,7 +213,9 @@ async def test_create_template_conflict() -> None:
     session = FakeSession(scalars=[[_tpl("welcome")]])
     with pytest.raises(ConflictError):
         await _svc(session).create_template(
-            MailTemplateCreate(key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"})
+            MailTemplateCreate(
+                key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"}
+            )
         )
 
 
@@ -457,7 +459,6 @@ async def test_update_notification_settings_no_changes_keeps_values(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep every value when the call passes no field (each else branch)."""
-
     async def fake_record(session: Any, **kw: Any) -> None:
         return None
 
@@ -520,8 +521,12 @@ async def test_set_preferences_all_branches() -> None:
     deviation.
     """
     pid = uuid.uuid4()
-    existing_comment = NotificationPreference(principal_id=pid, kind="comment", enabled=False)
-    existing_task = NotificationPreference(principal_id=pid, kind="task", enabled=False)
+    existing_comment = NotificationPreference(
+        principal_id=pid, kind="comment", enabled=False
+    )
+    existing_task = NotificationPreference(
+        principal_id=pid, kind="task", enabled=False
+    )
     session = FakeSession(
         scalar=[pid, pid],
         executes=[[]],
@@ -829,7 +834,9 @@ async def test_state_actionable_none_false() -> None:
 async def test_state_actionable_vote_true() -> None:
     from app.modules.flow.models import State
 
-    out = await state_actionable(cast(AsyncSession, FakeSession()), State(kind="vote", config={}))
+    out = await state_actionable(
+        cast(AsyncSession, FakeSession()), State(kind="vote", config={})
+    )
     assert out is True
 
 
@@ -979,7 +986,6 @@ async def test_auto_mailer_meeting_created_swallows_exception(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Log and swallow an exception instead of re-raising it."""
-
     def boom() -> Any:
         raise RuntimeError("sessionmaker boom")
 
@@ -1138,7 +1144,9 @@ async def test_notify_erasure_executed_no_email_skips(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called: list[bool] = []
-    monkeypatch.setattr(privacy, "get_sessionmaker", lambda: called.append(True))
+    monkeypatch.setattr(
+        privacy, "get_sessionmaker", lambda: called.append(True)
+    )
     await privacy.notify_erasure_executed(
         queue=None,
         settings=SETTINGS,
@@ -1205,7 +1213,9 @@ async def test_notify_erasure_rejected_no_email_skips(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called: list[bool] = []
-    monkeypatch.setattr(privacy, "get_sessionmaker", lambda: called.append(True))
+    monkeypatch.setattr(
+        privacy, "get_sessionmaker", lambda: called.append(True)
+    )
     await privacy.notify_erasure_rejected(
         queue=None,
         settings=SETTINGS,

@@ -44,7 +44,9 @@ def test_text_to_html_makes_urls_clickable() -> None:
         "Hallo,\n\nüber diesen Link gelangen Sie zu Ihrem Antrag:\n"
         "https://antrag.example.org/antrag/abc#t=x1&y=2\n\nDanke."
     )
-    assert '<a href="https://antrag.example.org/antrag/abc#t=x1&amp;y=2"' in html
+    assert (
+        '<a href="https://antrag.example.org/antrag/abc#t=x1&amp;y=2"' in html
+    )
     assert ">https://antrag.example.org/antrag/abc#t=x1&amp;y=2</a>" in html
 
 

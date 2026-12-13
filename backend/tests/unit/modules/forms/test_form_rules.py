@@ -36,7 +36,8 @@ from app.shared.config_schemas import FieldOption, FormFieldDef, FormRule
 from app.shared.errors import ValidationProblem
 
 _FIXTURE = (
-    Path(__file__).resolve().parents[5] / "frontend/src/app/shared/forms/form-rules.fixture.json"
+    Path(__file__).resolve().parents[5]
+    / "frontend/src/app/shared/forms/form-rules.fixture.json"
 )
 
 

@@ -108,7 +108,9 @@ def test_csrf_other_bearer_with_auth_cookie_and_token_allowed() -> None:
     client = _csrf_app(s)
     client.cookies.set(s.applicant_cookie_name, "app")
     client.cookies.set(s.csrf_cookie_name, "tok")
-    resp = client.post("/w", headers={"Authorization": "Bearer abc", s.csrf_header_name: "tok"})
+    resp = client.post(
+        "/w", headers={"Authorization": "Bearer abc", s.csrf_header_name: "tok"}
+    )
     assert resp.status_code == 200
 
 
@@ -163,7 +165,9 @@ def test_csrf_defaults_match_angular_fe_flow() -> None:
 
 def _wlimit_app(settings: Settings, limiter: InMemoryRateLimiter) -> TestClient:
     app = FastAPI()
-    app.add_middleware(DefaultWriteRateLimitMiddleware, settings=settings, limiter=limiter)
+    app.add_middleware(
+        DefaultWriteRateLimitMiddleware, settings=settings, limiter=limiter
+    )
     app.add_middleware(RequestContextMiddleware)
 
     @app.post("/w")

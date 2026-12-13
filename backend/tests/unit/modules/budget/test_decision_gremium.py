@@ -53,29 +53,16 @@ def test_resolve_survives_a_cycle() -> None:
 def _node(
     nid: str, parent: str | None, path: str, decision_gremium: object = None
 ) -> tuple[Any, ...]:
-    return (
-        nid,
-        parent,
-        None,
-        path.split("-")[-1],
-        path,
-        "N",
-        "EUR",
-        True,
-        None,
-        1,
-        1,
-        None,
-        decision_gremium,
-    )
+    return (nid, parent, None, path.split("-")[-1], path, "N", "EUR", True, None,
+            1, 1, None, decision_gremium)
 
 
 def test_build_forest_exposes_the_effective_gremium() -> None:
     g = uuid.uuid4()
     forest = tree_rules.build_forest(
-        [_node("top", None, "VS"), _node("mid", "top", "VS-8", g), _node("leaf", "mid", "VS-8-1")],
-        [],
-        [],
+        [_node("top", None, "VS"), _node("mid", "top", "VS-8", g),
+         _node("leaf", "mid", "VS-8-1")],
+        [], [],
     )
     top = forest[0]
     mid = top["children"][0]
@@ -84,8 +71,7 @@ def test_build_forest_exposes_the_effective_gremium() -> None:
     assert (mid["effective_decision_gremium_id"], mid["decision_gremium_source_id"]) == (g, "mid")
     assert leaf["decision_gremium_id"] is None
     assert (leaf["effective_decision_gremium_id"], leaf["decision_gremium_source_id"]) == (
-        g,
-        "mid",
+        g, "mid",
     )
 
 
@@ -96,18 +82,14 @@ async def test_decision_gremium_of_loads_the_ancestors() -> None:
         result("VS-8-1"), result((top, None, None), (mid, top, g), (leaf, mid, None))
     )
     assert await decision.decision_gremium_of(sess, leaf) == (g, mid)
-    assert (
-        await decision.effective_decision_gremium(
-            fake_session(result("VS"), result((top, None, g))), top
-        )
-        == g
-    )
+    assert await decision.effective_decision_gremium(
+        fake_session(result("VS"), result((top, None, g))), top
+    ) == g
 
 
 async def test_decision_gremium_of_unknown_node() -> None:
     assert await decision.decision_gremium_of(fake_session(result()), uuid.uuid4()) == (
-        None,
-        None,
+        None, None,
     )
     assert await decision.effective_decision_gremium(fake_session(), None) is None
 
@@ -152,8 +134,7 @@ async def test_create_child_inherits_in_the_response() -> None:
     )
     assert out.decision_gremium_id is None
     assert (out.effective_decision_gremium_id, out.decision_gremium_source_id) == (
-        g,
-        parent.id,
+        g, parent.id,
     )
 
 
@@ -166,7 +147,9 @@ async def test_update_node_sets_and_clears_the_gremium() -> None:
     g = uuid.uuid4()
     node = _budget(path_key="VS", key="VS")
     sess = fake_session(result(node), result(g))
-    out = await BudgetTreeService(sess).update_node(node.id, BudgetNodeUpdate(decisionGremiumId=g))
+    out = await BudgetTreeService(sess).update_node(
+        node.id, BudgetNodeUpdate(decisionGremiumId=g)
+    )
     assert node.decision_gremium_id == g
     assert out.effective_decision_gremium_id == g
     sess = fake_session(result(node))
@@ -179,10 +162,7 @@ async def test_update_node_sets_and_clears_the_gremium() -> None:
 
 def _app_in(state_id: uuid.UUID | None) -> Any:
     return SimpleNamespace(
-        id=uuid.uuid4(),
-        current_state_id=state_id,
-        budget_id=None,
-        fiscal_year_id=None,
+        id=uuid.uuid4(), current_state_id=state_id, budget_id=None, fiscal_year_id=None,
         vote_gremium_id=uuid.uuid4(),
     )
 
@@ -197,7 +177,9 @@ async def test_assign_budget_refused_in_a_budget_vote_state() -> None:
     sess = fake_session(result(app))
     sess._gets = [state]
     with pytest.raises(ConflictError) as err:
-        await BudgetTreeService(sess).assign_budget(app.id, AssignBudgetRequest(budgetId=None))
+        await BudgetTreeService(sess).assign_budget(
+            app.id, AssignBudgetRequest(budgetId=None)
+        )
     assert err.value.code == "budget_locked_by_vote"
 
 

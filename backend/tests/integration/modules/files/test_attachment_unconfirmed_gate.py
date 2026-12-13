@@ -51,13 +51,14 @@ class _StubStorage:
     async def get(self, key: str) -> bytes:
         return self._blobs[key]
 
-    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
+    async def get_stream(
+        self, key: str, *, chunk_size: int = 64 * 1024
+    ) -> AsyncIterator[bytes]:
         """Return an inner generator.
 
         `ObjectStorage.get_stream` is a coroutine that returns an AsyncIterator, not an async
         generator.
         """
-
         async def _iter() -> AsyncIterator[bytes]:
             yield self._blobs[key]
 
@@ -139,7 +140,9 @@ def _payload(app_type_id: uuid.UUID) -> ApplicationCreate:
     )
 
 
-async def _add_clean_attachment(svc: AttachmentService, application_id: uuid.UUID) -> uuid.UUID:
+async def _add_clean_attachment(
+    svc: AttachmentService, application_id: uuid.UUID
+) -> uuid.UUID:
     """Create a clean-scanned attachment row and its storage object directly.
 
     This skips the upload path and the worker path. Only the visibility gate matters

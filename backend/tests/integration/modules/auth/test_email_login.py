@@ -84,7 +84,9 @@ async def _request(
     return sent
 
 
-async def _verify(maker: async_sessionmaker[AsyncSession], settings: Settings, token: str) -> str:
+async def _verify(
+    maker: async_sessionmaker[AsyncSession], settings: Settings, token: str
+) -> str:
     async with maker() as session:
         sid = await email_login.verify_email_login(session, settings, token=token)
         await session.commit()
@@ -229,7 +231,9 @@ async def test_a_confirmed_antrag_belongs_to_the_account_only_after_the_redeem(
     assert await _owner(maker, app_id) == newest.sub
     async with maker() as session:
         (entry,) = await session.scalars(
-            select(AuditEntry).where(AuditEntry.action == AuditAction.APPLICATION_OWNER_MATCH.value)
+            select(AuditEntry).where(
+                AuditEntry.action == AuditAction.APPLICATION_OWNER_MATCH.value
+            )
         )
     assert entry.target_id == str(app_id)
     assert entry.data == {"principalId": str(newest.id), "matchedByEmail": True}

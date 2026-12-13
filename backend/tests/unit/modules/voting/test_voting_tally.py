@@ -110,13 +110,17 @@ def test_tie_break_resolution(tie_break: str, expected: str) -> None:
 
 
 def test_count_quorum_met_passes() -> None:
-    out = result(_config(quorum={"type": "count", "value": 3}), {YES: 3, NO: 1}, eligible=10)
+    out = result(
+        _config(quorum={"type": "count", "value": 3}), {YES: 3, NO: 1}, eligible=10
+    )
     assert out.quorum_met is True
     assert out.result == "passed"
 
 
 def test_count_quorum_missed_rejects_despite_majority() -> None:
-    out = result(_config(quorum={"type": "count", "value": 7}), {YES: 3, NO: 1}, eligible=10)
+    out = result(
+        _config(quorum={"type": "count", "value": 7}), {YES: 3, NO: 1}, eligible=10
+    )
     assert out.quorum_met is False
     assert out.result == "rejected"
 
@@ -172,7 +176,9 @@ def test_abstain_excluded_from_quorum_when_disabled() -> None:
 
 
 def test_outcome_reports_leading_on_quorum_miss() -> None:
-    out = result(_config(quorum={"type": "count", "value": 99}), {YES: 3, NO: 1}, eligible=10)
+    out = result(
+        _config(quorum={"type": "count", "value": 99}), {YES: 3, NO: 1}, eligible=10
+    )
     assert out == Outcome(result="rejected", quorum_met=False, leading=YES)
 
 

@@ -57,13 +57,17 @@ async def test_resolve_role() -> None:
 
 async def test_resolve_applicant() -> None:
     session = FakeSession(scalar=["d@x.de"])
-    out = await _resolver(session).resolve([{"kind": "applicant"}], application_id=uuid.uuid4())
+    out = await _resolver(session).resolve(
+        [{"kind": "applicant"}], application_id=uuid.uuid4()
+    )
     assert out == ["d@x.de"]
 
 
 async def test_resolve_applicant_no_email_skipped() -> None:
     session = FakeSession(scalar=[None])
-    out = await _resolver(session).resolve([{"kind": "applicant"}], application_id=uuid.uuid4())
+    out = await _resolver(session).resolve(
+        [{"kind": "applicant"}], application_id=uuid.uuid4()
+    )
     assert out == []
 
 
@@ -198,9 +202,14 @@ def test_firable_actor_is_applicant_via_created_by() -> None:
     creator = _candidate(sub="creator", email="c@x.de")
     other = _candidate(sub="other", email="o@x.de")
     guard = {"actorIsApplicant": True}
-    out = firable_candidates([creator, other], _transitions(guard), BASE_CTX, created_by="creator")
+    out = firable_candidates(
+        [creator, other], _transitions(guard), BASE_CTX, created_by="creator"
+    )
     assert out == [creator]
-    assert firable_candidates([creator], _transitions(guard), BASE_CTX, created_by=None) == []
+    assert (
+        firable_candidates([creator], _transitions(guard), BASE_CTX, created_by=None)
+        == []
+    )
 
 
 def test_firable_admin_with_only_unsatisfied_guards_excluded() -> None:
@@ -209,7 +218,9 @@ def test_firable_admin_with_only_unsatisfied_guards_excluded() -> None:
     An admin gets no task mail without a firable transition.
     """
     admin = _candidate(sub="adm", email="admin@x.de", roles=frozenset({ADMIN_ROLE_KEY}))
-    out = firable_candidates([admin], _transitions({"roleIs": "chair"}), BASE_CTX, created_by=None)
+    out = firable_candidates(
+        [admin], _transitions({"roleIs": "chair"}), BASE_CTX, created_by=None
+    )
     assert out == []
 
 
@@ -223,13 +234,18 @@ def test_firable_guard_error_counts_as_not_firable() -> None:
     """Fail closed on a guard with two operators (GuardError), without an exception."""
     broken = {"roleIs": "chair", "isInCommittee": "g"}
     chair = _candidate(sub="a", email="a@x.de", roles=frozenset({"chair"}))
-    assert firable_candidates([chair], _transitions(broken), BASE_CTX, created_by=None) == []
+    assert (
+        firable_candidates([chair], _transitions(broken), BASE_CTX, created_by=None)
+        == []
+    )
 
 
 def test_firable_guard_error_then_open_transition_still_counts() -> None:
     broken = {"roleIs": "chair", "isInCommittee": "g"}
     candidate = _candidate(sub="a", email="a@x.de")
-    out = firable_candidates([candidate], _transitions(broken, None), BASE_CTX, created_by=None)
+    out = firable_candidates(
+        [candidate], _transitions(broken, None), BASE_CTX, created_by=None
+    )
     assert out == [candidate]
 
 
@@ -369,13 +385,12 @@ async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch)
     )
     app_id = uuid.uuid4()
     assert await resolver.resolve([{"kind": "voteGremium"}], application_id=app_id) == ["a@x.de"]
-    assert await resolver.resolve([{"kind": "budgetGremium"}], application_id=app_id) == ["b@x.de"]
-    assert (
-        await resolver.resolve(
-            [{"kind": "voteGremium"}, {"kind": "budgetGremium"}], application_id=app_id
-        )
-        == []
-    )
+    assert await resolver.resolve([{"kind": "budgetGremium"}], application_id=app_id) == [
+        "b@x.de"
+    ]
+    assert await resolver.resolve(
+        [{"kind": "voteGremium"}, {"kind": "budgetGremium"}], application_id=app_id
+    ) == []
     assert await resolver.resolve([{"kind": "voteGremium"}]) == []
 
 

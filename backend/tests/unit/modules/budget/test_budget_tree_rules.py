@@ -105,34 +105,14 @@ def test_rollup_committed() -> None:
 
 
 def _node(
-    nid,
-    parent,
-    gremium,
-    key,
-    path,
-    name="N",
-    currency="EUR",
-    active=True,
-    color=None,
-    fiscal_start_month=1,
-    fiscal_start_day=1,
-    view_gremium_id=None,
-    decision_gremium_id=None,
+    nid, parent, gremium, key, path, name="N", currency="EUR", active=True,
+    color=None, fiscal_start_month=1, fiscal_start_day=1,
+    view_gremium_id=None, decision_gremium_id=None,
 ):
     return (
-        nid,
-        parent,
-        gremium,
-        key,
-        path,
-        name,
-        currency,
-        active,
-        color,
-        fiscal_start_month,
-        fiscal_start_day,
-        view_gremium_id,
-        decision_gremium_id,
+        nid, parent, gremium, key, path, name, currency, active,
+        color, fiscal_start_month, fiscal_start_day,
+        view_gremium_id, decision_gremium_id,
     )
 
 
@@ -328,13 +308,9 @@ def test_build_forest_income_actual_and_planned() -> None:
     )
     top = forest[0]["by_fiscal_year"][0]
     assert (top["income_actual"], top["available"], top["planned"]) == (
-        Decimal("26"),
-        Decimal("50"),
-        None,
+        Decimal("26"), Decimal("50"), None,
     )
     inc = forest[0]["children"][0]["by_fiscal_year"][0]
     assert (inc["income_actual"], inc["planned"], inc["available"]) == (
-        Decimal("26"),
-        Decimal("40"),
-        Decimal("0"),
+        Decimal("26"), Decimal("40"), Decimal("0"),
     )

@@ -52,7 +52,9 @@ def _mock_audit(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def _mock_mime(monkeypatch: pytest.MonkeyPatch) -> None:
     """Mock sniff and validate to accept PDF without libmagic."""
-    monkeypatch.setattr(files_service, "validate_upload", lambda filename, data: "application/pdf")
+    monkeypatch.setattr(
+        files_service, "validate_upload", lambda filename, data: "application/pdf"
+    )
 
 
 def _app(session: FakeSession) -> uuid.UUID:
@@ -186,7 +188,9 @@ async def test_upload_without_storage_503() -> None:
     session = FakeSession()
     app_id = _app(session)
     with pytest.raises(ServiceUnavailableError):
-        await _service(session, storage=None).upload(app_id, filename="doc.pdf", data=PDF, by="p")
+        await _service(session, storage=None).upload(
+            app_id, filename="doc.pdf", data=PDF, by="p"
+        )
 
 
 async def test_upload_storage_failure_503() -> None:
@@ -274,7 +278,9 @@ async def test_download_stream_clean_yields_chunks() -> None:
     att = _attachment(session, scanned=True, scan_result=SCAN_RESULT_CLEAN)
     storage = FakeStorage()
     storage.objects["k/doc.pdf"] = (b"the-bytes", "application/pdf")
-    stream, filename, mime, size = await _service(session, storage=storage).download_stream(att.id)
+    stream, filename, mime, size = await _service(
+        session, storage=storage
+    ).download_stream(att.id)
     chunks = [c async for c in stream]
     assert b"".join(chunks) == b"the-bytes"
     assert filename == "doc.pdf"
@@ -306,7 +312,9 @@ async def test_download_stream_infected_410() -> None:
 async def test_finalize_scan_clean_marks_scanned() -> None:
     session = FakeSession()
     att = _attachment(session)
-    await _service(session, storage=FakeStorage()).finalize_scan(att.id, ScanVerdict(clean=True))
+    await _service(session, storage=FakeStorage()).finalize_scan(
+        att.id, ScanVerdict(clean=True)
+    )
     assert att.scanned is True
     assert att.scan_result == SCAN_RESULT_CLEAN
     assert session.committed == 1
@@ -339,7 +347,6 @@ async def test_finalize_scan_infected_tolerates_remove_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep the quarantine after a remove error, because storage_key is cleared."""
-
     async def _record(session: object, **kw: object) -> None:
         return None
 
@@ -357,7 +364,6 @@ async def test_finalize_scan_infected_without_storage_still_quarantines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Quarantine without storage and without a remove call."""
-
     async def _record(session: object, **kw: object) -> None:
         return None
 

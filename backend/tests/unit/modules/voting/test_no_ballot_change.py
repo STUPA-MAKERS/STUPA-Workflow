@@ -64,7 +64,9 @@ def test_stored_config_drops_only_the_legacy_allow_change() -> None:
     )
     assert config.options == ["yes", "no"]
     with pytest.raises(ValidationError, match="other"):
-        VoteConfig.from_stored({"options": ["yes", "no"], "majorityRule": "simple", "other": 1})
+        VoteConfig.from_stored(
+            {"options": ["yes", "no"], "majorityRule": "simple", "other": 1}
+        )
 
 
 def test_service_reads_a_vote_with_a_legacy_allow_change() -> None:

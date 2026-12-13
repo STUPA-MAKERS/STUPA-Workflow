@@ -293,7 +293,9 @@ async def test_due_application_ids_explicit_retention() -> None:
 
 async def test_anonymize_due_success(monkeypatch: pytest.MonkeyPatch) -> None:
     app1, app2 = uuid4(), uuid4()
-    monkeypatch.setattr(wret, "_due_application_ids", _fake_due_ids([app1, app2]))
+    monkeypatch.setattr(
+        wret, "_due_application_ids", _fake_due_ids([app1, app2])
+    )
     anon_calls: list[uuid.UUID] = []
 
     class _AppSvc:
@@ -386,7 +388,6 @@ async def test_process_retention_loads_settings_when_absent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Load the settings when the ctx has none."""
-
     async def _fake_anon(_maker: Any, _storage: Any) -> int:
         return 0
 
@@ -539,7 +540,9 @@ async def test_remove_objects_without_storage_only_warns(
     change the propagation of the "app" loggers, so caplog is not reliable here.
     """
     warnings: list[str] = []
-    monkeypatch.setattr(wd.logger, "warning", lambda msg, *args: warnings.append(msg % args))
+    monkeypatch.setattr(
+        wd.logger, "warning", lambda msg, *args: warnings.append(msg % args)
+    )
     await wd._remove_objects({}, None, ["k"])
     assert any("object(s) of discarded applications stay" in w for w in warnings)
 
@@ -653,7 +656,9 @@ def _tr_ctx(session: Any, queue: FakeQueue) -> dict[str, Any]:
 
 @pytest.fixture
 def _patch_recipients(monkeypatch: pytest.MonkeyPatch) -> Any:
-    async def fake_actionable(_session: Any, *, application_id: Any, state: Any) -> list[str]:
+    async def fake_actionable(
+        _session: Any, *, application_id: Any, state: Any
+    ) -> list[str]:
         return ["team@x.de"]
 
     monkeypatch.setattr(wtr, "actionable_principal_emails", fake_actionable)
@@ -740,7 +745,6 @@ async def test_tr_remind_one_app_missing(_patch_recipients: None) -> None:
 
 async def test_tr_remind_one_no_recipients(monkeypatch: pytest.MonkeyPatch) -> None:
     """Send nothing when no principal can act."""
-
     async def empty(_s: Any, *, application_id: Any, state: Any) -> list[str]:
         return []
 
@@ -814,11 +818,12 @@ async def test_tr_non_string_title(_patch_recipients: None) -> None:
 
 async def test_tr_per_app_failure_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
     """Catch a failure of one reminder and go on with the cycle."""
-
     async def boom(*_a: Any, **_k: Any) -> bool:
         raise RuntimeError("remind broke")
 
-    async def fake_actionable(_s: Any, *, application_id: Any, state: Any) -> list[str]:
+    async def fake_actionable(
+        _s: Any, *, application_id: Any, state: Any
+    ) -> list[str]:
         return ["team@x.de"]
 
     monkeypatch.setattr(wtr, "actionable_principal_emails", fake_actionable)

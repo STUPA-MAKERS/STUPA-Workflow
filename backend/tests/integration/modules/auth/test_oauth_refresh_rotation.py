@@ -52,7 +52,9 @@ async def _seed_principal_with_token(
     """
     client_id = f"mcp-{uuid.uuid4()}"
     async with maker() as setup:
-        principal = PrincipalRow(sub=f"sub-{uuid.uuid4()}", email="u@example.com", active=True)
+        principal = PrincipalRow(
+            sub=f"sub-{uuid.uuid4()}", email="u@example.com", active=True
+        )
         setup.add(principal)
         await setup.flush()
         issued = await oauth_service._issue_tokens(
@@ -124,17 +126,13 @@ async def test_concurrent_refresh_only_one_wins(
 
     async with maker() as check:
         live = (
-            (
-                await check.execute(
-                    select(OAuthToken).where(
-                        OAuthToken.principal_id == principal_id,
-                        OAuthToken.revoked_at.is_(None),
-                    )
+            await check.execute(
+                select(OAuthToken).where(
+                    OAuthToken.principal_id == principal_id,
+                    OAuthToken.revoked_at.is_(None),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         assert len(live) == 1
 
 
@@ -151,8 +149,7 @@ async def test_reuse_of_rotated_token_revokes_family(
 
     async with maker() as s:
         issued = await oauth_service.refresh_tokens(
-            s,
-            **_kw(refresh, client_id, datetime.now(UTC)),  # type: ignore[arg-type]
+            s, **_kw(refresh, client_id, datetime.now(UTC))  # type: ignore[arg-type]
         )
         await s.commit()
         new_refresh = issued.refresh_token
@@ -160,30 +157,24 @@ async def test_reuse_of_rotated_token_revokes_family(
     async with maker() as s:
         with pytest.raises(oauth.OAuthError) as exc:
             await oauth_service.refresh_tokens(
-                s,
-                **_kw(refresh, client_id, datetime.now(UTC)),  # type: ignore[arg-type]
+                s, **_kw(refresh, client_id, datetime.now(UTC))  # type: ignore[arg-type]
             )
         assert exc.value.error == "invalid_grant"
         await s.commit()
 
     async with maker() as check:
         live = (
-            (
-                await check.execute(
-                    select(OAuthToken).where(
-                        OAuthToken.principal_id == principal_id,
-                        OAuthToken.revoked_at.is_(None),
-                    )
+            await check.execute(
+                select(OAuthToken).where(
+                    OAuthToken.principal_id == principal_id,
+                    OAuthToken.revoked_at.is_(None),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         assert live == []
 
     async with maker() as s:
         with pytest.raises(oauth.OAuthError):
             await oauth_service.refresh_tokens(
-                s,
-                **_kw(new_refresh, client_id, datetime.now(UTC)),  # type: ignore[arg-type]
+                s, **_kw(new_refresh, client_id, datetime.now(UTC))  # type: ignore[arg-type]
             )

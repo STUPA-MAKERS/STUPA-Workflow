@@ -35,7 +35,9 @@ def _challenge(verifier: str) -> str:
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -86,7 +88,9 @@ async def test_full_code_exchange_and_resolve(session: AsyncSession) -> None:
     )
     assert oauth.is_access_token(issued.access_token)
     assert issued.scope == "read votes:write"
-    resolved = await oauth_service.resolve_access_token(session, token=issued.access_token, now=now)
+    resolved = await oauth_service.resolve_access_token(
+        session, token=issued.access_token, now=now
+    )
     assert resolved == (pid, "read votes:write")
 
 
@@ -164,9 +168,9 @@ async def test_refresh_rotates_and_revokes_old(session: AsyncSession) -> None:
         refresh_ttl=_REFRESH_TTL,
     )
     assert second.access_token != first.access_token
-    assert (
-        await oauth_service.resolve_access_token(session, token=first.access_token, now=now) is None
-    )
+    assert await oauth_service.resolve_access_token(
+        session, token=first.access_token, now=now
+    ) is None
     with pytest.raises(oauth.OAuthError):
         await oauth_service.refresh_tokens(
             session,
@@ -193,10 +197,9 @@ async def test_expired_access_token_not_resolved(session: AsyncSession) -> None:
         refresh_ttl=_REFRESH_TTL,
     )
     later = now + timedelta(seconds=_ACCESS_TTL + 1)
-    assert (
-        await oauth_service.resolve_access_token(session, token=issued.access_token, now=later)
-        is None
-    )
+    assert await oauth_service.resolve_access_token(
+        session, token=issued.access_token, now=later
+    ) is None
 
 
 async def test_never_expiring_token_resolves_far_future(session: AsyncSession) -> None:
@@ -219,5 +222,7 @@ async def test_never_expiring_token_resolves_far_future(session: AsyncSession) -
     )
     assert issued.expires_in is None
     far = now + timedelta(days=3650)
-    resolved = await oauth_service.resolve_access_token(session, token=issued.access_token, now=far)
+    resolved = await oauth_service.resolve_access_token(
+        session, token=issued.access_token, now=far
+    )
     assert resolved is not None and resolved[0] == pid

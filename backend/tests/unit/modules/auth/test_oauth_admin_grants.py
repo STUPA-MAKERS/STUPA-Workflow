@@ -54,7 +54,9 @@ def _admin() -> Principal:
 
 
 def _plain_user() -> Principal:
-    return Principal(sub="u2", email="u2@example.de", roles=["member"], permissions={"mcp.use"})
+    return Principal(
+        sub="u2", email="u2@example.de", roles=["member"], permissions={"mcp.use"}
+    )
 
 
 def _build_client(
@@ -73,8 +75,8 @@ def _build_client(
     app.dependency_overrides[get_settings_dep] = lambda: settings
     app.dependency_overrides[get_session] = _fake_db
     if not anonymous:
-        app.dependency_overrides[get_current_principal] = lambda: (
-            principal if principal is not None else _admin()
+        app.dependency_overrides[get_current_principal] = (
+            lambda: principal if principal is not None else _admin()
         )
     return TestClient(app, follow_redirects=False)
 
@@ -106,7 +108,9 @@ def _principal_row(
     display_name: str | None = "Agent Owner",
     email: str | None = "owner@example.de",
 ) -> Any:
-    return SimpleNamespace(id=row_id, sub="owner-1", display_name=display_name, email=email)
+    return SimpleNamespace(
+        id=row_id, sub="owner-1", display_name=display_name, email=email
+    )
 
 
 def test_list_without_admin_users_is_403_problem_json() -> None:
@@ -310,5 +314,7 @@ async def test_revoked_grant_no_longer_authenticates() -> None:
     assert client.delete(f"{GRANTS}/{GRANT_ID}").status_code == 204
 
     lookup = fake_session(result(row))
-    resolved = await oauth_service.resolve_access_token(lookup, token="apat_whatever", now=NOW)
+    resolved = await oauth_service.resolve_access_token(
+        lookup, token="apat_whatever", now=NOW
+    )
     assert resolved is None

@@ -135,7 +135,11 @@ def test_versioned_unique_constraints() -> None:
         ("form_field", {"form_version_id", "key"}),
         ("state", {"flow_version_id", "key"}),
     ]:
-        uniques = [c for c in _table(table).constraints if isinstance(c, UniqueConstraint)]
+        uniques = [
+            c
+            for c in _table(table).constraints
+            if isinstance(c, UniqueConstraint)
+        ]
         assert any({col.name for col in u.columns} == cols for u in uniques), (
             f"UNIQUE{tuple(cols)} fehlt auf {table}"
         )

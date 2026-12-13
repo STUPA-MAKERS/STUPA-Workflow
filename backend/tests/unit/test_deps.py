@@ -35,9 +35,8 @@ def _settings() -> Settings:
     )
 
 
-def _request(
-    *, cookies: dict[str, str] | None = None, headers: dict[str, str] | None = None, query: str = ""
-) -> Request:
+def _request(*, cookies: dict[str, str] | None = None,
+             headers: dict[str, str] | None = None, query: str = "") -> Request:
     raw: list[tuple[bytes, bytes]] = []
     if cookies:
         raw.append((b"cookie", "; ".join(f"{k}={v}" for k, v in cookies.items()).encode()))
@@ -89,11 +88,8 @@ def test_require_applicant_ok() -> None:
 
 
 def _applicant_row(
-    *,
-    sid: str = "as1",
-    application_id: str = "a1",
-    expired: bool = False,
-    revoked: bool = False,
+    *, sid: str = "as1", application_id: str = "a1",
+    expired: bool = False, revoked: bool = False,
 ) -> ApplicantSession:
     """Build an applicant session row; a signed opaque sid maps to such a server-side row."""
     now = datetime.now(UTC)
@@ -224,7 +220,6 @@ async def test_get_current_principal_ok(monkeypatch: pytest.MonkeyPatch) -> None
 
     The session was checked at the IdP a moment ago, so the renewal is not due.
     """
-
     async def _sess(*a: object, **k: object) -> AuthSession:
         return AuthSession(sid="s", principal_id="pid", revalidated_at=datetime.now(UTC))
 
@@ -243,7 +238,6 @@ async def test_get_current_principal_ok(monkeypatch: pytest.MonkeyPatch) -> None
 
 async def test_get_current_principal_deactivated(monkeypatch: pytest.MonkeyPatch) -> None:
     """Do not resolve a deactivated principal (active=False)."""
-
     async def _sess(*a: object, **k: object) -> AuthSession:
         return AuthSession(sid="s", principal_id="pid")
 

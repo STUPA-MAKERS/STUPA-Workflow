@@ -122,10 +122,14 @@ def test_build_workbook_renders_comment_and_attachment_sheets() -> None:
     assert "Kommentare" in wb.sheetnames
     assert "Anhänge" in wb.sheetnames
 
-    comment_values = [cell for row in wb["Kommentare"].iter_rows(values_only=True) for cell in row]
+    comment_values = [
+        cell for row in wb["Kommentare"].iter_rows(values_only=True) for cell in row
+    ]
     assert "ein PII-haltiger Text" in comment_values
 
-    attachment_values = [cell for row in wb["Anhänge"].iter_rows(values_only=True) for cell in row]
+    attachment_values = [
+        cell for row in wb["Anhänge"].iter_rows(values_only=True) for cell in row
+    ]
     assert "rechnung_2026.pdf" in attachment_values
 
 

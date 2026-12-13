@@ -128,7 +128,9 @@ async def test_prune_deletes_past_the_newest_rows() -> None:
     db = fake_session()
     await AuditService(db).prune_verifications(keep=3)
     (stmt,) = db.statements
-    sql = str(stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+    sql = str(
+        stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    )
     assert sql.startswith("DELETE FROM audit_verification")
     assert "NOT IN" in sql
     assert "ORDER BY audit_verification.started_at DESC, audit_verification.id DESC" in sql

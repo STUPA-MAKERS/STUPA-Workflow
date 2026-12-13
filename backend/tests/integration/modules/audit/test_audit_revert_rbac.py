@@ -46,7 +46,9 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -84,19 +86,29 @@ async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None
     g = Gremium(name="FS", slug=f"fs-{_suffix()}")
     session.add(g)
     await session.commit()
-    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id))
+    top = await svc.create_node(
+        BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id)
+    )
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     booked = await svc.book_expense(
-        ExpenseCreate(budgetId=top.id, fiscalYearId=fy.id, amount=Decimal("5"), description="x"),
+        ExpenseCreate(
+            budgetId=top.id, fiscalYearId=fy.id, amount=Decimal("5"), description="x"
+        ),
         actor="tester",
     )
-    audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_CREATE, str(booked.id))
+    audit_id = await _audit_id(
+        session, AuditAction.BUDGET_EXPENSE_CREATE, str(booked.id)
+    )
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(
+            audit_id, "u", _principal("audit.revert")
+        )
     assert await session.get(Budget, top.id) is not None
 
-    await RevertService(session).revert(audit_id, "u", _principal("audit.revert", "budget.book"))
+    await RevertService(session).revert(
+        audit_id, "u", _principal("audit.revert", "budget.book")
+    )
 
 
 async def test_budget_node_revert_requires_budget_structure(
@@ -107,7 +119,9 @@ async def test_budget_node_revert_requires_budget_structure(
     g = Gremium(name="FS", slug=f"fs-{_suffix()}")
     session.add(g)
     await session.commit()
-    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id))
+    node = await svc.create_node(
+        BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id)
+    )
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
 
     with pytest.raises(ForbiddenError):
@@ -137,7 +151,9 @@ async def _seeded_form_change(
     g = Gremium(name="G", slug=f"g-{_suffix()}")
     session.add(g)
     await session.flush()
-    at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
+    at = ApplicationType(
+        gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False
+    )
     session.add(at)
     await session.commit()
     forms = FormVersionWriter(session)
@@ -178,13 +194,19 @@ async def test_config_revert_requires_form_configure(session: AsyncSession) -> N
     _, audit_id = await _seeded_form_change(session)
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(
+            audit_id, "u", _principal("audit.revert")
+        )
 
-    await RevertService(session).revert(audit_id, "u", _principal("audit.revert", "form.configure"))
+    await RevertService(session).revert(
+        audit_id, "u", _principal("audit.revert", "form.configure")
+    )
 
 
 def _manager() -> Principal:
-    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"application.manage"})
+    return Principal(
+        sub="mgr-1", roles=["reviewer"], permissions={"application.manage"}
+    )
 
 
 async def test_status_revert_requires_application_transition(
@@ -193,7 +215,9 @@ async def test_status_revert_requires_application_transition(
     g = Gremium(name="G", slug=f"g-{_suffix()}")
     session.add(g)
     await session.flush()
-    at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
+    at = ApplicationType(
+        gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False
+    )
     session.add(at)
     await session.commit()
     await FormVersionWriter(session).create_form_version(
@@ -245,14 +269,18 @@ async def test_status_revert_requires_application_transition(
         )
     )
     transition = (
-        await session.execute(select(Transition).where(Transition.from_state_id == draft.id))
+        await session.execute(
+            select(Transition).where(Transition.from_state_id == draft.id)
+        )
     ).scalar_one()
     await FlowService(session).fire(app.id, transition.id, _manager(), note="ok")
 
     audit_id = await _audit_id(session, AuditAction.STATUS_CHANGE, str(app.id))
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(
+            audit_id, "u", _principal("audit.revert")
+        )
     after_block = await session.get(Application, app.id)
     assert after_block is not None and after_block.current_state_id == review.id
 

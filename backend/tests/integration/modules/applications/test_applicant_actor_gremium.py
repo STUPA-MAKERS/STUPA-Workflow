@@ -119,7 +119,9 @@ async def test_logged_in_creator_sees_the_gremium_and_the_own_name(
     assert [c["isOwn"] for c in comments] == [True, False]
 
 
-async def _set_creator_email(maker: async_sessionmaker[AsyncSession], sub: str, email: str) -> None:
+async def _set_creator_email(
+    maker: async_sessionmaker[AsyncSession], sub: str, email: str
+) -> None:
     async with maker() as session:
         await session.execute(
             update(PrincipalRow).where(PrincipalRow.sub == sub).values(email=email)

@@ -113,6 +113,8 @@ async def test_filter_ignores_unknown_kind_and_empty() -> None:
     assert out == ["x@example.org"]
     assert session.queried is False
     assert (
-        await filter_recipients_by_preference(cast(AsyncSession, session), [], "status_update")
+        await filter_recipients_by_preference(
+            cast(AsyncSession, session), [], "status_update"
+        )
         == []
     )

@@ -12,4 +12,6 @@ def test_import_contract_has_no_entry_in_ignore_imports() -> None:
     """(spec 000651): no contract has an entry in `ignore_imports`."""
     contracts = tomllib.loads(_PYPROJECT.read_text())["tool"]["importlinter"]["contracts"]
     assert contracts
-    assert [entry for contract in contracts for entry in contract.get("ignore_imports", [])] == []
+    assert [
+        entry for contract in contracts for entry in contract.get("ignore_imports", [])
+    ] == []

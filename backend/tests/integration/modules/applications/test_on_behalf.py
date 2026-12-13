@@ -147,7 +147,10 @@ async def test_without_permission_answers_403_and_401(
         assert resp.headers["content-type"].startswith("application/problem+json")
         assert client.get("/api/applications/on-behalf/applicants?q=gi").status_code == 403
     with _client(migrated, settings, monkeypatch, None, sent) as client:
-        assert client.post("/api/applications/on-behalf", json=_guest_body(seed)).status_code == 401
+        assert (
+            client.post("/api/applications/on-behalf", json=_guest_body(seed)).status_code
+            == 401
+        )
     assert sent == []
     async with maker() as session:
         assert (await session.scalars(select(Application))).all() == []
@@ -449,7 +452,9 @@ async def _seed_captured(
         )
         session.add(app)
         await session.flush()
-        session.add(Applicant(application_id=app.id, email="gisela@example.org", name="Gisela"))
+        session.add(
+            Applicant(application_id=app.id, email="gisela@example.org", name="Gisela")
+        )
         await session.commit()
         return app.id
 
@@ -535,3 +540,4 @@ async def test_capture_mail_is_best_effort(
         guest=False,
     )
     assert queue.messages == []
+

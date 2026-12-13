@@ -43,7 +43,10 @@ def test_upgrade_and_downgrade_clean(alembic_cfg: Config, engine: Engine) -> Non
 
 def test_seed_default_roles(engine: Engine) -> None:
     with engine.connect() as conn:
-        keys = {r[0] for r in conn.execute(text("SELECT key FROM role")).fetchall()}
+        keys = {
+            r[0]
+            for r in conn.execute(text("SELECT key FROM role")).fetchall()
+        }
         admin_perms = conn.execute(
             text(
                 "SELECT count(*) FROM role_permission rp JOIN role r ON r.id=rp.role_id "
@@ -77,15 +80,24 @@ def test_partial_unique_one_active_form_version(engine: Engine) -> None:
 def test_partial_unique_one_initial_state(engine: Engine) -> None:
     with engine.begin() as conn:
         fv = conn.execute(
-            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
+            text(
+                "INSERT INTO flow_version (version) "
+                "VALUES (1) RETURNING id"
+            ),
         ).scalar_one()
         conn.execute(
-            text("INSERT INTO state (flow_version_id, key, is_initial) VALUES (:f, 'a', true)"),
+            text(
+                "INSERT INTO state (flow_version_id, key, is_initial) "
+                "VALUES (:f, 'a', true)"
+            ),
             {"f": fv},
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(
-            text("INSERT INTO state (flow_version_id, key, is_initial) VALUES (:f, 'b', true)"),
+            text(
+                "INSERT INTO state (flow_version_id, key, is_initial) "
+                "VALUES (:f, 'b', true)"
+            ),
             {"f": fv},
         )
 
@@ -93,7 +105,10 @@ def test_partial_unique_one_initial_state(engine: Engine) -> None:
 def test_state_color_column(engine: Engine) -> None:
     with engine.begin() as conn:
         fv = conn.execute(
-            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
+            text(
+                "INSERT INTO flow_version (version) "
+                "VALUES (1) RETURNING id"
+            ),
         ).scalar_one()
         color = conn.execute(
             text(
@@ -125,7 +140,10 @@ def test_applicant_cascade_on_application_delete(engine: Engine) -> None:
             {"t": type_id},
         ).scalar_one()
         flv = conn.execute(
-            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
+            text(
+                "INSERT INTO flow_version (version) "
+                "VALUES (1) RETURNING id"
+            ),
         ).scalar_one()
         app_id = conn.execute(
             text(
@@ -135,7 +153,10 @@ def test_applicant_cascade_on_application_delete(engine: Engine) -> None:
             {"t": type_id, "fv": fv, "flv": flv},
         ).scalar_one()
         conn.execute(
-            text("INSERT INTO applicant (application_id, email) VALUES (:a, 'x@example.org')"),
+            text(
+                "INSERT INTO applicant (application_id, email) "
+                "VALUES (:a, 'x@example.org')"
+            ),
             {"a": app_id},
         )
     with engine.begin() as conn:
@@ -156,7 +177,10 @@ def test_citext_email_case_insensitive(engine: Engine) -> None:
             {"t": type_id},
         ).scalar_one()
         flv = conn.execute(
-            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
+            text(
+                "INSERT INTO flow_version (version) "
+                "VALUES (1) RETURNING id"
+            ),
         ).scalar_one()
         app_id = conn.execute(
             text(
@@ -187,7 +211,10 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
     from pathlib import Path
 
     path = (
-        Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0019_drop_type_flows.py"
+        Path(__file__).resolve().parents[2]
+        / "migrations"
+        / "versions"
+        / "0019_drop_type_flows.py"
     )
     spec = importlib.util.spec_from_file_location("mig_0019", path)
     assert spec is not None and spec.loader is not None
@@ -197,13 +224,22 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
     with engine.begin() as conn:
         conn.execute(text("DROP INDEX IF EXISTS uq_flow_version_one_active_global"))
         conn.execute(
-            text("ALTER TABLE flow_version DROP CONSTRAINT IF EXISTS flow_version_version_key")
+            text(
+                "ALTER TABLE flow_version "
+                "DROP CONSTRAINT IF EXISTS flow_version_version_key"
+            )
         )
         conn.execute(
-            text("ALTER TABLE flow_version DROP CONSTRAINT IF EXISTS uq_flow_version_version")
+            text(
+                "ALTER TABLE flow_version "
+                "DROP CONSTRAINT IF EXISTS uq_flow_version_version"
+            )
         )
         conn.execute(
-            text("ALTER TABLE flow_version ADD COLUMN IF NOT EXISTS application_type_id uuid")
+            text(
+                "ALTER TABLE flow_version "
+                "ADD COLUMN IF NOT EXISTS application_type_id uuid"
+            )
         )
         type_id = _new_type(conn)
         conn.execute(
@@ -225,8 +261,12 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
             conn.execute(text(stmt))
 
     with engine.connect() as conn:
-        actives = conn.execute(text("SELECT id FROM flow_version WHERE active")).scalars().all()
-        versions = sorted(conn.execute(text("SELECT version FROM flow_version")).scalars())
+        actives = conn.execute(
+            text("SELECT id FROM flow_version WHERE active")
+        ).scalars().all()
+        versions = sorted(
+            conn.execute(text("SELECT version FROM flow_version")).scalars()
+        )
         has_type_col = conn.execute(
             text(
                 "SELECT EXISTS (SELECT 1 FROM information_schema.columns "
@@ -254,7 +294,9 @@ def test_split_oidc_mappings_converts_gremium_group_mappings(
         ).scalar_one()
         member, board = (
             conn.execute(
-                text("INSERT INTO gremium_role (gremium_id, key) VALUES (:g, :k) RETURNING id"),
+                text(
+                    "INSERT INTO gremium_role (gremium_id, key) VALUES (:g, :k) RETURNING id"
+                ),
                 {"g": gid, "k": key},
             ).scalar_one()
             for key in ("member", "vorstand")
@@ -277,14 +319,10 @@ def test_split_oidc_mappings_converts_gremium_group_mappings(
 
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
-        memberships = (
-            conn.execute(
-                text("SELECT oidc_group FROM gremium_membership_mapping WHERE gremium_id = :g"),
-                {"g": gid},
-            )
-            .scalars()
-            .all()
-        )
+        memberships = conn.execute(
+            text("SELECT oidc_group FROM gremium_membership_mapping WHERE gremium_id = :g"),
+            {"g": gid},
+        ).scalars().all()
         roles = conn.execute(
             text("SELECT gremium_role_id, oidc_group FROM gremium_role_mapping")
         ).all()
@@ -360,13 +398,9 @@ def test_drop_global_meeting_permissions(alembic_cfg: Config, engine: Engine) ->
     with engine.connect() as conn:
         perms = _gremium_perms(conn)
         dropped = _dropped(conn)
-        kept = (
-            conn.execute(
-                text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
-            )
-            .scalars()
-            .all()
-        )
+        kept = conn.execute(
+            text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
+        ).scalars().all()
     assert "protocol.finalize" in perms["vorstand"]
     assert "protocol.finalize" in perms["manager"]
     assert "protocol.finalize" not in perms["member"]
@@ -501,13 +535,9 @@ def test_drop_global_vote_permissions(
     report = capfd.readouterr().err
     with engine.connect() as conn:
         dropped = _dropped(conn)
-        kept = (
-            conn.execute(
-                text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
-            )
-            .scalars()
-            .all()
-        )
+        kept = conn.execute(
+            text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
+        ).scalars().all()
         votes = set(conn.execute(text("SELECT id FROM vote")).scalars().all())
         perms = _gremium_perms(conn)
     assert dropped == []
@@ -597,13 +627,10 @@ def test_drop_vote_notification_kind(
 
     command.downgrade(alembic_cfg, "b0c8fd389e10")
     with engine.connect() as conn:
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM notification_preference WHERE principal_id = :p"),
-                {"p": pid},
-            ).scalar_one()
-            == 1
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM notification_preference WHERE principal_id = :p"),
+            {"p": pid},
+        ).scalar_one() == 1
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": pid})
@@ -638,7 +665,9 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
         ).scalar_one()
         voting, approved = (
             conn.execute(
-                text("INSERT INTO state (flow_version_id, key) VALUES (:f, :k) RETURNING id"),
+                text(
+                    "INSERT INTO state (flow_version_id, key) VALUES (:f, :k) RETURNING id"
+                ),
                 {"f": flv, "k": key},
             ).scalar_one()
             for key in ("voting", "approved")
@@ -683,7 +712,9 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
             result="rejected",
         )
         gremium = conn.execute(
-            text("INSERT INTO gremium (name, slug) VALUES ('G', :s) RETURNING id"),
+            text(
+                "INSERT INTO gremium (name, slug) VALUES ('G', :s) RETURNING id"
+            ),
             {"s": f"g-closed-at-{uuid.uuid4()}"},
         ).scalar_one()
         meeting = conn.execute(
@@ -697,14 +728,16 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
             result="tie",
         )
         running = _vote("open", '{"options": ["yes", "no"], "majorityRule": "simple"}')
-        for at in ("2026-05-01 09:00:00+00", "2026-06-01 10:07:00+00", "2026-06-01 11:00:00+00"):
+        for at in ("2026-05-01 09:00:00+00", "2026-06-01 10:07:00+00",
+                   "2026-06-01 11:00:00+00"):
             conn.execute(
                 text(
                     "INSERT INTO audit_entry (actor, action, target_type, target_id, at, "
                     "data, hash) VALUES ('mgr', 'status_change', 'application', :a, "
                     ":at, CAST(:d AS jsonb), '\\x00')"
                 ),
-                {"a": str(app_id), "at": at, "d": f'{{"transitionId": "{branch}"}}'},
+                {"a": str(app_id), "at": at,
+                 "d": f'{{"transitionId": "{branch}"}}'},
             )
 
     capfd.readouterr()
@@ -713,7 +746,9 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
     with engine.connect() as conn:
         rows = {
             r[0]: (r[1], r[2])
-            for r in conn.execute(text("SELECT id, closed_at, config FROM vote")).all()
+            for r in conn.execute(
+                text("SELECT id, closed_at, config FROM vote")
+            ).all()
         }
     closed_at, config = rows[fired]
     assert closed_at is not None
@@ -787,10 +822,9 @@ def test_meeting_started_at_and_vote_agenda_fk(
     closed = meetings[2]
     with engine.begin() as conn:
         assert _agenda_fk_rule(conn) == "n"
-        assert (
-            conn.execute(text("SELECT count(*) FROM meeting WHERE started_at IS NULL")).scalar_one()
-            == 3
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM meeting WHERE started_at IS NULL")
+        ).scalar_one() == 3
         item = conn.execute(
             text(
                 "INSERT INTO meeting_agenda_item (meeting_id, title) "
@@ -868,10 +902,9 @@ def test_guest_application_settings_and_unlimited_links(
     """
     command.downgrade(alembic_cfg, "eff772f93d8e")
     with engine.begin() as conn:
-        assert (
-            conn.execute(text("SELECT to_regclass('guest_application_settings')")).scalar_one()
-            is None
-        )
+        assert conn.execute(
+            text("SELECT to_regclass('guest_application_settings')")
+        ).scalar_one() is None
         type_id = _new_type(conn)
         fv = conn.execute(
             text(
@@ -957,10 +990,9 @@ def test_guest_application_settings_and_unlimited_links(
 
     command.downgrade(alembic_cfg, "eff772f93d8e")
     with engine.begin() as conn:
-        assert (
-            conn.execute(text("SELECT to_regclass('guest_application_settings')")).scalar_one()
-            is None
-        )
+        assert conn.execute(
+            text("SELECT to_regclass('guest_application_settings')")
+        ).scalar_one() is None
         nullable = conn.execute(
             text(
                 "SELECT is_nullable FROM information_schema.columns "
@@ -1057,7 +1089,9 @@ def test_attendance_self_status_check_not_valid(
             {"m": meeting, "p": people[1]},
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
-        conn.execute(text("UPDATE meeting_attendance SET note = 'x' WHERE id = :i"), {"i": legacy})
+        conn.execute(
+            text("UPDATE meeting_attendance SET note = 'x' WHERE id = :i"), {"i": legacy}
+        )
     with engine.begin() as conn:
         conn.execute(
             text(
@@ -1144,12 +1178,9 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
             ).scalars()
         )
         assert {"ix_attachment_draft_expires_at", "ix_attachment_draft_token_hash"} <= indexes
-        assert (
-            conn.execute(
-                text("SELECT application_id FROM attachment WHERE id = :i"), {"i": bound}
-            ).scalar_one()
-            == app_id
-        )
+        assert conn.execute(
+            text("SELECT application_id FROM attachment WHERE id = :i"), {"i": bound}
+        ).scalar_one() == app_id
         conn.execute(
             text(
                 "INSERT INTO attachment (filename, mime, size, draft_token_hash, "
@@ -1166,7 +1197,10 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
         )
         token_indexes = set(
             conn.execute(
-                text("SELECT indexname FROM pg_indexes WHERE tablename = 'attachment_draft_token'")
+                text(
+                    "SELECT indexname FROM pg_indexes "
+                    "WHERE tablename = 'attachment_draft_token'"
+                )
             ).scalars()
         )
         assert {
@@ -1228,9 +1262,8 @@ def test_protocol_keeper_period_backfill(
             names = list(values)
             placeholders = ", ".join(f":{n}" for n in names)
             return conn.execute(
-                text(
-                    f"INSERT INTO meeting ({', '.join(names)}) VALUES ({placeholders}) RETURNING id"
-                ),
+                text(f"INSERT INTO meeting ({', '.join(names)}) VALUES ({placeholders}) "
+                     "RETURNING id"),
                 values,
             ).scalar_one()
 
@@ -1364,23 +1397,17 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
             "fk_substitute_group_member_group",
             "ck_substitute_group_member_kind",
         } <= names
-        assert (
-            conn.execute(
-                text("SELECT to_regclass('uq_substitute_group_member_gremium_member')")
-            ).scalar()
-            is not None
-        )
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
-                {"g": gremium},
-            ).scalar_one()
-            == 1
-        )
+        assert conn.execute(
+            text("SELECT to_regclass('uq_substitute_group_member_gremium_member')")
+        ).scalar() is not None
+        assert conn.execute(
+            text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
+            {"g": gremium},
+        ).scalar_one() == 1
         group = conn.execute(
             text(
                 "INSERT INTO substitute_group (gremium_id, name_i18n) "
-                'VALUES (:g, \'{"de": "Info"}\') RETURNING id'
+                "VALUES (:g, '{\"de\": \"Info\"}') RETURNING id"
             ),
             {"g": gremium},
         ).scalar_one()
@@ -1402,18 +1429,17 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(
-            text("UPDATE substitute_group_member SET kind = 'lead' WHERE group_id = :grp"),
+            text(
+                "UPDATE substitute_group_member SET kind = 'lead' WHERE group_id = :grp"
+            ),
             {"grp": group},
         )
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM substitute_group WHERE id = :grp"), {"grp": group})
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM substitute_group_member WHERE group_id = :grp"),
-                {"grp": group},
-            ).scalar_one()
-            == 0
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM substitute_group_member WHERE group_id = :grp"),
+            {"grp": group},
+        ).scalar_one() == 0
 
     command.downgrade(alembic_cfg, "734556b61a72")
     with engine.connect() as conn:
@@ -1460,7 +1486,7 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
         group = conn.execute(
             text(
                 "INSERT INTO substitute_group (gremium_id, name_i18n) "
-                'VALUES (:g, \'{"de": "Info"}\') RETURNING id'
+                "VALUES (:g, '{\"de\": \"Info\"}') RETURNING id"
             ),
             {"g": gremium},
         ).scalar_one()
@@ -1475,13 +1501,10 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         assert tables(conn) == set()
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
-                {"g": gremium},
-            ).scalar_one()
-            == 1
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
+            {"g": gremium},
+        ).scalar_one() == 1
 
     command.downgrade(alembic_cfg, "4c2570138998")
     with engine.begin() as conn:
@@ -1544,10 +1567,9 @@ def test_audit_verification_and_role_key_report(
 
     with engine.begin() as conn:
         assert _has_table(conn, "audit_verification")
-        assert (
-            conn.execute(text("SELECT key FROM role WHERE id = :i"), {"i": role}).scalar_one()
-            == f"Kasse-{suffix}"
-        )
+        assert conn.execute(
+            text("SELECT key FROM role WHERE id = :i"), {"i": role}
+        ).scalar_one() == f"Kasse-{suffix}"
         index = conn.execute(
             text(
                 "SELECT indexdef FROM pg_indexes "
@@ -1619,14 +1641,9 @@ def test_public_meeting_guests(alembic_cfg: Config, engine: Engine) -> None:
             ).scalars()
         )
         assert checks == {"ck_meeting_guest_status"}
-        assert (
-            conn.execute(
-                text(
-                    "SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_meeting_join_code_open'"
-                )
-            ).scalar_one()
-            == 1
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_meeting_join_code_open'")
+        ).scalar_one() == 1
 
 
 def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> None:
@@ -2012,12 +2029,7 @@ def test_make_open_votes_secret(alembic_cfg: Config, engine: Engine) -> None:
         assert _rows(markers, poll) == []
         assert _secret(poll) is False
         for vote in (
-            open_motion,
-            keyless_motion,
-            secret_motion,
-            open_election,
-            keyless_election,
-            poll,
+            open_motion, keyless_motion, secret_motion, open_election, keyless_election, poll
         ):
             conn.execute(text("DELETE FROM vote WHERE id = :v"), {"v": vote})
     command.upgrade(alembic_cfg, "head")
@@ -2136,7 +2148,9 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
             {"p": principal, "r": role},
         )
         groles = conn.execute(
-            text("INSERT INTO gremium_role (gremium_id, key) VALUES (:g, 'member') RETURNING id"),
+            text(
+                "INSERT INTO gremium_role (gremium_id, key) VALUES (:g, 'member') RETURNING id"
+            ),
             {"g": gremium},
         ).scalar_one()
         conn.execute(
@@ -2154,26 +2168,17 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
         ).scalar_one() == ["b@x", "a@x"]
         assert conn.execute(text("SELECT to_regclass('mail_list')")).scalar_one() is None
         assert conn.execute(text("SELECT to_regclass('ballot')")).scalar_one() is None
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM attachment_draft_token WHERE token_hash = '\\x0f'")
-            ).scalar_one()
-            == 1
-        )
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM role_assignment WHERE principal_id = :p"),
-                {"p": principal},
-            ).scalar_one()
-            == 1
-        )
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM gremium_membership WHERE principal_id = :p"),
-                {"p": principal},
-            ).scalar_one()
-            == 0
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM attachment_draft_token WHERE token_hash = '\\x0f'")
+        ).scalar_one() == 1
+        assert conn.execute(
+            text("SELECT count(*) FROM role_assignment WHERE principal_id = :p"),
+            {"p": principal},
+        ).scalar_one() == 1
+        assert conn.execute(
+            text("SELECT count(*) FROM gremium_membership WHERE principal_id = :p"),
+            {"p": principal},
+        ).scalar_one() == 0
         conn.execute(text("DELETE FROM attachment WHERE draft_token_hash = '\\x0f'"))
         conn.execute(text("DELETE FROM attachment_draft_token WHERE token_hash = '\\x0f'"))
         conn.execute(text("DELETE FROM role_assignment WHERE principal_id = :p"), {"p": principal})
@@ -2226,13 +2231,8 @@ def _plan_tree(conn: Connection, key: str) -> dict[str, object]:
     exp = node("8", top, "expense")
     leaf = node("81", exp, "expense")
     return {
-        "top": top,
-        "inc": inc,
-        "exp": exp,
-        "leaf": leaf,
-        "made": year(2026),
-        "bare": year(2027),
-        "closed": year(2025, closed=True),
+        "top": top, "inc": inc, "exp": exp, "leaf": leaf,
+        "made": year(2026), "bare": year(2027), "closed": year(2025, closed=True),
     }
 
 
@@ -2249,7 +2249,9 @@ def _plan_version(conn: Connection, fy: object, state: str, steps: str = "[]") -
     ).scalar_one()
 
 
-def test_the_side_moves_from_the_node_to_the_plan_line(alembic_cfg: Config, engine: Engine) -> None:
+def test_the_side_moves_from_the_node_to_the_plan_line(
+    alembic_cfg: Config, engine: Engine
+) -> None:
     """Migration fea8282a392b: the line of a Titel takes the side of its node.
 
     A line below a Titel holds no side of its own, the node loses the column, and the
@@ -2278,30 +2280,21 @@ def test_the_side_moves_from_the_node_to_the_plan_line(alembic_cfg: Config, engi
             ).all()
         )
         assert sides == {t["inc"]: "income", t["exp"]: "expense", t["leaf"]: None}
-        assert (
-            conn.execute(
-                text("SELECT state FROM budget_plan_version WHERE id = :v"), {"v": version}
-            ).scalar_one()
-            == "in_force"
-        )
-        assert (
-            conn.execute(
-                text(
-                    "SELECT count(*) FROM information_schema.columns "
-                    "WHERE table_name = 'budget' AND column_name = 'side'"
-                )
-            ).scalar_one()
-            == 0
-        )
-        assert (
-            conn.execute(
-                text(
-                    "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
-                    "WHERE rp.permission = 'budget.plan.set_state' AND r.key = 'admin'"
-                )
-            ).scalar_one()
-            == 1
-        )
+        assert conn.execute(
+            text("SELECT state FROM budget_plan_version WHERE id = :v"), {"v": version}
+        ).scalar_one() == "in_force"
+        assert conn.execute(
+            text(
+                "SELECT count(*) FROM information_schema.columns "
+                "WHERE table_name = 'budget' AND column_name = 'side'"
+            )
+        ).scalar_one() == 0
+        assert conn.execute(
+            text(
+                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
+                "WHERE rp.permission = 'budget.plan.set_state' AND r.key = 'admin'"
+            )
+        ).scalar_one() == 1
 
     command.downgrade(alembic_cfg, "8d53b821d874")
     with engine.begin() as conn:
@@ -2314,7 +2307,9 @@ def test_the_side_moves_from_the_node_to_the_plan_line(alembic_cfg: Config, engi
     command.upgrade(alembic_cfg, "head")
 
 
-def test_a_plan_of_the_switch_goes_back_to_the_draft(alembic_cfg: Config, engine: Engine) -> None:
+def test_a_plan_of_the_switch_goes_back_to_the_draft(
+    alembic_cfg: Config, engine: Engine
+) -> None:
     """Migration fea8282a392b: a plan that only the switch made is a draft again.
 
     The allocations stay. An open year without a plan gets a draft from its
@@ -2348,13 +2343,10 @@ def test_a_plan_of_the_switch_goes_back_to_the_draft(alembic_cfg: Config, engine
         assert conn.execute(
             text("SELECT name, path_key FROM budget_plan_line WHERE version_id = :v"), {"v": made}
         ).one() == (None, None)
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM budget_allocation WHERE fiscal_year_id = :fy"),
-                {"fy": t["made"]},
-            ).scalar_one()
-            == 2
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM budget_allocation WHERE fiscal_year_id = :fy"),
+            {"fy": t["made"]},
+        ).scalar_one() == 2
         drafted = conn.execute(
             text(
                 "SELECT l.budget_id, l.amount, l.side, v.state, v.number "
@@ -2368,13 +2360,10 @@ def test_a_plan_of_the_switch_goes_back_to_the_draft(alembic_cfg: Config, engine
             t["exp"]: (7, None, "draft", 0),
             t["leaf"]: (7, None, "draft", 0),
         }
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM budget_plan WHERE fiscal_year_id = :fy"),
-                {"fy": t["closed"]},
-            ).scalar_one()
-            == 0
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM budget_plan WHERE fiscal_year_id = :fy"),
+            {"fy": t["closed"]},
+        ).scalar_one() == 0
 
 
 def _old_tree(conn: Connection, paths: tuple[str, ...]) -> dict[str, object]:
@@ -2423,16 +2412,11 @@ def test_path_keys_take_the_form_with_one_hyphen(alembic_cfg: Config, engine: En
             text("SELECT tree_path, path_key FROM budget WHERE tree_path LIKE 'MIGP%'")
         ).all()
         assert {(row[0], row[1]) for row in rows} == {
-            ("MIGP", "MIGP"),
-            ("MIGP-801", "MIGP-801"),
-            ("MIGP-801-33", "MIGP-80133"),
+            ("MIGP", "MIGP"), ("MIGP-801", "MIGP-801"), ("MIGP-801-33", "MIGP-80133"),
         }
-        assert (
-            conn.execute(
-                text("SELECT path_key FROM budget_plan_line WHERE version_id = :v"), {"v": version}
-            ).scalar_one()
-            == "MIGP-80133"
-        )
+        assert conn.execute(
+            text("SELECT path_key FROM budget_plan_line WHERE version_id = :v"), {"v": version}
+        ).scalar_one() == "MIGP-80133"
 
     command.downgrade(alembic_cfg, "4b8e2f6c1a93")
     with engine.begin() as conn:
@@ -2456,12 +2440,9 @@ def test_two_cost_centres_with_one_path_key_stop_the_upgrade(
         with pytest.raises(RuntimeError, match="MIGQ-80133 for MIGQ-80-133, MIGQ-801-33"):
             command.upgrade(alembic_cfg, "head")
         with engine.begin() as conn:
-            assert (
-                conn.execute(
-                    text("SELECT count(*) FROM budget WHERE path_key = 'MIGQ-80-133'")
-                ).scalar_one()
-                == 1
-            )
+            assert conn.execute(
+                text("SELECT count(*) FROM budget WHERE path_key = 'MIGQ-80-133'")
+            ).scalar_one() == 1
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM budget WHERE path_key LIKE 'MIGQ-80%-%'"))
@@ -2539,22 +2520,17 @@ def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> 
     with engine.begin() as conn:
         new = dict(conn.execute(text("SELECT id, number FROM ticket")).all())
         assert all(
-            len(n) == 8 and set(n) <= set("23456789ABCDEFGHJKMNPQRSTUVWXYZ") for n in new.values()
+            len(n) == 8 and set(n) <= set("23456789ABCDEFGHJKMNPQRSTUVWXYZ")
+            for n in new.values()
         )
         assert new[first] != new[second]
-        assert (
-            conn.execute(
-                text("SELECT payload ->> 'duplicateOf' FROM ticket_event WHERE ticket_id = :t"),
-                {"t": second},
-            ).scalar_one()
-            == f"T-{new[first]}"
-        )
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM pg_class WHERE relname = 'ticket_number_seq'")
-            ).scalar_one()
-            == 0
-        )
+        assert conn.execute(
+            text("SELECT payload ->> 'duplicateOf' FROM ticket_event WHERE ticket_id = :t"),
+            {"t": second},
+        ).scalar_one() == f"T-{new[first]}"
+        assert conn.execute(
+            text("SELECT count(*) FROM pg_class WHERE relname = 'ticket_number_seq'")
+        ).scalar_one() == 0
 
     command.downgrade(alembic_cfg, "b4b30d8dba4d")
     with engine.begin() as conn:
@@ -2609,12 +2585,9 @@ def test_finance_export_permission_rename(alembic_cfg: Config, engine: Engine) -
         assert _perms(conn, roles["kasse-export"]) == ["finance.export"]
         assert _perms(conn, roles["kasse-both"]) == ["finance.export"]
         assert _perms(conn, roles["kasse-view"]) == ["budget.view"]
-        assert (
-            conn.execute(
-                text("SELECT count(*) FROM role_permission WHERE permission = 'budget.export'")
-            ).scalar_one()
-            == 0
-        )
+        assert conn.execute(
+            text("SELECT count(*) FROM role_permission WHERE permission = 'budget.export'")
+        ).scalar_one() == 0
 
     command.downgrade(alembic_cfg, "7b3d9e5a2c18")
     with engine.begin() as conn:

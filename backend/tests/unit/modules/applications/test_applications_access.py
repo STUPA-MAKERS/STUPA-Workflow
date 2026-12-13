@@ -81,7 +81,9 @@ def test_read_creator_without_permission_ok() -> None:
     The creator reads as the applicant: no internal comments.
     """
     app_id = uuid4()
-    access = asyncio.run(require_app_read(app_id, _db(created_by="p"), _principal(sub="p"), None))
+    access = asyncio.run(
+        require_app_read(app_id, _db(created_by="p"), _principal(sub="p"), None)
+    )
     assert access.principal is not None and access.actor == "p"
     assert access.via == "owner"
     assert access.can_see_internal is False
@@ -113,14 +115,18 @@ def test_edit_requires_manage_permission() -> None:
     app_id = uuid4()
     with pytest.raises(ForbiddenError):
         asyncio.run(require_app_edit(app_id, _db(), _principal("application.read"), None))
-    access = asyncio.run(require_app_edit(app_id, _db(), _principal("application.manage"), None))
+    access = asyncio.run(
+        require_app_edit(app_id, _db(), _principal("application.manage"), None)
+    )
     assert access.principal is not None
 
 
 def test_edit_creator_without_permission_ok() -> None:
     """A creator can edit their own application without `application.manage`."""
     app_id = uuid4()
-    access = asyncio.run(require_app_edit(app_id, _db(created_by="p"), _principal(sub="p"), None))
+    access = asyncio.run(
+        require_app_edit(app_id, _db(created_by="p"), _principal(sub="p"), None)
+    )
     assert access.principal is not None
 
 

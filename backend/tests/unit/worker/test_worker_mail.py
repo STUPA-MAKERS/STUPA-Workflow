@@ -11,7 +11,9 @@ from app.modules.notifications.mail import CapturingMailSender, MailMessage, Smt
 from app.settings import load_settings
 from worker.mail import build_sender, on_startup, send_mail
 
-_PAYLOAD = MailMessage(to=("a@x.de",), subject="S", text="b", idempotency_key="k").to_payload()
+_PAYLOAD = MailMessage(
+    to=("a@x.de",), subject="S", text="b", idempotency_key="k"
+).to_payload()
 
 
 def _ctx(sender: object, *, job_try: int = 1, max_tries: int = 5) -> dict[str, Any]:

@@ -94,7 +94,9 @@ async def test_set_preferences_stores_opt_in_for_default_off_kind() -> None:
         return session.store.get(ident)
 
     session.get = get  # type: ignore[method-assign]
-    svc = NotificationService(cast(AsyncSession, session), queue=None, settings=SETTINGS)
+    svc = NotificationService(
+        cast(AsyncSession, session), queue=None, settings=SETTINGS
+    )
     out = dict(
         await svc.set_preferences(
             "u",
@@ -130,7 +132,9 @@ async def test_readers_keeps_only_principals_who_can_read(
 
 async def test_readers_without_candidates_runs_no_query() -> None:
     """No candidate means no query; the FIFO fake proves it."""
-    out = await recipients_mod._readers(cast(AsyncSession, FakeSession()), uuid.uuid4(), [], NOW)
+    out = await recipients_mod._readers(
+        cast(AsyncSession, FakeSession()), uuid.uuid4(), [], NOW
+    )
     assert out == set()
 
 
@@ -186,9 +190,7 @@ async def test_open_vote_casters_without_open_vote_is_empty() -> None:
     """A vote state without an open vote is no task: nobody gets mail."""
     app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=uuid.uuid4())
     out = await recipients_mod._open_vote_casters(
-        cast(AsyncSession, FakeSession(scalars=[[]])),
-        app,
-        NOW,  # type: ignore[arg-type]
+        cast(AsyncSession, FakeSession(scalars=[[]])), app, NOW  # type: ignore[arg-type]
     )
     assert out == []
 
@@ -220,11 +222,11 @@ async def test_open_vote_casters_keeps_members_who_can_still_cast(
 
     monkeypatch.setattr("app.modules.voting.service.VotingService", FakeVoting)
     app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=uuid.uuid4())
-    session = FakeSession(scalars=[votes, [voter.id, done.id, guest.id], [voter, done, guest]])
+    session = FakeSession(
+        scalars=[votes, [voter.id, done.id, guest.id], [voter, done, guest]]
+    )
     out = await recipients_mod._open_vote_casters(
-        cast(AsyncSession, session),
-        app,
-        NOW,  # type: ignore[arg-type]
+        cast(AsyncSession, session), app, NOW  # type: ignore[arg-type]
     )
     assert out == ["v@x.de"]
 
@@ -245,7 +247,9 @@ async def test_team_status_send_skipped_without_opt_in(
         async def resolve(self, _specs: Any, **_kw: Any) -> list[str]:
             return ["m@x.de"]
 
-    svc = NotificationService(cast(AsyncSession, FakeSession()), queue=None, settings=SETTINGS)
+    svc = NotificationService(
+        cast(AsyncSession, FakeSession()), queue=None, settings=SETTINGS
+    )
     svc.resolver = Resolver()  # type: ignore[assignment]
     count = await svc.handle_notify_action(
         {"type": "notify", "recipients": [{"kind": "gremium", "ref": "g"}]}

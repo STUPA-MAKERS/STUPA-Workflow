@@ -57,7 +57,9 @@ async def test_concurrent_exchange_only_one_wins(
     double spend: exactly one token family exists in the database.
     """
     async with maker() as setup:
-        principal = PrincipalRow(sub=f"sub-{uuid.uuid4()}", email="u@example.com", active=True)
+        principal = PrincipalRow(
+            sub=f"sub-{uuid.uuid4()}", email="u@example.com", active=True
+        )
         setup.add(principal)
         await setup.flush()
         code = await oauth_service.create_authorization_code(
@@ -116,8 +118,6 @@ async def test_concurrent_exchange_only_one_wins(
 
     async with maker() as check:
         tokens = (
-            (await check.execute(select(OAuthToken).where(OAuthToken.client_id == _CLIENT)))
-            .scalars()
-            .all()
-        )
+            await check.execute(select(OAuthToken).where(OAuthToken.client_id == _CLIENT))
+        ).scalars().all()
         assert len(tokens) == 1

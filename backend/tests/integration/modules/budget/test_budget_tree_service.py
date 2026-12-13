@@ -522,8 +522,7 @@ async def test_a_new_booking_takes_only_a_year_that_is_not_past(session: AsyncSe
 
     pairs = [p for p in await svc.choosable_pairs(None) if p.budget_id == top.id]
     assert [(p.fiscal_year_id, p.current, p.budget_name) for p in pairs] == [
-        (now.id, True, "Top"),
-        (later.id, False, "Top"),
+        (now.id, True, "Top"), (later.id, False, "Top"),
     ]
     assert [p for p in await svc.choosable_pairs(set()) if p.budget_id == top.id] == []
 
@@ -621,7 +620,9 @@ async def test_the_close_names_open_antraege_and_they_move_to_an_open_year(
     session.add_all([fv, flv])
     await session.flush()
     running = State(flow_version_id=flv.id, key="review", label_i18n={}, kind="normal")
-    done = State(flow_version_id=flv.id, key="done", label_i18n={}, kind="normal", is_terminal=True)
+    done = State(
+        flow_version_id=flv.id, key="done", label_i18n={}, kind="normal", is_terminal=True
+    )
     session.add_all([running, done])
     await session.flush()
 

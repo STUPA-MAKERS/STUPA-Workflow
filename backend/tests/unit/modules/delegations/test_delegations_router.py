@@ -129,7 +129,9 @@ class _FakeService:
 
 class _RaisingService(_FakeService):
     async def create(self, payload, actor):
-        raise ValidationProblem("disabled", errors=[{"field": "delegateVoting", "msg": "disabled"}])
+        raise ValidationProblem(
+            "disabled", errors=[{"field": "delegateVoting", "msg": "disabled"}]
+        )
 
 
 def _client(principal: Principal | None, service: object | None = None) -> TestClient:

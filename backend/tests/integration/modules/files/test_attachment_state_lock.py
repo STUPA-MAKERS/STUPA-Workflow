@@ -85,7 +85,9 @@ async def _set_state(
 ) -> None:
     async with maker() as session:
         await session.execute(
-            update(Application).where(Application.id == app_id).values(current_state_id=state_id)
+            update(Application)
+            .where(Application.id == app_id)
+            .values(current_state_id=state_id)
         )
         await session.commit()
 

@@ -161,7 +161,9 @@ async def test_create_applicant_unknown_application_raises_not_found() -> None:
     """Raise NotFound when the application does not exist."""
     db = fake_session(gets=[None])
     with pytest.raises(NotFoundError):
-        await ErasureRequestService(db).create(subject_type="applicant", application_id=uuid4())
+        await ErasureRequestService(db).create(
+            subject_type="applicant", application_id=uuid4()
+        )
 
 
 async def test_create_applicant_backfills_email_from_applicant() -> None:
@@ -180,7 +182,9 @@ async def test_create_applicant_backfills_email_from_applicant() -> None:
     assert request.email == "found@example.org"
     assert request.status == "open"
     assert db.committed == 1
-    assert any(getattr(o, "action", None) == "erasure_requested" for o in db.added)
+    assert any(
+        getattr(o, "action", None) == "erasure_requested" for o in db.added
+    )
 
 
 async def test_create_principal_records_requested_by() -> None:
@@ -236,7 +240,9 @@ async def test_execute_applicant_dispatches_anonymize(monkeypatch) -> None:
     async def fake_anonymize(_self, application_id, *, files, actor, commit):
         calls.append((application_id, actor, files, commit))
 
-    monkeypatch.setattr(applications_service.ApplicationsService, "anonymize", fake_anonymize)
+    monkeypatch.setattr(
+        applications_service.ApplicationsService, "anonymize", fake_anonymize
+    )
     request = _erasure(subject_type="applicant")
     db = fake_session(gets=[request])
     out = await ErasureRequestService(db).execute(request.id, actor="admin")
@@ -253,7 +259,9 @@ async def test_execute_principal_dispatches_erase() -> None:
     The gets run in this order: _require_open, then PrincipalService.erase.
     """
     principal = _principal()
-    request = _erasure(subject_type="principal", application_id=None, principal_id=principal.id)
+    request = _erasure(
+        subject_type="principal", application_id=None, principal_id=principal.id
+    )
     db = fake_session(gets=[request, principal])
     out = await ErasureRequestService(db).execute(request.id, actor="dpo")
     assert out.status == "executed"

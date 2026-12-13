@@ -49,15 +49,9 @@ def _expense_out() -> ExpenseOut:
     from datetime import datetime
 
     return ExpenseOut(
-        id=_EID,
-        budgetId=_BID,
-        pathKey="VS",
-        fiscalYearId=_FYID,
-        amount=Decimal("42.00"),
-        currency="EUR",
-        description="Rechnung",
-        actor="admin",
-        createdAt=datetime(2026, 6, 9, tzinfo=UTC),
+        id=_EID, budgetId=_BID, pathKey="VS", fiscalYearId=_FYID,
+        amount=Decimal("42.00"), currency="EUR", description="Rechnung",
+        actor="admin", createdAt=datetime(2026, 6, 9, tzinfo=UTC),
     )
 
 
@@ -65,12 +59,8 @@ def _invoice_out() -> InvoiceOut:
     from datetime import datetime
 
     return InvoiceOut(
-        id=uuid.uuid4(),
-        number="R-2026-1",
-        grossAmount=Decimal("119.00"),
-        currency="EUR",
-        status="open",
-        createdAt=datetime(2026, 6, 9, tzinfo=UTC),
+        id=uuid.uuid4(), number="R-2026-1", grossAmount=Decimal("119.00"),
+        currency="EUR", status="open", createdAt=datetime(2026, 6, 9, tzinfo=UTC),
     )
 
 
@@ -78,31 +68,17 @@ def _transfer_row() -> TransferRowOut:
     from datetime import datetime
 
     return TransferRowOut(
-        transferId=_TID,
-        expenseId=_EID,
-        incomeId=uuid.uuid4(),
-        fromBudgetId=_BID,
-        fromPathKey="VS",
-        toBudgetId=uuid.uuid4(),
-        toPathKey="VS-800",
-        fiscalYearId=_FYID,
-        amount=Decimal("42.00"),
-        currency="EUR",
-        description="Umbuchung",
-        createdAt=datetime(2026, 6, 9, tzinfo=UTC),
+        transferId=_TID, expenseId=_EID, incomeId=uuid.uuid4(),
+        fromBudgetId=_BID, fromPathKey="VS", toBudgetId=uuid.uuid4(), toPathKey="VS-800",
+        fiscalYearId=_FYID, amount=Decimal("42.00"), currency="EUR",
+        description="Umbuchung", createdAt=datetime(2026, 6, 9, tzinfo=UTC),
     )
 
 
 def _node_out() -> BudgetNodeOut:
     return BudgetNodeOut(
-        id=_BID,
-        parentId=None,
-        gremiumId=_GID,
-        key="VS",
-        pathKey="VS",
-        name="VS-Mittel",
-        currency="EUR",
-        active=True,
+        id=_BID, parentId=None, gremiumId=_GID, key="VS",
+        pathKey="VS", name="VS-Mittel", currency="EUR", active=True,
     )
 
 
@@ -143,14 +119,8 @@ class _FakeService:
         self.calls["scope"] = visible_gremium_ids
         return [
             BudgetTreeNodeOut(
-                id=_BID,
-                parentId=None,
-                gremiumId=_GID,
-                key="VS",
-                pathKey="VS",
-                name="VS-Mittel",
-                currency="EUR",
-                active=True,
+                id=_BID, parentId=None, gremiumId=_GID, key="VS", pathKey="VS",
+                name="VS-Mittel", currency="EUR", active=True,
             )
         ]
 
@@ -179,7 +149,9 @@ class _FakeService:
         self.calls["update_fy"] = (budget_id, fiscal_year_id)
         return _fy_out()
 
-    async def delete_fiscal_year(self, budget_id: uuid.UUID, fiscal_year_id: uuid.UUID) -> None:
+    async def delete_fiscal_year(
+        self, budget_id: uuid.UUID, fiscal_year_id: uuid.UUID
+    ) -> None:
         self.calls["delete_fy"] = (budget_id, fiscal_year_id)
 
     async def set_fiscal_year_closed(
@@ -192,7 +164,9 @@ class _FakeService:
         self.calls["list_transfers_paged"] = kwargs
         return Page(items=[_transfer_row()], total=1, limit=50, offset=0)
 
-    async def update_transfer(self, transfer_id: uuid.UUID, payload: object) -> TransferRowOut:
+    async def update_transfer(
+        self, transfer_id: uuid.UUID, payload: object
+    ) -> TransferRowOut:
         self.calls["update_transfer"] = (transfer_id, payload)
         return _transfer_row()
 
@@ -255,13 +229,8 @@ class _FakeService:
 
 def _fy_out() -> FiscalYearOut:
     return FiscalYearOut(
-        id=_FYID,
-        budgetId=_BID,
-        year=2026,
-        display="2026",
-        startDate=date(2026, 1, 1),
-        endDate=date(2026, 12, 31),
-        active=True,
+        id=_FYID, budgetId=_BID, year=2026, display="2026",
+        startDate=date(2026, 1, 1), endDate=date(2026, 12, 31), active=True,
     )
 
 
@@ -326,13 +295,17 @@ def test_create_fiscal_year(client: TestClient, fake: _FakeService) -> None:
 
 
 def test_update_fiscal_year(client: TestClient, fake: _FakeService) -> None:
-    resp = client.patch(f"/api/budgets/{_BID}/fiscal-years/{_FYID}", json={"active": False})
+    resp = client.patch(
+        f"/api/budgets/{_BID}/fiscal-years/{_FYID}", json={"active": False}
+    )
     assert resp.status_code == 200
     assert fake.calls["update_fy"] == (_BID, _FYID)
 
 
 def test_set_allocation(client: TestClient, fake: _FakeService) -> None:
-    resp = client.put(f"/api/budgets/{_BID}/allocations/{_FYID}", json={"allocated": "500.00"})
+    resp = client.put(
+        f"/api/budgets/{_BID}/allocations/{_FYID}", json={"allocated": "500.00"}
+    )
     assert resp.status_code == 200
     assert resp.json()["allocated"] == "500"
     assert fake.calls["alloc"] == (_BID, _FYID)
@@ -392,7 +365,9 @@ def test_create_expense_forbidden_for_viewer(fake: _FakeService) -> None:
 def _app_as(fake: _FakeService, perms: set[str]) -> TestClient:
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
-    app.dependency_overrides[get_current_principal] = lambda: Principal(sub="x", permissions=perms)
+    app.dependency_overrides[get_current_principal] = lambda: Principal(
+        sub="x", permissions=perms
+    )
     app.dependency_overrides[get_current_applicant] = lambda: None
     return TestClient(app)
 
@@ -579,7 +554,9 @@ def test_delete_fiscal_year(client: TestClient, fake: _FakeService) -> None:
 
 
 def test_delete_fiscal_year_requires_structure(fake: _FakeService) -> None:
-    resp = _app_as(fake, {"budget.book"}).delete(f"/api/budgets/{_BID}/fiscal-years/{_FYID}")
+    resp = _app_as(fake, {"budget.book"}).delete(
+        f"/api/budgets/{_BID}/fiscal-years/{_FYID}"
+    )
     assert resp.status_code == 403
 
 
@@ -601,7 +578,9 @@ def test_close_and_reopen_fiscal_year(
 
 @pytest.mark.parametrize("action", ["close", "reopen"])
 def test_close_and_reopen_require_structure(fake: _FakeService, action: str) -> None:
-    resp = _app_as(fake, {"budget.book"}).post(f"/api/budgets/{_BID}/fiscal-years/{_FYID}/{action}")
+    resp = _app_as(fake, {"budget.book"}).post(
+        f"/api/budgets/{_BID}/fiscal-years/{_FYID}/{action}"
+    )
     assert resp.status_code == 403
     assert "close_fy" not in fake.calls
 

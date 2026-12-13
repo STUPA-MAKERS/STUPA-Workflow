@@ -248,7 +248,9 @@ def test_create_rejects_an_over_long_note(app: FastAPI, client: TestClient) -> N
     assert response.status_code == 422
 
 
-def test_export_streams_the_archive_through_the_api(app: FastAPI, client: TestClient) -> None:
+def test_export_streams_the_archive_through_the_api(
+    app: FastAPI, client: TestClient
+) -> None:
     """Stream the archive through the API, not through a presigned MinIO URL.
 
     MinIO sits on the internal Docker network, so a presigned S3 URL binds a host the

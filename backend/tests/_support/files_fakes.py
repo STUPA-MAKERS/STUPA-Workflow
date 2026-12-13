@@ -32,7 +32,9 @@ class FakeStorage:
     async def get(self, key: str) -> bytes:
         return self.objects[key][0]
 
-    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
+    async def get_stream(
+        self, key: str, *, chunk_size: int = 64 * 1024
+    ) -> AsyncIterator[bytes]:
         data = self.objects[key][0]
 
         async def _iter() -> AsyncIterator[bytes]:
@@ -61,7 +63,9 @@ class FailingStorage(FakeStorage):
     async def get(self, key: str) -> bytes:
         raise StorageError("boom")
 
-    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
+    async def get_stream(
+        self, key: str, *, chunk_size: int = 64 * 1024
+    ) -> AsyncIterator[bytes]:
         raise StorageError("boom")
 
     async def remove(self, key: str) -> None:

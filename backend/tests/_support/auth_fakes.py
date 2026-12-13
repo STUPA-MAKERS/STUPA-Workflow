@@ -56,7 +56,9 @@ class FakeSession:
     enough for the service and RBAC branches that touch the database, without Docker.
     """
 
-    def __init__(self, results: Iterable[FakeResult] = (), gets: Iterable[Any] = ()) -> None:
+    def __init__(
+        self, results: Iterable[FakeResult] = (), gets: Iterable[Any] = ()
+    ) -> None:
         self._results = list(results)
         self._gets = list(gets)
         self.added: list[Any] = []

@@ -29,7 +29,9 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     """Open an async session against the migrated database.
 
     The `engine` fixture clears the core tables for each test.
@@ -41,7 +43,9 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _make_type(session: AsyncSession, *, has_budget: bool = False) -> ApplicationType:
+async def _make_type(
+    session: AsyncSession, *, has_budget: bool = False
+) -> ApplicationType:
     gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
     session.add(gremium)
     await session.flush()
@@ -76,8 +80,7 @@ async def test_create_first_version_activates_type(session: AsyncSession) -> Non
     svc = FormVersionWriter(session)
 
     out = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
     assert out.version == 1
     assert out.active is True
 
@@ -86,7 +89,9 @@ async def test_create_first_version_activates_type(session: AsyncSession) -> Non
     assert refreshed.active_form_version_id == out.id
 
     rows = (
-        await session.scalars(select(FormField).where(FormField.form_version_id == out.id))
+        await session.scalars(
+            select(FormField).where(FormField.form_version_id == out.id)
+        )
     ).all()
     assert {r.key for r in rows} == {"title", "amount"}
 
@@ -103,11 +108,9 @@ async def test_activating_new_version_deactivates_old(session: AsyncSession) -> 
     app_type = await _make_type(session)
     svc = FormVersionWriter(session)
     v1 = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
     v2 = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
 
     old = await session.get(FormVersion, v1.id)
     new = await session.get(FormVersion, v2.id)
@@ -123,11 +126,9 @@ async def test_inactive_version_does_not_touch_active_pointer(
     app_type = await _make_type(session)
     svc = FormVersionWriter(session)
     v1 = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
     await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=False), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=False), "tester")
     refreshed = await session.get(ApplicationType, app_type.id)
     assert refreshed is not None and refreshed.active_form_version_id == v1.id
 
@@ -137,8 +138,7 @@ async def test_running_application_keeps_pinned_version(session: AsyncSession) -
     app_type = await _make_type(session)
     svc = FormVersionWriter(session)
     v1 = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
 
     flow = FlowVersion(version=1, active=True, editor_layout={})
     session.add(flow)
@@ -150,8 +150,7 @@ async def test_running_application_keeps_pinned_version(session: AsyncSession) -
     await session.commit()
 
     v2 = await svc.create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
-    )
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
     pinned = await session.get(Application, application.id)
     assert pinned is not None
     assert pinned.form_version_id == v1.id != v2.id
@@ -160,7 +159,8 @@ async def test_running_application_keeps_pinned_version(session: AsyncSession) -
 async def test_create_version_unknown_type_404(session: AsyncSession) -> None:
     svc = FormVersionWriter(session)
     with pytest.raises(NotFoundError):
-        await svc.create_form_version(uuid.uuid4(), FormVersionCreate(fields=_fields()), "tester")
+        await svc.create_form_version(
+            uuid.uuid4(), FormVersionCreate(fields=_fields()), "tester")
 
 
 async def test_effective_form_main_only(session: AsyncSession) -> None:
@@ -181,3 +181,5 @@ async def test_effective_form_no_active_version_404(session: AsyncSession) -> No
     svc = FormVersionWriter(session)
     with pytest.raises(NotFoundError, match="no active form version"):
         await svc.get_effective_form(app_type.id)
+
+

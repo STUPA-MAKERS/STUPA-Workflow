@@ -45,7 +45,9 @@ async def test_embed_refuses_a_vote_of_another_meeting(
     before = await _refs(maker)
     with TestClient(api) as client:
         foreign = client.post(url, json={"voteIds": [str(other.vote_ids["closed"])]})
-        mixed = client.post(url, json={"voteIds": [str(own.vote_ids["closed"]), str(loose.id)]})
+        mixed = client.post(
+            url, json={"voteIds": [str(own.vote_ids["closed"]), str(loose.id)]}
+        )
         assert await _refs(maker) == before
         good = client.post(url, json={"voteIds": [str(own.vote_ids["closed"])]})
     for resp in (foreign, mixed):

@@ -27,7 +27,9 @@ from tests._support.read_models import (
 
 pytestmark = pytest.mark.integration
 
-_READER = Principal(sub="reader", permissions={"application.read", "application.export"})
+_READER = Principal(
+    sub="reader", permissions={"application.read", "application.export"}
+)
 
 
 @pytest.fixture

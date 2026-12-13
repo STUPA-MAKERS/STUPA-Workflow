@@ -200,7 +200,7 @@ def _parts(value: str) -> tuple[str, str, str]:
 def test_disposition_carries_fallback_and_utf8_name() -> None:
     value = content_disposition("attachment", "Einführung €.pdf")
     assert value == (
-        'attachment; filename="Einfuhrung _.pdf"; '
+        "attachment; filename=\"Einfuhrung _.pdf\"; "
         "filename*=UTF-8''Einf%C3%BChrung%20%E2%82%AC.pdf"
     )
     value.encode("latin-1")

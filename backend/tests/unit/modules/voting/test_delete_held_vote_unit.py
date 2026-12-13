@@ -101,10 +101,9 @@ async def test_the_meeting_delete_can_leave_the_commit_to_the_router(reopened: l
 async def test_lock_deletable_checks_the_meeting_and_the_status() -> None:
     mid = uuid4()
     vote = _vote(meeting_id=mid)
-    assert (
-        await VotingService(fake_session(result(vote))).lock_deletable(vote.id, meeting_id=mid)
-        is vote
-    )
+    assert await VotingService(fake_session(result(vote))).lock_deletable(
+        vote.id, meeting_id=mid
+    ) is vote
     with pytest.raises(NotFoundError):
         await VotingService(fake_session(result(vote))).lock_deletable(vote.id, meeting_id=uuid4())
     running = _vote(meeting_id=mid, status="open")

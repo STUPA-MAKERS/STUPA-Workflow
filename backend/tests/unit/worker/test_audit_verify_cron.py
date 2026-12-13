@@ -70,14 +70,15 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> _Calls:
         rec.seen.append({"trigger": trigger, "triggered_by": triggered_by})
         return _row(valid=rec.valid, trigger=trigger, by=triggered_by)
 
-    monkeypatch.setattr(audit_verify.AuditService, "verify_and_store", _verify_and_store)
+    monkeypatch.setattr(
+        audit_verify.AuditService, "verify_and_store", _verify_and_store
+    )
     return rec
 
 
 def test_cron_runs_at_four_thirty_independent_of_the_backup() -> None:
     jobs = [
-        j
-        for j in WorkerSettings.cron_jobs
+        j for j in WorkerSettings.cron_jobs
         if j.coroutine is audit_verify.process_audit_verification
     ]
     assert len(jobs) == 1
@@ -88,15 +89,14 @@ def test_cron_runs_at_four_thirty_independent_of_the_backup() -> None:
 def test_check_has_a_job_timeout_above_the_arq_default() -> None:
     """A large log must not hit the arq default of 300 s and lose the result."""
     funcs = [
-        f
-        for f in WorkerSettings.functions
-        if isinstance(f, Function) and f.coroutine is audit_verify.process_audit_verification
+        f for f in WorkerSettings.functions
+        if isinstance(f, Function)
+        and f.coroutine is audit_verify.process_audit_verification
     ]
     assert len(funcs) == 1
     assert funcs[0].timeout_s == _AUDIT_VERIFY_JOB_TIMEOUT_SECONDS
     (job,) = [
-        j
-        for j in WorkerSettings.cron_jobs
+        j for j in WorkerSettings.cron_jobs
         if j.coroutine is audit_verify.process_audit_verification
     ]
     assert job.timeout_s == _AUDIT_VERIFY_JOB_TIMEOUT_SECONDS
@@ -144,6 +144,8 @@ async def test_restore_check_failure_only_logs(monkeypatch: pytest.MonkeyPatch) 
 
     logged: list[str] = []
     monkeypatch.setattr(audit_verify.AuditService, "verify_and_store", _boom)
-    monkeypatch.setattr(audit_verify.logger, "exception", lambda msg, *a: logged.append(msg % a))
+    monkeypatch.setattr(
+        audit_verify.logger, "exception", lambda msg, *a: logged.append(msg % a)
+    )
     assert await audit_verify.verify_after_restore(_Maker(), None) is None  # type: ignore[arg-type]
     assert logged == ["audit chain check after the restore failed"]

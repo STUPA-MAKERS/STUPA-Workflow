@@ -12,9 +12,9 @@ import re
 from pathlib import Path
 
 #: The role SQL; from tests/unit/, parents[3] is the repo root that holds deploy/.
-_SQL = (Path(__file__).resolve().parents[3] / "deploy" / "db" / "roles.sql").read_text(
-    encoding="utf-8"
-)
+_SQL = (
+    Path(__file__).resolve().parents[3] / "deploy" / "db" / "roles.sql"
+).read_text(encoding="utf-8")
 
 
 def test_roles_sql_exists_and_nonempty() -> None:

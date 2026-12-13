@@ -379,7 +379,9 @@ async def test_close_mails_the_managers_when_a_member_nears_the_limit(
         settings_row = await load_meeting_settings(session)
         assert meeting is not None
         notices = await absence_notices(session, meeting, settings_row)
-    assert [(n.principal_id, n.count, n.limit, n.reached) for n in notices] == [(anna, 2, 3, False)]
+    assert [(n.principal_id, n.count, n.limit, n.reached) for n in notices] == [
+        (anna, 2, 3, False)
+    ]
 
     queue = _Queue()
     monkeypatch.setattr(meeting_mails, "get_sessionmaker", lambda: maker)

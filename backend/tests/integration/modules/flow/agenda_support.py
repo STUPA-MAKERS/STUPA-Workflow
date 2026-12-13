@@ -39,7 +39,9 @@ class AgendaFlow:
 
 
 def admin() -> Principal:
-    return Principal(sub="admin-agenda", roles=["admin"], permissions={"application.transition"})
+    return Principal(
+        sub="admin-agenda", roles=["admin"], permissions={"application.transition"}
+    )
 
 
 async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
@@ -56,7 +58,8 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     await FormVersionWriter(session).create_form_version(
         app_type.id,
         FormVersionCreate(
-            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)],
+            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"},
+                                 required=True)],
             activate=True,
         ),
         "tester",
@@ -65,51 +68,31 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     session.add(flow)
     await session.flush()
     states = {
-        "review": State(
-            flow_version_id=flow.id,
-            key="review",
-            label_i18n={"de": "Prüfung"},
-            edit_allowed=True,
-            is_initial=True,
-        ),
-        "voting": State(
-            flow_version_id=flow.id,
-            key="voting",
-            label_i18n={"de": "Abst."},
-            edit_allowed=False,
-            kind="vote",
-            config={"gremiumId": str(gremium.id)},
-        ),
-        "done": State(
-            flow_version_id=flow.id, key="done", label_i18n={"de": "Fertig"}, edit_allowed=False
-        ),
+        "review": State(flow_version_id=flow.id, key="review", label_i18n={"de": "Prüfung"},
+                        edit_allowed=True, is_initial=True),
+        "voting": State(flow_version_id=flow.id, key="voting", label_i18n={"de": "Abst."},
+                        edit_allowed=False, kind="vote",
+                        config={"gremiumId": str(gremium.id)}),
+        "done": State(flow_version_id=flow.id, key="done", label_i18n={"de": "Fertig"},
+                      edit_allowed=False),
     }
     session.add_all(list(states.values()))
     await session.flush()
     action = {"type": "addToNextSession", "gremiumId": str(gremium.id)}
     to_vote = Transition(
-        flow_version_id=flow.id,
-        from_state_id=states["review"].id,
-        to_state_id=states["voting"].id,
-        label_i18n={"de": "Auf TO"},
-        actions=[action],
-        order=0,
+        flow_version_id=flow.id, from_state_id=states["review"].id,
+        to_state_id=states["voting"].id, label_i18n={"de": "Auf TO"},
+        actions=[action], order=0,
     )
     to_done = Transition(
-        flow_version_id=flow.id,
-        from_state_id=states["review"].id,
-        to_state_id=states["done"].id,
-        label_i18n={"de": "Fertig"},
-        actions=[action],
-        order=1,
+        flow_version_id=flow.id, from_state_id=states["review"].id,
+        to_state_id=states["done"].id, label_i18n={"de": "Fertig"},
+        actions=[action], order=1,
     )
     plain = Transition(
-        flow_version_id=flow.id,
-        from_state_id=states["review"].id,
-        to_state_id=states["voting"].id,
-        label_i18n={"de": "Ohne TO"},
-        actions=[],
-        order=2,
+        flow_version_id=flow.id, from_state_id=states["review"].id,
+        to_state_id=states["voting"].id, label_i18n={"de": "Ohne TO"},
+        actions=[], order=2,
     )
     session.add_all([to_vote, to_done, plain])
     await session.commit()
@@ -119,11 +102,8 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
 async def make_application(session: AsyncSession, flow: AgendaFlow) -> Application:
     app, _ = await ApplicationsService(session).create(
         ApplicationCreate.model_validate(
-            {
-                "typeId": str(flow.app_type.id),
-                "data": {"title": "Antrag"},
-                "applicantEmail": "a@example.org",
-            }
+            {"typeId": str(flow.app_type.id), "data": {"title": "Antrag"},
+             "applicantEmail": "a@example.org"}
         )
     )
     row = await session.get(Application, app.id)

@@ -199,7 +199,9 @@ async def test_build_context_manual_actor_is_creator() -> None:
         created_by="actor-1",
         budget_id=uuid4(),
     )
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert isinstance(ctx, GuardContext)
     assert ctx.manual is True
     assert ctx.actor_is_applicant is True
@@ -225,7 +227,9 @@ async def test_build_context_manual_as_applicant_magic_link() -> None:
 async def test_build_context_manual_not_applicant() -> None:
     """Do not mark a foreign actor without a magic link."""
     app = _ctx_app(data={}, created_by="someone-else")
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert ctx.actor_is_applicant is False
 
 
@@ -233,7 +237,9 @@ async def test_build_context_manual_not_applicant() -> None:
 async def test_build_context_manual_created_by_none() -> None:
     """Do not mark the actor when the application has no creator."""
     app = _ctx_app(data={}, created_by=None)
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert ctx.actor_is_applicant is False
 
 
@@ -258,7 +264,9 @@ async def test_build_context_automatic_strips_actor_signals() -> None:
 async def test_build_context_data_not_dict_and_roles_not_list() -> None:
     """Start with empty field values for non-dict data and empty roles for None."""
     app = _ctx_app(data=None, created_by="actor-1")
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert ctx.applicant_roles == frozenset()
     assert ctx.field_values == {"amount": app.amount}
 
@@ -267,7 +275,9 @@ async def test_build_context_data_not_dict_and_roles_not_list() -> None:
 async def test_build_context_applicant_roles_present_but_not_list() -> None:
     """Leave the applicant roles empty when `_applicantRoles` is not a list."""
     app = _ctx_app(data={"_applicantRoles": "not-a-list"}, created_by="actor-1")
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert ctx.applicant_roles == frozenset()
 
 
@@ -278,6 +288,8 @@ async def test_build_context_committees_propagate(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(flow_context, "committee_ids_for_sub", _cs)
     app = _ctx_app(data={}, created_by="actor-1")
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
+    ctx = await build_context(
+        fake_session(), cast("Any", app), _principal(), manual=True
+    )
     assert ctx.actor_committees == frozenset({"g-1"})
     assert ctx.applicant_committees == frozenset({"g-1"})

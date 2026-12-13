@@ -79,7 +79,9 @@ async def test_create_checks_and_binds_listed_drafts(
         ),
         draft_pepper="pepper",
     )
-    assert _DraftCalls.checked == [{"attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}]
+    assert _DraftCalls.checked == [
+        {"attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}
+    ]
     assert _DraftCalls.bound == [
         {"application_id": app.id, "attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}
     ]
@@ -104,7 +106,6 @@ async def test_create_with_token_but_no_ids_binds_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Bind nothing; without a pepper from the router the create reads the settings."""
-
     class _Settings:
         magic_link_secret = "from-settings"
 

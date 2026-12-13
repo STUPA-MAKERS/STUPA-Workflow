@@ -327,7 +327,9 @@ async def test_close_with_fired_branch_logs_info(
 
 
 @freeze_time(FROZEN)
-async def test_close_notfound_propagates(patched: None, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_close_notfound_propagates(
+    patched: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The close no longer raises NotFoundError for a missing branch.
 
     A missing vote after the row lock is a real fault: the cycle logs it.
@@ -447,7 +449,9 @@ def test_flow_dispatcher_prefers_the_ctx_and_falls_back_to_the_full_chain() -> N
 
     sentinel = object()
     assert wd._flow_dispatcher({"flow_dispatcher": sentinel}) is sentinel
-    chain = wd._flow_dispatcher({"settings": SETTINGS, "deadlines_sessionmaker": _maker([])})
+    chain = wd._flow_dispatcher(
+        {"settings": SETTINGS, "deadlines_sessionmaker": _maker([])}
+    )
     assert isinstance(chain, ChainActionDispatcher)
     assert len(chain.dispatchers) == 2
 

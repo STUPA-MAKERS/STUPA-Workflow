@@ -545,7 +545,9 @@ def routes(monkeypatch: pytest.MonkeyPatch) -> tuple[FastAPI, _Pub]:
 
 
 def _login(app: FastAPI, *groups: str) -> None:
-    app.dependency_overrides[get_current_principal] = lambda: Principal(sub="p", groups=set(groups))
+    app.dependency_overrides[get_current_principal] = lambda: Principal(
+        sub="p", groups=set(groups)
+    )
 
 
 def test_route_draw_lot_publishes_the_result(routes: tuple[FastAPI, _Pub]) -> None:

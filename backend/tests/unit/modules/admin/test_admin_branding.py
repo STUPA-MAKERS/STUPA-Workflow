@@ -161,7 +161,9 @@ def test_rejects_oversize_logo() -> None:
 @pytest.mark.parametrize("scheme", ["javascript:alert(1)", "data:text/html,x", "vbscript:x"])
 def test_footer_link_rejects_unsafe_url(scheme: str) -> None:
     with pytest.raises(ValidationError):
-        Branding.model_validate({"legalLinks": [{"label": {"de": "x"}, "url": scheme}]})
+        Branding.model_validate(
+            {"legalLinks": [{"label": {"de": "x"}, "url": scheme}]}
+        )
 
 
 def test_branding_forbids_extra_keys() -> None:
@@ -201,22 +203,24 @@ def test_png_declared_but_jpeg_bytes_rejected() -> None:
 
 def test_non_base64_data_url_rejected() -> None:
     with pytest.raises(ValidationError):
-        BrandingAsset(url="data:image/png,rawbytes", filename="l.png", mime="image/png", size=10)
+        BrandingAsset(
+            url="data:image/png,rawbytes", filename="l.png", mime="image/png", size=10
+        )
 
 
 def test_invalid_base64_payload_rejected() -> None:
     with pytest.raises(ValidationError):
         BrandingAsset(
             url="data:image/png;base64,@@not-base64@@",
-            filename="l.png",
-            mime="image/png",
-            size=10,
+            filename="l.png", mime="image/png", size=10,
         )
 
 
 def test_overlong_freetext_rejected() -> None:
     with pytest.raises(ValidationError):
-        Branding.model_validate({"freetexts": {"welcome": {"de": "x" * (MAX_FREETEXT_CHARS + 1)}}})
+        Branding.model_validate(
+            {"freetexts": {"welcome": {"de": "x" * (MAX_FREETEXT_CHARS + 1)}}}
+        )
 
 
 @pytest.mark.parametrize("key", ["submittedInternal", "submittedExternal"])

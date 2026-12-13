@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import uuid
 
-RefRow = tuple[str, uuid.UUID, str | None, str | None, uuid.UUID | None, str | None, str | None]
+RefRow = tuple[
+    str, uuid.UUID, str | None, str | None, uuid.UUID | None, str | None, str | None
+]
 
 
 def sub_ref(

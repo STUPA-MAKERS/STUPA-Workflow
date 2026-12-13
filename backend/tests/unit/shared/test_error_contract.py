@@ -88,7 +88,9 @@ def _upload_app() -> TestClient:
 
 
 def test_malformed_multipart_body_is_422_problem_json() -> None:
-    resp = _upload_app().post("/upload", content=_MALFORMED_MULTIPART, headers=_MULTIPART_HEADERS)
+    resp = _upload_app().post(
+        "/upload", content=_MALFORMED_MULTIPART, headers=_MULTIPART_HEADERS
+    )
     assert resp.status_code == 422
     assert resp.headers["content-type"].startswith("application/problem+json")
     body = resp.json()

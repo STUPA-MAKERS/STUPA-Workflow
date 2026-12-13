@@ -87,7 +87,9 @@ def test_blocks_internal_via_dns() -> None:
 def test_blocks_when_any_record_internal() -> None:
     """Block round-robin rebinding: one internal record among several blocks the delivery."""
     with pytest.raises(SsrfError):
-        assert_allowed_url("http://mix.test/h", resolver=_resolver("8.8.8.8", "127.0.0.1"))
+        assert_allowed_url(
+            "http://mix.test/h", resolver=_resolver("8.8.8.8", "127.0.0.1")
+        )
 
 
 def test_dns_empty_blocked() -> None:
@@ -127,7 +129,9 @@ def test_allowlist_permits_listed_host() -> None:
 
 
 def test_ipv6_public_ok() -> None:
-    assert assert_allowed_url("https://[2606:4700:4700::1111]/h") == ["2606:4700:4700::1111"]
+    assert assert_allowed_url("https://[2606:4700:4700::1111]/h") == [
+        "2606:4700:4700::1111"
+    ]
 
 
 def test_pin_url_ipv4() -> None:

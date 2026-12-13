@@ -41,7 +41,9 @@ pytestmark = pytest.mark.integration
 _PDF = b"%PDF-1.4\n%offer\n"
 _NAME = "Einführung €.pdf"
 _KEY_NAME = "Einfuhrung _.pdf"
-_MANAGER = Principal(sub="manager-sub", permissions={"application.read_all", "application.manage"})
+_MANAGER = Principal(
+    sub="manager-sub", permissions={"application.read_all", "application.manage"}
+)
 
 
 class _MemoryStorage:
@@ -54,7 +56,9 @@ class _MemoryStorage:
     async def get(self, key: str) -> bytes:
         return self.blobs[key]
 
-    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
+    async def get_stream(
+        self, key: str, *, chunk_size: int = 64 * 1024
+    ) -> AsyncIterator[bytes]:
         async def _iter() -> AsyncIterator[bytes]:
             yield self.blobs[key]
 
@@ -170,7 +174,7 @@ async def test_application_upload_keeps_the_display_name_and_downloads_it(
     assert download.status_code == 200, download.text
     assert download.content == _PDF
     assert download.headers["content-disposition"] == (
-        'attachment; filename="Einfuhrung _.pdf"; '
+        "attachment; filename=\"Einfuhrung _.pdf\"; "
         "filename*=UTF-8''Einf%C3%BChrung%20%E2%82%AC.pdf"
     )
 

@@ -66,7 +66,9 @@ async def test_email_lookups() -> None:
 async def test_cached_image_skips_the_fetch() -> None:
     fetcher = _Fetcher(FetchResult("found", IMAGE))
     cache = _Cache(CachedAvatar(IMAGE))
-    out = await service.load_avatar("a@x.de", 64, cache=cache, fetcher=fetcher, settings=SETTINGS)
+    out = await service.load_avatar(
+        "a@x.de", 64, cache=cache, fetcher=fetcher, settings=SETTINGS
+    )
     assert out == IMAGE
     assert fetcher.calls == []
 

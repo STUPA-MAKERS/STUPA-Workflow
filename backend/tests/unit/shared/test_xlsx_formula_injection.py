@@ -68,7 +68,7 @@ def test_auskunft_escapes_applicant_name_and_json_data() -> None:
     apps = [
         {
             "id": uuid4(),
-            "typeName": '=WEBSERVICE("http://evil")',
+            "typeName": "=WEBSERVICE(\"http://evil\")",
             "status": "submitted",
             "createdAt": None,
             "applicantName": payload_name,
@@ -123,7 +123,9 @@ def test_applications_escapes_title() -> None:
             "updatedAt": datetime(2026, 6, 2, 10, 0),
         }
     )
-    data = xlsx.build_applications_workbook([item], type_names={}, gremium_names={})
+    data = xlsx.build_applications_workbook(
+        [item], type_names={}, gremium_names={}
+    )
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=1).value == "'=2+5"
 

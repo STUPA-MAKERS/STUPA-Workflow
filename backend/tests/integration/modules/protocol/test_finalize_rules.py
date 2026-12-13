@@ -51,8 +51,7 @@ async def test_finalize_only_after_the_close_and_only_once(
     assert again.status_code == 409, again.text
     assert again.json()["code"] == "protocol_not_draft"
     entries = [
-        e
-        for e in await audit_actions(maker, target_id=s.protocol_id)
+        e for e in await audit_actions(maker, target_id=s.protocol_id)
         if e.action == "protocol_finalize"
     ]
     assert len(entries) == 1
@@ -95,8 +94,7 @@ async def test_parallel_finalize_starts_once(
     results = await asyncio.gather(_start("lead-a"), _start("lead-b"))
     assert sorted(results) == ["protocol_not_draft", "rendering"]
     entries = [
-        e
-        for e in await audit_actions(maker, target_id=protocol_id)
+        e for e in await audit_actions(maker, target_id=protocol_id)
         if e.action == "protocol_finalize"
     ]
     assert len(entries) == 1

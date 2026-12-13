@@ -35,7 +35,9 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -44,7 +46,9 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 def _forcer() -> Principal:
-    return Principal(sub="forcer-1", roles=["reviewer"], permissions={"application.force_status"})
+    return Principal(
+        sub="forcer-1", roles=["reviewer"], permissions={"application.force_status"}
+    )
 
 
 async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State]]:
@@ -65,7 +69,11 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     await FormVersionWriter(session).create_form_version(
         app_type.id,
         FormVersionCreate(
-            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)],
+            fields=[
+                FormFieldDef(
+                    key="title", type="text", label={"de": "Titel"}, required=True
+                )
+            ],
             activate=True,
         ),
         "tester",
@@ -76,43 +84,34 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     await session.flush()
     states = {
         "draft": State(
-            flow_version_id=flow.id,
-            key="draft",
-            label_i18n={"de": "Entwurf"},
-            edit_allowed=True,
-            is_initial=True,
+            flow_version_id=flow.id, key="draft", label_i18n={"de": "Entwurf"},
+            edit_allowed=True, is_initial=True,
         ),
         "review": State(
-            flow_version_id=flow.id,
-            key="review",
-            label_i18n={"de": "Prüfung"},
+            flow_version_id=flow.id, key="review", label_i18n={"de": "Prüfung"},
             edit_allowed=True,
         ),
         "done": State(
-            flow_version_id=flow.id,
-            key="done",
-            label_i18n={"de": "Fertig"},
-            edit_allowed=False,
-            is_terminal=True,
+            flow_version_id=flow.id, key="done", label_i18n={"de": "Fertig"},
+            edit_allowed=False, is_terminal=True,
         ),
     }
     session.add_all(list(states.values()))
     await session.flush()
     session.add(
         Transition(
-            flow_version_id=flow.id,
-            from_state_id=states["draft"].id,
-            to_state_id=states["review"].id,
-            label_i18n={"de": "Einreichen"},
-            guard={"roleIs": "reviewer"},
-            order=0,
+            flow_version_id=flow.id, from_state_id=states["draft"].id,
+            to_state_id=states["review"].id, label_i18n={"de": "Einreichen"},
+            guard={"roleIs": "reviewer"}, order=0,
         )
     )
     await session.commit()
     return app_type, states
 
 
-async def _make_application(session: AsyncSession, app_type: ApplicationType) -> Application:
+async def _make_application(
+    session: AsyncSession, app_type: ApplicationType
+) -> Application:
     app, _ = await ApplicationsService(session).create(
         ApplicationCreate.model_validate(
             {
@@ -163,17 +162,13 @@ async def test_force_status_moves_state_writes_event_and_audit(
     assert event.force_reason == "error_correction"
 
     audit = (
-        (
-            await session.execute(
-                select(AuditEntry).where(
-                    AuditEntry.action == "status_change",
-                    AuditEntry.target_id == str(app.id),
-                )
+        await session.execute(
+            select(AuditEntry).where(
+                AuditEntry.action == "status_change",
+                AuditEntry.target_id == str(app.id),
             )
         )
-        .scalars()
-        .all()
-    )
+    ).scalars().all()
     forced = [a for a in audit if a.data.get("forced") is True]
     assert len(forced) == 1
     assert forced[0].actor == "forcer-1"
@@ -220,7 +215,9 @@ async def test_force_status_foreign_flow_state_not_found(
     other_flow = FlowVersion(version=2, active=False, editor_layout={})
     session.add(other_flow)
     await session.flush()
-    foreign = State(flow_version_id=other_flow.id, key="foreign", label_i18n={"de": "Fremd"})
+    foreign = State(
+        flow_version_id=other_flow.id, key="foreign", label_i18n={"de": "Fremd"}
+    )
     session.add(foreign)
     await session.commit()
     with pytest.raises(NotFoundError):

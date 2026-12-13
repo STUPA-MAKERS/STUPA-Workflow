@@ -52,7 +52,9 @@ def test_repeat_mark_of_a_motion_and_an_election() -> None:
     election = ElectionConfig.model_validate(
         {"seats": 1, "candidates": [{"id": "c1", "name": "A"}, {"id": "c2", "name": "B"}]}
     )
-    view = _motion(attempt=2, kind="election", election=election, config=election.as_vote_config())
+    view = _motion(
+        attempt=2, kind="election", election=election, config=election.as_vote_config()
+    )
     assert repeat_mark(view) == "Wiederholt, siehe 2. Wahlgang."
 
 
@@ -68,7 +70,9 @@ def test_mark_vote_blocks_adds_the_line_once() -> None:
     assert mark_vote_blocks("kein Block", [(snippet, "x")]) == "kein Block"
 
 
-async def _assemble(monkeypatch: pytest.MonkeyPatch, views: list[VoteOut], body: str) -> str:
+async def _assemble(
+    monkeypatch: pytest.MonkeyPatch, views: list[VoteOut], body: str
+) -> str:
     item = SimpleNamespace(id=uuid4(), title="Party", body=body, non_public=False)
     rows = [
         SimpleNamespace(id=view.id, repeat_of_id=view.repeat_of_id, status=view.status)

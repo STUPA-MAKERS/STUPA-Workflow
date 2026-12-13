@@ -199,7 +199,9 @@ def _truncate(eng: Engine) -> None:
         conn.execute(text("SET LOCAL session_replication_role = replica"))
         conn.execute(text("TRUNCATE audit_entry RESTART IDENTITY"))
         conn.execute(text("SET LOCAL session_replication_role = origin"))
-        conn.execute(text("TRUNCATE " + ", ".join(_DATA_TABLES) + " RESTART IDENTITY CASCADE"))
+        conn.execute(
+            text("TRUNCATE " + ", ".join(_DATA_TABLES) + " RESTART IDENTITY CASCADE")
+        )
         seed_document_types(conn)
 
 

@@ -43,7 +43,9 @@ ADMIN = Principal(sub="adm", roles=["admin"])
 
 
 @pytest.fixture
-async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+async def session(
+    migrated: tuple[str, str], engine: Engine
+) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -181,7 +183,9 @@ async def test_open_a_draft_without_an_end_422(session: AsyncSession) -> None:
 async def test_create_in_an_unknown_gremium_422(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
     with pytest.raises(ValidationProblem) as err:
-        await _service(session).create(_body(flow, eligibleGroup=str(uuid.uuid4())), ADMIN, now=NOW)
+        await _service(session).create(
+            _body(flow, eligibleGroup=str(uuid.uuid4())), ADMIN, now=NOW
+        )
     assert err.value.code == "eligible_group_invalid"
 
 

@@ -150,7 +150,8 @@ async def test_create_binds_the_listed_drafts(
     unlisted, _ = await _draft(maker, settings, token)
     async with maker() as session:
         keys = {
-            row.id: row.storage_key for row in (await session.scalars(select(Attachment))).all()
+            row.id: row.storage_key
+            for row in (await session.scalars(select(Attachment))).all()
         }
 
     app_id = await _create(

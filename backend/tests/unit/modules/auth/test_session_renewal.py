@@ -260,7 +260,9 @@ async def test_cached_claims_come_from_the_principal(idp: dict[str, Any]) -> Non
     await renew_principal_session(
         fake_session(result(row)), _settings(), session=row, principal=_principal(), now=NOW
     )
-    assert idp["cached"] == OidcClaims(sub="user-1", email="e@x.de", name="N", groups=["old"])
+    assert idp["cached"] == OidcClaims(
+        sub="user-1", email="e@x.de", name="N", groups=["old"]
+    )
 
 
 async def test_new_tokens_are_committed_before_the_principal_update(
