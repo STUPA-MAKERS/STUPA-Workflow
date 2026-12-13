@@ -37,7 +37,6 @@ classDiagram
     +is_terminal: BOOLEAN
     +is_approved: BOOLEAN
     +is_denied: BOOLEAN
-    +is_replaced_target: BOOLEAN
     +kind: TEXT in normal, vote
     +config: JSONB
     +id: CHAR PK

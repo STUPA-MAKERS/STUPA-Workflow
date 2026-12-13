@@ -55,9 +55,6 @@ class State(UUIDPkMixin, Base):
             with its approved amount and a transition into it allows a decision.
         is_denied: An application in this state is denied. It counts with 0 €. A state
             has at most one of the two flags, a vote state neither.
-        is_replaced_target: The state where an Antrag goes when its new version is
-            submitted. At most one state per flow has it, and that state is terminal and
-            denied.
         kind: `normal` has guarded manual or automatic transitions. `vote` means that a
             Gremium votes, with `config={gremiumId,...}` and two branch exits, pass and
             fail.
@@ -76,7 +73,6 @@ class State(UUIDPkMixin, Base):
     is_terminal: Mapped[bool] = mapped_column(Boolean, server_default="false")
     is_approved: Mapped[bool] = mapped_column(Boolean, server_default="false")
     is_denied: Mapped[bool] = mapped_column(Boolean, server_default="false")
-    is_replaced_target: Mapped[bool] = mapped_column(Boolean, server_default="false")
     kind: Mapped[str] = mapped_column(Text, server_default="normal")
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
 
