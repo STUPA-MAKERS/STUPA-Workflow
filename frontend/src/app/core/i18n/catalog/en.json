@@ -4967,6 +4967,7 @@
   "admin.paperless.insertEnabled": "Insert from Paperless",
   "admin.paperless.import": "Scans from Paperless",
   "admin.paperless.importEnabled": "Import scans",
+  "admin.paperless.importSettings": "Tags and runs",
   "admin.paperless.tagInbox": "Tag to import",
   "admin.paperless.tagDone": "Tag imported",
   "admin.paperless.tagRefused": "Tag refused",

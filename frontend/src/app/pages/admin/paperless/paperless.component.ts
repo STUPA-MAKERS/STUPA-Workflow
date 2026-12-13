@@ -427,7 +427,7 @@ export class PaperlessComponent {
         },
       ],
     },
-    { key: 'importFields', rows: [] },
+    { key: 'importFields', label: this.i18n.translate('admin.paperless.importSettings'), rows: [] },
     ...(this.importState()
       ? [{ key: 'run', label: this.i18n.translate('admin.paperless.run'), rows: this.runRows() }]
       : []),
