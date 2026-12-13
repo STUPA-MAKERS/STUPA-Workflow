@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_an_outage_counts_attempts_and_the_fifth_refuses"
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_later_run_takes_a_scan_after_the_outage"
+implementation:
+  - backend/worker/paperless_import.py
 scope:
   - backend/app/
 ---

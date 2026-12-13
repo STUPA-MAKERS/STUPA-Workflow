@@ -35,6 +35,7 @@ export const SIGNATURE_TONE: Readonly<Record<DocumentSignature, StatusKind>> = {
 export const ORIGIN_LABEL: Readonly<Record<DocumentOrigin, TranslationKey>> = {
   generated: 'documents.origin.generated',
   uploaded: 'documents.origin.uploaded',
+  paperless: 'documents.origin.paperless',
 };
 
 /** The words of where the read of an upload found its facts (spec 003332). */

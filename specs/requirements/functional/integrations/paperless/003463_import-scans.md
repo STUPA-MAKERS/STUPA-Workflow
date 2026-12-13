@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_scan_becomes_a_version_and_gets_the_done_tag"
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_scan_without_d_makes_a_new_document"
+  - "backend/tests/unit/modules/paperless/test_client.py:test_the_scan_import_reads_with_get_and_marks_only_with_tag_and_note"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/document_store/service.py
 scope:
   - backend/app/
 ---

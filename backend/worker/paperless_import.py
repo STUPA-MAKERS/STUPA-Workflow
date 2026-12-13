@@ -1,4 +1,4 @@
-"""arq task of the scan import from Paperless (spec 003460-003473).
+"""arq task of the scan import from Paperless (spec 003460, 003462, 003463).
 
 ``import_paperless_scans`` runs each minute. A run happens only while the import is on
 and due: its last run started `Abstand (Minuten)` ago (spec 003462). Without the document

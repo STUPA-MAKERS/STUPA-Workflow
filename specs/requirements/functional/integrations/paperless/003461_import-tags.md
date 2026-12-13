@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless/test_paperless.py:test_the_tags_of_the_import_must_differ_and_come_from_paperless"
+  - "frontend/src/app/pages/admin/paperless/paperless.component.spec.ts:PaperlessComponent"
+implementation:
+  - backend/app/modules/paperless/connection.py
+  - backend/app/modules/paperless/router.py
+  - frontend/src/app/pages/admin/paperless
 scope:
   - backend/app/
   - frontend/src/app/

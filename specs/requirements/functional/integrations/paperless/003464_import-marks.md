@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_an_unknown_revision_is_refused_with_its_note"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/document_store/service.py
 scope:
   - backend/app/
 ---

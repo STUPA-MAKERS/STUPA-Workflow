@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_processed_document_is_never_read_again"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/paperless/models.py
 scope:
   - backend/app/
 ---

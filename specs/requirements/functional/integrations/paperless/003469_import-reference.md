@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_scan_becomes_a_version_and_gets_the_done_tag"
+  - "frontend/src/app/pages/documents/document-detail.component.spec.ts:DocumentDetailComponent"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/document_pages/router.py
+  - frontend/src/app/pages/documents/document-detail.component.ts
 scope:
   - backend/app/
   - frontend/src/app/

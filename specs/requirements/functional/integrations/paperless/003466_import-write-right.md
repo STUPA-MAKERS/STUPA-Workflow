@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_run_without_the_write_right_imports_nothing"
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_a_refused_mark_stops_the_run_and_a_later_run_marks_it"
+  - "backend/tests/unit/modules/paperless/test_client.py:test_an_account_without_the_write_rights_cannot_write"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/paperless/client.py
 scope:
   - backend/app/
 ---

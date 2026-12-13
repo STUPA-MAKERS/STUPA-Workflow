@@ -5,7 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_the_switch_and_each_tag_gate_each_call"
+  - "frontend/src/app/pages/admin/paperless/paperless.component.spec.ts:PaperlessComponent"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/paperless/connection.py
+  - frontend/src/app/pages/admin/paperless
 scope:
   - backend/app/
   - frontend/src/app/

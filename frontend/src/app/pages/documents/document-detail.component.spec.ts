@@ -239,6 +239,27 @@ describe('DocumentDetailComponent', () => {
     expect(api.restore).not.toHaveBeenCalled();
   });
 
+  /** (spec 003469), (spec 003470): a scan from Paperless names its origin and links its document. */
+  it('opens the Paperless document of an imported version', async () => {
+    const imported = documentVersion({
+      number: 3,
+      origin: 'paperless',
+      paperlessId: 3417,
+      paperlessUrl: 'https://paperless.example.org/documents/3417/details',
+    });
+    const { cmp } = await setup(documentItem(), [imported, ...VERSIONS]);
+    expect(cmp.versionSub(imported)).toContain('Aus Paperless');
+    expect(keys(cmp.versionMenu(imported)[0].items)).toContain('paperless');
+    expect(keys(cmp.versionMenu(VERSIONS[0])[0].items)).not.toContain('paperless');
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    cmp.onVersion(imported, 'paperless');
+    expect(open).toHaveBeenCalledWith(imported.paperlessUrl, '_blank', 'noopener');
+    open.mockClear();
+    cmp.onVersion(VERSIONS[0], 'paperless');
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
   it('reads a document without title or loaded data', async () => {
     const { cmp, files } = await setup(documentItem({ title: null }));
     expect(cmp.facts()[1]).toMatchObject({ key: 'title', value: 'Antrag Sommerfest' });

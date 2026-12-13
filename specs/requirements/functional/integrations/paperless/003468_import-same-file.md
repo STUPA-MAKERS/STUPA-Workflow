@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
-implementation: null
+tests:
+  - "backend/tests/integration/modules/paperless_import/test_import.py:test_the_bytes_of_an_existing_version_add_no_version"
+implementation:
+  - backend/worker/paperless_import.py
+  - backend/app/modules/document_store/service.py
 scope:
   - backend/app/
 ---
