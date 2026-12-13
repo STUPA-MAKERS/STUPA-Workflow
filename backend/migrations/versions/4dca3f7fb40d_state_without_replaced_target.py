@@ -1,8 +1,8 @@
 """Flow states: no state takes replaced Anträge any more.
 
-The upgrade drops the column ``state.is_replaced_target``, because spec 001722 is
-removed: a new version starts only from a terminal Antrag, so no old Antrag closes. A
-state that had the flag stays as a normal state. The step is idempotent.
+The upgrade drops the column ``state.is_replaced_target``. A new version starts only
+from a terminal Antrag, so no old Antrag closes any more. A state that had the flag
+stays as a normal state. The step is idempotent.
 
 The downgrade adds the column again, false for every state.
 

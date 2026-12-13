@@ -51,7 +51,7 @@ async def reapply_snapshot(
             from app.modules.admin.service import ConfigService
             from app.shared.config_schemas import FlowGraph
 
-            # A snapshot from before spec 001722 was removed holds "isReplacedTarget".
+            # A snapshot from before the removal of the replaced target holds "isReplacedTarget".
             graph = FlowGraph.model_validate(
                 {
                     **snapshot,

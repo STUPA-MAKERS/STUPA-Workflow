@@ -234,7 +234,7 @@ async def test_reapply_unsupported_entity_type() -> None:
 async def test_reapply_flow_drops_the_removed_replaced_target_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A flow snapshot from before spec 001722 was removed still restores."""
+    """A flow snapshot that still holds "isReplacedTarget" restores."""
     from app.modules.admin.service import ConfigService
 
     seen: list[object] = []
