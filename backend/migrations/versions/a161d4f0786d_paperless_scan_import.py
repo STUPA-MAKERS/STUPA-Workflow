@@ -10,7 +10,7 @@ The downgrade drops the table and the columns. A version with the origin ``paper
 becomes ``uploaded``.
 
 Revision ID: a161d4f0786d
-Revises: d94346cd7c8e
+Revises: 4dca3f7fb40d
 Create Date: 2026-12-13 23:00:00.000000
 """
 
@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "a161d4f0786d"
-down_revision: str | None = "d94346cd7c8e"
+down_revision: str | None = "4dca3f7fb40d"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
