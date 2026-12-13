@@ -134,7 +134,7 @@
                 }
               </app-note>
             }
-            @if (shownActions().length || offersNewVersion()) {
+            @if (shownActions().length) {
               <app-button-group class="ad__transitionGroup" [label]="'status.actions.title' | t">
                 @for (t of shownActions(); track t.id) {
                   <app-button
@@ -145,14 +145,6 @@
                   >
                     {{ t.label || ('status.actions.fallback' | t) }}
                   </app-button>
-                }
-                @if (offersNewVersion()) {
-                  <app-button
-                    variant="tonal"
-                    data-testid="new-version"
-                    [loading]="creatingVersion()"
-                    (click)="createNewVersion()"
-                  ><app-icon name="copy" />{{ 'status.newVersion.action' | t }}</app-button>
                 }
               </app-button-group>
             }

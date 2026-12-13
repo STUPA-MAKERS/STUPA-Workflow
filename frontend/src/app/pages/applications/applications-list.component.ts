@@ -819,7 +819,7 @@ export class ApplicationsListComponent {
     if (app) this.changed(app.id, 'updated');
   }
 
-  /** "Neue Fassung" from a row (spec 001720): make it and open it, as the detail does. */
+  /** "Erneut beantragen" from a row (spec 001720): make it and open it, as the detail does. */
   private createNewVersion(item: ApplicationListItem): void {
     if (this.busyRow()) return;
     this.busyRow.set(item.id);
