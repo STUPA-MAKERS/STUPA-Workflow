@@ -135,6 +135,7 @@ from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.models import NotificationPreference
 from app.modules.notifications.push_models import PushPreference, PushSubscription
 from app.modules.orders.models import PurchaseOrder
+from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
@@ -236,6 +237,7 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("config", FormVersion.created_by),
     ("config", GremiumInfo.updated_by),
     ("config", TeamInfo.updated_by),
+    ("config", PaperlessSettings.import_actor),
     ("todos", TodoCard.created_by),
     ("todos", TodoComment.author_id),
     ("todos", TodoEvent.actor_id),
