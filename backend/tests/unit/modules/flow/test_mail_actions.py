@@ -175,9 +175,7 @@ async def test_dispatch_task_notify_sends_kind_mail(
     import app.modules.flow.actionable as recipients_mod
 
     monkeypatch.setattr(mod, "NotificationService", FakeService)
-    monkeypatch.setattr(
-        recipients_mod, "actionable_principal_emails", fake_actionable
-    )
+    monkeypatch.setattr(recipients_mod, "actionable_principal_emails", fake_actionable)
     monkeypatch.setattr(recipients_mod, "state_actionable", fake_state_actionable)
     session = FakeSession(
         executes=[[({"title": "Beamer"}, uuid.uuid4(), True)]],
@@ -324,9 +322,7 @@ async def test_explicit_lang_param_wins_over_the_application_language(
     captured = _capture(monkeypatch)
     session = FakeSession(executes=[[(uuid.uuid4(), None, None, True, "sub-1")]])
     disp = NotificationActionDispatcher(_sessionmaker(session), None, SETTINGS)
-    await disp.dispatch(
-        [_applicant_notify({"lang": "de", "recipients": [{"kind": "applicant"}]})]
-    )
+    await disp.dispatch([_applicant_notify({"lang": "de", "recipients": [{"kind": "applicant"}]})])
     assert captured["lang"] == "de"
 
 

@@ -57,9 +57,7 @@ async def _gremium_with_protocol(
     gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
     session.add(gremium)
     await session.flush()
-    member = PrincipalRow(
-        sub=f"s-{uuid.uuid4()}", display_name="Pia Protokoll", email="pia@x.de"
-    )
+    member = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Pia Protokoll", email="pia@x.de")
     session.add(member)
     await session.flush()
     role = GremiumRole(
@@ -80,9 +78,7 @@ async def _gremium_with_protocol(
     meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status="live")
     session.add(meeting)
     await session.flush()
-    protocol = Protocol(
-        meeting_id=meeting.id, gremium_id=gremium.id, markdown="", status="draft"
-    )
+    protocol = Protocol(meeting_id=meeting.id, gremium_id=gremium.id, markdown="", status="draft")
     session.add(protocol)
     await session.commit()
     return gremium, meeting, protocol, member
@@ -111,9 +107,7 @@ async def test_gremium_protocol_write_role_forbidden_on_other_gremium(
     session: AsyncSession,
 ) -> None:
     """The same role is forbidden on the protocol of a second, FOREIGN Gremium."""
-    _, _, _, member = await _gremium_with_protocol(
-        session, role_perms=["protocol.write"]
-    )
+    _, _, _, member = await _gremium_with_protocol(session, role_perms=["protocol.write"])
     _, other_meeting, other_protocol, _ = await _gremium_with_protocol(
         session, role_perms=["protocol.write"]
     )

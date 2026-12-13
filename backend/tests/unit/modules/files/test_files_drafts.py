@@ -122,9 +122,7 @@ def _patches(monkeypatch: pytest.MonkeyPatch) -> None:
         AUDITS.append(kw)
 
     monkeypatch.setattr(drafts_mod, "audit_record", _record)
-    monkeypatch.setattr(
-        files_service, "validate_upload", lambda filename, data: "application/pdf"
-    )
+    monkeypatch.setattr(files_service, "validate_upload", lambda filename, data: "application/pdf")
 
 
 def _drafts(
@@ -174,9 +172,7 @@ async def test_first_upload_issues_a_token() -> None:
 
 async def test_later_upload_needs_a_valid_token() -> None:
     session = _Session(scalar=[uuid.uuid4()])
-    out = await _drafts(session).upload(
-        token="known", filename="b.pdf", data=PDF, by="sub-1"
-    )
+    out = await _drafts(session).upload(token="known", filename="b.pdf", data=PDF, by="sub-1")
     assert out.draftToken == "known"
     assert AUDITS[0]["actor"] == "sub-1"
 
@@ -286,7 +282,11 @@ async def test_check_drafts_names_each_unusable_id() -> None:
     ids = [r.id for r in rows] + [missing, good.id]
     with pytest.raises(ValidationProblem) as caught:
         await check_drafts(
-            session, attachment_ids=ids, token="t", pepper="p", now=NOW  # type: ignore[arg-type]
+            session,
+            attachment_ids=ids,
+            token="t",
+            pepper="p",
+            now=NOW,  # type: ignore[arg-type]
         )
     assert caught.value.code == DRAFT_ATTACHMENTS_MISSING
     assert caught.value.errors is not None
@@ -327,7 +327,11 @@ async def test_check_drafts_passes_usable_drafts() -> None:
 async def test_bind_drafts_updates_and_skips_an_empty_list() -> None:
     session = _Session()
     await bind_drafts(
-        session, application_id=uuid.uuid4(), attachment_ids=[], token="t", pepper="p"  # type: ignore[arg-type]
+        session,
+        application_id=uuid.uuid4(),
+        attachment_ids=[],
+        token="t",
+        pepper="p",  # type: ignore[arg-type]
     )
     assert session.statements == []
     await bind_drafts(

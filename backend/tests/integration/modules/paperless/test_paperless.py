@@ -144,6 +144,12 @@ def test_the_connection_saves_and_no_read_returns_the_token(
             "tokenSet": False,
             "insertEnabled": False,
             "allowedHosts": [HOST],
+            "importEnabled": False,
+            "importTagInbox": None,
+            "importTagDone": None,
+            "importTagRefused": None,
+            "importInterval": 5,
+            "importBatch": 20,
         }
         assert client.post("/api/admin/paperless/test").json() == {
             "ok": False,
@@ -425,3 +431,39 @@ async def test_an_insert_copies_the_document_as_an_embedded_pdf(
     assert len(mine) == 1
     assert mine[0].actor == _ADMIN.sub
     assert mine[0].data == {"meetingId": str(meeting_id), "documentId": 41}
+
+
+async def test_the_tags_of_the_import_must_differ_and_come_from_paperless(
+    migrated: tuple[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    fake: FakePaperless,
+) -> None:
+    fake.names["tags"] = {"Workflow": 1, "Übernommen": 2, "Abgelehnt": 3}
+    with _client(migrated, settings, monkeypatch, fake, _ADMIN) as client:
+        body = {"baseUrl": BASE_URL, "token": TOKEN}
+        assert client.put("/api/admin/paperless", json=body).status_code == 200
+        tags = client.get("/api/admin/paperless/tags")
+        assert tags.status_code == 200, tags.text
+        assert [t["name"] for t in tags.json()] == ["Abgelehnt", "Workflow", "Übernommen"]
+        same = client.put(
+            "/api/admin/paperless",
+            json={**body, "importTagInbox": 1, "importTagDone": 2, "importTagRefused": 2},
+        )
+        assert same.status_code == 422
+        assert same.json()["code"] == "paperless_tags_not_distinct"
+        saved = client.put(
+            "/api/admin/paperless",
+            json={
+                **body,
+                "importEnabled": True,
+                "importTagInbox": 1,
+                "importTagDone": 2,
+                "importTagRefused": 3,
+                "importInterval": 10,
+                "importBatch": 50,
+            },
+        )
+        assert saved.status_code == 200, saved.text
+        assert (saved.json()["importTagRefused"], saved.json()["importBatch"]) == (3, 50)
+    assert not any(r.method != "GET" and r.url.path == "/api/tags/" for r in fake.requests)

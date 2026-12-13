@@ -398,16 +398,12 @@ async def test_revertable_flags_classifies_actions() -> None:
     entries = [
         AuditEntry(id=1, action="config_change", data={"revisionId": str(rev_a)}),
         AuditEntry(id=2, action="config_change", data={"revisionId": str(rev_b)}),
-        AuditEntry(
-            id=3, action="status_change", data={"fromStateId": "a", "toStateId": "b"}
-        ),
+        AuditEntry(id=3, action="status_change", data={"fromStateId": "a", "toStateId": "b"}),
         AuditEntry(id=4, action="status_change", data={"toStateId": "b"}),
         AuditEntry(id=5, action="budget_node_create", data={}),
         AuditEntry(id=6, action="budget_node_update", data={"before": {"name": "x"}}),
         AuditEntry(id=7, action="budget_node_update", data={"fields": ["name"]}),
-        AuditEntry(
-            id=8, action="budget_allocation_set", data={"previousAllocated": None}
-        ),
+        AuditEntry(id=8, action="budget_allocation_set", data={"previousAllocated": None}),
         AuditEntry(id=9, action="budget_allocation_set", data={"allocated": "5"}),
         AuditEntry(id=10, action="budget_expense_delete", data={}),
         AuditEntry(id=11, action="login", data={}),

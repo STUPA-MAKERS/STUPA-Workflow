@@ -20,22 +20,29 @@ SETTINGS = load_settings()
 def test_attachment_table_registered() -> None:
     assert "attachment" in Base.metadata.tables
     table = Attachment.__table__
-    assert {"id", "application_id", "filename", "mime", "size", "storage_key",
-            "scanned", "scan_result"} <= set(table.columns.keys())
+    assert {
+        "id",
+        "application_id",
+        "filename",
+        "mime",
+        "size",
+        "storage_key",
+        "scanned",
+        "scan_result",
+    } <= set(table.columns.keys())
 
 
 def test_attachment_size_check_constraint() -> None:
     checks = [
-        c for c in Attachment.__table__.constraints  # type: ignore[attr-defined]
+        c
+        for c in Attachment.__table__.constraints  # type: ignore[attr-defined]
         if c.__class__.__name__ == "CheckConstraint"
     ]
     assert any(str(MAX_ATTACHMENT_BYTES) in str(c.sqltext) for c in checks)
 
 
 def test_attachment_fk_cascade() -> None:
-    owners = {
-        fk.column.table.name: fk.ondelete for fk in Attachment.__table__.foreign_keys
-    }
+    owners = {fk.column.table.name: fk.ondelete for fk in Attachment.__table__.foreign_keys}
     assert owners == {
         "application": "CASCADE",
         "todo_comment": "CASCADE",
@@ -77,7 +84,11 @@ def _applicant() -> Applicant:
 async def test_ratelimit_key_principal() -> None:
     limiter = _NullLimiter()
     await rate_limit_attachments(
-        _FakeRequest(), SETTINGS, limiter, _principal(), None  # type: ignore[arg-type]
+        _FakeRequest(),
+        SETTINGS,
+        limiter,
+        _principal(),
+        None,  # type: ignore[arg-type]
     )
     assert limiter.keys == ["attachments:principal:alice"]
 
@@ -86,7 +97,11 @@ async def test_ratelimit_key_applicant() -> None:
     limiter = _NullLimiter()
     applicant = _applicant()
     await rate_limit_attachments(
-        _FakeRequest(), SETTINGS, limiter, None, applicant  # type: ignore[arg-type]
+        _FakeRequest(),
+        SETTINGS,
+        limiter,
+        None,
+        applicant,  # type: ignore[arg-type]
     )
     assert limiter.keys == [f"attachments:applicant:{applicant.application_id}"]
 
@@ -94,7 +109,11 @@ async def test_ratelimit_key_applicant() -> None:
 async def test_ratelimit_key_ip_fallback() -> None:
     limiter = _NullLimiter()
     await rate_limit_attachments(
-        _FakeRequest(), SETTINGS, limiter, None, None  # type: ignore[arg-type]
+        _FakeRequest(),
+        SETTINGS,
+        limiter,
+        None,
+        None,  # type: ignore[arg-type]
     )
     assert limiter.keys == ["attachments:ip:203.0.113.9"]
 
@@ -102,5 +121,9 @@ async def test_ratelimit_key_ip_fallback() -> None:
 async def test_ratelimit_denied_raises_429() -> None:
     with pytest.raises(RateLimitedError):
         await rate_limit_attachments(
-            _FakeRequest(), SETTINGS, _DenyLimiter(), _principal(), None  # type: ignore[arg-type]
+            _FakeRequest(),
+            SETTINGS,
+            _DenyLimiter(),
+            _principal(),
+            None,  # type: ignore[arg-type]
         )

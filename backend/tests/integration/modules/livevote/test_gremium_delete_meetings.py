@@ -164,9 +164,7 @@ async def test_gremium_delete_removes_the_files_of_its_to_do_comments(
         author = PrincipalRow(sub=f"a-{uuid.uuid4().hex[:8]}", display_name="A")
         session.add(author)
         await session.flush()
-        board = await session.scalar(
-            select(TodoBoard.id).where(TodoBoard.team_id == team_id)
-        )
+        board = await session.scalar(select(TodoBoard.id).where(TodoBoard.team_id == team_id))
         column = await session.scalar(select(TodoColumn.id).where(TodoColumn.board_id == board))
         assert board is not None and column is not None
         card = TodoCard(

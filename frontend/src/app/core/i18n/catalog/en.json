@@ -4976,6 +4976,7 @@
   "paperless.insert.error.forbidden": "You lack the right to insert.",
   "paperless.insert.error.failed": "The document could not be inserted.",
   "admin.audit.action.paperless_inserted": "Document inserted from Paperless",
+  "admin.audit.action.paperless_imported": "Scan imported from Paperless",
   "todos.linkKind.paperless": "Paperless document",
   "todos.linkKind.nextcloud": "Nextcloud file",
   "todos.picker.paperless": "Paperless",

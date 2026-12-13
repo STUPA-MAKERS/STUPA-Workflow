@@ -43,9 +43,7 @@ class _Recorder:
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -63,13 +61,15 @@ async def _unchanged(session: AsyncSession, app_id: uuid.UUID, review_id: uuid.U
     )
     assert state_id == review_id
     items = await session.scalar(
-        select(func.count()).select_from(MeetingAgendaItem).where(
-            MeetingAgendaItem.application_id == app_id
-        )
+        select(func.count())
+        .select_from(MeetingAgendaItem)
+        .where(MeetingAgendaItem.application_id == app_id)
     )
     assert items == 0
     events = await session.scalar(
-        select(func.count()).select_from(StatusEvent).where(
+        select(func.count())
+        .select_from(StatusEvent)
+        .where(
             StatusEvent.application_id == app_id,
             StatusEvent.transition_id.is_not(None),
         )
@@ -103,7 +103,11 @@ async def test_fire_with_meeting_adds_the_item_atomically(session: AsyncSession)
     rec = _Recorder()
 
     result = await FlowService(session, rec).fire(
-        app.id, flow.to_vote.id, admin(), note="TOP", meeting_id=chosen.id,
+        app.id,
+        flow.to_vote.id,
+        admin(),
+        note="TOP",
+        meeting_id=chosen.id,
         non_public=True,
     )
 
@@ -158,9 +162,7 @@ async def test_fire_with_unfit_meeting_is_422(session: AsyncSession, case: str) 
             principal = Principal(sub="stranger", permissions={"application.transition"})
 
     with pytest.raises(ValidationProblem) as exc:
-        await FlowService(session).fire(
-            app.id, transition.id, principal, meeting_id=meeting_id
-        )
+        await FlowService(session).fire(app.id, transition.id, principal, meeting_id=meeting_id)
     assert exc.value.status == 422
     assert exc.value.code == "agenda_meeting_invalid"
     await _unchanged(session, app_id, review_id)
@@ -177,9 +179,7 @@ async def test_guard_failure_leaves_no_item(session: AsyncSession) -> None:
     await session.commit()
 
     with pytest.raises(ConflictError):
-        await FlowService(session).fire(
-            app.id, flow.to_vote.id, admin(), meeting_id=meeting.id
-        )
+        await FlowService(session).fire(app.id, flow.to_vote.id, admin(), meeting_id=meeting.id)
     await _unchanged(session, app_id, review_id)
 
 

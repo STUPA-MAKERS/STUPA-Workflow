@@ -107,9 +107,7 @@ def test_form_field_rejects_bad_jsonlogic() -> None:
 
 def test_form_field_rejects_extra_keys() -> None:
     with pytest.raises(ValidationError):
-        FormFieldDef.model_validate(
-            {"key": "a", "type": "text", "label": {"de": "x"}, "bogus": 1}
-        )
+        FormFieldDef.model_validate({"key": "a", "type": "text", "label": {"de": "x"}, "bogus": 1})
 
 
 def _valid_graph_dict() -> dict[str, Any]:
@@ -149,8 +147,13 @@ def _vote_graph_dict() -> dict[str, Any]:
     return {
         "states": [
             {"key": "draft", "label": {"de": "Entwurf"}, "color": "#4a90d9", "isInitial": True},
-            {"key": "voting", "label": {"de": "Abstimmung"}, "color": "#4a90d9",
-             "kind": "vote", "config": {"gremiumId": "g-1"}},
+            {
+                "key": "voting",
+                "label": {"de": "Abstimmung"},
+                "color": "#4a90d9",
+                "kind": "vote",
+                "config": {"gremiumId": "g-1"},
+            },
             {"key": "passed", "label": {"de": "Angenommen"}, "color": "#4a90d9"},
             {"key": "failed", "label": {"de": "Abgelehnt"}, "color": "#4a90d9"},
         ],
@@ -212,18 +215,14 @@ def test_actor_gate_rejected_on_automatic_transition() -> None:
 def test_add_to_next_session_requires_vote_target() -> None:
     """Reject ``addToNextSession`` on a transition that does not lead into a vote state."""
     g = _vote_graph_dict()
-    g["transitions"][1]["actions"] = [
-        {"type": "addToNextSession", "gremiumId": "g-1"}
-    ]
+    g["transitions"][1]["actions"] = [{"type": "addToNextSession", "gremiumId": "g-1"}]
     with pytest.raises(FlowValidationError, match="vote state"):
         validate_flow_graph(FlowGraph.model_validate(g))
 
 
 def test_add_to_next_session_into_vote_ok() -> None:
     g = _vote_graph_dict()
-    g["transitions"][0]["actions"] = [
-        {"type": "addToNextSession", "gremiumId": "g-1"}
-    ]
+    g["transitions"][0]["actions"] = [{"type": "addToNextSession", "gremiumId": "g-1"}]
     validate_flow_graph(FlowGraph.model_validate(g))
 
 
@@ -386,8 +385,11 @@ def test_form_field_explicit_none_jsonlogic_ok() -> None:
 
 def test_vote_config_defaults_and_alias() -> None:
     v = VoteConfig.model_validate(
-        {"options": ["yes", "no", "abstain"], "majorityRule": "two_thirds",
-         "quorum": {"type": "count", "value": 7}}
+        {
+            "options": ["yes", "no", "abstain"],
+            "majorityRule": "two_thirds",
+            "quorum": {"type": "count", "value": 7},
+        }
     )
     assert v.majority_rule == "two_thirds"
     assert v.tie_break == "rejected"
@@ -407,9 +409,11 @@ def test_vote_config_duplicate_options() -> None:
 
 def test_notification_rule_ok() -> None:
     r = NotificationRule.model_validate(
-        {"event": "status_changed",
-         "recipients": [{"kind": "group", "ref": "stupa"}, {"kind": "applicant"}],
-         "templateKey": "status_update"}
+        {
+            "event": "status_changed",
+            "recipients": [{"kind": "group", "ref": "stupa"}, {"kind": "applicant"}],
+            "templateKey": "status_update",
+        }
     )
     assert r.enabled is True
     assert r.template_key == "status_update"
@@ -422,8 +426,11 @@ def test_notification_recipient_ref_rules() -> None:
         )
     with pytest.raises(ValidationError):
         NotificationRule.model_validate(
-            {"event": "status_changed",
-             "recipients": [{"kind": "applicant", "ref": "x"}], "templateKey": "t"}
+            {
+                "event": "status_changed",
+                "recipients": [{"kind": "applicant", "ref": "x"}],
+                "templateKey": "t",
+            }
         )
 
 
@@ -435,9 +442,7 @@ def test_notification_unknown_event_rejected() -> None:
 
 
 def test_webhook_config_ok() -> None:
-    w = WebhookConfig.model_validate(
-        {"name": "buchhaltung", "url": "https://example.org/hook"}
-    )
+    w = WebhookConfig.model_validate({"name": "buchhaltung", "url": "https://example.org/hook"})
     assert w.active is True
     assert str(w.url).startswith("https://")
 
@@ -461,8 +466,13 @@ def test_export_json_schemas_keys_and_deterministic() -> None:
     """(spec 000644): the caller passes the models that a module owns."""
     schemas = export_json_schemas({"Extra": VoteConfig})
     assert set(schemas) == {
-        "FormFieldDef", "FlowGraph", "VoteConfig", "NotificationRule",
-        "WebhookConfig", "ComparisonOffers", "Extra",
+        "FormFieldDef",
+        "FlowGraph",
+        "VoteConfig",
+        "NotificationRule",
+        "WebhookConfig",
+        "ComparisonOffers",
+        "Extra",
     }
     assert export_json_schemas({"Extra": VoteConfig}) == schemas
     assert set(export_json_schemas()) == set(schemas) - {"Extra"}

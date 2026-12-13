@@ -63,8 +63,9 @@ async def maker(
 
 
 class _Seed:
-    def __init__(self, app_id: uuid.UUID, vote_id: uuid.UUID, budget_id: uuid.UUID,
-                 webhook_id: uuid.UUID) -> None:
+    def __init__(
+        self, app_id: uuid.UUID, vote_id: uuid.UUID, budget_id: uuid.UUID, webhook_id: uuid.UUID
+    ) -> None:
         self.app_id = app_id
         self.vote_id = vote_id
         self.budget_id = budget_id
@@ -84,7 +85,9 @@ async def _seed(
         )
         budget = Budget(parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="Topf")
         hook = Webhook(
-            name=f"h-{tag}", url="https://hook.test/h", active=True,
+            name=f"h-{tag}",
+            url="https://hook.test/h",
+            active=True,
             secret=b"k",
             subscriptions=[{"event": "application.transition", "fields": ["toStatus"]}],
         )
@@ -93,16 +96,19 @@ async def _seed(
         year = datetime.now(UTC).year
         session.add(
             FiscalYear(
-                budget_id=budget.id, year=year,
-                start_date=date(year, 1, 1), end_date=date(year, 12, 31),
+                budget_id=budget.id,
+                year=year,
+                start_date=date(year, 1, 1),
+                end_date=date(year, 12, 31),
             )
         )
         await session.commit()
         await FormVersionWriter(session).create_form_version(
             app_type.id,
             FormVersionCreate(
-                fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"},
-                                     required=True)],
+                fields=[
+                    FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)
+                ],
                 activate=True,
             ),
             "tester",
@@ -110,31 +116,52 @@ async def _seed(
         flow = FlowVersion(version=1, active=True, editor_layout={})
         session.add(flow)
         await session.flush()
-        voting = State(flow_version_id=flow.id, key="voting", label_i18n={"de": "Abst."},
-                       edit_allowed=False, is_initial=True, kind="vote",
-                       config={"gremiumId": str(gremium.id)})
-        approved = State(flow_version_id=flow.id, key="approved", label_i18n={},
-                         edit_allowed=False)
-        rejected = State(flow_version_id=flow.id, key="rejected", label_i18n={},
-                         edit_allowed=False)
+        voting = State(
+            flow_version_id=flow.id,
+            key="voting",
+            label_i18n={"de": "Abst."},
+            edit_allowed=False,
+            is_initial=True,
+            kind="vote",
+            config={"gremiumId": str(gremium.id)},
+        )
+        approved = State(flow_version_id=flow.id, key="approved", label_i18n={}, edit_allowed=False)
+        rejected = State(flow_version_id=flow.id, key="rejected", label_i18n={}, edit_allowed=False)
         session.add_all([voting, approved, rejected])
         await session.flush()
         actions: list[dict[str, Any]] = [
             {"type": "assignBudget", "budgetId": str(budget.id)},
         ]
-        session.add_all([
-            Transition(flow_version_id=flow.id, from_state_id=voting.id,
-                       to_state_id=approved.id, label_i18n={}, branch="pass",
-                       actions=actions, order=0),
-            Transition(flow_version_id=flow.id, from_state_id=voting.id,
-                       to_state_id=rejected.id, label_i18n={}, branch="fail",
-                       actions=actions, order=1),
-        ])
+        session.add_all(
+            [
+                Transition(
+                    flow_version_id=flow.id,
+                    from_state_id=voting.id,
+                    to_state_id=approved.id,
+                    label_i18n={},
+                    branch="pass",
+                    actions=actions,
+                    order=0,
+                ),
+                Transition(
+                    flow_version_id=flow.id,
+                    from_state_id=voting.id,
+                    to_state_id=rejected.id,
+                    label_i18n={},
+                    branch="fail",
+                    actions=actions,
+                    order=1,
+                ),
+            ]
+        )
         await session.commit()
         app, _ = await ApplicationsService(session).create(
             ApplicationCreate.model_validate(
-                {"typeId": str(app_type.id), "data": {"title": "T"},
-                 "applicantEmail": "a@example.org"}
+                {
+                    "typeId": str(app_type.id),
+                    "data": {"title": "T"},
+                    "applicantEmail": "a@example.org",
+                }
             )
         )
         row = await session.get(Application, app.id)
@@ -143,16 +170,19 @@ async def _seed(
         config = VoteConfig.model_validate(
             {"options": ["yes", "no", "abstain"], "majorityRule": "simple"}
         ).model_dump(by_alias=True)
-        vote = Vote(application_id=app.id, eligible_group=str(gremium.id),
-                    config=config, status="open", closes_at=closes_at)
+        vote = Vote(
+            application_id=app.id,
+            eligible_group=str(gremium.id),
+            config=config,
+            status="open",
+            closes_at=closes_at,
+        )
         session.add(vote)
         await session.commit()
         return _Seed(app.id, vote.id, budget.id, hook.id)
 
 
-async def _assert_actions_ran(
-    maker: async_sessionmaker[AsyncSession], seed: _Seed
-) -> None:
+async def _assert_actions_ran(maker: async_sessionmaker[AsyncSession], seed: _Seed) -> None:
     async with maker() as session:
         app = await session.get(Application, seed.app_id)
         assert app is not None
@@ -173,9 +203,7 @@ async def _assert_actions_ran(
 
 
 @pytest.fixture
-def api(
-    migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
-) -> Iterator[FastAPI]:
+def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI]:
     """Serve the real app wiring against the test database.
 
     The TestClient runs the app on its own event loop, so the app gets its own engine

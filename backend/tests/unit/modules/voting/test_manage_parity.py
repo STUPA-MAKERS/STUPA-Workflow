@@ -42,14 +42,10 @@ def _meeting(**over: Any) -> Any:
     return SimpleNamespace(**base)
 
 
-def _patch_gremium_perms(
-    monkeypatch: pytest.MonkeyPatch, mapping: dict[str, set[UUID]]
-) -> None:
+def _patch_gremium_perms(monkeypatch: pytest.MonkeyPatch, mapping: dict[str, set[UUID]]) -> None:
     """Give both call sites the same per-permission gremium answer."""
 
-    async def _fake(
-        _session: object, _sub: str, perm: str, _now: object = None
-    ) -> set[UUID]:
+    async def _fake(_session: object, _sub: str, perm: str, _now: object = None) -> set[UUID]:
         return mapping.get(perm, set())
 
     monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", _fake)
@@ -67,9 +63,7 @@ async def _advertised(meeting: Any, principal: Principal) -> bool:
 
 async def _admitted(meeting: Any, principal: Principal) -> bool:
     """Run the gate that guards close, cancel and open."""
-    vote = SimpleNamespace(
-        id=uuid4(), eligible_group=str(GID), meeting_id=meeting.id
-    )
+    vote = SimpleNamespace(id=uuid4(), eligible_group=str(GID), meeting_id=meeting.id)
     db = fake_session(result(vote), result(PID))
     db.get_results = [meeting]
     try:
@@ -126,9 +120,7 @@ async def test_read_token_of_protokollant_may_not_close_the_vote(
 ) -> None:
     """The scope cap also stops the protokollant path and the gremium roles."""
     _patch_gremium_perms(monkeypatch, {"vote.manage": {GID}, "session.manage": {GID}})
-    principal = Principal(
-        sub="protokoll", scope_permissions=frozenset({"application.read"})
-    )
+    principal = Principal(sub="protokoll", scope_permissions=frozenset({"application.read"}))
     assert await _parity(_meeting(), principal) is False
 
 
@@ -207,7 +199,5 @@ async def test_admin_votes_token_may_close_the_vote(
     """An admin token with `vote.manage` but no `session.manage` passes the gremium rule."""
     _patch_gremium_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
-    principal = Principal(
-        sub="ops", roles=["admin"], scope_permissions=frozenset({"vote.manage"})
-    )
+    principal = Principal(sub="ops", roles=["admin"], scope_permissions=frozenset({"vote.manage"}))
     assert await _parity(meeting, principal) is True

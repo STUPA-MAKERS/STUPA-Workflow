@@ -124,8 +124,11 @@ async def test_preview_template_renders() -> None:
 
 async def test_preview_template_render_error_422() -> None:
     tpl = MailTemplate(
-        key="bad", subject_i18n={"de": "{{ missing }}"}, body_i18n={"de": "b"},
-        body_html_i18n={}, placeholders={},
+        key="bad",
+        subject_i18n={"de": "{{ missing }}"},
+        body_i18n={"de": "b"},
+        body_html_i18n={},
+        placeholders={},
     )
     session = FakeSession()
     session.add(tpl)
@@ -145,8 +148,7 @@ async def test_handle_notify_action_inline_mode() -> None:
     svc = _service(session, queue)
     svc.resolver = FakeResolver(["a@x.de"])  # type: ignore[assignment]
     count = await svc.handle_notify_action(
-        {"type": "notify", "templateKey": "status_update",
-         "recipients": [{"kind": "applicant"}]},
+        {"type": "notify", "templateKey": "status_update", "recipients": [{"kind": "applicant"}]},
         application_id=uuid.uuid4(),
         context={"status": "Y"},
     )
@@ -206,8 +208,7 @@ async def test_handle_notify_action_derives_real_kind_from_catalogue(
     svc = _service(session, queue)
     svc.resolver = FakeResolver(["a@x.de"])  # type: ignore[assignment]
     count = await svc.handle_notify_action(
-        {"type": "notify", "templateKey": "comment_team",
-         "recipients": [{"kind": "applicant"}]},
+        {"type": "notify", "templateKey": "comment_team", "recipients": [{"kind": "applicant"}]},
         context={"status": "Y"},
     )
     assert count == 1
@@ -234,8 +235,7 @@ async def test_handle_notify_action_unknown_key_defaults_to_status_update(
     svc = _service(session, queue)
     svc.resolver = FakeResolver(["a@x.de"])  # type: ignore[assignment]
     await svc.handle_notify_action(
-        {"type": "notify", "templateKey": "custom_unlisted",
-         "recipients": [{"kind": "applicant"}]},
+        {"type": "notify", "templateKey": "custom_unlisted", "recipients": [{"kind": "applicant"}]},
     )
     assert captured["kind"] == "status_update"
 
@@ -256,11 +256,14 @@ async def test_notify_without_template_key_splits_applicant_and_team() -> None:
     resolver = FakeResolver(["a@x.de"])
     svc.resolver = resolver  # type: ignore[assignment]
     count = await svc.handle_notify_action(
-        {"type": "notify", "recipients": [
-            {"kind": "gremium", "ref": "g1"},
-            {"kind": "applicant"},
-            {"kind": "email", "ref": "b@x.de"},
-        ]},
+        {
+            "type": "notify",
+            "recipients": [
+                {"kind": "gremium", "ref": "g1"},
+                {"kind": "applicant"},
+                {"kind": "email", "ref": "b@x.de"},
+            ],
+        },
         application_id=uuid.uuid4(),
         context={"applicationTitle": "T", "status": "Neu"},
         lang="de",
@@ -380,10 +383,13 @@ async def test_notify_split_sends_filter_preferences_as_status_update(
     svc = _service(session, queue)
     svc.resolver = FakeResolver(["a@x.de"])  # type: ignore[assignment]
     count = await svc.handle_notify_action(
-        {"type": "notify", "recipients": [
-            {"kind": "applicant"},
-            {"kind": "gremium", "ref": "g1"},
-        ]},
+        {
+            "type": "notify",
+            "recipients": [
+                {"kind": "applicant"},
+                {"kind": "gremium", "ref": "g1"},
+            ],
+        },
     )
     assert count == 2
     assert kinds == ["status_update", "status_update_team"]
@@ -391,8 +397,11 @@ async def test_notify_split_sends_filter_preferences_as_status_update(
 
 async def test_send_magic_link_uses_db_template() -> None:
     tpl = MailTemplate(
-        key="magic_link", subject_i18n={"de": "Link"},
-        body_i18n={"de": "Hier: {{ link }}"}, body_html_i18n={}, placeholders={},
+        key="magic_link",
+        subject_i18n={"de": "Link"},
+        body_i18n={"de": "Hier: {{ link }}"},
+        body_html_i18n={},
+        placeholders={},
     )
     session = FakeSession(scalars=[[tpl]])
     queue = FakeQueue()
@@ -424,9 +433,7 @@ async def test_send_magic_link_uses_the_application_language() -> None:
     )
     session = FakeSession(scalars=[[tpl]])
     queue = FakeQueue()
-    await _service(session, queue).send_magic_link(
-        email="a@x.de", link="https://l/#t=1", lang="en"
-    )
+    await _service(session, queue).send_magic_link(email="a@x.de", link="https://l/#t=1", lang="en")
     assert queue.messages[0].subject == "Your access link"
     assert queue.messages[0].text == "Here: https://l/#t=1"
 
@@ -442,18 +449,14 @@ async def test_send_magic_link_falls_back_to_default_language() -> None:
     )
     session = FakeSession(scalars=[[tpl]])
     queue = FakeQueue()
-    await _service(session, queue).send_magic_link(
-        email="a@x.de", link="https://l", lang="en"
-    )
+    await _service(session, queue).send_magic_link(email="a@x.de", link="https://l", lang="en")
     assert queue.messages[0].subject == "Ihr Zugangslink"
 
 
 async def test_send_magic_link_builtin_fallback_in_english() -> None:
     session = FakeSession(scalars=[[]])
     queue = FakeQueue()
-    await _service(session, queue).send_magic_link(
-        email="a@x.de", link="https://l/#t=3", lang="en"
-    )
+    await _service(session, queue).send_magic_link(email="a@x.de", link="https://l/#t=3", lang="en")
     assert queue.messages[0].subject == "Your access link for STUPA Workflow"
     assert "use this link to access your application" in queue.messages[0].text
 
@@ -536,8 +539,11 @@ async def test_idempotency_base_changes_key() -> None:
         svc = _service(session, queue)
         svc.resolver = FakeResolver(["a@x.de"])  # type: ignore[assignment]
         await svc.handle_notify_action(
-            {"type": "notify", "templateKey": "status_update",
-             "recipients": [{"kind": "applicant"}]},
+            {
+                "type": "notify",
+                "templateKey": "status_update",
+                "recipients": [{"kind": "applicant"}],
+            },
             application_id=app_id,
             context={"status": "Z"},
             idempotency_base=base,

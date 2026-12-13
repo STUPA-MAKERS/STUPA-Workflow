@@ -54,9 +54,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -87,13 +85,9 @@ async def _audit_id(session: AsyncSession, action: AuditAction, target_id: str) 
     ).scalar_one()
 
 
-async def _top_with_fy(
-    session: AsyncSession, svc: BudgetTreeService
-) -> tuple[Budget, uuid.UUID]:
+async def _top_with_fy(session: AsyncSession, svc: BudgetTreeService) -> tuple[Budget, uuid.UUID]:
     g = await _gremium(session)
-    top = await svc.create_node(
-        BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id)
-    )
+    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     top_row = await session.get(Budget, top.id)
     assert top_row is not None
@@ -129,9 +123,7 @@ async def test_revert_booking_deletes_expense_and_reopens_invoice(
     inv_row = await session.get(Invoice, inv.id)
     assert inv_row is not None and inv_row.status == "paid"
 
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_EXPENSE_CREATE, str(booked.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_CREATE, str(booked.id))
     await RevertService(session).revert(audit_id, "admin")
 
     assert await session.get(BudgetExpense, booked.id) is None
@@ -145,9 +137,7 @@ async def test_revert_booking_deletes_expense_and_reopens_invoice(
 async def test_revert_transfer_deletes_both_rows(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
     g = await _gremium(session)
-    top = await svc.create_node(
-        BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", gremiumId=g.id)
-    )
+    top = await svc.create_node(BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", gremiumId=g.id))
     a = await svc.create_node(BudgetNodeCreate(key="01", name="A", parentId=top.id))
     b = await svc.create_node(BudgetNodeCreate(key="02", name="B", parentId=top.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -167,21 +157,21 @@ async def test_revert_transfer_deletes_both_rows(session: AsyncSession) -> None:
     await RevertService(session).revert(audit_id, "admin")
 
     rows = (
-        await session.execute(
-            select(BudgetExpense).where(
-                BudgetExpense.transfer_id == transfer.transfer_id
+        (
+            await session.execute(
+                select(BudgetExpense).where(BudgetExpense.transfer_id == transfer.transfer_id)
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert rows == []
 
 
 async def test_revert_node_create_deletes_node(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
     g = await _gremium(session)
-    node = await svc.create_node(
-        BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id)
-    )
+    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
     await RevertService(session).revert(audit_id, "admin")
     assert await session.get(Budget, node.id) is None
@@ -190,9 +180,7 @@ async def test_revert_node_create_deletes_node(session: AsyncSession) -> None:
 async def test_revert_node_update_restores_prior_name(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
     g = await _gremium(session)
-    node = await svc.create_node(
-        BudgetNodeCreate(key=f"NU{_suffix()}", name="Alt", gremiumId=g.id)
-    )
+    node = await svc.create_node(BudgetNodeCreate(key=f"NU{_suffix()}", name="Alt", gremiumId=g.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neu"))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_UPDATE, str(node.id))
     await RevertService(session).revert(audit_id, "admin")
@@ -206,9 +194,7 @@ async def test_revert_node_update_stale_when_changed_after(
     """Refuse a stale node revert: a later rename makes the old entry stale."""
     svc = BudgetTreeService(session, actor="tester")
     g = await _gremium(session)
-    node = await svc.create_node(
-        BudgetNodeCreate(key=f"NS{_suffix()}", name="Alt", gremiumId=g.id)
-    )
+    node = await svc.create_node(BudgetNodeCreate(key=f"NS{_suffix()}", name="Alt", gremiumId=g.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neu"))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_UPDATE, str(node.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neuer"))
@@ -224,9 +210,7 @@ async def test_revert_allocation_overwrite_restores_previous(
     top, fy_id = await _top_with_fy(session, svc)
     await svc.set_allocation(top.id, fy_id, AllocationSet(allocated=Decimal("1000")))
     await svc.set_allocation(top.id, fy_id, AllocationSet(allocated=Decimal("800")))
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id))
     await RevertService(session).revert(audit_id, "admin")
     alloc = await svc._allocation(top.id, fy_id)
     assert alloc is not None and alloc.allocated == Decimal("1000")
@@ -236,9 +220,7 @@ async def test_revert_first_allocation_removes_row(session: AsyncSession) -> Non
     svc = BudgetTreeService(session, actor="tester")
     top, fy_id = await _top_with_fy(session, svc)
     await svc.set_allocation(top.id, fy_id, AllocationSet(allocated=Decimal("250")))
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id))
     await RevertService(session).revert(audit_id, "admin")
     assert await svc._allocation(top.id, fy_id) is None
 
@@ -250,9 +232,7 @@ async def test_revert_allocation_stale_when_changed_after(
     svc = BudgetTreeService(session, actor="tester")
     top, fy_id = await _top_with_fy(session, svc)
     await svc.set_allocation(top.id, fy_id, AllocationSet(allocated=Decimal("1000")))
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_ALLOCATION_SET, str(top.id))
     await svc.set_allocation(top.id, fy_id, AllocationSet(allocated=Decimal("900")))
     with pytest.raises(ConflictError) as ei:
         await RevertService(session).revert(audit_id, "admin")
@@ -265,17 +245,11 @@ async def test_revert_expense_update_restores_prior_amount(
     svc = BudgetTreeService(session, actor="tester")
     top, fy_id = await _top_with_fy(session, svc)
     booked = await svc.book_expense(
-        ExpenseCreate(
-            budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("50"), description="x"
-        ),
+        ExpenseCreate(budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("50"), description="x"),
         actor="tester",
     )
-    await svc.update_expense(
-        booked.id, ExpenseUpdate(amount=Decimal("70"), description="geändert")
-    )
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_EXPENSE_UPDATE, str(booked.id)
-    )
+    await svc.update_expense(booked.id, ExpenseUpdate(amount=Decimal("70"), description="geändert"))
+    audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_UPDATE, str(booked.id))
     await RevertService(session).revert(audit_id, "admin")
     row = await session.get(BudgetExpense, booked.id)
     assert row is not None
@@ -289,15 +263,11 @@ async def test_revert_expense_update_stale_when_changed_after(
     svc = BudgetTreeService(session, actor="tester")
     top, fy_id = await _top_with_fy(session, svc)
     booked = await svc.book_expense(
-        ExpenseCreate(
-            budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("50"), description="x"
-        ),
+        ExpenseCreate(budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("50"), description="x"),
         actor="tester",
     )
     await svc.update_expense(booked.id, ExpenseUpdate(amount=Decimal("70")))
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_EXPENSE_UPDATE, str(booked.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_UPDATE, str(booked.id))
     await svc.update_expense(booked.id, ExpenseUpdate(amount=Decimal("90")))
     with pytest.raises(ConflictError) as ei:
         await RevertService(session).revert(audit_id, "admin")
@@ -309,24 +279,18 @@ async def test_revert_delete_action_is_not_revertable(session: AsyncSession) -> 
     svc = BudgetTreeService(session, actor="tester")
     top, fy_id = await _top_with_fy(session, svc)
     booked = await svc.book_expense(
-        ExpenseCreate(
-            budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("5"), description="x"
-        ),
+        ExpenseCreate(budgetId=top.id, fiscalYearId=fy_id, amount=Decimal("5"), description="x"),
         actor="tester",
     )
     await svc.delete_expense(booked.id)
-    audit_id = await _audit_id(
-        session, AuditAction.BUDGET_EXPENSE_DELETE, str(booked.id)
-    )
+    audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_DELETE, str(booked.id))
     with pytest.raises(ConflictError) as ei:
         await RevertService(session).revert(audit_id, "admin")
     assert ei.value.code == "not_revertable"
 
 
 def _manager() -> Principal:
-    return Principal(
-        sub="mgr-1", roles=["reviewer"], permissions={"application.manage"}
-    )
+    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"application.manage"})
 
 
 async def _seed_flow(
@@ -423,15 +387,19 @@ async def test_revert_status_change_moves_back_and_redo(
     assert reverted is not None and reverted.current_state_id == states["draft"].id
 
     rev_events = (
-        await session.execute(
-            select(StatusEvent).where(
-                StatusEvent.application_id == app.id,
-                StatusEvent.from_state_id == states["review"].id,
-                StatusEvent.to_state_id == states["draft"].id,
-                StatusEvent.transition_id.is_(None),
+        (
+            await session.execute(
+                select(StatusEvent).where(
+                    StatusEvent.application_id == app.id,
+                    StatusEvent.from_state_id == states["review"].id,
+                    StatusEvent.to_state_id == states["draft"].id,
+                    StatusEvent.transition_id.is_(None),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(rev_events) == 1
 
     redo_id = await _audit_id(session, AuditAction.STATUS_CHANGE, str(app.id))

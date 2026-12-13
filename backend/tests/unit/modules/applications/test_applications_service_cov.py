@@ -248,9 +248,19 @@ def test_field_from_row_maps_all_columns() -> None:
 def test_field_from_row_validation_falsy_becomes_none() -> None:
     """A falsy `validation` value such as `{}` becomes `None` through the or shortcut."""
     row = FormField(
-        key="x", type="text", label_i18n={"de": "x"}, help_i18n=None,
-        required=False, validation={}, visible_if=None, compute=None,
-        options=None, is_pii=False, is_promoted=False, promote_target=None, display_format=None,
+        key="x",
+        type="text",
+        label_i18n={"de": "x"},
+        help_i18n=None,
+        required=False,
+        validation={},
+        visible_if=None,
+        compute=None,
+        options=None,
+        is_pii=False,
+        is_promoted=False,
+        promote_target=None,
+        display_format=None,
     )
     field = _field_from_row(row)
     assert field.validation is None
@@ -376,9 +386,7 @@ async def test_get_without_pii_and_can_manage() -> None:
         scalar_results=[3],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
-    out = await svc.get(
-        app.id, include_pii=False, requester_sub="other", requester_can_manage=True
-    )
+    out = await svc.get(app.id, include_pii=False, requester_sub="other", requester_can_manage=True)
     assert out.is_owner is False
     assert out.can_edit is True
     assert out.can_edit_locked is False
@@ -396,9 +404,7 @@ async def test_get_edit_any_can_edit_locked() -> None:
         scalar_results=[3],
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
-    out = await svc.get(
-        app.id, include_pii=False, requester_sub="other", requester_edits_any=True
-    )
+    out = await svc.get(app.id, include_pii=False, requester_sub="other", requester_edits_any=True)
     assert out.can_edit is True
     assert out.can_edit_locked is True
 
@@ -489,9 +495,7 @@ class _FakeFlow:
     async def start_confirmed(self, application_id: Any) -> None:
         _FakeFlow.started.append((application_id, self.dispatcher))
 
-    async def available_transitions(
-        self, _app_id: Any, _principal: Any
-    ) -> list[Any]:
+    async def available_transitions(self, _app_id: Any, _principal: Any) -> list[Any]:
         return _FakeFlow.available
 
 
@@ -549,9 +553,7 @@ async def test_create_validation_error_422(_patch_forms: type[_FakeForms]) -> No
     """Answer 422 when the required field `title` is missing."""
     app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
-    _FakeForms.effective = _effective(
-        [_ff("title", required=True)], fv_id
-    )
+    _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)
     session = _Session(
         get_results=[app_type],
         execute_results=[[fv_id]],
@@ -704,9 +706,7 @@ async def test_patch_locked_state_bypass_succeeds(
     )
     session.get_results.append(locked)
     svc = ApplicationsService(session)  # type: ignore[arg-type]
-    out = await svc.patch(
-        app.id, {"title": "new"}, changed_by="u", bypass_state_lock=True
-    )
+    out = await svc.patch(app.id, {"title": "new"}, changed_by="u", bypass_state_lock=True)
     assert out.data == {"title": "new"}
     assert session.committed == 1
     assert any(type(o).__name__ == "SubmissionVersion" for o in session.added)
@@ -953,11 +953,19 @@ async def test_timeline_resolves_actor_names_and_states() -> None:
     app = _app()
     to_state = _state(key="approved")
     ev1 = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor="sub-1", at=NOW, note="hi",
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor="sub-1",
+        at=NOW,
+        note="hi",
         vote_id=None,
     )
     ev2 = _Obj(
-        from_state_id=to_state.id, to_state_id=to_state.id, actor=None, at=NOW, note=None,
+        from_state_id=to_state.id,
+        to_state_id=to_state.id,
+        actor=None,
+        at=NOW,
+        note=None,
         vote_id=None,
     )
     session = _Session(
@@ -987,12 +995,20 @@ async def test_timeline_links_the_vote_or_names_it_as_deleted() -> None:
     to_state = _state(key="approved")
     vote_id = uuid4()
     linked = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor=None, at=NOW,
-        note="vote:passed", vote_id=vote_id,
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor=None,
+        at=NOW,
+        note="vote:passed",
+        vote_id=vote_id,
     )
     deleted = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor=None, at=NOW,
-        note="vote:rejected", vote_id=None,
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor=None,
+        at=NOW,
+        note="vote:rejected",
+        vote_id=None,
     )
     session = _Session(
         get_results=[app, to_state, to_state, app, to_state, to_state],
@@ -1015,15 +1031,27 @@ async def test_timeline_applicant_view_names_the_gremium() -> None:
     app = _app(created_by="owner-sub")
     to_state = _state(key="approved")
     member = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor="sub-1", at=NOW, note=None,
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor="sub-1",
+        at=NOW,
+        note=None,
         vote_id=None,
     )
     own = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor="owner-sub", at=NOW, note=None,
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor="owner-sub",
+        at=NOW,
+        note=None,
         vote_id=None,
     )
     magic = _Obj(
-        from_state_id=None, to_state_id=to_state.id, actor="applicant", at=NOW, note=None,
+        from_state_id=None,
+        to_state_id=to_state.id,
+        actor="applicant",
+        at=NOW,
+        note=None,
         vote_id=None,
     )
     session = _Session(
@@ -1080,9 +1108,19 @@ async def test_versions_missing_404() -> None:
 async def test_pinned_fields_returns_the_version_fields() -> None:
     app = _app()
     row = _Obj(
-        key="title", type="text", label_i18n={"de": "t"}, help_i18n=None,
-        required=True, validation=None, visible_if=None, compute=None,
-        options=None, is_pii=False, is_promoted=False, promote_target=None, display_format=None,
+        key="title",
+        type="text",
+        label_i18n={"de": "t"},
+        help_i18n=None,
+        required=True,
+        validation=None,
+        visible_if=None,
+        compute=None,
+        options=None,
+        is_pii=False,
+        is_promoted=False,
+        promote_target=None,
+        display_format=None,
     )
     session = _Session(scalars_results=[[row]])
     svc = ApplicationsService(session)  # type: ignore[arg-type]
@@ -1103,6 +1141,7 @@ def _patch_search(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _rank(q: str, cols: list[Any], *, dialect: str = "postgresql") -> Any:
         from sqlalchemy import literal
+
         return literal(True), literal(1)
 
     monkeypatch.setattr(listing_mod, "trigram_rank", _rank)
@@ -1201,6 +1240,7 @@ async def test_list_applications_sqlite_search_fallback(
 
     def _rank(q: str, cols: list[Any], *, dialect: str = "postgresql") -> Any:
         from sqlalchemy import literal
+
         return literal(True), literal(1)
 
     monkeypatch.setattr(listing_mod, "trigram_rank", _rank)
@@ -1317,9 +1357,7 @@ async def test_list_tasks_keeps_ballot_and_transition_rows_only(
 async def test_task_filters_full_reader_with_transition() -> None:
     """A full reader gets no read-scope clause; any manual task exit counts."""
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
-    filters = await svc._task_filters(
-        _principal(_perms={"application.read"}), can_transition=True
-    )
+    filters = await svc._task_filters(_principal(_perms={"application.read"}), can_transition=True)
     assert len(filters) == 3
     sql = _sql(filters[-1])
     assert "vote.status = 'open'" in sql
@@ -1481,12 +1519,22 @@ async def test_add_comment_missing_app_404() -> None:
 async def test_list_comments_include_internal() -> None:
     app = _app()
     c1 = _Obj(
-        id=uuid4(), author="sub-1", author_kind="principal", body="intern",
-        visibility="internal", at=NOW, mentions=[],
+        id=uuid4(),
+        author="sub-1",
+        author_kind="principal",
+        body="intern",
+        visibility="internal",
+        at=NOW,
+        mentions=[],
     )
     c2 = _Obj(
-        id=uuid4(), author=None, author_kind="applicant", body="öffentlich",
-        visibility="public", at=NOW, mentions=[],
+        id=uuid4(),
+        author=None,
+        author_kind="applicant",
+        body="öffentlich",
+        visibility="public",
+        at=NOW,
+        mentions=[],
     )
     session = _Session(
         get_results=[app],
@@ -1503,8 +1551,13 @@ async def test_list_comments_include_internal() -> None:
 async def test_list_comments_public_only() -> None:
     app = _app()
     c = _Obj(
-        id=uuid4(), author="sub-1", author_kind="principal", body="x",
-        visibility="public", at=NOW, mentions=[],
+        id=uuid4(),
+        author="sub-1",
+        author_kind="principal",
+        body="x",
+        visibility="public",
+        at=NOW,
+        mentions=[],
     )
     session = _Session(
         get_results=[app],
@@ -1553,9 +1606,7 @@ async def test_anonymize_full_with_files_service_commit(
     files_calls: list[Any] = []
 
     class _Files:
-        async def delete_for_application(
-            self, app_id: Any, *, comments: Any, actor: str
-        ) -> None:
+        async def delete_for_application(self, app_id: Any, *, comments: Any, actor: str) -> None:
             files_calls.append((app_id, actor))
 
     svc = ApplicationsService(session)  # type: ignore[arg-type]
@@ -1645,7 +1696,6 @@ async def test_current_version_value() -> None:
     session = _Session(scalar_results=[5])
     svc = ApplicationsService(session)  # type: ignore[arg-type]
     assert await svc._current_version(uuid4()) == 5
-
 
 
 def _comment(**over: Any) -> Any:

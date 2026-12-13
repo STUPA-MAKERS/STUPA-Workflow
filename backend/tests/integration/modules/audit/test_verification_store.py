@@ -27,9 +27,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -72,9 +70,7 @@ async def test_store_the_first_break_of_a_tampered_chain(
     await session.commit()
     with engine.begin() as conn:
         conn.execute(text("SET LOCAL session_replication_role = replica"))
-        conn.execute(
-            text("UPDATE audit_entry SET actor = 'evil' WHERE id = :i"), {"i": first.id}
-        )
+        conn.execute(text("UPDATE audit_entry SET actor = 'evil' WHERE id = :i"), {"i": first.id})
 
     row = await svc.verify_and_store(trigger="cron")
 
@@ -224,9 +220,7 @@ async def test_a_permanently_broken_chain_keeps_the_store_bounded(
     await session.commit()
     with engine.begin() as conn:
         conn.execute(text("SET LOCAL session_replication_role = replica"))
-        conn.execute(
-            text("UPDATE audit_entry SET actor = 'evil' WHERE id = :i"), {"i": first.id}
-        )
+        conn.execute(text("UPDATE audit_entry SET actor = 'evil' WHERE id = :i"), {"i": first.id})
 
     detection = await svc.verify_and_store(trigger="manual", triggered_by="admin-1")
     assert detection.valid is False

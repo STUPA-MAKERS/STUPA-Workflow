@@ -47,9 +47,7 @@ async def _items(session: AsyncSession, application_id: object) -> list[MeetingA
     return list(
         (
             await session.scalars(
-                select(MeetingAgendaItem).where(
-                    MeetingAgendaItem.application_id == application_id
-                )
+                select(MeetingAgendaItem).where(MeetingAgendaItem.application_id == application_id)
             )
         ).all()
     )
@@ -108,8 +106,7 @@ async def test_no_planned_meeting_skips_the_item(
         flow = await seed_agenda_flow(session)
         app = await make_application(session, flow)
         await make_meeting(session, flow.gremium, day=today, status="live")
-        await make_meeting(session, flow.gremium, day=today + timedelta(days=2),
-                           status="closed")
+        await make_meeting(session, flow.gremium, day=today + timedelta(days=2), status="closed")
 
         result = await FlowService(session, FlowExtrasActionDispatcher(maker)).fire(
             app.id, flow.to_vote.id, admin()

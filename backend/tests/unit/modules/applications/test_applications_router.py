@@ -162,9 +162,7 @@ class _FakeService:
         self.deleted = application_id
         self.deleted_actor = actor
 
-    async def set_archived(
-        self, application_id, *, archived, actor=None, strip_pii_fields=False
-    ):
+    async def set_archived(self, application_id, *, archived, actor=None, strip_pii_fields=False):
         self.archived_call = (application_id, archived, actor)
         self.archived_strip = strip_pii_fields
         return _out(application_id, with_pii=False)
@@ -243,7 +241,10 @@ class _FakeService:
             at=_NOW,
             attachments=[
                 MessageAttachmentOut(
-                    id=aid, filename=f"f{i}.pdf", mime="application/pdf", size=1,
+                    id=aid,
+                    filename=f"f{i}.pdf",
+                    mime="application/pdf",
+                    size=1,
                     scan_state="scanning",
                 )
                 for i, aid in enumerate(attachment_ids)
@@ -1024,7 +1025,6 @@ def test_openapi_declares_error_responses(client: TestClient) -> None:
     assert {"400", "401", "403", "404", "422"} <= set(comments["responses"])
 
 
-
 def test_patch_comment_passes_session_identity(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
@@ -1053,9 +1053,7 @@ def test_patch_comment_sets_can_manage_for_manager(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     _as_principal(app, "application.read", "application.manage")
-    r = client.patch(
-        f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": "x"}
-    )
+    r = client.patch(f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": "x"})
     assert r.status_code == 200
     assert fake_service.comment_write_args is not None
     assert fake_service.comment_write_args["can_manage"] is True
@@ -1092,9 +1090,7 @@ def test_patch_comment_empty_body_422(app: FastAPI, client: TestClient) -> None:
     assert r.status_code == 422
 
 
-def test_delete_comment_204(
-    app: FastAPI, client: TestClient, fake_service: _FakeService
-) -> None:
+def test_delete_comment_204(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
     _as_principal(app, "application.read")
     cid = uuid4()
     r = client.delete(f"/api/applications/{uuid4()}/comments/{cid}")
@@ -1111,6 +1107,4 @@ def test_delete_comment_requires_read_access_403(app: FastAPI, client: TestClien
 
 
 def test_delete_comment_requires_auth_401(client: TestClient) -> None:
-    assert (
-        client.delete(f"/api/applications/{uuid4()}/comments/{uuid4()}").status_code == 401
-    )
+    assert client.delete(f"/api/applications/{uuid4()}/comments/{uuid4()}").status_code == 401

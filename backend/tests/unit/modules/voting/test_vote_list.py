@@ -178,8 +178,13 @@ async def test_list_orders_decorates_and_reads_own_ballots(scope: dict[str, Any]
     db.scalar_results = [3]
     principal = Principal(sub="v", groups={vote_group_key(GID)})
     page = await listing.list_votes(
-        db, principal, statuses=["open", "open", "closed", "cancelled"], q="Sitzung",
-        gremium_id=GID, limit=10, offset=0,
+        db,
+        principal,
+        statuses=["open", "open", "closed", "cancelled"],
+        q="Sitzung",
+        gremium_id=GID,
+        limit=10,
+        offset=0,
     )
     assert page.total == 3
     first, second, third = page.items
@@ -288,9 +293,7 @@ class _ListService:
 
     async def list_visible(self, principal: Principal, **kw: Any) -> Page[VoteListItem]:
         self.kw = {"sub": principal.sub, **kw}
-        item = VoteListItem(
-            id=uuid4(), status="open", secret=True, createdAt=CREATED, canCast=True
-        )
+        item = VoteListItem(id=uuid4(), status="open", secret=True, createdAt=CREATED, canCast=True)
         return Page[VoteListItem](items=[item], total=1, limit=kw["limit"], offset=kw["offset"])
 
 

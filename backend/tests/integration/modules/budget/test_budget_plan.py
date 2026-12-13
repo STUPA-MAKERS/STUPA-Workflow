@@ -218,11 +218,13 @@ async def test_a_line_below_a_titel_has_the_side_of_the_titel(session: AsyncSess
     vid = _version(plan).id
     plan = await t.svc.set_line(vid, t.exp_a.id, PlanLineSet(amount=D(5)))
     assert {line.budget_id: line.side for line in _version(plan).lines} == {
-        t.exp.id: None, t.exp_a.id: None,
+        t.exp.id: None,
+        t.exp_a.id: None,
     }
     plan = await t.svc.set_line(vid, t.exp.id, PlanLineSet(side="expense"))
     assert {line.budget_id: line.side for line in _version(plan).lines} == {
-        t.exp.id: "expense", t.exp_a.id: "expense",
+        t.exp.id: "expense",
+        t.exp_a.id: "expense",
     }
     stored = dict(
         (
@@ -352,7 +354,10 @@ async def test_plan_switch_gives_open_years_a_draft(session: AsyncSession) -> No
     assert (first.number, first.state, len(plan.versions)) == (0, "draft", 1)
     assert first.in_force_at is None
     assert _amounts(first) == {
-        t.inc.id: D(0), t.exp.id: D(30), t.exp_a.id: D(30), t.exp_b.id: D(0),
+        t.inc.id: D(0),
+        t.exp.id: D(30),
+        t.exp_a.id: D(30),
+        t.exp_b.id: D(0),
     }
     assert {(line.side, line.name, line.path_key) for line in first.lines} == {(None, None, None)}
     assert await _allocations(session, t) == before
@@ -387,9 +392,10 @@ async def test_the_plan_switch_goes_off_only_without_a_decision(session: AsyncSe
     first = await session.scalar(select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id))
     assert (await t.svc.set_plan_switch(t.top.id, False)).plan_enabled is False
     await session.commit()
-    assert await session.scalar(
-        select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id)
-    ) is None
+    assert (
+        await session.scalar(select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id))
+        is None
+    )
     with pytest.raises(ConflictError) as off:
         await t.svc.set_plan_steps(t.top.id, PlanStepsSet(steps=()))
     assert _code(off) == "plan_not_enabled"
@@ -399,9 +405,7 @@ async def test_the_plan_switch_goes_off_only_without_a_decision(session: AsyncSe
 
     await t.svc.set_plan_switch(t.top.id, True)
     await session.commit()
-    second = await session.scalar(
-        select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id)
-    )
+    second = await session.scalar(select(BudgetPlan.id).where(BudgetPlan.fiscal_year_id == t.fy.id))
     assert second not in (None, first)
     await _in_force(t)
     with pytest.raises(ConflictError) as held:
@@ -488,11 +492,17 @@ async def test_create_plan_copies_the_plan_in_force_of_another_year(
     )
     assert copy.state == "draft"
     assert _amounts(copy) == {
-        t.inc.id: D(100), t.exp.id: D(100), t.exp_a.id: D(60), t.exp_b.id: D(40),
+        t.inc.id: D(100),
+        t.exp.id: D(100),
+        t.exp_a.id: D(60),
+        t.exp_b.id: D(40),
     }
     line = next(x for x in copy.lines if x.budget_id == t.exp_a.id)
     assert (line.note, line.transferable, line.name, line.path_key) == (
-        "je Fachschaft", True, None, None,
+        "je Fachschaft",
+        True,
+        None,
+        None,
     )
 
 
@@ -582,12 +592,8 @@ async def test_a_side_sum_above_the_largest_amount_is_refused(session: AsyncSess
     Rule: (spec 000794).
     """
     t = await _tree(session)
-    more = await t.svc.create_node(
-        BudgetNodeCreate(key="9", name="Sonstiges", parentId=t.top.id)
-    )
-    gain = await t.svc.create_node(
-        BudgetNodeCreate(key="2", name="Spenden", parentId=t.top.id)
-    )
+    more = await t.svc.create_node(BudgetNodeCreate(key="9", name="Sonstiges", parentId=t.top.id))
+    gain = await t.svc.create_node(BudgetNodeCreate(key="2", name="Spenden", parentId=t.top.id))
     vid = _version(await _draft(t)).id
     await t.svc.set_line(vid, more.id, PlanLineSet(side="expense"))
     await t.svc.set_line(vid, gain.id, PlanLineSet(side="income"))
@@ -741,7 +747,10 @@ async def test_the_default_changes_no_line_that_exists(session: AsyncSession) ->
     await session.commit()
     nachtrag = await t.svc.create_nachtrag(t.top.id, t.fy.id)
     assert _coverable(nachtrag) == {
-        t.inc.id: False, t.exp.id: False, t.exp_a.id: True, t.exp_b.id: False,
+        t.inc.id: False,
+        t.exp.id: False,
+        t.exp_a.id: True,
+        t.exp_b.id: False,
     }
 
 
@@ -761,7 +770,9 @@ async def test_a_version_exports_with_the_year_before_and_the_version_before(
     )
     first = await t.svc.plan_export(_version(plan).id, today)
     assert (first.head.title, first.head.state, first.head.prev_year) == (
-        "Haushaltsplan VS-Mittel 2026", "in_force", None,
+        "Haushaltsplan VS-Mittel 2026",
+        "in_force",
+        None,
     )
     assert first.head.exported_on == today
     assert [(g.group, g.amount) for g in first.groups] == [("income", D(100)), ("expense", D(100))]
@@ -777,10 +788,14 @@ async def test_a_version_exports_with_the_year_before_and_the_version_before(
     await t.svc.set_line(nachtrag.id, t.exp_a.id, PlanLineSet(amount=D(80)))
     second = await t.svc.plan_export(nachtrag.id, today)
     assert (second.head.version, second.head.mark, second.nachtrag) == (
-        "Nachtrag 1", "Entwurf", True,
+        "Nachtrag 1",
+        "Entwurf",
+        True,
     )
     assert [(r.amount, r.base, r.change) for r in second.groups[1].rows] == [
-        (D(120), D(100), D(20)), (D(80), D(60), D(20)), (D(40), D(40), D(0)),
+        (D(120), D(100), D(20)),
+        (D(80), D(60), D(20)),
+        (D(40), D(40), D(0)),
     ]
 
     nxt = await t.svc.create_fiscal_year(t.top.id, FiscalYearCreate(year=2027))
@@ -883,7 +898,6 @@ async def test_a_line_compares_with_its_predecessor(session: AsyncSession) -> No
     await session.commit()
     copy = _version(await t.svc.get_plan(t.top.id, later.id))
     assert set(_predecessors(copy).values()) <= {None}
-
 
 
 def _year_before_by_hand(
@@ -1142,7 +1156,11 @@ async def test_create_a_cost_centre_in_a_draft(session: AsyncSession) -> None:
     )
     assert len(_version(direct).lines) == 6
     for payload, error, code in (
-        (PlanNodeCreate(parentId=t.top.id, key="9", name="X"), ValidationProblem, "plan_side_missing"),  # noqa: E501
+        (
+            PlanNodeCreate(parentId=t.top.id, key="9", name="X"),
+            ValidationProblem,
+            "plan_side_missing",
+        ),
         (PlanNodeCreate(parentId=t.exp.id, key="3", name="X"), ConflictError, "budget_key_exists"),
     ):
         with pytest.raises(error) as exc:
@@ -1181,8 +1199,11 @@ async def test_in_force_writes_the_allocations(session: AsyncSession) -> None:
     t = await _tree(session)
     await _in_force(t)
     assert await _allocated(session, t.fy.id) == {
-        t.top.id: D(100), t.inc.id: D(0), t.exp.id: D(100),
-        t.exp_a.id: D(60), t.exp_b.id: D(40),
+        t.top.id: D(100),
+        t.inc.id: D(0),
+        t.exp.id: D(100),
+        t.exp_a.id: D(60),
+        t.exp_b.id: D(40),
     }
 
 
@@ -1212,8 +1233,11 @@ async def test_nachtrag(session: AsyncSession) -> None:
     plan = await _in_force_from(t, nachtrag.id)
     assert [v.state for v in plan.versions] == ["replaced", "in_force"]
     assert await _allocated(session, t.fy.id) == {
-        t.top.id: D(120), t.inc.id: D(0), t.exp.id: D(120),
-        t.exp_a.id: D(80), t.exp_b.id: D(40),
+        t.top.id: D(120),
+        t.inc.id: D(0),
+        t.exp.id: D(120),
+        t.exp_a.id: D(80),
+        t.exp_b.id: D(40),
     }
 
 
@@ -1331,9 +1355,10 @@ async def test_delete_of_a_cost_centre_in_a_decided_plan(session: AsyncSession) 
     await t.svc.set_line(_version(plan).id, leaf.id, PlanLineSet(amount=D(0)))
     await session.commit()
     await t.svc.delete_node(leaf.id)
-    assert await session.scalar(
-        select(BudgetPlanLine.id).where(BudgetPlanLine.budget_id == leaf.id)
-    ) is None
+    assert (
+        await session.scalar(select(BudgetPlanLine.id).where(BudgetPlanLine.budget_id == leaf.id))
+        is None
+    )
     await t.svc.set_plan_state(_version(plan).id, PlanStateSet(state="in_force"))
     await session.commit()
     with pytest.raises(ConflictError) as exc:
@@ -1449,7 +1474,8 @@ async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSessi
     live = await t.svc.plan_file_for_protocol(vid, (), today)
     assert live is not None
     assert (live.name, live.config["plan"]["mark"]) == (  # type: ignore[index]
-        "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf", "Entwurf",
+        "Haushaltsplan_VS-Mittel_2026_Entwurf.pdf",
+        "Entwurf",
     )
     assert await t.svc.plan_file_for_protocol(None, (), today) is None
 
@@ -1498,7 +1524,9 @@ async def test_a_reader_gets_the_drafts_for_a_reading(session: AsyncSession) -> 
     every = {p.plan_version_id: p for p in await t.svc.reading_plans(gremium, None)}
     assert set(every) == {vid, other_vid}
     assert (every[vid].reading, every[vid].step, every[vid].title) == (
-        True, "Lesung", "Haushaltsplan VS-Mittel 2026: Lesung",
+        True,
+        "Lesung",
+        "Haushaltsplan VS-Mittel 2026: Lesung",
     )
     assert [p.plan_version_id for p in await t.svc.reading_plans(gremium, {viewer})] == [vid]
     members = await t.svc.reading_plans(gremium, {gremium})
@@ -1952,7 +1980,11 @@ async def test_a_line_request_changes_only_the_fields_it_names(session: AsyncSes
     out = _version(await t.svc.set_line(vid, t.exp_a.id, PlanLineSet(amount=D(95))))
     line = next(ln for ln in out.lines if ln.budget_id == t.exp_a.id)
     assert (line.amount, line.note, line.blocked, line.transferable, line.coverable) == (
-        D(95), "alt", D(10), True, False,
+        D(95),
+        "alt",
+        D(10),
+        True,
+        False,
     )
     cleared = _version(await t.svc.set_line(vid, t.exp_a.id, PlanLineSet(note=None)))
     assert next(ln for ln in cleared.lines if ln.budget_id == t.exp_a.id).note is None
@@ -2218,7 +2250,8 @@ async def test_an_income_side_takes_the_vermerke_off_the_draft_line(
     await session.commit()
     session.expire_all()
     line = next(
-        ln for ln in _version(await t.svc.get_plan(t.top.id, t.fy.id)).lines
+        ln
+        for ln in _version(await t.svc.get_plan(t.top.id, t.fy.id)).lines
         if ln.budget_id == t.exp_a.id
     )
     assert (line.side, line.transferable, line.coverable) == ("income", False, False)
@@ -2259,7 +2292,10 @@ async def test_a_decided_version_keeps_the_side_of_its_titel(session: AsyncSessi
     await session.rollback()
     nachtrag = _version(await t.svc.create_nachtrag(t.top.id, t.fy.id))
     assert {line.budget_id: line.side for line in nachtrag.lines} == {
-        t.inc.id: "income", t.exp.id: "expense", t.exp_a.id: "expense", t.exp_b.id: "expense",
+        t.inc.id: "income",
+        t.exp.id: "expense",
+        t.exp_a.id: "expense",
+        t.exp_b.id: "expense",
     }
     moved = _version(await t.svc.set_line(nachtrag.id, t.exp.id, PlanLineSet(side="income")))
     assert next(x for x in moved.lines if x.budget_id == t.exp.id).side == "income"
@@ -2446,9 +2482,7 @@ async def test_a_write_beside_a_plan_waits_for_the_lock_of_its_budget(
             return None
 
     async with maker() as holder:
-        await holder.execute(
-            select(Budget.id).where(Budget.id == t.top.id).with_for_update()
-        )
+        await holder.execute(select(Budget.id).where(Budget.id == t.top.id).with_for_update())
         task = asyncio.create_task(run())
         await asyncio.sleep(0.3)
         assert not task.done()
@@ -2758,9 +2792,7 @@ async def test_a_year_changes_only_through_its_own_budget(session: AsyncSession)
     with pytest.raises(NotFoundError):
         await other.svc.update_fiscal_year(other.top.id, own.fy.id, FiscalYearUpdate(year=2040))
     with pytest.raises(NotFoundError):
-        await other.svc.update_fiscal_year(
-            other.top.id, own.fy.id, FiscalYearUpdate(active=False)
-        )
+        await other.svc.update_fiscal_year(other.top.id, own.fy.id, FiscalYearUpdate(active=False))
     with pytest.raises(NotFoundError):
         await other.svc.set_fiscal_year_closed(other.top.id, own.fy.id, closed=True)
     with pytest.raises(NotFoundError):
@@ -2946,9 +2978,7 @@ async def test_only_a_taken_key_is_a_key_conflict(
 
     monkeypatch.setattr(t.svc, "_check_gremium", unchecked)
     with pytest.raises(IntegrityError):
-        await t.svc.update_node(
-            t.exp.id, BudgetNodeUpdate(key="77", viewGremiumId=uuid.uuid4())
-        )
+        await t.svc.update_node(t.exp.id, BudgetNodeUpdate(key="77", viewGremiumId=uuid.uuid4()))
     await session.rollback()
     with pytest.raises(IntegrityError):
         await t.svc.create_node(
@@ -3228,13 +3258,14 @@ async def test_a_draft_gives_a_cost_centre_its_new_name_and_key(session: AsyncSe
     with pytest.raises(ValidationProblem) as no_node:
         await t.svc.rename_line(vid, uuid.uuid4(), PlanLineRename(name="Neu"))
     assert [_code(bad), _code(taken), _code(no_line), _code(no_node)] == [
-        "budget_key_invalid", "budget_key_exists", "plan_line_missing", "plan_line_missing",
+        "budget_key_invalid",
+        "budget_key_exists",
+        "plan_line_missing",
+        "plan_line_missing",
     ]
 
     await t.svc.rename_line(vid, t.exp.id, PlanLineRename(key="9"))
-    plan = await t.svc.rename_line(
-        vid, t.exp_a.id, PlanLineRename(name="Fachschaftsräte", key="5")
-    )
+    plan = await t.svc.rename_line(vid, t.exp_a.id, PlanLineRename(name="Fachschaftsräte", key="5"))
     with pytest.raises(ConflictError) as in_draft:
         await t.svc.rename_line(vid, t.exp_b.id, PlanLineRename(key="5"))
     assert _code(in_draft) == "budget_key_exists"
@@ -3388,9 +3419,7 @@ async def _antrag(
     `has_budget` is the flag of its type: an Antrag of a type without it asks for no
     money (spec 001033).
     """
-    app_type = ApplicationType(
-        key=f"t-{uuid.uuid4().hex[:8]}", name_i18n={}, has_budget=has_budget
-    )
+    app_type = ApplicationType(key=f"t-{uuid.uuid4().hex[:8]}", name_i18n={}, has_budget=has_budget)
     session.add(app_type)
     await session.flush()
     fv = FormVersion(application_type_id=app_type.id, version=1)
@@ -3604,9 +3633,7 @@ async def test_a_cost_centre_of_another_year_does_not_make_a_titel_a_node(
     """
     t = await _tree(session)
     await _in_force(t)
-    later = await t.svc.create_node(
-        BudgetNodeCreate(key="9", name="Gebühren", parentId=t.inc.id)
-    )
+    later = await t.svc.create_node(BudgetNodeCreate(key="9", name="Gebühren", parentId=t.inc.id))
     await session.commit()
 
     def booking(budget_id: uuid.UUID) -> ExpenseCreate:

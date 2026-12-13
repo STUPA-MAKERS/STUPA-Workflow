@@ -66,8 +66,7 @@ async def seed_vote_flow(
     await FormVersionWriter(session).create_form_version(
         app_type.id,
         FormVersionCreate(
-            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"},
-                                 required=True)],
+            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)],
             activate=True,
         ),
         "tester",
@@ -76,41 +75,69 @@ async def seed_vote_flow(
     session.add(flow)
     await session.flush()
     states = {
-        "review": State(flow_version_id=flow.id, key="review", label_i18n={},
-                        edit_allowed=True, is_initial=True),
-        "voting": State(flow_version_id=flow.id, key="voting", label_i18n={},
-                        edit_allowed=False, kind="vote",
-                        config={"gremiumId": str(gremium.id)}),
-        "approved": State(flow_version_id=flow.id, key="approved", label_i18n={},
-                          edit_allowed=False),
-        "rejected": State(flow_version_id=flow.id, key="rejected", label_i18n={},
-                          edit_allowed=False),
+        "review": State(
+            flow_version_id=flow.id, key="review", label_i18n={}, edit_allowed=True, is_initial=True
+        ),
+        "voting": State(
+            flow_version_id=flow.id,
+            key="voting",
+            label_i18n={},
+            edit_allowed=False,
+            kind="vote",
+            config={"gremiumId": str(gremium.id)},
+        ),
+        "approved": State(
+            flow_version_id=flow.id, key="approved", label_i18n={}, edit_allowed=False
+        ),
+        "rejected": State(
+            flow_version_id=flow.id, key="rejected", label_i18n={}, edit_allowed=False
+        ),
     }
     session.add_all(list(states.values()))
     await session.flush()
     transitions = {
-        "start": Transition(flow_version_id=flow.id, from_state_id=states["review"].id,
-                            to_state_id=states["voting"].id, label_i18n={}, actions=[],
-                            order=0),
-        "pass": Transition(flow_version_id=flow.id, from_state_id=states["voting"].id,
-                           to_state_id=states["approved"].id, label_i18n={},
-                           branch="pass", guard=pass_guard, actions=[], order=0),
-        "abort": Transition(flow_version_id=flow.id, from_state_id=states["voting"].id,
-                            to_state_id=states["review"].id, label_i18n={}, actions=[],
-                            order=2),
+        "start": Transition(
+            flow_version_id=flow.id,
+            from_state_id=states["review"].id,
+            to_state_id=states["voting"].id,
+            label_i18n={},
+            actions=[],
+            order=0,
+        ),
+        "pass": Transition(
+            flow_version_id=flow.id,
+            from_state_id=states["voting"].id,
+            to_state_id=states["approved"].id,
+            label_i18n={},
+            branch="pass",
+            guard=pass_guard,
+            actions=[],
+            order=0,
+        ),
+        "abort": Transition(
+            flow_version_id=flow.id,
+            from_state_id=states["voting"].id,
+            to_state_id=states["review"].id,
+            label_i18n={},
+            actions=[],
+            order=2,
+        ),
     }
     if with_fail:
         transitions["fail"] = Transition(
-            flow_version_id=flow.id, from_state_id=states["voting"].id,
-            to_state_id=states["rejected"].id, label_i18n={}, branch="fail",
-            actions=[], order=1,
+            flow_version_id=flow.id,
+            from_state_id=states["voting"].id,
+            to_state_id=states["rejected"].id,
+            label_i18n={},
+            branch="fail",
+            actions=[],
+            order=1,
         )
     session.add_all(list(transitions.values()))
     await session.commit()
     app, _ = await ApplicationsService(session).create(
         ApplicationCreate.model_validate(
-            {"typeId": str(app_type.id), "data": {"title": "T"},
-             "applicantEmail": "a@example.org"}
+            {"typeId": str(app_type.id), "data": {"title": "T"}, "applicantEmail": "a@example.org"}
         )
     )
     row = await session.get(Application, app.id)
@@ -172,9 +199,7 @@ def manager() -> Principal:
 
 async def audit_actions(session: AsyncSession, target_id: uuid.UUID) -> list[AuditEntry]:
     rows = await session.execute(
-        select(AuditEntry)
-        .where(AuditEntry.target_id == str(target_id))
-        .order_by(AuditEntry.id)
+        select(AuditEntry).where(AuditEntry.target_id == str(target_id)).order_by(AuditEntry.id)
     )
     return list(rows.scalars().all())
 

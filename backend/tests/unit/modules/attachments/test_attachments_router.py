@@ -121,8 +121,11 @@ class _FakeService:
         self.listed = application_id
         return [
             AttachmentOut(
-                id=ATT_ID, filename="doc.pdf", mime="application/pdf",
-                size=3, scanned=True,
+                id=ATT_ID,
+                filename="doc.pdf",
+                mime="application/pdf",
+                size=3,
+                scanned=True,
             )
         ]
 
@@ -192,9 +195,7 @@ def test_upload_requires_auth_401(client: TestClient) -> None:
     assert r.status_code == 401
 
 
-def test_list_attachments_ok(
-    app: FastAPI, client: TestClient, fake_service: _FakeService
-) -> None:
+def test_list_attachments_ok(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
     _as(app, "application.read")
     r = client.get(f"/api/applications/{APP_ID}/attachments")
     assert r.status_code == 200
@@ -246,9 +247,7 @@ def test_upload_long_field_key_422(
     assert fake_service.uploaded == []
 
 
-def test_upload_too_large_413(
-    app: FastAPI, client: TestClient, fake_service: _FakeService
-) -> None:
+def test_upload_too_large_413(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
     """Answer 413 from the capped read of the router, before the service."""
     _as(app, "application.manage")
     fake_service.max_bytes = 8
@@ -385,9 +384,7 @@ def test_get_files_service_builds_from_app_state() -> None:
 
 def test_endpoints_declare_problem_responses(app: FastAPI) -> None:
     spec = app.openapi()
-    upload = spec["paths"]["/api/applications/{application_id}/attachments"]["post"][
-        "responses"
-    ]
+    upload = spec["paths"]["/api/applications/{application_id}/attachments"]["post"]["responses"]
     for code in ("401", "403", "404", "413", "415", "503"):
         assert code in upload, f"upload missing {code}"
         assert list(upload[code]["content"]) == ["application/problem+json"]
@@ -434,9 +431,7 @@ def test_delete_ok_with_edit_any(
 
 def _as_applicant(app: FastAPI) -> None:
     app.dependency_overrides[get_current_principal] = lambda: None
-    app.dependency_overrides[get_current_applicant] = lambda: Applicant(
-        application_id=str(APP_ID)
-    )
+    app.dependency_overrides[get_current_applicant] = lambda: Applicant(application_id=str(APP_ID))
 
 
 def test_delete_applicant_open_state_ok(
@@ -474,9 +469,7 @@ def test_delete_manage_bypasses_lock(
 
 
 def test_delete_declares_409(app: FastAPI) -> None:
-    responses = app.openapi()["paths"]["/api/attachments/{attachment_id}"]["delete"][
-        "responses"
-    ]
+    responses = app.openapi()["paths"]["/api/attachments/{attachment_id}"]["delete"]["responses"]
     assert list(responses["409"]["content"]) == ["application/problem+json"]
 
 

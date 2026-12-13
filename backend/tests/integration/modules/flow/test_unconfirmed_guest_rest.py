@@ -72,8 +72,9 @@ class _ListQueue:
 
 
 class _Seed:
-    def __init__(self, type_id: uuid.UUID, states: dict[str, State],
-                 transition_id: uuid.UUID) -> None:
+    def __init__(
+        self, type_id: uuid.UUID, states: dict[str, State], transition_id: uuid.UUID
+    ) -> None:
         self.type_id = type_id
         self.states = states
         self.transition_id = transition_id
@@ -98,9 +99,7 @@ def settings(migrated: tuple[str, str]) -> Settings:
     )
 
 
-async def _seed(
-    maker: async_sessionmaker[AsyncSession], *, automatic: bool
-) -> _Seed:
+async def _seed(maker: async_sessionmaker[AsyncSession], *, automatic: bool) -> _Seed:
     """Create a type and a flow `eingang` -> `pruefung`.
 
     The one transition is automatic when `automatic` is true, else manual.
@@ -118,8 +117,9 @@ async def _seed(
         await FormVersionWriter(session).create_form_version(
             app_type.id,
             FormVersionCreate(
-                fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"},
-                                     required=True)],
+                fields=[
+                    FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)
+                ],
                 activate=True,
             ),
             "tester",
@@ -128,18 +128,31 @@ async def _seed(
         session.add(flow)
         await session.flush()
         states = {
-            "eingang": State(flow_version_id=flow.id, key="eingang",
-                             label_i18n={"de": "Eingang"}, edit_allowed=True,
-                             is_initial=True),
-            "pruefung": State(flow_version_id=flow.id, key="pruefung",
-                              label_i18n={"de": "Prüfung"}, edit_allowed=False),
+            "eingang": State(
+                flow_version_id=flow.id,
+                key="eingang",
+                label_i18n={"de": "Eingang"},
+                edit_allowed=True,
+                is_initial=True,
+            ),
+            "pruefung": State(
+                flow_version_id=flow.id,
+                key="pruefung",
+                label_i18n={"de": "Prüfung"},
+                edit_allowed=False,
+            ),
         }
         session.add_all(list(states.values()))
         await session.flush()
         transition = Transition(
-            flow_version_id=flow.id, from_state_id=states["eingang"].id,
-            to_state_id=states["pruefung"].id, label_i18n={"de": "Prüfen"},
-            guard=None, actions=[], order=0, automatic=automatic,
+            flow_version_id=flow.id,
+            from_state_id=states["eingang"].id,
+            to_state_id=states["pruefung"].id,
+            label_i18n={"de": "Prüfen"},
+            guard=None,
+            actions=[],
+            order=0,
+            automatic=automatic,
         )
         session.add(transition)
         await session.commit()
@@ -148,8 +161,12 @@ async def _seed(
 
 def _payload(type_id: uuid.UUID) -> ApplicationCreate:
     return ApplicationCreate.model_validate(
-        {"typeId": str(type_id), "data": {"title": "Gastantrag"},
-         "applicantEmail": "gast@example.org", "lang": "de"}
+        {
+            "typeId": str(type_id),
+            "data": {"title": "Gastantrag"},
+            "applicantEmail": "gast@example.org",
+            "lang": "de",
+        }
     )
 
 
@@ -175,7 +192,10 @@ async def _magic_token(
 
     async with maker() as session:
         await magic_link.request_magic_link(
-            session, settings, email="gast@example.org", application_id=app_id,
+            session,
+            settings,
+            email="gast@example.org",
+            application_id=app_id,
             deliver=_deliver,
         )
         await session.commit()
@@ -186,13 +206,13 @@ async def _magic_token(
 
 
 async def _verify(
-    maker: async_sessionmaker[AsyncSession], settings: Settings, token: str,
+    maker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    token: str,
     recorder: _Recorder,
 ) -> None:
     async with maker() as session:
-        await magic_link.verify_magic_link(
-            session, settings, token=token, dispatcher=recorder
-        )
+        await magic_link.verify_magic_link(session, settings, token=token, dispatcher=recorder)
         await session.commit()
 
 
@@ -243,9 +263,7 @@ async def test_flow_routes_answer_404_until_the_verify(
     with TestClient(api) as client:
         assert client.get(f"{base}/transitions").status_code == 404
         assert client.get(f"{base}/flow-states").status_code == 404
-        fire = client.post(
-            f"{base}/transition", json={"transitionId": str(seed.transition_id)}
-        )
+        fire = client.post(f"{base}/transition", json={"transitionId": str(seed.transition_id)})
         assert fire.status_code == 404, fire.text
         force = client.post(
             f"{base}/force-status",
@@ -299,17 +317,18 @@ async def test_notify_dispatcher_holds_back_flow_mails(
     seed = await _seed(maker, automatic=False)
     app_id = await _guest_create(maker, seed, _Recorder())
     queue = _ListQueue()
-    dispatcher = NotificationActionDispatcher(
-        sessionmaker=maker, queue=queue, settings=settings
-    )
+    dispatcher = NotificationActionDispatcher(sessionmaker=maker, queue=queue, settings=settings)
     async with maker() as session:
         event_id = await session.scalar(
             select(StatusEvent.id).where(StatusEvent.application_id == app_id)
         )
     assert event_id is not None
     action = DispatchedAction(
-        type="notify", application_id=app_id, transition_id=seed.transition_id,
-        status_event_id=event_id, idempotency_key=f"{app_id}:{event_id}:0:notify",
+        type="notify",
+        application_id=app_id,
+        transition_id=seed.transition_id,
+        status_event_id=event_id,
+        idempotency_key=f"{app_id}:{event_id}:0:notify",
         params={"templateKey": "status_update", "recipients": [{"kind": "applicant"}]},
     )
 

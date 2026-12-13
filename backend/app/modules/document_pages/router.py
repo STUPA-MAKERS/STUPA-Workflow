@@ -71,6 +71,8 @@ from app.modules.document_store.service import (
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
+from app.modules.paperless.client import document_url, link_address
+from app.modules.paperless.models import PaperlessSettings
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError, NotFoundError, PayloadTooLargeError, ProblemDetail
@@ -228,6 +230,10 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
         .all()
     )
     revisions = {v.revision_id: await store.revision(v.revision_id) for v in versions}
+    connection = await store.session.get(PaperlessSettings, 1)
+    paperless = (
+        link_address(connection.base_url, connection.public_url) if connection is not None else None
+    )
 
     def known(revision: Revision | None) -> dict[str, str]:
         if stored:
@@ -254,6 +260,12 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
                 "createdBy": names.get(version.created_by) if version.created_by else None,
                 "createdAt": version.created_at,
                 "current": version.number == document.current,
+                "paperlessId": version.paperless_id,
+                "paperlessUrl": (
+                    document_url(paperless, version.paperless_id)
+                    if paperless and version.paperless_id
+                    else None
+                ),
             }
         )
         for version in versions

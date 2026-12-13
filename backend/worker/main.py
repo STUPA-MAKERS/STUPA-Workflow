@@ -40,6 +40,7 @@ from worker.event_sales import read_mollie_money, read_pretix_sales
 from worker.files_drafts import purge_draft_attachments
 from worker.mail import on_startup as mail_on_startup
 from worker.mail import send_mail
+from worker.paperless_import import import_paperless_scans
 from worker.protocol import backfill_public_protocols, heal_public_protocols, render_protocol
 from worker.protocol import on_startup as protocol_on_startup
 from worker.push import send_push
@@ -190,6 +191,7 @@ class WorkerSettings:
         fetch_external_calendars,
         rerender_documents,
         examine_scans,
+        import_paperless_scans,
         read_pretix_sales,
         read_mollie_money,
     ]
@@ -202,6 +204,7 @@ class WorkerSettings:
         cron(fetch_external_calendars, second=30),
         cron(rerender_documents, minute=set(range(0, 60, 5)), second=50),
         cron(examine_scans, second=45),
+        cron(import_paperless_scans, second=15),
         cron(process_task_reminders, minute=10),
         cron(process_draft_reminders, minute=15),
         cron(purge_draft_attachments, minute=20),

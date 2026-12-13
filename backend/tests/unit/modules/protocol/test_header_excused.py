@@ -205,9 +205,7 @@ def test_frontmatter_carries_keepers_excused_and_started_at() -> None:
 
 def test_frontmatter_without_keepers_keeps_the_legacy_shape() -> None:
     text = build_protocol_document(
-        ProtocolDoc(
-            title="GV", gremium_name=None, cd_variant=None, date=None, markdown="x"
-        )
+        ProtocolDoc(title="GV", gremium_name=None, cd_variant=None, date=None, markdown="x")
     )
     assert "keepers" not in text
     assert "started_at" not in text

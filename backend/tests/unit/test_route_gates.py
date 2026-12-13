@@ -62,8 +62,7 @@ _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of th
 _TEAM_MANAGE = "TeamService (managed_team_ids: team.manage or a manager row, spec 003066)"
 
 _DOCUMENT_READ = (
-    "document_pages.reading.DocumentReader (document.view or the read of the source, "
-    "spec 003304)"
+    "document_pages.reading.DocumentReader (document.view or the read of the source, spec 003304)"
 )
 
 OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {

@@ -192,14 +192,28 @@ def fake_session(*results: _R, gets: list[Any] | None = None) -> Any:
 
 
 def _budget(
-    *, id=None, parent_id=None, path_key="VS", gremium_id=None, key="VS", name="N",
-    currency="EUR", fiscal_start_month=1, fiscal_start_day=1,
+    *,
+    id=None,
+    parent_id=None,
+    path_key="VS",
+    gremium_id=None,
+    key="VS",
+    name="N",
+    currency="EUR",
+    fiscal_start_month=1,
+    fiscal_start_day=1,
     view_gremium_id=None,
 ):
     b = Budget(
-        parent_id=parent_id, gremium_id=gremium_id, key=key,
-        path_key=path_key, name=name, currency=currency, active=True,
-        fiscal_start_month=fiscal_start_month, fiscal_start_day=fiscal_start_day,
+        parent_id=parent_id,
+        gremium_id=gremium_id,
+        key=key,
+        path_key=path_key,
+        name=name,
+        currency=currency,
+        active=True,
+        fiscal_start_month=fiscal_start_month,
+        fiscal_start_day=fiscal_start_day,
         view_gremium_id=view_gremium_id,
     )
     b.id = id or uuid.uuid4()
@@ -208,8 +222,11 @@ def _budget(
 
 def _fy(*, id=None, budget_id=None, year=2026, active=True):
     f = FiscalYear(
-        budget_id=budget_id, year=year,
-        start_date=date(year, 1, 1), end_date=date(year, 12, 31), active=active,
+        budget_id=budget_id,
+        year=year,
+        start_date=date(year, 1, 1),
+        end_date=date(year, 12, 31),
+        active=active,
     )
     f.id = id or uuid.uuid4()
     return f
@@ -223,8 +240,12 @@ def _alloc(*, budget_id, fy_id, allocated):
 
 def _app(*, id=None, budget_id=None, fiscal_year_id=None, amount=None, data=None):
     a = Application(
-        type_id=uuid.uuid4(), form_version_id=uuid.uuid4(), flow_version_id=uuid.uuid4(),
-        budget_id=budget_id, fiscal_year_id=fiscal_year_id, amount=amount,
+        type_id=uuid.uuid4(),
+        form_version_id=uuid.uuid4(),
+        flow_version_id=uuid.uuid4(),
+        budget_id=budget_id,
+        fiscal_year_id=fiscal_year_id,
+        amount=amount,
         data=data if data is not None else {},
     )
     a.id = id or uuid.uuid4()
@@ -232,24 +253,38 @@ def _app(*, id=None, budget_id=None, fiscal_year_id=None, amount=None, data=None
 
 
 def _expense(
-    *, id=None, budget_id=None, fy_id=None, kind="expense", amount="10.00",
-    application_id=None, invoice_id=None, transfer_id=None,
-    actor=None, currency="EUR",
+    *,
+    id=None,
+    budget_id=None,
+    fy_id=None,
+    kind="expense",
+    amount="10.00",
+    application_id=None,
+    invoice_id=None,
+    transfer_id=None,
+    actor=None,
+    currency="EUR",
 ):
     e = BudgetExpense(
         budget_id=budget_id or uuid.uuid4(),
         fiscal_year_id=fy_id or uuid.uuid4(),
-        application_id=application_id, invoice_id=invoice_id,
-        transfer_id=transfer_id, kind=kind, amount=Decimal(amount), currency=currency,
-        description="x", actor=actor,
+        application_id=application_id,
+        invoice_id=invoice_id,
+        transfer_id=transfer_id,
+        kind=kind,
+        amount=Decimal(amount),
+        currency=currency,
+        description="x",
+        actor=actor,
     )
     e.id = id or uuid.uuid4()
     e.created_at = datetime(2026, 1, 1, tzinfo=UTC)
     return e
 
 
-def _invoice(*, id=None, number="R-1", gross="119.00", file_key=None,
-             file_name=None, file_mime=None):
+def _invoice(
+    *, id=None, number="R-1", gross="119.00", file_key=None, file_name=None, file_mime=None
+):
     inv = Invoice(number=number, gross_amount=Decimal(gross), currency="EUR", status="open")
     inv.id = id or uuid.uuid4()
     inv.file_object_key = file_key
@@ -362,8 +397,9 @@ async def test_update_node_stichtag_changed_but_not_top_level() -> None:
     The fake session serves the node only, so ``_fiscal_years_of`` is never called.
     """
     parent_id = uuid.uuid4()
-    node = _budget(id=uuid.uuid4(), parent_id=parent_id, path_key="VS-800", key="800",
-                   fiscal_start_month=1)
+    node = _budget(
+        id=uuid.uuid4(), parent_id=parent_id, path_key="VS-800", key="800", fiscal_start_month=1
+    )
     sess = fake_session(result(node))
     svc = BudgetTreeService(sess)
     out = await svc.update_node(node.id, _node_update(fiscalStartMonth=7))
@@ -377,8 +413,9 @@ async def test_create_fiscal_year_impossible_stichtag_raises_422() -> None:
     of ``fiscal_year_bounds``. Only ``_require_top_level`` reads the session, because
     the error comes before the duplicate check.
     """
-    top = _budget(id=uuid.uuid4(), path_key="VS", key="VS",
-                  fiscal_start_month=2, fiscal_start_day=31)
+    top = _budget(
+        id=uuid.uuid4(), path_key="VS", key="VS", fiscal_start_month=2, fiscal_start_day=31
+    )
     sess = fake_session(result(top))
     svc = BudgetTreeService(sess)
     with pytest.raises(ValidationProblem):
@@ -435,8 +472,9 @@ async def test_list_applications_with_fiscal_year_filter() -> None:
     """
     node = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy_id = uuid.uuid4()
-    app = _app(budget_id=node.id, fiscal_year_id=fy_id, amount=Decimal("100"),
-               data={"title": "Antrag X"})
+    app = _app(
+        budget_id=node.id, fiscal_year_id=fy_id, amount=Decimal("100"), data={"title": "Antrag X"}
+    )
     app.current_state_id = uuid.uuid4()
     app.currency = "EUR"
     app.created_at = datetime(2026, 1, 1, tzinfo=UTC)
@@ -512,7 +550,10 @@ async def test_create_expense_compat_wraps_budget_id() -> None:
     top = node
     fy = _fy(id=uuid.uuid4(), budget_id=top.id, active=True)
     sess = fake_session(
-        result(node), result(top), result(fy), result(),
+        result(node),
+        result(top),
+        result(fy),
+        result(),
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseCreate(amount=Decimal("5.00"), description="d", fiscalYearId=fy.id)
@@ -538,7 +579,9 @@ async def test_book_expense_linked_to_application() -> None:
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseCreate(
-        amount=Decimal("10.00"), description="d", applicationId=app.id,
+        amount=Decimal("10.00"),
+        description="d",
+        applicationId=app.id,
     )
     out = await svc.book_expense(payload, actor="")
     assert out.application_title == "Linked"
@@ -549,8 +592,7 @@ async def test_book_expense_linked_application_not_found() -> None:
     """An unknown linked application gives 404."""
     sess = fake_session(gets=[None])
     svc = BudgetTreeService(sess)
-    payload = ExpenseCreate(amount=Decimal("1.00"), description="d",
-                            applicationId=uuid.uuid4())
+    payload = ExpenseCreate(amount=Decimal("1.00"), description="d", applicationId=uuid.uuid4())
     with pytest.raises(NotFoundError):
         await svc.book_expense(payload, actor="a")
 
@@ -565,12 +607,18 @@ async def test_book_expense_pays_open_invoice() -> None:
     fy = _fy(id=uuid.uuid4(), budget_id=top.id, active=True)
     inv = _invoice(id=uuid.uuid4())
     sess = fake_session(
-        result(node), result(top), result(fy), result(),
+        result(node),
+        result(top),
+        result(fy),
+        result(),
         gets=[inv],
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseCreate(
-        amount=Decimal("10.00"), description="d", budgetId=node.id, invoiceId=inv.id,
+        amount=Decimal("10.00"),
+        description="d",
+        budgetId=node.id,
+        invoiceId=inv.id,
     )
     out = await svc.book_expense(payload, actor="")
     assert out.amount == Decimal("10.00")
@@ -585,12 +633,18 @@ async def test_book_expense_paid_invoice_stays_paid() -> None:
     inv = _invoice(id=uuid.uuid4())
     inv.status = "paid"
     sess = fake_session(
-        result(node), result(top), result(fy), result(),
+        result(node),
+        result(top),
+        result(fy),
+        result(),
         gets=[inv],
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseCreate(
-        amount=Decimal("10.00"), description="d", budgetId=node.id, invoiceId=inv.id,
+        amount=Decimal("10.00"),
+        description="d",
+        budgetId=node.id,
+        invoiceId=inv.id,
     )
     await svc.book_expense(payload, actor="")
     assert inv.status == "paid"
@@ -602,12 +656,17 @@ async def test_book_expense_unknown_invoice_404() -> None:
     top = node
     fy = _fy(id=uuid.uuid4(), budget_id=top.id, active=True)
     sess = fake_session(
-        result(node), result(top), result(fy),
+        result(node),
+        result(top),
+        result(fy),
         gets=[None],
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseCreate(
-        amount=Decimal("1.00"), description="d", budgetId=node.id, invoiceId=uuid.uuid4(),
+        amount=Decimal("1.00"),
+        description="d",
+        budgetId=node.id,
+        invoiceId=uuid.uuid4(),
     )
     with pytest.raises(NotFoundError):
         await svc.book_expense(payload, actor="")
@@ -649,10 +708,16 @@ async def test_update_expense_all_fields_with_app() -> None:
     )
     svc = BudgetTreeService(sess)
     payload = ExpenseUpdate(
-        amount=Decimal("99.00"), description="neu",
-        invoiceDate=date(2026, 1, 2), paymentDate=date(2026, 1, 3),
-        correspondent="ACME", note="n", referenceNumber="R9",
-        paymentMethod="bar", category="Reise", invoiceId=inv.id,
+        amount=Decimal("99.00"),
+        description="neu",
+        invoiceDate=date(2026, 1, 2),
+        paymentDate=date(2026, 1, 3),
+        correspondent="ACME",
+        note="n",
+        referenceNumber="R9",
+        paymentMethod="bar",
+        category="Reise",
+        invoiceId=inv.id,
     )
     out = await svc.update_expense(expense.id, payload)
     assert out.amount == Decimal("99.00")
@@ -723,7 +788,10 @@ async def test_update_expense_rebooks_within_same_top_level() -> None:
     new = _budget(id=uuid.uuid4(), parent_id=top.id, path_key="VS-2", key="2", currency="CHF")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
     expense = _expense(
-        budget_id=uuid.uuid4(), fy_id=fy.id, application_id=None, actor=None,
+        budget_id=uuid.uuid4(),
+        fy_id=fy.id,
+        application_id=None,
+        actor=None,
     )
     sess = fake_session(
         result(new),
@@ -753,7 +821,10 @@ async def test_update_expense_rebook_across_top_level_rejected() -> None:
     new = _budget(id=uuid.uuid4(), parent_id=other_top.id, path_key="VV-2", key="2")
     fy = _fy(id=uuid.uuid4(), budget_id=uuid.uuid4())
     expense = _expense(
-        budget_id=uuid.uuid4(), fy_id=fy.id, application_id=None, currency="EUR",
+        budget_id=uuid.uuid4(),
+        fy_id=fy.id,
+        application_id=None,
+        currency="EUR",
     )
     sess = fake_session(
         result(new),
@@ -852,10 +923,19 @@ async def test_list_expenses_paged_all_filters_and_search() -> None:
     )
     svc = BudgetTreeService(sess)
     page = await svc.list_expenses_paged(
-        budget_id=node.id, fiscal_year_id=uuid.uuid4(),
-        kind="expense", application_id=uuid.uuid4(), q="rechnung",
-        amount_min=Decimal("1"), amount_max=Decimal("100"), created_from="2026-01-01",
-        created_to="2026-12-31", sort="invoiceDate", order="asc", limit=10, offset=0,
+        budget_id=node.id,
+        fiscal_year_id=uuid.uuid4(),
+        kind="expense",
+        application_id=uuid.uuid4(),
+        q="rechnung",
+        amount_min=Decimal("1"),
+        amount_max=Decimal("100"),
+        created_from="2026-01-01",
+        created_to="2026-12-31",
+        sort="invoiceDate",
+        order="asc",
+        limit=10,
+        offset=0,
     )
     assert page.total == 1
     assert page.items[0].application_title is None
@@ -879,11 +959,13 @@ async def test_list_expenses_paged_blank_query_no_rank() -> None:
     node = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     e = _expense(budget_id=node.id, actor="u-9")
     sess = fake_session(
-        result(node), result(0), result((e, "VS", None, None, None, None)), result(),
+        result(node),
+        result(0),
+        result((e, "VS", None, None, None, None)),
+        result(),
     )
     svc = BudgetTreeService(sess)
-    page = await svc.list_expenses_paged(budget_id=node.id, q="   ", sort="amount",
-                                         order="desc")
+    page = await svc.list_expenses_paged(budget_id=node.id, q="   ", sort="amount", order="desc")
     assert page.total == 0
     assert len(page.items) == 1
 
@@ -923,9 +1005,16 @@ async def test_list_invoices_paged_all_filters_and_search() -> None:
     sess = _pg_session(counts(2, 2), result(2), result(inv))
     svc = BudgetTreeService(sess)
     page = await svc.list_invoices_paged(
-        q="acme", status="open", gross_min=Decimal("1"), gross_max=Decimal("999"),
-        issue_from="2026-01-01", issue_to="2026-12-31",
-        due_from="2026-01-01", due_to="2026-12-31", limit=20, offset=0,
+        q="acme",
+        status="open",
+        gross_min=Decimal("1"),
+        gross_max=Decimal("999"),
+        issue_from="2026-01-01",
+        issue_to="2026-12-31",
+        due_from="2026-01-01",
+        due_to="2026-12-31",
+        limit=20,
+        offset=0,
     )
     assert page.total == 2
     assert page.items[0].has_file is False
@@ -1000,8 +1089,11 @@ async def test_create_invoice_with_file_token() -> None:
     svc = BudgetTreeService(sess)
     out = await svc.create_invoice(
         InvoiceCreate(
-            number="R-3", grossAmount=Decimal("10.00"),
-            fileToken="invoices/x/a.pdf", fileName="a.pdf", fileMime="application/pdf",
+            number="R-3",
+            grossAmount=Decimal("10.00"),
+            fileToken="invoices/x/a.pdf",
+            fileName="a.pdf",
+            fileMime="application/pdf",
         ),
         actor="u",
     )
@@ -1013,8 +1105,10 @@ async def test_create_invoice_cleans_the_client_file_name() -> None:
     svc = BudgetTreeService(fake_session())
     out = await svc.create_invoice(
         InvoiceCreate(
-            number="R-4", grossAmount=Decimal("10.00"),
-            fileToken="invoices/x/a.pdf", fileName="../Beleg\u202e März €\r\n.pdf",
+            number="R-4",
+            grossAmount=Decimal("10.00"),
+            fileToken="invoices/x/a.pdf",
+            fileName="../Beleg\u202e März €\r\n.pdf",
             fileMime="application/pdf",
         ),
         actor="u",
@@ -1044,9 +1138,15 @@ async def test_update_invoice_all_fields() -> None:
     out = await svc.update_invoice(
         inv.id,
         InvoiceUpdate(
-            number="R-9", issueDate=date(2026, 1, 1), dueDate=date(2026, 2, 1),
-            supplier="ACME", netAmount=Decimal("100"), taxAmount=Decimal("19"),
-            grossAmount=Decimal("119"), note="n", status="paid",
+            number="R-9",
+            issueDate=date(2026, 1, 1),
+            dueDate=date(2026, 2, 1),
+            supplier="ACME",
+            netAmount=Decimal("100"),
+            taxAmount=Decimal("19"),
+            grossAmount=Decimal("119"),
+            note="n",
+            status="paid",
         ),
     )
     assert out.number == "R-9"
@@ -1103,6 +1203,7 @@ async def test_delete_invoice_with_file_storage_removes() -> None:
         async def put(self, *a: Any) -> None: ...
         async def get(self, k: str) -> bytes:
             return b""
+
         async def remove(self, key: str) -> None:
             removed.append(key)
 
@@ -1120,6 +1221,7 @@ async def test_delete_invoice_storage_remove_error_is_swallowed() -> None:
         async def put(self, *a: Any) -> None: ...
         async def get(self, k: str) -> bytes:
             return b""
+
         async def remove(self, key: str) -> None:
             raise StorageError("gone")
 
@@ -1170,6 +1272,7 @@ async def test_invoice_file_bytes_ok() -> None:
         async def put(self, *a: Any) -> None: ...
         async def get(self, key: str) -> bytes:
             return b"PDFDATA"
+
         async def remove(self, key: str) -> None: ...
 
     svc = BudgetTreeService(sess, storage=cast("Any", _Storage()))
@@ -1185,6 +1288,7 @@ async def test_invoice_file_bytes_defaults_mime_name() -> None:
         async def put(self, *a: Any) -> None: ...
         async def get(self, key: str) -> bytes:
             return b"X"
+
         async def remove(self, key: str) -> None: ...
 
     svc = BudgetTreeService(sess, storage=cast("Any", _Storage()))
@@ -1223,6 +1327,7 @@ async def test_invoice_file_bytes_storage_error() -> None:
         async def put(self, *a: Any) -> None: ...
         async def get(self, key: str) -> bytes:
             raise StorageError("io")
+
         async def remove(self, key: str) -> None: ...
 
     svc = BudgetTreeService(sess, storage=cast("Any", _Storage()))
@@ -1268,8 +1373,9 @@ async def test_store_invoice_file_keeps_the_unicode_name(
 
 
 async def test_validate_scan_store_too_large() -> None:
-    svc = BudgetTreeService(fake_session(), storage=_ok_storage(),
-                            settings=_settings(attachment_max_bytes=2))
+    svc = BudgetTreeService(
+        fake_session(), storage=_ok_storage(), settings=_settings(attachment_max_bytes=2)
+    )
     with pytest.raises(PayloadTooLargeError):
         await svc._validate_scan_store(b"123456", filename="x.pdf")
 
@@ -1323,9 +1429,14 @@ async def test_parse_invoice_file_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(invoices_mod, "validate_upload", lambda fn, data: "application/pdf")
     monkeypatch.setattr(invoices_mod, "sanitize_display_name", lambda fn: "safe.pdf")
     parsed = ParsedInvoice(
-        number="R-100", issue_date=date(2026, 1, 1), due_date=date(2026, 2, 1),
-        supplier="ACME", net_amount=Decimal("100"), tax_amount=Decimal("19"),
-        gross_amount=Decimal("119"), currency="EUR",
+        number="R-100",
+        issue_date=date(2026, 1, 1),
+        due_date=date(2026, 2, 1),
+        supplier="ACME",
+        net_amount=Decimal("100"),
+        tax_amount=Decimal("19"),
+        gross_amount=Decimal("119"),
+        currency="EUR",
     )
     monkeypatch.setattr(invoices_mod, "parse_zugferd_pdf", lambda data: parsed)
     sess = fake_session(result())
@@ -1342,8 +1453,14 @@ async def test_parse_invoice_file_duplicate(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(invoices_mod, "validate_upload", lambda fn, data: "application/pdf")
     monkeypatch.setattr(invoices_mod, "sanitize_display_name", lambda fn: "safe.pdf")
     parsed = ParsedInvoice(
-        number="DUP", issue_date=None, due_date=None, supplier=None,
-        net_amount=None, tax_amount=None, gross_amount=Decimal("5"), currency="EUR",
+        number="DUP",
+        issue_date=None,
+        due_date=None,
+        supplier=None,
+        net_amount=None,
+        tax_amount=None,
+        gross_amount=Decimal("5"),
+        currency="EUR",
     )
     monkeypatch.setattr(invoices_mod, "parse_zugferd_pdf", lambda data: parsed)
     sess = fake_session(result(uuid.uuid4()))
@@ -1353,8 +1470,9 @@ async def test_parse_invoice_file_duplicate(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 async def test_parse_invoice_file_too_large() -> None:
-    svc = BudgetTreeService(fake_session(), storage=_ok_storage(),
-                            settings=_settings(attachment_max_bytes=2))
+    svc = BudgetTreeService(
+        fake_session(), storage=_ok_storage(), settings=_settings(attachment_max_bytes=2)
+    )
     with pytest.raises(PayloadTooLargeError):
         await svc.parse_invoice_file(b"123456", filename="r.pdf")
 
@@ -1393,15 +1511,21 @@ async def test_create_transfer_ok() -> None:
     dst = _budget(id=uuid.uuid4(), parent_id=top.id, path_key="VS-2", key="2", currency="EUR")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
     sess = fake_session(
-        result(src), result(dst),
-        result(top), result(fy),
-        result(top), result(fy),
+        result(src),
+        result(dst),
+        result(top),
+        result(fy),
+        result(top),
+        result(fy),
     )
     svc = BudgetTreeService(sess)
     out = await svc.create_transfer(
         TransferCreate(
-            fromBudgetId=src.id, toBudgetId=dst.id, fiscalYearId=fy.id,
-            amount=Decimal("100"), description="Umbuchung",
+            fromBudgetId=src.id,
+            toBudgetId=dst.id,
+            fiscalYearId=fy.id,
+            amount=Decimal("100"),
+            description="Umbuchung",
         ),
         actor="u",
     )
@@ -1424,16 +1548,22 @@ async def test_create_transfer_fy_mismatch() -> None:
     fy1 = _fy(id=uuid.uuid4(), budget_id=top1.id)
     fy2 = _fy(id=uuid.uuid4(), budget_id=top2.id)
     sess = fake_session(
-        result(src), result(dst),
-        result(top1), result(fy1),
-        result(top2), result(fy2),
+        result(src),
+        result(dst),
+        result(top1),
+        result(fy1),
+        result(top2),
+        result(fy2),
     )
     svc = BudgetTreeService(sess)
     with pytest.raises(ValidationProblem):
         await svc.create_transfer(
             TransferCreate(
-                fromBudgetId=src.id, toBudgetId=dst.id, fiscalYearId=fy1.id,
-                amount=Decimal("10"), description="d",
+                fromBudgetId=src.id,
+                toBudgetId=dst.id,
+                fiscalYearId=fy1.id,
+                amount=Decimal("10"),
+                description="d",
             ),
             actor="u",
         )
@@ -1447,8 +1577,11 @@ async def test_actor_names_empty_set() -> None:
 async def test_actor_names_filters_blank_and_resolves() -> None:
     p1 = PrincipalRow(sub="a", display_name="Anna", email=None)
     p2 = PrincipalRow(sub="b", display_name=None, email="b@x")
-    sess = fake_session(result(sub_ref(p1.sub, p1.display_name, p1.email),
-                               sub_ref(p2.sub, p2.display_name, p2.email)))
+    sess = fake_session(
+        result(
+            sub_ref(p1.sub, p1.display_name, p1.email), sub_ref(p2.sub, p2.display_name, p2.email)
+        )
+    )
     svc = BudgetTreeService(sess)
     out = await svc._actor_names({"a", "b", ""})
     assert out == {"a": "Anna", "b": "b@x"}
@@ -1697,9 +1830,7 @@ async def test_revert_node_create_delegates_to_delete_node() -> None:
 async def test_revert_node_update_not_revertable_without_before() -> None:
     svc = BudgetTreeService(fake_session(), actor="admin")
     with pytest.raises(ConflictError) as ei:
-        await svc.revert_audit(
-            _entry(AuditAction.BUDGET_NODE_UPDATE, uuid.uuid4(), {}), "admin"
-        )
+        await svc.revert_audit(_entry(AuditAction.BUDGET_NODE_UPDATE, uuid.uuid4(), {}), "admin")
     assert ei.value.code == "not_revertable"
 
 
@@ -1790,9 +1921,7 @@ async def test_revert_allocation_removes_row_when_no_previous() -> None:
     bid, fy = uuid.uuid4(), uuid.uuid4()
     alloc = _alloc(budget_id=bid, fy_id=fy, allocated="100")
     top = _budget(id=bid)
-    sess = fake_session(
-        result(alloc), result(top), result(_fy(id=fy, budget_id=bid)), result(top)
-    )
+    sess = fake_session(result(alloc), result(top), result(_fy(id=fy, budget_id=bid)), result(top))
     svc = BudgetTreeService(sess, actor="admin")
     data = {"fiscalYearId": str(fy), "allocated": "100", "previousAllocated": None}
     await svc.revert_audit(_entry(AuditAction.BUDGET_ALLOCATION_SET, bid, data), "admin")
@@ -1813,9 +1942,7 @@ async def test_revert_allocation_restores_previous_via_set_allocation() -> None:
 async def test_revert_expense_update_not_revertable_without_before() -> None:
     svc = BudgetTreeService(fake_session(), actor="admin")
     with pytest.raises(ConflictError) as ei:
-        await svc.revert_audit(
-            _entry(AuditAction.BUDGET_EXPENSE_UPDATE, uuid.uuid4(), {}), "admin"
-        )
+        await svc.revert_audit(_entry(AuditAction.BUDGET_EXPENSE_UPDATE, uuid.uuid4(), {}), "admin")
     assert ei.value.code == "not_revertable"
 
 
@@ -1823,9 +1950,7 @@ async def test_revert_expense_update_already_reverted() -> None:
     svc = BudgetTreeService(fake_session(gets=[None]), actor="admin")
     with pytest.raises(ConflictError) as ei:
         await svc.revert_audit(
-            _entry(
-                AuditAction.BUDGET_EXPENSE_UPDATE, uuid.uuid4(), {"before": {"amount": "50"}}
-            ),
+            _entry(AuditAction.BUDGET_EXPENSE_UPDATE, uuid.uuid4(), {"before": {"amount": "50"}}),
             "admin",
         )
     assert ei.value.code == "already_reverted"
@@ -2071,9 +2196,7 @@ async def test_delete_fiscal_year_with_bookings_409() -> None:
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
-    sess = fake_session(
-        result(top), result(fy), result(uuid.uuid4()), result(), result()
-    )
+    sess = fake_session(result(top), result(fy), result(uuid.uuid4()), result(), result())
     svc = BudgetTreeService(sess)
     with pytest.raises(ConflictError) as ei:
         await svc.delete_fiscal_year(top.id, fy.id)
@@ -2089,9 +2212,7 @@ async def test_delete_fiscal_year_with_allocations_409() -> None:
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
-    sess = fake_session(
-        result(top), result(fy), result(), result(uuid.uuid4()), result()
-    )
+    sess = fake_session(result(top), result(fy), result(), result(uuid.uuid4()), result())
     svc = BudgetTreeService(sess)
     with pytest.raises(ConflictError) as ei:
         await svc.delete_fiscal_year(top.id, fy.id)
@@ -2109,9 +2230,7 @@ async def test_delete_fiscal_year_with_applications_409() -> None:
     """
     top = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     fy = _fy(id=uuid.uuid4(), budget_id=top.id)
-    sess = fake_session(
-        result(top), result(fy), result(), result(), result(uuid.uuid4())
-    )
+    sess = fake_session(result(top), result(fy), result(), result(), result(uuid.uuid4()))
     svc = BudgetTreeService(sess)
     with pytest.raises(ConflictError) as ei:
         await svc.delete_fiscal_year(top.id, fy.id)
@@ -2122,12 +2241,20 @@ async def test_delete_fiscal_year_with_applications_409() -> None:
 def _transfer_pair(*, transfer_id=None, src=None, dst=None, fy=None, actor=None):
     tid = transfer_id or uuid.uuid4()
     out = _expense(
-        budget_id=src or uuid.uuid4(), fy_id=fy or uuid.uuid4(), kind="expense",
-        amount="100.00", transfer_id=tid, actor=actor,
+        budget_id=src or uuid.uuid4(),
+        fy_id=fy or uuid.uuid4(),
+        kind="expense",
+        amount="100.00",
+        transfer_id=tid,
+        actor=actor,
     )
     income = _expense(
-        budget_id=dst or uuid.uuid4(), fy_id=out.fiscal_year_id, kind="income",
-        amount="100.00", transfer_id=tid, actor=actor,
+        budget_id=dst or uuid.uuid4(),
+        fy_id=out.fiscal_year_id,
+        kind="income",
+        amount="100.00",
+        transfer_id=tid,
+        actor=actor,
     )
     return tid, out, income
 
@@ -2305,9 +2432,7 @@ async def test_update_transfer_rejects_new_target_409() -> None:
     tid, out, income = _transfer_pair()
     sess = fake_session(result(out, income))
     with pytest.raises(ConflictError):
-        await BudgetTreeService(sess).update_transfer(
-            tid, TransferUpdate(toBudgetId=uuid.uuid4())
-        )
+        await BudgetTreeService(sess).update_transfer(tid, TransferUpdate(toBudgetId=uuid.uuid4()))
 
 
 async def test_update_transfer_unknown_404() -> None:
@@ -2376,9 +2501,7 @@ async def test_get_invoice_scoped_to_member_subtrees() -> None:
     visible = uuid.uuid4()
     row = _booking_row(inv, budget_id=visible, path="VS-800-04", name="Theater")
     sess = fake_session(result("VS-800"), result(visible), result(row), gets=[inv])
-    out = await BudgetTreeService(sess).get_invoice(
-        inv.id, visible_gremium_ids={uuid.uuid4()}
-    )
+    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_gremium_ids={uuid.uuid4()})
     assert [b.budget_id for b in out.linked_bookings] == [visible]
 
 
@@ -2395,9 +2518,7 @@ async def test_get_invoice_scope_without_view_nodes_hides_all_bookings() -> None
     """A reader without a root path sees no booking, and the booking query does not run."""
     inv = _invoice()
     sess = fake_session(result(), result(("never-read",)), gets=[inv])
-    out = await BudgetTreeService(sess).get_invoice(
-        inv.id, visible_gremium_ids={uuid.uuid4()}
-    )
+    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_gremium_ids={uuid.uuid4()})
     assert out.linked_bookings == []
     assert len(sess._results) == 1
 
@@ -2431,4 +2552,3 @@ async def test_update_of_one_transfer_leg_409() -> None:
         assert refused.value.code == "transfer_leg_fixed"
         assert sess.committed == 0
     assert str(out.amount) == "100.00"
-

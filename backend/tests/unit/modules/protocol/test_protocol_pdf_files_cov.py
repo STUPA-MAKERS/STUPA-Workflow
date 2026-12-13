@@ -700,7 +700,10 @@ def _files_service(
     queue: object | None = None,
 ) -> AttachmentService:
     return AttachmentService(
-        session, storage=storage, queue=queue, settings=SETTINGS  # type: ignore[arg-type]
+        session,
+        storage=storage,
+        queue=queue,
+        settings=SETTINGS,  # type: ignore[arg-type]
     )
 
 

@@ -43,9 +43,12 @@ def test_build_skips_set_edit_lock_and_strips_type() -> None:
 
 
 def test_build_empty_actions() -> None:
-    assert build_dispatched_actions(
-        [], application_id=uuid4(), transition_id=uuid4(), status_event_id=uuid4()
-    ) == []
+    assert (
+        build_dispatched_actions(
+            [], application_id=uuid4(), transition_id=uuid4(), status_event_id=uuid4()
+        )
+        == []
+    )
 
 
 def test_build_only_inline_action_yields_nothing() -> None:
@@ -125,7 +128,6 @@ def test_implicit_skips_applicant_when_explicitly_notified() -> None:
         status_event_id=uuid4(),
     )
     assert [a.type for a in implicit] == ["taskNotify"]
-
 
 
 def _action() -> DispatchedAction:

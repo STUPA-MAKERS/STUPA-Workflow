@@ -12,11 +12,12 @@ a document form makes a new document; an upload is matched by ``metadata`` of it
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import KW_ONLY, dataclass, field
+from dataclasses import KW_ONLY, dataclass, field, replace
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -144,11 +145,37 @@ def service_unavailable() -> ServiceUnavailableError:
     )
 
 
-def _not_recognized() -> ValidationProblem:
-    return ValidationProblem(
-        "The upload is no printed copy of a document of the platform.",
-        code="document_not_recognized",
-    )
+#: The cases of an upload that the platform cannot match (spec 003330, 003464).
+NotRecognizedCase = Literal[
+    "no_file",
+    "no_source",
+    "no_name",
+    "no_type",
+    "no_revision",
+    "no_document",
+    "wrong_document",
+    "no_form",
+]
+
+
+class NotRecognizedError(ValidationProblem):
+    """422 ``document_not_recognized`` with the case of spec 003330 in ``case``.
+
+    The answer of the API names no case; the scan import writes it into its note
+    (spec 003464).
+    """
+
+    def __init__(self, case: NotRecognizedCase) -> None:
+        """Build the error of one case."""
+        super().__init__(
+            "The upload is no printed copy of a document of the platform.",
+            code="document_not_recognized",
+        )
+        self.case: NotRecognizedCase = case
+
+
+def _not_recognized(case: NotRecognizedCase) -> NotRecognizedError:
+    return NotRecognizedError(case)
 
 
 def _one_pdf(files: list[bytes]) -> bytes:
@@ -157,21 +184,44 @@ def _one_pdf(files: list[bytes]) -> bytes:
     if kinds == ["pdf"]:
         return files[0]
     if not 1 <= len(files) <= MAX_IMAGES or not all(k in {"png", "jpeg"} for k in kinds):
-        raise _not_recognized()
+        raise _not_recognized("no_file")
     try:
         return images_to_pdf(files)
     except ScanError as exc:
-        raise _not_recognized() from exc
+        raise _not_recognized("no_file") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    """The Paperless document of a scan of the import (spec 003469)."""
+
+    paperless_id: int
+
+
+def file_sha256(data: bytes) -> str:
+    """The SHA-256 of a file in hex (spec 003468)."""
+    return hashlib.sha256(data).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
 class Upload:
-    """The PDF of an upload in the sequence of its pages and the facts of its read."""
+    """The PDF of an upload in the sequence of its pages and the facts of its read.
+
+    ``sha256`` is the hash of the PDF before the sort of its pages (spec 003468).
+    ``source`` names the Paperless document of a scan of the import.
+    """
 
     pdf: bytes
     answer: ReadAnswer
     pages: list[dict[str, Any]] | None
     numbered: bool = False
+    sha256: str | None = None
+    source: Source | None = None
+
+    @property
+    def origin(self) -> str:
+        """``paperless`` for a scan of the import, else ``uploaded`` (spec 003470)."""
+        return "paperless" if self.source is not None else "uploaded"
 
 
 @dataclass(frozen=True, slots=True)
@@ -746,6 +796,10 @@ class DocumentStore:
             ),
             pages=read.pages if read is not None else None,
             scan_state="pending" if read is not None and read.answer.source == "markers" else None,
+            file_sha256=read.sha256 if read is not None else None,
+            paperless_id=(
+                read.source.paperless_id if read is not None and read.source is not None else None
+            ),
             created_by=actor,
         )
         self.session.add(version)
@@ -797,7 +851,7 @@ class DocumentStore:
             return await self._printer().client.read(pdf)
         except DocumentServiceError as exc:
             if exc.status is not None and 400 <= exc.status < 500:
-                raise _not_recognized() from exc
+                raise _not_recognized("no_file") from exc
             raise service_unavailable() from exc
 
     async def _pages(self, pdf: bytes, answer: ReadAnswer) -> list[ScanPage]:
@@ -805,7 +859,7 @@ class DocumentStore:
         try:
             count = page_count(pdf)
         except ScanError as exc:
-            raise _not_recognized() from exc
+            raise _not_recognized("no_file") from exc
         if count > MAX_SCAN_PAGES:
             raise ValidationProblem(
                 "The scan has more than 100 pages.", code="document_scan_too_long"
@@ -846,7 +900,7 @@ class DocumentStore:
         """The PDF from which a printed copy with page numbers was made (spec 003389)."""
         if "d" not in found:
             if revision.kind != "form":
-                raise _not_recognized()
+                raise _not_recognized("no_form")
             return await self._printer().print(self.empty_dataset(revision))
         version = await self.session.scalar(
             select(DocumentVersion).where(
@@ -855,7 +909,7 @@ class DocumentStore:
             )
         )
         if version is None:
-            raise _not_recognized()
+            raise _not_recognized("wrong_document")
         return await self.pdf(version)
 
     async def _printed_pages(self, found: dict[str, Any], revision: Revision) -> int | None:
@@ -885,30 +939,48 @@ class DocumentStore:
                 errors=[{"field": f"pages.{number}", "msg": "absent page"} for number in absent],
             )
 
-    async def take(self, files: list[bytes], actor: uuid.UUID | None) -> tuple[Document, bool]:
+    async def take(
+        self,
+        files: list[bytes],
+        actor: uuid.UUID | None,
+        *,
+        source: Source | None = None,
+    ) -> tuple[Document, bool]:
         """Scan, read and match an upload (spec 003307, 003330, 003366, 003382, 003383, 003389).
+
+        ``source`` names the Paperless document of a scan of the import: the version then
+        has the origin ``paperless`` and the number of the document, and the import has
+        scanned the file before (spec 003463, 003469, 003470).
 
         Returns:
             The document and whether the upload made it new.
 
         Raises:
-            ValidationProblem: ``document_not_recognized``, ``document_signature_invalid``,
-                ``document_scan_mixed``, ``document_scan_too_long`` or
-                ``document_scan_incomplete``.
+            ValidationProblem: ``document_not_recognized`` (a `NotRecognizedError`),
+                ``document_signature_invalid``, ``document_scan_mixed``,
+                ``document_scan_too_long`` or ``document_scan_incomplete``.
         """
         self._printer()
-        for data in files:
-            await scan_or_raise(data, self.settings)
+        if source is None:
+            for data in files:
+                await scan_or_raise(data, self.settings)
         pdf = _one_pdf(files)
-        upload = await self._one_copy(pdf, await self._read(pdf))
+        upload = replace(
+            await self._one_copy(pdf, await self._read(pdf)),
+            sha256=file_sha256(pdf),
+            source=source,
+        )
         answer = upload.answer
         found = answer.metadata or {}
+        if answer.source == "none":
+            raise _not_recognized("no_source")
         type_id, revision_id = decode_uuid(found.get("t")), decode_uuid(found.get("r"))
-        if answer.source == "none" or type_id is None or revision_id is None:
-            raise _not_recognized()
+        if type_id is None or revision_id is None:
+            raise _not_recognized("no_name")
         revision = await self.revision(revision_id)
         if revision is None or revision.type_id != type_id:
-            raise _not_recognized()
+            known = await self.session.get(DocumentType, type_id)
+            raise _not_recognized("no_revision" if known is not None else "no_type")
         if answer.signature == "invalid":
             raise ValidationProblem(
                 "The content of the PDF changed after its signature.",
@@ -918,6 +990,15 @@ class DocumentStore:
         if "d" in found:
             return await self._take_version(found.get("d"), upload, revision, actor), False
         return await self._take_new(upload, revision, actor), True
+
+    async def same_file(self, sha256: str) -> DocumentVersion | None:
+        """The newest version whose file has this SHA-256, else None (spec 003468)."""
+        return await self.session.scalar(
+            select(DocumentVersion)
+            .where(DocumentVersion.file_sha256 == sha256)
+            .order_by(DocumentVersion.created_at.desc())
+            .limit(1)
+        )
 
     async def _take_version(
         self,
@@ -933,7 +1014,7 @@ class DocumentStore:
             else None
         )
         if document is None:
-            raise _not_recognized()
+            raise _not_recognized("no_document")
         known = await self.session.scalar(
             select(func.count())
             .select_from(DocumentVersion)
@@ -943,9 +1024,9 @@ class DocumentStore:
             )
         )
         if not known:
-            raise _not_recognized()
+            raise _not_recognized("wrong_document")
         version = await self._add_version(
-            document, upload.pdf, origin="uploaded", revision=revision, actor=actor, read=upload
+            document, upload.pdf, origin=upload.origin, revision=revision, actor=actor, read=upload
         )
         await self._audit_version(document, version, actor)
         return document
@@ -954,7 +1035,7 @@ class DocumentStore:
         self, upload: Upload, revision: Revision, actor: uuid.UUID | None
     ) -> Document:
         if revision.kind != "form":
-            raise _not_recognized()
+            raise _not_recognized("no_form")
         document = Document(
             number=draw_number(),
             format="form",
@@ -969,7 +1050,7 @@ class DocumentStore:
         self.session.add(document)
         await self.session.flush()
         await self._add_version(
-            document, upload.pdf, origin="uploaded", revision=revision, actor=actor, read=upload
+            document, upload.pdf, origin=upload.origin, revision=revision, actor=actor, read=upload
         )
         await record(
             self.session,

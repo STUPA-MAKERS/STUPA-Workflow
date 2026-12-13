@@ -244,9 +244,7 @@ async def test_update_membership_mapping_group_only(
     assert (out.gremium_id, out.oidc_group) == (gid, "other")
 
 
-async def test_delete_membership_mapping(
-    audits: list[dict[str, Any]], synced: list[Any]
-) -> None:
+async def test_delete_membership_mapping(audits: list[dict[str, Any]], synced: list[Any]) -> None:
     row = _membership_mapping(uuid4())
     db = fake_session(gets=[row])
     await OidcMappingService(db).delete_membership_mapping(row.id, "admin")
@@ -344,9 +342,7 @@ async def test_delete_role_mapping(audits: list[dict[str, Any]], synced: list[An
 
 async def test_delete_role_mapping_not_found() -> None:
     with pytest.raises(NotFoundError):
-        await OidcMappingService(fake_session(gets=[None])).delete_role_mapping(
-            uuid4(), "admin"
-        )
+        await OidcMappingService(fake_session(gets=[None])).delete_role_mapping(uuid4(), "admin")
 
 
 async def test_delete_gremium_role_in_use_by_mapping_blocked() -> None:

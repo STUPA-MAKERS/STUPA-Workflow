@@ -28,8 +28,13 @@ BUDGET = {"gremiumSource": "budget"}
 
 def _state(kind: str = "vote", config: Any = None, state_id: UUID | None = None) -> Any:
     return SimpleNamespace(
-        id=state_id or uuid4(), kind=kind, config=config if config is not None else {},
-        flow_version_id=None, is_approved=False, is_initial=False, is_terminal=False,
+        id=state_id or uuid4(),
+        kind=kind,
+        config=config if config is not None else {},
+        flow_version_id=None,
+        is_approved=False,
+        is_initial=False,
+        is_terminal=False,
     )
 
 
@@ -51,7 +56,6 @@ def _ctx(monkeypatch: pytest.MonkeyPatch) -> None:
         return GuardContext(manual=manual)
 
     monkeypatch.setattr(flow_context, "build_context", _bc)
-
 
 
 def test_gremium_from_budget() -> None:
@@ -83,13 +87,8 @@ async def test_resolve_vote_gremium(effective: dict[str, UUID | None]) -> None:
     assert await vg.resolve_vote_gremium(db, _state(config=BUDGET), None) is None
     assert await vg.resolve_vote_gremium(db, _state(config={"gremiumId": "x"}), None) is None
     db.scalar_results = [gid]
-    assert (
-        await vg.resolve_vote_gremium(db, _state(config={"gremiumId": str(gid)}), None) == gid
-    )
-    assert (
-        await vg.resolve_vote_gremium(db, _state(config={"gremiumId": str(gid)}), None)
-        is None
-    )
+    assert await vg.resolve_vote_gremium(db, _state(config={"gremiumId": str(gid)}), None) == gid
+    assert await vg.resolve_vote_gremium(db, _state(config={"gremiumId": str(gid)}), None) is None
 
 
 async def test_snapshot_for_entry(effective: dict[str, UUID | None]) -> None:
@@ -137,24 +136,37 @@ async def test_fill_snapshot(effective: dict[str, UUID | None]) -> None:
     assert app.vote_gremium_id == gid
 
 
-
 def _principal() -> Principal:
     return Principal(sub="mgr", roles=["chair"], permissions={"application.transition"})
 
 
 def _app(state_id: object, *, budget_id: UUID | None = None) -> Any:
     return SimpleNamespace(
-        id=uuid4(), current_state_id=state_id, flow_version_id=uuid4(),
-        type_id=uuid4(), form_version_id=uuid4(), data={}, budget_id=budget_id,
-        vote_gremium_id=None, replaces_id=None,
+        id=uuid4(),
+        current_state_id=state_id,
+        flow_version_id=uuid4(),
+        type_id=uuid4(),
+        form_version_id=uuid4(),
+        data={},
+        budget_id=budget_id,
+        vote_gremium_id=None,
+        replaces_id=None,
     )
 
 
 def _t(app: Any, to_id: UUID, *, actions: list[Any] | None = None, automatic: bool = False) -> Any:
     return SimpleNamespace(
-        id=uuid4(), flow_version_id=app.flow_version_id, from_state_id=app.current_state_id,
-        to_state_id=to_id, label_i18n={}, color=None, guard=None,
-        actions=actions or [], automatic=automatic, branch=None, requires_action=True,
+        id=uuid4(),
+        flow_version_id=app.flow_version_id,
+        from_state_id=app.current_state_id,
+        to_state_id=to_id,
+        label_i18n={},
+        color=None,
+        guard=None,
+        actions=actions or [],
+        automatic=automatic,
+        branch=None,
+        requires_action=True,
         offer_on_order_status=None,
     )
 
@@ -270,7 +282,10 @@ async def test_revert_into_a_budget_vote_without_gremium_409(
     db.get_results = [restored]
     with pytest.raises(ConflictError) as err:
         await FlowService(db).revert_status(
-            app.id, from_state_id=restored.id, to_state_id=to_id, actor="a",
+            app.id,
+            from_state_id=restored.id,
+            to_state_id=to_id,
+            actor="a",
             reverted_audit_id=1,
         )
     assert err.value.code == "no_vote_gremium"
@@ -296,13 +311,9 @@ async def test_check_agenda_meeting_uses_the_vote_gremium(
     meeting = SimpleNamespace(status="planned", gremium_id=gid)
     db = fake_session(result(gvote))
     db.get_results = [meeting]
-    await FlowService(db)._check_agenda_meeting(
-        t, uuid4(), _principal(), vote_gremium=gid
-    )
+    await FlowService(db)._check_agenda_meeting(t, uuid4(), _principal(), vote_gremium=gid)
     with pytest.raises(ValidationProblem):
-        await FlowService(fake_session())._check_agenda_meeting(
-            t, uuid4(), _principal()
-        )
+        await FlowService(fake_session())._check_agenda_meeting(t, uuid4(), _principal())
 
 
 async def test_entry_snapshot_keeps_it_on_a_move_inside_the_vote_state(

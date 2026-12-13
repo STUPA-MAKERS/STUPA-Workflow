@@ -83,9 +83,7 @@ async def _role(session: AsyncSession, perm: str) -> uuid.UUID:
 
 async def _seed(session: AsyncSession) -> _World:
     tag = uuid.uuid4().hex[:8]
-    gremien = {
-        k: Gremium(name=k, slug=f"{k}-{tag}") for k in ("vote", "view", "meet", "other")
-    }
+    gremien = {k: Gremium(name=k, slug=f"{k}-{tag}") for k in ("vote", "view", "meet", "other")}
     session.add_all(gremien.values())
     await session.flush()
     roles = {
@@ -307,9 +305,7 @@ async def test_the_comment_checks_stores_and_hides_the_mentions(session: AsyncSe
     public = await _add(svc, w, [], visibility="public")
     with pytest.raises(ValidationProblem):
         await _edit(svc, w, public.id, [w.ids["vote"]])
-    applicant_view = await svc.list_comments(
-        w.app, include_internal=False, applicant_view=True
-    )
+    applicant_view = await svc.list_comments(w.app, include_internal=False, applicant_view=True)
     assert [c.id for c in applicant_view] == [public.id]
     assert applicant_view[0].mentions == []
 
