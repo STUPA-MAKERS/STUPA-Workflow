@@ -10,6 +10,16 @@ import { AdminApiService } from './admin-api.service';
 import { MOCK_GREMIUM_STUPA_ID } from './admin.mock';
 import type { AdminPrincipal, Branding, MeetingPeriods, WebhookConfig } from './admin.models';
 
+/** The settings of the scan import in a Paperless body (spec 003460, 003462). */
+const IMPORT_OFF = {
+  importEnabled: false,
+  importTagInbox: null,
+  importTagDone: null,
+  importTagRefused: null,
+  importInterval: 5,
+  importBatch: 20,
+};
+
 describe('AdminApiService — mock mode', () => {
   function svc(): AdminApiService {
     TestBed.configureTestingModule({
@@ -136,11 +146,14 @@ describe('AdminApiService — mock mode', () => {
         publicUrl: null,
         token: 'secret',
         insertEnabled: true,
+        ...IMPORT_OFF,
       }),
     );
     expect(saved).toEqual(expect.objectContaining({ tokenSet: true, insertEnabled: true }));
     expect(saved).not.toHaveProperty('token');
     expect(await firstValueFrom(s.testPaperless())).toEqual({ ok: true, error: null });
+    expect((await firstValueFrom(s.getPaperlessTags())).length).toBeGreaterThan(2);
+    expect((await firstValueFrom(s.getPaperlessImport())).refusals.length).toBeGreaterThan(0);
   });
 });
 
@@ -457,6 +470,7 @@ describe('AdminApiService — real mode (contract)', () => {
       baseUrl: 'https://paperless.example.org',
       publicUrl: null,
       insertEnabled: false,
+      ...IMPORT_OFF,
     };
     s.putPaperless(body).subscribe();
     const put = http.expectOne({ method: 'PUT', url: '/api/admin/paperless' });
@@ -466,6 +480,12 @@ describe('AdminApiService — real mode (contract)', () => {
     http
       .expectOne({ method: 'POST', url: '/api/admin/paperless/test' })
       .flush({ ok: true, error: null });
+    s.getPaperlessTags().subscribe();
+    const tags = http.expectOne({ method: 'GET', url: '/api/admin/paperless/tags' });
+    expect(tags.request.context.get(SKIP_LOADING)).toBe(true);
+    tags.flush([]);
+    s.getPaperlessImport().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/admin/paperless/import' }).flush({ refusals: [] });
   });
 
   it('GETs and PUTs the meeting settings', () => {

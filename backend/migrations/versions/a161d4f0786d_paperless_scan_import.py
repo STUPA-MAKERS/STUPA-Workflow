@@ -46,14 +46,16 @@ def upgrade() -> None:
         """
     )
     op.execute(
-        "ALTER TABLE paperless_settings DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_interval"
+        "ALTER TABLE paperless_settings"
+        " DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_interval"
     )
     op.execute(
         "ALTER TABLE paperless_settings ADD CONSTRAINT ck_paperless_settings_import_interval"
         " CHECK (import_interval BETWEEN 1 AND 1440)"
     )
     op.execute(
-        "ALTER TABLE paperless_settings DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_batch"
+        "ALTER TABLE paperless_settings"
+        " DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_batch"
     )
     op.execute(
         "ALTER TABLE paperless_settings ADD CONSTRAINT ck_paperless_settings_import_batch"
@@ -115,7 +117,8 @@ def downgrade() -> None:
     )
     op.execute("DROP TABLE IF EXISTS paperless_import")
     op.execute(
-        "ALTER TABLE paperless_settings DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_interval,"
+        "ALTER TABLE paperless_settings"
+        " DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_interval,"
         " DROP CONSTRAINT IF EXISTS ck_paperless_settings_import_batch"
     )
     op.execute(
