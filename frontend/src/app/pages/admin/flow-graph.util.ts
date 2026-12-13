@@ -65,9 +65,8 @@ export function validateFlowGraph(graph: FlowGraph): FlowValidationResult {
       .map((s) => ({ key: 'admin.flow.err.invalidKey' as const, params: { key: String(s.key) } })),
     ...initialErrors(initials),
     ...transitions.flatMap((t) => transitionErrors(t, states, keySet)),
-    ...replacedTargetErrors(states),
     ...(initials.length === 1 && duplicates.length === 0
-      ? unreachableErrors(findUnreachable([initials[0], ...replacedTargets(states)], keySet, transitions))
+      ? unreachableErrors(findUnreachable([initials[0]], keySet, transitions))
       : []),
     ...states.flatMap((s) => voteStateErrors(s, transitions)),
   ];
@@ -85,27 +84,6 @@ function initialErrors(initials: readonly string[]): readonly FlowValidationErro
   return initials.length > 1
     ? [{ key: 'admin.flow.err.multipleInitial', params: { keys: initials.join(', ') } }]
     : [];
-}
-
-/** The keys of the states marked as the target for replaced Anträge (spec 001722). */
-function replacedTargets(states: readonly StateDef[]): readonly string[] {
-  return states.filter((s) => s.isReplacedTarget).map((s) => s.key);
-}
-
-/**
- * The target for replaced Anträge is one state, terminal and denied (spec 001722). The server
- * moves an Antrag there without a transition, so it counts as reachable.
- */
-function replacedTargetErrors(states: readonly StateDef[]): readonly FlowValidationError[] {
-  const targets = states.filter((s) => s.isReplacedTarget);
-  return [
-    ...(targets.length > 1
-      ? [{ key: 'admin.flow.err.replacedTargetMany' as const, params: { keys: sortedList(targets.map((s) => s.key)) } }]
-      : []),
-    ...targets
-      .filter((s) => !s.isTerminal || !s.isDenied)
-      .map((s) => ({ key: 'admin.flow.err.replacedTargetKind' as const, params: { key: s.key } })),
-  ];
 }
 
 /**
@@ -282,7 +260,6 @@ function normalizeState(s: StateDef): StateDef {
     ...(s.isTerminal ? { isTerminal: true } : {}),
     ...(s.isApproved ? { isApproved: true } : {}),
     ...(s.isDenied ? { isDenied: true } : {}),
-    ...(s.isReplacedTarget ? { isReplacedTarget: true } : {}),
     ...(s.kind && s.kind !== 'normal' ? { kind: s.kind } : {}),
     ...(s.config && Object.keys(s.config).length > 0 ? { config: s.config } : {}),
   };

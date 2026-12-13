@@ -51,7 +51,16 @@ async def reapply_snapshot(
             from app.modules.admin.service import ConfigService
             from app.shared.config_schemas import FlowGraph
 
-            graph = FlowGraph.model_validate(snapshot)
+            # A snapshot from before the removal of the replaced target holds "isReplacedTarget".
+            graph = FlowGraph.model_validate(
+                {
+                    **snapshot,
+                    "states": [
+                        {k: v for k, v in s.items() if k != "isReplacedTarget"}
+                        for s in snapshot.get("states", []) or []
+                    ],
+                }
+            )
             await ConfigService(session).create_global_flow_version(
                 FlowVersionCreate(graph=graph), actor, action=action, extra_data=extra_data
             )

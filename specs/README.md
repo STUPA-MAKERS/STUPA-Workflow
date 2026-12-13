@@ -218,7 +218,7 @@ specs/
 | [001712](requirements/functional/applications/applications/001712_withdraw-confirm.md) | A withdrawal asks first and does not show in a draft | approved |
 | [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | approved |
 | [001721](requirements/functional/applications/applications/001721_new-version-link.md) | A new version links to the old Antrag | approved |
-| [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | approved |
+| [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | removed |
 | [001982](requirements/functional/applications/applications/001982_applications-list-two-fabs.md) | The Anträge list has the FABs Antrag stellen and Antrag erfassen | approved |
 | [003005](requirements/functional/applications/applications/003005_pdf-signature-rows.md) | The signature rows of the Antrag PDF are a setting of the Antragsart | approved |
 | [003009](requirements/functional/applications/applications/003009_signatures-always.md) | The Antrag PDF always ends with the signature rows of its Antragsart | approved |

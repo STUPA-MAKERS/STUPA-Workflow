@@ -35,31 +35,7 @@ function graph(overrides: Partial<FlowGraph> = {}): FlowGraph {
   };
 }
 
-describe('the target for replaced Anträge (spec 001722) and the draft withdrawal (spec 001712)', () => {
-  const withTarget = (extra: Partial<FlowGraph['states'][number]> = {}): FlowGraph =>
-    graph({
-      states: [
-        ...graph().states,
-        { key: 'replaced', label: { de: 'Ersetzt' }, isTerminal: true, isDenied: true, isReplacedTarget: true, ...extra },
-      ],
-    });
-
-  it('counts the target as reachable without a transition', () => {
-    expect(validateFlowGraph(withTarget())).toEqual({ valid: true, errors: [] });
-    expect(normalizeFlowGraph(withTarget()).states.at(-1)?.isReplacedTarget).toBe(true);
-  });
-
-  it('wants one target, terminal and denied', () => {
-    expect(keys(validateFlowGraph(withTarget({ isDenied: false })))).toEqual(['admin.flow.err.replacedTargetKind']);
-    const two = graph({
-      states: [
-        ...withTarget().states,
-        { key: 'replaced2', label: { de: 'Ersetzt 2' }, isTerminal: true, isDenied: true, isReplacedTarget: true },
-      ],
-    });
-    expect(keys(validateFlowGraph(two))).toEqual(['admin.flow.err.replacedTargetMany']);
-  });
-
+describe('the draft withdrawal (spec 001712)', () => {
   it('finds a manual applicant transition from the start into a terminal state', () => {
     const states = [
       { key: 'draft', label: { de: 'Entwurf' }, isInitial: true },

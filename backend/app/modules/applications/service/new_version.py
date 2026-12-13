@@ -1,10 +1,9 @@
-"""New versions of an Antrag ("Neue Fassung", specs 001720-001722).
+"""New versions of an Antrag ("Erneut beantragen", specs 001720, 001721).
 
 An Antrag in a terminal state gets a new version ("Erneut beantragen"): a new draft of
 the same type with the answers that the prefill of a Folgeantrag copies
 (`LinkOps.prefill`), and without files. The new draft names the old Antrag in
-``replaces_id``. The flow closes an old Antrag that is not terminal when the new version
-is submitted (`FlowService._close_replaced`), so a terminal one keeps its state.
+``replaces_id``. The old Antrag keeps its state.
 """
 
 from __future__ import annotations
