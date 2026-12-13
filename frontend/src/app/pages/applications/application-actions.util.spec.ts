@@ -38,9 +38,9 @@ describe('applicationActions', () => {
       { id: 't:agenda', label: 'applications.transitions.fallback', icon: 'cal', danger: false },
       { id: 't:no', label: 'Ablehnen', icon: 'x', danger: true },
     ]);
-    expect(ids(actions.main)).toEqual(['newVersion', 'outside', 'force', 'archive', 'pdf']);
+    expect(ids(actions.main)).toEqual(['outside', 'force', 'archive', 'pdf']);
     expect(ids(actions.danger)).toEqual(['delete']);
-    expect(actions.main[3].label).toBe('applications.row.archive');
+    expect(actions.main[2].label).toBe('applications.row.archive');
   });
 
   it('gives an observer no transition, no new version and no decision', () => {
@@ -49,12 +49,17 @@ describe('applicationActions', () => {
     expect(ids(actions.main)).toEqual(['force', 'archive', 'pdf']);
   });
 
-  it('offers the new version for a denied Antrag and not in the first state', () => {
-    const denied = facts({ state: { kind: 'normal', isDenied: true, editAllowed: false } });
-    expect(ids(applicationActions(denied, [], t).main)).toContain('newVersion');
-    const first = facts({ state: { kind: 'normal', isInitial: true, editAllowed: true } });
-    expect(ids(applicationActions(first, [], t).main)).not.toContain('newVersion');
+  it('offers "Erneut beantragen" first, and only in a terminal state (spec 001720)', () => {
+    const closed = facts({ state: { kind: 'normal', isTerminal: true, editAllowed: false } });
+    expect(ids(applicationActions(closed, [], t).main)).toEqual(['newVersion', 'force', 'archive', 'pdf']);
+    expect(ids(applicationActions(closed, [], t, ['newVersion']).main)).not.toContain('newVersion');
+    const deniedOpen = facts({ state: { kind: 'normal', isDenied: true, editAllowed: false } });
+    expect(ids(applicationActions(deniedOpen, [], t).main)).not.toContain('newVersion');
+    const returned = facts({ state: { kind: 'normal', isInitial: false, editAllowed: true } });
+    expect(ids(applicationActions(returned, [], t).main)).not.toContain('newVersion');
     expect(ids(applicationActions(facts({ state: null }), [], t).main)).toEqual(['force', 'archive', 'pdf']);
+    const reader = facts({ state: { kind: 'normal', isTerminal: true, editAllowed: false } }, ['application.read']);
+    expect(ids(applicationActions(reader, [], t).main)).toEqual(['pdf']);
   });
 
   it('leaves out the omitted ids and names the way back from the archive', () => {

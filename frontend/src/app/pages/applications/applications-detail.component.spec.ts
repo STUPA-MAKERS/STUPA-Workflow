@@ -587,9 +587,8 @@ describe('ApplicationsDetailComponent', () => {
     req.flush([]);
     detectChanges();
     expect(cmp.transitionsLoading()).toBe(false);
-    // Only "Neue Fassung" (spec 001720) stays: the state allows edits and is not the start.
-    expect(container.querySelectorAll('.ad__head .ad__transitionGroup app-button')).toHaveLength(1);
-    expect(container.querySelector('[data-testid="new-version"]')).not.toBeNull();
+    // "Erneut beantragen" is no button of the group (spec 001720), so no group stays.
+    expect(container.querySelector('.ad__head .ad__transitionGroup')).toBeNull();
     flushAttachments(http);
     http.verify();
   });
@@ -1526,6 +1525,31 @@ describe('ApplicationsDetailComponent', () => {
     expect(ids(vote.cmp)).not.toContain('amend');
     vote.cmp.onMenu({ id: 'outside', label: '' });
     expect(vote.cmp.outsideOpen()).toBe(true);
+  });
+
+  /** Specs 001720, 003433: "Erneut beantragen" is an entry of the head menu of a terminal state. */
+  it('offers "Erneut beantragen" in the menu of a terminal state, opens the draft and says when it fails', async () => {
+    const view = await setup(['application.read', 'application.manage']);
+    view.http.expectOne(url('')).flush({ ...appWire(), state: { ...SUBMITTED, editAllowed: false, isTerminal: true } });
+    view.detectChanges();
+    expect(view.cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).toContain('newVersion');
+    expect(screen.queryByRole('button', { name: 'Erneut beantragen' })).toBeNull();
+    const nav = jest.spyOn(view.router, 'navigate').mockResolvedValue(true);
+    view.cmp.onMenu({ id: 'newVersion', label: '' });
+    view.cmp.onMenu({ id: 'newVersion', label: '' });
+    view.http.expectOne(url('/new-version')).flush({ applicationId: 'app-9' });
+    expect(nav).toHaveBeenCalledWith(['/applications', 'app-9']);
+    const error = jest.spyOn(kindSpies(view.toast), 'error');
+    view.cmp.onMenu({ id: 'newVersion', label: '' });
+    view.http.expectOne(url('/new-version')).flush({}, { status: 409, statusText: 'x' });
+    expect(error).toHaveBeenCalledWith('Der neue Antrag konnte nicht angelegt werden.');
+  });
+
+  it('keeps "Erneut beantragen" out of the menu of a state that is not terminal', async () => {
+    const view = await setup(['application.read', 'application.manage']);
+    view.http.expectOne(url('')).flush(appWire());
+    view.detectChanges();
+    expect(view.cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).not.toContain('newVersion');
   });
 
   it('offers the amount change in an approved state with money', async () => {

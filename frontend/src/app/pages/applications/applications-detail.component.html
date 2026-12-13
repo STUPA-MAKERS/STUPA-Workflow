@@ -183,7 +183,7 @@
 
             @if (canTransition() && !application.observer && transitionsLoading()) {
               <ng-container *ngTemplateOutlet="transitionsSkel" />
-            } @else if (offersNewVersion() || canOrder() || (canTransition() && !application.observer && transitions().length)) {
+            } @else if (canOrder() || (canTransition() && !application.observer && transitions().length)) {
               <app-button-group class="ad__transitionGroup" [label]="'applications.transitions.title' | t">
                 @for (t of shownTransitions(); track t.id) {
                   <app-button
@@ -197,14 +197,6 @@
                     }
                     {{ t.label || ('applications.transitions.fallback' | t) }}
                   </app-button>
-                }
-                @if (offersNewVersion()) {
-                  <app-button
-                    variant="tonal"
-                    data-testid="new-version"
-                    [loading]="creatingVersion()"
-                    (click)="createNewVersion()"
-                  ><app-icon name="copy" />{{ 'status.newVersion.action' | t }}</app-button>
                 }
                 @if (canOrder()) {
                   <app-button variant="tonal" data-testid="ad-order-create" (click)="createOrder()"
