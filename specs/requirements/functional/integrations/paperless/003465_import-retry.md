@@ -2,7 +2,7 @@
 id: "003465"
 title: An outage is retried at most five times
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

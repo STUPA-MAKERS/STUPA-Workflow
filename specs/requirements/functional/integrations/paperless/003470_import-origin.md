@@ -2,7 +2,7 @@
 id: "003470"
 title: An imported version has the origin paperless
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

@@ -2,7 +2,7 @@
 id: "003471"
 title: The import acts as the system and writes the audit log
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

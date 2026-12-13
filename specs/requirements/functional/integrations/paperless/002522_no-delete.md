@@ -2,7 +2,7 @@
 id: "002522"
 title: The platform only reads from Paperless, except the marks of the scan import
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 tests:

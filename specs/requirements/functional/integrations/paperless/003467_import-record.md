@@ -2,7 +2,7 @@
 id: "003467"
 title: The platform records each processed Paperless document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

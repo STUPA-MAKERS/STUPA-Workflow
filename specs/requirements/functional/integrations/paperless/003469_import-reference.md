@@ -2,7 +2,7 @@
 id: "003469"
 title: An imported version names its Paperless document
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

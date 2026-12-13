@@ -2,7 +2,7 @@
 id: "003466"
 title: A run stops when the account cannot write the marks
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

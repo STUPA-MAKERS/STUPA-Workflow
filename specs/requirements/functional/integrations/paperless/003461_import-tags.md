@@ -2,7 +2,7 @@
 id: "003461"
 title: An admin picks the three tags of the import
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

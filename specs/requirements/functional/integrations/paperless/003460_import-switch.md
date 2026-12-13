@@ -2,7 +2,7 @@
 id: "003460"
 title: The scan import has its own switch
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

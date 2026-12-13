@@ -2,7 +2,7 @@
 id: "003464"
 title: The platform marks each processed scan in Paperless
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null

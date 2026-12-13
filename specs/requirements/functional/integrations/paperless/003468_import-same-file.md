@@ -2,7 +2,7 @@
 id: "003468"
 title: A scan with the bytes of an existing version adds no version
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-13
 implementation: null
