@@ -2,7 +2,7 @@
 id: "003474"
 title: A version stores the public key of its signer
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

@@ -2,7 +2,7 @@
 id: "003479"
 title: An upload opens the check of its file in a dialog first
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

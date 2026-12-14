@@ -2,7 +2,7 @@
 id: "003477"
 title: An upload with the bytes of an existing version adds no version
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

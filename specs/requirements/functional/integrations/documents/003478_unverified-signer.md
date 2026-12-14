@@ -2,7 +2,7 @@
 id: "003478"
 title: The check shows the name of an unknown key as not verified
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

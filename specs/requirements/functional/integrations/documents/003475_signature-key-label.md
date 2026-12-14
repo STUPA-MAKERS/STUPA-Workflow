@@ -2,7 +2,7 @@
 id: "003475"
 title: A signature shows the first 8 characters of its key
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 replaces:
