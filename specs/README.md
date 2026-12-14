@@ -792,8 +792,14 @@ specs/
 | [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
 | [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
 | [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
-| [003443](requirements/functional/integrations/documents/003443_signed-shows-algorithm.md) | The state signed shows the name of the algorithm | approved |
+| [003443](requirements/functional/integrations/documents/003443_signed-shows-algorithm.md) | The state signed shows the name of the algorithm | replaced |
 | [003444](requirements/functional/integrations/documents/003444_print-fab-viewer.md) | The print for filling by hand is a FAB and opens in the file viewer | approved |
+| [003474](requirements/functional/integrations/documents/003474_version-signer-key.md) | A version stores the public key of its signer | approved |
+| [003475](requirements/functional/integrations/documents/003475_signature-key-label.md) | A signature shows the first 8 characters of its key | approved |
+| [003476](requirements/functional/integrations/documents/003476_check-file.md) | The platform checks a file without storing it | approved |
+| [003477](requirements/functional/integrations/documents/003477_same-bytes-upload.md) | An upload with the bytes of an existing version adds no version | approved |
+| [003478](requirements/functional/integrations/documents/003478_unverified-signer.md) | The check shows the name of an unknown key as not verified | approved |
+| [003479](requirements/functional/integrations/documents/003479_check-dialog.md) | An upload opens the check of its file in a dialog first | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |

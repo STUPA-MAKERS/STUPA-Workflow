@@ -86,6 +86,9 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/documents/{document_id}/pdf"): _DOCUMENT_READ,
     ("POST", "/api/documents/download"): _DOCUMENT_READ,
     ("GET", "/api/documents/{document_id}/versions/{number}/fields/{index}/image"): _DOCUMENT_READ,
+    ("POST", "/api/documents/check"): (
+        "each signed-in person; the hits pass DocumentReader (spec 003476)"
+    ),
     ("GET", "/api/activity"): "ActivityService sources (resolve_app_read, BoardAccess.can_read, "
     "MeetingRules.assert_can_read)",
     ("GET", "/api/activity/status"): "ActivityService sources, as GET /api/activity",

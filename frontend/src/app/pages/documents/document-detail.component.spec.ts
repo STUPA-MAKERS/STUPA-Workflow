@@ -9,8 +9,11 @@ import { documentItem, documentVersion } from '../../../testing/document-fixture
 import { DocumentDetailComponent } from './document-detail.component';
 import { DocumentsRefresh } from './documents-refresh';
 
+const OWN = '11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=';
+const OTHER = 'q7Lm2ZpRAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBk=';
+
 const VERSIONS = [
-  documentVersion({ number: 2, current: true }),
+  documentVersion({ number: 2, current: true, signerKey: OWN, signerOwn: true }),
   documentVersion({
     number: 1,
     origin: 'uploaded',
@@ -86,12 +89,14 @@ async function setup(doc = documentItem(), versions = VERSIONS) {
 }
 
 describe('DocumentDetailComponent', () => {
-  it('shows the head, the facts and the versions (spec 003443)', async () => {
-    const { cmp, fixture } = await setup(documentItem({ correspondent: 'AStA' }));
+  it('shows the head, the facts and the versions (spec 003475)', async () => {
+    const { cmp, fixture } = await setup(
+      documentItem({ correspondent: 'AStA', signerKey: OWN, signerOwn: true }),
+    );
     expect(cmp.head()).toMatchObject({
       title: 'Ausgabe Handkasse',
       kicker: 'D-7K3QX9MD',
-      status: { label: 'Ed25519', kind: 'accent' },
+      status: { label: '11qYAYKx', kind: 'accent' },
     });
     expect(keys(cmp.facts())).toEqual(['number', 'title', 'type', 'edition', 'correspondent', 'date', 'from']);
     expect(cmp.facts()[2]).toMatchObject({ value: 'Ausgabe Handkasse (VS-FIN-KAS-01)' });
@@ -100,13 +105,20 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.versionTitle(VERSIONS[0])).toBe('Version 2 (aktuell)');
     expect(cmp.versionTitle(VERSIONS[1])).toBe('Version 1');
     expect(cmp.versionSub(VERSIONS[0])).toContain('Erstellt · Ada Admin · ');
-    expect(cmp.versionSub(VERSIONS[0])).toContain('Ed25519 · Ausgabe 2026-12.1');
-    expect(fixture.nativeElement.textContent).not.toContain('Signiert');
+    expect(cmp.versionSub(VERSIONS[0])).toContain('11qYAYKx · Ausgabe 2026-12.1');
+    expect(fixture.nativeElement.textContent).not.toContain('Ed25519');
     expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
     expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
     expect(fixture.nativeElement.querySelector('[data-testid="dd-fields"]')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('[data-testid="dd-field"]')).toHaveLength(0);
+  });
+
+  it('shows the key of another platform as neutral and a valid upload without a key in words (spec 003475)', async () => {
+    const { cmp } = await setup(documentItem({ signature: 'valid', signerKey: OTHER, signerOwn: false }));
+    expect(cmp.head().status).toEqual({ label: 'q7Lm2ZpR', kind: 'neutral' });
+    const bare = documentVersion({ number: 4, signature: 'valid', signerKey: null });
+    expect(cmp.versionSub(bare)).toContain('Signatur gültig');
   });
 
   it('shows the form fields of the current version in a section of their own', async () => {

@@ -1,7 +1,7 @@
 import { provideRouter, Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
-import { DocumentsApiService } from '@core/api/documents.service';
+import { DocumentsApiService, type FileCheck } from '@core/api/documents.service';
 import { AuthService } from '@core/auth/auth.service';
 import { type ListQuery, type ListRow, type LoadState, ToastService } from '@stupa-makers/ui-kit';
 import { documentItem } from '../../../testing/document-fixtures';
@@ -16,6 +16,7 @@ async function setup(permissions: readonly string[] = ['document.manage']) {
   const api = {
     page: jest.fn(() => of({ items: [documentItem()], total: 2 })),
     upload: jest.fn(() => of({ document: documentItem({ id: 'd-9' }), created: true })),
+    check: jest.fn(() => of(CHECK)),
     downloadMany: jest.fn(() => of(new Blob(['zip']))),
     remove: jest.fn(() => of(undefined)),
     pdfUrl: jest.fn((id: string) => `/api/documents/${id}/pdf`),
@@ -37,6 +38,16 @@ async function setup(permissions: readonly string[] = ['document.manage']) {
   const rows = (): LoadState<readonly ListRow[]> => cmp.rows();
   return { ...view, cmp, api, toast, router, refresh, rows };
 }
+
+const CHECK: FileCheck = {
+  signature: 'valid',
+  signer: { name: 'workflow', key: '11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=', own: true },
+  sameFile: null,
+  document: null,
+  type: null,
+  possible: true,
+  refusal: null,
+};
 
 const picked = (...files: File[]): HTMLInputElement => ({ files }) as unknown as HTMLInputElement;
 const none = (): HTMLInputElement => ({ files: null }) as unknown as HTMLInputElement;
@@ -92,47 +103,78 @@ describe('DocumentsPageComponent', () => {
     expect((await setup()).cmp.actions().map((a: { key: string }) => a.key)).toEqual(['new', 'upload']);
   });
 
-  it('offers nothing without document.manage', async () => {
-    expect((await setup([])).cmp.actions()).toEqual([]);
+  /** (spec 003479): each other signed-in person checks a file. */
+  it('offers only the check without document.manage', async () => {
+    const actions = (await setup([])).cmp.actions();
+    expect(actions.map((a: { key: string; label: string }) => [a.key, a.label])).toEqual([
+      ['upload', 'Datei prüfen'],
+    ]);
   });
 
-  it('opens the file choice and uploads the picked PDF', async () => {
+  /** (spec 003479): the picked files are checked first, the upload is the action of the check. */
+  it('checks the picked files and uploads them from the check', async () => {
     const { cmp, api, toast, router, fixture } = await setup();
     const input = fixture.nativeElement.querySelector('[data-testid="documents-upload"]') as HTMLInputElement;
     const click = jest.spyOn(input, 'click').mockImplementation(() => undefined);
     cmp.onAction({ key: 'other' });
     cmp.onAction({ key: 'upload' });
     expect(click).toHaveBeenCalledTimes(1);
-    cmp.upload(picked());
-    cmp.upload(none());
+    cmp.pick(picked());
+    cmp.pick(none());
+    expect(api.check).not.toHaveBeenCalled();
+    cmp.send();
     expect(api.upload).not.toHaveBeenCalled();
     const file = new File(['%PDF'], 'scan.pdf');
-    cmp.upload(picked(file));
+    cmp.pick(picked(file));
+    expect(api.check).toHaveBeenCalledWith([file]);
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(cmp.check()).toEqual(CHECK);
+    cmp.send();
     expect(api.upload).toHaveBeenCalledWith([file]);
+    expect(cmp.check()).toBeNull();
     expect(toast.show).toHaveBeenCalledWith('Das PDF ist ein neues Dokument.', 'success');
     expect(router.navigate).toHaveBeenCalledWith(['/documents', 'd-9']);
     api.upload.mockReturnValueOnce(of({ document: documentItem(), created: false }));
-    cmp.upload(picked(file));
+    cmp.pick(picked(file));
+    cmp.send();
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF ist die neue Version seines Dokuments.', 'success');
   });
 
-  it('says why an upload failed and takes one upload at a time', async () => {
+  /** (spec 003477): the bytes of a version open their document without a message. */
+  it('opens the document of the same file without a message', async () => {
+    const { cmp, api, toast, router } = await setup();
+    api.check.mockReturnValueOnce(of({ ...CHECK, sameFile: { id: 'd-1', number: 'D-1', title: 'A', version: 2 } }));
+    api.upload.mockReturnValueOnce(of({ document: documentItem({ id: 'd-1' }), created: false }));
+    cmp.pick(picked(new File(['%PDF'], 'a.pdf')));
+    cmp.send();
+    expect(toast.show).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/documents', 'd-1']);
+  });
+
+  it('closes the check without an upload', async () => {
+    const { cmp, api } = await setup();
+    cmp.pick(picked(new File(['%PDF'], 'a.pdf')));
+    cmp.closeCheck();
+    expect(cmp.check()).toBeNull();
+    cmp.send();
+    expect(api.upload).not.toHaveBeenCalled();
+  });
+
+  it('says why a check or an upload failed and takes one at a time', async () => {
     const { cmp, api, toast } = await setup();
     const file = new File(['x'], 'x.pdf');
-    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_not_recognized' } })));
-    cmp.upload(picked(file));
+    api.check.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_not_recognized' } })));
+    cmp.pick(picked(file));
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF konnte nicht gelesen werden.', 'error');
-    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_signature_invalid' } })));
-    cmp.upload(picked(file));
-    expect(toast.show).toHaveBeenLastCalledWith('Die Signatur des PDFs ist ungültig.', 'error');
-    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_scan_mixed' } })));
-    cmp.upload(picked(file, file));
-    expect(api.upload).toHaveBeenLastCalledWith([file, file]);
+    expect(cmp.check()).toBeNull();
+    api.check.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_scan_mixed' } })));
+    cmp.pick(picked(file, file));
+    expect(api.check).toHaveBeenLastCalledWith([file, file]);
     expect(toast.show).toHaveBeenLastCalledWith(
       'Die Datei zeigt mehr als einen Ausdruck. Bitte jeden Ausdruck einzeln hochladen.',
       'error',
     );
-    api.upload.mockReturnValueOnce(
+    api.check.mockReturnValueOnce(
       throwError(() => ({
         error: {
           code: 'document_scan_incomplete',
@@ -140,18 +182,26 @@ describe('DocumentsPageComponent', () => {
         },
       })),
     );
-    cmp.upload(picked(file));
+    cmp.pick(picked(file));
     expect(toast.show).toHaveBeenLastCalledWith(
       'Dem Scan fehlen Seiten des Ausdrucks: 2, 4. Bitte den ganzen Ausdruck scannen.',
       'error',
     );
+    cmp.pick(picked(file));
+    api.upload.mockReturnValueOnce(throwError(() => ({ error: { code: 'document_signature_invalid' } })));
+    cmp.send();
+    expect(toast.show).toHaveBeenLastCalledWith('Die Signatur des PDFs ist ungültig.', 'error');
     api.upload.mockReturnValueOnce(throwError(() => ({ error: null })));
-    cmp.upload(picked(file));
+    cmp.send();
     expect(toast.show).toHaveBeenLastCalledWith('Das PDF konnte nicht hochgeladen werden.', 'error');
-    cmp.uploading.set(true);
+    cmp.upload.set(true);
     api.upload.mockClear();
-    cmp.upload(picked(file));
+    cmp.send();
     expect(api.upload).not.toHaveBeenCalled();
+    cmp.uploading.set(true);
+    api.check.mockClear();
+    cmp.pick(picked(file));
+    expect(api.check).not.toHaveBeenCalled();
   });
 
   /** (spec 003284): the selection starts with a long press on a row. */
