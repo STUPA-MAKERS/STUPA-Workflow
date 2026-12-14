@@ -41,7 +41,7 @@ export class AccessibilityStatementComponent {
 
   /** The public config loaded: before, the text is not known. */
   protected readonly loaded = this.branding.loaded;
-  /** The kit public screen draws the title and the skeleton, and scrolls the text (spec 003492). */
+  /** The kit public screen draws the title and the skeleton, and scrolls the text (spec github.com/STUPA-MAKERS/ui-kit:003492). */
   protected readonly state = computed<LoadState<unknown>>(() =>
     this.loaded() ? { state: 'ready', data: null } : { state: 'loading' },
   );

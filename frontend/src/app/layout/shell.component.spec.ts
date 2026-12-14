@@ -10,7 +10,6 @@ import { USE_MOCK_API } from '@core/api/api.config';
 import { BrandingService } from '@core/branding/branding.service';
 import type { Principal } from '@core/api/models';
 import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
-import { PageFrame } from '@stupa-makers/ui-kit';
 import { CommandPalette } from '@stupa-makers/ui-kit/shell';
 import userEvent from '@testing-library/user-event';
 import { RailStatusService } from './rail-status.service';

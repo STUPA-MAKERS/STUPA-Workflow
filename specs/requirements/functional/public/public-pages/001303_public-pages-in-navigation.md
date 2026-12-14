@@ -7,10 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-11-19
 replaced_by:
   - "003495"
-implementation:
-  - frontend/src/app/layout/nav.service.ts
-  - frontend/vendor/ui-kit/shell/src/nav-rail
-  - frontend/vendor/ui-kit/shell/src/bottom-bar
 scope:
   - frontend/src/app/layout
   - frontend/vendor/ui-kit/shell

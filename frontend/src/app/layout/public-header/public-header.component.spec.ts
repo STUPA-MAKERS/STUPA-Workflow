@@ -77,7 +77,7 @@ describe('PublicHeaderComponent', () => {
   });
 
   /** (spec github.com/STUPA-MAKERS/ui-kit:001356) the two menus and the sign-in are one button group, each menu a segment of it. */
-  it('puts the three menus and the sign-in in one button group, Info between Hilfe and Anmelden (spec 003491)', async () => {
+  it('puts the three menus and the sign-in in one button group, Info between Hilfe and Anmelden (spec github.com/STUPA-MAKERS/ui-kit:003491)', async () => {
     const { container } = await setup();
     const groups = container.querySelectorAll('app-button-group.pub__actions');
     expect(groups).toHaveLength(1);

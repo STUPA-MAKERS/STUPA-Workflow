@@ -28,7 +28,7 @@ export type PublicKind = 'protocols' | 'decisions';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, ListItemComponent, PublicScreenComponent, ScreenBodyDirective],
   templateUrl: './public-gremien.component.html',
-  // The kit public screen fills the window (spec 003492); the host adds no box around it.
+  // The kit public screen fills the window (spec github.com/STUPA-MAKERS/ui-kit:003492); the host adds no box around it.
   styles: [':host { display: contents; }'],
 })
 export class PublicGremienComponent {
