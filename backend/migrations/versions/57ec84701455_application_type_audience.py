@@ -9,7 +9,7 @@ Idempotent. A fresh database already has the table and the column from the
 privileges in ``deploy/db/roles.sql`` give the ``app`` role access to the new table.
 
 Revision ID: 57ec84701455
-Revises: d94346cd7c8e
+Revises: a161d4f0786d
 Create Date: 2026-12-13 23:00:00
 """
 
@@ -20,7 +20,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "57ec84701455"
-down_revision: str | None = "d94346cd7c8e"
+down_revision: str | None = "a161d4f0786d"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

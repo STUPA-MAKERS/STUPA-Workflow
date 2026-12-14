@@ -1,4 +1,4 @@
-"""Drafts and new versions of an Antrag (spec 001711, 001720, 001721, 001722).
+"""Drafts and new versions of an Antrag (spec 001711, 001720, 001721).
 
 The upgrade adds three columns, each idempotent:
 

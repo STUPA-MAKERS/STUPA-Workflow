@@ -2,13 +2,9 @@
 id: "001722"
 title: Submitting the new version closes the old Antrag
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-19
-implementation:
-  - backend/app/modules/flow/service.py
-  - backend/app/shared/config_schemas.py
-  - frontend/src/app/pages/admin/flow/flow-graph-ops.util.ts
+updated: 2026-12-13
 scope:
   - backend/app/modules/applications
   - frontend/src/app/pages/applications

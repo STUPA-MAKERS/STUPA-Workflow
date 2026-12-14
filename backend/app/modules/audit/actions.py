@@ -148,6 +148,10 @@ class AuditAction(StrEnum):
             (spec 002528). The target is the stored PDF
             (``markdown_document``). ``data`` holds the Sitzung and the number of the
             Paperless document.
+        PAPERLESS_IMPORTED: The scan import took or refused one Paperless document
+            (spec 003471). The actor is ``system``. The target is the document of the
+            platform, or the Paperless document of a refusal. ``data`` holds the number
+            of the Paperless document, the result and the note of a refusal.
         PRETIX_CONNECTION: A change of the pretix connection or of its switches
             ((spec 003080), 003090). ``data`` holds the address, the
             organizer, the switches and whether the token changed, never the token.
@@ -341,6 +345,7 @@ class AuditAction(StrEnum):
     PAPERLESS_CONNECTION = "paperless_connection"
     PAPERLESS_FILED = "paperless_filed"
     PAPERLESS_INSERTED = "paperless_inserted"
+    PAPERLESS_IMPORTED = "paperless_imported"
     PRETIX_CONNECTION = "pretix_connection"
     PRETIX_LINK = "pretix_link"
     PRETIX_UNLINK = "pretix_unlink"

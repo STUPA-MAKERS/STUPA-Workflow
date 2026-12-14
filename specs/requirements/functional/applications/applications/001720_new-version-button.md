@@ -24,7 +24,7 @@ The entry must be in the ⋮ menu of the head of the Antrag: in the detail on th
 
 The entry must create a new draft of the same Antragsart and open it. The draft must get the values and the Kostenaufstellung of the Antrag as (spec 000544) prefills them. Files must not be copied. A session of the applicant that is bound to the old Antrag gets the link to the draft by e-mail.
 
-The link between the two Anträge does not change (spec 001721). The old Antrag keeps its state, because only an Antrag that is not terminal closes (spec 001722).
+The link between the two Anträge does not change (spec 001721). The old Antrag keeps its state.
 
 Reason: The button `Neue Fassung` confused people. In an editable state it stood beside `Bearbeiten` and made a second Antrag without files. In the group of the transitions it looked like a step of the flow. The owner chose the terminal states, the ⋮ menu and the label on 2026-12-13.
 

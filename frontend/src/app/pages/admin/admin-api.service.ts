@@ -56,6 +56,8 @@ import {
   type LinkHostsSettings,
   type PaperlessConnection,
   type PaperlessConnectionIn,
+  type PaperlessImportState,
+  type PaperlessTag,
   type PaperlessTestResult,
   type LoginSettings,
   type AuditPage,
@@ -138,6 +140,8 @@ import {
   MOCK_FEATURES,
   MOCK_HELP,
   MOCK_PAPERLESS,
+  MOCK_PAPERLESS_IMPORT,
+  MOCK_PAPERLESS_TAGS,
   MOCK_LOGIN_SETTINGS,
   MOCK_MAIL_TEMPLATES,
   MOCK_PERMISSIONS,
@@ -1656,6 +1660,25 @@ export class AdminApiService {
   testPaperless(): Observable<PaperlessTestResult> {
     if (this.mock) return of({ ok: true, error: null });
     return this.http.post<PaperlessTestResult>(`${this.base}/admin/paperless/test`, {});
+  }
+
+  /**
+   * GET /admin/paperless/tags — the tags of Paperless for the fields of the import
+   * (spec 003461); 503 `paperless_unavailable` while Paperless does not answer.
+   */
+  getPaperlessTags(): Observable<readonly PaperlessTag[]> {
+    if (this.mock) return of(MOCK_PAPERLESS_TAGS);
+    return this.http.get<readonly PaperlessTag[]>(`${this.base}/admin/paperless/tags`, {
+      context: skipLoading(),
+    });
+  }
+
+  /** GET /admin/paperless/import — the last run of the import and its refusals (spec 003473). */
+  getPaperlessImport(): Observable<PaperlessImportState> {
+    if (this.mock) return of(MOCK_PAPERLESS_IMPORT);
+    return this.http.get<PaperlessImportState>(`${this.base}/admin/paperless/import`, {
+      context: skipLoading(),
+    });
   }
 
   /** The feature switches of the mock mode. */

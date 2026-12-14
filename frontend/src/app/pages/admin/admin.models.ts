@@ -49,11 +49,6 @@ export interface StateDef {
   readonly isApproved?: boolean;
   /** An Antrag in this state counts as denied (spec 000571). Never on a vote state. */
   readonly isDenied?: boolean;
-  /**
-   * "Ziel für ersetzte Anträge" (spec 001722): the old Antrag moves here when its new version is
-   * submitted. At most one state; it is terminal and denied.
-   */
-  readonly isReplacedTarget?: boolean;
   /** State kind. Absent ⇒ `normal`. */
   readonly kind?: StateKind | null;
   /** Kind-specific configuration. */
@@ -1465,6 +1460,16 @@ export interface PaperlessConnection {
   readonly insertEnabled: boolean;
   /** The hosts of the deploy setting `PAPERLESS_HOST_ALLOWLIST`. */
   readonly allowedHosts: readonly string[];
+  /** The switch "Scans übernehmen" (spec 003460). */
+  readonly importEnabled: boolean;
+  /** The IDs of the three Paperless tags of the import (spec 003461); `null`: not set. */
+  readonly importTagInbox: number | null;
+  readonly importTagDone: number | null;
+  readonly importTagRefused: number | null;
+  /** Minutes between two runs, 1 to 1440 (spec 003462). */
+  readonly importInterval: number;
+  /** Documents per run, 1 to 500 (spec 003462). */
+  readonly importBatch: number;
 }
 
 /** The body of `PUT /admin/paperless`. Without `token` the stored token stays. */
@@ -1473,6 +1478,39 @@ export interface PaperlessConnectionIn {
   readonly publicUrl: string | null;
   readonly token?: string;
   readonly insertEnabled: boolean;
+  readonly importEnabled: boolean;
+  readonly importTagInbox: number | null;
+  readonly importTagDone: number | null;
+  readonly importTagRefused: number | null;
+  readonly importInterval: number;
+  readonly importBatch: number;
+}
+
+/** One tag of Paperless for the fields of the import (`GET /admin/paperless/tags`). */
+export interface PaperlessTag {
+  readonly id: number;
+  readonly name: string;
+}
+
+/** One refused scan of the import; `url` opens it in Paperless (spec 003473). */
+export interface PaperlessImportRefusal {
+  readonly paperlessId: number;
+  readonly code: string | null;
+  readonly processedAt: string;
+  readonly url: string | null;
+}
+
+/**
+ * `GET /admin/paperless/import`: the last run of the import and the last 20 refused scans,
+ * newest first (spec 003473). `startedAt` is `null` before the first run; `error` is the
+ * code of the error of the last run.
+ */
+export interface PaperlessImportState {
+  readonly startedAt: string | null;
+  readonly accepted: number;
+  readonly refused: number;
+  readonly error: string | null;
+  readonly refusals: readonly PaperlessImportRefusal[];
 }
 
 /** The result of `POST /admin/paperless/test`. `error` is the cause code of a failure. */
