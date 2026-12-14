@@ -451,7 +451,7 @@ describe('ShellComponent', () => {
   });
 
   describe('rail foot', () => {
-    /** (spec github.com/STUPA-MAKERS/ui-kit:000647, 003491) "Barrierefreiheit", "Hilfe", then "Info". */
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491) "Barrierefreiheit", "Hilfe", then "Info". */
     it('puts the accessibility menu, the help menu, Info and the account menu at the foot of the rail', async () => {
       const { container } = await setup(MEMBER);
       const tools = Array.from(container.querySelectorAll('.rail__tools app-help-menu'));
