@@ -29,5 +29,12 @@
   data-testid="documents-upload"
   [attr.aria-label]="'documents.page.upload' | t"
   (click)="file.value = ''"
-  (change)="upload(file)"
+  (change)="pick(file)"
+/>
+<app-document-check-dialog
+  [check]="check()"
+  [canUpload]="canManage()"
+  [busy]="upload()"
+  (closed)="closeCheck()"
+  (upload)="send()"
 />

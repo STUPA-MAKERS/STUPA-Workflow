@@ -38,11 +38,10 @@ import { DocumentsRefresh } from './documents-refresh';
 import {
   ORIGIN_LABEL,
   READ_SOURCE_LABEL,
-  SIGNATURE_LABEL,
-  SIGNATURE_TONE,
   documentActions,
   documentTitle,
   sourceLabel,
+  signatureStatus,
   sourcePage,
 } from './documents.util';
 
@@ -133,7 +132,7 @@ export class DocumentDetailComponent {
     return {
       title: documentTitle(doc),
       kicker: doc.number,
-      status: { label: this.t(SIGNATURE_LABEL[doc.signature]), kind: SIGNATURE_TONE[doc.signature] },
+      status: signatureStatus(doc.signature, doc.signerKey, doc.signerOwn, this.t),
       back: null,
     };
   });
@@ -203,7 +202,7 @@ export class DocumentDetailComponent {
       this.t(ORIGIN_LABEL[version.origin]),
       version.createdBy ?? '',
       weekdayDate(version.createdAt, locale, { time: true }),
-      this.t(SIGNATURE_LABEL[version.signature]),
+      signatureStatus(version.signature, version.signerKey, version.signerOwn, this.t).label,
       version.edition ? this.t('documents.version.edition', { edition: version.edition }) : '',
       version.readSource ? this.t(READ_SOURCE_LABEL[version.readSource]) : '',
     ]

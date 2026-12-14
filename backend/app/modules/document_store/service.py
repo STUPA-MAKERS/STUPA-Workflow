@@ -31,6 +31,7 @@ from app.modules.document_store.client import (
     DocumentServiceClient,
     DocumentServiceError,
     ReadAnswer,
+    ReadSigner,
     build_document_client,
 )
 from app.modules.document_store.dataset import (
@@ -61,7 +62,7 @@ from app.modules.document_store.scans import (
     reorder,
     sniff,
 )
-from app.modules.document_store.signing import sign_data
+from app.modules.document_store.signing import public_key, sign_data
 from app.modules.files.scanner import scan_or_raise
 from app.modules.files.storage import ObjectStorage, StorageError
 from app.settings import Settings
@@ -191,6 +192,26 @@ def _one_pdf(files: list[bytes]) -> bytes:
         raise _not_recognized("no_file") from exc
 
 
+def own_key(settings: Settings) -> str | None:
+    """The public key of the platform in Base64, else None (spec 003475)."""
+    return public_key(settings) if settings.document_signing_key else None
+
+
+def own_signer(settings: Settings) -> ReadSigner | None:
+    """The key of the platform as the signer of its versions, else None (spec 003474)."""
+    key = own_key(settings)
+    if key is None:
+        return None
+    return ReadSigner(name=settings.document_signing_key_name or "", key=key)
+
+
+def _signer(signer: ReadSigner | None) -> dict[str, str | None]:
+    """The columns of the signer of a version; both NULL without a key (spec 003474)."""
+    if signer is None or signer.key is None:
+        return {"signer_key": None, "signer_name": None}
+    return {"signer_key": signer.key, "signer_name": signer.name}
+
+
 @dataclass(frozen=True, slots=True)
 class Source:
     """The Paperless document of a scan of the import (spec 003469)."""
@@ -222,6 +243,25 @@ class Upload:
     def origin(self) -> str:
         """``paperless`` for a scan of the import, else ``uploaded`` (spec 003470)."""
         return "paperless" if self.source is not None else "uploaded"
+
+
+@dataclass(frozen=True, slots=True)
+class FileCheck:
+    """What the platform knows about a file without storing it (spec 003476).
+
+    Attributes:
+        answer: The read of the PDF.
+        same: The newest version with the same SHA-256, else None.
+        document: The document whose UUID is ``d``, else None.
+        revision: The revision of ``t`` and ``r``, else None.
+        refusal: The code of the refusal that an upload would give, else None.
+    """
+
+    answer: ReadAnswer
+    same: DocumentVersion | None
+    document: Document | None
+    revision: Revision | None
+    refusal: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -796,11 +836,12 @@ class DocumentStore:
             ),
             pages=read.pages if read is not None else None,
             scan_state="pending" if read is not None and read.answer.source == "markers" else None,
-            file_sha256=read.sha256 if read is not None else None,
+            file_sha256=read.sha256 if read is not None else file_sha256(pdf),
             paperless_id=(
                 read.source.paperless_id if read is not None and read.source is not None else None
             ),
             created_by=actor,
+            **_signer(read.answer.signer if read is not None else own_signer(self.settings)),
         )
         self.session.add(version)
         _set(document, {"current": number, **_typed(revision)})
@@ -965,11 +1006,24 @@ class DocumentStore:
             for data in files:
                 await scan_or_raise(data, self.settings)
         pdf = _one_pdf(files)
+        if source is None:
+            same = await self.same_file(file_sha256(pdf))
+            if same is not None:
+                document = await self.session.get(Document, same.document_id)
+                if document is not None:
+                    return document, False
         upload = replace(
             await self._one_copy(pdf, await self._read(pdf)),
             sha256=file_sha256(pdf),
             source=source,
         )
+        found, revision = await self._identify(upload)
+        if "d" in found:
+            return await self._take_version(found.get("d"), upload, revision, actor), False
+        return await self._take_new(upload, revision, actor), True
+
+    async def _identify(self, upload: Upload) -> tuple[dict[str, Any], Revision]:
+        """The metadata and the revision of an upload, else the refusal (spec 003307, 003330)."""
         answer = upload.answer
         found = answer.metadata or {}
         if answer.source == "none":
@@ -987,9 +1041,67 @@ class DocumentStore:
                 code="document_signature_invalid",
             )
         await self._complete(upload, found, revision)
-        if "d" in found:
-            return await self._take_version(found.get("d"), upload, revision, actor), False
-        return await self._take_new(upload, revision, actor), True
+        return found, revision
+
+    async def check(self, files: list[bytes]) -> FileCheck:
+        """Read the files of an upload and store nothing (spec 003476).
+
+        The scan of the bytes and the read run as for an upload. The refusal that the upload
+        would give is in ``refusal``; the same file and the document of ``d`` are found
+        without a lock.
+
+        Raises:
+            ValidationProblem: ``document_not_recognized`` when the files make no PDF.
+            ServiceUnavailableError: The document service or the scanner is not reachable.
+        """
+        self._printer()
+        for data in files:
+            await scan_or_raise(data, self.settings)
+        pdf = _one_pdf(files)
+        sha256 = file_sha256(pdf)
+        answer = await self._read(pdf)
+        same = await self.same_file(sha256)
+        found = answer.metadata or {}
+        document_id = decode_uuid(found.get("d"))
+        document = await self.session.get(Document, document_id) if document_id else None
+        revision_id = decode_uuid(found.get("r"))
+        revision = await self.revision(revision_id) if revision_id else None
+        if revision is not None and revision.type_id != decode_uuid(found.get("t")):
+            revision = None
+        refusal: str | None = None
+        if same is None:
+            try:
+                upload = replace(await self._one_copy(pdf, answer), sha256=sha256)
+                found, matched = await self._identify(upload)
+                if "d" in found:
+                    await self._target(found.get("d"), matched, lock=False)
+                elif matched.kind != "form":
+                    raise _not_recognized("no_form")
+            except ValidationProblem as exc:
+                refusal = exc.code
+        return FileCheck(answer, same, document, revision, refusal)
+
+    async def _target(self, raw: object, revision: Revision, *, lock: bool) -> Document:
+        """The document of ``d`` that has a version of the revision (spec 003307)."""
+        document_id = decode_uuid(raw)
+        document = (
+            await self.session.get(Document, document_id, with_for_update=lock)
+            if document_id is not None
+            else None
+        )
+        if document is None:
+            raise _not_recognized("no_document")
+        known = await self.session.scalar(
+            select(func.count())
+            .select_from(DocumentVersion)
+            .where(
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.revision_id == revision.revision_id,
+            )
+        )
+        if not known:
+            raise _not_recognized("wrong_document")
+        return document
 
     async def same_file(self, sha256: str) -> DocumentVersion | None:
         """The newest version whose file has this SHA-256, else None (spec 003468)."""
@@ -1007,24 +1119,7 @@ class DocumentStore:
         revision: Revision,
         actor: uuid.UUID | None,
     ) -> Document:
-        document_id = decode_uuid(raw)
-        document = (
-            await self.session.get(Document, document_id, with_for_update=True)
-            if document_id is not None
-            else None
-        )
-        if document is None:
-            raise _not_recognized("no_document")
-        known = await self.session.scalar(
-            select(func.count())
-            .select_from(DocumentVersion)
-            .where(
-                DocumentVersion.document_id == document.id,
-                DocumentVersion.revision_id == revision.revision_id,
-            )
-        )
-        if not known:
-            raise _not_recognized("wrong_document")
+        document = await self._target(raw, revision, lock=True)
         version = await self._add_version(
             document, upload.pdf, origin=upload.origin, revision=revision, actor=actor, read=upload
         )

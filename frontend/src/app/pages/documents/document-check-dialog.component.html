@@ -1,0 +1,30 @@
+<app-dialog
+  [open]="!!check()"
+  [heading]="'documents.check.title' | t"
+  [closeLabel]="'action.close' | t"
+  [actions]="actions()"
+  (closed)="closed.emit()"
+  (action)="onAction($event.key)"
+>
+  <ng-template dialogBody>
+    <app-section [heading]="'documents.check.title' | t" [hideHeading]="true">
+      @for (part of [signature(), workflow()]; track $index) {
+        <app-section [heading]="($index === 0 ? 'documents.check.signature' : 'documents.check.workflow') | t">
+          <app-field-group>
+            @for (row of part; track row.key) {
+              <app-field-row data-testid="dc-row" [label]="row.label" [mono]="!!row.mono">
+                @if (row.status; as status) {
+                  <app-status-text chip [kind]="status.kind">{{ status.label }}</app-status-text>
+                } @else if (row.link) {
+                  <a [routerLink]="row.link" (click)="closed.emit()">{{ row.value }}</a>
+                } @else {
+                  {{ row.value }}
+                }
+              </app-field-row>
+            }
+          </app-field-group>
+        </app-section>
+      }
+    </app-section>
+  </ng-template>
+</app-dialog>

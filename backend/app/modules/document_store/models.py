@@ -207,6 +207,9 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
             (spec 003468).
         paperless_id: The number of the Paperless document of an imported version, else
             NULL (spec 003469).
+        signer_key: The Ed25519 public key in Base64 that signed the dataset, else NULL
+            (spec 003474).
+        signer_name: The name of that key, else NULL (spec 003474).
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.
     """
@@ -235,6 +238,8 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     scan_fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     file_sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
     paperless_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    signer_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    signer_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )
