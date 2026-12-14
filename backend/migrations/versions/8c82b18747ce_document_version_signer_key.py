@@ -9,7 +9,7 @@ The step is idempotent.
 The downgrade drops the columns.
 
 Revision ID: 8c82b18747ce
-Revises: a161d4f0786d
+Revises: 57ec84701455
 Create Date: 2026-12-14 15:00:00.000000
 """
 
@@ -24,7 +24,7 @@ from app.modules.document_store.signing import public_key
 from app.settings import get_settings
 
 revision: str = "8c82b18747ce"
-down_revision: str | None = "a161d4f0786d"
+down_revision: str | None = "57ec84701455"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

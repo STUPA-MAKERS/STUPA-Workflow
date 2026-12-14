@@ -1061,25 +1061,35 @@ class DocumentStore:
         sha256 = file_sha256(pdf)
         answer = await self._read(pdf)
         same = await self.same_file(sha256)
-        found = answer.metadata or {}
-        document_id = decode_uuid(found.get("d"))
+        meta = answer.metadata or {}
+        document_id = decode_uuid(meta.get("d"))
         document = await self.session.get(Document, document_id) if document_id else None
-        revision_id = decode_uuid(found.get("r"))
-        revision = await self.revision(revision_id) if revision_id else None
-        if revision is not None and revision.type_id != decode_uuid(found.get("t")):
-            revision = None
-        refusal: str | None = None
-        if same is None:
-            try:
-                upload = replace(await self._one_copy(pdf, answer), sha256=sha256)
-                found, matched = await self._identify(upload)
-                if "d" in found:
-                    await self._target(found.get("d"), matched, lock=False)
-                elif matched.kind != "form":
-                    raise _not_recognized("no_form")
-            except ValidationProblem as exc:
-                refusal = exc.code
+        revision = await self._check_revision(meta)
+        refusal = None if same is not None else await self._refusal(pdf, answer, sha256)
         return FileCheck(answer, same, document, revision, refusal)
+
+    async def _check_revision(self, meta: Mapping[str, object]) -> Revision | None:
+        """The revision of ``r`` when it belongs to the type of ``t``, else None (spec 003476)."""
+        revision_id = decode_uuid(meta.get("r"))
+        revision = await self.revision(revision_id) if revision_id else None
+        return (
+            revision
+            if revision is not None and revision.type_id == decode_uuid(meta.get("t"))
+            else None
+        )
+
+    async def _refusal(self, pdf: bytes, answer: ReadAnswer, sha256: str) -> str | None:
+        """The code of the refusal that an upload of the PDF would give, else None (spec 003476)."""
+        try:
+            upload = replace(await self._one_copy(pdf, answer), sha256=sha256)
+            found, matched = await self._identify(upload)
+            if "d" in found:
+                await self._target(found.get("d"), matched, lock=False)
+            elif matched.kind != "form":
+                raise _not_recognized("no_form")
+        except ValidationProblem as exc:
+            return exc.code
+        return None
 
     async def _target(self, raw: object, revision: Revision, *, lock: bool) -> Document:
         """The document of ``d`` that has a version of the revision (spec 003307)."""

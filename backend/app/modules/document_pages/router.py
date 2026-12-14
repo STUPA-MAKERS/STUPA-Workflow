@@ -448,9 +448,11 @@ async def _check_out(
 ) -> CheckOut:
     answer = found.answer
     signer = answer.signer
-    same = None
-    if found.same is not None:
-        same = await store.session.get(Document, found.same.document_id)
+    same = (
+        await store.session.get(Document, found.same.document_id)
+        if found.same is not None
+        else None
+    )
     revision = found.revision
     return CheckOut.model_validate(
         {

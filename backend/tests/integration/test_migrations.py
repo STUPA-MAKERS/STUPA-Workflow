@@ -2939,7 +2939,7 @@ def test_document_version_signer_key(
 
     from app.settings import get_settings
 
-    command.downgrade(alembic_cfg, "a161d4f0786d")
+    command.downgrade(alembic_cfg, "57ec84701455")
     with engine.begin() as conn:
         doc = conn.execute(
             text(
