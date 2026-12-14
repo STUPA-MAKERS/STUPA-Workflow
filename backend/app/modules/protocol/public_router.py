@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from app.deps import DbSession
 from app.modules.files.storage import ObjectStorage
@@ -28,7 +28,12 @@ from app.modules.protocol.public import (
     PublicProtocolService,
     PublicSemesterOut,
 )
-from app.modules.protocol.public_decisions import PublicDecisionPage, list_public_decisions
+from app.modules.protocol.public_decisions import (
+    PublicDecisionOut,
+    PublicDecisionPage,
+    get_public_decision,
+    list_public_decisions,
+)
 from app.shared.antiabuse import rate_limit_public_protocol_pdf, rate_limit_public_protocols
 from app.shared.errors import ProblemDetail
 from app.shared.preview import file_response
@@ -158,6 +163,24 @@ async def list_public_decisions_route(
     return await list_public_decisions(
         service, _filter(gremium, semester, year, q), limit=limit, offset=offset
     )
+
+
+@router.get(
+    "/decisions/{decision_id}",
+    response_model=PublicDecisionOut,
+    dependencies=[_READ_LIMIT],
+    responses=_errors(404, 422, 429),
+)
+async def get_public_decision_route(
+    decision_id: Annotated[str, Path(min_length=36, max_length=41, pattern=r"^[0-9a-f-]+$")],
+    service: ServiceDep,
+) -> PublicDecisionOut:
+    """Return one public decision by its ID (spec 003503).
+
+    The ID of a decision of a protocol is `<protocol id>-<position>`, the ID of a
+    circular decision is the ID of its vote. 404 for an ID that names no public decision.
+    """
+    return await get_public_decision(service, decision_id)
 
 
 @router.get(

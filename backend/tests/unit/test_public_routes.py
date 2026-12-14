@@ -139,6 +139,7 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/public/committees"),
         ("GET", "/api/public/protocols"),
         ("GET", "/api/public/decisions"),
+        ("GET", "/api/public/decisions/{decision_id}"),
         ("GET", "/api/public/protocols/semesters"),
         ("GET", "/api/public/protocols/{protocol_id}"),
         ("GET", "/api/public/protocols/{protocol_id}/pdf"),

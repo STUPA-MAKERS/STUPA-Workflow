@@ -51,9 +51,7 @@ def test_document_has_protocol_frontmatter_then_body() -> None:
 
 
 def test_document_without_optional_fields() -> None:
-    md = build_protocol_document(
-        _doc(gremium_name=None, cd_variant=None, date=None, markdown="")
-    )
+    md = build_protocol_document(_doc(gremium_name=None, cd_variant=None, date=None, markdown=""))
     assert "gremium:" not in md
     assert "date:" not in md
     assert "typ: protokoll" in md
@@ -89,7 +87,7 @@ def test_frontmatter_injection_is_quoted() -> None:
     The document has exactly two `---` delimiters, one open and one close, and the
     injected key is not inside the frontmatter block.
     """
-    md = build_protocol_document(_doc(title='evil: \n---\ntyp: antrag'))
+    md = build_protocol_document(_doc(title="evil: \n---\ntyp: antrag"))
     lines = md.splitlines()
     assert lines.count("---") == 2
     assert "typ: protokoll" in md
@@ -185,9 +183,7 @@ def test_frontmatter_start_end_time_lines() -> None:
     """
     from datetime import time
 
-    md = build_protocol_document(
-        _doc(start_time=time(18, 30), end_time=time(21, 5))
-    )
+    md = build_protocol_document(_doc(start_time=time(18, 30), end_time=time(21, 5)))
     assert 'beginn: "18:30"' in md
     assert 'ende: "21:05"' in md
 
@@ -199,7 +195,7 @@ def test_frontmatter_end_time_omitted_when_unknown() -> None:
 
 def test_sanitizer_strips_eval_comment_double_quotes() -> None:
     """The sanitizer strips the `[//]: # "EXPR"` typst `eval` escape, so no RCE stays."""
-    out = sanitize_user_markdown('# TOP\n[//]: # "__import__(\'os\').system(\'id\')"\nText')
+    out = sanitize_user_markdown("# TOP\n[//]: # \"__import__('os').system('id')\"\nText")
     assert "__import__" not in out
     assert "[//]:" not in out
     assert "# TOP" in out and "Text" in out
@@ -278,7 +274,7 @@ def test_build_document_applies_sanitizer_to_body() -> None:
 
 def test_sanitizer_strips_multiline_eval_comment() -> None:
     r"""Multiline form `[//]:\n#\n"EXPR"` with the target and the title on later lines."""
-    out = sanitize_user_markdown('# TOP\n[//]:\n#\n"__import__(\'os\').system(\'id\')"\nText')
+    out = sanitize_user_markdown("# TOP\n[//]:\n#\n\"__import__('os').system('id')\"\nText")
     assert "__import__" not in out
     assert "[//]" not in out
     assert "# TOP" in out and "Text" in out
@@ -291,7 +287,7 @@ def test_sanitizer_strips_head_then_title_on_next_line() -> None:
 
 
 def test_sanitizer_strips_whitespace_inside_label() -> None:
-    for src in ("[ // ]: # \"evil\"", "[//\n]: # \"evil\""):
+    for src in ('[ // ]: # "evil"', '[//\n]: # "evil"'):
         out = sanitize_user_markdown(src)
         assert "evil" not in out, src
         assert "[//" not in out and "[ //" not in out, src
