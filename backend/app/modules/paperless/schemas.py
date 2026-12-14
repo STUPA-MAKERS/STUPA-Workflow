@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Self
 
 from pydantic import Field, model_validator
@@ -23,6 +23,12 @@ class ConnectionIn(FrozenStrictCamelModel, frozen=True):
     token: str | None = Field(default=None, min_length=1, max_length=500)
     clear_token: bool = Field(default=False, alias="clearToken")
     insert_enabled: bool = Field(default=False, alias="insertEnabled")
+    import_enabled: bool = Field(default=False, alias="importEnabled")
+    import_tag_inbox: int | None = Field(default=None, alias="importTagInbox", gt=0)
+    import_tag_done: int | None = Field(default=None, alias="importTagDone", gt=0)
+    import_tag_refused: int | None = Field(default=None, alias="importTagRefused", gt=0)
+    import_interval: int = Field(default=5, alias="importInterval", ge=1, le=1440)
+    import_batch: int = Field(default=20, alias="importBatch", ge=1, le=500)
 
     @model_validator(mode="after")
     def _one_token_change(self) -> Self:
@@ -43,6 +49,42 @@ class ConnectionOut(FrozenCamelModel, frozen=True):
     token_set: bool = Field(serialization_alias="tokenSet")
     insert_enabled: bool = Field(serialization_alias="insertEnabled")
     allowed_hosts: tuple[str, ...] = Field(serialization_alias="allowedHosts")
+    import_enabled: bool = Field(default=False, serialization_alias="importEnabled")
+    import_tag_inbox: int | None = Field(default=None, serialization_alias="importTagInbox")
+    import_tag_done: int | None = Field(default=None, serialization_alias="importTagDone")
+    import_tag_refused: int | None = Field(default=None, serialization_alias="importTagRefused")
+    import_interval: int = Field(default=5, serialization_alias="importInterval")
+    import_batch: int = Field(default=20, serialization_alias="importBatch")
+
+
+class TagOut(FrozenCamelModel, frozen=True):
+    """One tag of Paperless for the fields of the scan import (spec 003461)."""
+
+    id: int
+    name: str
+
+
+class ImportRefusalOut(FrozenCamelModel, frozen=True):
+    """One refused scan of the import (spec 003473). ``url`` opens it in Paperless."""
+
+    paperless_id: int = Field(serialization_alias="paperlessId")
+    code: str | None = None
+    processed_at: datetime = Field(serialization_alias="processedAt")
+    url: str | None = None
+
+
+class ImportStateOut(FrozenCamelModel, frozen=True):
+    """The last run of the scan import and the last 20 refused scans (spec 003473).
+
+    ``startedAt`` is None before the first run. ``error`` is the code of the error of the
+    last run.
+    """
+
+    started_at: datetime | None = Field(default=None, serialization_alias="startedAt")
+    accepted: int = 0
+    refused: int = 0
+    error: str | None = None
+    refusals: tuple[ImportRefusalOut, ...] = ()
 
 
 class ConnectionTestOut(FrozenCamelModel, frozen=True):

@@ -66,6 +66,7 @@ from app.modules.applications.schemas import (
     VersionOut,
 )
 from app.modules.applications.service import ApplicationsService
+from app.modules.applications.type_audience import TypeGate, get_type_gate
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.people import PersonRef
@@ -114,6 +115,7 @@ def get_applications_service(session: DbSession) -> ApplicationsService:
 
 
 ServiceDep = Annotated[ApplicationsService, Depends(get_applications_service)]
+TypeGateDep = Annotated[TypeGate, Depends(get_type_gate)]
 FlowServiceDep = Annotated[FlowService, Depends(get_flow_service)]
 
 
@@ -168,6 +170,8 @@ async def create_application(
     principal: Annotated[Principal | None, Depends(get_current_principal)],
     send_magic_link: Annotated[MagicLinkSender, Depends(get_magic_link_sender)],
     dispatcher: Annotated[ActionDispatcher, Depends(get_action_dispatcher)],
+    gate: TypeGateDep,
+    session: DbSession,
 ) -> ApplicationCreated:
     """Create an application.
 
@@ -217,6 +221,7 @@ async def create_application(
         if principal and not payload.applicant_name
         else payload.applicant_name
     )
+    await gate(session, principal, payload.type_id)
     if payload.predecessor_id is not None:
         if principal is None:
             raise ForbiddenError("A Vorgänger needs a login.")
@@ -284,6 +289,8 @@ async def create_application_on_behalf(
     principal: OnBehalfCapturer,
     send_capture_mail: Annotated[CaptureMailSender, Depends(get_capture_mail_sender)],
     dispatcher: Annotated[ActionDispatcher, Depends(get_action_dispatcher)],
+    gate: TypeGateDep,
+    session: DbSession,
 ) -> ApplicationCreated:
     """Capture and submit an application on behalf of an applicant.
 
@@ -690,6 +697,8 @@ async def preview_type_change(
     service: ServiceDep,
     flow: FlowServiceDep,
     principal: TypeChanger,
+    gate: TypeGateDep,
+    session: DbSession,
 ) -> TypeChangePreviewOut:
     """Show what a change of the Antragsart to ``typeId`` does (spec 001661).
 
@@ -698,6 +707,7 @@ async def preview_type_change(
     that the caller may fire. The caller must read the application.
     """
     await resolve_app_read(service.session, application_id, principal, None)
+    await gate(session, principal, type_id)
     return await service.type_change_preview(application_id, type_id, principal, flow)
 
 
@@ -712,6 +722,8 @@ async def change_application_type(
     service: ServiceDep,
     flow: FlowServiceDep,
     principal: TypeChanger,
+    gate: TypeGateDep,
+    session: DbSession,
 ) -> ApplicationOut:
     """Change the Antragsart of a submitted application (spec 001660, 001661, 001662, 001663).
 
@@ -720,6 +732,7 @@ async def change_application_type(
     applicant, with the missing fields in the note. The caller must read the application.
     """
     await resolve_app_read(service.session, application_id, principal, None)
+    await gate(session, principal, payload.type_id)
     strip = not await _principal_reads_pii(service, application_id, principal)
     staged = await service.stage_type_change(application_id, payload, principal, flow)
     await service.session.commit()

@@ -1,9 +1,8 @@
-"""New versions of an Antrag on a real Postgres (spec 001720, 001721, 001722).
+"""New versions of an Antrag on a real Postgres (spec 001720, 001721).
 
-(spec 001720) a denied or returned Antrag offers "Neue Fassung" to its applicant and to
-``application.manage``; the new draft gets the answers. (spec 001721) both Anträge show the
-link. (spec 001722) the submit of the new version moves the old Antrag into the target for
-replaced Anträge, with the note "Ersetzt durch <number>".
+(spec 001720) an Antrag in a terminal state offers "Erneut beantragen" to its applicant
+and to ``application.manage``; the new draft gets the answers. (spec 001721) both
+Anträge show the link.
 """
 
 from __future__ import annotations
@@ -17,14 +16,13 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.deps import get_current_principal
-from app.modules.applications.models import Application, StatusEvent
+from app.modules.applications.models import Application
 from app.modules.applications.router import get_magic_link_sender
 from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import State
-from app.modules.flow.service import FlowService
 from app.settings import Settings
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
 
@@ -77,18 +75,6 @@ async def _state(
         return row.id
 
 
-async def _replaced_target(maker: async_sessionmaker[AsyncSession], seed: GuestSeed) -> uuid.UUID:
-    return await _state(
-        maker,
-        seed,
-        "ersetzt",
-        edit_allowed=False,
-        is_terminal=True,
-        is_denied=True,
-        is_replaced_target=True,
-    )
-
-
 async def _create(maker: async_sessionmaker[AsyncSession], seed: GuestSeed) -> uuid.UUID:
     payload = ApplicationCreate.model_validate(
         {
@@ -136,7 +122,7 @@ def _client(
     return TestClient(api)
 
 
-async def test_a_returned_antrag_gets_a_new_version_with_its_answers(
+async def test_a_terminal_antrag_gets_a_new_version_with_its_answers(
     migrated: tuple[str, str],
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
@@ -144,9 +130,9 @@ async def test_a_returned_antrag_gets_a_new_version_with_its_answers(
     seed: GuestSeed,
 ) -> None:
     """(spec 001720), (spec 001721): the owner creates the draft, both Anträge show the link."""
-    returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
+    approved = await _state(maker, seed, "bewilligt", is_terminal=True, is_approved=True)
     old = await _create(maker, seed)
-    await _move(maker, old, returned)
+    await _move(maker, old, approved)
     client = _client(migrated, settings, monkeypatch, _OWNER)
 
     res = client.post(f"/api/applications/{old}/new-version")
@@ -194,83 +180,21 @@ async def test_a_manager_may_and_another_member_may_not(
     assert draft.created_by == _OWNER.sub
 
 
-async def test_a_draft_or_locked_antrag_offers_no_new_version(
+async def test_a_state_that_is_not_terminal_offers_no_new_version(
     migrated: tuple[str, str],
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """(spec 001720): the initial state and a locked state that is not denied refuse it."""
+    """(spec 001720): the initial, a locked, a returned and a denied open state refuse it."""
+    returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
+    denied_open = await _state(maker, seed, "abgelehnt-offen", is_denied=True)
     old = await _create(maker, seed)
     client = _client(migrated, settings, monkeypatch, _OWNER)
     res = client.post(f"/api/applications/{old}/new-version")
     assert res.status_code == 409
     assert res.json()["code"] == "new_version_not_allowed"
-    await _move(maker, old, seed.locked_state_id)
-    assert client.post(f"/api/applications/{old}/new-version").status_code == 409
-
-
-async def test_the_submit_closes_the_old_antrag(
-    maker: async_sessionmaker[AsyncSession], seed: GuestSeed
-) -> None:
-    """(spec 001722): the old Antrag moves into the target, with the note and an audit entry."""
-    returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
-    target = await _replaced_target(maker, seed)
-    old = await _create(maker, seed)
-    await _move(maker, old, returned)
-    async with maker() as session:
-        draft, _ = await ApplicationsService(session).new_version(
-            old, actor=_OWNER.sub, hidden=set()
-        )
-        new = draft.id
-    async with maker() as session:
-        await FlowService(session).fire(new, seed.transition_id, _MANAGER)
-
-    assert (await _app(maker, old)).current_state_id == target
-    async with maker() as session:
-        event = await session.scalar(
-            select(StatusEvent)
-            .where(StatusEvent.application_id == old)
-            .order_by(StatusEvent.at.desc())
-            .limit(1)
-        )
-        assert event is not None
-        assert event.to_state_id == target
-        assert event.note == f"Ersetzt durch {str(new)[:8].upper()}"
-        audit = await session.scalar(
-            select(AuditEntry).where(
-                AuditEntry.action == "status_change",
-                AuditEntry.target_id == str(old),
-            )
-        )
-        assert audit is not None
-        assert audit.data["replacedBy"] == str(new)
-
-
-async def test_the_old_antrag_stays_without_target_or_when_terminal(
-    maker: async_sessionmaker[AsyncSession], seed: GuestSeed
-) -> None:
-    """(spec 001722): no target, or an old Antrag in a terminal state, changes nothing."""
-    denied = await _state(maker, seed, "abgelehnt", is_terminal=True, is_denied=True)
-    returned = await _state(maker, seed, "rueckfrage", edit_allowed=True)
-    first = await _create(maker, seed)
-    await _move(maker, first, returned)
-    async with maker() as session:
-        draft, _ = await ApplicationsService(session).new_version(
-            first, actor=_OWNER.sub, hidden=set()
-        )
-    async with maker() as session:
-        await FlowService(session).fire(draft.id, seed.transition_id, _MANAGER)
-    assert (await _app(maker, first)).current_state_id == returned
-
-    await _replaced_target(maker, seed)
-    second = await _create(maker, seed)
-    await _move(maker, second, denied)
-    async with maker() as session:
-        draft, _ = await ApplicationsService(session).new_version(
-            second, actor=_OWNER.sub, hidden=set()
-        )
-    async with maker() as session:
-        await FlowService(session).fire(draft.id, seed.transition_id, _MANAGER)
-    assert (await _app(maker, second)).current_state_id == denied
+    for state in (seed.locked_state_id, returned, denied_open):
+        await _move(maker, old, state)
+        assert client.post(f"/api/applications/{old}/new-version").status_code == 409

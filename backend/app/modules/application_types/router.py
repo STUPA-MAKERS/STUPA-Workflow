@@ -12,6 +12,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.deps import DbSession, Principal, get_current_principal
+from app.modules.application_types.audience import TeamsRead, sees_all, teams_of
 from app.modules.application_types.schemas import (
     ApplicationTypeGroupItem,
     ApplicationTypeGroupQuery,
@@ -43,6 +44,21 @@ def get_application_types_service(session: DbSession) -> ApplicationTypesService
 ServiceDep = Annotated[ApplicationTypesService, Depends(get_application_types_service)]
 
 
+def get_teams_read() -> TeamsRead:
+    """Return the read of the teams of a person (spec 003451).
+
+    The app overrides this dependency with ``teams.members.member_team_ids``, because
+    `application_types` imports no module of its own layer (spec 000651).
+
+    Raises:
+        RuntimeError: The app did not wire the read.
+    """
+    raise RuntimeError("the app did not wire the read of the teams")
+
+
+TeamsReadDep = Annotated[TeamsRead, Depends(get_teams_read)]
+
+
 @router.get(
     "/application-types",
     response_model=Page[ApplicationTypeListItem],
@@ -52,8 +68,14 @@ async def list_application_types(
     service: ServiceDep,
     query: Annotated[ApplicationTypeListQuery, Query()],
     principal: Annotated[Principal | None, Depends(get_current_principal)],
+    read_teams: TeamsReadDep,
+    session: DbSession,
 ) -> Page[ApplicationTypeListItem]:
-    """List the application types (public, admin view with `form.configure`)."""
+    """List the application types (public, admin view with `form.configure`).
+
+    The list holds the types of the audience of the caller; a holder of a permission
+    of ``SEE_ALL_PERMISSIONS`` gets every type with ``usable`` (spec 003451).
+    """
     is_admin = principal is not None and principal.has(_ADMIN_PERMISSION)
     return await service.list_types(
         lang=query.lang,
@@ -61,6 +83,8 @@ async def list_application_types(
         offset=query.offset,
         include_inactive=is_admin,
         admin=is_admin,
+        teams=await teams_of(session, principal, read_teams),
+        see_all=sees_all(principal),
     )
 
 

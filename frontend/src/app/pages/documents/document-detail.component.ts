@@ -244,6 +244,9 @@ export class DocumentDetailComponent {
           ...(canRestore
             ? [{ id: 'restore', label: this.t('documents.version.restore'), icon: 'history' as const }]
             : []),
+          ...(version.paperlessUrl
+            ? [{ id: 'paperless', label: this.t('documents.version.paperless'), icon: 'ext' as const }]
+            : []),
         ],
       },
     ];
@@ -255,6 +258,9 @@ export class DocumentDetailComponent {
         return this.files.open(this.file(version.number));
       case 'restore':
         return this.write(() => this.api.restore(this.id, version.number));
+      case 'paperless':
+        if (version.paperlessUrl) window.open(version.paperlessUrl, '_blank', 'noopener');
+        return;
     }
   }
 

@@ -216,14 +216,19 @@ specs/
 | [001710](requirements/functional/applications/applications/001710_draft-not-submitted.md) | A draft says that it is not submitted | approved |
 | [001711](requirements/functional/applications/applications/001711_draft-reminder-mail.md) | A draft without a change for 7 days gets one reminder mail | approved |
 | [001712](requirements/functional/applications/applications/001712_withdraw-confirm.md) | A withdrawal asks first and does not show in a draft | approved |
-| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A denied or returned Antrag offers a new version | approved |
+| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | approved |
 | [001721](requirements/functional/applications/applications/001721_new-version-link.md) | A new version links to the old Antrag | approved |
-| [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | approved |
-| [001982](requirements/functional/applications/applications/001982_applications-list-two-fabs.md) | The Anträge list has the FABs Antrag stellen and Antrag erfassen | approved |
+| [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | removed |
+| [001982](requirements/functional/applications/applications/001982_applications-list-capture-fab.md) | The Anträge list has only the FAB Antrag erfassen | approved |
 | [003005](requirements/functional/applications/applications/003005_pdf-signature-rows.md) | The signature rows of the Antrag PDF are a setting of the Antragsart | approved |
 | [003009](requirements/functional/applications/applications/003009_signatures-always.md) | The Antrag PDF always ends with the signature rows of its Antragsart | approved |
 | [003270](requirements/functional/applications/applications/003270_bulk-one-transaction-per-antrag.md) | A bulk action runs each Antrag in its own transaction | approved |
 | [003433](requirements/functional/applications/applications/003433_application-list-row-menu.md) | Each row of the Anträge has the menu of its detail | approved |
+| [003450](requirements/functional/applications/applications/003450_type-audience.md) | An Antragsart is public or open to chosen teams | approved |
+| [003451](requirements/functional/applications/applications/003451_type-audience-gate.md) | Only the audience of an Antragsart sees it and files it | approved |
+| [003452](requirements/functional/applications/applications/003452_type-audience-sign-in.md) | A link to an Antragsart asks a visitor to sign in first | approved |
+| [003453](requirements/functional/applications/applications/003453_apply-tab.md) | The navigation has the tab Antrag stellen | approved |
+| [003456](requirements/functional/applications/applications/003456_application-type-name.md) | An Antrag carries the name of its Antragsart | approved |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |
@@ -787,6 +792,7 @@ specs/
 | [003426](requirements/functional/integrations/documents/003426_element-search.md) | The dialog searches the elements that the person may read | approved |
 | [003427](requirements/functional/integrations/documents/003427_element-in-data.md) | A chosen element becomes its number and title with a link to it | approved |
 | [003428](requirements/functional/integrations/documents/003428_element-link.md) | A document links each element that its form names | approved |
+| [003443](requirements/functional/integrations/documents/003443_signed-shows-algorithm.md) | The state signed shows the name of the algorithm | approved |
 | [003444](requirements/functional/integrations/documents/003444_print-fab-viewer.md) | The print for filling by hand is a FAB and opens in the file viewer | approved |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
@@ -840,7 +846,7 @@ specs/
 | [002519](requirements/functional/integrations/paperless/002519_document-data.md) | A filed document carries title, type, correspondent, Gremium, number and link | removed |
 | [002520](requirements/functional/integrations/paperless/002520_filed-once.md) | A version or an attachment is filed only once | removed |
 | [002521](requirements/functional/integrations/paperless/002521_new-version.md) | A new current version becomes a new Paperless document | removed |
-| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform only reads from Paperless | approved |
+| [002522](requirements/functional/integrations/paperless/002522_no-delete.md) | The platform only reads from Paperless, except the marks of the scan import | approved |
 | [002523](requirements/functional/integrations/paperless/002523_filing-in-worker.md) | Filing runs in the worker and never blocks an action | removed |
 | [002524](requirements/functional/integrations/paperless/002524_permission-use.md) | One permission gives the use of Paperless | approved |
 | [002525](requirements/functional/integrations/paperless/002525_open-in-paperless.md) | An element or a document with a filed document links to Paperless | removed |
@@ -868,6 +874,20 @@ specs/
 | [003376](requirements/functional/integrations/paperless/003376_no-filing-of-rerender.md) | A version of the rerender job is not filed | removed |
 | [003377](requirements/functional/integrations/paperless/003377_delete-names-paperless.md) | The delete of a document names its Paperless documents | removed |
 | [003378](requirements/functional/integrations/paperless/003378_existing-filings-version-one.md) | An existing filing belongs to the first version of its document | removed |
+| [003460](requirements/functional/integrations/paperless/003460_import-switch.md) | The scan import has its own switch | approved |
+| [003461](requirements/functional/integrations/paperless/003461_import-tags.md) | An admin picks the three tags of the import | approved |
+| [003462](requirements/functional/integrations/paperless/003462_import-interval-batch.md) | An admin sets the interval and the batch size of the import | approved |
+| [003463](requirements/functional/integrations/paperless/003463_import-scans.md) | The platform imports the scans that carry the import tag | approved |
+| [003464](requirements/functional/integrations/paperless/003464_import-marks.md) | The platform marks each processed scan in Paperless | approved |
+| [003465](requirements/functional/integrations/paperless/003465_import-retry.md) | An outage is retried at most five times | approved |
+| [003466](requirements/functional/integrations/paperless/003466_import-write-right.md) | A run stops when the account cannot write the marks | approved |
+| [003467](requirements/functional/integrations/paperless/003467_import-record.md) | The platform records each processed Paperless document | approved |
+| [003468](requirements/functional/integrations/paperless/003468_import-same-file.md) | A scan with the bytes of an existing version adds no version | approved |
+| [003469](requirements/functional/integrations/paperless/003469_import-reference.md) | An imported version names its Paperless document | approved |
+| [003470](requirements/functional/integrations/paperless/003470_import-origin.md) | An imported version has the origin paperless | approved |
+| [003471](requirements/functional/integrations/paperless/003471_import-actor.md) | The import acts as the system and writes the audit log | approved |
+| [003472](requirements/functional/integrations/paperless/003472_import-malware.md) | A scan with a finding is refused | approved |
+| [003473](requirements/functional/integrations/paperless/003473_import-status.md) | The admin page shows the state of the import | approved |
 | [003080](requirements/functional/integrations/pretix/003080_connection-page.md) | An admin connects one pretix organizer | approved |
 | [003081](requirements/functional/integrations/pretix/003081_feature-switch.md) | Pretix has a feature switch | approved |
 | [003082](requirements/functional/integrations/pretix/003082_part-switches.md) | Each part of the pretix integration has its own switch | approved |

@@ -1,10 +1,9 @@
-"""New versions of an Antrag ("Neue Fassung", specs 001720-001722).
+"""New versions of an Antrag ("Erneut beantragen", specs 001720, 001721).
 
-A denied Antrag, or one that a Gremium returned into an editable state, gets a new
-version: a new draft of the same type with the answers that the prefill of a
-Folgeantrag copies (`LinkOps.prefill`), and without files. The new draft names the old
-Antrag in ``replaces_id``. The flow closes the old Antrag when the new version is
-submitted (`FlowService._close_replaced`).
+An Antrag in a terminal state gets a new version ("Erneut beantragen"): a new draft of
+the same type with the answers that the prefill of a Folgeantrag copies
+(`LinkOps.prefill`), and without files. The new draft names the old Antrag in
+``replaces_id``. The old Antrag keeps its state.
 """
 
 from __future__ import annotations
@@ -31,10 +30,9 @@ NEW_VERSION_NOT_ALLOWED = "new_version_not_allowed"
 def offers_new_version(state: State | None) -> bool:
     """Tell whether an Antrag in ``state`` offers a new version.
 
-    That is a denied state, or an editable state that is not the initial state: a
-    Gremium returned the Antrag to the applicant.
+    That is a terminal state (spec 001720).
     """
-    return state is not None and (state.is_denied or (state.edit_allowed and not state.is_initial))
+    return state is not None and state.is_terminal
 
 
 class NewVersionOps(CreateOps, LinkOps):

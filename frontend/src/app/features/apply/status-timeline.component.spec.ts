@@ -26,6 +26,7 @@ function app(editAllowed: boolean, data: Record<string, unknown> = { title: 'Som
   return {
     id: ID,
     typeId: 't1',
+    typeName: 'Finanzantrag',
     state: { id: 's1', key: 'agenda', label: 'Auf Tagesordnung', color: '#72a384', editAllowed, kind: 'normal' },
     gremiumId: null,
     budgetId: null,
@@ -859,8 +860,8 @@ describe('StatusTimelineComponent', () => {
     expect(comp.typeName()).toBeNull();
   });
 
-  it('names no type when the types cannot load, and keeps a tab choice to the known tabs', async () => {
-    const { comp } = await setup({ ...fakeApi(), applicationTypes: (() => throwError(() => new Error('x'))) as unknown as ApiClient['applicationTypes'] });
+  it('names no type when the read carries none, and keeps a tab choice to the known tabs', async () => {
+    const { comp } = await setup({ ...fakeApi(), getApplication: () => of({ ...app(true), typeName: '' }) });
     await screen.findByRole('heading', { level: 1 });
     expect(comp.typeName()).toBeNull();
     comp.selectTab('nope');
@@ -950,7 +951,6 @@ describe('StatusTimelineComponent', () => {
       const note = await screen.findByTestId('draft-note');
       expect(note).toHaveTextContent('Noch nicht eingereicht');
       expect(screen.queryByRole('button', { name: 'Zurückziehen' })).toBeNull();
-      expect(screen.queryByTestId('new-version')).toBeNull();
       await userEvent.click(within(note).getByRole('button', { name: 'Einreichen' }));
       expect(fire).toHaveBeenCalledWith(ID, { transitionId: 'tr-sub' });
     });
@@ -966,22 +966,44 @@ describe('StatusTimelineComponent', () => {
       expect(comp.confirmAction()).toBeNull();
     });
 
-    it('creates a new version and opens it', async () => {
+    const closed = (): Application => ({
+      ...app(false),
+      state: { id: 's8', key: 'abgelehnt', label: 'Abgelehnt', color: null, editAllowed: false, kind: 'normal', isTerminal: true },
+    });
+    const menuIds = (comp: StatusTimelineComponent): string[] =>
+      comp.menu().flatMap((sec) => sec.items).map((i) => i.id);
+
+    it('keeps "Erneut beantragen" out of the menu of a state that is not terminal', async () => {
+      const { comp } = await setup(fakeApi());
+      await screen.findByRole('heading', { level: 1 });
+      expect(menuIds(comp)).not.toContain('newVersion');
+    });
+
+    it('offers "Erneut beantragen" in the menu of a terminal state, never as a button', async () => {
+      const { comp } = await setup(fakeApi({ application: closed() }));
+      await screen.findByRole('heading', { level: 1 });
+      expect(menuIds(comp)[0]).toBe('newVersion');
+      expect(screen.queryByRole('button', { name: 'Erneut beantragen' })).toBeNull();
+    });
+
+    it('creates a new version from the menu and opens it', async () => {
       const newVersion = jest.fn(() => of({ applicationId: 'new-1', linkSent: false }));
-      const { fixture } = await setup(fakeApi({ newVersion }));
+      const { comp, fixture } = await setup(fakeApi({ application: closed(), newVersion }));
       const router = fixture.debugElement.injector.get(Router);
       const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-      await userEvent.click(await screen.findByTestId('new-version'));
+      await screen.findByRole('heading', { level: 1 });
+      comp.onMenu({ id: 'newVersion', label: 'Erneut beantragen' });
       expect(newVersion).toHaveBeenCalledWith(ID);
       expect(navigate).toHaveBeenCalledWith(['/my-applications', 'new-1']);
     });
 
     it('says that the link went out by mail for a link of one Antrag', async () => {
       const newVersion = jest.fn(() => of({ applicationId: 'new-1', linkSent: true }));
-      const { toast } = await setup(fakeApi({ newVersion }));
-      await userEvent.click(await screen.findByTestId('new-version'));
+      const { comp, toast } = await setup(fakeApi({ application: closed(), newVersion }));
+      await screen.findByRole('heading', { level: 1 });
+      comp.onMenu({ id: 'newVersion', label: 'Erneut beantragen' });
       expect(toast.success).toHaveBeenCalledWith(
-        'Die neue Fassung ist angelegt. Den Link dazu haben wir dir per Mail geschickt.',
+        'Der neue Antrag ist angelegt. Den Link dazu haben wir dir per Mail geschickt.',
       );
     });
 

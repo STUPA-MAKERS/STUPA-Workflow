@@ -31,6 +31,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.applications.service import ApplicationsService
 from app.modules.applications.service.create import Capture
+from app.modules.applications.type_audience import get_type_gate
 from app.modules.auth.principal import Principal
 from app.modules.notifications.mail import MailMessage
 from app.modules.notifications.templates_catalogue import CATALOGUE_BY_KEY
@@ -77,6 +78,7 @@ def mails() -> list[tuple[str, UUID, bool]]:
 def api(service: _FakeService, mails: list[tuple[str, UUID, bool]]) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_applications_service] = lambda: service
+    application.dependency_overrides[get_type_gate] = lambda: _open_gate
 
     async def _sender(_settings: Any, email: str, app_id: UUID, guest: bool, _pool: Any) -> None:
         mails.append((email, app_id, guest))
@@ -521,3 +523,7 @@ async def test_deliver_capture_mail_wraps_the_notifier(monkeypatch: pytest.Monke
     assert calls[0]["application_id"] == app_id
     assert calls[0]["guest"] is True
     assert calls[0]["queue"] is None
+
+
+async def _open_gate(*_args: object) -> None:
+    """Let every Antragsart through (the gate of spec 003451 has its own tests)."""

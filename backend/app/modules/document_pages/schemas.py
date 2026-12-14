@@ -42,7 +42,7 @@ class DocumentOut(FrozenCamelModel, frozen=True):
     source_title: str | None = Field(alias="fromTitle")
     variant: str | None
     current: int
-    origin: Literal["generated", "uploaded"]
+    origin: Literal["generated", "uploaded", "paperless"]
     signature: Signature
     doc_date: date = Field(alias="date")
     created_at: datetime = Field(alias="createdAt")
@@ -88,10 +88,14 @@ class PageOut(FrozenCamelModel, frozen=True):
 
 
 class VersionOut(FrozenCamelModel, frozen=True):
-    """One version of a document (spec 003309, 003345)."""
+    """One version of a document (spec 003309, 003345).
+
+    ``paperlessId`` and ``paperlessUrl`` name the Paperless document of an imported scan
+    (spec 003469).
+    """
 
     number: int
-    origin: Literal["generated", "uploaded"]
+    origin: Literal["generated", "uploaded", "paperless"]
     size: int
     signature: Signature
     edition: str | None
@@ -105,6 +109,8 @@ class VersionOut(FrozenCamelModel, frozen=True):
     created_by: str | None = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     current: bool
+    paperless_id: int | None = Field(default=None, alias="paperlessId")
+    paperless_url: str | None = Field(default=None, alias="paperlessUrl")
 
 
 class UploadOut(FrozenCamelModel, frozen=True):

@@ -24,6 +24,8 @@ import type {
   FeatureSwitches,
   HelpSettings,
   PaperlessConnection,
+  PaperlessImportState,
+  PaperlessTag,
   LoginSettings,
   MailTemplate,
   FormOverviewItem,
@@ -300,7 +302,7 @@ export const MOCK_FORMS: readonly FormOverviewItem[] = [
 /** Application types/forms for the forms builder — mock until the backend is real. */
 export const MOCK_APP_TYPES: readonly ApplicationTypeFull[] = [
   { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
-  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1 },
+  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1, public: false, teamIds: ['a8000000-0000-4000-8000-000000000001', 'a8000000-0000-4000-8000-000000000002'] },
   { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
 ];
 
@@ -860,6 +862,42 @@ export const MOCK_PAPERLESS: PaperlessConnection = {
   tokenSet: true,
   insertEnabled: false,
   allowedHosts: ['paperless.example.org'],
+  importEnabled: true,
+  importTagInbox: 2,
+  importTagDone: 3,
+  importTagRefused: 1,
+  importInterval: 5,
+  importBatch: 20,
+};
+
+/** The Paperless tags of the mock. */
+export const MOCK_PAPERLESS_TAGS: readonly PaperlessTag[] = [
+  { id: 1, name: 'Abgelehnt' },
+  { id: 4, name: 'Rechnung' },
+  { id: 3, name: 'Übernommen' },
+  { id: 2, name: 'Workflow' },
+];
+
+/** The last run of the import of the mock: one refused scan. */
+export const MOCK_PAPERLESS_IMPORT: PaperlessImportState = {
+  startedAt: '2026-12-13T21:40:00Z',
+  accepted: 3,
+  refused: 1,
+  error: null,
+  refusals: [
+    {
+      paperlessId: 3417,
+      code: 'document_not_recognized: no_revision',
+      processedAt: '2026-12-13T21:40:04Z',
+      url: 'https://paperless.example.org/documents/3417/details',
+    },
+    {
+      paperlessId: 3388,
+      code: 'malware_found',
+      processedAt: '2026-12-13T20:15:02Z',
+      url: 'https://paperless.example.org/documents/3388/details',
+    },
+  ],
 };
 
 /** The feature switches of the mock: every feature on, as the backend defaults them. */

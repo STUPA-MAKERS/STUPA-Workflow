@@ -5,7 +5,7 @@
   [save]="{
     dirty: dirty(),
     busy: saving(),
-    disabled: !!urlError() || !!publicUrlError() || !!tokenError(),
+    disabled: invalid(),
   }"
   (change)="set($event.key, $event.value)"
   (action)="act($event.key)"
@@ -44,5 +44,62 @@
       [ngModel]="draft().token"
       (ngModelChange)="patch({ token: $event })"
     />
+  </ng-template>
+
+  <ng-template screenGroup="importFields">
+    <app-select
+      [label]="'admin.paperless.tagInbox' | t"
+      [placeholder]="'admin.paperless.noTag' | t"
+      [search]="true"
+      [options]="tagOptions()"
+      [error]="tagsError()"
+      [ngModel]="draft().importTagInbox"
+      (ngModelChange)="setTag('importTagInbox', $event)"
+    />
+    <app-select
+      [label]="'admin.paperless.tagDone' | t"
+      [placeholder]="'admin.paperless.noTag' | t"
+      [search]="true"
+      [options]="tagOptions()"
+      [ngModel]="draft().importTagDone"
+      (ngModelChange)="setTag('importTagDone', $event)"
+    />
+    <app-select
+      [label]="'admin.paperless.tagRefused' | t"
+      [placeholder]="'admin.paperless.noTag' | t"
+      [search]="true"
+      [options]="tagOptions()"
+      [ngModel]="draft().importTagRefused"
+      (ngModelChange)="setTag('importTagRefused', $event)"
+    />
+    <app-input
+      type="number"
+      name="importInterval"
+      [label]="'admin.paperless.interval' | t"
+      [error]="intervalError()"
+      [ngModel]="draft().importInterval"
+      (ngModelChange)="patch({ importInterval: toNumber($event) })"
+    />
+    <app-input
+      type="number"
+      name="importBatch"
+      [label]="'admin.paperless.batch' | t"
+      [error]="batchError()"
+      [ngModel]="draft().importBatch"
+      (ngModelChange)="patch({ importBatch: toNumber($event) })"
+    />
+  </ng-template>
+
+  <ng-template screenGroup="refusals">
+    <app-field-group role="list" [attr.aria-label]="'admin.paperless.refusals' | t">
+      @for (r of refusals(); track r.paperlessId) {
+        <app-list-item
+          role="listitem"
+          [title]="'admin.paperless.refusalTitle' | t: { id: r.paperlessId }"
+          [sub]="refusalSub(r.code, r.processedAt)"
+          [href]="r.url"
+        />
+      }
+    </app-field-group>
   </ng-template>
 </app-settings-screen>

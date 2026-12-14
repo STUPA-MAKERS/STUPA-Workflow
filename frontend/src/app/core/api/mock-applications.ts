@@ -58,8 +58,8 @@ const STATES = {
   submitted: { id: '66666666-6666-6666-6666-666666666661', key: 'submitted', label: { de: 'Eingereicht', en: 'Submitted' }, color: '#4a90d9', editAllowed: true },
   review: { id: '66666666-6666-6666-6666-666666666662', key: 'review', label: { de: 'In Prüfung', en: 'In review' }, color: '#e8a33d', editAllowed: false },
   agenda: { id: '66666666-6666-6666-6666-666666666665', key: 'agenda', label: { de: 'Auf Tagesordnung', en: 'On the agenda' }, color: '#72a384', editAllowed: false, kind: 'vote' },
-  approved: { id: '66666666-6666-6666-6666-666666666666', key: 'approved', label: { de: 'Bewilligt', en: 'Approved' }, color: '#3f8f5a', editAllowed: false, isApproved: true },
-  rejected: { id: '66666666-6666-6666-6666-666666666664', key: 'rejected', label: { de: 'Abgelehnt', en: 'Rejected' }, color: '#c0392b', editAllowed: false },
+  approved: { id: '66666666-6666-6666-6666-666666666666', key: 'approved', label: { de: 'Bewilligt', en: 'Approved' }, color: '#3f8f5a', editAllowed: false, isApproved: true, isTerminal: true },
+  rejected: { id: '66666666-6666-6666-6666-666666666664', key: 'rejected', label: { de: 'Abgelehnt', en: 'Rejected' }, color: '#c0392b', editAllowed: false, isDenied: true, isTerminal: true },
 } satisfies Record<string, StateOutWire>;
 
 type StateKey = keyof typeof STATES;

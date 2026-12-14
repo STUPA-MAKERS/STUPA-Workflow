@@ -190,6 +190,7 @@ export const AUDIT_ACTIONS = [
   'paperless_connection',
   'paperless_filed',
   'paperless_inserted',
+  'paperless_imported',
   'pretix_connection',
   'pretix_link',
   'pretix_unlink',

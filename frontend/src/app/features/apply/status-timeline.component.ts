@@ -202,12 +202,8 @@ export class StatusTimelineComponent {
     { id: 'history', label: this.i18n.translate('applications.detail.tab.history') },
     { id: 'files', label: this.i18n.translate('applications.detail.tab.files') },
   ]);
-  /** The names of the application types, for "Status · Typ · Betrag". */
-  private readonly typeNames = signal<ReadonlyMap<string, string>>(new Map());
-  readonly typeName = computed(() => {
-    const app = this.application();
-    return app ? (this.typeNames().get(app.typeId) ?? null) : null;
-  });
+  /** The name of the Antragsart from the read, for "Status · Typ · Betrag" (spec 003456). */
+  readonly typeName = computed(() => this.application()?.typeName || null);
 
   readonly phase = signal<Phase>('loading');
   readonly application = signal<Application | null>(null);
@@ -223,7 +219,7 @@ export class StatusTimelineComponent {
   readonly replacedBy = signal<readonly LinkedApplication[]>([]);
   /** A transition into a terminal state waits for its confirmation (spec 001712). */
   readonly confirmAction = signal<Transition | null>(null);
-  /** "Neue Fassung" is running (spec 001720). */
+  /** "Erneut beantragen" is running (spec 001720). */
   readonly creatingVersion = signal(false);
 
   /** The Antrag is in the initial state of the flow: a draft (spec 001710). */
@@ -236,12 +232,10 @@ export class StatusTimelineComponent {
   readonly submitAction = computed(() => (this.isDraft() ? (this.offered()[0] ?? null) : null));
   /** The transition buttons of the head, without the one of the draft note. */
   readonly shownActions = computed(() => this.offered().filter((t) => t !== this.submitAction()));
-  /** A denied Antrag, or one sent back for changes, offers a new version (spec 001720). */
-  readonly offersNewVersion = computed(() => {
-    const state = this.application()?.state;
-    if (!state || this.observer()) return false;
-    return Boolean(state.isDenied) || (state.editAllowed && !state.isInitial);
-  });
+  /** An Antrag in a terminal state offers "Erneut beantragen" (spec 001720). */
+  readonly offersNewVersion = computed(
+    () => Boolean(this.application()?.state?.isTerminal) && !this.observer(),
+  );
 
   readonly commentsOpen = signal(false);
   private readonly filesPanel = viewChild(AttachmentsPanelComponent);
@@ -331,6 +325,9 @@ export class StatusTimelineComponent {
   readonly menu = computed<RowMenuSection[]>(() => this.observer() ? [] : [
     {
       items: [
+        ...(this.offersNewVersion()
+          ? [{ id: 'newVersion', label: this.i18n.translate('status.newVersion.action'), icon: 'copy' as const }]
+          : []),
         { id: 'observers', label: this.i18n.translate('observers.title'), icon: 'eye' },
       ],
     },
@@ -437,10 +434,6 @@ export class StatusTimelineComponent {
    */
   constructor() {
     pageItemTitle(() => (this.application() ? this.title() : null));
-    this.api.applicationTypes({ quiet: true }).subscribe({
-      next: (types) => this.typeNames.set(new Map(types.map((t) => [t.id, t.name]))),
-      error: () => this.typeNames.set(new Map()),
-    });
     effect(() => {
       const panel = this.filesPanel();
       const files = this.droppedFiles();
@@ -635,7 +628,7 @@ export class StatusTimelineComponent {
   }
 
   /**
-   * "Neue Fassung" (spec 001720): the server creates the draft. A session bound to this one
+   * "Erneut beantragen" (spec 001720): the server creates the draft. A session bound to this one
    * Antrag cannot open the new one, so the server mails a link instead.
    */
   createNewVersion(): void {
@@ -695,6 +688,7 @@ export class StatusTimelineComponent {
   }
 
   onMenu(item: RowMenuItem): void {
+    if (item.id === 'newVersion') this.createNewVersion();
     if (item.id === 'erase') this.confirmErase.set(true);
     if (item.id === 'observers') this.observersOpen.set(true);
   }

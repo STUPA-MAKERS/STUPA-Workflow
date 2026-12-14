@@ -4,7 +4,8 @@ Each call carries the token of the connection (spec 002513). The
 client checks the host of the address against the deploy setting
 `PAPERLESS_HOST_ALLOWLIST` before each call and follows no redirect
 (spec 002514), so a changed list also stops a stored address. The client
-only reads: each call uses the method GET (spec 002522).
+only reads: each call uses the method GET, except the two marks of the scan import,
+`add_tag` and `add_note` (spec 002522, 003464).
 
 `search` and `download` serve the insert from Paperless ((spec 002527),
 002528). `search` has a time limit of 5 seconds (spec 002529).
@@ -18,7 +19,7 @@ exception or of an answer, because such a text can hold the token or an internal
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
@@ -51,6 +52,15 @@ SEARCH_TIMEOUT_SECONDS = 5.0
 #: The most hits of one search.
 SEARCH_LIMIT = 20
 
+#: The rows of one page of a list of the scan import.
+IMPORT_PAGE_SIZE = 100
+
+#: The most pages that one run of the scan import reads (spec 003462).
+IMPORT_MAX_PAGES = 10
+
+#: The rights that the marks of the scan import need (spec 003466).
+WRITE_RIGHTS = frozenset({"change_document", "add_note"})
+
 
 class PaperlessError(Exception):
     """A call to Paperless failed. ``code`` is the short cause."""
@@ -77,6 +87,14 @@ def address_allowed(url: str, allowlist: Sequence[str]) -> bool:
     if parts.scheme.lower() not in ("http", "https") or not host or parts.username:
         return False
     return host_allowed(host, parts.port, allowlist)
+
+
+@dataclass(frozen=True, slots=True)
+class Tag:
+    """One tag of Paperless: its id and its name (spec 003461)."""
+
+    id: int
+    name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,12 +145,13 @@ class PaperlessClient:
 
     async def _request(
         self,
-        method: Literal["GET"],
+        method: Literal["GET", "POST"],
         path: str,
         *,
         params: Mapping[str, str] | None = None,
         timeout_seconds: float | None = None,
         accept: str = "application/json",
+        body: Mapping[str, object] | None = None,
     ) -> httpx.Response:
         """Send one request and return the answer with a success status.
 
@@ -150,6 +169,7 @@ class PaperlessClient:
                     f"{self.base_url}{path}",
                     params=params,
                     headers={"Authorization": f"Token {self.token}", "Accept": accept},
+                    json=body,
                     timeout=limit,
                 )
         except httpx.TimeoutException as exc:
@@ -301,6 +321,131 @@ class PaperlessClient:
         """
         document = await self._document(document_id)
         return str(document.get("title") or document_id)
+
+    async def tags(self, page: int = 1) -> list[Tag]:
+        """Read each tag of the instance from ``page`` on, sorted by name (spec 003461).
+
+        Raises:
+            PaperlessError: A call fails or the answer is not the list of the API.
+        """
+        body = await self._send(
+            "GET",
+            "/api/tags/",
+            params={"page": str(page), "page_size": str(IMPORT_PAGE_SIZE)},
+        )
+        rows = body.get("results") if isinstance(body, dict) else None
+        if not isinstance(rows, list):
+            raise PaperlessError("format")
+        found = [
+            Tag(tag_id, str(row.get("name") or tag_id))
+            for row in rows
+            if isinstance(row, dict) and (tag_id := _int(row.get("id"))) is not None
+        ]
+        more = isinstance(body, dict) and bool(body.get("next")) and page < IMPORT_MAX_PAGES
+        rest = await self.tags(page + 1) if more else []
+        return sorted([*found, *rest], key=lambda tag: tag.name.casefold())
+
+    async def can_write(self) -> bool:
+        """Tell whether the account may change documents and add notes (spec 003466).
+
+        Paperless names the rights of the account in ``/api/ui_settings/``, as
+        ``change_document`` or as ``documents.change_document``.
+
+        Raises:
+            PaperlessError: A call fails.
+        """
+        body = await self._send("GET", "/api/ui_settings/")
+        rights = body.get("permissions") if isinstance(body, dict) else None
+        names = {
+            str(name).rsplit(".", 1)[-1] for name in (rights if isinstance(rights, list) else [])
+        }
+        return names >= WRITE_RIGHTS
+
+    async def inbox(
+        self,
+        tag: int,
+        skip_tags: Sequence[int],
+        skip_ids: Collection[int],
+        limit: int,
+        page: int = 1,
+    ) -> list[int]:
+        """The numbers of the documents with ``tag`` and without ``skip_tags``, newest first.
+
+        The answer leaves out each number in ``skip_ids`` and has at most ``limit`` numbers
+        (spec 003462, 003463).
+
+        Raises:
+            PaperlessError: A call fails or the answer is not the list of the API.
+        """
+        body = await self._send(
+            "GET",
+            "/api/documents/",
+            params={
+                "tags__id__all": str(tag),
+                "tags__id__none": ",".join(str(t) for t in skip_tags),
+                "ordering": "-added",
+                "fields": "id",
+                "page": str(page),
+                "page_size": str(IMPORT_PAGE_SIZE),
+            },
+        )
+        rows = body.get("results") if isinstance(body, dict) else None
+        if not isinstance(rows, list):
+            raise PaperlessError("format")
+        found = [
+            number
+            for row in rows
+            if isinstance(row, dict)
+            and (number := _int(row.get("id"))) is not None
+            and number not in skip_ids
+        ][:limit]
+        more = (
+            len(found) < limit
+            and isinstance(body, dict)
+            and bool(body.get("next"))
+            and page < IMPORT_MAX_PAGES
+        )
+        rest = (
+            await self.inbox(tag, skip_tags, skip_ids, limit - len(found), page + 1) if more else []
+        )
+        return [*found, *rest]
+
+    async def original(self, document_id: int, max_bytes: int) -> bytes:
+        """Read the original file of one document, as Paperless got it (spec 003463).
+
+        Raises:
+            PaperlessError: A call fails, or the file has more than ``max_bytes``
+                (`too_large`).
+        """
+        response = await self._request(
+            "GET",
+            f"/api/documents/{document_id}/download/",
+            params={"original": "true"},
+            accept="*/*",
+        )
+        if len(response.content) > max_bytes:
+            raise PaperlessError("too_large")
+        return response.content
+
+    async def add_tag(self, document_id: int, tag: int) -> None:
+        """Add one tag to one document and change nothing else (spec 003464).
+
+        Raises:
+            PaperlessError: A call fails; `unauthorized` when the account may not.
+        """
+        await self._request(
+            "POST",
+            "/api/documents/bulk_edit/",
+            body={"documents": [document_id], "method": "add_tag", "parameters": {"tag": tag}},
+        )
+
+    async def add_note(self, document_id: int, note: str) -> None:
+        """Add one note to one document (spec 003464).
+
+        Raises:
+            PaperlessError: A call fails; `unauthorized` when the account may not.
+        """
+        await self._request("POST", f"/api/documents/{document_id}/notes/", body={"note": note})
 
     async def download(self, document_id: int, max_bytes: int) -> bytes:
         """Read the PDF version of one document, the archive version of Paperless.

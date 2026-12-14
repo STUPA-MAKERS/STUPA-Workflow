@@ -31,7 +31,7 @@ def test_worker_settings_registers_tasks() -> None:
     the nightly audit-chain check, the hourly heal of the public protocols, the daily to-do
     archive, the hourly draft reminders, the pretix read every 15 minutes, the hourly
     Mollie read, the rerender of the marked documents every five minutes and the
-    examination of the scans every minute.
+    examination of the scans every minute and the scan import from Paperless every minute.
     """
     assert ping in WorkerSettings.functions
     assert refresh_budget_stats in WorkerSettings.functions
@@ -39,7 +39,7 @@ def test_worker_settings_registers_tasks() -> None:
     assert process_retention in WorkerSettings.functions
     assert purge_draft_attachments in WorkerSettings.functions
     assert WorkerSettings.redis_settings is not None
-    assert len(WorkerSettings.cron_jobs) == 16
+    assert len(WorkerSettings.cron_jobs) == 17
     from worker.documents import examine_scans
 
     assert examine_scans in WorkerSettings.functions

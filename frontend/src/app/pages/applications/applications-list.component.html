@@ -275,25 +275,14 @@
         }
       </div>
 
-      @if (!capturing()) {
-        <app-fab-group [contained]="split()">
-          <app-fab
-            data-testid="apps-apply"
-            icon="form"
-            [label]="'fab.application' | t"
-            [tone]="canCapture() ? 'neutral' : 'accent'"
-            [iconOnly]="canCapture() && phone()"
-            link="/apply"
-          />
-          @if (canCapture()) {
-            <app-fab
-              data-testid="apps-capture"
-              icon="fileplus"
-              [label]="'applications.capture.title' | t"
-              (activate)="openCapture()"
-            />
-          }
-        </app-fab-group>
+      @if (!capturing() && canCapture()) {
+        <app-fab
+          data-testid="apps-capture"
+          icon="form"
+          [label]="'applications.capture.title' | t"
+          [contained]="split()"
+          (activate)="openCapture()"
+        />
       }
     </section>
 

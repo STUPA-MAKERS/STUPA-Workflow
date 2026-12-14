@@ -16,7 +16,7 @@ import { searchPlaceholder } from '@shared/util/search-placeholder';
 import { formatMoment } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
-import type { ApplicationListItem, ApplicationType, IsoDateTime, Uuid } from '@core/api/models';
+import type { ApplicationListItem, IsoDateTime, Uuid } from '@core/api/models';
 import { TodosApiService, type TodoMineItem } from '@core/api/todos.service';
 import { EmptyStateComponent, filterChipText, FilterSelectComponent, type FilterSelectOption, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
@@ -150,10 +150,6 @@ export class TasksComponent {
   /** Fetch sequence number. The handler drops a late response of an older request. */
   private fetchSeq = 0;
 
-  private readonly types = signal<ApplicationType[]>([]);
-  private readonly typesById = computed(
-    () => new Map(this.types().map((t) => [t.id, t.name])),
-  );
 
   /** The list-detail layout, for its split state. */
   private readonly layout = viewChild(ListDetailLayoutComponent);
@@ -247,7 +243,7 @@ export class TasksComponent {
       item,
       createdAt: item.createdAt,
       title: this.titleOf(item),
-      typeLabel: this.typesById().get(item.typeId) ?? '',
+      typeLabel: item.typeName ?? '',
       stateLabel: item.state?.label ?? null,
       stateKind: flowColorKind(item.state?.color),
       amount: this.money(item),
@@ -302,10 +298,6 @@ export class TasksComponent {
       when: this.showTodos,
     });
     this.page.listPath.set(['/tasks']);
-    this.api.applicationTypes({ quiet: true }).subscribe({
-      next: (t) => this.types.set(t),
-      error: () => this.types.set([]),
-    });
     this.load();
     this.loadTodos();
 

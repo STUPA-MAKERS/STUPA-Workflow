@@ -71,6 +71,7 @@ function row(over: Partial<ApplicationListItemWire> = {}): ApplicationListItemWi
   return {
     id: 'app-1',
     typeId: 't1',
+    typeName: { de: 'Förderantrag' },
     title: 'Zuschuss Kennenlernwochenende',
     state: SUBMITTED,
     gremiumId: null,
@@ -240,7 +241,7 @@ describe('ApplicationsListComponent', () => {
     /** An amount that the browser cannot read stays as the server sent it. */
     it('names an untitled row and leaves an unknown type and a missing state out', async () => {
       await start('/applications', {
-        rows: [row({ title: '  ', typeId: 'unknown', state: null, amount: 'abc', currency: null })],
+        rows: [row({ title: '  ', typeId: 'unknown', typeName: {}, state: null, amount: 'abc', currency: null })],
       });
       expect(screen.getByRole('link', { name: 'Ohne Titel' })).toBeInTheDocument();
       expect(screen.getByText('abc')).toBeInTheDocument();
@@ -249,7 +250,7 @@ describe('ApplicationsListComponent', () => {
 
     it('starts an archived row without state and type with the marker, not with a dot', async () => {
       await start('/applications?archived=all', {
-        rows: [row({ typeId: 'unknown', state: null, archivedAt: '2026-09-01T10:00:00Z' })],
+        rows: [row({ typeId: 'unknown', typeName: {}, state: null, archivedAt: '2026-09-01T10:00:00Z' })],
       });
       expect(screen.getByText('Archiviert')).toBeInTheDocument();
       expect(dots()).toBe(0);
@@ -263,7 +264,7 @@ describe('ApplicationsListComponent', () => {
 
     it('marks an observed row "Beobachtet", with a dot only after a part before it', async () => {
       await start('/applications', {
-        rows: [row({ observed: true }), row({ id: 'r-bare', typeId: 'unknown', state: null, observed: true })],
+        rows: [row({ observed: true }), row({ id: 'r-bare', typeId: 'unknown', typeName: {}, state: null, observed: true })],
       });
       expect(screen.getAllByText('Beobachtet')).toHaveLength(2);
       expect(dots()).toBe(2);
@@ -1027,38 +1028,22 @@ describe('ApplicationsListComponent', () => {
     });
   });
 
-  describe('Antrag stellen', () => {
-    it('shows Antrag stellen alone with the accent surface without the capture permission', async () => {
-      const { router } = await start();
-      const fabs = Array.from(document.querySelectorAll('app-fab-group app-fab'));
-      expect(fabs).toHaveLength(1);
-      expect(fabs[0]).not.toHaveClass('fab--neutral');
-      await userEvent.click(screen.getByRole('button', { name: 'Antrag stellen' }));
-      await new Promise((r) => setTimeout(r));
-      expect(router.url).toBe('/apply');
-    });
-
-    it('puts Antrag erfassen at the end and Antrag stellen beside it in neutral', async () => {
-      const { cmp, harness } = await start('/applications', { perms: [...ALL, 'application.create_on_behalf'] });
-      const fabs = Array.from(document.querySelectorAll('app-fab-group app-fab'));
-      expect(fabs.map((f) => f.textContent?.trim())).toEqual(['Antrag stellen', 'Antrag erfassen']);
-      expect(fabs[0]).toHaveClass('fab--neutral');
-      expect(fabs[1]).not.toHaveClass('fab--neutral');
-      cmp.openCapture();
-      harness.detectChanges();
+  describe('FAB (spec 001982)', () => {
+    it('shows no FAB without the capture permission, and never Antrag stellen', async () => {
+      await start();
+      expect(document.querySelector('app-fab')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Antrag stellen' })).not.toBeInTheDocument();
     });
-    it('shows only the icon of Antrag stellen beside Antrag erfassen on a phone', async () => {
-      const original = window.matchMedia;
-      window.matchMedia = ((q: string) => ({ ...original(q), matches: q === '(max-width: 767.98px)' })) as typeof window.matchMedia;
-      try {
-        await start('/applications', { perms: [...ALL, 'application.create_on_behalf'] });
-        const apply = screen.getByRole('button', { name: 'Antrag stellen' });
-        expect(apply).toHaveClass('btn--icon');
-        expect(screen.getByRole('button', { name: 'Antrag erfassen' })).not.toHaveClass('btn--icon');
-      } finally {
-        window.matchMedia = original;
-      }
+
+    it('shows Antrag erfassen alone with the icon form and the accent surface', async () => {
+      const { cmp, harness } = await start('/applications', { perms: [...ALL, 'application.create_on_behalf'] });
+      const fabs = Array.from(document.querySelectorAll('app-fab'));
+      expect(fabs.map((f) => f.textContent?.trim())).toEqual(['Antrag erfassen']);
+      expect(fabs[0]).not.toHaveClass('fab--neutral');
+      expect(fabs[0].querySelector('svg')?.getAttribute('data-icon')).toBe('form');
+      cmp.openCapture();
+      harness.detectChanges();
+      expect(document.querySelector('[data-testid="apps-capture"]')).toBeNull();
     });
   });
 
@@ -1360,7 +1345,7 @@ describe('ApplicationsListComponent', () => {
       });
     });
 
-    /** (spec 003433): "Neue Fassung" from a row makes the version and opens it, as the detail does. */
+    /** (spec 003433): "Erneut beantragen" from a row makes the version and opens it, as the detail does. */
     it('makes a new version from a row and opens it, and says when it fails', async () => {
       const { http, cmp, router, toast } = await start();
       const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -1372,7 +1357,7 @@ describe('ApplicationsListComponent', () => {
       const error = jest.spyOn(kindSpies(toast), 'error');
       cmp.onRowAction(cmp.items()[1], { kind: 'newVersion' });
       http.expectOne((r) => r.url === '/api/applications/app-2/new-version').flush({}, { status: 409, statusText: 'x' });
-      expect(error).toHaveBeenCalledWith('Die neue Fassung konnte nicht angelegt werden.');
+      expect(error).toHaveBeenCalledWith('Der neue Antrag konnte nicht angelegt werden.');
       http.verify();
     });
 

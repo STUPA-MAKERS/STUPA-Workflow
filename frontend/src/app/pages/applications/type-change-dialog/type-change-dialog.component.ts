@@ -93,11 +93,11 @@ export class TypeChangeDialogComponent {
   /** The i18n key of why the preview failed, shown in the dialog. */
   readonly previewError = signal<TranslationKey | null>(null);
 
-  /** Every active Antragsart except the current one. */
+  /** Every active Antragsart of the audience of the person except the current one (spec 003451). */
   readonly typeOptions = computed<SelectOption[]>(() => {
     const current = this.currentTypeId() ?? '';
     return this.types()
-      .filter((t) => t.active && t.id !== current)
+      .filter((t) => t.active && t.usable !== false && t.id !== current)
       .map((t) => ({ value: t.id, label: t.name }));
   });
 

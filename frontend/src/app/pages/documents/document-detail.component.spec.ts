@@ -86,12 +86,12 @@ async function setup(doc = documentItem(), versions = VERSIONS) {
 }
 
 describe('DocumentDetailComponent', () => {
-  it('shows the head, the facts and the versions', async () => {
+  it('shows the head, the facts and the versions (spec 003443)', async () => {
     const { cmp, fixture } = await setup(documentItem({ correspondent: 'AStA' }));
     expect(cmp.head()).toMatchObject({
       title: 'Ausgabe Handkasse',
       kicker: 'D-7K3QX9MD',
-      status: { label: 'Signiert', kind: 'accent' },
+      status: { label: 'Ed25519', kind: 'accent' },
     });
     expect(keys(cmp.facts())).toEqual(['number', 'title', 'type', 'edition', 'correspondent', 'date', 'from']);
     expect(cmp.facts()[2]).toMatchObject({ value: 'Ausgabe Handkasse (VS-FIN-KAS-01)' });
@@ -100,7 +100,8 @@ describe('DocumentDetailComponent', () => {
     expect(cmp.versionTitle(VERSIONS[0])).toBe('Version 2 (aktuell)');
     expect(cmp.versionTitle(VERSIONS[1])).toBe('Version 1');
     expect(cmp.versionSub(VERSIONS[0])).toContain('Erstellt · Ada Admin · ');
-    expect(cmp.versionSub(VERSIONS[0])).toContain('Signiert · Ausgabe 2026-12.1');
+    expect(cmp.versionSub(VERSIONS[0])).toContain('Ed25519 · Ausgabe 2026-12.1');
+    expect(fixture.nativeElement.textContent).not.toContain('Signiert');
     expect(cmp.versionSub(VERSIONS[1])).toMatch(/^Hochgeladen · .* · Schlüssel unbekannt · Code auf dem Papier$/);
     expect(cmp.pdfHref(1)).toBe('/api/documents/d-1/pdf?version=1');
     expect(cmp.state()).toMatchObject({ state: 'ready' });
@@ -236,6 +237,27 @@ describe('DocumentDetailComponent', () => {
     api.restore.mockClear();
     cmp.onVersion(VERSIONS[1], 'restore');
     expect(api.restore).not.toHaveBeenCalled();
+  });
+
+  /** (spec 003469), (spec 003470): a scan from Paperless names its origin and links its document. */
+  it('opens the Paperless document of an imported version', async () => {
+    const imported = documentVersion({
+      number: 3,
+      origin: 'paperless',
+      paperlessId: 3417,
+      paperlessUrl: 'https://paperless.example.org/documents/3417/details',
+    });
+    const { cmp } = await setup(documentItem(), [imported, ...VERSIONS]);
+    expect(cmp.versionSub(imported)).toContain('Aus Paperless');
+    expect(keys(cmp.versionMenu(imported)[0].items)).toContain('paperless');
+    expect(keys(cmp.versionMenu(VERSIONS[0])[0].items)).not.toContain('paperless');
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    cmp.onVersion(imported, 'paperless');
+    expect(open).toHaveBeenCalledWith(imported.paperlessUrl, '_blank', 'noopener');
+    open.mockClear();
+    cmp.onVersion(VERSIONS[0], 'paperless');
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it('reads a document without title or loaded data', async () => {

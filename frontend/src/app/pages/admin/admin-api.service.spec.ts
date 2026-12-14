@@ -10,6 +10,16 @@ import { AdminApiService } from './admin-api.service';
 import { MOCK_GREMIUM_STUPA_ID } from './admin.mock';
 import type { AdminPrincipal, Branding, MeetingPeriods, WebhookConfig } from './admin.models';
 
+/** The settings of the scan import in a Paperless body (spec 003460, 003462). */
+const IMPORT_OFF = {
+  importEnabled: false,
+  importTagInbox: null,
+  importTagDone: null,
+  importTagRefused: null,
+  importInterval: 5,
+  importBatch: 20,
+};
+
 describe('AdminApiService — mock mode', () => {
   function svc(): AdminApiService {
     TestBed.configureTestingModule({
@@ -136,11 +146,14 @@ describe('AdminApiService — mock mode', () => {
         publicUrl: null,
         token: 'secret',
         insertEnabled: true,
+        ...IMPORT_OFF,
       }),
     );
     expect(saved).toEqual(expect.objectContaining({ tokenSet: true, insertEnabled: true }));
     expect(saved).not.toHaveProperty('token');
     expect(await firstValueFrom(s.testPaperless())).toEqual({ ok: true, error: null });
+    expect((await firstValueFrom(s.getPaperlessTags())).length).toBeGreaterThan(2);
+    expect((await firstValueFrom(s.getPaperlessImport())).refusals.length).toBeGreaterThan(0);
   });
 });
 
@@ -411,8 +424,8 @@ describe('AdminApiService — real mode (contract)', () => {
       { id: 't1', nameI18n: { de: 'X' }, gremiumId: 'g1', hasBudget: true, retentionMonths: 12, activeFormVersionId: 'fv' },
       { id: 't2' },
     ]);
-    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0 });
-    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 });
+    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
+    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
   });
 
   it('maps the number of the active form version', () => {
@@ -457,6 +470,7 @@ describe('AdminApiService — real mode (contract)', () => {
       baseUrl: 'https://paperless.example.org',
       publicUrl: null,
       insertEnabled: false,
+      ...IMPORT_OFF,
     };
     s.putPaperless(body).subscribe();
     const put = http.expectOne({ method: 'PUT', url: '/api/admin/paperless' });
@@ -466,6 +480,12 @@ describe('AdminApiService — real mode (contract)', () => {
     http
       .expectOne({ method: 'POST', url: '/api/admin/paperless/test' })
       .flush({ ok: true, error: null });
+    s.getPaperlessTags().subscribe();
+    const tags = http.expectOne({ method: 'GET', url: '/api/admin/paperless/tags' });
+    expect(tags.request.context.get(SKIP_LOADING)).toBe(true);
+    tags.flush([]);
+    s.getPaperlessImport().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/admin/paperless/import' }).flush({ refusals: [] });
   });
 
   it('GETs and PUTs the meeting settings', () => {
@@ -574,6 +594,8 @@ describe('AdminApiService — real mode (contract)', () => {
       activeFormVersion: null,
       groupId: null,
       position: 0,
+      public: true,
+      teamIds: [],
     });
   });
 
@@ -659,6 +681,12 @@ describe('AdminApiService — real mode (contract)', () => {
 
     s.updateApplicationType('t1', {}).subscribe();
     expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({});
+
+    s.updateApplicationType('t1', { public: false, teamIds: ['t1'] }).subscribe();
+    expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({
+      public: false,
+      teamIds: ['t1'],
+    });
 
     let del = false;
     s.deleteApplicationType('t1').subscribe(() => (del = true));
@@ -1178,6 +1206,11 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
 
     await firstValueFrom(s.updateApplicationType(created.id, {}));
     await firstValueFrom(s.updateApplicationType('ghost', { name: { de: 'X' } }));
+
+    await firstValueFrom(s.updateApplicationType(created.id, { public: false, teamIds: ['t1'] }));
+    const restricted = (await firstValueFrom(s.listApplicationTypesFull())).find((t) => t.id === created.id)!;
+    expect(restricted.public).toBe(false);
+    expect(restricted.teamIds).toEqual(['t1']);
 
     await firstValueFrom(s.deleteApplicationType(created.id));
     expect((await firstValueFrom(s.listApplicationTypesFull())).some((t) => t.id === created.id)).toBe(false);

@@ -1,7 +1,9 @@
 """Unit tests of the Paperless client against a fake instance.
 
 (spec 002513) each call carries the token of the connection.
-(spec 002522) the client only reads: each call uses the method GET.
+(spec 002522) the client only reads: each call uses the method GET, except the marks of
+the scan import. (spec 003461, 003463, 003464, 003466) the tags, the inbox, the original,
+the marks and the write right of the scan import.
 (spec 002527, 002528, 002529) the search and the download of the insert.
 (spec 002514) the client calls only a host of the allowlist and follows no
 redirect. (spec 002515) an error carries a cause code and no text.
@@ -255,3 +257,47 @@ async def test_a_refused_download_is_a_cause_code() -> None:
     with pytest.raises(PaperlessError) as error:
         await _answering(httpx.Response(406, json={"detail": "x"})).download(1, 100)
     assert error.value.code == "status"
+
+
+async def test_the_scan_import_reads_with_get_and_marks_only_with_tag_and_note() -> None:
+    fake = FakePaperless()
+    fake.names["tags"] = {"Workflow": 1, "Workflow-Übernommen": 2, "Abgelehnt": 3}
+    for number, tags in ((7, [1]), (8, [1, 2]), (9, [1]), (10, [4])):
+        fake.documents[number] = {"id": number, "title": str(number), "tags": tags}
+    fake.originals[9] = b"%PDF-1.7 original"
+    client = fake.client()
+
+    assert [tag.name for tag in await client.tags()] == [
+        "Abgelehnt",
+        "Workflow",
+        "Workflow-Übernommen",
+    ]
+    assert await client.can_write() is True
+    assert await client.inbox(1, [2, 3], {7}, 20) == [9]
+    assert await client.inbox(1, [2, 3], set(), 1) == [9]
+    assert await client.original(9, 1_000) == b"%PDF-1.7 original"
+    await client.add_tag(9, 3)
+    await client.add_note(9, "document_not_recognized: no_revision")
+
+    assert fake.documents[9]["tags"] == [1, 3]
+    assert fake.notes[9] == ["document_not_recognized: no_revision"]
+    writes = [(r.method, r.url.path) for r in fake.requests if r.method != "GET"]
+    assert writes == [
+        ("POST", "/api/documents/bulk_edit/"),
+        ("POST", "/api/documents/9/notes/"),
+    ]
+    assert not any(r.url.path == "/api/tags/" and r.method != "GET" for r in fake.requests)
+
+
+async def test_an_account_without_the_write_rights_cannot_write() -> None:
+    fake = FakePaperless(permissions=["documents.view_document"])
+    assert await fake.client().can_write() is False
+
+
+async def test_a_too_large_original_is_refused() -> None:
+    fake = FakePaperless()
+    fake.documents[3] = {"id": 3, "title": "x", "tags": []}
+    fake.originals[3] = b"x" * 20
+    with pytest.raises(PaperlessError) as exc:
+        await fake.client().original(3, 10)
+    assert exc.value.code == "too_large"
