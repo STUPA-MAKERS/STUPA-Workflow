@@ -1,6 +1,6 @@
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ApiClient } from '@core/api/api-client.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -32,7 +32,21 @@ describe('LoginComponent', () => {
     expect(screen.getByRole('heading', { name: 'Mit Konto' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Per E-Mail-Link' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Mit SSO anmelden/ }));
+    expect(auth.login).toHaveBeenCalledTimes(1);
     expect(auth.login).toHaveBeenCalledWith('/activity');
+  });
+
+  it('makes the tile of the account login one control, and the other tile keeps the form (spec 003499)', async () => {
+    const { auth } = await setup();
+    const [sso, mail] = Array.from(document.querySelectorAll<HTMLElement>('.lg__tiles > .lg__card'));
+    expect(sso).toHaveClass('lg__card--link');
+    const controls = within(sso).getAllByRole('button');
+    expect(controls).toHaveLength(1);
+    await userEvent.click(controls[0]);
+    expect(auth.login).toHaveBeenCalledTimes(1);
+    expect(mail).not.toHaveClass('lg__card--link');
+    expect(within(mail).getByRole('textbox')).toBeInTheDocument();
+    expect(within(mail).getByRole('button', { name: 'Link senden' })).toBeInTheDocument();
   });
 
   it('sends only a well-formed address with a solved ALTCHA', async () => {

@@ -38,7 +38,8 @@ import {
  * A route of a feature with a switch has `featureMatch`: while the feature is off, the route
  * does not match and the catch-all route shows "Seite nicht gefunden".
  * `/protocols/:id` matches only an id (`idAt(1)`), so `/protocols/<slug>` is the page of a
- * Gremium (spec 002400) and the links to one protocol keep working.
+ * Gremium (spec 002400); the old link to one protocol leads to `/protocols/<slug>/<id>`
+ * (spec 003502).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -132,6 +133,16 @@ export const routes: Routes = [
           import('./features/public-protocols/public-decisions.component').then(
             (m) => m.PublicDecisionsComponent,
           ),
+        children: [
+          { path: '', children: [] },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/public-protocols/public-decision-detail.component').then(
+                (m) => m.PublicDecisionDetailComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'protocols',
@@ -159,6 +170,16 @@ export const routes: Routes = [
           import('./features/public-protocols/public-protocols.component').then(
             (m) => m.PublicProtocolsComponent,
           ),
+        children: [
+          { path: '', children: [] },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/public-protocols/public-protocol-detail.component').then(
+                (m) => m.PublicProtocolDetailComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'public-calendar',

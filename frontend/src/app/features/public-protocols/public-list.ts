@@ -1,8 +1,9 @@
-import { computed, inject, signal, type Signal, type WritableSignal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import type { Observable } from 'rxjs';
+import { computed, effect, inject, signal, untracked, type Signal, type WritableSignal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { filter, type Observable } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
-import { type FilterSelectOption, liveSearch } from '@stupa-makers/ui-kit';
+import { type FilterSelectOption, type ListDetailLayoutComponent, liveSearch } from '@stupa-makers/ui-kit';
 import type { PublicGremium, PublicProtocolQuery, PublicSemester } from './public-protocols.models';
 import { PublicProtocolsService } from './public-protocols.service';
 import { semesterLabel } from './public-protocols.util';
@@ -242,5 +243,50 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
         },
       });
     },
+  };
+}
+
+/** The state of a public list beside its detail pane (spec 003502, 003503). */
+export interface PublicListDetail {
+  /** The id of the open child route, `null` while no row is open. */
+  readonly selectedId: Signal<string | null>;
+  /** The list and the detail sit side by side. */
+  readonly split: Signal<boolean>;
+  /** Back to the list, on a phone where the detail is a page of its own. */
+  toList(): void;
+}
+
+/**
+ * Wires a public list to its `app-list-detail` (call it in an injection context). It reads the
+ * id of the open child route after every navigation. While the panes sit side by side and no
+ * row is open, it opens the first row, the newest (spec 003502, 003503). The public screen
+ * around the list already fills the window, so it does not touch `PageFrame`.
+ */
+export function publicListDetail(cfg: {
+  readonly layout: Signal<ListDetailLayoutComponent | undefined>;
+  readonly first: Signal<string | null>;
+}): PublicListDetail {
+  const router = inject(Router);
+  const route = inject(ActivatedRoute);
+  const selectedId = signal<string | null>(null);
+  const read = (): void => selectedId.set(route.snapshot.firstChild?.paramMap.get('id') ?? null);
+  read();
+  router.events
+    .pipe(
+      filter((e) => e instanceof NavigationEnd),
+      takeUntilDestroyed(),
+    )
+    .subscribe(read);
+  const split = computed(() => cfg.layout()?.collapsed() === false);
+  effect(() => {
+    const first = cfg.first();
+    if (split() && first && selectedId() === null) {
+      untracked(() => void router.navigate([first], { relativeTo: route, replaceUrl: true }));
+    }
+  });
+  return {
+    selectedId: selectedId.asReadonly(),
+    split,
+    toList: () => void router.navigate(['.'], { relativeTo: route }),
   };
 }

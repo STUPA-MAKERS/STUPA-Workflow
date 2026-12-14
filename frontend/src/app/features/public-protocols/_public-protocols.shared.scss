@@ -1,31 +1,6 @@
+@use 'list-pane' as lp;
 @use 'breakpoints' as bp;
 @use 'field' as f;
-
-@mixin crumbs($sel) {
-  #{$sel} {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    color: var(--color-text-muted);
-    font-size: var(--fs-sm);
-  }
-  #{$sel} a {
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    #{$sel} a:hover {
-      color: var(--color-text);
-      text-decoration: underline;
-    }
-  }
-  #{$sel} a:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
-  }
-}
 
 // Each part starts with its dot, and the list shifts one dot width left and clips it,
 // so a line never starts with a separator.
@@ -96,83 +71,54 @@
   }
 }
 
-// The body that the lists "Protokolle" and "Beschlüsse" share inside the kit public screen
-// (ui-kit 002245, which draws the column, the crumbs and the head): the semester title, the card
-// of one row with its date block, and the pill buttons. The toolbar is `app-public-list-toolbar`.
-// A page adds only the parts of its own card.
+// A public list of a Gremium beside its detail pane ("Protokolle", "Beschlüsse", specs 003502,
+// 003503), inside the body of the kit public screen: the list column with the toolbar and the
+// rows, the detail sheet beside it. Side by side only the rows and the sheet scroll; one pane
+// at a time the body of the screen scrolls.
 @mixin list-page {
-  .pp__body {
+  :host {
     display: flex;
+    flex: 1 1 0;
     flex-direction: column;
-    gap: var(--space-4);
+    min-height: 0;
   }
-
-  // The section title of the design system (`app-section`): small accent type on the inset of
-  // the cards, and no count beside it.
-  .pp__group {
-    margin: var(--space-2) 0 0;
-    padding: 0 var(--space-1);
-    color: var(--color-accent-text);
-    font-size: 0.84375rem;
-    line-height: 1.25rem;
-    font-weight: var(--fw-semibold);
+  // The back bar of the detail on a phone pulls into the top padding of the page; inside the
+  // body of the public screen it starts at the top of the body.
+  .pl {
+    flex: 1 1 0;
+    min-height: 0;
+    --main-pad-top: 0px;
   }
-
-  .pp__card {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-5);
-    padding: var(--space-5) var(--space-6);
-    border-radius: var(--radius-2xl);
-    background: var(--color-surface-1);
+  // The body of the public screen clips at its edges, so the bar keeps to the column.
+  .pl ::ng-deep app-list-detail-bar {
+    margin-inline: 0;
+    padding-inline: 0;
   }
-  .pp__date {
+  .pl__tools {
     flex: none;
   }
-  .pp__main {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
+  .pl__scroll {
+    @include lp.scroll(--pl-fade);
   }
-  .pp__titles {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .pl.ld--split .pl__scroll {
+    @include lp.split-scroll(--pl-fade);
   }
-
-  @include pill-button('.pp__btn');
-  .pp__view {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--color-accent-text);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
-    text-decoration: none;
+  .pl__rows {
+    @include lp.stack;
   }
-  .pp__view:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  .pl.ld--split .pl__rows app-list-item {
+    border-radius: var(--radius-lg);
   }
-  .pp__more {
-    align-self: center;
-    margin-top: var(--space-2);
+  .pl__more {
+    @include lp.more;
   }
-
-  @include bp.phone {
-    .pp__body {
-      gap: var(--space-3);
-    }
-    .pp__card {
-      flex-wrap: wrap;
-      gap: var(--space-3);
-      padding: var(--space-4);
-    }
-    .pp__main {
-      flex-basis: calc(100% - 64px);
-    }
+  .pl__detail {
+    @include lp.detail;
+  }
+  // Side by side the detail is a sheet beside the list, as on the signed-in pages.
+  .pl.ld--split .pl__detail {
+    flex: 1 0 auto;
+    border-radius: var(--ld-detail-radius, var(--radius-2xl));
+    background: var(--color-surface-1);
   }
 }

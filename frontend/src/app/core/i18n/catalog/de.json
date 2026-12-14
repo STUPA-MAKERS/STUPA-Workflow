@@ -4665,6 +4665,8 @@
   "publicDecisions.circular": "Umlaufverfahren",
   "publicDecisions.protocol": "Zum Protokoll",
   "publicDecisions.link": "Beschlüsse",
+  "publicDecisions.detail.notFound": "Beschluss nicht gefunden",
+  "publicDecisions.detail.notFoundBody": "Diesen Beschluss gibt es nicht oder er ist nicht öffentlich.",
   "picker.hits": "Treffer",
   "picker.none": "Keine Treffer",
   "picker.kind.team": "Team",

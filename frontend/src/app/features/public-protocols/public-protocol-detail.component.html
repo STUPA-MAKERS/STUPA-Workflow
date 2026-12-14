@@ -1,4 +1,4 @@
-<section class="pd">
+<section class="pd" [class.pd--pane]="pane">
   @switch (view()) {
     @case ('loading') {
       <app-skeleton variant="rows" [count]="5" [label]="'publicProtocols.loading' | t" />
@@ -22,16 +22,6 @@
     }
     @case ('ready') {
       @if (protocol(); as p) {
-        <nav class="pd__crumbs" [attr.aria-label]="'publicProtocols.crumbs' | t">
-          <a routerLink="/">{{ 'publicProtocols.crumbHome' | t }}</a>
-          <app-icon name="right" [size]="13" />
-          <a routerLink="/protocols">{{ 'publicProtocols.title' | t }}</a>
-          <app-icon name="right" [size]="13" />
-          <a [routerLink]="['/protocols', p.gremium.slug]">{{ p.gremium.name }}</a>
-          <app-icon name="right" [size]="13" />
-          <span class="ell" aria-current="page" [title]="p.title">{{ p.title }}</span>
-        </nav>
-
         <header class="pd__head">
           <div class="pd__titles">
             <h1 class="pd__title" [attr.lang]="textLang()">{{ p.title }}</h1>
@@ -96,12 +86,12 @@
                           @if (part.kind === 'text') {
                             <app-markdown-view class="pd__md" [src]="part.markdown" [imageSrc]="imageSrc()" [documentSrc]="documentSrc()" [attr.lang]="textLang()" />
                           } @else {
-                            <ng-container *ngTemplateOutlet="decisionBox; context: { $implicit: part.decision }" />
+                            <app-public-decision-box [decision]="part.decision" />
                           }
                         }
                         @for (d of top.decisions; track $index) {
                           @if (!d.inText) {
-                            <ng-container *ngTemplateOutlet="decisionBox; context: { $implicit: d }" />
+                            <app-public-decision-box [decision]="d" />
                           }
                         }
                         @if (!top.markdown && top.decisions.length === 0) {
@@ -159,53 +149,4 @@
     }
   }
 
-  <ng-template #decisionBox let-d>
-    <figure class="pd__decision" [attr.aria-label]="'publicProtocols.decision.label' | t">
-      <div class="pd__decHead">
-        <app-icon name="vote" [size]="16" />
-        <span class="cap">{{ 'publicProtocols.decision.label' | t }}</span>
-      </div>
-      @if (d.question) {
-        <p class="pd__question">{{ d.question }}</p>
-      }
-      @if (d.kind === 'election') {
-        <p class="pd__rule">{{ electionLine(d) }}</p>
-        <p class="pd__elected">
-          {{ (d.elected?.length ? 'election.result.elected' : 'election.result.nobody') | t: { names: (d.elected ?? []).join(', ') } }}
-        </p>
-        @if (d.otherCandidates) {
-          <p class="pd__rule">{{ 'publicProtocols.decision.others' | t: { n: d.otherCandidates } }}</p>
-        }
-        @if (d.byLot) {
-          <p class="pd__rule">{{ 'publicProtocols.decision.byLot' | t }}</p>
-        }
-      } @else {
-        <div class="pd__tally">
-          @for (c of counts(d); track c.label) {
-            <span class="pd__cell">
-              <span class="pd__cellLabel">{{ c.label }}</span>
-              <span class="pd__cellNo mono">{{ c.count }}</span>
-            </span>
-          }
-          @if (resultKey(d); as rk) {
-            <span class="pd__cell pd__cell--result">
-              <span class="pd__cellLabel">{{ 'publicProtocols.decision.result' | t }}</span>
-              <span class="pd__res" [class.pd__res--no]="d.result !== 'passed'">{{ rk | t }}</span>
-            </span>
-          }
-        </div>
-        <p class="pd__rule">{{ ruleLine(d) }}</p>
-        @if (d.conditions?.length) {
-          <div class="pd__conds">
-            <span class="cap">{{ 'decision.conditions' | t }}</span>
-            <ol class="pd__condList">
-              @for (c of d.conditions; track $index) {
-                <li>{{ c }}</li>
-              }
-            </ol>
-          </div>
-        }
-      }
-    </figure>
-  </ng-template>
 </section>

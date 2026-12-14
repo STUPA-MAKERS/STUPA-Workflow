@@ -16,7 +16,7 @@
   </app-button-group>
   <span class="pub__spacer"></span>
 
-  <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" />
+  <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" [globe]="!phone()" />
 
   <app-button-group class="pub__actions">
     <app-help-menu variant="header" menu="a11y" />

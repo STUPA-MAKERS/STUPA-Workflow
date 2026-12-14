@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { PublicScreenComponent, ScreenBodyDirective, type PublicCrumb } from '@stupa-makers/ui-kit/screens';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -9,8 +9,10 @@ import {
   ButtonGroupComponent,
   DateBlockComponent,
   EmptyStateComponent,
-  HighlightComponent,
   IconComponent,
+  ListDetailLayoutComponent,
+  ListGroupComponent,
+  ListItemComponent,
   NoteComponent,
   SkeletonComponent,
   type Action,
@@ -18,18 +20,11 @@ import {
   type ScreenHead,
 } from '@stupa-makers/ui-kit';
 import { parseDay, weekdayDate } from '@shared/date-format';
-import type {
-  PublicDecisionRow,
-} from './public-protocols.models';
-import { publicList } from './public-list';
+import type { PublicDecisionRow } from './public-protocols.models';
+import { publicList, publicListDetail } from './public-list';
 import { PublicListToolbarComponent } from './public-list-toolbar.component';
 import { PublicProtocolsService } from './public-protocols.service';
-import {
-  optionKey,
-  orderedCounts,
-  resultKey,
-  useNoindex,
-} from './public-protocols.util';
+import { decisionQuestion, useNoindex } from './public-protocols.util';
 
 /**
  * The public decisions of one Gremium (`/decisions/<slug>`, no login, specs 000926, 002401),
@@ -49,14 +44,16 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PublicListToolbarComponent,
-    HighlightComponent,
-    RouterLink,
+    RouterOutlet,
     TranslatePipe,
     ButtonComponent,
     ButtonGroupComponent,
     IconComponent,
     DateBlockComponent,
     EmptyStateComponent,
+    ListDetailLayoutComponent,
+    ListGroupComponent,
+    ListItemComponent,
     NoteComponent,
     SkeletonComponent,
     PublicScreenComponent,
@@ -75,10 +72,8 @@ export class PublicDecisionsComponent {
     semesterQuery: (filters) => ({ gremium: filters.gremium }),
   });
   protected readonly appliedQuery = this.list.appliedQuery;
-  protected readonly search = this.list.search;
   protected readonly gremium = this.list.gremium;
   protected readonly unknown = this.list.unknown;
-  protected readonly semesterFilter = this.list.semesterFilter;
   protected readonly items = this.list.items;
   protected readonly total = this.list.total;
   protected readonly loading = this.list.loading;
@@ -86,11 +81,19 @@ export class PublicDecisionsComponent {
   protected readonly error = this.list.error;
   protected readonly hasFilters = this.list.hasFilters;
   protected readonly hasMore = this.list.hasMore;
-  protected readonly semesterOptions = this.list.semesterOptions;
-  protected readonly semesterText = this.list.semesterText;
   protected readonly groups = this.list.groups;
 
   private readonly loaded = this.list.loaded;
+
+  private readonly layout = viewChild(ListDetailLayoutComponent);
+  private readonly detail = publicListDetail({
+    layout: this.layout,
+    first: computed(() => this.items()[0]?.id ?? null),
+  });
+  protected readonly selectedId = this.detail.selectedId;
+  protected readonly split = this.detail.split;
+  /** One view at a time with a row open: the detail is a page of its own, without the lede. */
+  protected readonly detailPage = computed(() => !this.split() && this.selectedId() !== null);
 
   protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
     this.loading()
@@ -183,46 +186,26 @@ export class PublicDecisionsComponent {
     return this.i18n.translate(key, { n: this.total() });
   });
 
-  protected onSemester(key: string): void {
-    this.list.onSemester(key);
-  }
-
-  protected resetFilters(): void {
-    this.list.resetFilters();
-  }
-
   protected loadMore(): void {
     this.list.loadMore();
+  }
+
+  protected toList(): void {
+    this.detail.toList();
   }
 
   protected dateOf(d: PublicDecisionRow): Date | null {
     return parseDay(d.date);
   }
 
-  /** "Di, 29.09.2026 · 34. Sitzung"; an election has no meeting title. */
-  protected meta(d: PublicDecisionRow): readonly string[] {
+  /** "Di, 29.09.2026 · 6. Sitzung", or "· Umlaufbeschluss" for a circular decision. */
+  protected meta(d: PublicDecisionRow): string {
     const when = weekdayDate(d.date, this.i18n.formatLocale());
     const where = d.kind === 'circular' ? this.i18n.translate('publicDecisions.circular') : d.meetingTitle;
-    return [when, ...(where ? [where] : [])];
+    return [when, ...(where ? [where] : [])].join(' · ');
   }
 
   protected question(d: PublicDecisionRow): string {
-    return d.question?.trim() || this.i18n.translate('publicDecisions.noQuestion');
-  }
-
-  protected resultLabel(d: PublicDecisionRow): TranslationKey | null {
-    return d.result ? resultKey(d.result) : null;
-  }
-
-  protected isYes(d: PublicDecisionRow): boolean {
-    return d.result === 'passed' || d.result === 'elected';
-  }
-
-  /** "Ja 5", "Nein 1", "Enthaltung 0". */
-  protected counts(d: PublicDecisionRow): readonly string[] {
-    return orderedCounts(d.counts).map(({ option, count }) => {
-      const key = optionKey(option);
-      return `${key ? this.i18n.translate(key) : option} ${count}`;
-    });
+    return decisionQuestion(d, (key) => this.i18n.translate(key));
   }
 }

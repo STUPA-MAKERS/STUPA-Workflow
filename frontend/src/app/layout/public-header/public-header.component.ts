@@ -5,6 +5,8 @@ import { BrandingService } from '@core/branding/branding.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
+  MEDIA,
+  mediaQuery,
   ThemeService,
   ButtonComponent,
   ButtonGroupComponent,
@@ -53,6 +55,8 @@ export class PublicHeaderComponent {
 
   private readonly frame = inject(PageFrame);
   private readonly pageTitle = inject(PageTitleService);
+  /** A phone: the language chip drops its globe, so the menu Info still fits in the bar. */
+  protected readonly phone = mediaQuery(MEDIA.phone);
 
   /**
    * The crumbs after the logo (spec 003500): those of the page, else "Start" and the title of

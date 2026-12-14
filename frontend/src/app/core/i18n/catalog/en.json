@@ -4665,6 +4665,8 @@
   "publicDecisions.circular": "Circular vote",
   "publicDecisions.protocol": "Open minutes",
   "publicDecisions.link": "Decisions",
+  "publicDecisions.detail.notFound": "Decision not found",
+  "publicDecisions.detail.notFoundBody": "This decision does not exist or is not public.",
   "picker.hits": "Results",
   "picker.none": "No results",
   "picker.kind.team": "Team",

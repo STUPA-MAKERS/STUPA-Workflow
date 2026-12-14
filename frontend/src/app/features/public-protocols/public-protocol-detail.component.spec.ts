@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import { of, throwError, type Observable } from 'rxjs';
 import type { PublicProtocolDetail } from './public-protocols.models';
@@ -7,7 +7,19 @@ import { PublicProtocolDetailComponent } from './public-protocol-detail.componen
 import { PublicProtocolsService } from './public-protocols.service';
 import { detailFixture } from './public-protocols.fixtures';
 
-async function setup(reply: Observable<PublicProtocolDetail> = of(detailFixture())) {
+/** The route of the pane `/protocols/<slug>/<id>`, or of the old link `/protocols/<id>`. */
+function routeOf(pane: boolean): Partial<ActivatedRoute> {
+  const paramMap = convertToParamMap({ id: 'p-1' });
+  return {
+    snapshot: { paramMap } as ActivatedRoute['snapshot'],
+    paramMap: of(paramMap),
+    parent: pane
+      ? ({ snapshot: { paramMap: convertToParamMap({ committee: 'stupa' }) } } as ActivatedRoute)
+      : null,
+  };
+}
+
+async function setup(reply: Observable<PublicProtocolDetail> = of(detailFixture()), pane = true) {
   const api = {
     detail: jest.fn(() => reply),
     pdfUrl: (id: string) => `/api/public/protocols/${id}/pdf`,
@@ -17,7 +29,7 @@ async function setup(reply: Observable<PublicProtocolDetail> = of(detailFixture(
     providers: [
       provideRouter([]),
       { provide: PublicProtocolsService, useValue: api },
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p-1' }) } } },
+      { provide: ActivatedRoute, useValue: routeOf(pane) },
     ],
   });
   return { ...view, api };
@@ -49,11 +61,25 @@ describe('PublicProtocolDetailComponent', () => {
       'href',
       '/protocols/stupa',
     );
-    const crumbs = screen.getByRole('navigation', { name: 'Pfad' });
-    expect(within(crumbs).getByRole('link', { name: 'Studierendenparlament' })).toHaveAttribute(
-      'href',
-      '/protocols/stupa',
-    );
+    expect(screen.queryByRole('navigation', { name: 'Pfad' })).not.toBeInTheDocument();
+  });
+
+  /** An old link `/protocols/<id>` leads to `/protocols/<slug>/<id>` (spec 003502). */
+  it('replaces an old link with the address in the list of its Gremium', async () => {
+    const router = { navigate: jest.fn(() => Promise.resolve(true)) };
+    await render(PublicProtocolDetailComponent, {
+      providers: [
+        provideRouter([]),
+        { provide: Router, useValue: router },
+        {
+          provide: PublicProtocolsService,
+          useValue: { detail: jest.fn(() => of(detailFixture())), pdfUrl: () => '', imageUrl: () => '' },
+        },
+        { provide: ActivatedRoute, useValue: routeOf(false) },
+      ],
+    });
+    expect(router.navigate).toHaveBeenCalledWith(['/protocols', 'stupa', 'p-1'], { replaceUrl: true });
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   /** The order is yes, no, abstain. */
