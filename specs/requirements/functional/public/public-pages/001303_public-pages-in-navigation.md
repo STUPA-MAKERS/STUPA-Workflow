@@ -2,9 +2,11 @@
 id: "001303"
 title: The navigation leads a signed-in person to the public pages
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-19
+replaced_by:
+  - "003495"
 implementation:
   - frontend/src/app/layout/nav.service.ts
   - frontend/vendor/ui-kit/shell/src/nav-rail

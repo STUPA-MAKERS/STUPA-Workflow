@@ -1,0 +1,21 @@
+---
+id: "003499"
+title: Anmelden shows two tiles side by side
+kind: functional
+status: draft
+owner: frederikbeimgraben
+updated: 2026-12-14
+implementation:
+  - frontend/src/app/pages/login/login.component.html
+  - frontend/src/app/pages/login/login.component.scss
+scope:
+  - frontend/src/app/pages/login
+---
+
+# Anmelden shows two tiles side by side
+
+The page `/login` must show its two ways (spec 000589) as two tiles of the same height side by side: the account login on the left, the e-mail link on the right. The whole left tile must be one link: a click anywhere on it starts the account login. The right tile is not a link: it keeps the e-mail field, ALTCHA and the button "Link senden". On a phone the tiles stand one above the other, the account login first.
+
+Reason: Both ways are visible at a glance, and the account login is one click.
+
+Test: `login.component.spec.ts`: a click on the left tile starts the account login, and the right tile has the e-mail form.
