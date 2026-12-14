@@ -91,7 +91,8 @@ export class DocumentCheckDialogComponent {
             key: 'key',
             label: this.t('documents.check.key'),
             value: '',
-            status: signatureStatus(state, signer.key, signer.own, this.t),
+            // The state row holds the words; an invalid signature never shows the own tone.
+            status: signatureStatus('valid', signer.key, state === 'valid' && signer.own, this.t),
           }
         : null,
       signer?.key && state !== 'unknown_key'

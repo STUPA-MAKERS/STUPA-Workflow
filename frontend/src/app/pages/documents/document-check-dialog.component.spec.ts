@@ -76,6 +76,16 @@ describe('DocumentCheckDialogComponent', () => {
     ]);
   });
 
+  /** (spec 003479): an invalid signature shows the 8 characters without the own tone. */
+  it('shows the key of an invalid signature in the neutral tone', async () => {
+    const { rows } = await setup(check({ signature: 'invalid', possible: false }));
+    expect(rows('signature').slice(0, 3)).toEqual([
+      ['state', 'Signatur ungültig'],
+      ['signer', 'Diese Plattform'],
+      ['key', '11qYAYKx:neutral'],
+    ]);
+  });
+
   it('shows a file without a signature', async () => {
     const { rows } = await setup(check({ signature: 'absent', signer: null }));
     expect(rows('signature')).toEqual([['state', 'Ohne Signatur']]);
