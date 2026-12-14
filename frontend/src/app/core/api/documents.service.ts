@@ -19,7 +19,7 @@ export const DOCUMENT_SEGMENTS: readonly DocumentSegment[] = ['all', 'forms', 'e
 /** The state of the signature of a version (rule 000041 of STUPA-MAKERS/templates). */
 export type DocumentSignature = 'signed' | 'valid' | 'invalid' | 'unknown_key' | 'absent';
 /** How a version came: made by the platform, or uploaded. */
-export type DocumentOrigin = 'generated' | 'uploaded';
+export type DocumentOrigin = 'generated' | 'uploaded' | 'paperless';
 
 /** The element of a document: a link kind and the id of the element (spec 003303). */
 export interface DocumentSource {
@@ -112,6 +112,10 @@ export interface DocumentVersion {
   readonly createdBy: string | null;
   readonly createdAt: IsoDateTime;
   readonly current: boolean;
+  /** The Paperless document of a version from the scan import, else null (spec 003469). */
+  readonly paperlessId?: number | null;
+  /** Its address in Paperless, with the address for links (spec 002844); else null. */
+  readonly paperlessUrl?: string | null;
 }
 
 /** The kind of a value of a row of `fields` (rules 000058 to 000070 of templates). */

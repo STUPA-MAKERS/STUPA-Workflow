@@ -11,6 +11,7 @@ No function here commits. The router owns the transaction.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated
@@ -20,6 +21,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db import Base
 from app.deps import DbSession, SettingsDep
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
@@ -41,6 +43,8 @@ TEST_TIMEOUT_SECONDS = 5.0
 TOKEN_REQUIRED = "token_required"
 #: The problem code of an address for links that is not `http` or `https` (spec 002844).
 LINK_ADDRESS_INVALID = "paperless_link_address_invalid"
+#: The problem code of two fields of the scan import with the same tag (spec 003461).
+TAGS_NOT_DISTINCT = "paperless_tags_not_distinct"
 
 ClientFactory = Callable[[str, str, tuple[str, ...]], PaperlessClient]
 
@@ -79,6 +83,12 @@ class ConnectionService:
             token_set=bool(row.token),
             insert_enabled=bool(row.insert_enabled),
             allowed_hosts=tuple(self.settings.paperless_host_allowlist),
+            import_enabled=bool(row.import_enabled),
+            import_tag_inbox=row.import_tag_inbox,
+            import_tag_done=row.import_tag_done,
+            import_tag_refused=row.import_tag_refused,
+            import_interval=row.import_interval,
+            import_batch=row.import_batch,
         )
 
     async def read(self) -> ConnectionOut:
@@ -112,6 +122,17 @@ class ConnectionService:
                 code=LINK_ADDRESS_INVALID,
                 errors=[{"field": "publicUrl", "msg": "http or https address required"}],
             )
+        tags = [
+            tag
+            for tag in (data.import_tag_inbox, data.import_tag_done, data.import_tag_refused)
+            if tag is not None
+        ]
+        if len(set(tags)) != len(tags):
+            raise ValidationProblem(
+                "The tags of the scan import must differ.",
+                code=TAGS_NOT_DISTINCT,
+                errors=[{"field": "importTagDone", "msg": "tags not distinct"}],
+            )
         before = await self.row()
         old_token = before.token
         if (
@@ -135,6 +156,17 @@ class ConnectionService:
                 public_url=public_url,
                 token=token,
                 insert_enabled=data.insert_enabled,
+                import_enabled=data.import_enabled,
+                import_tag_inbox=data.import_tag_inbox,
+                import_tag_done=data.import_tag_done,
+                import_tag_refused=data.import_tag_refused,
+                import_interval=data.import_interval,
+                import_batch=data.import_batch,
+                **(
+                    {"import_actor": await _principal_id(self.session, actor)}
+                    if data.import_enabled
+                    else {}
+                ),
             )
         )
         token_changed = token != old_token
@@ -149,6 +181,14 @@ class ConnectionService:
                 "publicUrl": public_url,
                 "tokenChanged": token_changed,
                 "insertEnabled": data.insert_enabled,
+                "importEnabled": data.import_enabled,
+                "importTags": [
+                    data.import_tag_inbox,
+                    data.import_tag_done,
+                    data.import_tag_refused,
+                ],
+                "importInterval": data.import_interval,
+                "importBatch": data.import_batch,
             },
         )
         return self._out(await self.row())
@@ -172,6 +212,29 @@ class ConnectionService:
         except PaperlessError as exc:
             return ConnectionTestOut(ok=False, error=exc.code)
         return ConnectionTestOut(ok=True)
+
+
+async def _principal_id(session: AsyncSession, sub: str) -> uuid.UUID | None:
+    """The id of the principal row of an OIDC ``sub``, or None."""
+    table = Base.metadata.tables["principal"]
+    found = await session.scalar(select(table.c.id).where(table.c.sub == sub))
+    return found if isinstance(found, uuid.UUID) else None
+
+
+def import_on(row: PaperlessSettings) -> bool:
+    """Tell whether the scan import may call Paperless (spec 003460).
+
+    The import is off while its switch is off, the connection has no address or no
+    token, or one of its three tags is not set (spec 003461).
+    """
+    return bool(
+        row.base_url
+        and row.token
+        and row.import_enabled
+        and row.import_tag_inbox
+        and row.import_tag_done
+        and row.import_tag_refused
+    )
 
 
 def insert_on(row: PaperlessSettings) -> bool:

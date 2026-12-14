@@ -34,7 +34,7 @@ from app.db import Base, CreatedAtMixin, TimestampMixin, UUIDPkMixin
 from app.shared.numbers import draw_number
 
 #: How a version came to the platform.
-ORIGINS: tuple[str, ...] = ("generated", "uploaded")
+ORIGINS: tuple[str, ...] = ("generated", "uploaded", "paperless")
 #: Where the read of an upload found the facts (rule 000041 of STUPA-MAKERS/templates).
 READ_SOURCES: tuple[str, ...] = ("attachment", "markers", "none")
 #: The states of a signature: the read states (rule 000041 of STUPA-MAKERS/templates) and
@@ -184,7 +184,7 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     Attributes:
         document_id: The document.
         number: The count of the version in its document, from 1.
-        origin: ``generated`` or ``uploaded``.
+        origin: ``generated``, ``uploaded`` or ``paperless`` (the scan import, spec 003470).
         storage_key: The key of the PDF in the object storage.
         size: The bytes of the PDF.
         revision_id: The revision of the document type that the PDF shows (spec 003373).
@@ -203,6 +203,10 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         scan_tries: The failed tries of the examination of a scan (spec 003384).
         scan_fields: The fields of the examined scan without their images (spec 003388),
             else NULL.
+        file_sha256: The SHA-256 of the file as the upload or the import gave it, else NULL
+            (spec 003468).
+        paperless_id: The number of the Paperless document of an imported version, else
+            NULL (spec 003469).
         created_by: The account that made or uploaded the version, else NULL.
         created_at: The time of the version.
     """
@@ -229,6 +233,8 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
     scan_state: Mapped[str | None] = mapped_column(Text, nullable=True)
     scan_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     scan_fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    file_sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
+    paperless_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("principal.id", ondelete="SET NULL"), nullable=True
     )
@@ -245,6 +251,11 @@ class DocumentVersion(UUIDPkMixin, CreatedAtMixin, Base):
         ),
         CheckConstraint("number >= 1", name="number"),
         Index("ix_document_version_document_id", "document_id"),
+        Index(
+            "ix_document_version_file_sha256",
+            "file_sha256",
+            postgresql_where=text("file_sha256 IS NOT NULL"),
+        ),
         Index(
             "ix_document_version_scan_pending",
             "created_at",

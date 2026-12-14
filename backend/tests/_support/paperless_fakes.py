@@ -34,6 +34,12 @@ class FakePaperless:
             makes the task fail, `wait` keeps it open.
         task_status: Each read of a consume task gets this error status, as for an
             account without the right to read tasks.
+        permissions: The rights of the account in ``/api/ui_settings/``.
+        originals: The original file of a document, which the download with
+            ``original=true`` answers.
+        notes: The notes of each document.
+        mark_status: Each mark (tag or note) gets this error status.
+        original_status: Each download of an original gets this error status.
     """
 
     down: bool = False
@@ -46,6 +52,13 @@ class FakePaperless:
     documents: dict[int, dict[str, Any]] = field(default_factory=dict[int, dict[str, Any]])
     tasks: dict[str, int | None] = field(default_factory=dict[str, int | None])
     files: dict[int, bytes] = field(default_factory=dict[int, bytes])
+    permissions: list[str] = field(
+        default_factory=lambda: ["documents.change_document", "documents.add_note", "view_tag"]
+    )
+    originals: dict[int, bytes] = field(default_factory=dict[int, bytes])
+    notes: dict[int, list[str]] = field(default_factory=dict[int, list[str]])
+    mark_status: int | None = None
+    original_status: int | None = None
 
     def _id(self) -> int:
         return 1 + sum(len(entries) for entries in self.names.values()) + len(self.documents)
@@ -56,12 +69,16 @@ class FakePaperless:
 
     def _list(self, where: str, request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
-            wanted = request.url.params.get("name__iexact", "").lower()
+            wanted = request.url.params.get("name__iexact")
             ids = request.url.params.get("id__in")
             rows = [
                 {"id": entry_id, "name": name}
                 for name, entry_id in self.names[where].items()
-                if (str(entry_id) in ids.split(",") if ids else name.lower() == wanted)
+                if (
+                    str(entry_id) in ids.split(",")
+                    if ids
+                    else wanted is None or name.lower() == wanted.lower()
+                )
             ]
             return httpx.Response(200, json={"count": len(rows), "results": rows})
         body = json.loads(request.content)
@@ -130,6 +147,34 @@ class FakePaperless:
             self.documents[document_id].update(json.loads(request.content))
         return httpx.Response(200, json=self.documents[document_id])
 
+    def _inbox(self, request: httpx.Request) -> httpx.Response:
+        """The documents with each tag of ``tags__id__all`` and none of ``tags__id__none``.
+
+        The newest (the highest number) come first.
+        """
+        need = {int(t) for t in request.url.params["tags__id__all"].split(",") if t}
+        skip = {int(t) for t in request.url.params.get("tags__id__none", "").split(",") if t}
+        rows = [
+            {"id": row["id"]}
+            for row in sorted(self.documents.values(), key=lambda row: -row["id"])
+            if need <= set(row.get("tags", [])) and not skip & set(row.get("tags", []))
+        ]
+        return httpx.Response(200, json={"count": len(rows), "next": None, "results": rows})
+
+    def _mark(self, request: httpx.Request, path: str) -> httpx.Response:
+        """Add a tag with ``bulk_edit`` or a note to a document."""
+        if self.mark_status is not None:
+            return httpx.Response(self.mark_status, json={"detail": "error"})
+        body = json.loads(request.content)
+        if path == "documents/bulk_edit":
+            assert body["method"] == "add_tag"
+            for number in body["documents"]:
+                self.documents[number].setdefault("tags", []).append(body["parameters"]["tag"])
+            return httpx.Response(200, json={"result": "OK"})
+        number = int(path.split("/")[1])
+        self.notes.setdefault(number, []).append(body["note"])
+        return httpx.Response(200, json=[{"note": n} for n in self.notes[number]])
+
     def _search(self, request: httpx.Request) -> httpx.Response:
         """The documents whose title holds the query; without one, the newest first.
 
@@ -156,6 +201,10 @@ class FakePaperless:
             return httpx.Response(
                 406, json={"detail": "Could not satisfy the request Accept header."}
             )
+        if request.url.params.get("original") == "true":
+            if self.original_status is not None:
+                return httpx.Response(self.original_status, json={"detail": "error"})
+            return httpx.Response(200, content=self.originals[document_id])
         return httpx.Response(
             200, content=self.files[document_id], headers={"content-type": "application/pdf"}
         )
@@ -176,6 +225,12 @@ class FakePaperless:
             if self.task_status is not None:
                 return httpx.Response(self.task_status, json={"detail": "error"})
             return self._task(request)
+        if path == "ui_settings":
+            return httpx.Response(200, json={"permissions": self.permissions})
+        if path == "documents/bulk_edit" or path.endswith("/notes"):
+            return self._mark(request, path)
+        if path == "documents" and "tags__id__all" in request.url.params:
+            return self._inbox(request)
         if path == "documents":
             return self._search(request)
         if path.endswith("/download"):
