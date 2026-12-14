@@ -90,6 +90,7 @@ export function mapApplication(wire: ApplicationOutWire, lang: string): Applicat
   return {
     id: wire.id,
     typeId: wire.typeId,
+    typeName: resolveI18n(wire.typeName, lang),
     state: mapState(wire.state, lang),
     gremiumId: wire.gremiumId ?? null,
     budgetId: wire.budgetId ?? null,
@@ -123,6 +124,7 @@ export function mapApplicationListItem(
   return {
     id: wire.id,
     typeId: wire.typeId,
+    typeName: resolveI18n(wire.typeName, lang),
     title: wire.title ?? null,
     state: mapState(wire.state, lang),
     gremiumId: wire.gremiumId ?? null,
@@ -202,6 +204,7 @@ export function mapApplicationType(wire: ApplicationTypeListItemWire): Applicati
     key: wire.key ?? null,
     gremiumId: wire.gremiumId ?? null,
     groupId: wire.groupId ?? null,
+    usable: wire.usable ?? true,
   };
 }
 

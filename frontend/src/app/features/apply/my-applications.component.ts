@@ -93,8 +93,6 @@ export class MyApplicationsComponent implements MyApplicationsPage {
 
   /** The search text; the list filters the loaded rows by title. */
   readonly query = signal('');
-  /** The names of the application types, for "Status · Typ". */
-  private readonly typeNames = signal<ReadonlyMap<string, string>>(new Map());
 
   /** The rows, built like the rows of the list "Anträge". */
   readonly rows = computed<readonly MyRow[]>(() => {
@@ -107,7 +105,7 @@ export class MyApplicationsComponent implements MyApplicationsPage {
         createdAt: item.createdAt,
         title: item.title?.trim() || untitled,
         ...this.stateOf(item.state, lang),
-        typeLabel: this.typeNames().get(item.typeId) ?? '',
+        typeLabel: resolveI18n(item.typeName, this.i18n.uiLocale()),
         amount: this.money(item.amount, item.currency),
         approved:
           item.approvedAmount !== null && item.amount !== null && Number(item.approvedAmount) !== Number(item.amount)
@@ -146,10 +144,6 @@ export class MyApplicationsComponent implements MyApplicationsPage {
   });
 
   constructor() {
-    this.api.applicationTypes({ quiet: true }).subscribe({
-      next: (types) => this.typeNames.set(new Map(types.map((t) => [t.id, t.name]))),
-      error: () => this.typeNames.set(new Map()),
-    });
     const childId = this.route.snapshot.firstChild?.paramMap.get('id') ?? null;
     const token = new URLSearchParams(this.route.snapshot.fragment ?? '').get('t');
     if (token && !childId) {

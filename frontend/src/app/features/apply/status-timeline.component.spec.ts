@@ -26,6 +26,7 @@ function app(editAllowed: boolean, data: Record<string, unknown> = { title: 'Som
   return {
     id: ID,
     typeId: 't1',
+    typeName: 'Finanzantrag',
     state: { id: 's1', key: 'agenda', label: 'Auf Tagesordnung', color: '#72a384', editAllowed, kind: 'normal' },
     gremiumId: null,
     budgetId: null,
@@ -859,8 +860,8 @@ describe('StatusTimelineComponent', () => {
     expect(comp.typeName()).toBeNull();
   });
 
-  it('names no type when the types cannot load, and keeps a tab choice to the known tabs', async () => {
-    const { comp } = await setup({ ...fakeApi(), applicationTypes: (() => throwError(() => new Error('x'))) as unknown as ApiClient['applicationTypes'] });
+  it('names no type when the read carries none, and keeps a tab choice to the known tabs', async () => {
+    const { comp } = await setup({ ...fakeApi(), getApplication: () => of({ ...app(true), typeName: '' }) });
     await screen.findByRole('heading', { level: 1 });
     expect(comp.typeName()).toBeNull();
     comp.selectTab('nope');

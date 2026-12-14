@@ -15,6 +15,7 @@ from uuid import UUID
 
 from sqlalchemy import Subquery, func, select
 
+from app.modules.application_types.models import ApplicationType
 from app.modules.applications.decision import (
     amount_deviates,
     decision_source,
@@ -411,9 +412,13 @@ class ApplicationsServiceBase:
             if applicant is not None
             else None
         )
+        type_name = await self.session.scalar(
+            select(ApplicationType.name_i18n).where(ApplicationType.id == app.type_id)
+        )
         return ApplicationOut(
             id=app.id,
             typeId=app.type_id,
+            typeName=type_name or {},
             state=await self._state_out_resolved(state),
             gremiumId=app.gremium_id,
             voteGremiumId=app.vote_gremium_id,

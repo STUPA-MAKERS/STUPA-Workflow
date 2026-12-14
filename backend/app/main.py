@@ -38,6 +38,8 @@ from app.modules.admin.router import authed_router as gremien_authed_router
 from app.modules.admin.router import public_router as site_config_public_router
 from app.modules.admin.router import router as admin_router
 from app.modules.antiabuse.router import router as antiabuse_router
+from app.modules.application_types.audience import TeamsRead
+from app.modules.application_types.router import get_teams_read
 from app.modules.application_types.router import router as application_types_router
 from app.modules.applications.amend_router import router as application_amend_router
 from app.modules.applications.email_login import resolve_session as resolve_email_session
@@ -45,6 +47,7 @@ from app.modules.applications.links_router import router as application_links_ro
 from app.modules.applications.login_router import router as applicant_login_router
 from app.modules.applications.observers_router import router as application_observers_router
 from app.modules.applications.router import router as applications_router
+from app.modules.applications.type_audience import may_read_form
 from app.modules.attachments.router import router as files_router
 from app.modules.audit_log.router import router as audit_router
 from app.modules.auth.mcp_router import router as mcp_router
@@ -75,7 +78,7 @@ from app.modules.flow.dispatch import ActionDispatcher, build_worker_dispatcher
 from app.modules.flow.forced_router import router as forced_status_router
 from app.modules.flow.router import get_action_dispatcher
 from app.modules.flow.router import router as flow_router
-from app.modules.forms.router import get_budget_options
+from app.modules.forms.router import FormGate, get_budget_options, get_form_gate
 from app.modules.forms.router import router as forms_router
 from app.modules.forms.service import BudgetOptions
 from app.modules.graph.router import router as graph_router
@@ -114,6 +117,7 @@ from app.modules.push_actions.router import router as push_actions_router
 from app.modules.search.router import router as search_router
 from app.modules.statuses.router import router as statuses_router
 from app.modules.team_pages.router import router as teams_router
+from app.modules.teams.members import member_team_ids
 from app.modules.todos.links_router import router as links_router
 from app.modules.todos.router import router as todos_router
 from app.modules.todos.socket import ws_router as todos_ws_router
@@ -301,6 +305,16 @@ def _budget_options() -> BudgetOptions:
     return budget_field_options
 
 
+def _form_gate() -> FormGate:
+    """Give `forms` the gate of the audience of an Antragsart (spec 003451)."""
+    return may_read_form
+
+
+def _teams_read() -> TeamsRead:
+    """Give `application_types` the read of the teams of a person (spec 003451)."""
+    return member_team_ids
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI app with its middleware, handlers and routers.
 
@@ -339,6 +353,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             get_action_dispatcher: _flow_action_dispatcher,
             get_email_session_resolver: _email_session_resolver,
             get_budget_options: _budget_options,
+            get_form_gate: _form_gate,
+            get_teams_read: _teams_read,
         }
     )
 

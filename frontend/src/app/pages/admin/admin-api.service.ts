@@ -177,6 +177,8 @@ interface ApplicationTypeOutWire {
   readonly activeFormVersion?: number | null;
   readonly groupId?: Uuid | null;
   readonly position?: number;
+  readonly public?: boolean;
+  readonly teamIds?: readonly Uuid[];
 }
 
 /** Raw shape of `ApplicationTypeGroupOut`. */
@@ -200,6 +202,8 @@ function mapTypeFull(t: ApplicationTypeOutWire): ApplicationTypeFull {
     activeFormVersion: t.activeFormVersion ?? null,
     groupId: t.groupId ?? null,
     position: t.position ?? 0,
+    public: t.public ?? true,
+    teamIds: t.teamIds ?? [],
   };
 }
 
@@ -1032,6 +1036,13 @@ export class AdminApiService {
         if (body.gremiumId !== undefined) row.gremiumId = body.gremiumId;
         if (body.hasBudget !== undefined) row.hasBudget = body.hasBudget;
       }
+      const audience = {
+        ...(body.public !== undefined ? { public: body.public } : {}),
+        ...(body.teamIds !== undefined ? { teamIds: [...body.teamIds] } : {}),
+      };
+      mockStore(this.store, {
+        appTypes: this.store.appTypes.map((t) => (t.id === id ? { ...t, ...audience } : t)),
+      });
       if (row && body.groupId !== undefined && body.groupId !== (row.groupId ?? null)) {
         const position = this.store.appTypes.filter((t) => (t.groupId ?? null) === body.groupId).length;
         mockStore(this.store, {
@@ -1049,6 +1060,8 @@ export class AdminApiService {
         ? { attachmentRequired: body.attachmentRequired }
         : {}),
       ...(body.groupId !== undefined ? { groupId: body.groupId } : {}),
+      ...(body.public !== undefined ? { public: body.public } : {}),
+      ...(body.teamIds !== undefined ? { teamIds: body.teamIds } : {}),
     };
     return this.http
       .patch<unknown>(`${this.base}/admin/application-types/${id}`, payload)

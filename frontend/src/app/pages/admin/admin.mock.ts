@@ -302,7 +302,7 @@ export const MOCK_FORMS: readonly FormOverviewItem[] = [
 /** Application types/forms for the forms builder — mock until the backend is real. */
 export const MOCK_APP_TYPES: readonly ApplicationTypeFull[] = [
   { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
-  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1 },
+  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1, public: false, teamIds: ['a8000000-0000-4000-8000-000000000001', 'a8000000-0000-4000-8000-000000000002'] },
   { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
 ];
 

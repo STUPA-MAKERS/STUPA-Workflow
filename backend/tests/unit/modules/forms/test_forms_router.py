@@ -17,7 +17,7 @@ from app.deps import Principal, get_current_principal
 from app.main import create_app
 from app.modules.admin.forms_router import get_form_version_writer
 from app.modules.budget.form_options import budget_field_options
-from app.modules.forms.router import get_budget_options, get_forms_service
+from app.modules.forms.router import get_budget_options, get_form_gate, get_forms_service
 from app.modules.forms.schemas import (
     EffectiveFormOut,
     FormSectionOut,
@@ -72,7 +72,23 @@ def app(fake_service: _FakeService) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_forms_service] = lambda: fake_service
     application.dependency_overrides[get_form_version_writer] = lambda: fake_service
+    application.dependency_overrides[get_form_gate] = lambda: _gate_open
     return application
+
+
+async def _gate_open(*_args: object) -> bool:
+    return True
+
+
+async def _gate_closed(*_args: object) -> bool:
+    return False
+
+
+def test_get_effective_form_outside_audience_404(app: FastAPI, app_client: TestClient) -> None:
+    """A type outside the audience of the caller answers 404 (spec 003451)."""
+    app.dependency_overrides[get_form_gate] = lambda: _gate_closed
+    resp = app_client.get(f"/api/application-types/{uuid4()}/form")
+    assert resp.status_code == 404
 
 
 @pytest.fixture

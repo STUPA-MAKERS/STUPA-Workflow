@@ -211,6 +211,7 @@ def type_row(**kw: Any) -> Any:
         "active_form_version_id": None,
         "group_id": None,
         "position": 0,
+        "public": True,
     }
     base.update(kw)
     return Row(**base)

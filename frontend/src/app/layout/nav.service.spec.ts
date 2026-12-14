@@ -39,13 +39,14 @@ describe('NavService', () => {
   });
 
   it('shows a plain member only the personal areas', () => {
-    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'events', 'documents', ...PUBLIC]);
+    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'documents', ...PUBLIC]);
   });
 
   it('opens the budget areas with a global budget right', () => {
     expect(keysFor({ ...BASE, permissions: ['budget.book'] })).toEqual([
       'activity',
       'applications',
+      'apply',
       'tasks',
       'todos',
       'calendar',
@@ -92,7 +93,7 @@ describe('NavService', () => {
 
   /** (spec 001420) and 001421: the entry "Graph" needs `graph.view`. */
   it('opens the graph with graph.view, after the Veranstaltungen', () => {
-    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents', 'protocols', 'decisions', 'publicCalendar']);
+    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents', 'protocols', 'decisions', 'publicCalendar']);
     const item = NAV_ITEMS.find((i) => i.key === 'graph');
     expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['graph.view'], place: 'main' });
     expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
@@ -182,6 +183,14 @@ describe('NavService', () => {
     const main = NAV_ITEMS.filter((i) => i.place === 'main');
     expect(main.slice(-3)).toEqual(grouped);
     for (const item of grouped) expect(BOTTOM_BAR_KEYS).not.toContain(item.key);
+  });
+
+  it('shows "Antrag stellen" with fileplus right after Anträge and keeps it out of the phone bar (spec 003453)', () => {
+    const keys = keysFor(BASE);
+    expect(keys.indexOf('apply')).toBe(keys.indexOf('applications') + 1);
+    const apply = NAV_ITEMS.find((i) => i.key === 'apply');
+    expect(apply).toEqual(expect.objectContaining({ path: '/apply', icon: 'fileplus', labelKey: 'nav.apply', permissions: [] }));
+    expect(BOTTOM_BAR_KEYS).not.toContain('apply');
   });
 
   it('keeps the gremien out of the phone bar', () => {

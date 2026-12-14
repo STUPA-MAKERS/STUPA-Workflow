@@ -87,6 +87,7 @@ describe('ApiClient', () => {
           key: null,
           gremiumId: null,
           groupId: null,
+          usable: true,
         },
       ]);
       done();

@@ -57,6 +57,7 @@ export const ADMIN_AREA_PERMISSIONS = [
 /** The key of a navigation entry. */
 export type NavKey =
   | 'applications'
+  | 'apply'
   | 'tasks'
   | 'activity'
   | 'graph'
@@ -116,6 +117,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'activity', path: '/activity', labelKey: 'nav.activity', icon: 'history', permissions: [], feature: 'activity', place: 'main' },
   /** Without `application.read` these pages show only the applications and tasks of the user. */
   { key: 'applications', path: '/applications', labelKey: 'nav.applications', railLabelKey: 'nav.rail.applications', icon: 'file', permissions: [], place: 'main' },
+  /** File an Antrag: the apply wizard with the Antragsarten of the person (spec 003453). */
+  { key: 'apply', path: '/apply', labelKey: 'nav.apply', railLabelKey: 'nav.rail.apply', icon: 'fileplus', permissions: [], place: 'main' },
   { key: 'tasks', path: '/tasks', labelKey: 'nav.tasks', icon: 'tasks', permissions: [], place: 'main' },
   /** Every session has at least the personal board. */
   { key: 'todos', path: '/todos', labelKey: 'nav.todos', icon: 'circleok', permissions: [], feature: 'todos', place: 'main' },

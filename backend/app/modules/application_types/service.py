@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.application_types.audience import in_audience
 from app.modules.application_types.models import ApplicationType, ApplicationTypeGroup
 from app.modules.application_types.schemas import (
     ApplicationTypeGroupItem,
@@ -37,18 +38,28 @@ class ApplicationTypesService:
         offset: int,
         include_inactive: bool = False,
         admin: bool = False,
+        teams: frozenset[UUID] | None = None,
+        see_all: bool = False,
     ) -> Page[ApplicationTypeListItem]:
-        """List the application types as a page (public view: offerable types only)."""
-        every: Select[ApplicationType] = select(ApplicationType)
-        stmt = (
+        """List the application types as a page (public view: offerable types only).
+
+        ``teams`` are the teams of the caller (``None`` for a visitor). Without
+        ``see_all`` the list holds only the types of the audience of the caller.
+        """
+        audience = in_audience(teams)
+        every: Select[ApplicationType, bool] = select(
+            ApplicationType, audience.label("usable") if see_all else literal(True)
+        )
+        offered = (
             every
             if include_inactive
             else every.where(ApplicationType.active_form_version_id.is_not(None))
         )
+        stmt = offered if see_all else offered.where(audience)
 
         total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
         rows = (
-            await self.session.scalars(
+            await self.session.execute(
                 stmt.outerjoin(
                     ApplicationTypeGroup, ApplicationTypeGroup.id == ApplicationType.group_id
                 )
@@ -63,11 +74,15 @@ class ApplicationTypesService:
             )
         ).all()
 
-        items = [self._to_item(row, lang=lang, admin=admin) for row in rows]
+        items = [
+            self._to_item(row, lang=lang, admin=admin, usable=bool(usable)) for row, usable in rows
+        ]
         return Page(items=items, total=total or 0, limit=limit, offset=offset)
 
     @staticmethod
-    def _to_item(row: ApplicationType, *, lang: str, admin: bool) -> ApplicationTypeListItem:
+    def _to_item(
+        row: ApplicationType, *, lang: str, admin: bool, usable: bool
+    ) -> ApplicationTypeListItem:
         """Map an ORM row to the list item with the resolved i18n name."""
         active_form_version_id: UUID | None = row.active_form_version_id
         return ApplicationTypeListItem(
@@ -79,6 +94,7 @@ class ApplicationTypesService:
             key=row.key,
             gremiumId=row.gremium_id if admin else None,
             groupId=row.group_id,
+            usable=usable,
         )
 
     async def list_groups(self, *, lang: str = "de") -> list[ApplicationTypeGroupItem]:

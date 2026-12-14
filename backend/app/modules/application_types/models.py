@@ -1,4 +1,4 @@
-"""Tables ``application_type`` and ``application_type_group``."""
+"""Tables ``application_type``, ``application_type_group`` and ``application_type_team``."""
 
 from __future__ import annotations
 
@@ -63,7 +63,26 @@ class ApplicationType(UUIDPkMixin, CreatedAtMixin, Base):
     )
     #: The order inside the group, or among the types without a group (spec 001183).
     position: Mapped[int] = mapped_column(Integer, server_default="0")
+    #: The switch "Öffentlich" of the audience (spec 003450). Off: the teams of
+    #: ``application_type_team``, or every signed-in person while it holds none.
+    public: Mapped[bool] = mapped_column(Boolean, server_default="true")
     active_form_version_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("form_version.id", ondelete="SET NULL", use_alter=True),
         nullable=True,
+    )
+
+
+class ApplicationTypeTeam(Base):
+    """A team of the audience of an Antragsart (spec 003450).
+
+    A deleted type or team deletes the row, so a deleted team leaves every list.
+    """
+
+    __tablename__ = "application_type_team"
+
+    type_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("application_type.id", ondelete="CASCADE"), primary_key=True
+    )
+    team_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("team.id", ondelete="CASCADE"), primary_key=True, index=True
     )

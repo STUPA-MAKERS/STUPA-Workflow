@@ -51,6 +51,9 @@ class ApplicationTypeListItem(FrozenCamelModel, frozen=True):
     gremium_id: UUID | None = Field(default=None, alias="gremiumId")
     #: The group in step 1 of the apply wizard (spec 001181); `null` = "Weitere Anträge".
     group_id: UUID | None = Field(default=None, alias="groupId")
+    #: The audience of the type holds the caller (spec 003451). Only a holder of a
+    #: permission of ``SEE_ALL_PERMISSIONS`` gets an entry with ``false``.
+    usable: bool = True
 
 
 class ApplicationTypeGroupQuery(FrozenCamelModel, frozen=True):

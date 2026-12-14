@@ -71,6 +71,7 @@ from app.modules.applications.router import (
     get_magic_link_sender,
 )
 from app.modules.applications.schemas import ApplicationListItem, StateOut
+from app.modules.applications.type_audience import get_type_gate
 from app.modules.auth.oauth_service import AccessGrant
 from app.modules.gremien.role_schemas import GremiumRoleOut
 from app.modules.site_config.branding import Branding, PublicBranding
@@ -829,6 +830,7 @@ def apps_app() -> tuple[FastAPI, _AppsServiceFake]:
     application = create_app()
     svc = _AppsServiceFake()
     application.dependency_overrides[get_applications_service] = lambda: svc
+    application.dependency_overrides[get_type_gate] = lambda: _open_gate
     return application, svc
 
 
@@ -965,6 +967,7 @@ def _create_app_for_post() -> tuple[FastAPI, _CreateServiceFake]:
     application = create_app()
     svc = _CreateServiceFake()
     application.dependency_overrides[get_applications_service] = lambda: svc
+    application.dependency_overrides[get_type_gate] = lambda: _open_gate
 
     async def _no_mail(settings, email, application_id, pool):
         return None
@@ -1031,3 +1034,7 @@ def test_create_application_derives_name_from_principal_only() -> None:
 
 
 _ = (column, GremiumOut, contextlib)
+
+
+async def _open_gate(*_args: object) -> None:
+    """Let every Antragsart through (the gate of spec 003451 has its own tests)."""
