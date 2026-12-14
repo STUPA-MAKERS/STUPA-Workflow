@@ -19,9 +19,7 @@ import {
  * Routing skeleton. `authGuard` protects the OIDC areas. Some areas also need an RBAC
  * permission: a global one (`data.permission`) or a gremium one in any gremium
  * (`data.gremiumPermission`). `data.chrome: false` shows the page without the frame of the
- * shell (no rail, no bars, no footer), for the beamer. `data.footer: true` shows the
- * branded footer below a page of the signed-in frame: only the public pages have it (the
- * public frame shows it always).
+ * shell (no rail and no bars), for the beamer.
  *
  * The beamer route comes before `voting`, because the child `:id` of `voting` would match
  * `beamer` too. Gremium rights (`session.manage`, `vote.cast`) go through
@@ -58,12 +56,11 @@ export const routes: Routes = [
       {
         path: '',
         canActivate: [homeRedirectGuard],
-        data: { footer: true },
         loadComponent: () => import('./pages/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'apply/confirmation',
-        data: { title: 'apply.confirm.heading', contextual: true, footer: true },
+        data: { title: 'apply.confirm.heading', contextual: true },
         loadComponent: () =>
           import('./features/apply/apply-confirmation.component').then(
             (m) => m.ApplyConfirmationComponent,
@@ -71,7 +68,7 @@ export const routes: Routes = [
       },
       {
         path: 'apply',
-        data: { title: 'apply.title', footer: true },
+        data: { title: 'apply.title', wide: true },
         loadComponent: () =>
           import('./features/apply/apply-wizard.component').then((m) => m.ApplyWizardComponent),
         children: [
@@ -82,7 +79,7 @@ export const routes: Routes = [
       {
         path: 'login',
         canActivate: [homeRedirectGuard],
-        data: { title: 'login.heading', footer: true },
+        data: { title: 'login.heading' },
         loadComponent: () => import('./pages/login/login.component').then((m) => m.LoginComponent),
       },
       {
@@ -112,7 +109,7 @@ export const routes: Routes = [
       },
       {
         path: 'stop-observing',
-        data: { title: 'observers.end.title', footer: true },
+        data: { title: 'observers.end.title' },
         loadComponent: () =>
           import('./features/apply/stop-observing/stop-observing.component').then(
             (m) => m.StopObservingComponent,
@@ -121,7 +118,7 @@ export const routes: Routes = [
       {
         path: 'decisions',
         canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicDecisions.title', footer: true, kind: 'decisions' },
+        data: { title: 'publicDecisions.title', kind: 'decisions' },
         loadComponent: () =>
           import('./features/public-protocols/public-gremien.component').then(
             (m) => m.PublicGremienComponent,
@@ -130,7 +127,7 @@ export const routes: Routes = [
       {
         path: 'decisions/:committee',
         canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicDecisions.title', footer: true },
+        data: { title: 'publicDecisions.title' },
         loadComponent: () =>
           import('./features/public-protocols/public-decisions.component').then(
             (m) => m.PublicDecisionsComponent,
@@ -139,7 +136,7 @@ export const routes: Routes = [
       {
         path: 'protocols',
         canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicProtocols.title', footer: true, kind: 'protocols' },
+        data: { title: 'publicProtocols.title', kind: 'protocols' },
         loadComponent: () =>
           import('./features/public-protocols/public-gremien.component').then(
             (m) => m.PublicGremienComponent,
@@ -148,7 +145,7 @@ export const routes: Routes = [
       {
         path: 'protocols/:id',
         canMatch: [featureMatch('meetings', 'public'), idAt(1)],
-        data: { title: 'publicProtocols.title', footer: true },
+        data: { title: 'publicProtocols.title' },
         loadComponent: () =>
           import('./features/public-protocols/public-protocol-detail.component').then(
             (m) => m.PublicProtocolDetailComponent,
@@ -157,7 +154,7 @@ export const routes: Routes = [
       {
         path: 'protocols/:committee',
         canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicProtocols.title', footer: true },
+        data: { title: 'publicProtocols.title' },
         loadComponent: () =>
           import('./features/public-protocols/public-protocols.component').then(
             (m) => m.PublicProtocolsComponent,
@@ -166,13 +163,13 @@ export const routes: Routes = [
       {
         path: 'public-calendar',
         canMatch: [featureMatch('calendar', 'public')],
-        data: { title: 'calendar.public.title', footer: true, wide: true, public: true },
+        data: { title: 'calendar.public.title', wide: true, public: true },
         loadComponent: () =>
           import('./features/calendar/calendar.component').then((m) => m.CalendarComponent),
       },
       {
         path: 'accessibility',
-        data: { title: 'a11yStatement.title', footer: true },
+        data: { title: 'a11yStatement.title' },
         loadComponent: () =>
           import('./features/accessibility/accessibility-statement.component').then(
             (m) => m.AccessibilityStatementComponent,

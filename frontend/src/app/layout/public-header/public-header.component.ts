@@ -1,17 +1,25 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { ThemeService, ButtonComponent, ButtonGroupComponent, ButtonLinkComponent } from '@stupa-makers/ui-kit';
+import {
+  ThemeService,
+  ButtonComponent,
+  ButtonGroupComponent,
+  ButtonLinkComponent,
+  PageFrame,
+  type FrameCrumb,
+} from '@stupa-makers/ui-kit';
+import { PageTitleService } from '../page-title.service';
 import { HelpMenuComponent } from '../../features/help/help-menu/help-menu.component';
 import { LanguageSelectComponent } from '../language-select/language-select.component';
 
 /**
  * The top bar of the public frame (landing page, apply wizard, status page, magic link,
- * 404 while signed out): the wordmark, the language, the menus "Barrierefreiheit" and
- * "Hilfe", and "Anmelden".
+ * 404 while signed out): the wordmark, the crumbs as a path (spec 003500), the language, the
+ * menus "Barrierefreiheit", "Hilfe" and "Info", and "Anmelden".
  *
  * A signed-out visitor has no account menu, so the language stays in the bar. The dark theme
  * is the switch "Dunkles Design" in "Barrierefreiheit", because one setting has one switch on
@@ -42,6 +50,22 @@ export class PublicHeaderComponent {
   readonly branding = inject(BrandingService);
   readonly theme = inject(ThemeService);
   readonly i18n = inject(I18nService);
+
+  private readonly frame = inject(PageFrame);
+  private readonly pageTitle = inject(PageTitleService);
+
+  /**
+   * The crumbs after the logo (spec 003500): those of the page, else "Start" and the title of
+   * the page; the start page shows only "Start". The last one is the current page.
+   */
+  protected readonly crumbs = computed<readonly FrameCrumb[]>(() => {
+    const own = this.frame.crumbs();
+    if (own.length) return own;
+    const start = this.i18n.translate('publicProtocols.crumbHome');
+    const title = this.pageTitle.page();
+    if (this.pageTitle.path() === '/' || !title) return [{ label: start }];
+    return [{ label: start, link: { commands: ['/'] } }, { label: title }];
+  });
 
   /** The page has scrolled, so content runs under the bar. */
   protected readonly under = signal(false);

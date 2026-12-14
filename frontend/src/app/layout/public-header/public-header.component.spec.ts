@@ -1,7 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { render, screen } from '@testing-library/angular';
+import { TestBed } from '@angular/core/testing';
+import { render, screen, within } from '@testing-library/angular';
+import { PageFrame } from '@stupa-makers/ui-kit';
+import { PageTitleService } from '../page-title.service';
 import userEvent from '@testing-library/user-event';
 import { USE_MOCK_API } from '@core/api/api.config';
 import { AuthService } from '@core/auth/auth.service';
@@ -74,12 +77,16 @@ describe('PublicHeaderComponent', () => {
   });
 
   /** (spec github.com/STUPA-MAKERS/ui-kit:001356) the two menus and the sign-in are one button group, each menu a segment of it. */
-  it('puts both menus and the sign-in in one button group', async () => {
+  it('puts the three menus and the sign-in in one button group, Info between Hilfe and Anmelden (spec 003491)', async () => {
     const { container } = await setup();
-    const groups = container.querySelectorAll('app-button-group');
+    const groups = container.querySelectorAll('app-button-group.pub__actions');
     expect(groups).toHaveLength(1);
     const menus = groups[0].querySelectorAll('app-help-menu');
-    expect(menus).toHaveLength(2);
+    expect(Array.from(menus).map((m) => m.querySelector('button')?.textContent?.trim())).toEqual([
+      'Barrierefreiheit',
+      'Hilfe',
+      'Info',
+    ]);
     menus.forEach((menu) => {
       expect(menu).toHaveClass('btn-grp__seg');
       expect(menu.querySelector('button')).toHaveClass('btn');
@@ -118,5 +125,41 @@ describe('PublicHeaderComponent', () => {
     await userEvent.click(a11y);
     fixture.detectChanges();
     expect(screen.getByRole('link', { name: 'Erklärung zur Barrierefreiheit' })).toHaveAttribute('href', '/accessibility');
+  });
+
+  /** (spec 003500) */
+  describe('crumbs', () => {
+    afterEach(() => TestBed.inject(PageFrame).crumbs.set([]));
+
+    const path = () => screen.getByRole('group', { name: 'Seitenpfad' });
+
+    it('shows the crumbs of the page as a path, the last one current', async () => {
+      const { fixture } = await setup();
+      TestBed.inject(PageFrame).crumbs.set([
+        { label: 'Start', link: { commands: ['/'] } },
+        { label: 'Öffentliche Protokolle', link: { commands: ['/protocols'] } },
+        { label: 'AStA' },
+      ]);
+      fixture.detectChanges();
+      expect(path()).toHaveClass('btn-grp--path');
+      expect(within(path()).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/');
+      expect(within(path()).getByRole('link', { name: 'Öffentliche Protokolle' })).toHaveAttribute('href', '/protocols');
+      expect(within(path()).getByText('AStA').closest('a')).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('shows Start and the title of a page without crumbs', async () => {
+      const { fixture } = await setup();
+      TestBed.inject(PageTitleService).updateTitle({ url: '/login', root: { data: { title: 'login.heading' }, firstChild: null } } as never);
+      fixture.detectChanges();
+      const items = Array.from(path().querySelectorAll('a')).map((a) => a.textContent?.trim());
+      expect(items).toEqual(['Start', 'Anmelden']);
+    });
+
+    it('shows only Start on the start page', async () => {
+      const { fixture } = await setup();
+      TestBed.inject(PageTitleService).updateTitle({ url: '/', root: { data: {}, firstChild: null } } as never);
+      fixture.detectChanges();
+      expect(Array.from(path().querySelectorAll('a')).map((a) => a.textContent?.trim())).toEqual(['Start']);
+    });
   });
 });

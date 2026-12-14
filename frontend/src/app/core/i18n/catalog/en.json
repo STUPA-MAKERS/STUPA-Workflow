@@ -3872,6 +3872,7 @@
   "account.scope.committees_write.label": "Edit committee info",
   "account.scope.committees_write.desc": "Change the text and the links in the Info tab of a committee.",
   "help.a11y": "Accessibility",
+  "help.info": "Info",
   "help.title": "Help",
   "help.wiki": "Handbook in the wiki",
   "help.display": "Display",

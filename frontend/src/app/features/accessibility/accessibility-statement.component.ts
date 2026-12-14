@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { BrandingService } from '@core/branding/branding.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { ButtonGroupComponent, ButtonLinkComponent, IconComponent, SkeletonComponent } from '@stupa-makers/ui-kit';
+import { ButtonGroupComponent, ButtonLinkComponent, IconComponent, type LoadState } from '@stupa-makers/ui-kit';
+import { PublicScreenComponent, ScreenBodyDirective } from '@stupa-makers/ui-kit/screens';
 import { resolveI18n } from '@shared/forms/i18n-text';
 import { MarkdownViewComponent } from '@shared/markdown/markdown-view.component';
 
 /**
- * The accessibility statement (`/accessibility`, no login; specs 000495 and 003281).
+ * The accessibility statement (`/accessibility`, no login; specs 000495 and 003281), in the
+ * kit public screen.
  *
  * The text is the free text `freetexts.accessibilityStatement` of the site config, Markdown
  * per language, which the admin edits on `/admin/texts`. The server answers a config
@@ -21,7 +23,15 @@ import { MarkdownViewComponent } from '@shared/markdown/markdown-view.component'
   selector: 'app-accessibility-statement',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ButtonGroupComponent, ButtonLinkComponent, IconComponent, SkeletonComponent, MarkdownViewComponent],
+  imports: [
+    TranslatePipe,
+    ButtonGroupComponent,
+    ButtonLinkComponent,
+    IconComponent,
+    MarkdownViewComponent,
+    PublicScreenComponent,
+    ScreenBodyDirective,
+  ],
   templateUrl: './accessibility-statement.component.html',
   styleUrl: './accessibility-statement.component.scss',
 })
@@ -31,6 +41,10 @@ export class AccessibilityStatementComponent {
 
   /** The public config loaded: before, the text is not known. */
   protected readonly loaded = this.branding.loaded;
+  /** The kit public screen draws the title and the skeleton, and scrolls the text (spec 003492). */
+  protected readonly state = computed<LoadState<unknown>>(() =>
+    this.loaded() ? { state: 'ready', data: null } : { state: 'loading' },
+  );
 
   /** The statement in the language of the page, or the nearest language that has one. */
   protected readonly markdown = computed(() =>

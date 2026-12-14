@@ -3872,6 +3872,7 @@
   "account.scope.committees_write.label": "Gremien-Info bearbeiten",
   "account.scope.committees_write.desc": "Text und Links im Tab Info eines Gremiums ändern.",
   "help.a11y": "Barrierefreiheit",
+  "help.info": "Info",
   "help.title": "Hilfe",
   "help.wiki": "Handbuch im Wiki",
   "help.display": "Darstellung",

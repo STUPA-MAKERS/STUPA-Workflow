@@ -291,3 +291,14 @@
     color: var(--vh-bg);
   }
 }
+
+// The copyright line of "Info" (spec 003496): muted text above the legal links.
+.hm__note {
+  margin: 0;
+  padding: 6px var(--space-4) 8px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+.hm--sheet .hm__note {
+  padding-inline: var(--space-2);
+}

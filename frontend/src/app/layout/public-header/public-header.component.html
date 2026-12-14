@@ -5,6 +5,15 @@
       <img class="pub__mark" [src]="markSrc()" alt="" />
     </a>
   </nav>
+  <app-button-group class="pub__crumbs" variant="path" [label]="'shell.breadcrumb' | t">
+    @for (c of crumbs(); track $index; let last = $last) {
+      @if (c.link && !last) {
+        <a appButton="tonal" [routerLink]="c.link.commands" [queryParams]="c.link.query">{{ c.label }}</a>
+      } @else {
+        <a appButton="tonal" [attr.aria-current]="last ? 'page' : null">{{ c.label }}</a>
+      }
+    }
+  </app-button-group>
   <span class="pub__spacer"></span>
 
   <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" />
@@ -12,6 +21,7 @@
   <app-button-group class="pub__actions">
     <app-help-menu variant="header" menu="a11y" />
     <app-help-menu variant="header" />
+    <app-help-menu variant="header" menu="info" />
     @if (auth.applicantSession()) {
       <app-button variant="outlined" (click)="auth.logout()">{{ 'action.logout' | t }}</app-button>
     } @else if (!auth.isAuthenticated()) {
