@@ -2,7 +2,7 @@
 id: "003510"
 title: The holders of a manual role are readable through the API and the MCP
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

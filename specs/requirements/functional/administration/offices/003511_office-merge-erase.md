@@ -2,7 +2,7 @@
 id: "003511"
 title: An assignment follows the merge and the erasure of an account
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

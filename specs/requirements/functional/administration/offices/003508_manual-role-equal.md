@@ -2,7 +2,7 @@
 id: "003508"
 title: A manual role acts like a role from an OIDC group
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

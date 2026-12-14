@@ -2,7 +2,7 @@
 id: "000154"
 title: Memberships and roles come from OIDC groups, a manual role from an assignment
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 replaces:

@@ -2,7 +2,7 @@
 id: "003506"
 title: A person with admin.offices assigns a manual role on the page of the role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

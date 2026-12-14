@@ -2,7 +2,7 @@
 id: "003507"
 title: An assignment of a manual role has a term
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

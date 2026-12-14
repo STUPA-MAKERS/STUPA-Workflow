@@ -2,7 +2,7 @@
 id: "003504"
 title: A global role has the source oidc or manual
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null
