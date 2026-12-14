@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, TitleStrategy, convertToParamMap, provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { PageTitleService } from '../../layout/page-title.service';
 import { render, screen, within } from '@testing-library/angular';
 import { of, throwError, type Observable } from 'rxjs';
 import type { PublicDecisionRow } from './public-protocols.models';
@@ -15,6 +17,7 @@ async function setup(reply: Observable<PublicDecisionRow> = of(decisionRowFixtur
       provideRouter([]),
       { provide: PublicProtocolsService, useValue: api },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap }, paramMap: of(paramMap) } },
+      { provide: TitleStrategy, useExisting: PageTitleService },
     ],
   });
   return { api };
@@ -63,6 +66,17 @@ describe('PublicDecisionDetailComponent', () => {
     await setup(of(decisionRowFixture({ id: 'v-1', kind: 'circular', protocolId: null, meetingTitle: null })));
     expect(screen.getByText('Umlaufverfahren')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Zum Protokoll/ })).toBeNull();
+  });
+
+  it('gives the question to the page title, and nothing while it loads or fails', async () => {
+    const set = jest.spyOn(PageTitleService.prototype, 'setItem');
+    await setup();
+    expect(set).toHaveBeenCalledWith(expect.anything(), 'Zuschuss für das Sommerfest');
+    set.mockClear();
+    TestBed.resetTestingModule();
+    await setup(throwError(() => new HttpErrorResponse({ status: 404 })));
+    expect(set).toHaveBeenCalledWith(expect.anything(), null);
+    set.mockRestore();
   });
 
   it('says that a decision is not found', async () => {

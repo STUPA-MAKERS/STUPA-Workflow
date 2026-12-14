@@ -272,6 +272,18 @@ describe('PublicDecisionsComponent', () => {
     expect(oneCard()).toBeInTheDocument();
   });
 
+  it('shows only the day of a decision without a meeting title', async () => {
+    await setup(makeApi({ decisions: jest.fn(() => of(page([decisionRowFixture({ meetingTitle: null })]))) }));
+    expect(oneCard()).toHaveTextContent('Di, 29.09.2026');
+    expect(oneCard()).not.toHaveTextContent('·');
+  });
+
+  it('shows no rows and no error while the first page loads', async () => {
+    await setup(makeApi({ decisions: jest.fn(() => new Subject()) }));
+    expect(allCards()).toHaveLength(0);
+    expect(toasts['show']).not.toHaveBeenCalled();
+  });
+
   it('reports a failed list', async () => {
     await setup(makeApi({ decisions: jest.fn(() => throwError(() => new Error('down'))) }));
     expect(toasts['show']).toHaveBeenCalledWith(

@@ -260,6 +260,12 @@ describe('PublicProtocolsComponent', () => {
     expect(oneCard()).toBeInTheDocument();
   });
 
+  it('shows no rows and no error while the first page loads', async () => {
+    await setup(makeApi({ list: jest.fn(() => new Subject()) }));
+    expect(allCards()).toHaveLength(0);
+    expect(toasts['show']).not.toHaveBeenCalled();
+  });
+
   it('reports a failed list', async () => {
     const list = jest
       .fn()
