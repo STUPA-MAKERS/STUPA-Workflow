@@ -86,6 +86,7 @@ from app.modules.meetings.models import (
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.models import NotificationPreference
 from app.modules.orders.models import PurchaseOrder
+from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
@@ -531,6 +532,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 FormVersion(application_type_id=seed.type_id, version=99, created_by=old.id),
                 GremiumInfo(gremium_id=seed.gremium_id, updated_by=old.id),
                 TeamInfo(team_id=info_team.id, updated_by=old.id),
+                PaperlessSettings(id=1, import_actor=old.id),
                 RoleAssignment(principal_id=old.id, role_id=role.id, granted_by="bootstrap"),
                 RoleAssignment(
                     principal_id=other.id,
