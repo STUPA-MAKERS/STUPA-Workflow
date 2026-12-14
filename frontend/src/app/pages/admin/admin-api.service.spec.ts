@@ -682,6 +682,12 @@ describe('AdminApiService — real mode (contract)', () => {
     s.updateApplicationType('t1', {}).subscribe();
     expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({});
 
+    s.updateApplicationType('t1', { public: false, teamIds: ['t1'] }).subscribe();
+    expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({
+      public: false,
+      teamIds: ['t1'],
+    });
+
     let del = false;
     s.deleteApplicationType('t1').subscribe(() => (del = true));
     const dreq = http.expectOne('/api/admin/application-types/t1');
@@ -1200,6 +1206,11 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
 
     await firstValueFrom(s.updateApplicationType(created.id, {}));
     await firstValueFrom(s.updateApplicationType('ghost', { name: { de: 'X' } }));
+
+    await firstValueFrom(s.updateApplicationType(created.id, { public: false, teamIds: ['t1'] }));
+    const restricted = (await firstValueFrom(s.listApplicationTypesFull())).find((t) => t.id === created.id)!;
+    expect(restricted.public).toBe(false);
+    expect(restricted.teamIds).toEqual(['t1']);
 
     await firstValueFrom(s.deleteApplicationType(created.id));
     expect((await firstValueFrom(s.listApplicationTypesFull())).some((t) => t.id === created.id)).toBe(false);

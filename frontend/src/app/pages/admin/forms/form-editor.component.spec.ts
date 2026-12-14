@@ -12,6 +12,7 @@ import { FormEditorComponent } from './form-editor.component';
 import { FormEditorViewComponent } from '@stupa-makers/ui-kit/views/form-editor';
 import { By } from '@angular/platform-browser';
 import type { ComponentFixture } from '@angular/core/testing';
+import { TeamsApiService } from '@core/api/teams.service';
 
 const TYPE: ApplicationTypeFull = {
   id: 'f1',
@@ -36,7 +37,12 @@ function editorOf(fixture: ComponentFixture<FormEditorComponent>): any {
 
 async function setup(
   d: FormDraft,
-  opts: { api?: Api; type?: ApplicationTypeFull | null; paramId?: string | null } = {},
+  opts: {
+    api?: Api;
+    type?: ApplicationTypeFull | null;
+    paramId?: string | null;
+    teams?: () => unknown;
+  } = {},
 ) {
   const createFormVersion = jest.fn(
     (_id: string, _fields: FormFieldDef[], _description: I18nMap, _rules?: unknown) =>
@@ -63,6 +69,7 @@ async function setup(
   const view = await render(FormEditorComponent, {
     providers: [
       { provide: AdminApiService, useValue: api },
+      { provide: TeamsApiService, useValue: { list: opts.teams ?? (() => of([])) } },
       { provide: ToastService, useFactory: () => toastWith(toast) },
       {
         provide: ActivatedRoute,
@@ -1420,5 +1427,58 @@ describe('adminFormTabs', () => {
     fixture.detectChanges();
     expect(v.page()).toBe('questions');
     expect(screen.queryByText('Hinweis')).not.toBeInTheDocument();
+  });
+});
+
+describe('FormEditorComponent — audience (spec 003450)', () => {
+  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+  const fields: FormFieldDef[] = [{ key: 'title', type: 'text', label: { de: 'Titel', en: '' } }];
+  const teams = [{ id: 't1', name: 'Finanzreferat', parentName: null }];
+
+  it('loads the audience of the type and names a team without a name by its id', async () => {
+    const { c } = await setup(draft(fields), {
+      type: { ...TYPE, public: false, teamIds: ['t1', 't9'] },
+      teams: () => of(teams),
+    });
+    expect(c.audiencePublic()).toBe(false);
+    expect(c.audienceTeams()).toEqual([
+      { id: 't1', name: 'Finanzreferat' },
+      { id: 't9', name: 't9' },
+    ]);
+  });
+
+  it('keeps no team names when the team list fails', async () => {
+    const { c } = await setup(draft(fields), {
+      type: { ...TYPE, public: false, teamIds: ['t1'] },
+      teams: () => throwError(() => new Error('x')),
+    });
+    expect(c.allTeams()).toEqual([]);
+    expect(c.audienceTeams()).toEqual([{ id: 't1', name: 't1' }]);
+  });
+
+  it('adds a picked team once, ignores a person, closes the dialog and saves the audience', async () => {
+    const { c, updateApplicationType } = await setup(draft(fields), {
+      type: { ...TYPE, public: false, teamIds: [] },
+      teams: () => of(teams),
+    });
+    c.teamDialog.set(true);
+    c.addTeam({ kind: 'team', id: 't1', name: 'Finanzreferat', logoUrl: null });
+    c.addTeam({ kind: 'team', id: 't1', name: 'Finanzreferat', logoUrl: null });
+    c.addTeam({ kind: 'person', id: 'p1', name: 'Mika' });
+    expect(c.audienceTeamIds()).toEqual(['t1']);
+    expect(c.teamDialog()).toBe(false);
+    c.save();
+    expect(updateApplicationType).toHaveBeenCalledWith(
+      'f1',
+      expect.objectContaining({ public: false, teamIds: ['t1'] }),
+    );
+  });
+
+  it('takes the rows of the kit view after a removal', async () => {
+    const { c } = await setup(draft(fields), {
+      type: { ...TYPE, public: false, teamIds: ['t1', 't2'] },
+    });
+    c.setAudienceTeams([{ id: 't2', name: 't2' }]);
+    expect(c.audienceTeamIds()).toEqual(['t2']);
   });
 });
