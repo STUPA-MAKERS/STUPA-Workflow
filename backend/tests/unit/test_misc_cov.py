@@ -100,7 +100,9 @@ def _request(
 ) -> Request:
     raw: list[tuple[bytes, bytes]] = []
     if cookies:
-        raw.append((b"cookie", "; ".join(f"{k}={v}" for k, v in cookies.items()).encode()))
+        raw.append(
+            (b"cookie", "; ".join(f"{k}={v}" for k, v in cookies.items()).encode())
+        )
     for k, v in (headers or {}).items():
         raw.append((k.lower().encode(), v.encode()))
     return Request(
@@ -154,7 +156,9 @@ def test_trigram_rank_sqlite_fallback_uses_ilike_and_zero_rank() -> None:
     The constant rank 0.0 allows an unconditional ORDER BY rank, and the OR spans all
     columns as coalesce expressions.
     """
-    where, rank = search_mod.trigram_rank("term", [column("a"), column("b")], dialect="sqlite")
+    where, rank = search_mod.trigram_rank(
+        "term", [column("a"), column("b")], dialect="sqlite"
+    )
     assert isinstance(rank, type(literal(0.0)))
     where_txt = str(where).lower()
     assert "like" in where_txt
@@ -196,9 +200,7 @@ async def test_principal_from_access_token_invalid(
 
     monkeypatch.setattr(deps.oauth_service, "resolve_access_grant", _none)
     out = await deps._principal_from_access_token(
-        SimpleNamespace(),
-        "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        SimpleNamespace(), "apat_x", datetime.now(UTC)  # type: ignore[arg-type]
     )
     assert out is None
 
@@ -216,9 +218,7 @@ async def test_principal_from_access_token_principal_row_missing(
             return SimpleNamespace(scalar_one_or_none=lambda: None)
 
     out = await deps._principal_from_access_token(
-        _DB(),
-        "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        _DB(), "apat_x", datetime.now(UTC)  # type: ignore[arg-type]
     )
     assert out is None
 
@@ -233,12 +233,12 @@ async def test_principal_from_access_token_inactive_row(
 
     class _DB:
         async def execute(self, _stmt: object) -> Any:
-            return SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(active=False))
+            return SimpleNamespace(
+                scalar_one_or_none=lambda: SimpleNamespace(active=False)
+            )
 
     out = await deps._principal_from_access_token(
-        _DB(),
-        "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        _DB(), "apat_x", datetime.now(UTC)  # type: ignore[arg-type]
     )
     assert out is None
 
@@ -262,12 +262,12 @@ async def test_principal_from_access_token_ok_caps_scope(
 
     class _DB:
         async def execute(self, _stmt: object) -> Any:
-            return SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(active=True))
+            return SimpleNamespace(
+                scalar_one_or_none=lambda: SimpleNamespace(active=True)
+            )
 
     out = await deps._principal_from_access_token(
-        _DB(),
-        "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        _DB(), "apat_x", datetime.now(UTC)  # type: ignore[arg-type]
     )
     assert out is not None
     assert out.scope_permissions is not None
@@ -405,7 +405,9 @@ class _Limiter:
 
 async def test_write_rate_limit_allows_under_limit() -> None:
     limiter = _Limiter(allowed=True)
-    mw = DefaultWriteRateLimitMiddleware(app=object(), settings=_settings(), limiter=limiter)
+    mw = DefaultWriteRateLimitMiddleware(
+        app=object(), settings=_settings(), limiter=limiter
+    )
     req = _request(method="POST")
     resp = await mw.dispatch(req, _passthrough)
     assert resp.status_code == 200
@@ -415,7 +417,9 @@ async def test_write_rate_limit_allows_under_limit() -> None:
 async def test_write_rate_limit_blocks_over_limit_429() -> None:
     """Answer 429 over the limit and clamp a negative Retry-After to 0."""
     limiter = _Limiter(allowed=False, retry_after=-5)
-    mw = DefaultWriteRateLimitMiddleware(app=object(), settings=_settings(), limiter=limiter)
+    mw = DefaultWriteRateLimitMiddleware(
+        app=object(), settings=_settings(), limiter=limiter
+    )
     req = _request(method="DELETE")
     resp = await mw.dispatch(req, _passthrough)
     assert resp.status_code == 429
@@ -425,7 +429,9 @@ async def test_write_rate_limit_blocks_over_limit_429() -> None:
 
 async def test_write_rate_limit_skips_safe_methods() -> None:
     limiter = _Limiter(allowed=False)
-    mw = DefaultWriteRateLimitMiddleware(app=object(), settings=_settings(), limiter=limiter)
+    mw = DefaultWriteRateLimitMiddleware(
+        app=object(), settings=_settings(), limiter=limiter
+    )
     resp = await mw.dispatch(_request(method="GET"), _passthrough)
     assert resp.status_code == 200
     assert limiter.calls == []
@@ -436,7 +442,9 @@ async def test_write_rate_limit_default_limiter_from_request(
 ) -> None:
     """Without an injected limiter the middleware gets one from `get_rate_limiter`."""
     fallback = _Limiter(allowed=True)
-    monkeypatch.setattr(middleware, "get_rate_limiter", lambda _req, _settings: fallback)
+    monkeypatch.setattr(
+        middleware, "get_rate_limiter", lambda _req, _settings: fallback
+    )
     mw = DefaultWriteRateLimitMiddleware(app=object(), settings=_settings())
     resp = await mw.dispatch(_request(method="PATCH"), _passthrough)
     assert resp.status_code == 200
@@ -601,7 +609,9 @@ def test_admin_gremium_role_crud(
         json={"key": "kasse", "name": {"de": "Kasse"}, "permissions": ["vote.cast"]},
     )
     assert created.status_code == 201
-    patched = client.patch(f"/api/admin/committee-roles/{rid}", json={"name": {"de": "Neu"}})
+    patched = client.patch(
+        f"/api/admin/committee-roles/{rid}", json={"name": {"de": "Neu"}}
+    )
     assert patched.status_code == 200
     deleted = client.delete(f"/api/admin/committee-roles/{rid}")
     assert deleted.status_code == 204
@@ -779,7 +789,9 @@ async def test_deliver_comment_mails_invokes_send(
 
 
 def _state() -> StateOut:
-    return StateOut(id=uuid4(), key="draft", label={"de": "E"}, color="#abcdef", editAllowed=True)
+    return StateOut(
+        id=uuid4(), key="draft", label={"de": "E"}, color="#abcdef", editAllowed=True
+    )
 
 
 class _AppsServiceFake:
@@ -800,7 +812,9 @@ class _AppsServiceFake:
             )
         ]
 
-    async def effective_form(self, application_id: Any, *, allow_unconfirmed: bool = True) -> Any:
+    async def effective_form(
+        self, application_id: Any, *, allow_unconfirmed: bool = True
+    ) -> Any:
         from app.modules.forms.schemas import EffectiveFormOut
 
         self.form_for = application_id
@@ -824,7 +838,9 @@ def test_list_tasks_passes_principal(
     apps_app: tuple[FastAPI, _AppsServiceFake],
 ) -> None:
     application, svc = apps_app
-    application.dependency_overrides[get_current_principal] = lambda: Principal(sub="u-task")
+    application.dependency_overrides[get_current_principal] = lambda: Principal(
+        sub="u-task"
+    )
     from app.deps import get_current_applicant
 
     application.dependency_overrides[get_current_applicant] = lambda: None
