@@ -10,7 +10,7 @@ A new spec starts with `spezi new <kind> <area>/<topic> <name> "<title>" --scope
 specs/
   requirements/
     functional/
-      administration/  accounts, admin, audit, backups, files, privacy, translations
+      administration/  accounts, admin, audit, backups, files, privacy, staff, translations
       applications/    applications, dashboard, flow, forms
       collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos, web-links
       finance/         budget, invoices, orders
@@ -149,6 +149,39 @@ specs/
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
+| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | Arbeitszeit has a feature switch | draft |
+| [003601](requirements/functional/administration/staff/003601_rights.md) | Four rights open the feature | draft |
+| [003602](requirements/functional/administration/staff/003602_read-scope.md) | Each right reads only its part | draft |
+| [003603](requirements/functional/administration/staff/003603_no-own-decision.md) | Nobody decides on own data | draft |
+| [003604](requirements/functional/administration/staff/003604_employment.md) | An employment has values that are valid from a date | draft |
+| [003605](requirements/functional/administration/staff/003605_time-entry.md) | A day has time entries | draft |
+| [003606](requirements/functional/administration/staff/003606_clock.md) | An employee clocks in and out | draft |
+| [003607](requirements/functional/administration/staff/003607_sums.md) | The platform calculates IST, SOLL and difference | draft |
+| [003608](requirements/functional/administration/staff/003608_free-days.md) | Free days have SOLL 0 | draft |
+| [003609](requirements/functional/administration/staff/003609_hints.md) | A day with a possible breach gets a mark | draft |
+| [003610](requirements/functional/administration/staff/003610_absence-kinds.md) | The kinds of absence are a list with an effect | draft |
+| [003611](requirements/functional/administration/staff/003611_absence-span.md) | An absence has a span and half days | draft |
+| [003612](requirements/functional/administration/staff/003612_request.md) | Urlaub and Zeitausgleich need a decision | draft |
+| [003613](requirements/functional/administration/staff/003613_cancel.md) | An approved absence can be cancelled | draft |
+| [003614](requirements/functional/administration/staff/003614_over-balance.md) | A request beyond the balance is allowed with a mark | draft |
+| [003615](requirements/functional/administration/staff/003615_sickness.md) | Sickness is entered by the administration and has no diagnosis | draft |
+| [003616](requirements/functional/administration/staff/003616_balances.md) | Remaining vacation carries over | draft |
+| [003617](requirements/functional/administration/staff/003617_partial-year.md) | The entitlement of a partial year is a proposal | draft |
+| [003618](requirements/functional/administration/staff/003618_start-values.md) | An employment has start values | draft |
+| [003619](requirements/functional/administration/staff/003619_month-close.md) | The employee closes a month | draft |
+| [003620](requirements/functional/administration/staff/003620_month-sign-off.md) | The approver signs off or returns a month | draft |
+| [003621](requirements/functional/administration/staff/003621_month-correction.md) | A locked month changes only with a reason | draft |
+| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail | draft |
+| [003623](requirements/functional/administration/staff/003623_document-assignments.md) | The feature has two assignments for documents | draft |
+| [003624](requirements/functional/administration/staff/003624_month-record.md) | The month record lists the days and has two signatures | draft |
+| [003625](requirements/functional/administration/staff/003625_document-rights.md) | The documents of the feature open only by the rules of the feature | draft |
+| [003626](requirements/functional/administration/staff/003626_calendar.md) | The Kalender shows an approved absence as "abwesend" | draft |
+| [003627](requirements/functional/administration/staff/003627_no-kind-outside.md) | No other module shows the kind of an absence | draft |
+| [003628](requirements/functional/administration/staff/003628_retention.md) | Old data is deleted after a time limit | draft |
+| [003629](requirements/functional/administration/staff/003629_audit.md) | Each change of the feature is in the audit log | draft |
+| [003630](requirements/functional/administration/staff/003630_export.md) | The year of an employee is an XLSX file | draft |
+| [003631](requirements/functional/administration/staff/003631_mcp.md) | The MCP has tools for the feature | draft |
+| [003632](requirements/functional/administration/staff/003632_page.md) | The page "Arbeitszeit" has the views of the rights | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
