@@ -229,6 +229,7 @@ specs/
 | [003452](requirements/functional/applications/applications/003452_type-audience-sign-in.md) | A link to an Antragsart asks a visitor to sign in first | approved |
 | [003453](requirements/functional/applications/applications/003453_apply-tab.md) | The navigation has the tab Antrag stellen | approved |
 | [003456](requirements/functional/applications/applications/003456_application-type-name.md) | An Antrag carries the name of its Antragsart | approved |
+| [003497](requirements/functional/applications/applications/003497_apply-wide-sheet.md) | Antrag stellen is one window high with a wide sheet | approved |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |
@@ -1169,12 +1170,15 @@ specs/
 | [000926](requirements/functional/public/public-pages/000926_public-decisions.md) | The decisions of a public Gremium are public | approved |
 | [000945](requirements/functional/public/public-pages/000945_public-decisions-last-result.md) | The public decisions show the last result of a TOP | approved |
 | [000967](requirements/functional/public/public-pages/000967_blackout-block-public.md) | The public variants show a blackout block as one bar | approved |
-| [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | approved |
+| [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | replaced |
 | [002400](requirements/functional/public/public-pages/002400_protocols-per-gremium.md) | The public protocols have one page per Gremium | approved |
 | [002401](requirements/functional/public/public-pages/002401_decisions-per-gremium.md) | The public decisions have one page per Gremium | approved |
 | [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The two public pages of a Gremium link each other | approved |
 | [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown Gremium page shows that it has no protocols | approved |
 | [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old Gremium filter link opens the page of the Gremium | approved |
+| [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
+| [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | draft |
+| [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |
@@ -1291,7 +1295,7 @@ specs/
 | [002582](requirements/non-functional/usability/controls/002582_webhook-needs-name.md) | The webhook dialog saves only with a name and a valid URL | approved |
 | [003284](requirements/non-functional/usability/controls/003284_multi-select-lists.md) | The lists with a multiple selection | approved |
 | [003297](requirements/non-functional/usability/controls/003297_todo-rename-in-place.md) | A to-do title and a checklist item are renamed in place | approved |
-| [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | approved |
+| [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | replaced |
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |
 | [001313](requirements/non-functional/usability/layout/001313_attendance-pool-row-group.md) | The pool substitutes are an own row group | approved |
@@ -1312,6 +1316,8 @@ specs/
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [003274](requirements/non-functional/usability/layout/003274_bottom-bar-entries.md) | The phone bottom bar shows four fixed entries | approved |
 | [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
+| [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | approved |
+| [003498](requirements/non-functional/usability/layout/003498_start-full-width.md) | The start page uses the full width | approved |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
