@@ -2,7 +2,7 @@
 id: "003502"
 title: The protocols of a Gremium are a list beside the open protocol
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null

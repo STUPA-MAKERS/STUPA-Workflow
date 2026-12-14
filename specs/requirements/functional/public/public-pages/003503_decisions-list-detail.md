@@ -2,7 +2,7 @@
 id: "003503"
 title: The decisions of a Gremium are a list beside the open decision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null
