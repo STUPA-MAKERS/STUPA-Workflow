@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.deps import Principal, get_current_principal
 from app.main import create_app
-from app.modules.application_types.router import get_application_types_service
+from app.modules.application_types.router import get_application_types_service, get_teams_read
 from app.modules.application_types.schemas import ApplicationTypeListItem
 from app.shared.i18n import LANGUAGE_CODE_PATTERN
 from app.shared.paging import Page
@@ -33,6 +33,8 @@ class _FakeService:
         offset: int,
         include_inactive: bool,
         admin: bool,
+        teams: frozenset[object] | None = None,
+        see_all: bool = False,
     ) -> Page[ApplicationTypeListItem]:
         self.calls.append(
             {
@@ -41,6 +43,8 @@ class _FakeService:
                 "offset": offset,
                 "include_inactive": include_inactive,
                 "admin": admin,
+                "teams": teams,
+                "see_all": see_all,
             }
         )
         item = ApplicationTypeListItem(
@@ -64,7 +68,12 @@ def fake_service() -> _FakeService:
 def app(fake_service: _FakeService) -> FastAPI:
     application = create_app()
     application.dependency_overrides[get_application_types_service] = lambda: fake_service
+    application.dependency_overrides[get_teams_read] = lambda: _teams
     return application
+
+
+async def _teams(_session: object, _principal: object) -> frozenset[object]:
+    return frozenset({"t1"})
 
 
 @pytest.fixture
@@ -208,3 +217,21 @@ def test_openapi_lang_param_is_a_language_code(app_client: TestClient) -> None:
     lang_param = next(p for p in params if p["name"] == "lang")
     assert lang_param["schema"]["pattern"] == LANGUAGE_CODE_PATTERN
     assert lang_param["schema"]["default"] == "de"
+
+
+def test_list_passes_the_audience_of_the_caller(
+    app: FastAPI, app_client: TestClient, fake_service: _FakeService
+) -> None:
+    """A visitor has no teams; a reader of every Antrag gets every type (spec 003451)."""
+    assert app_client.get("/api/application-types").status_code == 200
+    assert fake_service.calls[-1]["teams"] is None
+    assert fake_service.calls[-1]["see_all"] is False
+    _as_user(app)
+    assert app_client.get("/api/application-types").status_code == 200
+    assert fake_service.calls[-1]["teams"] == frozenset({"t1"})
+    assert fake_service.calls[-1]["see_all"] is False
+    app.dependency_overrides[get_current_principal] = lambda: Principal(
+        sub="r", permissions={"application.read"}
+    )
+    assert app_client.get("/api/application-types").status_code == 200
+    assert fake_service.calls[-1]["see_all"] is True

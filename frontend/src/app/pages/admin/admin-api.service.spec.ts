@@ -424,8 +424,8 @@ describe('AdminApiService — real mode (contract)', () => {
       { id: 't1', nameI18n: { de: 'X' }, gremiumId: 'g1', hasBudget: true, retentionMonths: 12, activeFormVersionId: 'fv' },
       { id: 't2' },
     ]);
-    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0 });
-    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 });
+    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
+    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
   });
 
   it('maps the number of the active form version', () => {
@@ -594,6 +594,8 @@ describe('AdminApiService — real mode (contract)', () => {
       activeFormVersion: null,
       groupId: null,
       position: 0,
+      public: true,
+      teamIds: [],
     });
   });
 
@@ -679,6 +681,12 @@ describe('AdminApiService — real mode (contract)', () => {
 
     s.updateApplicationType('t1', {}).subscribe();
     expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({});
+
+    s.updateApplicationType('t1', { public: false, teamIds: ['t1'] }).subscribe();
+    expect(http.expectOne('/api/admin/application-types/t1').request.body).toEqual({
+      public: false,
+      teamIds: ['t1'],
+    });
 
     let del = false;
     s.deleteApplicationType('t1').subscribe(() => (del = true));
@@ -1198,6 +1206,11 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
 
     await firstValueFrom(s.updateApplicationType(created.id, {}));
     await firstValueFrom(s.updateApplicationType('ghost', { name: { de: 'X' } }));
+
+    await firstValueFrom(s.updateApplicationType(created.id, { public: false, teamIds: ['t1'] }));
+    const restricted = (await firstValueFrom(s.listApplicationTypesFull())).find((t) => t.id === created.id)!;
+    expect(restricted.public).toBe(false);
+    expect(restricted.teamIds).toEqual(['t1']);
 
     await firstValueFrom(s.deleteApplicationType(created.id));
     expect((await firstValueFrom(s.listApplicationTypesFull())).some((t) => t.id === created.id)).toBe(false);

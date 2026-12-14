@@ -18,6 +18,8 @@ import {
   ButtonComponent,
   ContentLangState,
   ContentLangSwitchComponent,
+  DialogBodyDirective,
+  DialogComponent,
   FabComponent,
   IconComponent,
   MEDIA,
@@ -30,12 +32,19 @@ import {
   ToastService,
 } from '@stupa-makers/ui-kit';
 import {
+  type AudienceTeam,
   FormEditorViewComponent,
   type RuleDraft,
   formEditorValid,
   toDraft,
   toRule,
 } from '@stupa-makers/ui-kit/views/form-editor';
+import { TeamsApiService } from '@core/api/teams.service';
+import {
+  GremiumPersonPickerComponent,
+  type PickerHit,
+  type PickerTeam,
+} from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
 import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 import { AdminApiService } from '../admin-api.service';
 import type { SignatureRow } from '../admin.models';
@@ -69,6 +78,9 @@ import { injectPanePage } from '../pane-page';
   providers: [ContentLangState],
   imports: [
     ContentLangSwitchComponent,
+    DialogBodyDirective,
+    DialogComponent,
+    GremiumPersonPickerComponent,
     FabComponent,
     FormEditorViewComponent,
     TranslatePipe,
@@ -90,6 +102,7 @@ export class FormEditorComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
+  private readonly teamsApi = inject(TeamsApiService);
   /** "Mit Budget" shows only while `Budget` is on (spec 000761). */
   protected readonly budgetOn = inject(FeatureService).isOn('budget');
 
@@ -111,6 +124,19 @@ export class FormEditorComponent {
   protected readonly attachmentRequired = signal(false);
   /** The rules across fields (spec 001670); the logic stays text while it is typed. */
   protected readonly rules = signal<readonly RuleDraft[]>([]);
+  /** The switch "Öffentlich" of the audience (spec 003450). */
+  protected readonly audiencePublic = signal(true);
+  /** The teams of the audience, as ids (spec 003450). */
+  protected readonly audienceTeamIds = signal<readonly Uuid[]>([]);
+  /** Every team, for the names of the rows and the picker of "Team hinzufügen". */
+  protected readonly allTeams = signal<readonly PickerTeam[]>([]);
+  /** The rows of the section "Zugang" (kit spec 003455): a team without a name shows its id. */
+  protected readonly audienceTeams = computed<readonly AudienceTeam[]>(() => {
+    const names = new Map(this.allTeams().map((t) => [t.id, t.name]));
+    return this.audienceTeamIds().map((id) => ({ id, name: names.get(id) ?? id }));
+  });
+  /** The dialog "Team hinzufügen" is open. */
+  protected readonly teamDialog = signal(false);
   /** Comparison-offers rule: required + minimum count. */
   protected readonly cmpRequired = signal(false);
   protected readonly cmpMinCount = signal(2);
@@ -166,6 +192,8 @@ export class FormEditorComponent {
     attachmentRequired: false,
     cmpRequired: false,
     cmpMinCount: 2,
+    audiencePublic: true,
+    audienceTeamIds: '[]',
   });
   /** The questions and the description as the server has them (JSON), for `dirty`. */
   private readonly savedForm = signal<string | null>(null);
@@ -182,7 +210,9 @@ export class FormEditorComponent {
       JSON.stringify(this.signatureRows()) !== o.signatureRows ||
       this.attachmentRequired() !== o.attachmentRequired ||
       this.cmpRequired() !== o.cmpRequired ||
-      this.cmpMinCount() !== o.cmpMinCount
+      this.cmpMinCount() !== o.cmpMinCount ||
+      this.audiencePublic() !== o.audiencePublic ||
+      JSON.stringify(this.audienceTeamIds()) !== o.audienceTeamIds
     );
   });
   /** The editor has changes that are not saved. Only then the page shows "Speichern". */
@@ -202,6 +232,24 @@ export class FormEditorComponent {
       this.typeId.set(id);
       if (id) this.load(id);
     });
+    this.teamsApi.list().subscribe({
+      next: (teams) =>
+        this.allTeams.set(teams.map((t) => ({ id: t.id, name: t.name, parentName: t.parentName }))),
+      error: () => this.allTeams.set([]),
+    });
+  }
+
+  /** The kit view changed the rows of the section "Zugang" (a removal). */
+  protected setAudienceTeams(teams: readonly AudienceTeam[]): void {
+    this.audienceTeamIds.set(teams.map((t) => t.id));
+  }
+
+  /** A team of the picker of "Team hinzufügen" joins the audience. */
+  protected addTeam(hit: PickerHit): void {
+    if (hit.kind === 'team' && !this.audienceTeamIds().includes(hit.id)) {
+      this.audienceTeamIds.update((ids) => [...ids, hit.id]);
+    }
+    this.teamDialog.set(false);
   }
 
   private load(id: Uuid): void {
@@ -214,6 +262,8 @@ export class FormEditorComponent {
           this.hasBudget.set(t.hasBudget);
           this.signatureRows.set(t.signatureRows ?? []);
           this.attachmentRequired.set(t.attachmentRequired ?? false);
+          this.audiencePublic.set(t.public ?? true);
+          this.audienceTeamIds.set(t.teamIds ?? []);
           const co = t.comparisonOffers;
           this.cmpRequired.set(co?.required ?? false);
           this.cmpMinCount.set(co?.minCount ?? 2);
@@ -305,6 +355,8 @@ export class FormEditorComponent {
       attachmentRequired: this.attachmentRequired(),
       cmpRequired: this.cmpRequired(),
       cmpMinCount: this.cmpMinCount(),
+      audiencePublic: this.audiencePublic(),
+      audienceTeamIds: JSON.stringify(this.audienceTeamIds()),
     });
   }
 
@@ -334,6 +386,8 @@ export class FormEditorComponent {
               thresholdAmount: this.cmpThreshold,
               as: this.cmpAs,
             },
+            public: this.audiencePublic(),
+            teamIds: this.audienceTeamIds(),
           })
           .pipe(switchMap(() => this.api.createFormVersion(id, normalized, description, rules)))
       : this.api.createFormVersion(id, normalized, description, rules);

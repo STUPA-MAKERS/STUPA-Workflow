@@ -7,9 +7,10 @@ heal on the first move.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from app.modules.admin.schemas import (
     ApplicationTypeCreate,
@@ -21,10 +22,16 @@ from app.modules.admin.schemas import (
     SignatureRow,
 )
 from app.modules.admin.service.service_base import ConfigServiceBase
-from app.modules.application_types.models import ApplicationType, ApplicationTypeGroup
+from app.modules.application_types.audience import team_ids_by_type
+from app.modules.application_types.models import (
+    ApplicationType,
+    ApplicationTypeGroup,
+    ApplicationTypeTeam,
+)
 from app.modules.audit.actions import AuditAction
 from app.modules.forms.models import FormVersion
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 
@@ -56,7 +63,15 @@ def _set_attachment_required(row: ApplicationType, wanted: bool | None) -> None:
         row.attachment_required = wanted
 
 
-def _type_out(row: ApplicationType, version: int | None = None) -> ApplicationTypeOut:
+def _set_public(row: ApplicationType, wanted: bool | None) -> None:
+    """Set the switch "Öffentlich" of the audience (spec 003450); ``None`` keeps it."""
+    if wanted is not None:
+        row.public = wanted
+
+
+def _type_out(
+    row: ApplicationType, version: int | None = None, team_ids: Sequence[UUID] = ()
+) -> ApplicationTypeOut:
     """Map a type row to its DTO. ``version`` is the number of the active form version."""
     return ApplicationTypeOut(
         id=row.id,
@@ -72,6 +87,8 @@ def _type_out(row: ApplicationType, version: int | None = None) -> ApplicationTy
         position=row.position,
         active_form_version_id=row.active_form_version_id,
         active_form_version=version,
+        public=row.public,
+        team_ids=list(team_ids),
     )
 
 
@@ -114,7 +131,8 @@ class ApplicationTypeOps(ConfigServiceBase):
                 .order_by(ApplicationType.position, ApplicationType.key)
             )
         ).all()
-        return [_type_out(row, version) for row, version in rows]
+        teams = await team_ids_by_type(self.session, (row.id for row, _ in rows))
+        return [_type_out(row, version, teams[row.id]) for row, version in rows]
 
     async def create_application_type(
         self, payload: ApplicationTypeCreate, actor: str
@@ -152,15 +170,17 @@ class ApplicationTypeOps(ConfigServiceBase):
             retention_months=payload.retention_months,
             group_id=payload.group_id,
             position=await self._next_type_position(payload.group_id),
+            public=payload.public,
         )
         self.session.add(row)
         await self.session.flush()
+        team_ids = await self._set_teams(row.id, payload.team_ids)
         from app.modules.document_pages.types import DocumentTypes
 
         await DocumentTypes(self.session).made_with_application_type(row.id, actor)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "application_type", row.id)
         await self.session.commit()
-        return _type_out(row)
+        return _type_out(row, None, team_ids)
 
     async def _check_budget_on(self, wants_budget: bool) -> None:
         """Refuse a new budget of an Antragsart while `Budget` is off.
@@ -202,9 +222,37 @@ class ApplicationTypeOps(ConfigServiceBase):
             await self._place(
                 row.id, payload.group_id, await self._next_type_position(payload.group_id)
             )
+        _set_public(row, payload.public)
+        team_ids = (
+            await self._set_teams(row.id, payload.team_ids)
+            if payload.team_ids is not None
+            else (await team_ids_by_type(self.session, [row.id]))[row.id]
+        )
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "application_type", row.id)
         await self.session.commit()
-        return _type_out(row, await self._active_version(row))
+        return _type_out(row, await self._active_version(row), team_ids)
+
+    async def _set_teams(self, type_id: UUID, team_ids: Sequence[UUID]) -> list[UUID]:
+        """Replace the teams of the audience of a type (spec 003450).
+
+        Raises:
+            ValidationProblem: A team does not exist.
+        """
+        wanted = list(dict.fromkeys(team_ids))
+        known = set((await self.session.scalars(select(Team.id).where(Team.id.in_(wanted)))).all())
+        unknown = [str(t) for t in wanted if t not in known]
+        if unknown:
+            raise ValidationProblem(
+                "A team of the audience does not exist.",
+                errors=[{"field": "teamIds", "msg": "unknown_team: " + ", ".join(unknown)}],
+            )
+        await self.session.execute(
+            delete(ApplicationTypeTeam).where(ApplicationTypeTeam.type_id == type_id)
+        )
+        for team_id in wanted:
+            self.session.add(ApplicationTypeTeam(type_id=type_id, team_id=team_id))
+        await self.session.flush()
+        return wanted
 
     async def delete_application_type(self, type_id: UUID, actor: str) -> None:
         """Delete an application type.

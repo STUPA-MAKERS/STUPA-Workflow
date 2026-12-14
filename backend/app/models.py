@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from app.db import Base
 from app.modules.activity.models import ActivityVisit
-from app.modules.application_types.models import ApplicationType, ApplicationTypeGroup
+from app.modules.application_types.models import (
+    ApplicationType,
+    ApplicationTypeGroup,
+    ApplicationTypeTeam,
+)
 from app.modules.applications.models import (
     Applicant,
     Application,
@@ -136,6 +140,7 @@ __all__ = [
     "ApplicationObserver",
     "ApplicationType",
     "ApplicationTypeGroup",
+    "ApplicationTypeTeam",
     "Attachment",
     "AttachmentDraftToken",
     "AuditEntry",

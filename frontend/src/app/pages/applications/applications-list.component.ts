@@ -40,7 +40,6 @@ import {
   DatepickerComponent,
   EmptyStateComponent,
   FabComponent,
-  FabGroupComponent,
   FilterSelectComponent,
   IconComponent,
   InfiniteScrollDirective,
@@ -194,7 +193,6 @@ type FilterSheet = 'more' | null;
     DatepickerComponent,
     EmptyStateComponent,
     FabComponent,
-    FabGroupComponent,
     FabLinkDirective,
     FilterSelectComponent,
     IconComponent,
@@ -404,7 +402,9 @@ export class ApplicationsListComponent {
   readonly typeChipLabel = computed(() => {
     const id = this.typeId();
     if (!id) return this.i18n.translate('applications.list.filter.type');
-    return this.typesById().get(id) ?? this.i18n.translate('applications.list.filter.type');
+    return (
+      this.types().find((t) => t.id === id)?.name ?? this.i18n.translate('applications.list.filter.type')
+    );
   });
 
   readonly archivedChipLabel = computed(() => {
@@ -453,10 +453,6 @@ export class ApplicationsListComponent {
    */
   readonly exportShown = computed(() => this.canExport() && !this.mine());
 
-  private readonly typesById = computed(
-    () => new Map(this.types().map((t) => [t.id, t.name])),
-  );
-
   /**
    * The rows that a swipe took out and that wait for the answer or the undo. The list
    * leaves them out, so the gap closes at once.
@@ -468,7 +464,7 @@ export class ApplicationsListComponent {
       item,
       createdAt: item.createdAt,
       title: this.titleOf(item),
-      typeLabel: this.typesById().get(item.typeId) ?? '',
+      typeLabel: item.typeName ?? '',
       ...this.stateOf(item),
       amount: this.money(item),
       approved: this.approvedMoney(item),

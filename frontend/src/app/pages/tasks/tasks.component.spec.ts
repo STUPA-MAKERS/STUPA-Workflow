@@ -28,6 +28,7 @@ function task(id: string, extra: Partial<ApplicationListItem> = {}): Application
   return {
     id,
     typeId: 't1',
+    typeName: 'Förderantrag',
     title: 'Mein Antrag',
     state: { id: 's1', key: 's', label: 'In Prüfung', color: '#e8a33d', editAllowed: false, kind: 'vote' },
     gremiumId: null,

@@ -1043,7 +1043,7 @@ export class ApplicationsDetailComponent {
   /** "<Typ> · Version n" above the title. */
   readonly typeName = computed(() => {
     const app = this.app();
-    return app ? (this.types().find((t) => t.id === app.typeId)?.name ?? null) : null;
+    return app?.typeName || null;
   });
 
   /** The status of the application as coloured text. */

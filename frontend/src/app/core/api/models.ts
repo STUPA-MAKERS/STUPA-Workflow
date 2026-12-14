@@ -242,6 +242,8 @@ export interface ApplicantOutWire {
 export interface ApplicationOutWire {
   readonly id: Uuid;
   readonly typeId: Uuid;
+  /** The name of the Antragsart in every language (spec 003456). */
+  readonly typeName?: I18nMap;
   readonly state?: StateOutWire | null;
   readonly gremiumId?: Uuid | null;
   readonly budgetId?: Uuid | null;
@@ -394,6 +396,8 @@ export interface ApplicationPrefill {
 export interface ApplicationListItemWire {
   readonly id: Uuid;
   readonly typeId: Uuid;
+  /** The name of the Antragsart in every language (spec 003456). */
+  readonly typeName?: I18nMap;
   readonly title?: string | null;
   readonly state?: StateOutWire | null;
   readonly gremiumId?: Uuid | null;
@@ -678,6 +682,8 @@ export interface ApplicationTypeListItemWire {
   readonly gremiumId?: Uuid | null;
   /** The group in step 1 of the apply wizard (spec 001181). `null`: no group. */
   readonly groupId?: Uuid | null;
+  /** The audience of the type holds the caller (spec 003451). */
+  readonly usable?: boolean;
 }
 
 /** A group of Antragsarten, `GET /api/application-type-groups` (spec 001181). */
@@ -986,6 +992,8 @@ export interface Applicant {
 export interface Application {
   readonly id: Uuid;
   readonly typeId: Uuid;
+  /** The name of the Antragsart in the UI language (spec 003456). */
+  readonly typeName?: string;
   readonly state: ApplicationState | null;
   readonly gremiumId: Uuid | null;
   /** The gremium that decides the current vote (snapshot on entry of a vote state). */
@@ -1040,6 +1048,8 @@ export interface Application {
 export interface ApplicationListItem {
   readonly id: Uuid;
   readonly typeId: Uuid;
+  /** The name of the Antragsart in the UI language (spec 003456). */
+  readonly typeName?: string;
   readonly title: string | null;
   readonly state: ApplicationState | null;
   readonly gremiumId: Uuid | null;
@@ -1193,6 +1203,11 @@ export interface ApplicationType {
    * Optional, because the admin lists build types without it.
    */
   readonly groupId?: Uuid | null;
+  /**
+   * The audience of the type holds the caller (spec 003451): step "Antragsart wählen" offers
+   * only these. Absent counts as true.
+   */
+  readonly usable?: boolean;
 }
 
 /** Available transition, frontend view, with the `label` resolved. */
@@ -1522,6 +1537,8 @@ export interface ApplicantApplicationItem {
   readonly title: string | null;
   readonly state: StateOutWire | null;
   readonly typeId: Uuid;
+  /** The name of the Antragsart in every language (spec 003456). */
+  readonly typeName?: I18nMap;
   readonly amount: string | null;
   readonly approvedAmount: string | null;
   readonly currency: string | null;

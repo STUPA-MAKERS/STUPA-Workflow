@@ -285,6 +285,7 @@ describe('ShellComponent', () => {
       expect(labels()).toEqual([
         'Aktivität',
         'Anträge',
+        'Beantragen',
         'Aufgaben',
         'Boards',
         'Kalender',

@@ -41,6 +41,7 @@ from app.modules.budget.access import viewed_by
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import State
 from app.modules.gremien.models import Gremium
+from app.shared.i18n import I18nMap
 from app.shared.paging import Page
 from app.shared.search import dialect_of, trigram_rank
 
@@ -166,8 +167,9 @@ class ListingOps(ApplicationsServiceBase):
         )
         rows = (
             await self.session.execute(
-                select(Application, since_sq.c.since)
+                select(Application, since_sq.c.since, ApplicationType.name_i18n)
                 .outerjoin(since_sq, since_sq.c.app_id == Application.id)
+                .join(ApplicationType, ApplicationType.id == Application.type_id)
                 .where(*filters)
                 .order_by(*order_by)
                 .limit(limit)
@@ -175,7 +177,7 @@ class ListingOps(ApplicationsServiceBase):
             )
         ).all()
         observed = await self._observed_among(
-            observer_email, {app.id for app, _ in rows if app.created_by != owner_sub}
+            observer_email, {app.id for app, _, _ in rows if app.created_by != owner_sub}
         )
         items = [
             _list_item(
@@ -184,8 +186,9 @@ class ListingOps(ApplicationsServiceBase):
                 since or app.created_at,
                 archived_at=app.archived_at,
                 observed=app.id in observed,
+                type_name=type_name,
             )
-            for app, since in rows
+            for app, since, type_name in rows
         ]
         return Page(items=items, total=total or 0, limit=limit, offset=offset)
 
@@ -418,8 +421,9 @@ class ListingOps(ApplicationsServiceBase):
         )
         rows = (
             await self.session.execute(
-                select(Application, State)
+                select(Application, State, ApplicationType.name_i18n)
                 .outerjoin(State, State.id == Application.current_state_id)
+                .join(ApplicationType, ApplicationType.id == Application.type_id)
                 .where(or_(own_clause, observed_clause))
                 .order_by(Application.created_at.desc())
             )
@@ -430,13 +434,14 @@ class ListingOps(ApplicationsServiceBase):
                 title=_title_of(app.data),
                 state=await self._state_out_resolved(state),
                 typeId=app.type_id,
+                typeName=type_name,
                 amount=app.amount,
                 approvedAmount=app.approved_amount,
                 currency=app.currency,
                 createdAt=app.created_at,
                 observed=str(app.id) in observed,
             )
-            for app, state in rows
+            for app, state, type_name in rows
         ]
 
     async def list_tasks(self, principal: Principal) -> list[ApplicationListItem]:
@@ -472,25 +477,32 @@ class ListingOps(ApplicationsServiceBase):
         can_transition = principal.has("application.transition")
         rows = (
             await self.session.execute(
-                select(Application, State)
+                select(Application, State, ApplicationType.name_i18n)
                 .join(State, State.id == Application.current_state_id)
+                .join(ApplicationType, ApplicationType.id == Application.type_id)
                 .where(*await self._task_filters(principal, can_transition=can_transition))
                 .order_by(Application.created_at.desc())
             )
         ).all()
 
         tasks = [
-            (app, await self._state_out_resolved(state))
-            for app, state in rows
+            (app, await self._state_out_resolved(state), type_name)
+            for app, state, type_name in rows
             if await self._casts_in_open_vote(app.id, principal, now)
             or await self._fires_task_transition(
                 flow, app, principal, can_transition=can_transition
             )
         ]
-        since_by_app = await self._state_since_map(app.id for app, _ in tasks)
+        since_by_app = await self._state_since_map(app.id for app, _, _ in tasks)
         return [
-            _list_item(app, state_out, since_by_app.get(app.id, app.created_at), archived_at=None)
-            for app, state_out in tasks
+            _list_item(
+                app,
+                state_out,
+                since_by_app.get(app.id, app.created_at),
+                archived_at=None,
+                type_name=type_name,
+            )
+            for app, state_out, type_name in tasks
         ]
 
     async def _task_filters(
@@ -628,11 +640,13 @@ def _list_item(
     *,
     archived_at: datetime | None,
     observed: bool = False,
+    type_name: I18nMap | None = None,
 ) -> ApplicationListItem:
-    """Build one row of the list or of the tasks."""
+    """Build one row of the list or of the tasks; ``type_name`` is spec 003456."""
     return ApplicationListItem(
         id=app.id,
         typeId=app.type_id,
+        typeName=type_name or {},
         title=_title_of(app.data),
         state=state,
         gremiumId=app.gremium_id,
