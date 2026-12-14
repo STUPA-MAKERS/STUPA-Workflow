@@ -16,7 +16,7 @@ import { searchPlaceholder } from '@shared/util/search-placeholder';
 import { formatMoment } from '@core/i18n/localized-date.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
-import type { ApplicationListItem, ApplicationType, IsoDateTime, Uuid } from '@core/api/models';
+import type { ApplicationListItem, IsoDateTime, Uuid } from '@core/api/models';
 import { TodosApiService, type TodoMineItem } from '@core/api/todos.service';
 import { EmptyStateComponent, filterChipText, FilterSelectComponent, type FilterSelectOption, IconComponent, ListDetailLayoutComponent, ListGroupComponent, ListItemComponent, liveSearch, MEDIA, mediaQuery, MetaLineComponent, PageHeaderComponent, RowMenuComponent, type RowMenuItem, type RowMenuSection, SearchPillComponent, SkeletonComponent, type StatusKind, StatusTextComponent, StickyBarComponent } from '@stupa-makers/ui-kit';
 import { injectListDetailPage } from '@stupa-makers/ui-kit/shell';
