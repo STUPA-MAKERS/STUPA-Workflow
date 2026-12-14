@@ -2,7 +2,7 @@
 id: "003479"
 title: An upload opens the check of its file in a dialog first
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-14
 implementation: null
@@ -12,7 +12,7 @@ scope:
 
 # An upload opens the check of its file in a dialog first
 
-On the page "Dokumente" (spec 003313) the head action "Hochladen" (person with `document.manage`) or "Datei prüfen" (each other person with `document.view`) must open the file pick of an upload. The chosen files must go to the check (spec 003476). The answer must open the dialog "Datei prüfen" of the ui-kit (`app-dialog`; a sheet on a phone) over the list. The dialog must show one outer section with two sections, in the layout of the facts of a document (spec 003345):
+On the page "Dokumente" (spec 003313) the head action "PDF oder Bilder hochladen" (person with `document.manage`) or "Datei prüfen" (each other signed-in person) must open the file pick of an upload. The chosen files must go to the check (spec 003476). The answer must open the dialog "Datei prüfen" of the ui-kit (`app-dialog`; a sheet on a phone) over the list. The dialog must show one outer section with two sections, in the layout of the facts of a document (spec 003345):
 
 - "Signatur": "Zustand" (the words of the state), "Signiert von" ("Diese Plattform" for the key of the platform, else the key name), "Schlüssel" (the first 8 characters as `app-status-text` chip, spec 003475) and "Öffentlicher Schlüssel" (the whole key, mono). A row without a value is not shown.
 - "In Workflow": "Gleiche Datei" and "Dokument" (the number and the title as a link when the person may read it, else "Vorhanden"; "Nein" when there is none), "Dokumenttyp" and "Ausgabe" of the recognized type and revision ("Nicht erkannt" when there is none).
