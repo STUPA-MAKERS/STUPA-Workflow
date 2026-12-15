@@ -1,7 +1,7 @@
 """The reads of the tab "Gremien" against a real Postgres.
 
 The unit suite checks every branch with fakes. This suite checks that the SQL holds:
-the gate (member, ``gremium.view_all``, admin, else 404), the attendance aggregation
+the gate (member, ``team.view``, admin, else 404), the attendance aggregation
 (present, excused, vote transfer, pool substitute, member months), the meeting counts
 and the decisions with their sums.
 """
@@ -297,7 +297,7 @@ async def test_overview_member_and_view_all(
     assert row["quorumPercent"] == 50
     assert row["logoUrl"] is None
 
-    viewer = Principal(sub="viewer-x", permissions={"gremium.view_all"})
+    viewer = Principal(sub="viewer-x", permissions={"team.view"})
     ids = {r["id"] for r in _client(app_for, viewer).get("/api/committees/overview").json()}
     assert {str(w.gremium_id), str(w.other_id)} <= ids
 
@@ -319,7 +319,7 @@ async def test_overview_board_id_only_for_readers(
         board_id = board.id
     rows = _client(app_for, w.me).get("/api/committees/overview").json()
     assert rows[0]["boardId"] == str(board_id)
-    viewer = Principal(sub="viewer-b", permissions={"gremium.view_all"})
+    viewer = Principal(sub="viewer-b", permissions={"team.view"})
     row = next(
         r
         for r in _client(app_for, viewer).get("/api/committees/overview").json()
@@ -426,7 +426,7 @@ async def test_meetings_rights(maker: async_sessionmaker[AsyncSession], app_for:
         return {r["id"]: (r["canEdit"], r["canDelete"]) for r in rows}
 
     assert rights(w.me)[m1] == (False, False)
-    edit_all = Principal(sub=w.me.sub, permissions={"meeting.edit_all"})
+    edit_all = Principal(sub=w.me.sub, permissions={"agenda.write"})
     assert rights(edit_all)[m3] == (True, False)
     async with maker() as s:
         role = await s.scalar(

@@ -52,7 +52,7 @@ SUMMARY:Vorlesungsfrei
 END:VEVENT
 END:VCALENDAR
 """
-ADMIN = Principal(sub="admin-x", permissions={"admin.calendars"})
+ADMIN = Principal(sub="admin-x", permissions={"admin.integrations"})
 
 
 @pytest.fixture(autouse=True)
@@ -284,7 +284,7 @@ async def test_scope_of_a_gremium_calendar(
         assert hits == []
         _ok(client.get("/api/admin/calendars"), 403)
 
-        api.login(Principal(sub="chef", permissions={"meeting.view_all"}))
+        api.login(Principal(sub="chef", permissions={"meeting.view"}))
         assert len(_entries(client)) == 6
 
     async def _feed(person_id: uuid.UUID) -> str:

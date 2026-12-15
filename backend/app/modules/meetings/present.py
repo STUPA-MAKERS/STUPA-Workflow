@@ -63,7 +63,7 @@ async def _present_voters(
         )
     ).all()
     voters = {
-        gid: set((await session.scalars(holders.voting_member_ids_stmt(gid))).all())
+        gid: set((await session.execute(holders.voting_member_ids_stmt(gid))).scalars().all())
         for gid in {gid for _, _, gid in rows}
     }
     return {

@@ -26,6 +26,9 @@ def _principal(*perms: str, sub: str = "p") -> Principal:
 class _EmptyResult:
     """Empty `Result` that covers the `.scalars().all()` chains of the fallback queries."""
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _EmptyResult:
         return self
 

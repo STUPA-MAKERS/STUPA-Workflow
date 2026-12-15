@@ -394,7 +394,7 @@ async def test_the_admin_page_shows_the_run_and_the_refusals(
     )
     await _connect(maker)
     await _runner(api, maker, settings, paperless).run()
-    admin = Principal(sub=_MANAGER.sub, roles=["member"], permissions={"admin.paperless"})
+    admin = Principal(sub=_MANAGER.sub, roles=["member"], permissions={"admin.integrations"})
     state = api.as_(admin).get("/api/admin/paperless/import")
 
     assert state.status_code == 200, state.text

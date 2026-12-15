@@ -259,20 +259,3 @@ def test_substitutes_list_camelcase() -> None:
     assert r.status_code == 200
     item = r.json()[0]
     assert {"gremiumId", "memberId", "substituteId", "substituteName"} <= item.keys()
-
-
-def test_substitute_create_201() -> None:
-    gid, sid = str(uuid4()), str(uuid4())
-    r = _client(_MEMBER).post(
-        "/api/delegations/substitutes", json={"gremiumId": gid, "substituteId": sid}
-    )
-    assert r.status_code == 201
-    data = r.json()
-    assert data["gremiumId"] == gid
-    assert data["substituteId"] == sid
-    assert data["memberId"] is None
-
-
-def test_substitute_delete_204() -> None:
-    r = _client(_MEMBER).delete(f"/api/delegations/substitutes/{uuid4()}")
-    assert r.status_code == 204

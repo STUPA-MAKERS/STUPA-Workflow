@@ -48,7 +48,7 @@ def _creator(principal: Principal) -> Principal:
         sub=principal.sub,
         email=principal.email,
         display_name=principal.display_name,
-        permissions={"todo.create_board"},
+        permissions={"team.create"},
     )
 
 
@@ -310,16 +310,16 @@ async def test_archive_restore_and_delete(
 async def test_a_global_key_reads_a_free_board(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Read a free board with ``todo.read_all`` as a non-member (spec 001066)."""
+    """Read a free board with ``todo.read`` as a non-member (spec 001066)."""
     owner, _ = await add_person(maker, "Mara")
     auditor, _ = await add_person(maker, "Ida")
     with TestClient(api.app) as client:
         api.login(_creator(owner))
         bid = _ok(client.post("/api/todos/boards", json={"name": "P"}), 201)["id"]
-        api.login(Principal(sub=auditor.sub, permissions={"todo.read_all"}))
+        api.login(Principal(sub=auditor.sub, permissions={"todo.read"}))
         board = _ok(client.get(f"/api/todos/boards/{bid}"))
         assert board["canWrite"] is False and board["canConfigure"] is False
-        api.login(Principal(sub=auditor.sub, permissions={"todo.all"}))
+        api.login(Principal(sub=auditor.sub, permissions={"todo.write"}))
         _ok(client.post("/api/todos/cards", json={"boardId": bid, "title": "A"}), 201)
 
 

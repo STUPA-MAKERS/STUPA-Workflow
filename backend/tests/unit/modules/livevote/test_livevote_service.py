@@ -21,7 +21,7 @@ from app.modules.voting.models import Vote
 from app.modules.voting.schemas import TallyOut, VoteClosed, VoteOut
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ConflictError, NotFoundError
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 
 class _CaptureBroker:
@@ -219,6 +219,9 @@ class _Result:
     def scalar_one_or_none(self) -> object:
         return self._value
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _Scalars:
         """Return an empty result, because `_votes_for` needs only `.scalars().all()`."""
         return _Scalars([])
@@ -392,6 +395,9 @@ class _ListResult:
     def __init__(self, rows: list[Any]) -> None:
         self._rows = rows
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _ListResult:
         return self
 
@@ -562,6 +568,8 @@ async def test_service_delete_finalized_requires_special_permission(
         return {meeting.gremium_id} if perm == "session.manage" else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _manages)
+
+    patch_held(monkeypatch, _manages)
     manager = Principal(sub="mgr")
     with pytest.raises(ForbiddenError):
         await svc.delete(meeting.id, manager)
@@ -706,7 +714,7 @@ async def test_view_all_sees_every_committee() -> None:
 
     svc = MeetingService(fake_session())
     visible = await svc._visible_gremium_ids(
-        Principal(sub="viewer", permissions={"meeting.view_all"})
+        Principal(sub="viewer", permissions={"meeting.view"})
     )
     assert visible is None
 
@@ -719,7 +727,7 @@ async def test_view_all_is_live_participant_without_membership(
     The holder needs no membership and no delegation. The channel stays read only. A
     separate gate still controls the right to vote.
 
-    `meeting.view_all` short-circuits before any query.
+    `meeting.view` short-circuits before any query.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as mod
@@ -731,7 +739,7 @@ async def test_view_all_is_live_participant_without_membership(
     monkeypatch.setattr(mod, "gremium_member_ids", _none)
     svc = MeetingService(fake_session())
     is_part = await svc.is_participant(
-        uuid4(), uuid4(), Principal(sub="viewer", permissions={"meeting.view_all"})
+        uuid4(), uuid4(), Principal(sub="viewer", permissions={"meeting.view"})
     )
     assert is_part is True
 
@@ -743,7 +751,7 @@ async def test_view_all_can_read_foreign_meeting(
 
     The holder is neither a member nor a delegate of that Gremium and gets no 403.
 
-    `_get` returns the meeting. `meeting.view_all` short-circuits `_visible`, so no pool
+    `_get` returns the meeting. `meeting.view` short-circuits `_visible`, so no pool
     query runs.
     """
     from app.modules.auth.principal import Principal
@@ -758,4 +766,4 @@ async def test_view_all_can_read_foreign_meeting(
 
     monkeypatch.setattr(mod, "gremium_member_ids", _none)
     svc = MeetingService(fake_session(result(meeting)))
-    await svc.assert_can_read(meeting.id, Principal(sub="viewer", permissions={"meeting.view_all"}))
+    await svc.assert_can_read(meeting.id, Principal(sub="viewer", permissions={"meeting.view"}))

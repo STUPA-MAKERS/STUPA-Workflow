@@ -102,7 +102,7 @@ def _make_app(
     application = create_app(settings)
     broker = InMemoryBroker()
     holder: dict[str, Principal | None] = {
-        "p": Principal(sub=LEAD_SUB, roles=["admin"], permissions={"meeting.view_all"})
+        "p": Principal(sub=LEAD_SUB, roles=["admin"], permissions={"meeting.view"})
     }
     application.dependency_overrides[get_settings] = lambda: settings
     application.dependency_overrides[get_session] = _request_session
@@ -304,7 +304,7 @@ async def test_create_and_patch_public_settings(
         assert link["joinUrl"] == f"https://stupa.example/j/{link['joinCode']}"
         assert link["qr"]["size"] == len(link["qr"]["rows"]) >= 21
         assert set("".join(link["qr"]["rows"])) <= {"0", "1"}
-        ctx.principal["p"] = Principal(sub="plain", permissions={"meeting.view_all"})
+        ctx.principal["p"] = Principal(sub="plain", permissions={"meeting.view"})
         member_view = lead.get(f"/api/meetings/{s.meeting_id}").json()
         assert member_view["publicJoin"] is True and member_view["joinCode"] is None
         assert lead.get(f"/api/meetings/{s.meeting_id}/guests").status_code == 403
@@ -851,7 +851,7 @@ async def test_lead_websocket_gets_guest_events_and_members_do_not(
             assert event["guest"]["displayName"] == "Jana Roth"
             counts = _drain_until(ws, "guest_counts")
             assert counts["pendingGuests"] == 1 and counts["joinCode"] == code
-        ctx.principal["p"] = Principal(sub="plain", permissions={"meeting.view_all"})
+        ctx.principal["p"] = Principal(sub="plain", permissions={"meeting.view"})
         with client.websocket_connect(f"/api/ws/meetings/{s.meeting_id}") as ws:
             _drain_until(ws, "viewers")
             assert join(phone, code, "Jana R").status_code == 200

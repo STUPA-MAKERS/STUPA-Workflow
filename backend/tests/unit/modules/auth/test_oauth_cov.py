@@ -35,6 +35,7 @@ from app.modules.auth.oidc import OidcClaims
 from app.settings import Settings, get_settings, load_settings
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import patch_held
 
 NOW = datetime(2026, 6, 16, 12, 0, tzinfo=UTC)
 
@@ -1318,6 +1319,7 @@ async def test_me_gremien_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(gr, "gremium_member_ids", _member_ids)
     monkeypatch.setattr(gr, "gremium_ids_with_permission", _ids_with_perm)
+    patch_held(monkeypatch, _ids_with_perm)
 
     gremium_row = SimpleNamespace(id=gid, name="StuPa", slug="stupa")
     db = fake_session(result(gremium_row))

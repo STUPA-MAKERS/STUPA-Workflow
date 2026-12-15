@@ -53,10 +53,11 @@ def test_layer_specs_have_each_module_and_at_most_25_elements() -> None:
     """(spec 000681): the overview has each layer, and each module is in the spec of its layer."""
     found = {s.slug: s for s in uml.component_structures()}
     layer_of = uml.layers()
-    assert {r.name for r in found["layers"].rows} == {f"layer{n}" for n in range(1, 8)}
+    lowest = max(layer_of.values())
+    assert {r.name for r in found["layers"].rows} == {f"layer{n}" for n in range(1, lowest + 1)}
     for module, layer in layer_of.items():
         assert module in {r.name for r in found[f"layer-{layer}"].rows}
-    assert "shared" in {r.name for r in found["layer-7"].rows}
+    assert "shared" in {r.name for r in found[f"layer-{lowest}"].rows}
     assert all(len(s.rows) <= 25 for s in found.values())
 
 

@@ -50,13 +50,14 @@ _TODO_CONFIGURE = "BoardAccess.can_configure"
 _TODO_SCOPE = "BoardAccess.scope"
 _GREMIUM_VIEW = "gremien.access.require_gremium (policy.can_view_gremium)"
 _DELEGATION_VIEW = "DelegationService._assert_can_view_gremium"
-_POOL_MANAGE = "DelegationService._require_pool_manage"
 _PROTOCOL_WRITE = "ProtocolService.authorize_write"
 _PROTOCOL_READ = "ProtocolService.authorize_read"
 _BUDGET_NODE = "budget.tree_router._require_node_view"
 _SELF = "self: the data of the caller only"
 _TERMIN_READ = "calendar.rules.can_read (AppointmentService._readable_row)"
 _TERMIN_EDIT = "calendar.rules.can_edit"
+_ROLE_EDIT = "RoleService._can_edit_roles (team.roles in the team or admin.roles, 003546)"
+_ROLE_ASSIGN = "RoleService._may_assign (team.roles or admin.offices, spec 003506)"
 _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of the list)"
 
 _TEAM_MANAGE = "TeamService (managed_team_ids: team.manage or a manager row, spec 003066)"
@@ -134,8 +135,6 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/delegations/meetings/{meeting_id}/context"): _DELEGATION_VIEW,
     ("GET", "/api/delegations/meetings/{meeting_id}/recipients"): _DELEGATION_VIEW,
     ("GET", "/api/delegations/substitutes"): _DELEGATION_VIEW,
-    ("POST", "/api/delegations/substitutes"): _POOL_MANAGE,
-    ("DELETE", "/api/delegations/substitutes/{substitute_id}"): _POOL_MANAGE,
     ("GET", "/api/delegations/votes/{vote_id}/status"): (
         "DelegationService.vote_status (own delegations only)"
     ),
@@ -248,15 +247,28 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/protocols/{protocol_id}/pdf"): _PROTOCOL_READ,
     ("GET", "/api/protocols/{protocol_id}/pdf/public"): _PROTOCOL_READ,
     ("POST", "/api/protocols/{protocol_id}/votes"): _PROTOCOL_WRITE,
+    ("GET", "/api/permissions"): "the catalogue of keys and scopes, the same for every session",
+    ("GET", "/api/roles"): "RoleService.list_roles (team.view in the team, spec 003543)",
+    ("POST", "/api/teams/{team_id}/roles"): _ROLE_EDIT,
+    ("GET", "/api/roles/{role_id}"): "RoleService.get_role (team.view in the team)",
+    ("PATCH", "/api/roles/{role_id}"): _ROLE_EDIT,
+    ("DELETE", "/api/roles/{role_id}"): _ROLE_EDIT,
+    ("GET", "/api/roles/{role_id}/holders"): "RoleService.holders_of (team.view in the team)",
+    ("GET", "/api/roles/{role_id}/memberships"): "RoleService.memberships_of (team.view)",
+    ("POST", "/api/roles/{role_id}/memberships"): _ROLE_ASSIGN,
+    ("PATCH", "/api/memberships/{membership_id}"): _ROLE_ASSIGN,
+    ("DELETE", "/api/memberships/{membership_id}"): _ROLE_ASSIGN,
+    (
+        "PUT",
+        "/api/memberships/{membership_id}/represents",
+    ): "RoleService.set_represents (admin.offices)",
     ("GET", "/api/teams"): "TeamService.listing (every team by name; isMember, canManage)",
     ("POST", "/api/teams"): "TeamService.create (team.create, or a manager of the parent)",
     ("GET", "/api/teams/{team_id}"): "TeamService.detail (members for a member or manager)",
     ("PATCH", "/api/teams/{team_id}"): _TEAM_MANAGE,
-    ("DELETE", "/api/teams/{team_id}"): _TEAM_MANAGE,
+    ("DELETE", "/api/teams/{team_id}"): "TeamService.delete (admin.teams, 409 with history)",
     ("GET", "/api/teams/{team_id}/info"): "TeamInfoService.read_info (member or manager, 003077)",
     ("PUT", "/api/teams/{team_id}/info"): _TEAM_MANAGE,
-    ("PUT", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
-    ("DELETE", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
     ("GET", "/api/todos/all/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards/{board_id}"): _TODO_READ,

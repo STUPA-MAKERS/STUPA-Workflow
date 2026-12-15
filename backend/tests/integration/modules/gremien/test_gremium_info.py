@@ -1,6 +1,6 @@
 """The Info tab of a Gremium against a real Postgres (spec 001010, 001011, 001012, 001013, 001014).
 
-The read follows the gate of the tab "Gremien" (member, ``gremium.view_all``, admin,
+The read follows the gate of the tab "Gremien" (member, ``team.view``, admin,
 else 404). The save needs ``info.write`` from the own gremium role: no admin bypass, and
 the OAuth scope caps it. A stale version gives 409, every save writes one audit entry.
 """
@@ -143,7 +143,7 @@ async def test_empty_info_reads_for_member_and_view_all(
         "updatedByName": None,
         "canEdit": False,
     }
-    viewer = Principal(sub="viewer-info", permissions={"gremium.view_all"})
+    viewer = Principal(sub="viewer-info", permissions={"team.view"})
     resp = _client(app_for, viewer).get(f"/api/committees/{w.gremium_id}/info")
     assert resp.status_code == 200
     assert resp.json()["canEdit"] is False
@@ -232,7 +232,7 @@ async def test_only_info_write_saves(
     w = await _world(maker)
     admin = Principal(sub="admin-info", roles=["admin"])
     capped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"gremium.view_all", "application.read"})
+        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "application.read"})
     )
     for principal in (w.member, admin, capped):
         resp = _client(app_for, principal).put(
@@ -241,7 +241,7 @@ async def test_only_info_write_saves(
         assert resp.status_code == 403, principal.sub
         assert resp.headers["content-type"].startswith("application/problem+json")
     scoped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"info.write", "gremium.view_all"})
+        sub=w.manager.sub, scope_permissions=frozenset({"info.write", "team.view"})
     )
     resp = _client(app_for, scoped).put(f"/api/committees/{w.gremium_id}/info", json=_body(0))
     assert resp.status_code == 200
@@ -290,7 +290,7 @@ async def test_deleted_editor_leaves_no_name(
     async with maker() as s:
         await s.execute(sa_delete(PrincipalRow).where(PrincipalRow.id == w.manager_id))
         await s.commit()
-    viewer = Principal(sub="viewer-info-2", permissions={"gremium.view_all"})
+    viewer = Principal(sub="viewer-info-2", permissions={"team.view"})
     out = _client(app_for, viewer).get(f"/api/committees/{w.gremium_id}/info").json()
     assert out["version"] == 1
     assert out["updatedByName"] is None

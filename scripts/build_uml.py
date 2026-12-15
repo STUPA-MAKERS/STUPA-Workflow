@@ -50,7 +50,6 @@ TEST = (
 )
 
 SHARED = ("app.shared", "app.db", "app.settings", "app.logging_config")
-SHARED_LAYER = 7
 IN_LIST = re.compile(r"^\s*\(?\s*(\w+)\s+IN\s*\((.*)\)\s*\)?\s*$", re.IGNORECASE | re.DOTALL)
 NUMBER = re.compile(r"^(\d{6})_")
 
@@ -147,7 +146,8 @@ def imports() -> tuple[dict[str, int], dict[str, str], Counter[tuple[str, str]]]
         for p in (BACKEND / "app" / "modules").iterdir()
         if p.is_dir() and (p / "__init__.py").exists()
     )
-    layer = {m: layer_of.get(m, 0) for m in modules} | {"shared": SHARED_LAYER}
+    shared_layer = max(layer_of.values())
+    layer = {m: layer_of.get(m, 0) for m in modules} | {"shared": shared_layer}
     path = {m: f"backend/app/modules/{m}" for m in modules} | {"shared": "backend/app/shared"}
     counts: Counter[tuple[str, str]] = Counter()
     for importer in graph.modules:

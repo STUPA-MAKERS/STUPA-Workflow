@@ -3,7 +3,6 @@
   "backend/tests/unit/modules/admin/test_cd_variants.py": 1,
   "backend/tests/unit/modules/admin/test_delete_gremium_inuse_conflict.py": 1,
   "backend/tests/unit/modules/admin/test_principal_merge_unit.py": 1,
-  "backend/tests/unit/modules/admin/test_principal_revoke_unit.py": 1,
   "backend/tests/unit/modules/application_types/test_application_types_service_unit.py": 1,
   "backend/tests/unit/modules/applications/test_application_decision.py": 1,
   "backend/tests/unit/modules/applications/test_applications_router.py": 1,

@@ -19,7 +19,7 @@ from app.modules.auth.policy import (
 from app.modules.auth.principal import Principal
 from app.modules.gremien import gremium_roles
 from tests._support.flow_fakes import fake_session
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = uuid4()
 OTHER = uuid4()
@@ -36,6 +36,8 @@ def roles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         return {GID} if perm == "session.manage" else set()
 
     monkeypatch.setattr(gremium_roles, "gremium_ids_with_permission", _ids)
+
+    patch_held(monkeypatch, _ids)
     return reads
 
 

@@ -70,6 +70,7 @@ from app.shared.errors import (
     NotFoundError,
     ValidationProblem,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 from tests.unit.conftest import Presence
 
 
@@ -92,6 +93,9 @@ class _Result:
 
     def scalar_one_or_none(self) -> Any:
         return self._rows[0] if self._rows else None
+
+    def tuples(self) -> Any:
+        return self
 
     def scalars(self) -> _Scalars:
         return _Scalars(self._rows)
@@ -209,7 +213,7 @@ def _principal(*perms: str, roles: list[str] | None = None, sub: str = "p") -> P
 
 
 def _admin() -> Principal:
-    return _principal(roles=["admin"], sub="mgr")
+    return Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def _patch_gids(monkeypatch: pytest.MonkeyPatch, fake: Any) -> None:
@@ -219,6 +223,7 @@ def _patch_gids(monkeypatch: pytest.MonkeyPatch, fake: Any) -> None:
     paths. The permissions module imports it for the vote.cast roster.
     """
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", fake)
+    patch_held(monkeypatch, fake)
     monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", fake)
 
 
@@ -484,14 +489,14 @@ async def test_is_participant_member(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_is_participant_view_all() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert (
-        await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view_all", sub="v")) is True
+        await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view", sub="v")) is True
     )
 
 
 async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> None:
     """Admit a delegation recipient as a participant.
 
-    `is_member` is False and `meeting.view_all` is absent, so `_delegated_meeting_ids`
+    `is_member` is False and `meeting.view` is absent, so `_delegated_meeting_ids`
     decides.
     """
     mid = uuid4()
@@ -513,13 +518,13 @@ async def test_delegated_meeting_ids_voting_only_branch() -> None:
 async def test_visible_gremium_ids_admin_none() -> None:
     """Return None for an admin.
 
-    An admin token scoped to `read` keeps the view through `meeting.view_all`.
+    An admin token scoped to `read` keeps the view through `meeting.view`.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc._visible_gremium_ids(_principal(roles=["admin"])) is None
-    assert await svc._visible_gremium_ids(_principal("meeting.view_all")) is None
+    assert await svc._visible_gremium_ids(_principal("meeting.view")) is None
     read_admin = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"meeting.view_all"})
+        sub="a", roles=["admin"], scope_permissions=frozenset({"meeting.view"})
     )
     assert await svc._visible_gremium_ids(read_admin) is None
 

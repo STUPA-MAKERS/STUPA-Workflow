@@ -116,7 +116,7 @@ async def _meeting_live(session: AsyncSession, meeting_id: UUID, gremium_id: UUI
 
 async def _voting_member_ids(session: AsyncSession, gremium_id: UUID) -> set[UUID]:
     """Return the members whose gremium role holds `vote.cast`."""
-    return set((await session.scalars(holders.voting_member_ids_stmt(gremium_id))).all())
+    return set((await session.execute(holders.voting_member_ids_stmt(gremium_id))).scalars().all())
 
 
 async def _find_seat(

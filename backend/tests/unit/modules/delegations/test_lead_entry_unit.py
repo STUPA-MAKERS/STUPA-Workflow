@@ -29,15 +29,16 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS
 GREMIUM_ID = uuid4()
 MEETING_ID = uuid4()
 FUTURE = (datetime.now(UTC) + timedelta(days=30)).date()
-_ADMIN = {"admin.delegations"}
+_ADMIN = {"admin.offices"}
 
 
 def _svc(db: Any, *, voting: bool = True) -> DelegationService:
     return DelegationService(db, load_settings(delegation_voting_enabled=voting))
 
 
-def _actor(sub: str = "lead", perms: set[str] | None = None) -> Principal:
-    return Principal(sub=sub, roles=["member"], permissions=perms or set())
+def _actor(sub: str = "lead", perms: set[str] | None = None, *, lead: bool = True) -> Principal:
+    teams = {GREMIUM_ID: frozenset({"session.manage"})} if lead else {}
+    return Principal(sub=sub, roles=["member"], permissions=perms or set(), team_permissions=teams)
 
 
 def _lead_roles(gremium_id: UUID = GREMIUM_ID) -> Any:
@@ -78,7 +79,7 @@ def _lead_payload(a: Any, b: Any) -> DelegationCreate:
 
 def _lead_db(*tail: Any, meeting: Any = None, gremium: Any = None) -> FakeSession:
     """Queue the reads of a lead entry: meeting, gremium, then the locked meeting."""
-    db = fake_session(_lead_roles(), *tail)
+    db = fake_session(*tail)
     meeting = meeting or _meeting()
     db.get_results = [meeting, gremium or _gremium(), meeting]
     return db
@@ -150,7 +151,7 @@ async def test_lead_entry_needs_the_lead() -> None:
     db = fake_session(result())
     db.get_results = [_meeting(), _gremium()]
     with pytest.raises(ForbiddenError, match="meeting lead"):
-        await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor())
+        await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor(lead=False))
 
 
 async def test_lead_entry_needs_the_gremium_gate() -> None:
@@ -199,7 +200,6 @@ async def test_lead_entry_locks_the_meeting_row() -> None:
     """The lead entry reads the meeting FOR UPDATE before the attendance read."""
     a, b = _person("a"), _person("b")
     db = _LockSpySession(
-        _lead_roles(),
         result(a),
         result(b),
         result(["vote.cast"]),
@@ -215,7 +215,7 @@ async def test_lead_entry_locks_the_meeting_row() -> None:
 
 async def test_lead_entry_rechecks_the_status_under_the_lock() -> None:
     """A meeting that closed before the lock gives 422, though the first read saw it live."""
-    db = fake_session(_lead_roles())
+    db = fake_session()
     db.get_results = [_meeting("live"), _gremium(), _meeting("closed")]
     with pytest.raises(ValidationProblem, match="live"):
         await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor())
@@ -281,7 +281,7 @@ async def test_lead_entry_reads_the_pool_of_the_member(
 
 def _lead_view_db(*tail: Any) -> FakeSession:
     """Queue the reads of the lead recipient list: view guard, then the lead check."""
-    db = fake_session(_lead_roles(), _lead_roles(), *tail)
+    db = fake_session(*tail)
     db.get_results = [_meeting(), _gremium()]
     return db
 
@@ -325,11 +325,10 @@ async def test_lead_recipients_filter_by_the_needle() -> None:
 
 async def test_lead_recipients_need_the_lead() -> None:
     """A member sees the roster but cannot list the pool of another member (403)."""
-    member = result((GREMIUM_ID, SimpleNamespace(permissions=[])))
-    db = fake_session(member, result())
+    db = fake_session(result(GREMIUM_ID), result())
     db.get_results = [_meeting(), _gremium()]
     with pytest.raises(ForbiddenError, match="meeting lead"):
-        await _svc(db).recipients(MEETING_ID, "", _actor("m"), uuid4())
+        await _svc(db).recipients(MEETING_ID, "", _actor("m", lead=False), uuid4())
 
 
 async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
@@ -351,7 +350,6 @@ async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
     )
     db = fake_session(
         result(me),
-        _lead_roles(),
         result((other, _meeting(), _gremium())),
         result(),
     )
@@ -359,7 +357,7 @@ async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
     out = await _svc(db).list(_actor(), MEETING_ID)
     assert [o.id for o in out] == [other.id]
     assert out[0].revocable is True
-    where = str(db.statements[2]).split("WHERE", 1)[1]
+    where = str(db.statements[1]).split("WHERE", 1)[1]
     assert "delegator_principal_id" not in where
 
 
@@ -384,7 +382,6 @@ async def test_list_for_the_lead_before_the_start_marks_only_own_rows() -> None:
     own = _row(me.id, uuid4())
     db = fake_session(
         result(me),
-        _lead_roles(),
         result((foreign, planned, _gremium()), (own, planned, _gremium())),
         result(),
     )
@@ -417,7 +414,7 @@ async def test_list_unknown_meeting_is_empty() -> None:
 
 async def test_revoke_by_lead_while_live() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
-    db = fake_session(_lead_roles(), result(), result())
+    db = fake_session(result(), result())
     db.get_results = [row, _meeting()]
     await _svc(db).revoke(row.id, _actor())
     assert db.deleted == [row]

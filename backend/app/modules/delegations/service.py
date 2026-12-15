@@ -133,7 +133,7 @@ async def _membership_with_vote_cast(
     voters = holders.voting_member_ids_stmt(gremium_id).where(
         holders.Membership.principal_id == principal_id
     )
-    return (await session.scalar(voters)) is not None
+    return bool((await session.execute(voters.limit(1))).scalars().all())
 
 
 async def _independently_eligible(
@@ -329,7 +329,11 @@ class DelegationService:
         """Return the members of the team with any role but a substitute role."""
         return set(
             (
-                await self.session.scalars(holders.member_ids_stmt([gremium_id], substitutes=False))
+                (
+                    await self.session.execute(
+                        holders.member_ids_stmt([gremium_id], substitutes=False)
+                    )
+                ).scalars()
             ).all()
         )
 
@@ -348,11 +352,11 @@ class DelegationService:
         """
         if actor.has(_ADMIN_PERM) or actor.has("meeting.view"):
             return
+        if await holds_gremium_permission(self.session, actor, _POOL_MANAGE_PERM, gremium_id):
+            return
         if gremium_id in await gremium_member_ids(self.session, actor.sub):
             return
         if gremium_id in await substitute_gremien_for_sub(self.session, actor.sub):
-            return
-        if await holds_gremium_permission(self.session, actor, _POOL_MANAGE_PERM, gremium_id):
             return
         raise ForbiddenError("Not allowed to view this gremium's delegation roster.")
 
@@ -1120,11 +1124,13 @@ class DelegationService:
         await self._assert_can_view_gremium(gremium_id, actor)
         rows = list(
             (
-                await self.session.scalars(
-                    substitutes.substitute_memberships_stmt([gremium_id]).order_by(
-                        holders.Membership.created_at
+                (
+                    await self.session.execute(
+                        substitutes.substitute_memberships_stmt([gremium_id]).order_by(
+                            holders.Membership.created_at
+                        )
                     )
-                )
+                ).scalars()
             ).all()
         )
         listed = await substitutes.represented_by(self.session, [r.id for r in rows])

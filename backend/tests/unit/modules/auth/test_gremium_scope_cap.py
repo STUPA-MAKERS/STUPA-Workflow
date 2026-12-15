@@ -27,7 +27,7 @@ from app.modules.livevote.service import MeetingService
 from app.modules.meetings import rules as permissions_mod
 from app.modules.meetings.models import Meeting
 from tests._support.flow_fakes import fake_session, result
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = uuid4()
 PID = uuid4()
@@ -56,6 +56,8 @@ def chair(monkeypatch: pytest.MonkeyPatch) -> None:
         return {GID} if perm in ALL_GREMIUM else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _all)
+
+    patch_held(monkeypatch, _all)
     monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", _all)
 
 
@@ -67,6 +69,8 @@ def nobody(monkeypatch: pytest.MonkeyPatch) -> None:
         return set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _none)
+
+    patch_held(monkeypatch, _none)
     monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", _none)
 
 
@@ -151,6 +155,8 @@ async def test_finalize_needs_the_gremium_key(monkeypatch: pytest.MonkeyPatch) -
         return {GID} if perm == "protocol.write" else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _write_only)
+
+    patch_held(monkeypatch, _write_only)
     svc = MeetingService(fake_session())
     meeting = _meeting()
     assert await svc.can_write(meeting, Principal(sub="w")) is True
@@ -162,6 +168,8 @@ async def test_finalize_needs_the_write_access(monkeypatch: pytest.MonkeyPatch) 
         return {GID} if perm == "protocol.finalize" else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _finalize_only)
+
+    patch_held(monkeypatch, _finalize_only)
     svc = MeetingService(fake_session())
     assert await svc.can_finalize(_meeting(), Principal(sub="f")) is False
 
@@ -169,7 +177,7 @@ async def test_finalize_needs_the_write_access(monkeypatch: pytest.MonkeyPatch) 
 async def test_admin_read_token_sees_all_but_cannot_manage(nobody: None) -> None:
     """Let an admin read token see all gremien without management rights.
 
-    `read` holds `meeting.view_all`, so the admin keeps the cross-gremium view.
+    `read` holds `meeting.view`, so the admin keeps the cross-gremium view.
     """
     svc = MeetingService(fake_session())
     token = _scoped("read", roles=["admin"])

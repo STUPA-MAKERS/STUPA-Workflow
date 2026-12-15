@@ -7,6 +7,7 @@ application.read: read_all, the creator and Gremium read.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -140,6 +141,9 @@ class _EmptyResult:
 
     def all(self) -> list[object]:
         return []
+
+    def tuples(self) -> Any:
+        return self
 
     def scalars(self) -> _EmptyResult:
         """Return the same empty result, so no pool entries either."""

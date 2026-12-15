@@ -121,7 +121,7 @@ async def test_the_language_reaches_every_source() -> None:
     [
         ("_invoices", ("budget.view", "budget.structure", "budget.book")),
         ("_expenses", ("budget.view", "budget.structure", "budget.book")),
-        ("_principals", ("admin.users", "admin.gremien")),
+        ("_principals", ("admin.users", "admin.teams")),
     ],
 )
 async def test_a_gated_source_answers_nothing_without_its_permission(
@@ -132,7 +132,7 @@ async def test_a_gated_source_answers_nothing_without_its_permission(
     assert await getattr(svc, source)("query", Principal(sub="u"), "de") == []
 
 
-@pytest.mark.parametrize("perm", ["admin.users", "admin.gremien"])
+@pytest.mark.parametrize("perm", ["admin.users", "admin.teams"])
 async def test_a_gremium_hit_needs_somewhere_to_go(perm: str) -> None:
     """A Gremium row links to the members page, which only an administrator may open.
 
@@ -266,7 +266,7 @@ async def test_a_gremium_hit_names_its_kind_not_its_slug(lang: str, expected: st
             return _Scalars()
 
     svc = SearchService(session=_Session())  # type: ignore[arg-type]
-    admin = Principal(sub="a", permissions={"admin.gremien"})
+    admin = Principal(sub="a", permissions={"admin.teams"})
     hits = await svc._gremien("stupa", admin, lang)
 
     assert [(h.title, h.subtitle) for h in hits] == [("Studierendenparlament", expected)]

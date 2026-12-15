@@ -203,7 +203,7 @@ async def test_only_members_notify_sends(
     w = await _world(maker)
     admin = Principal(sub=f"admin-{w.tag}", roles=["admin"])
     capped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"gremium.view_all", "info.write"})
+        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "info.write"})
     )
     for principal in (w.member, admin, capped):
         resp = _client(app_for, principal).post(
@@ -213,7 +213,7 @@ async def test_only_members_notify_sends(
         assert resp.headers["content-type"].startswith("application/problem+json")
     assert _mine(w.tag) == []
     scoped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"members.notify", "gremium.view_all"})
+        sub=w.manager.sub, scope_permissions=frozenset({"members.notify", "team.view"})
     )
     resp = _client(app_for, scoped).post(f"/api/committees/{w.gremium_id}/notify", json=_body())
     assert resp.status_code == 200

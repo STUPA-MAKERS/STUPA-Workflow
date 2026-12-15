@@ -59,13 +59,13 @@ async def substitutes_for(
 ) -> set[uuid.UUID]:
     """Return each substitute who may represent ``member_id`` in the team today."""
     stmt = substitute_memberships_stmt([team_id]).where(_represents(member_id))  # type: ignore[arg-type]
-    return {m.principal_id for m in (await session.scalars(stmt)).all()}
+    return {m.principal_id for m in (await session.execute(stmt)).scalars().all()}
 
 
 async def substitute_ids(session: AsyncSession, team_id: uuid.UUID) -> set[uuid.UUID]:
     """Return each substitute of the team today."""
     stmt = substitute_memberships_stmt([team_id])
-    return {m.principal_id for m in (await session.scalars(stmt)).all()}
+    return {m.principal_id for m in (await session.execute(stmt)).scalars().all()}
 
 
 async def members_for_substitute(
@@ -78,9 +78,13 @@ async def members_for_substitute(
         substitute represent each voting member.
     """
     memberships = (
-        await session.scalars(
-            substitute_memberships_stmt([team_id]).where(Membership.principal_id == substitute_id)
-        )
+        (
+            await session.execute(
+                substitute_memberships_stmt([team_id]).where(
+                    Membership.principal_id == substitute_id
+                )
+            )
+        ).scalars()
     ).all()
     if not memberships:
         return set(), False
@@ -110,7 +114,7 @@ async def substitute_team_ids_for_sub(session: AsyncSession, sub: str) -> set[uu
     account = await holders.account_id_of_sub(session, sub)
     if account is None:
         return set()
-    return set((await session.scalars(substitute_team_ids_stmt(account))).all())
+    return set((await session.execute(substitute_team_ids_stmt(account))).scalars().all())
 
 
 async def substitute_memberships_of(
@@ -123,7 +127,7 @@ async def substitute_memberships_of(
     stmt = substitute_memberships_stmt().where(
         or_(Membership.principal_id == principal_id, Membership.id.in_(represented))
     )
-    return list((await session.scalars(stmt)).all())
+    return list((await session.execute(stmt)).scalars().all())
 
 
 def substitute_or_represented_stmt(ids: list[uuid.UUID]) -> list[Select[uuid.UUID]]:

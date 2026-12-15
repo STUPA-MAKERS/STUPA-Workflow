@@ -150,17 +150,19 @@ async def actionable_principal_emails(
 
     transitions = list(
         (
-            await session.scalars(
-                select(Transition)
-                .where(
-                    Transition.flow_version_id == app.flow_version_id,
-                    Transition.from_state_id == app.current_state_id,
-                    Transition.automatic.is_(False),
-                    Transition.branch.is_(None),
-                    Transition.requires_action.is_(True),
+            (
+                await session.execute(
+                    select(Transition)
+                    .where(
+                        Transition.flow_version_id == app.flow_version_id,
+                        Transition.from_state_id == app.current_state_id,
+                        Transition.automatic.is_(False),
+                        Transition.branch.is_(None),
+                        Transition.requires_action.is_(True),
+                    )
+                    .order_by(Transition.order)
                 )
-                .order_by(Transition.order)
-            )
+            ).scalars()
         ).all()
     )
     if not transitions:
@@ -185,13 +187,15 @@ async def _resolved_principals(
     if not principal_ids:
         return []
     rows = (
-        await session.scalars(
-            select(Principal).where(
-                Principal.id.in_(principal_ids),
-                Principal.active.is_(True),
-                Principal.email.is_not(None),
+        (
+            await session.execute(
+                select(Principal).where(
+                    Principal.id.in_(principal_ids),
+                    Principal.active.is_(True),
+                    Principal.email.is_not(None),
+                )
             )
-        )
+        ).scalars()
     ).all()
     return [(row.id, str(row.email), await resolve_principal(session, row, now)) for row in rows]
 
@@ -231,13 +235,17 @@ async def _open_vote_casters(session: AsyncSession, app: Application, now: datet
     from app.modules.voting.service import VotingService
 
     votes = (
-        await session.scalars(
-            select(Vote).where(Vote.application_id == app.id, Vote.status == "open")
-        )
+        (
+            await session.execute(
+                select(Vote).where(Vote.application_id == app.id, Vote.status == "open")
+            )
+        ).scalars()
     ).all()
     if not votes or app.vote_gremium_id is None:
         return []
-    member_ids = (await session.scalars(holders.member_ids_stmt([app.vote_gremium_id]))).all()
+    member_ids = (
+        (await session.execute(holders.member_ids_stmt([app.vote_gremium_id]))).scalars().all()
+    )
     voting = VotingService(session)
 
     async def casts_any(principal: AuthPrincipal) -> bool:

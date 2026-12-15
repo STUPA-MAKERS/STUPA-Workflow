@@ -380,7 +380,11 @@ class MeetingRuleOps(MeetingReads):
     async def vote_eligible_count(self, gremium_id: UUID) -> int:
         """Return the roster size for the quorum: active members with a `vote.cast` role."""
         return len(
-            set((await self.session.scalars(holders.voting_member_ids_stmt(gremium_id))).all())
+            set(
+                (await self.session.execute(holders.voting_member_ids_stmt(gremium_id)))
+                .scalars()
+                .all()
+            )
         )
 
 

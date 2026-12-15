@@ -1,4 +1,4 @@
-"""The global right ``meeting.edit_all`` (spec 003318).
+"""The global right ``agenda.write`` (spec 003318).
 
 The holder has no role in the Gremium. It reads every meeting, creates one, changes its
 settings and its agenda items, and gets 403 for the start of the meeting and the done
@@ -36,7 +36,7 @@ async def test_edit_all_edits_every_meeting(
 ) -> None:
     """(spec 003318): read, create, settings and agenda items without a Gremium role."""
     s = await seed(maker, status="planned", items=2)
-    await _editor(maker, api, {"meeting.edit_all"})
+    await _editor(maker, api, {"agenda.write"})
     meeting = f"/api/meetings/{s.meeting_id}"
     agenda = f"{meeting}/agenda"
     with TestClient(api) as client:

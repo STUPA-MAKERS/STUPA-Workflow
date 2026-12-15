@@ -31,6 +31,9 @@ class FakeResult:
         self._items = items
         self.rowcount = len(items)
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 

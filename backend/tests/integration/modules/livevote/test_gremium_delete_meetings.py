@@ -118,12 +118,12 @@ async def test_gremium_delete_with_an_open_vote_is_refused(
 async def test_gremium_delete_with_a_final_protocol_needs_the_permission(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """``admin.gremien`` alone does not delete a final protocol.
+    """``admin.teams`` alone does not delete a final protocol.
 
     A draft protocol needs no further right.
     """
     s = await seed(maker, status="closed", votes=("closed",), protocol="final")
-    gremien_admin = Principal(sub="gremien-admin", permissions={"admin.gremien"})
+    gremien_admin = Principal(sub="gremien-admin", permissions={"admin.teams"})
     async with maker() as session:
         with pytest.raises(ForbiddenError, match="delete_finalized") as err:
             await ConfigService(session).delete_gremium(s.gremium_id, gremien_admin)
@@ -193,7 +193,7 @@ async def test_gremium_delete_removes_the_files_of_its_to_do_comments(
         session.add(attachment)
         await session.commit()
 
-    admin = Principal(sub="gremien-admin", permissions={"admin.gremien"})
+    admin = Principal(sub="gremien-admin", permissions={"admin.teams"})
     async with maker() as session:
         await ConfigService(session, storage=storage).delete_gremium(s.gremium_id, admin)
 

@@ -147,7 +147,7 @@ async def test_former_global_keys_grant_nothing(session: AsyncSession) -> None:
 
     A stale grant of these keys opens neither the write nor the finalize path.
 
-    The global ``meeting.view_all`` still reads every gremium.
+    The global ``meeting.view`` still reads every gremium.
     """
     _, meeting, protocol, _ = await _gremium_with_protocol(session, role_perms=[])
     svc = ProtocolService(session)
@@ -156,7 +156,7 @@ async def test_former_global_keys_grant_nothing(session: AsyncSession) -> None:
         await svc.authorize_write_meeting(meeting.id, stale)
     with pytest.raises(ForbiddenError):
         await svc.authorize_finalize(protocol.id, stale)
-    viewer = Principal(sub="org-view", permissions={"meeting.view_all"})
+    viewer = Principal(sub="org-view", permissions={"meeting.view"})
     await svc.authorize_read(protocol.id, viewer)
 
 
@@ -172,7 +172,7 @@ async def test_admin_writes_and_finalizes_unless_scope_caps(
     read_token = Principal(
         sub="org-admin",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read", "meeting.view_all"}),
+        scope_permissions=frozenset({"application.read", "meeting.view"}),
     )
     await svc.authorize_read(protocol.id, read_token)
     with pytest.raises(ForbiddenError):

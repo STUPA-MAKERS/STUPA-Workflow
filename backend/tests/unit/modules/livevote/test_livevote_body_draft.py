@@ -157,7 +157,7 @@ async def test_scoped_token_without_protocol_write_gets_not_protokollant() -> No
 
     The scope cap refuses before any read.
     """
-    principal = Principal(sub="keeper", scope_permissions=frozenset({"meeting.view_all"}))
+    principal = Principal(sub="keeper", scope_permissions=frozenset({"meeting.view"}))
     conn, session, broker = _conn(principal=principal)
     await conn._handle_body_draft(_frame())
     assert _sent(conn) == [{"type": "error", "code": "not_protokollant"}]

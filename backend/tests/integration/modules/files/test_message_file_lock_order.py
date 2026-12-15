@@ -202,7 +202,7 @@ async def test_a_gremium_delete_and_an_infected_verdict_both_finish(
         session.add_all(files)
         await session.commit()
         gremium_id = gremium.id
-    admin = Principal(sub="gremien-admin", permissions={"admin.gremien"})
+    admin = Principal(sub="gremien-admin", permissions={"admin.teams"})
 
     async def _remove(session: AsyncSession) -> None:
         await ConfigService(session, storage=MemoryStorage()).delete_gremium(gremium_id, admin)

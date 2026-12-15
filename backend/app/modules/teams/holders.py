@@ -191,7 +191,7 @@ async def permission_holder_ids(
 ) -> set[uuid.UUID]:
     """Return the accounts of ``permission_holder_ids_stmt``."""
     stmt = permission_holder_ids_stmt(permission, team_id, on=on, through_root=through_root)
-    return set((await session.scalars(stmt)).all())
+    return set((await session.execute(stmt)).scalars().all())
 
 
 async def role_holder_ids(
@@ -203,8 +203,8 @@ async def role_holder_ids(
     if role is None:
         return set()
     if role.key == MEMBER_ROLE_KEY and await _is_root(session, role.team_id):
-        return set((await session.scalars(_implicit_member_stmt(day))).all())
-    return set((await session.scalars(role_holder_ids_stmt([role_id], day))).all())
+        return set((await session.execute(_implicit_member_stmt(day))).scalars().all())
+    return set((await session.execute(role_holder_ids_stmt([role_id], day))).scalars().all())
 
 
 async def _is_root(session: AsyncSession, team_id: uuid.UUID) -> bool:
@@ -245,7 +245,7 @@ async def member_ids(
     """Return the members of ``team_ids`` on ``on``."""
     if not team_ids:
         return set()
-    return set((await session.scalars(member_ids_stmt(team_ids, on=on))).all())
+    return set((await session.execute(member_ids_stmt(team_ids, on=on))).scalars().all())
 
 
 def team_ids_of_account_stmt(
@@ -266,7 +266,9 @@ async def team_ids_of_account(
     session: AsyncSession, principal_id: uuid.UUID, *, on: date | None = None
 ) -> frozenset[uuid.UUID]:
     """Return the teams of which the account is a member on ``on``."""
-    return frozenset((await session.scalars(team_ids_of_account_stmt(principal_id, on=on))).all())
+    return frozenset(
+        (await session.execute(team_ids_of_account_stmt(principal_id, on=on))).scalars().all()
+    )
 
 
 async def held_roles(
@@ -426,9 +428,11 @@ async def role_ids_by_ref(session: AsyncSession, ref: str) -> set[uuid.UUID]:
     if role_id is not None:
         found = await session.scalar(select(Role.id).where(Role.id == role_id))
         return {found} if found is not None else set()
-    rows = await session.scalars(
-        select(Role.id).where(Role.key == ref, Role.team_id.in_(root_team_id_stmt()))
-    )
+    rows = (
+        await session.execute(
+            select(Role.id).where(Role.key == ref, Role.team_id.in_(root_team_id_stmt()))
+        )
+    ).scalars()
     return set(rows.all())
 
 
@@ -477,9 +481,13 @@ async def role_refs_by_account(
         )
         counting = set(
             (
-                await session.scalars(
-                    select(ACCOUNT.c.id).where(ACCOUNT.c.id.in_(account_ids), account_counts(day))
-                )
+                (
+                    await session.execute(
+                        select(ACCOUNT.c.id).where(
+                            ACCOUNT.c.id.in_(account_ids), account_counts(day)
+                        )
+                    )
+                ).scalars()
             ).all()
         )
         for pid in counting:

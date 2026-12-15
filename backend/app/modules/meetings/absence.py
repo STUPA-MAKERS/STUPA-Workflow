@@ -106,11 +106,13 @@ async def absence_notices(
         return []
     first = term_start(meeting.date, await gremium_term_month(session, meeting.gremium_id))
     conditions = unexcused(meeting.gremium_id, first, term_end(first))
-    here = await session.scalars(
-        select(MeetingAttendance.principal_id)
-        .join(Meeting, Meeting.id == MeetingAttendance.meeting_id)
-        .where(*conditions, Meeting.id == meeting.id)
-    )
+    here = (
+        await session.execute(
+            select(MeetingAttendance.principal_id)
+            .join(Meeting, Meeting.id == MeetingAttendance.meeting_id)
+            .where(*conditions, Meeting.id == meeting.id)
+        )
+    ).scalars()
     absent_here = frozenset(here.all())
     if not absent_here:
         return []
@@ -133,14 +135,16 @@ async def absence_notices(
 
 async def manager_emails(session: AsyncSession, gremium_id: UUID) -> list[str]:
     """Return the addresses of the persons with ``session.manage`` in the Gremium."""
-    rows = await session.scalars(
-        select(PrincipalRow.email).where(
-            PrincipalRow.id.in_(
-                holders.permission_holder_ids_stmt(
-                    MANAGE_PERMISSION, gremium_id, through_root=False
-                )
-            ),
-            PrincipalRow.email.is_not(None),
+    rows = (
+        await session.execute(
+            select(PrincipalRow.email).where(
+                PrincipalRow.id.in_(
+                    holders.permission_holder_ids_stmt(
+                        MANAGE_PERMISSION, gremium_id, through_root=False
+                    )
+                ),
+                PrincipalRow.email.is_not(None),
+            )
         )
-    )
+    ).scalars()
     return sorted({email for email in rows.all() if email})

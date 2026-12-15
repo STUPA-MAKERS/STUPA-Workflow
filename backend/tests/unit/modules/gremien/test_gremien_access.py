@@ -1,4 +1,4 @@
-"""Unit tests of the gate of the tab "Gremien": member, ``gremium.view_all``, admin, else 404."""
+"""Unit tests of the gate of the tab "Gremien": member, ``team.view``, admin, else 404."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ ROLE = SimpleNamespace(permissions=[])
 
 
 def test_views_all_for_permission_and_admin() -> None:
-    assert access.views_all(Principal(sub="a", permissions={"gremium.view_all"}))
+    assert access.views_all(Principal(sub="a", permissions={"team.view"}))
     assert access.views_all(
         Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )

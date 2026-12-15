@@ -180,7 +180,7 @@ async def test_scope_of_a_member_and_of_an_admin(grants: Grants) -> None:
 
 @pytest.mark.parametrize(
     ("key", "writes"),
-    [("todo.read_all", False), ("todo.all", True)],
+    [("todo.read", False), ("todo.write", True)],
 )
 async def test_a_global_key_reads_every_shared_board_and_no_foreign_personal_one(
     grants: Grants, key: str, writes: bool
@@ -203,8 +203,8 @@ async def test_a_global_key_reads_every_shared_board_and_no_foreign_personal_one
 @pytest.mark.parametrize(
     ("scope", "reads", "writes"),
     [
-        (frozenset({"todo.read_all"}), True, False),
-        (frozenset({"todo.write", "todo.configure", "todo.all"}), True, True),
+        (frozenset({"todo.read"}), True, False),
+        (frozenset({"todo.write", "todo.configure", "todo.write"}), True, True),
         (frozenset({"vote.manage"}), False, False),
     ],
 )
@@ -214,7 +214,7 @@ async def test_the_scope_caps_the_global_keys(
     """Cap the global keys with the token scope."""
     grants.member = set()
     access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    token = _p(permissions={"todo.all", "todo.read_all"}, scope_permissions=scope)
+    token = _p(permissions={"todo.write", "todo.read"}, scope_permissions=scope)
     assert await access.can_read(board(team_id=G2), token) is reads
     assert await access.can_write(board(team_id=G2), token) is writes
     assert await access.can_read(_free(), token) is reads
@@ -224,7 +224,7 @@ async def test_an_admin_read_token_reads_every_team_board_but_writes_none(
     grants: Grants,
 ) -> None:
     access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    token = _p(roles=["admin"], scope_permissions=frozenset({"todo.read_all", "meeting.view_all"}))
+    token = _p(roles=["admin"], scope_permissions=frozenset({"todo.read", "meeting.view"}))
     assert await access.can_read(board(team_id=G2), token)
     assert not await access.can_write(board(team_id=G2), token)
     assert not await access.can_read(board(**_PERSONAL_MINE), token)
@@ -234,7 +234,7 @@ async def test_an_admin_read_token_reads_every_team_board_but_writes_none(
     assert scope == ReadScope(all_shared=True)
 
 
-@pytest.mark.parametrize("key", ["todo.read_all", "todo.all"])
+@pytest.mark.parametrize("key", ["todo.read", "todo.write"])
 async def test_the_read_scope_of_a_global_key_holds_every_shared_board(
     grants: Grants, key: str
 ) -> None:
@@ -285,12 +285,12 @@ async def test_agenda_gremien_are_the_gremien_of_the_inherent_teams(
 
 def test_the_token_gate_lets_every_read_key_through() -> None:
     assert access_mod.token_reads(_p())
-    for key in ("todo.write", "todo.all", "todo.read_all"):
+    for key in ("todo.write", "todo.write", "todo.read"):
         assert access_mod.token_reads(_p(scope_permissions=frozenset({key})))
     assert not access_mod.token_reads(_p(scope_permissions=frozenset({"todo.configure"})))
 
 
 def test_who_creates_a_free_board() -> None:
     assert access_mod.can_create_board(_p(roles=["admin"]))
-    assert access_mod.can_create_board(_p(permissions={"todo.create_board"}))
-    assert not access_mod.can_create_board(_p(permissions={"todo.all"}))
+    assert access_mod.can_create_board(_p(permissions={"team.create"}))
+    assert not access_mod.can_create_board(_p(permissions={"todo.write"}))

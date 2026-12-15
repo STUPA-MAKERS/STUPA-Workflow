@@ -36,6 +36,9 @@ class _Rows:
     def scalar_one_or_none(self) -> Any:
         return self._rows[0] if self._rows else None
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _Rows:
         return self
 

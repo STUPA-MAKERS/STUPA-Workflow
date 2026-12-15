@@ -185,8 +185,8 @@ def test_feed_returns_ics_with_meeting(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 def test_external_calendar_routes_need_admin_calendars(method: str, path: str) -> None:
-    """(spec 000729): each route answers 403 without `admin.calendars`."""
-    other = Principal(sub="u1", permissions={"calendar.manage", "admin.gremien"})
+    """(spec 000729): each route answers 403 without `admin.integrations`."""
+    other = Principal(sub="u1", permissions={"calendar.manage", "admin.teams"})
     body = {"name": "Hochschule", "url": "https://example.org/a.ics"}
     resp = _client(fake_session(), other).request(method, path, json=body)
     assert resp.status_code == 403

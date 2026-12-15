@@ -10,7 +10,7 @@ The tests cover six areas.
 4. The inline lookups: `admin_square_logo`, `gremium_square_logo`,
    `square_logo_bytes`, and the resolver that never hands the square slot to
    the render service.
-5. `can_view_gremium`: member, `gremium.view_all`, admin, a scoped token.
+5. `can_view_gremium`: member, `team.view`, admin, a scoped token.
 6. The routes `GET /api/committees/{id}/logo` and
    `GET /api/admin/cd-variant-logos/{id}/square`: headers, ETag and 304, and the
    404 for a caller who may not see the Gremium.
@@ -547,7 +547,7 @@ def test_admin_square_logo_404_for_another_logo(app: FastAPI, client: TestClient
 
 
 def test_admin_square_logo_needs_the_permission(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.gremien")
+    _as(app, "admin", "admin.teams")
     response = client.get(f"/api/admin/cd-variant-logos/{LOGO_ID}/square")
     assert response.status_code == 403
 

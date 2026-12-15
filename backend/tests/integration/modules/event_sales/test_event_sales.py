@@ -664,7 +664,7 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         admin_token = Principal(
             sub="sales-admin",
             roles=["admin"],
-            scope_permissions=frozenset({"admin.pretix", "admin.mollie"}),
+            scope_permissions=frozenset({"admin.integrations", "admin.integrations"}),
         )
         world.login(admin_token)
         assert _code(client.post("/api/admin/pretix/test"), 403) == "cookie_session_required"
@@ -985,10 +985,10 @@ async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
     keeper = Principal(
-        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.mollie"}
+        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.integrations"}
     )
     booker = Principal(
-        sub="mollie-booker", email="booker@example.org", permissions={"admin.mollie", "budget.book"}
+        sub="mollie-booker", email="booker@example.org", permissions={"admin.integrations", "budget.book"}
     )
     with TestClient(world.app) as client:
         world.login(keeper)

@@ -64,7 +64,7 @@ async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal]:
     return (
         board,
         replace(user, permissions={"graph.view"}),
-        replace(reader, permissions={"graph.view", "todo.read_all"}),
+        replace(reader, permissions={"graph.view", "todo.read"}),
     )
 
 
@@ -270,7 +270,7 @@ async def test_the_page_link_hosts_needs_its_permission(api: Api, maker: Maker) 
     with TestClient(api.app) as client:
         assert client.get("/api/admin/link-hosts").status_code == 403
         assert client.put("/api/admin/link-hosts", json={"hosts": []}).status_code == 403
-    admin = replace(user, permissions={"admin.link_hosts", "audit.read", "audit.revert"})
+    admin = replace(user, permissions={"admin.integrations", "audit.read", "audit.revert"})
     api.login(admin)
     with TestClient(api.app) as client:
         assert _ok(client.get("/api/admin/link-hosts")) == {"hosts": []}

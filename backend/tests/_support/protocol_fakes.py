@@ -25,6 +25,9 @@ class FakeResult:
     def first(self) -> Any:
         return self._items[0] if self._items else None
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 

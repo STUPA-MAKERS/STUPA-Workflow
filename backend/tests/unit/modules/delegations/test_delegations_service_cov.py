@@ -400,7 +400,7 @@ async def test_list_admin_sees_all_with_meeting_filter() -> None:
             (row[0].delegate_principal_id, "Y", None),
         ),
     )
-    out = await _svc(db).list(_actor(perms={"admin.delegations"}), meeting_id=MEETING_ID)
+    out = await _svc(db).list(_actor(perms={"admin.offices"}), meeting_id=MEETING_ID)
     assert len(out) == 1
     assert out[0].direction is None
 
@@ -416,7 +416,7 @@ async def test_list_admin_without_principal_row_still_lists() -> None:
         result(row),
         _names(),
     )
-    out = await _svc(db).list(_actor(perms={"admin.delegations"}))
+    out = await _svc(db).list(_actor(perms={"admin.offices"}))
     assert len(out) == 1
     assert out[0].direction is None
 
@@ -760,49 +760,6 @@ async def test_vote_status_pool_seat_does_not_block(monkeypatch: pytest.MonkeyPa
     assert status.delegated_to_name is None
     assert status.exercising is True
     assert status.delegated_by_name == "Anna"
-
-
-async def test_require_pool_manage_admin_short_circuits() -> None:
-    """Let an admin manage the pool without a query."""
-    db = fake_session()
-    await _svc(db)._require_pool_manage(GREMIUM_ID, _actor(perms={"admin.delegations"}))
-    assert db.statements == []
-
-
-async def test_require_pool_manage_via_gremium_session_manage() -> None:
-    """Let a holder of the gremium role `session.manage` manage the pool."""
-    role = SimpleNamespace(permissions=["session.manage"])
-    db = fake_session(result((GREMIUM_ID, role)))
-    await _svc(db)._require_pool_manage(GREMIUM_ID, _actor())
-
-
-async def test_require_pool_manage_other_gremium_denied() -> None:
-    """Refuse `session.manage` of another Gremium with 403."""
-    role = SimpleNamespace(permissions=["session.manage"])
-    db = fake_session(result((uuid4(), role)))
-    with pytest.raises(ForbiddenError, match="session.manage"):
-        await _svc(db)._require_pool_manage(GREMIUM_ID, _actor())
-
-
-async def test_substitute_delete_success_audits() -> None:
-    """Delete a pool entry and audit it.
-
-    The fake session returns the audit lock and the audit predecessor.
-    """
-    row = SimpleNamespace(id=uuid4(), gremium_id=GREMIUM_ID)
-    db = fake_session(result(), result())
-    db.get_results = [row]
-    await _svc(db).substitute_delete(row.id, _actor(perms={"admin.delegations"}))
-    assert db.deleted == [row]
-    assert db.committed == 1
-    assert any(type(a).__name__ == "AuditEntry" for a in db.added)
-
-
-async def test_substitute_delete_not_found() -> None:
-    db = fake_session()
-    db.get_results = [None]
-    with pytest.raises(NotFoundError, match="substitute"):
-        await _svc(db).substitute_delete(uuid4(), _actor(perms={"admin.delegations"}))
 
 
 async def test_substitutes_list_with_member_resolves_both_names() -> None:
@@ -1187,7 +1144,7 @@ async def test_revoke_admin_skips_meeting_lookup() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
     db = fake_session(result(_me()), result(), result())
     db.get_results = [row]
-    await _svc(db).revoke(row.id, _actor(perms={"admin.delegations"}))
+    await _svc(db).revoke(row.id, _actor(perms={"admin.offices"}))
     assert db.deleted == [row]
 
 
@@ -1324,7 +1281,7 @@ async def test_recipients_non_member_403() -> None:
 
 
 async def test_meeting_view_all_perm_bypasses_view_check() -> None:
-    """Skip the view check for the global read permission `meeting.view_all`.
+    """Skip the view check for the global read permission `meeting.view`.
 
     An empty caller lookup is enough for `can_delegate` False.
     """
@@ -1332,7 +1289,7 @@ async def test_meeting_view_all_perm_bypasses_view_check() -> None:
         result(),
     )
     db.get_results = [_meeting(), _gremium()]
-    viewer = Principal(sub="v", roles=["member"], permissions={"meeting.view_all"})
+    viewer = Principal(sub="v", roles=["member"], permissions={"meeting.view"})
     ctx = await _svc(db).meeting_context(MEETING_ID, viewer)
     assert ctx.can_delegate is False
 
@@ -1380,13 +1337,13 @@ def test_recipient_out_is_camel_model() -> None:
 async def test_view_gremium_admin_with_read_scope_passes() -> None:
     """Let an admin with the `read` scope pass without a query.
 
-    The `read` scope carries `meeting.view_all`.
+    The `read` scope carries `meeting.view`.
     """
     admin = Principal(
         sub="admin",
         roles=["admin"],
         permissions=set(),
-        scope_permissions=frozenset({"application.read", "meeting.view_all"}),
+        scope_permissions=frozenset({"application.read", "meeting.view"}),
     )
     db = fake_session()
     await _svc(db)._assert_can_view_gremium(GREMIUM_ID, admin)
@@ -1396,8 +1353,8 @@ async def test_view_gremium_admin_with_read_scope_passes() -> None:
 async def test_view_gremium_admin_token_without_read_scope_denied() -> None:
     """Refuse an admin token without the `read` scope.
 
-    A `budget:write` token of an admin holds neither `meeting.view_all` nor
-    `admin.delegations`. Without a membership or a pool place it cannot read the roster of a
+    A `budget:write` token of an admin holds neither `meeting.view` nor
+    `admin.offices`. Without a membership or a pool place it cannot read the roster of a
     foreign gremium, which carries names and email addresses.
     """
     admin = Principal(

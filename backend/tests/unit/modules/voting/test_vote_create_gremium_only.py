@@ -31,7 +31,7 @@ from app.modules.voting.service import VotingService, secret_only
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ForbiddenError, ValidationProblem
 from tests._support.flow_fakes import fake_session, result
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = UUID("00000000-0000-0000-0000-0000000c0de1")
 OTHER = UUID("00000000-0000-0000-0000-0000000c0de2")
@@ -94,6 +94,8 @@ def _patch_gremium_perms(monkeypatch: pytest.MonkeyPatch, grants: dict[str, set[
         return set(grants.get(perm, set()))
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
+
+    patch_held(monkeypatch, _fake)
 
 
 def test_body_refuses_a_free_group_key() -> None:

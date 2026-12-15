@@ -508,25 +508,7 @@ async def test_revoke_admin_bypasses_deadline() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
     db = fake_session(result(_me()), result(), result())
     db.get_results = [row]
-    await _svc(db).revoke(row.id, _actor(perms={"admin.delegations"}))
-    assert db.deleted == [row]
-
-
-async def test_substitute_delete_not_found_404() -> None:
-    db = fake_session()
-    with pytest.raises(NotFoundError):
-        await _svc(db).substitute_delete(uuid4(), _actor(perms={"admin.delegations"}))
-
-
-async def test_substitute_delete_ok() -> None:
-    """Delete a pool entry.
-
-    The fake session returns the audit lock and the audit predecessor.
-    """
-    row = SimpleNamespace(id=uuid4(), gremium_id=GREMIUM_ID)
-    db = fake_session(result(), result())
-    db.get_results = [row]
-    await _svc(db).substitute_delete(row.id, _actor(perms={"admin.delegations"}))
+    await _svc(db).revoke(row.id, _actor(perms={"admin.offices"}))
     assert db.deleted == [row]
 
 
@@ -540,7 +522,7 @@ async def test_substitutes_list_resolves_names() -> None:
     )
     db = fake_session(result(row), _names((row.substitute_principal_id, "Sub", None)))
     db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor(perms={"admin.delegations"}))
+    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor(perms={"admin.offices"}))
     assert out[0].substitute_name == "Sub"
     assert out[0].member_id is None
 

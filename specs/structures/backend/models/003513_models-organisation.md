@@ -2,11 +2,10 @@
 id: "003513"
 title: The planned model of teams, roles and memberships
 kind: structure
-status: draft
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-15
 diagram: class
-implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/auth

@@ -26,7 +26,7 @@ from app.modules.meetings.rules import MeetingRules
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session, result
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = uuid4()
 PID = uuid4()
@@ -50,6 +50,8 @@ def _patch_gremium_perms(monkeypatch: pytest.MonkeyPatch, mapping: dict[str, set
         return mapping.get(perm, set())
 
     monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", _fake)
+
+    patch_held(monkeypatch, _fake)
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
 
 

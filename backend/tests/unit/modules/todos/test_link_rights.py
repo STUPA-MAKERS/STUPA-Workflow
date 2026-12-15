@@ -32,7 +32,7 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
 @pytest.mark.parametrize(
     ("kind", "perm"),
     [
-        ("gremium", "admin.gremien"),
+        ("gremium", "admin.teams"),
         ("invoice", "budget.book"),
         ("invoice", "invoice.manage"),
         ("expense", "budget.book"),

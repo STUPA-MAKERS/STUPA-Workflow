@@ -108,7 +108,7 @@ async def attendance_export(
     meetings = await session.scalar(select(func.count()).select_from(Meeting).where(in_range))
     present = await _present(session, in_range)
     seats = await _seats(session, in_range)
-    members = await session.scalars(holders.voting_member_ids_stmt(gremium_id))
+    members = (await session.execute(holders.voting_member_ids_stmt(gremium_id))).scalars()
     member_ids = frozenset(members.all()) | present.keys()
     wanted = member_ids | seats.keys()
     found = (

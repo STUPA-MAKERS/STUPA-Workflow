@@ -21,7 +21,7 @@ from app.modules.gremien import gremium_roles as gremium_roles_mod
 from app.modules.voting.service import VotingService, manages_votes_in_gremium
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session, result
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 
 def _patch_permitted(monkeypatch: pytest.MonkeyPatch, permitted: set[object]) -> None:
@@ -29,6 +29,8 @@ def _patch_permitted(monkeypatch: pytest.MonkeyPatch, permitted: set[object]) ->
         return permitted
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
+
+    patch_held(monkeypatch, _fake)
 
 
 async def test_manage_admin_ok() -> None:
@@ -64,6 +66,8 @@ async def test_manage_gremium_session_manage_ok(monkeypatch: pytest.MonkeyPatch)
         return {gid} if perm == "session.manage" else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
+
+    patch_held(monkeypatch, _fake)
     principal = Principal(sub="lead")
     service = VotingService(fake_session())
     await service.assert_can_manage_group(str(gid), None, principal)

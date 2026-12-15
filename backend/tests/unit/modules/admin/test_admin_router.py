@@ -43,14 +43,14 @@ from app.shared.errors import ConflictError, NotFoundError
 
 _ALL_PERMS = {
     "admin.site",
-    "admin.gremien",
+    "admin.teams",
     "admin.types",
     "admin.types_delete",
     "admin.roles",
     "admin.users",
-    "admin.group_mappings",
-    "gremien.gremium_roles",
-    "admin.delegations",
+    "admin.roles",
+    "admin.roles",
+    "admin.offices",
     "admin.deadlines",
     "webhook.manage",
 }
@@ -168,7 +168,7 @@ class _FakeConfig:
                 id=uuid4(),
                 key="admin",
                 label={"de": "Admin"},
-                permissions=["admin.gremien"],
+                permissions=["admin.teams"],
             )
         ]
 
@@ -430,7 +430,7 @@ def test_roles_write_needs_admin_roles_not_just_config(app: FastAPI, client: Tes
 
 
 def test_webhooks_need_webhook_manage(app: FastAPI, client: TestClient) -> None:
-    _as(app, {"admin.site", "admin.gremien", "admin.types", "admin.roles"})
+    _as(app, {"admin.site", "admin.teams", "admin.types", "admin.roles"})
     assert client.get("/api/admin/webhooks").status_code == 403
 
 
@@ -545,7 +545,7 @@ def test_roles_and_assignments_and_mappings(app: FastAPI, client: TestClient) ->
     Role assignments are read-only, because the roles come from the OIDC group mappings.
     """
     _as_admin(app)
-    assert client.get("/api/admin/roles").json()[0]["permissions"] == ["admin.gremien"]
+    assert client.get("/api/admin/roles").json()[0]["permissions"] == ["admin.teams"]
     created = client.post(
         "/api/admin/roles",
         json={"key": "r", "label": {"de": "R"}, "permissions": ["audit.read"]},
@@ -721,13 +721,13 @@ def test_webhook_delete_204_404_and_gate(app: FastAPI, client: TestClient) -> No
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 204
     missing = "00000000-0000-0000-0000-000000000000"
     assert client.delete(f"/api/admin/webhooks/{missing}").status_code == 404
-    _as(app, {"admin.gremien"})
+    _as(app, {"admin.teams"})
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 403
 
 
 def test_global_group_mapping_has_no_gremium(app: FastAPI, client: TestClient) -> None:
     """A global role mapping carries no gremium scope in the answer."""
-    _as(app, {"admin.group_mappings"})
+    _as(app, {"admin.roles"})
     body = {"oidcGroup": "fsr", "roleId": str(uuid4())}
     created = client.post("/api/admin/group-mappings", json=body)
     assert created.status_code == 201
@@ -817,10 +817,10 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
 ) -> None:
     """The account erasure on the privacy page picks a person by name or e-mail.
 
-    `privacy.manage` alone must read the principal search, and nothing else of the
+    `privacy.erase` alone must read the principal search, and nothing else of the
     user administration.
     """
-    _as(app, {"privacy.manage"})
+    _as(app, {"privacy.erase"})
     assert client.get("/api/admin/principals?q=max").status_code == 200
     patched = client.patch(f"/api/admin/principals/{uuid4()}", json={"active": False})
     assert patched.status_code == 403
@@ -857,7 +857,7 @@ def test_gremium_public_preview(app: FastAPI, client: TestClient) -> None:
 
 def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
     assert client.get("/api/admin/help").status_code == 401
-    _as(app, {"admin.gremien"})
+    _as(app, {"admin.teams"})
     assert client.get("/api/admin/help").status_code == 403
     assert client.put("/api/admin/help", json={}).status_code == 403
     _as(app, {"admin.site"})

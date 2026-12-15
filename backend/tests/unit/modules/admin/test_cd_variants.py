@@ -71,6 +71,9 @@ class FakeResult:
     def __init__(self, items: Iterable[Any] = ()) -> None:
         self._items = list(items)
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 

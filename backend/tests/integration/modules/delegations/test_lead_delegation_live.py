@@ -199,7 +199,7 @@ async def test_only_the_lead_and_only_while_live(
         by_member = client.post("/api/delegations", json=_body(s))
         act(api, other_lead)
         by_foreign_lead = client.post("/api/delegations", json=_body(s))
-        act(api, s.lead, scope=frozenset({"meeting.view_all"}))
+        act(api, s.lead, scope=frozenset({"meeting.view"}))
         scoped = client.post("/api/delegations", json=_body(s))
     assert planned.status_code == 422, planned.text
     assert by_member.status_code == 403, by_member.text

@@ -3,7 +3,7 @@
 ``test_privacy`` calls the services directly. This module drives the wired
 ``/api/admin/privacy`` router through the real ASGI request cycle. The tests cover:
 
-* the ``privacy.manage`` gate. It answers 401 without a session and 403 without the
+* the ``privacy.erase`` gate. It answers 401 without a session and 403 without the
   permission.
 * the erasure request queue with the list and the ``?status`` filter. Execute and
   reject answer 409 on a request that is no longer open.
@@ -127,7 +127,7 @@ def _as(app: FastAPI, perms: set[str]) -> None:
 
 
 def _as_dpo(app: FastAPI) -> None:
-    _as(app, {"privacy.manage"})
+    _as(app, {"privacy.erase"})
 
 
 def test_erasures_requires_auth_401(client: TestClient) -> None:
@@ -135,7 +135,7 @@ def test_erasures_requires_auth_401(client: TestClient) -> None:
 
 
 def test_erasures_forbidden_without_privacy_manage_403(app: FastAPI, client: TestClient) -> None:
-    """Refuse a logged-in user without privacy.manage, also for a mutation."""
+    """Refuse a logged-in user without privacy.erase, also for a mutation."""
     _as(app, {"admin.users"})
     r = client.get("/api/admin/privacy/erasures")
     assert r.status_code == 403

@@ -68,6 +68,9 @@ class FakeResult:
     def scalar_one(self) -> Any:
         return self._items[0]
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 
