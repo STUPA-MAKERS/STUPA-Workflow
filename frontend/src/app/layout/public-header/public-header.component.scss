@@ -101,13 +101,21 @@
   .pub__crumbs ::ng-deep [aria-current='page'] .btn {
     width: 100%;
   }
-  // A short segment shows three round dots on the middle of the line.
+  // A short segment shows three small round dots in the middle of its shape: the notch on the left
+  // and the tip on the right are not even, so the padding moves the dots 3px to the left.
+  .pub__crumbs ::ng-deep a:has(.pub__more) .btn {
+    padding-inline: 27px 25px;
+  }
   .pub__more {
+    --dot: radial-gradient(circle, currentColor 1.5px, transparent 2px);
     display: inline-block;
-    width: 22px;
+    width: 16px;
     height: 1lh;
     vertical-align: top;
-    background: radial-gradient(circle, currentColor 2.6px, transparent 3px) 0 50% / 8px 6px repeat-x;
+    background:
+      var(--dot) 0 50% / 4px 4px no-repeat,
+      var(--dot) 50% 50% / 4px 4px no-repeat,
+      var(--dot) 100% 50% / 4px 4px no-repeat;
   }
   // Only when every other segment is short does the current name end with "…".
   .pub__crumbs--tight ::ng-deep [aria-current='page'] {
