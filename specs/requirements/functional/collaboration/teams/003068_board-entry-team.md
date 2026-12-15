@@ -2,9 +2,11 @@
 id: "003068"
 title: A board entry names a team or a person
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003585"
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-15
 replaces:
   - "001063"
 implementation: null

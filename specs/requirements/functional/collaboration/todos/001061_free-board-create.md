@@ -2,9 +2,11 @@
 id: "001061"
 title: Admins and holders of todo.create_board create a free board
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003586"
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_only_the_permission_creates_a_free_board"
   - "frontend/src/app/pages/todos/board-picker/todo-board-picker.component.spec.ts:TodoBoardPickerComponent"

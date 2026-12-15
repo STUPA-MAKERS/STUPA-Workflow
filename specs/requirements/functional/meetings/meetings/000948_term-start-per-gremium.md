@@ -1,10 +1,10 @@
 ---
 id: "000948"
-title: Each Gremium has its own start month of the term
+title: Each team with meetings has its own start month of the term
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-15
 tests:
   - "backend/tests/unit/modules/livevote/test_meeting_periods_unit.py:test_absences_count_in_the_term_of_the_gremium"
   - "frontend/src/app/pages/admin/committees/gremium-dialog/gremium-dialog.component.spec.ts:termStartMonth"
@@ -21,10 +21,10 @@ scope:
   - frontend/src/app/pages/admin
 ---
 
-# Each Gremium has its own start month of the term
+# Each team with meetings has its own start month of the term
 
-A Gremium must have the setting `termStartMonth` (1 to 12). A term of the Gremium must start on the first day of this month and must run one year. The count of the unexcused absences (spec 000920) must use the value of the Gremium. The value `termStartMonth` of the meeting settings (spec 000906) must be only the start value of a new Gremium. Each Gremium that exists must get the value of the meeting settings.
+The meeting settings of a team must have the setting `termStartMonth` (1 to 12). A term of the team must start on the first day of this month and must run one year. The count of the unexcused absences (spec 000920) must use the value of the team. The value `termStartMonth` of the meeting defaults (spec 000906) must be only the start value of a team that gets `meetings`.
 
-Reason: The Amtszeit is a rule of the Satzung of one Gremium. Two Gremien can have different terms.
+Reason: The Amtszeit is a rule of the Satzung of one Gremium. Two teams can have different terms.
 
-Test: A backend unit test counts the absences of two Gremien with different start months.
+Test: A backend unit test counts the absences of two teams with different start months.

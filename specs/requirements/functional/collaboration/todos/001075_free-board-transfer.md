@@ -2,9 +2,11 @@
 id: "001075"
 title: A card moves between a free board and other shared boards
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003585"
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_card_moves_between_a_free_board_and_a_gremium_board"
 implementation:

@@ -2,9 +2,11 @@
 id: "001077"
 title: A board of a team takes more teams and persons
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003587"
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_gremium_board_takes_entries_and_every_member_edits"
   - "frontend/src/app/pages/todos/board-settings/todo-board-settings.component.spec.ts:TodoBoardSettingsComponent"

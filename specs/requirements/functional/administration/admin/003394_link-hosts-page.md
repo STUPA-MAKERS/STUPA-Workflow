@@ -2,9 +2,9 @@
 id: "003394"
 title: The admin page Link-Hosts holds the allowed hosts of web links
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-15
 implementation:
   - backend/app/modules/admin/router/site_router.py
   - backend/app/modules/admin/site_config_service.py
@@ -18,12 +18,12 @@ scope:
 
 # The admin page Link-Hosts holds the allowed hosts of web links
 
-The admin area must have the page `Link-Hosts` at `/admin/link-hosts` in the group `Erscheinungsbild` of the admin navigation, after `Funktionen`. Only a person with the permission `admin.link_hosts` (German `Link-Hosts verwalten`, English `Manage link hosts`) must be able to open the page and to change the list.
+The admin area must have the page `Link-Hosts` at `/admin/link-hosts` in the group `Erscheinungsbild` of the admin navigation, after `Funktionen`. Only a person with the permission `admin.integrations` (spec 003581) must be able to open the page and to change the list.
 
 The page must show the list of the entries of (spec 003392), with an action to add an entry and an action to remove an entry. The save of an entry that is not a host name, or a host name after `*.`, must answer 422 `link_host_invalid`. An entry with a scheme, a path, a port or an IP address is not a host name. The list must not hold the same entry twice.
 
 The save must write a new version of the site configuration and an audit entry. A revert of that entry must set the list back. After the update, the list must be empty. While the list is empty, the kind `Web-Link` must not show in `Verknüpfen` (spec 003395).
 
-Reason: The admin decides which pages a link may lead to. Each admin page has its own permission (spec 000369). An empty list is the off state, so the platform needs no feature switch for web links.
+Reason: The admin decides which pages a link may lead to. The page is one of the pages of `admin.integrations` (spec 003581). An empty list is the off state, so the platform needs no feature switch for web links.
 
-Test: A backend integration test saves a list without and with `admin.link_hosts`, refuses `https://example.org` and `10.0.0.1` with `link_host_invalid`, and reverts the audit entry. A frontend unit test adds and removes an entry.
+Test: A backend integration test saves a list without and with `admin.integrations`, refuses `https://example.org` and `10.0.0.1` with `link_host_invalid`, and reverts the audit entry. A frontend unit test adds and removes an entry.

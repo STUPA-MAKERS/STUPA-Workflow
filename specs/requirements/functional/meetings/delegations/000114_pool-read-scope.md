@@ -2,9 +2,11 @@
 id: "000114"
 title: Pool substitutes read like members
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003524"
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-15
 implementation:
   - backend/app/modules/gremien/pool.py
   - backend/app/modules/auth/rbac.py

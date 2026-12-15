@@ -1,20 +1,20 @@
 ---
 id: "003511"
-title: An assignment follows the merge and the erasure of an account
+title: A merge of accounts joins the memberships
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/admin/principal_merge.py
   - backend/app/modules/privacy
 ---
 
-# An assignment follows the merge and the erasure of an account
+# A merge of accounts joins the memberships
 
-The merge of two accounts (spec 000157) must move the assignments of the merged account to the account that stays. A merge that breaks the holder limit (spec 003505) or the overlap rule (spec 003506) must get 409 with the role. The erasure of an account must keep its assignments as history with the anonymized account, like the other references to an erased account.
+The merge of two accounts (spec 000157) must move the memberships of the merged account to the account that stays. When both accounts have memberships of one role whose terms overlap or touch, the merge must join them into one membership. The joined membership must have the earliest start and the latest end, and no end when one of them has no end. The lists of represented persons (spec 003563) of joined memberships must become one list. The merge must get 409 `holder_limit_exceeded` with the role only when the result breaks the holder limit (spec 003505). The merge must then run the sync of the account that stays (spec 003556).
 
-Reason: The history must stay complete, and a merge must not give a role more holders than its limit.
+Reason: Both accounts of one person often hold the same roles from the same OIDC groups. A refusal on each overlap would stop almost each merge. A join keeps the history and adds no holder.
 
-Test: An integration test merges two accounts and finds the assignment at the account that stays. A merge that breaks the limit gets 409. After an erasure the history keeps the assignment without the name.
+Test: An integration test merges two accounts with memberships of one role that overlap and finds one membership with the earliest start and the latest end at the account that stays. Two terms with a gap of one day stay two memberships.

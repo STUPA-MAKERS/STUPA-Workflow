@@ -2,9 +2,11 @@
 id: "000112"
 title: The substitute pool is the only substitute rule
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003524"
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-15
 implementation:
   - backend/app/modules/gremien/pool.py
 scope:

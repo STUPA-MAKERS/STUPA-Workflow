@@ -2,9 +2,11 @@
 id: "001067"
 title: Free boards show in the board picker after the team boards
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003589"
 owner: frederikbeimgraben
-updated: 2026-11-28
+updated: 2026-12-15
 tests:
   - "frontend/src/app/pages/todos/board-picker/todo-board-picker.component.spec.ts:TodoBoardPickerComponent"
 implementation:

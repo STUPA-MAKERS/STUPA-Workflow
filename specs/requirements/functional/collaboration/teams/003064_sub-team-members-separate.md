@@ -2,9 +2,11 @@
 id: "003064"
 title: A sub-team does not add its members to the parent team
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003530"
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/gremien

@@ -1,20 +1,14 @@
 ---
 id: "000154"
-title: A membership comes from an OIDC mapping, the page of the role or the bootstrap
+title: A membership has a fixed list of write paths
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "000266"
   - "000387"
-implementation:
-  - backend/app/modules/admin/oidc_mappings.py
-  - backend/app/modules/gremien/membership_sync.py
-  - frontend/src/app/pages/admin/group-mappings/group-mappings.component.ts
-  - backend/app/modules/auth/rbac.py
-  - backend/app/modules/auth/bootstrap.py
-  - mcp/antragsplattform_mcp/tools
+implementation: null
 scope:
   - backend/app/modules/auth
   - backend/app/modules/admin
@@ -22,6 +16,18 @@ scope:
   - mcp/
 ---
 
-# A membership comes from an OIDC mapping, the page of the role or the bootstrap
+# A membership has a fixed list of write paths
 
-A membership (spec 003518) of a role with the source `oidc` must come only from an OIDC mapping (spec 003521) or from the bootstrap. A membership of a role with the source `manual` must come only from the page of the role (spec 003506). Every principal must hold the role `member` of the root team. The platform must not have another write path for a membership, and no MCP tool must write a membership, a role or a mapping.
+Only these paths must write a membership (spec 003518):
+
+- The OIDC sync, for a role with the source `oidc` (spec 003555).
+- A person who assigns a role with the source `manual` (spec 003506, 003547), and the revert of such a change (spec 003551).
+- The bootstrap of the admins, for the role `admin` of the root team.
+- The make of a team, for its maker (spec 003545).
+- The archive of a team (spec 003567), the merge of accounts (spec 003511) and the erasure of an account (spec 003558).
+
+The platform must not have another write path for a membership.
+
+Reason: Each path has its own rule for who may write and what the audit log shows. A path outside the list gives a role without these rules.
+
+Test: A review and an import-linter contract find no write of the membership tables outside the module `teams`. An integration test gets 422 for a membership by hand of a role with the source `oidc`.

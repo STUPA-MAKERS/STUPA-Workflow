@@ -2,9 +2,9 @@
 id: "003512"
 title: A manual role can have a default end of the term
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/auth
@@ -14,7 +14,7 @@ scope:
 
 # A manual role can have a default end of the term
 
-A role with the source `manual` can have a default end of the term, a day and a month. A role without it has no default end. A person with `admin.roles` sets it on the page of the role. A day that the month does not have must get 422; 29 February is allowed and means 28 February in a year without it. When a person adds an assignment, the end date must be set in advance to the first date with this day and month after the start date. The person can change or clear it. The platform must not end an assignment in a different way than by its end date.
+A role with the source `manual` can have a default end of the term, a day and a month. A role without it has no default end. A person who can change the role (spec 003546) sets it on the page of the role. A day that the month does not have must get 422; 29 February is allowed and means 28 February in a year without it. When a person adds a membership, the page must set the end date in advance to the first date with this day and month after the start date. The person can change or clear it. The platform must not end a membership because of the default end.
 
 Reason: Many roles end on a fixed day of the year. The default is configuration of the role, so no date is in the code.
 

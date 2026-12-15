@@ -4,9 +4,10 @@ title: A Gremium entry stands for the members of the Gremium at the time of the 
 kind: functional
 status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-15
 replaced_by:
   - "003068"
+  - "003585"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

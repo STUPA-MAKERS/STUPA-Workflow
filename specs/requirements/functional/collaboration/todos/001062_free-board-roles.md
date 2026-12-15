@@ -2,9 +2,11 @@
 id: "001062"
 title: Each member entry of a free board has a role
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003587"
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_the_roles_of_the_entries_and_the_live_gremium"
 implementation:

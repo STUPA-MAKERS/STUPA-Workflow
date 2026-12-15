@@ -1,0 +1,50 @@
+---
+id: "003562"
+title: The migration renames, joins and splits the permissions of the old model
+kind: functional
+status: draft
+owner: frederikbeimgraben
+updated: 2026-12-15
+implementation: null
+structures:
+  - "003513"
+scope:
+  - backend/app/modules/teams
+  - backend/app/modules/auth
+---
+
+# The migration renames, joins and splits the permissions of the old model
+
+The migration must change the permissions of each role as follows:
+
+| Old permission | New permissions of the same role |
+| --- | --- |
+| `admin.gremien` | `admin.teams` |
+| `admin.group_mappings`, `gremien.gremium_roles` | `admin.roles` |
+| `admin.delegations` | `admin.offices` |
+| `admin.order_statuses`, `admin.event_statuses` | `admin.statuses` |
+| `admin.paperless`, `admin.pretix`, `admin.mollie`, `admin.calendars`, `admin.link_hosts` | `admin.integrations` |
+| `privacy.manage` | `privacy.erase`, `privacy.export`, `admin.privacy` |
+| `todo.create_board` | `team.create` |
+| `gremium.view_all` | `team.view` |
+| `meeting.view_all` | `meeting.view` |
+| `meeting.edit_all` | `meeting.view`, `agenda.write` |
+| `todo.read_all` | `todo.read` |
+| `todo.all` | `todo.read`, `todo.write` |
+
+The migration must also give these permissions, so that no person loses a right:
+
+| Role | Gets |
+| --- | --- |
+| Each role that holds `budget.book` | `invoice.manage` |
+| Each role that holds `session.manage` | `agenda.write` |
+| Each role of the team of a Gremium | `team.view`, `meeting.view`, `todo.read` |
+| Each role of a free team | `team.view`, `todo.read`, `todo.write` |
+| The role "Leitung" that the migration makes from the managers of a free team (spec 003560) | `team.manage`, `team.roles`, `todo.configure`, `info.write` |
+| Each other role that holds `team.manage` | `team.roles`, `info.write` |
+
+The migration must give no permission to the role `member` of the root team. After the migration, the catalogue must hold only the keys of spec 003537, and no role must hold a different key.
+
+Reason: Each right of each person must be the same before and after the migration. A Gremium is a team, so its admin right and its read right name the team. A member of a Gremium read its page, its meetings and its board without a permission; these reads are permissions now.
+
+Test: A migration test gives each old key to a role, runs the migration and reads the new keys of the first table. It reads the permissions of the second table for a role with `budget.book`, a role of a Gremium and the role "Leitung" of a free team. A unit test finds no old key in the catalogue.

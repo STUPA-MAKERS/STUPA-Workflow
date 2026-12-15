@@ -2,9 +2,11 @@
 id: "001060"
 title: A free board belongs to no single team
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003585"
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_only_the_permission_creates_a_free_board"
 implementation:

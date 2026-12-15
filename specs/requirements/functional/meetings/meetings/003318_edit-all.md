@@ -2,9 +2,11 @@
 id: "003318"
 title: A global right edits every meeting
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003576"
 owner: frederikbeimgraben
-updated: 2026-12-08
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_edit_all_edits_every_meeting"
   - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_without_edit_all_no_foreign_meeting"

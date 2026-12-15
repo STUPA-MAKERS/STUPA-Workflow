@@ -2,9 +2,9 @@
 id: "003419"
 title: Each row of the tab Sitzungen of a team has the menu of its meeting
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-10
+updated: 2026-12-15
 implementation:
   - frontend/src/app/features/gremien/gremium-meetings
   - backend/app/modules/gremien_overview
@@ -15,7 +15,7 @@ scope:
 
 # Each row of the tab Sitzungen of a team has the menu of its meeting
 
-Each row of a meeting in the tab Sitzungen of an inherent team (spec 003072) must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:003405). Its entries are the entries of a row on the page Sitzungen (spec 003417), from the same function, in this order:
+Each row of a meeting in the tab Sitzungen of a team with `meetings` on (spec 003527) must have a ⋮ menu (spec github.com/STUPA-MAKERS/ui-kit:003405). Its entries are the entries of a row on the page Sitzungen (spec 003417), from the same function, in this order:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |

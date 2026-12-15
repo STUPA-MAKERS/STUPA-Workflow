@@ -1,10 +1,10 @@
 ---
 id: "002600"
-title: Gremium verwalten opens the Gremium on the Gremien page
+title: Team verwalten opens the team on the admin page of the teams
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-15
 tests:
   - "frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.spec.ts:GremiumDetailComponent"
 implementation:
@@ -13,10 +13,10 @@ scope:
   - frontend/src/app/features/gremien
 ---
 
-# Gremium verwalten opens the Gremium on the Gremien page
+# Team verwalten opens the team on the admin page of the teams
 
-The action "Gremium verwalten" of the detail page of a Gremium must open the Gremien page of the Verwaltung (`/admin/committees`) with the query parameter `open=<gremium id>`. The action must not open the members page of the Gremium. The button in the head and the entry in the ⋮ menu of the phone are the same action.
+The action "Team verwalten" of the page of a team must open the page of the teams of the Verwaltung (`/admin/committees`) with the query parameter `open=<team id>`. Only a person with `admin.teams` must see the action. The button in the head and the entry in the ⋮ menu of the phone are the same action.
 
-Reason: The settings and the roles of a Gremium are on the Gremien page. The members page shows only one part of the Gremium.
+Reason: The meeting settings and the features of a team are on the page of the teams of the Verwaltung.
 
 Test: A frontend test that the button and the menu entry open `/admin/committees?open=<id>`.

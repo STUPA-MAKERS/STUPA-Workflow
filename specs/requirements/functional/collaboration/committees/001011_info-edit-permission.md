@@ -1,10 +1,10 @@
 ---
 id: "001011"
-title: Only info.write edits the Info of a Gremium
+title: Only info.write edits the Info of a team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/gremien/test_gremium_info.py:test_only_info_write_saves"
 implementation:
@@ -18,10 +18,10 @@ scope:
   - frontend/src/app/features/gremien
 ---
 
-# Only info.write edits the Info of a Gremium
+# Only info.write edits the Info of a team
 
-Only a holder of the Gremium permission `info.write` in that Gremium must be able to change the text and the links of the Info tab. The forced roles `vorstand` and `manager` must have `info.write` by default. The role `member` must not have it by default. A global role must not grant it (spec 000267). The OAuth scope `committees:write` must cap it.
+Only a holder of `info.write` in a team must be able to change the text and the links of the Info tab of that team. The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `committees:write` must cap it.
 
-Reason: The managers of a Gremium own its standing information. A separate permission lets a Gremium give the right to other roles, for example a Schriftführung.
+Reason: A separate permission lets a team give the right to the role that owns its standing information, for example a Schriftführung. `team.manage` changes the settings of a team and not its content (spec 003583).
 
-Test: A backend test that a `manager` saves, a `member` gets 403 and an admin without a membership gets 403.
+Test: A backend test that a holder of `info.write` saves, a member with only `team.manage` gets 403 and a person with only the role `admin` gets 403.

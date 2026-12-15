@@ -2,9 +2,9 @@
 id: "002920"
 title: The scope paperless:use carries only paperless.use
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-15
 tests:
   - "backend/tests/unit/modules/auth/test_paperless_scope.py:test_the_scope_carries_only_paperless_use"
   - "backend/tests/unit/modules/auth/test_paperless_scope.py:test_the_consent_shows_the_scope_only_to_a_holder"
@@ -34,7 +34,7 @@ The OAuth scope `paperless:use` must carry exactly the permission `paperless.use
 - `POST /api/links`, `GET /api/links` and `DELETE /api/links/{id}` with a Paperless end
 - `GET /api/links/targets?kind=paperless`
 
-A token without the scope must get 403 there as before (`link_forbidden` or `forbidden`). No scope must carry `admin.paperless`.
+A token without the scope must get 403 there as before (`link_forbidden` or `forbidden`). No scope must carry `admin.integrations` (spec 003581).
 
 Reason: An agent links many Paperless documents with invoices, Buchungen and Anträge, and a person must not do each link in the browser. The archive can hold confidential documents, so the owner of the token gives this right on purpose. The consent page offers only the scopes that the client asks for, so a scope outside the default of the MCP never reaches the consent page, and no person can give it.
 

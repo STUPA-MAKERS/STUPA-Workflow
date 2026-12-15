@@ -1,20 +1,20 @@
 ---
 id: "003510"
-title: The holders of a manual role are readable through the API and the MCP
+title: The API answers the memberships and the holders of a role
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/admin
   - mcp/
 ---
 
-# The holders of a manual role are readable through the API and the MCP
+# The API answers the memberships and the holders of a role
 
-The API must answer the assignments of a role with the history, and the holders on a date (spec 003507), behind `admin.roles` or `admin.offices`. The MCP must have a tool for each of the two reads. No MCP tool must add, change or remove an assignment (spec 000154).
+The API must answer the holders of a role on a date with `GET /api/roles/{id}/holders?date=`, through the holder query (spec 003522). Without a date, it must answer the holders of today. The API must answer the memberships of a role with the history with `GET /api/roles/{id}/memberships`. A person who may read the team of the role (spec 003574) must be able to read the holders of today. Only a person with `team.roles` in the team of the role, `admin.roles` or `admin.offices` must be able to read the memberships and the holders of a date before today (403).
 
-Reason: An agent can answer who holds a role. A write stays with a person on the page of the role.
+Reason: The members of a team know who holds its roles today. The history of a person in a role is personal data, so only the persons who manage the roles read it.
 
-Test: The MCP tool test reads the assignments of a role and the holders on a date. The tool list of the MCP has no tool that writes an assignment.
+Test: An integration test reads the holders of today as a member of the team. The same person gets 403 for a date before today and for the memberships. A person with `admin.offices` reads both. A person who may not read the team gets 404.

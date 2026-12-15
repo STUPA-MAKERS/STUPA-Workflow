@@ -1,10 +1,10 @@
 ---
 id: "003381"
-title: A Gremium can name its Vorsitz role
+title: A team can name its Vorsitz role
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/gremien
@@ -12,10 +12,10 @@ scope:
   - frontend/src/app/pages/admin/committees
 ---
 
-# A Gremium can name its Vorsitz role
+# A team can name its Vorsitz role
 
-On the edit page of a Gremium, an admin must be able to choose one role of this Gremium as the Vorsitz role, or no role. The Gremium must store the choice as a reference to the role. A role of a different Gremium must get 422. When an admin deletes the role, the Gremium must have no Vorsitz role. The platform must not set a Vorsitz role itself. The change must go into the audit log like the other settings of a Gremium.
+In the meeting settings of a team with `meetings` on, a person with `admin.teams` must be able to choose one role of this team as the Vorsitz role, or no role. The team must store the choice as a reference to the role. A role of a different team must get 422. The delete of the role must get 409 while the team names it (spec 003544). The platform must not set a Vorsitz role itself. The change must go into the audit log like the other settings of a team.
 
-Reason: The roles of a Gremium are its own configuration, and each Gremium has its own name and key for its Vorsitz. Only the Gremium can say which of its roles is the Vorsitz. The members of the role come from the OIDC groups, so the holder stays current without a change by hand.
+Reason: The roles of a team are its own configuration, and each team has its own name for its Vorsitz. Only the team can say which of its roles is the Vorsitz. The holders of the role come from its memberships (spec 003518), so the holder stays current without a second change.
 
-Test: An integration test sets a role of the Gremium as the Vorsitz role and reads it back. A role of a different Gremium gets 422. After the delete of the role, the Gremium has no Vorsitz role.
+Test: An integration test sets a role of the team as the Vorsitz role and reads it back. A role of a different team gets 422. The delete of the role gets 409.

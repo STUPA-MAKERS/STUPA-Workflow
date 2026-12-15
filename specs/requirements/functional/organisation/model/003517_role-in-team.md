@@ -1,8 +1,8 @@
 ---
 id: "003517"
-title: A role belongs to one team and has permissions of one catalogue
+title: A role belongs to exactly one team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null
@@ -13,10 +13,10 @@ scope:
   - backend/app/modules/auth
 ---
 
-# A role belongs to one team and has permissions of one catalogue
+# A role belongs to exactly one team
 
-Each role must belong to exactly one team. A role must have a key that is unique in its team, a name in each language and a set of permissions. The platform must have one permission catalogue. Each permission must have the scope `organisation` or `team`. A role of the root team can hold permissions of both scopes; a role of a different team must hold only permissions of the scope `team` (422). A permission of the scope `team` acts only in the team of the role. A role of the root team that holds a permission of the scope `team` gives it in each team. The role `admin` of the root team must hold each permission of the scope `organisation` and only the permissions of the scope `team` that are given to it.
+Each role must belong to exactly one team. A role must have a key, a name in each language and a set of permissions. The key must be unique in the team of the role (409 `role_key_taken`). A role must not move to a different team.
 
-Reason: Today the global roles and the Gremium roles have two catalogues, two pages and two code paths. One role concept with a scope on each permission replaces both.
+Reason: The global roles and the Gremium roles had two pages and two code paths. One role concept replaces both.
 
-Test: A unit test checks that each permission of the catalogue has a scope. An integration test gets 422 for a permission of the scope `organisation` on a role of a non-root team. A person with a team permission in team A has it not in team B. A person with only the role `admin` has no `vote.cast` in a team.
+Test: An integration test makes two roles with the same key in two teams and gets 201 for each. A second role with the same key in one team gets 409.

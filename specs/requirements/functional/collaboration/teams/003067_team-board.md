@@ -1,10 +1,10 @@
 ---
 id: "003067"
-title: Every team has its own board
+title: Every team with the feature board has its own board
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/todos
@@ -12,10 +12,10 @@ scope:
   - backend/migrations
 ---
 
-# Every team has its own board
+# Every team with the feature board has its own board
 
-Every team must have exactly one own board. A board must be linked to its team, never to a Gremium: the board row must store the team and must not store a Gremium. The data migration must link the board of each Gremium to the inherent team of that Gremium, so its cards, columns and links stay. Code that needs the Gremium of a board must find it through the team. Each member of the team must edit the board, and each manager of the team must manage it. The extra entries of the board must add their roles as today.
+Every team with `board` on must have exactly one own board, and a team must have no second board. A board must be linked to its team: the board row must store the team. The name of the board is the name of the team. The rights on the board come from the to-do permissions of the team (spec 003587). A board must have no entries for a different team or for a person outside the team (spec 003585).
 
-Reason: The team decides the board access, not the Gremium.
+Reason: The team decides the board access through the permissions of its roles.
 
-Test: A backend test reads the board of a new team as a member and as a manager, and gets 404 as a person outside the team.
+Test: A backend test reads the board of a new team as a holder of "Mitglied", changes a column as a holder of "Leitung" and gets 404 as a person outside the team.

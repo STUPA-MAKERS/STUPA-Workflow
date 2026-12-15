@@ -2,9 +2,9 @@
 id: "001851"
 title: Only members.notify sends a message to the members
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/gremien/test_gremium_notify.py:test_only_members_notify_sends"
 implementation:
@@ -23,8 +23,8 @@ scope:
 
 # Only members.notify sends a message to the members
 
-Only a holder of the Gremium permission `members.notify` in that Gremium must be able to send a message to its members. The forced roles `vorstand` and `manager` must have `members.notify` by default, and a migration must add it to these roles in every existing Gremium. The role `member` must not have it by default. A global role must not grant it (spec 000267). The OAuth scope `committees:write` must cap it. The role editor must show it as "Mitglieder benachrichtigen".
+Only a holder of `members.notify` in a team must be able to send a message to the members of that team (spec 001852). The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `committees:write` must cap it. The role editor must show it as "Mitglieder benachrichtigen".
 
-Reason: A mail to all members is a message in the name of the Gremium. A separate permission lets a Gremium give the right to other roles, for example a Schriftführung.
+Reason: A mail to all members is a message in the name of the team. A separate permission lets a team give the right to other roles, for example a Schriftführung.
 
-Test: A backend test that a `manager` sends, a `member` gets 403 and an admin without a membership gets 403.
+Test: A backend test that a holder of `members.notify` sends, a member without it gets 403 and a person with only the role `admin` gets 403.

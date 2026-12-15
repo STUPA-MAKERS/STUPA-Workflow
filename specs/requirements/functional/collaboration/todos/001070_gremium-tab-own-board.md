@@ -2,9 +2,11 @@
 id: "001070"
 title: The To-Dos tab of a team shows only the board of the team
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003585"
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-15
 implementation:
   - backend/app/modules/todos/service/boards.py
 scope:

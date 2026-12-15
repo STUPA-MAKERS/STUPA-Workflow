@@ -2,7 +2,7 @@
 id: "003518"
 title: A person holds a role through a membership
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null
@@ -15,8 +15,8 @@ scope:
 
 # A person holds a role through a membership
 
-A person must hold a role only through a membership. A membership must have the person, the role, a start date, an optional end date and a source: `oidc`, `manual` or `bootstrap`. The source of a membership must be the source of its role (spec 003504), except `bootstrap`. A membership must give the role only in its term (spec 003507). A person can hold several roles in one team. The permissions of all valid roles of a person must add up. A count of persons, for example the quorum, must count a person once, whatever the number of the roles.
+A person must hold a role only through a membership, except the role `member` of the root team (spec 003540). A membership must have the person, the role, a term (spec 003507) and a source: `oidc`, `manual` or `bootstrap`. A new membership must have the source of its role (spec 003504). Only a membership that the bootstrap of the admins writes must have the source `bootstrap`. A membership must name who wrote it: the account, or `system` for the sync, the bootstrap and the migration.
 
-Reason: Today four tables say that a person holds something: role assignments, group mappings, Gremium memberships and team members. One membership with a term and a source replaces them and gives each role a history.
+Reason: Four tables said that a person holds something: role assignments, group mappings, Gremium memberships and team members. One membership with a term and a source replaces them and gives each role a history.
 
-Test: An integration test gives a person two roles in one team and finds the permissions of both. The quorum of a meeting counts the person once.
+Test: An integration test gives a person a role and reads one membership with the person, the role, the term, the source of the role and the writer. A unit test finds no permission of a role for a person without a membership of it.

@@ -2,9 +2,11 @@
 id: "000450"
 title: No global key manages meetings
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003575"
 owner: frederikbeimgraben
-updated: 2026-12-08
+updated: 2026-12-15
 implementation:
   - backend/app/modules/livevote/service/permissions.py
   - backend/app/shared/permissions.py

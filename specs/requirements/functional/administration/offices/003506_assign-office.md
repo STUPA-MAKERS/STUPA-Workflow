@@ -1,10 +1,10 @@
 ---
 id: "003506"
-title: A person with admin.offices assigns a manual role on the page of the role
+title: admin.offices and team.roles assign a manual role
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/modules/admin
@@ -13,10 +13,17 @@ scope:
   - frontend/src/app/pages/admin/roles
 ---
 
-# A person with admin.offices assigns a manual role on the page of the role
+# admin.offices and team.roles assign a manual role
 
-The rights catalog must have the permission `admin.offices` with the name "Ämter vergeben". A person with `admin.roles` or `admin.offices` must be able to open `/admin/roles`. A person with only `admin.offices` must see the roles with the source `manual` and on their pages only the section of the holders. The section of the holders must list the assignments of the role with the person, the start and the end of the term, the current ones first and then the history. A person with `admin.offices` must be able to add an assignment through a searchable picker of the active accounts (name and e-mail), change its term and remove it. Other persons must see the section read-only. An add or a change of an assignment for the own account must get 403, except when the person also has `admin.roles`. The same person must not have two assignments of one role with terms that overlap (409). Each add, change and removal must go into the audit log with the role, the person and the term. A person with `audit.revert` must be able to revert it from the audit log. A revert that breaks the holder limit (spec 003505) or the overlap rule must get 409.
+Only these persons must be able to add, change and remove a membership of a role with the source `manual`:
 
-Reason: The organization gives the role itself after its decision, without an admin of the IdP. The audit log shows who gave the role and when. A person with only `admin.offices` cannot give themself the permissions of a role.
+| Person | Roles |
+| --- | --- |
+| A person with `admin.offices` | Each role with the source `manual` of each team. |
+| A person with `team.roles` in a team (spec 003583) | Each role with the source `manual` of this team that holds neither `vote.cast` nor `delegation.substitute`. |
 
-Test: An integration test adds, changes and removes an assignment with `admin.offices` and finds three audit entries. Without `admin.offices` each write gets 403. With only `admin.offices`, an assignment for the own account gets 403; with `admin.roles` too, it gets 201. A revert of the removal makes the assignment again. A UI test opens the page with only `admin.offices` and finds only the section of the holders.
+Each other person must get 403. The limit for a role with an `admin.` permission (spec 003547) applies to both rows. A request that writes a membership by hand for a role with the source `oidc` must get 422. The rights catalogue must have the permission `admin.offices` with the name "Ämter vergeben" (EN "Assign offices").
+
+Reason: The organisation gives an office after its decision, without an admin of the IdP. A team gives its own roles to its own members. The right to vote and the seat of a substitute follow from an election, so they stay with the organisation.
+
+Test: An integration test adds, changes and removes a membership with `admin.offices`. A person with `team.roles` adds a membership of a role of the own team and gets 201. The same person gets 403 for a role with `vote.cast`, for a role with `delegation.substitute` and for a role of a different team. A person with only `team.manage` gets 403, and a person with neither permission gets 403.

@@ -2,9 +2,9 @@
 id: "000458"
 title: The data export is an audited XLSX
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-15
 implementation:
   - backend/app/modules/privacy/router.py
   - backend/app/modules/privacy/service.py
@@ -15,4 +15,4 @@ scope:
 
 # The data export is an audited XLSX
 
-`GET /admin/privacy/export` must need `privacy.manage`. It must return all data of one e-mail address as XLSX and must write `pii_export` with that address as `target_id`.
+`GET /admin/privacy/export` must need `privacy.export` (spec 003584). It must return all data of one e-mail address as XLSX and must write `pii_export` with that address as `target_id`.

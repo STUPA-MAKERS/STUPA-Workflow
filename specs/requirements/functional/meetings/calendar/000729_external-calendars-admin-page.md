@@ -2,9 +2,9 @@
 id: "000729"
 title: The admin page Kalender lists and edits the external calendars
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-15
 implementation:
   - backend/app/modules/calendar/router.py
   - frontend/src/app/pages/admin/calendars/calendars.component.ts
@@ -15,7 +15,7 @@ scope:
 
 # The admin page Kalender lists and edits the external calendars
 
-The admin area must have the page `Kalender` at `/admin/calendars` in the group `Gremien` of the admin navigation. Only a person with the permission `admin.calendars` must be able to open the page and to change an external calendar. The calendar of a Gremium must also be set on this page only.
+The admin area must have the page `Kalender` at `/admin/calendars` in the group `Gremien` of the admin navigation. Only a person with the permission `admin.integrations` (spec 003581) must be able to open the page and to change an external calendar. The calendar of a Gremium must also be set on this page only.
 
 The page must show one row for each external calendar. A row must show the name, the state of the newest fetch as status text (`Abgerufen` or `Abruf fehlgeschlagen`), the scope (`Alle` or the name of the Gremium) and the URL. The body of a row must show the state, the time of the newest attempt, the time of the newest success, the number of entries and the reason of a failure.
 
@@ -26,4 +26,4 @@ must ask for a confirmation and must remove the calendar together with its entri
 
 Reason: An admin must see at one place which calendars the platform reads and why a calendar shows no new entries. One place for all scopes keeps the rule of who sets a calendar simple.
 
-Test: A backend unit test calls each route of the external calendars without `admin.calendars` and gets 403. A second test deletes a calendar and finds none of its entries.
+Test: A backend unit test calls each route of the external calendars without `admin.integrations` and gets 403. A second test deletes a calendar and finds none of its entries.

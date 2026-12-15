@@ -2,9 +2,11 @@
 id: "001069"
 title: A card of a free board goes on the agenda of each of its Gremien
 kind: functional
-status: approved
+status: replaced
+replaced_by:
+  - "003585"
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-15
 tests:
   - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_card_of_a_free_board_goes_on_the_agenda_of_its_gremien"
 implementation:
