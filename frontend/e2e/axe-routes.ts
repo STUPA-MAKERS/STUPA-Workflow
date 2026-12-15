@@ -41,6 +41,8 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   { path: 'protocols/:id', url: () => `/protocols/${MISSING}`, public: true },
   { path: 'protocols/:committee', url: () => '/protocols/no-such-committee', public: true },
   { path: 'decisions/:committee', url: () => '/decisions/no-such-committee', public: true },
+  { path: 'protocols/:committee/:id', url: () => '/protocols/no-such-committee/no-such-protocol', public: true },
+  { path: 'decisions/:committee/:id', url: () => '/decisions/no-such-committee/no-such-decision', public: true },
   { path: 'j/:code', url: () => '/j/ZZZZZZ', public: true },
   fixed('accessibility', { public: true }),
   fixed('applications'),

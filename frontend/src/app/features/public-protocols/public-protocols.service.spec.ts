@@ -41,6 +41,10 @@ describe('PublicProtocolsService', () => {
     http.expectOne('/api/public/protocols').flush({ items: [], total: 0, limit: 20, offset: 0 });
     api.decisions({ gremium: ['g-1'], q: 'a' }).subscribe();
     http.expectOne('/api/public/decisions?gremium=g-1&q=a').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    api.decisions().subscribe();
+    http.expectOne('/api/public/decisions').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    api.decision('p 1-2').subscribe();
+    http.expectOne('/api/public/decisions/p%201-2').flush({});
     api.semesters({ gremium: ['g-1'], q: 'a', semester: 'ss-2026' }).subscribe();
     http.expectOne('/api/public/protocols/semesters?gremium=g-1&q=a').flush([]);
     api.semesters().subscribe();

@@ -1,103 +1,64 @@
 <app-public-screen
-  width="wide"
   [head]="head()"
-  [lede]="gremium() ? ('publicProtocols.lede' | t) : null"
   [crumbs]="crumbs()"
-  [actions]="actions()"
   [state]="state()"
   [skeletonRows]="4"
   [emptyAction]="emptyAction()"
 >
   <ng-template screenBody>
-    <div class="pp__body">
-    <app-public-list-toolbar [list]="list" [placeholder]="'publicProtocols.search' | t" [count]="countText()" />
+    <app-list-detail class="pl" [detailOpen]="selectedId() !== null" (back)="toList()">
+      <section list class="ld-pane pl__pane" [attr.aria-label]="head().title">
+        <app-public-list-toolbar class="pl__tools" [list]="list" [placeholder]="'publicProtocols.search' | t" [count]="countText()" />
 
-    @switch (listState()) {
-      @case ('loading') {
-        <app-skeleton variant="rows" [count]="4" [label]="'publicProtocols.loading' | t" />
-      }
-      @case ('error') {
-        <app-note kind="error" icon="alert" role="alert">{{ 'publicProtocols.error' | t }}</app-note>
-      }
-      @case ('empty') {
-        <app-empty-state fill icon="searchOff" shape="date"
-          [heading]="'publicProtocols.empty.filtered' | t"
-          [body]="'publicProtocols.empty.filteredBody' | t"
-        />
-      }
-      @case ('list') {
-        @for (group of groups(); track group.key) {
-          <h2 class="pp__group">{{ group.label }}</h2>
-          @for (p of group.items; track p.id) {
-            <article class="pp__card">
-              <app-date-block class="pp__date" [date]="dateOf(p)" />
-              <div class="pp__main">
-                <div class="pp__titles">
-                  <span class="pp__meta">{{ when(p) }}</span>
-                  <h3 class="pp__cardTitle">
-                    <a [routerLink]="['/protocols', p.id]">
-                      <app-highlight [text]="p.title" [query]="appliedQuery()" />
-                    </a>
-                  </h3>
-                </div>
-                <ol class="pp__tops">
-                  @for (top of p.tops; track top.number) {
-                    <li class="pp__top" [class.pp__top--np]="top.nonPublic">
-                      <span class="pp__topNo mono">{{ top.number }}</span>
-                      @if (top.nonPublic || !top.title) {
-                        <span class="pp__topNp">
-                          <app-icon name="lock" [size]="14" />
-                          {{ 'publicProtocols.top.nonPublicShort' | t }}
-                        </span>
-                      } @else {
-                        <span class="pp__topTitle">
-                          <app-highlight [text]="top.title" [query]="appliedQuery()" />
-                          @if (top.results.length) {
-                            <span class="pp__results">
-                              @for (r of top.results; track $index) {
-                                <span class="pp__result" [class.pp__result--no]="r !== 'passed' && r !== 'elected'">{{ resultLabel(r) | t }}</span>
-                              }
-                            </span>
-                          }
-                        </span>
-                      }
-                    </li>
-                  }
-                </ol>
-                <p class="pp__counts">
-                  @for (c of countsLine(p); track $index) {
-                    <span>{{ c }}</span>
-                  }
-                </p>
-              </div>
-              <div class="pp__side">
-                @if (p.hasPdf) {
-                  <a class="pp__btn" [href]="pdfUrl(p)" download (click)="openPdf($event, p)">
-                    <app-icon name="file" [size]="16" />
-                    {{ 'publicProtocols.pdf' | t }}
-                  </a>
-                }
-                <span class="pp__pdfMeta">{{ pdfMeta(p) }}</span>
-                <a class="pp__view" [routerLink]="['/protocols', p.id]">
-                  {{ 'publicProtocols.card.view' | t }}
-                  <app-icon name="right" [size]="15" />
-                </a>
-              </div>
-            </article>
+        <div class="pl__scroll">
+          @switch (listState()) {
+            @case ('loading') {
+              <app-skeleton variant="items" [count]="6" [lead]="true" [label]="'publicProtocols.loading' | t" />
+            }
+            @case ('error') {
+              <app-note kind="error" icon="alert" role="alert">{{ 'publicProtocols.error' | t }}</app-note>
+            }
+            @case ('empty') {
+              <app-empty-state icon="searchOff" shape="date"
+                [heading]="'publicProtocols.empty.filtered' | t"
+                [body]="'publicProtocols.empty.filteredBody' | t"
+              />
+            }
+            @case ('list') {
+              @for (group of groups(); track group.key) {
+                <app-list-group [label]="group.label">
+                  <div class="pl__rows" [class.rowgroup]="!split()" role="list">
+                    @for (p of group.items; track p.id) {
+                      <app-list-item
+                        role="listitem"
+                        [title]="p.title"
+                        [sub]="when(p)"
+                        [link]="['/protocols', p.gremium.slug, p.id]"
+                        [selected]="p.id === selectedId()"
+                      >
+                        <app-date-block lead [date]="dateOf(p)" />
+                      </app-list-item>
+                    }
+                  </div>
+                </app-list-group>
+              }
+              @if (error()) {
+                <app-note kind="error" icon="alert" role="alert">{{ 'publicProtocols.error' | t }}</app-note>
+              }
+              @if (hasMore()) {
+                <app-button-group class="pl__more">
+                  <app-button variant="text" size="sm" [loading]="loadingMore()" (click)="loadMore()">
+                    <app-icon name="down" />
+                    {{ 'publicProtocols.more' | t }}
+                  </app-button>
+                </app-button-group>
+              }
+            }
           }
-        }
-        @if (error()) {
-          <app-note kind="error" icon="alert" role="alert">{{ 'publicProtocols.error' | t }}</app-note>
-        }
-        @if (hasMore()) {
-          <app-button-group>
-            <app-button class="pp__more" variant="tonal" [loading]="loadingMore()" (click)="loadMore()">
-              {{ 'publicProtocols.more' | t }}
-            </app-button>
-          </app-button-group>
-        }
-      }
-    }
-    </div>
+        </div>
+      </section>
+
+      <div detail class="pl__detail"><router-outlet /></div>
+    </app-list-detail>
   </ng-template>
 </app-public-screen>

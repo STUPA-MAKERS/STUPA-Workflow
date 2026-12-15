@@ -129,6 +129,9 @@ describe('HomeComponent', () => {
       };
       await setup(undefined, {}, protocolsApi(of(page)));
       expect(screen.getByRole('link', { name: /^Protokolle/ })).toHaveAttribute('href', '/protocols');
+      const tiles = [...document.querySelectorAll('.home__choice')].map((a) => a.getAttribute('href'));
+      expect(tiles.indexOf('/decisions')).toBe(tiles.indexOf('/protocols') + 1);
+      expect(screen.getByRole('link', { name: /^Beschlüsse/ })).toHaveAttribute('href', '/decisions');
       expect(screen.getByRole('heading', { name: 'Zuletzt veröffentlicht' })).toBeInTheDocument();
       const first = screen.getByRole('link', { name: /34\. Sitzung des Studierendenparlaments/ });
       expect(first).toHaveAttribute('href', '/protocols/p-1');
@@ -143,6 +146,7 @@ describe('HomeComponent', () => {
     it('looks as before when the protocols cannot load', async () => {
       await setup(undefined, {}, protocolsApi(throwError(() => new Error('down'))));
       expect(screen.queryByText('Zuletzt veröffentlicht')).toBeNull();
+      expect(screen.queryByRole('link', { name: /^Beschlüsse/ })).toBeNull();
       expect(screen.getAllByRole('link')).toHaveLength(3);
     });
   });
