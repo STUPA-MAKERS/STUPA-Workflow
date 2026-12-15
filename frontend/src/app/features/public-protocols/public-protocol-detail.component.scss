@@ -30,18 +30,6 @@
   background: transparent;
 }
 
-.pd__head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-5);
-}
-.pd__titles {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
 .pd__title {
   margin: 0;
   font-size: var(--fs-d2);
@@ -50,13 +38,6 @@
   overflow-wrap: anywhere;
 }
 @include pp.pill-button('.pd__btn');
-.pd__pdf {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
 
 .pd__cols {
   display: flex;
@@ -168,14 +149,6 @@
   .pd {
     gap: var(--space-4);
     padding-block: var(--space-4);
-  }
-  .pd__head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .pd__pdf {
-    align-items: stretch;
-    text-align: center;
   }
   .pd__title {
     font-size: var(--fs-h1);

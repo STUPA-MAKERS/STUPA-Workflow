@@ -14,22 +14,20 @@
     }
     @case ('ready') {
       @if (decision(); as d) {
-        <header class="pdd__head">
-          <div class="pdd__titles">
-            <h1 class="pdd__title">{{ question(d) }}</h1>
-            <p class="pdd__meta">
-              @for (part of meta(d); track $index) {
-                <span>{{ part }}</span>
-              }
-            </p>
-          </div>
+        <app-page-header [flush]="true" [title]="question(d)" [subtitle]="phone() ? null : meta(d).join(' · ')" [titleTag]="phone() ? 'p' : 'h1'">
           @if (d.protocolId) {
-            <a class="pdd__action" appButton="fill" [routerLink]="['/protocols', d.gremium.slug, d.protocolId]">
+            <a actions appButton="fill" [routerLink]="['/protocols', d.gremium.slug, d.protocolId]">
               <app-icon name="file" />
               {{ 'publicDecisions.protocol' | t }}
             </a>
           }
-        </header>
+        </app-page-header>
+        @if (phone()) {
+          <header class="pdd__head">
+            <h1 class="pdd__title">{{ question(d) }}</h1>
+            <p class="pdd__meta">{{ meta(d).join(' · ') }}</p>
+          </header>
+        }
         @if (box(); as b) {
           <app-public-decision-box [decision]="b" [hideQuestion]="true" />
         }
