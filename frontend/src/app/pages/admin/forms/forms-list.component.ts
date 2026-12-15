@@ -258,7 +258,7 @@ export class FormsListComponent {
 
   /**
    * The dropdown source is the authenticated /committees, not admin/committees, so a form manager with
-   * form.configure fills the Gremium column without the admin.gremien permission.
+   * form.configure fills the Gremium column without the admin.teams permission.
    */
   constructor() {
     this.reload();

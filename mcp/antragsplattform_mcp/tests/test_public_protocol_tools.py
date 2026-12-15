@@ -7,8 +7,7 @@ from typing import Any
 
 import pytest
 
-from antragsplattform_mcp import schemas as S
-from antragsplattform_mcp.tools import _common, admin, meetings
+from antragsplattform_mcp.tools import _common, meetings
 
 
 class _FakeApi:

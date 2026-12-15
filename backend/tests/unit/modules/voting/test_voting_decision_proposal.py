@@ -90,7 +90,7 @@ async def test_create_stores_the_proposal() -> None:
         vote_gremium_id=None,
         amount=Decimal("1000"),
     )
-    db = fake_session(result(app), result((uuid4(), ["vote.cast"])))
+    db = fake_session(result(app), result(uuid4()))
     db.scalar_results = [GID]
     out = await VotingService(db).create(
         app.id, _create_body(proposal=PROPOSAL), Principal(sub="m")

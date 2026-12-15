@@ -42,9 +42,7 @@ async def _discard(ids: list[str], token: str | None) -> None:
             )
 
 
-async def post_message(
-    path: str, payload: dict[str, Any], file_paths: list[str] | None
-) -> Any:
+async def post_message(path: str, payload: dict[str, Any], file_paths: list[str] | None) -> Any:
     """Post a chat message, with its files uploaded as drafts first.
 
     Without `file_paths` this is a plain `POST path` with `payload`.

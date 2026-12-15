@@ -417,6 +417,10 @@ class _ListSession:
     async def execute(self, _stmt: object) -> _ListResult:
         return _ListResult(self._queue.pop(0) if self._queue else [])
 
+    async def scalar(self, _stmt: object) -> None:
+        """No account and no root team: the holder query finds nothing."""
+        return None
+
 
 def _meeting_row(*, status: str = "planned") -> Meeting:
     m = Meeting(gremium_id=uuid4(), title="GV")
@@ -621,11 +625,11 @@ async def test_pool_substitute_sees_committee_timeline(
     The visible set is the union of the member Gremien and the pool Gremien. The user
     needs no own membership.
 
-    The fake `execute(...).scalars().all()` returns the pool Gremium.
+    The pool helper returns the pool Gremium.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as livevote_permissions_mod
-    from tests._support.auth_fakes import fake_session, result
+    from tests._support.auth_fakes import fake_session
 
     member_g = uuid4()
     pool_g = uuid4()
@@ -633,8 +637,12 @@ async def test_pool_substitute_sees_committee_timeline(
     async def _members(_session, _sub, now=None):
         return {member_g}
 
+    async def _pool(_session, _sub):
+        return {pool_g}
+
     monkeypatch.setattr(livevote_permissions_mod, "gremium_member_ids", _members)
-    svc = MeetingService(fake_session(result(pool_g)))
+    monkeypatch.setattr(livevote_permissions_mod, "substitute_gremien_for_sub", _pool)
+    svc = MeetingService(fake_session())
     visible = await svc._visible_gremium_ids(Principal(sub="sub-1", permissions=set()))
     assert visible == {member_g, pool_g}
 
@@ -713,9 +721,7 @@ async def test_view_all_sees_every_committee() -> None:
     from tests._support.auth_fakes import fake_session
 
     svc = MeetingService(fake_session())
-    visible = await svc._visible_gremium_ids(
-        Principal(sub="viewer", permissions={"meeting.view"})
-    )
+    visible = await svc._visible_gremium_ids(Principal(sub="viewer", permissions={"meeting.view"}))
     assert visible is None
 
 

@@ -39,17 +39,19 @@ async def test_manage_admin_ok() -> None:
     await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
-async def test_manage_global_vote_manage_is_gone() -> None:
-    """A stale global `vote.manage` row grants nothing: the key is gremium-only."""
+async def test_manage_root_vote_manage_acts_in_every_team() -> None:
+    """`vote.manage` of a root role acts in every team (spec 003538)."""
     principal = Principal(sub="m", permissions={"vote.manage"})
-    with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
+    await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
 async def test_manage_admin_read_token_denied() -> None:
     """The admin bypass is scope-capped: an admin `read` token cannot manage."""
     principal = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     with pytest.raises(ForbiddenError):
         await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
@@ -176,9 +178,17 @@ async def test_gremium_rule_admin_token_scope_capped(
     """`manages_votes_in_gremium` caps the admin bypass and the roles by the scope."""
     gid = uuid4()
     _patch_permitted(monkeypatch, set())
-    votes_token = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"vote.manage"}))
+    votes_token = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"vote.manage"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     read_token = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await manages_votes_in_gremium(fake_session(), gid, votes_token) is True
     assert await manages_votes_in_gremium(fake_session(), gid, read_token) is False

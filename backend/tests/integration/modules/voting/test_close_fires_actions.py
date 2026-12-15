@@ -49,6 +49,7 @@ from app.modules.voting.models import Vote
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef, VoteConfig
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -230,7 +231,7 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
     application.dependency_overrides[get_settings] = lambda: settings
     application.dependency_overrides[get_session] = _request_session
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="admin-closer", roles=["admin"]
+        sub="admin-closer", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
     )
     try:
         yield application

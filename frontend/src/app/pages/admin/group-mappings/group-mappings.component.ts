@@ -83,7 +83,7 @@ export interface MappingSection {
 const RESERVED_GROUP_PREFIX = 'vote:';
 
 /**
- * OIDC group mappings at `/admin/group-mappings` (P `admin.group_mappings`, board
+ * OIDC group mappings at `/admin/group-mappings` (P `admin.roles`, board
  * Admin-Gruppen-Zuordnung): three sections of rows "group → target".
  *
  * At each login the platform reads the OIDC groups of the person. Three separate
@@ -129,7 +129,7 @@ export class GroupMappingsComponent {
   private readonly auth = inject(AuthService);
 
   /** The link to the gremium roles page needs its own permission. */
-  protected readonly canManageGremiumRoles = computed(() => this.auth.can('gremien.gremium_roles'));
+  protected readonly canManageGremiumRoles = computed(() => this.auth.can('admin.roles'));
 
   private readonly globalMappings = signal<GroupMapping[]>([]);
   private readonly membershipMappings = signal<GremiumMembershipMapping[]>([]);

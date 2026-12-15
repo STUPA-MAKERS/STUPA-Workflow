@@ -69,9 +69,9 @@ function makeAuth(sub: string | null, canMappings = true, canMerge = false, canE
     principal: () => (sub === null ? null : { sub }),
     can: (p: string) =>
       p === 'admin.users' ||
-      (canMappings && p === 'admin.group_mappings') ||
+      (canMappings && p === 'admin.roles') ||
       (canMerge && p === 'admin.users.merge') ||
-      (canErase && p === 'privacy.manage'),
+      (canErase && p === 'privacy.erase'),
   } as unknown as AuthService;
 }
 
@@ -176,7 +176,7 @@ describe('UsersComponent', () => {
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
   });
 
-  it('without admin.group_mappings: no mapping request', async () => {
+  it('without admin.roles: no mapping request', async () => {
     const api = makeApi();
     const { inst } = await setup(api, makeAuth(null, false));
     expect(api.listGroupMappings).not.toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe('UsersComponent', () => {
       expect(inst.mergeSource()).toEqual(PRINCIPALS[1]);
     });
 
-    it('"Konto löschen (DSGVO)" needs privacy.manage and opens the privacy page', async () => {
+    it('"Konto löschen (DSGVO)" needs privacy.erase and opens the privacy page', async () => {
       const { inst, fixture } = await setup(makeApi(), makeAuth(null, true, false, true));
       expect(screen.getAllByRole('button', { name: /^Weitere Aktionen: / })).toHaveLength(2);
       const items = inst.menuFor(PRINCIPALS[1])[1].items;

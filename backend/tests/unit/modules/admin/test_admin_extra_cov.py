@@ -1,4 +1,4 @@
-"""Unit tests without a DB: full coverage of Gremium roles and the site-config service.
+"""Unit tests without a DB: the held team roles and the site-config service.
 
 These tests add the service branches that the other suites leave open. They cover the
 Gremium role CRUD with its conflict, not-found, forced-role and in-use blocks. They cover
@@ -14,7 +14,6 @@ entries in the queue.
 
 from __future__ import annotations
 
-from typing import cast
 from uuid import uuid4
 
 import pytest
@@ -28,28 +27,12 @@ from app.modules.gremien.gremium_roles import (
     gremium_member_ids,
     gremium_reader_ids,
 )
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.site_config.reads import branding_of
+from app.modules.teams import holders
+from app.modules.teams.models import Role
 from tests._support.auth_fakes import fake_session, result
-
-
-def _role(gremium_id=None, key: str = "vorsitz", perms=None) -> GremiumRole:
-    r = GremiumRole(
-        gremium_id=gremium_id or uuid4(),
-        key=key,
-        name_i18n={"de": "Vorsitz"},
-        permissions=perms or [],
-    )
-    r.id = uuid4()
-    return r
-
-
-def _membership(pid, gid) -> GremiumMembership:
-    m = GremiumMembership(principal_id=pid, gremium_id=gid, gremium_role_id=uuid4())
-    m.id = uuid4()
-    return m
 
 
 def _id_on_flush(db) -> None:
@@ -65,38 +48,51 @@ def _id_on_flush(db) -> None:
     db.flush = _flush
 
 
-async def test_active_gremium_roles_and_permission_helpers() -> None:
-    """Read the active gremium roles and the permission helpers on top of them.
+async def test_active_gremium_roles_and_permission_helpers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read the held team roles and the permission helpers on top of them (spec 003522).
 
-    ``active_gremium_roles`` reads rows of (gremium_id, role). A role with permissions
-    None must not match.
+    A role of the root team stays out, and a permission holds its implied ones.
     """
-    gid = uuid4()
-    role = _role(gid, key="vorstand", perms=["session.manage", "vote.cast"])
-    db = fake_session(result((gid, role)))
+    gid, root = uuid4(), uuid4()
+    role = Role(team_id=gid, key="vorstand", name_i18n={"de": "Vorstand"})
+    role.id = uuid4()
+    root_role = Role(team_id=root, key="admin", name_i18n={})
+    root_role.id = uuid4()
+
+    async def account(_s: object, _sub: str) -> object:
+        return uuid4()
+
+    async def root_id(_s: object) -> object:
+        return root
+
+    async def held(_s: object, _pid: object) -> list[Role]:
+        return [role, root_role]
+
+    async def perms(_s: object, _ids: object) -> dict[object, frozenset[str]]:
+        return {role.id: frozenset({"session.manage", "vote.cast"})}
+
+    monkeypatch.setattr(holders, "account_id_of_sub", account)
+    monkeypatch.setattr(holders, "root_team_id", root_id)
+    monkeypatch.setattr(holders, "held_roles", held)
+    monkeypatch.setattr(holders, "role_permissions", perms)
+    db = fake_session()
     pairs = await active_gremium_roles(db, "sub-1")
-    assert pairs == [(gid, role)]
-
-    db2 = fake_session(result((gid, role)))
-    assert await gremium_ids_with_permission(db2, "sub-1", "session.manage") == {gid}
-    db3 = fake_session(result((gid, role)))
-    assert await gremium_ids_with_permission(db3, "sub-1", "protocol.write") == set()
-    role_none = _role(gid, key="x", perms=None)
-    role_none.permissions = cast("list[str]", None)
-    db4 = fake_session(result((gid, role_none)))
-    assert await gremium_ids_with_permission(db4, "sub-1", "vote.cast") == set()
-
-    db5 = fake_session(result((gid, role)))
-    assert await gremium_member_ids(db5, "sub-1") == {gid}
-
-    pool_gid = uuid4()
-    db6 = fake_session(result((gid, role)), result(pool_gid))
-    assert await gremium_reader_ids(db6, "sub-1") == {gid, pool_gid}
+    assert [(t, r.key) for t, r in pairs] == [(gid, "vorstand")]
+    assert "session.manage" in pairs[0][1].permissions
+    assert await gremium_ids_with_permission(db, "sub-1", "session.manage") == {gid}
+    assert await gremium_ids_with_permission(db, "sub-1", "protocol.write") == set()
+    assert await gremium_member_ids(db, "sub-1") == {gid}
+    assert await gremium_reader_ids(db, "sub-1") == {gid}
 
 
-async def test_active_gremium_roles_without_rows() -> None:
-    db = fake_session(result())
-    assert await active_gremium_roles(db, "nobody") == []
+async def test_active_gremium_roles_without_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def none(_s: object, _sub: str) -> None:
+        return None
+
+    monkeypatch.setattr(holders, "account_id_of_sub", none)
+    assert await active_gremium_roles(fake_session(), "nobody") == []
 
 
 def _scv(version: int, *, active: bool, branding=None) -> SiteConfigVersion:

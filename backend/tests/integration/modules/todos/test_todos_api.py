@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.todos.models import TodoCard, TodoEvent
 from app.modules.todos.service import berlin_today
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -268,7 +269,7 @@ async def test_a_card_becomes_an_agenda_item(
 
     gid, bid = await add_gremium(maker)
     admin, _ = await add_person(maker, "Admin")
-    api.login(Principal(sub=admin.sub, roles=["admin"]))
+    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     async with maker() as session:
         meeting = Meeting(
             gremium_id=gid, title="GV", date=date.today() + timedelta(days=3), status="planned"

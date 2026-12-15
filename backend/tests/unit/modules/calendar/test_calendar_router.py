@@ -146,10 +146,13 @@ def test_feed_returns_ics_with_meeting(monkeypatch: pytest.MonkeyPatch) -> None:
         end_time=time(20, 0),
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
+
+    async def _teams(_db: object, _sub: str) -> set[uuid.UUID]:
+        return {gid}
+
+    monkeypatch.setattr(calendar_service, "gremium_reader_ids", _teams)
     db = fake_session(
         result(principal_row),
-        result((gid, object())),
-        result(),
         result((meeting, "StuPa")),
         result(),
     )

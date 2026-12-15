@@ -181,7 +181,7 @@ export class MeetingSettingsDialogComponent {
     ];
   });
 
-  /** The meeting lead and `meeting.edit_all` (`canEdit`) change the public participation. */
+  /** The meeting lead and `agenda.write` (`canEdit`) change the public participation. */
   readonly publicLocked = computed(
     () => this.closedMeeting() || !(this.meeting()?.canEdit ?? this.meeting()?.canManage),
   );

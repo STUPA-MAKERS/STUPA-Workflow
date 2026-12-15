@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from sqlalchemy import literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications import mail_data as mail_data_mod
@@ -28,6 +29,7 @@ from app.modules.notifications.recipients import (
     principal_rows_with_permission_stmt,
     principals_with_permission_stmt,
 )
+from app.modules.teams import holders
 from app.shared.guards import GuardContext
 from tests._support.notifications_fakes import FakeSession
 
@@ -47,7 +49,16 @@ async def test_resolve_group_filters_none_and_sorts() -> None:
     assert out == ["a@x.de", "b@y.de"]
 
 
-async def test_resolve_role() -> None:
+def _holders(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
+    async def holder_ids(_s: object, _ref: str) -> set[uuid.UUID]:
+        return ids
+
+    monkeypatch.setattr(holders, "role_ref_holder_ids", holder_ids)
+
+
+async def test_resolve_role(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A role reference mails the holders of the role (spec 003523)."""
+    _holders(monkeypatch, {uuid.uuid4()})
     session = FakeSession(scalars=[["c@x.de"]])
     out = await _resolver(session).resolve([{"kind": "role", "ref": "manager"}])
     assert out == ["c@x.de"]
@@ -77,7 +88,16 @@ async def test_resolve_unknown_and_incomplete_specs_ignored() -> None:
     assert out == []
 
 
-async def test_resolve_dedup_across_specs() -> None:
+async def test_resolve_role_without_holders_reads_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _holders(monkeypatch, set())
+    out = await _resolver(FakeSession()).resolve([{"kind": "role", "ref": "manager"}])
+    assert out == []
+
+
+async def test_resolve_dedup_across_specs(monkeypatch: pytest.MonkeyPatch) -> None:
+    _holders(monkeypatch, {uuid.uuid4()})
     session = FakeSession(scalars=[["a@x.de"], ["a@x.de", "b@y.de"]])
     out = await _resolver(session).resolve(
         [{"kind": "group", "ref": "g"}, {"kind": "role", "ref": "r"}]
@@ -99,7 +119,7 @@ def test_rows_stmt_projects_identity_columns() -> None:
         "principal.oidc_groups",
     ):
         assert col in sql
-    assert "DISTINCT" in sql
+    assert "principal.id IN" in sql
 
 
 BASE_CTX = GuardContext(manual=True)
@@ -195,22 +215,38 @@ def test_firable_empty_transitions_empty() -> None:
     assert firable_candidates([_candidate()], [], BASE_CTX, created_by=None) == []
 
 
-async def test_candidates_batch_resolution_roles_groups_committees() -> None:
-    """Resolve roles, groups and committees in batches, as in ``resolve_principal``."""
+def _held(
+    monkeypatch: pytest.MonkeyPatch,
+    refs: dict[uuid.UUID, frozenset[str]],
+    teams: dict[uuid.UUID, set[uuid.UUID]],
+) -> None:
+    async def role_refs(_s: object, _ids: object) -> dict[uuid.UUID, frozenset[str]]:
+        return refs
+
+    async def team_ids(_s: object, pid: uuid.UUID) -> set[uuid.UUID]:
+        return teams.get(pid, set())
+
+    monkeypatch.setattr(holders, "role_refs_by_account", role_refs)
+    monkeypatch.setattr(holders, "team_ids_of_account", team_ids)
+
+
+async def test_candidates_batch_resolution_roles_and_committees(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The roles are the held role references, the committees the teams (spec 003523)."""
     pid1, pid2 = uuid.uuid4(), uuid.uuid4()
     g_member = uuid.uuid4()
+    _held(
+        monkeypatch,
+        {pid1: frozenset({"chair", "mapped-role"}), pid2: frozenset({"admin"})},
+        {pid1: {g_member}},
+    )
     session = FakeSession(
         executes=[
             [
                 (pid1, "s1", "one@x.de", ["idp-group"]),
                 (pid2, "s2", "two@x.de", None),
             ],
-            [
-                (pid1, "chair"),
-                (pid2, "admin"),
-            ],
-            [("idp-group", "mapped-role")],
-            [(pid1, g_member)],
         ]
     )
     out = await _candidates_with_transition_permission(
@@ -238,23 +274,6 @@ async def test_candidates_rows_without_email_skipped() -> None:
         cast(AsyncSession, session), datetime.now(UTC)
     )
     assert out == []
-
-
-async def test_candidates_no_groups_skips_mapping_query() -> None:
-    """Skip the mapping query without any group; the FIFO fake proves it."""
-    pid, gid = uuid.uuid4(), uuid.uuid4()
-    session = FakeSession(
-        executes=[
-            [(pid, "s1", "one@x.de", None)],
-            [(pid, "chair")],
-            [(pid, gid)],
-        ]
-    )
-    out = await _candidates_with_transition_permission(
-        cast(AsyncSession, session), datetime.now(UTC)
-    )
-    assert out[0].roles == frozenset({"chair"})
-    assert out[0].committees == frozenset({str(gid)})
 
 
 async def _all_read(_s: Any, _app_id: Any, ids: Any, _now: Any) -> set[uuid.UUID]:
@@ -306,7 +325,11 @@ async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch)
     async def _eff(_s: object, budget_id: object) -> object:
         return gid if budget_id == budget else None
 
+    async def _members(_s: object, team_id: object) -> object:
+        return select(literal(team_id))
+
     monkeypatch.setattr(mail_data_mod, "effective_decision_gremium", _eff)
+    monkeypatch.setattr(holders, "counted_member_ids_stmt", _members)
     resolver = RecipientResolver(
         cast(
             AsyncSession,

@@ -75,7 +75,7 @@ async function start(url: string, opts: StartOptions = {}) {
   const items = ITEMS.map((g) => (g.id === 'g-1' ? { ...g, boardId } : g));
   const api = gremienApiMock({ overview: opts.overview ?? jest.fn(() => of(items)) });
   const auth = {
-    can: jest.fn((p: string) => (p === 'admin.gremien' && opts.admin === true) || p === 'gremium.view_all'),
+    can: jest.fn((p: string) => (p === 'admin.teams' && opts.admin === true) || p === 'team.view'),
     canInGremium: jest.fn((_id: string, p: string) => opts.plan === true && p === 'session.manage'),
     gremiumPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['members.notify'] } : {})),
   };
@@ -206,7 +206,7 @@ describe('GremiumDetailComponent', () => {
     expect(screen.getByRole('button', { name: 'Zur laufenden Sitzung' })).toBeTruthy();
   });
 
-  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.gremien (spec 002600)', async () => {
+  it('plans a meeting with session.manage and opens the Gremium in the administration with admin.teams (spec 002600)', async () => {
     const s = await start('/teams/g-1', { plan: true, admin: true });
     restore = s.restore;
     const d = s.detail();

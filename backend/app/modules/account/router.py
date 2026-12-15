@@ -167,11 +167,9 @@ async def _in_any_team(db: DbSession, principal: Principal) -> bool:
 
 
 async def _in_substitute_pool(db: DbSession, sub: str) -> bool:
-    """Tell if `sub` is in at least one substitute pool.
+    """Tell if `sub` is a substitute in at least one team (spec 003524).
 
-    The pool is the table `delegation_substitute`. The frontend uses the flag
-    to show the meeting timeline to pool substitutes that have no own
-    membership.
+    The frontend uses the flag to show the meeting timeline to the substitutes.
     """
     from app.modules.gremien.pool import substitute_gremien_for_sub
 

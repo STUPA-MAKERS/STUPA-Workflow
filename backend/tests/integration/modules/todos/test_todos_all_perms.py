@@ -24,6 +24,7 @@ from app.modules.auth.oauth import scope_permissions
 from app.modules.auth.principal import Principal
 from app.modules.todos.service import TodoService
 from app.shared.errors import ForbiddenError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -371,7 +372,12 @@ async def test_the_token_scope_decides_reads_and_writes(
         assert client.get(f"/api/todos/boards/{w.gboard}").status_code == 404
     admin, _ = await add_person(maker, "Ada")
     api.login(
-        Principal(sub=admin.sub, roles=["admin"], scope_permissions=scope_permissions(["read"]))
+        Principal(
+            sub=admin.sub,
+            roles=["admin"],
+            scope_permissions=scope_permissions(["read"]),
+            permissions=set(ROOT_TEAM_PERMISSIONS),
+        )
     )
     with TestClient(api.app) as client:
         assert {b["id"] for b in _ok(client.get("/api/todos/boards"))} == {w.gboard, w.team}

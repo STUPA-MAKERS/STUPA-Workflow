@@ -209,7 +209,23 @@ def audit_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def _principal(*perms: str, roles: list[str] | None = None, sub: str = "p") -> Principal:
-    return Principal(sub=sub, permissions=set(perms), roles=roles or [])
+    """A principal; the role ``admin`` holds the team permissions in the root team."""
+    roles = roles or []
+    root = set(ROOT_TEAM_PERMISSIONS) if "admin" in roles else set()
+    return Principal(sub=sub, permissions=set(perms) | root, roles=roles)
+
+
+async def _queued_ids(session: Any, *_a: Any, **_k: Any) -> set[Any]:
+    """Read team ids from one queued result: ids or ``(team_id, role)`` rows."""
+    rows = (await session.execute(None)).all()
+    return {row[0] if isinstance(row, tuple) else row for row in rows}
+
+
+@pytest.fixture(autouse=True)
+def _queued_teams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The member and the pool teams of the caller each come from one queued result."""
+    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _queued_ids)
+    monkeypatch.setattr(permissions_mod, "substitute_gremien_for_sub", _queued_ids)
 
 
 def _admin() -> Principal:
@@ -304,7 +320,10 @@ async def test_can_manage_admin_bypass_and_scope_cap() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc.can_manage(uuid4(), _admin()) is True
     read_admin = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await svc.can_manage(uuid4(), read_admin) is False
 
@@ -488,9 +507,7 @@ async def test_is_participant_member(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def test_is_participant_view_all() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert (
-        await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view", sub="v")) is True
-    )
+    assert await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view", sub="v")) is True
 
 
 async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -524,7 +541,10 @@ async def test_visible_gremium_ids_admin_none() -> None:
     assert await svc._visible_gremium_ids(_principal(roles=["admin"])) is None
     assert await svc._visible_gremium_ids(_principal("meeting.view")) is None
     read_admin = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"meeting.view"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"meeting.view"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await svc._visible_gremium_ids(read_admin) is None
 
@@ -818,9 +838,8 @@ async def test_list_with_gremium_filter_and_visibility(
     """List with a gremium filter and the visibility of a non-admin.
 
     The fake session returns, in order: the pool gremium (in `_visible`), no delegated
-    meetings, the meetings, no protocol rows, the gremium names, the empty permission
-    queries of `_decorate` (`session.manage`, `protocol.write`, `vote.manage`,
-    `protocol.finalize`), the principal id, no `vote.cast` and no votes.
+    meetings, the meetings, no protocol rows, the gremium names, the principal id, no
+    `vote.cast` and no votes.
     """
     m = _meeting()
 
@@ -835,10 +854,6 @@ async def test_list_with_gremium_filter_and_visibility(
             res(m),
             res(),
             res((m.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
             res(uuid4()),
             res(),
             res(),
@@ -976,7 +991,7 @@ async def test_list_timeline_past_with_cursor_and_gremium(
 
     The fake session returns, in order: the pool gremium (in `_visible`), no delegated
     meetings, one row (within the limit, so no next page), no protocol rows, the names, the
-    empty permission queries, the principal id, no `vote.cast` and no votes.
+    principal id, no `vote.cast` and no votes.
     """
     m = _meeting(status="closed")
     ts = datetime(2026, 6, 10, 9, 0)
@@ -993,10 +1008,6 @@ async def test_list_timeline_past_with_cursor_and_gremium(
             res((m, ts)),
             res(),
             res((m.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
             res(uuid4()),
             res(),
             res(),
@@ -1087,10 +1098,6 @@ async def test_search_timeline_pagination_and_gremium(
             res(m1, m2),
             res(),
             res((m1.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
             res(uuid4()),
             res(),
             res(),
@@ -1609,16 +1616,10 @@ async def test_gremium_repeat_quorum_percent() -> None:
 async def test_vote_eligible_count() -> None:
     """Count the vote-eligible members.
 
-    A duplicate member counts once. A member whose permissions are None has no `vote.cast`
-    and does not count.
+    A member with two roles that hold `vote.cast` counts once (spec 003563).
     """
     p1, p2 = uuid4(), uuid4()
-    rows = res(
-        (p1, ["vote.cast"]),
-        (p2, ["vote.cast"]),
-        (p1, ["vote.cast"]),
-        (uuid4(), None),
-    )
+    rows = res(p1, p2, p1)
     svc = MeetingService(_QueueSession(executes=[rows]))  # type: ignore[arg-type]
     assert await svc.vote_eligible_count(uuid4()) == 2
 
@@ -3962,7 +3963,7 @@ async def test_delete_finalized_requires_permission(
     admin_token = Principal(
         sub="mgr",
         roles=["admin"],
-        permissions=set(),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
         scope_permissions=frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
     )
     with pytest.raises(ForbiddenError, match="delete_finalized") as err:

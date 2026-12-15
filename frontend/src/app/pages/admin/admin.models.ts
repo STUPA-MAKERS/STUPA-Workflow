@@ -1236,7 +1236,7 @@ export interface LoginSettings {
 }
 
 /**
- * The values that the form of a new Gremium starts with (P admin.gremien):
+ * The values that the form of a new Gremium starts with (P admin.teams):
  * `GET/PUT /admin/gremium-defaults`. A change touches no Gremium that exists.
  */
 export interface GremiumDefaults {
@@ -1303,7 +1303,7 @@ export const MAX_LEAD_MINUTES = 10080;
  */
 export const MAX_SESSION_DAYS = 400;
 
-/** DSGVO erasure request (queue, P privacy.manage). */
+/** DSGVO erasure request (queue, P privacy.erase). */
 export type ErasureSubjectType = 'applicant' | 'principal';
 export type ErasureStatus = 'open' | 'executed' | 'rejected';
 
@@ -1324,7 +1324,7 @@ export interface ErasureRequest {
 /** The answer of the erasure of an account. It has no fields. */
 export type PrincipalErasure = Readonly<Record<string, never>>;
 
-/** Platform-wide DSGVO config (global retention default, P privacy.manage). */
+/** Platform-wide DSGVO config (global retention default, P privacy.erase). */
 export interface PrivacySettings {
   readonly defaultRetentionMonths: number;
 }
@@ -1448,7 +1448,7 @@ export interface HelpSettings {
 }
 
 /**
- * The page "Paperless" (`GET`/`PUT /admin/paperless`, permission `admin.paperless`): the
+ * The page "Paperless" (`GET`/`PUT /admin/paperless`, permission `admin.integrations`): the
  * connection to one Paperless-ngx instance and the switch of the insert. The server never
  * returns the token; `tokenSet` tells only whether one is stored.
  */

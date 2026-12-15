@@ -300,7 +300,7 @@ export const routes: Routes = [
         canMatch: [featureMatch('meetings')],
         data: {
           title: 'nav.meetings',
-          permission: ['meeting.view_all', 'meeting.edit_all'],
+          permission: ['meeting.view', 'agenda.write'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           wide: true,
@@ -315,7 +315,7 @@ export const routes: Routes = [
         data: {
           title: 'meetings.detailCrumb',
           parent: ['meetings'],
-          permission: ['meeting.view_all', 'meeting.edit_all'],
+          permission: ['meeting.view', 'agenda.write'],
           gremiumPermission: ['session.manage'],
           allowCommitteeMember: true,
           allowAuthenticated: true,
@@ -336,7 +336,7 @@ export const routes: Routes = [
         path: 'teams',
         data: {
           title: 'nav.gremien',
-          permission: ['gremium.view_all', 'team.create'],
+          permission: ['team.view', 'team.create'],
           allowTeamMember: true,
           wide: true,
         },
@@ -346,7 +346,7 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            data: { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true },
+            data: { permission: ['team.view', 'team.create'], allowTeamMember: true },
             loadComponent: () =>
               import('./features/gremien/gremien-none/gremien-none.component').then(
                 (m) => m.GremienNoneComponent,
@@ -357,7 +357,7 @@ export const routes: Routes = [
             data: {
               title: 'gremien.title',
               parent: ['teams'],
-              permission: ['gremium.view_all', 'team.create'],
+              permission: ['team.view', 'team.create'],
               allowTeamMember: true,
             },
             loadComponent: () =>
@@ -598,7 +598,7 @@ export const routes: Routes = [
           },
           {
             path: 'group-mappings',
-            data: { title: 'admin.groupMappings.title', permission: 'admin.group_mappings', parent: ['admin'] },
+            data: { title: 'admin.groupMappings.title', permission: 'admin.roles', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/group-mappings/group-mappings.component').then(
@@ -663,7 +663,7 @@ export const routes: Routes = [
           },
           {
             path: 'privacy',
-            data: { title: 'admin.privacy.title', permission: 'privacy.manage', parent: ['admin'] },
+            data: { title: 'admin.privacy.title', permission: ['privacy.erase', 'privacy.export', 'admin.privacy'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/privacy/privacy.component').then(
@@ -672,14 +672,14 @@ export const routes: Routes = [
           },
           {
             path: 'committees',
-            data: { title: 'admin.gremien.title', permission: 'admin.gremien', parent: ['admin'] },
+            data: { title: 'admin.gremien.title', permission: 'admin.teams', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/committees/gremien.component').then((m) => m.AdminGremienComponent),
           },
           {
             path: 'committees/:id/members',
-            data: { title: 'admin.gremien.membersOf', permission: 'admin.gremien', parent: ['admin', 'admin/committees'] },
+            data: { title: 'admin.gremien.membersOf', permission: 'admin.teams', parent: ['admin', 'admin/committees'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/committees/gremium-members.component').then(
@@ -689,7 +689,7 @@ export const routes: Routes = [
           {
             path: 'committees/:id/substitutes',
             canMatch: [featureMatch('meetings')],
-            data: { title: 'admin.substitutes.title', permission: 'admin.delegations', parent: ['admin', 'admin/committees'] },
+            data: { title: 'admin.substitutes.title', permission: 'admin.offices', parent: ['admin', 'admin/committees'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/committees/substitute-pool.component').then(
@@ -735,7 +735,7 @@ export const routes: Routes = [
           {
             path: 'calendars',
             canMatch: [featureMatch('calendar')],
-            data: { title: 'admin.calendars.title', permission: 'admin.calendars', parent: ['admin'] },
+            data: { title: 'admin.calendars.title', permission: 'admin.integrations', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/calendars/calendars.component').then(
@@ -799,7 +799,7 @@ export const routes: Routes = [
           {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
-            data: { title: 'admin.paperless.title', permission: ['admin.paperless'], parent: ['admin'] },
+            data: { title: 'admin.paperless.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/paperless/paperless.component').then(
@@ -809,7 +809,7 @@ export const routes: Routes = [
           {
             path: 'pretix',
             canMatch: [featureMatch('pretix')],
-            data: { title: 'admin.pretix.title', permission: ['admin.pretix'], parent: ['admin'] },
+            data: { title: 'admin.pretix.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/pretix/pretix.component').then((m) => m.PretixComponent),
@@ -817,14 +817,14 @@ export const routes: Routes = [
           {
             path: 'mollie',
             canMatch: [featureMatch('mollie')],
-            data: { title: 'admin.mollie.title', permission: ['admin.mollie'], parent: ['admin'] },
+            data: { title: 'admin.mollie.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
             path: 'link-hosts',
-            data: { title: 'admin.linkHosts.title', permission: ['admin.link_hosts'], parent: ['admin'] },
+            data: { title: 'admin.linkHosts.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),
@@ -838,7 +838,7 @@ export const routes: Routes = [
           },
           {
             path: 'committees/:id/roles',
-            data: { title: 'admin.gremiumRoles.title', permission: 'gremien.gremium_roles', parent: ['admin', 'admin/committees'] },
+            data: { title: 'admin.gremiumRoles.title', permission: 'admin.roles', parent: ['admin', 'admin/committees'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/gremium-roles/gremium-roles.component').then(
@@ -877,7 +877,7 @@ export const routes: Routes = [
           {
             path: 'delegations',
             canMatch: [featureMatch('meetings')],
-            data: { title: 'admin.deleg.title', permission: 'admin.delegations', parent: ['admin'] },
+            data: { title: 'admin.deleg.title', permission: 'admin.offices', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/delegations/delegations.component').then(
@@ -889,7 +889,7 @@ export const routes: Routes = [
             canMatch: [featureMatch('orders')],
             data: {
               title: 'admin.statuses.title.order',
-              permission: 'admin.order_statuses',
+              permission: 'admin.statuses',
               parent: ['admin'],
               statusList: 'order',
             },
@@ -903,7 +903,7 @@ export const routes: Routes = [
             path: 'event-statuses',
             data: {
               title: 'admin.statuses.title.event',
-              permission: 'admin.event_statuses',
+              permission: 'admin.statuses',
               parent: ['admin'],
               statusList: 'event',
             },

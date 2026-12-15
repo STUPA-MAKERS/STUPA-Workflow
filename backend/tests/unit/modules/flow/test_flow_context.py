@@ -55,7 +55,7 @@ def _principal(**over: object) -> Principal:
 
 @pytest.fixture(autouse=True)
 def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """DB-free helpers: committees keyed by sub, static field types, no budget fit."""
+    """DB-free helpers: roles and committees keyed by sub, static field types, no budget fit."""
 
     async def _cs(_session: object, sub: str | None) -> frozenset[str]:
         return frozenset({f"g-{sub}"}) if sub else frozenset()
@@ -72,6 +72,13 @@ def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _ha(_session: object, _app: object) -> bool:
         return False
 
+    async def _refs(_session: object, sub: str | None) -> frozenset[str]:
+        """The held role references (spec 003523): the actor chairs, the creator is a member."""
+        return {"actor-1": frozenset({"chair"}), "creator": frozenset({"member"})}.get(
+            sub or "", frozenset()
+        )
+
+    monkeypatch.setattr(flow_context.holders, "role_refs_of_sub", _refs)
     monkeypatch.setattr(flow_context, "committee_ids_for_sub", _cs)
     monkeypatch.setattr(flow_context, "_field_types", _ft)
     monkeypatch.setattr(flow_context, "_budget_fits", _bf)
@@ -125,7 +132,7 @@ def test_with_actor_manual_not_applicant() -> None:
 
 async def test_base_context_collects_actor_free_facts() -> None:
     app = _app(
-        data={"_applicantRoles": ["member"], "feld": 1},
+        data={"feld": 1},
         created_by="creator",
         budget_id=uuid4(),
     )
@@ -166,12 +173,6 @@ async def test_base_context_data_not_dict() -> None:
     assert ctx.applicant_roles == frozenset()
     assert ctx.field_values == {"amount": app.amount}
     assert ctx.budget_id is None
-
-
-async def test_base_context_applicant_roles_not_list() -> None:
-    app = _app(data={"_applicantRoles": "not-a-list"})
-    ctx = await build_base_context(fake_session(), cast("Any", app), manual=True)
-    assert ctx.applicant_roles == frozenset()
 
 
 async def test_base_context_flags_propagate() -> None:

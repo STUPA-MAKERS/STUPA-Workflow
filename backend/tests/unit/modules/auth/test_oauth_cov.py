@@ -26,10 +26,9 @@ from app.main import create_app
 from app.modules.account import router as account_mod
 from app.modules.applications import login_router as login_mod
 from app.modules.auth import mcp_router as mcp_router_mod
-from app.modules.auth import oauth, oauth_service, rbac, service, sessions
+from app.modules.auth import oauth, oauth_service, service, sessions
 from app.modules.auth import oauth_router as oauth_router_mod
 from app.modules.auth import router as router_mod
-from app.modules.auth.models import GroupMapping
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oidc import OidcClaims
 from app.settings import Settings, get_settings, load_settings
@@ -1395,11 +1394,18 @@ async def test_has_scoped_budget_view_branches(monkeypatch: pytest.MonkeyPatch) 
     assert await account_mod._has_scoped_budget_view(db2, "u1") is False
 
 
-async def test_in_substitute_pool_branches() -> None:
-    """The flag is true when the pool helper finds at least one gremium."""
-    hit_db = fake_session(result("gremium-id"))
-    assert await account_mod._in_substitute_pool(hit_db, "u1") is True
-    assert await account_mod._in_substitute_pool(fake_session(result()), "u1") is False
+async def test_in_substitute_pool_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The flag is true when the pool helper finds at least one team."""
+    from app.modules.gremien import pool
+
+    found: list[set[str]] = [{"gremium-id"}, set()]
+
+    async def _teams(_db: object, _sub: str) -> set[str]:
+        return found.pop(0)
+
+    monkeypatch.setattr(pool, "substitute_gremien_for_sub", _teams)
+    assert await account_mod._in_substitute_pool(fake_session(), "u1") is True
+    assert await account_mod._in_substitute_pool(fake_session(), "u1") is False
 
 
 def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1551,78 +1557,3 @@ async def test_oidc_callback_email_verified_bootstrap(
     cookie, _row = await service.oidc_callback(db, settings, code="c", verifier="v", nonce="n")
     assert cookie
     assert seen == {"email_verified": True, "member": True, "groups": ["g"]}
-
-
-async def test_resolve_principal_membership_grants_vote_group() -> None:
-    """An active Gremium role with `vote.cast` adds a namespaced vote key to groups.
-
-    The cast key is `vote:<gremium_id>` (`vote_group_key`), not the bare UUID
-    string. A matching OIDC group claim must never satisfy the Gremium cast permission.
-
-    Queue: no role assignments, then the membership rows. The groups stay empty, so the
-    resolver skips the GroupMapping query.
-    """
-    row = PrincipalRow(sub="u9", email=None, display_name=None, oidc_groups=None)
-    row.id = "pid"  # type: ignore[assignment]
-    gid = "44444444-4444-4444-4444-444444444444"
-    db = fake_session(
-        result(),
-        result((gid, ["vote.cast", "vote.manage"])),
-    )
-    p = await rbac.resolve_principal(db, row, NOW)
-    assert rbac.vote_group_key(gid) in p.groups
-    assert gid not in p.groups
-
-
-async def test_resolve_principal_membership_without_vote_cast() -> None:
-    """A membership without `vote.cast` adds no group.
-
-    Queue: no role assignments, then a membership without ``vote.cast``.
-    """
-    row = PrincipalRow(sub="u10", email=None, display_name=None, oidc_groups=None)
-    row.id = "pid"  # type: ignore[assignment]
-    gid = "55555555-5555-5555-5555-555555555555"
-    db = fake_session(
-        result(),
-        result((gid, ["vote.manage"])),
-    )
-    p = await rbac.resolve_principal(db, row, NOW)
-    assert gid not in p.groups
-    assert p.groups == set()
-
-
-async def test_resolve_principal_membership_perms_none() -> None:
-    """A None `perms` value (perms or []) does not crash and adds no group."""
-    row = PrincipalRow(sub="u11", email=None, display_name=None, oidc_groups=None)
-    row.id = "pid"  # type: ignore[assignment]
-    gid = "66666666-6666-6666-6666-666666666666"
-    db = fake_session(
-        result(),
-        result((gid, None)),
-    )
-    p = await rbac.resolve_principal(db, row, NOW)
-    assert gid not in p.groups
-
-
-async def test_resolve_principal_with_assignment_and_group_mappings() -> None:
-    """RoleAssignment and GroupMapping both add their roles.
-
-    A global GroupMapping adds its role and no Gremium scope.
-
-    Queue: the assigned role ids, the group mappings, the role permissions, the role
-    keys and the membership rows. The groups hold only the OIDC group.
-    """
-    row = PrincipalRow(sub="u12", email=None, display_name=None, oidc_groups=["grpA"])
-    row.id = "pid"  # type: ignore[assignment]
-    map_a = GroupMapping(oidc_group="grpA", role_id="r3")
-    map_b = GroupMapping(oidc_group="grpA", role_id="r4")
-    db = fake_session(
-        result("r1", "r2"),
-        result(map_a, map_b),
-        result("application.read"),
-        result("member"),
-        result(),
-    )
-    p = await rbac.resolve_principal(db, row, NOW)
-    assert p.groups == {"grpA"}
-    assert p.permissions == {"application.read"}

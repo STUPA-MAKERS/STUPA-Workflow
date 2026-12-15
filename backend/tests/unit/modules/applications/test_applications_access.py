@@ -56,6 +56,17 @@ class _FakeDb:
         return _EmptyResult()
 
 
+@pytest.fixture(autouse=True)
+def _no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The caller is a member of no team, so the Gremium read path finds nothing."""
+    from app.modules.gremien import gremium_roles
+
+    async def _none(*_a: Any) -> set[Any]:
+        return set()
+
+    monkeypatch.setattr(gremium_roles, "gremium_reader_ids", _none)
+
+
 def _db(created_by: str | None = None) -> AsyncSession:
     """Return a `_FakeDb` disguised as an `AsyncSession`.
 

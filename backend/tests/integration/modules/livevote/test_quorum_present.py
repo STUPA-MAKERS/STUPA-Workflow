@@ -29,6 +29,7 @@ from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteClosed
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, Seed, seed
 
 pytestmark = pytest.mark.integration
@@ -100,7 +101,9 @@ async def _world(
 async def _close(maker: async_sessionmaker[AsyncSession], vote_id: uuid.UUID) -> VoteClosed:
     """Close the vote by hand, as the minute taker does."""
     async with maker() as session:
-        return await VotingService(session).close(vote_id, Principal(sub="mgr", roles=["admin"]))
+        return await VotingService(session).close(
+            vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
 
 
 async def test_close_meets_the_quorum_by_present_members(

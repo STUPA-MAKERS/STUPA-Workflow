@@ -2083,16 +2083,16 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.showOverview()).toBe(false);
     });
 
-    it('shows the overview to a meeting.view_all reader without a gremium', async () => {
-      const { fixture } = await setup({ id: null, perms: ['meeting.view_all'], meetings: [] });
+    it('shows the overview to a meeting.view reader without a gremium', async () => {
+      const { fixture } = await setup({ id: null, perms: ['meeting.view'], meetings: [] });
       const cmp = fixture.componentInstance as Cmp;
       expect(cmp.showOverview()).toBe(true);
       expect(cmp.showForbidden()).toBe(false);
     });
 
     /** The page and loadList() share one predicate, so the overview of this reader is not empty. */
-    it('loads and renders the timeline for a meeting.view_all reader without a gremium', async () => {
-      const { http } = await setup({ id: null, perms: ['meeting.view_all'], skipTimelineFlush: true });
+    it('loads and renders the timeline for a meeting.view reader without a gremium', async () => {
+      const { http } = await setup({ id: null, perms: ['meeting.view'], skipTimelineFlush: true });
       const reqs = http.match((r) => r.url.endsWith('/meetings/timeline') && r.method === 'GET');
       expect(reqs.map((r) => r.request.params.get('direction')).sort()).toEqual(['past', 'upcoming']);
       for (const req of reqs) {
@@ -2149,8 +2149,8 @@ describe('MeetingsComponent — methods', () => {
     });
 
     /** A reader still may not type into the minutes. */
-    it('gives a meeting.view_all reader the full view read-only, like a member', async () => {
-      const { cmp } = await loaded({ perms: ['meeting.view_all'] });
+    it('gives a meeting.view reader the full view read-only, like a member', async () => {
+      const { cmp } = await loaded({ perms: ['meeting.view'] });
       cmp.meeting.set({
         ...cmp.meeting()!,
         canWrite: false,

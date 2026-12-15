@@ -119,11 +119,9 @@ async def _answered(session: AsyncSession, vote_id: UUID) -> set[str]:
     return {
         str(sub)
         for sub in (
-            (
-                await session.execute(
-                    select(VotedMarker.voter_sub).where(VotedMarker.vote_id == vote_id)
-                )
-            ).scalars()
+            await session.scalars(
+                select(VotedMarker.voter_sub).where(VotedMarker.vote_id == vote_id)
+            )
         ).all()
     }
 

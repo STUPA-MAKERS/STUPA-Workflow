@@ -34,6 +34,7 @@ from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from tests._support.document_service import FakeDocumentClient, echo_printer
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
 from tests.integration.modules.budget.test_budget_plan import (
     _balanced_draft,
@@ -261,7 +262,9 @@ async def test_the_vote_of_the_meeting_decides_the_step(
             choice,
             now=datetime.now(UTC),
         )
-        await voting.close(vote_id, Principal(sub="mgr", roles=["admin"]))
+        await voting.close(
+            vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
         version = await session.get_one(BudgetPlanVersion, vid)
         await session.refresh(version)
         if state == "draft":
@@ -407,7 +410,9 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
             "no",
             now=datetime.now(UTC),
         )
-        await voting.close(vote_id, Principal(sub="mgr", roles=["admin"]))
+        await voting.close(
+            vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
     assert await _state(maker, voted) == "draft"
     await _set_first_expense(maker, voted, "11.11")
     await _set_first_expense(maker, reading, "22.22")

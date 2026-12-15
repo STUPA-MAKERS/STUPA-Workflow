@@ -36,6 +36,7 @@ from app.modules.auth.principal import Principal
 from app.modules.notifications.mail import MailMessage
 from app.settings import Settings
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -46,7 +47,12 @@ _CLERK = Principal(
     email="clerk@example.org",
     display_name="Clara Clerk",
 )
-_ADMIN = Principal(sub="admin-sub", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="admin-sub",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 _PLAIN = Principal(sub="plain-sub", roles=["member"], email="plain@example.org")
 
 Sent = list[tuple[str, uuid.UUID, bool]]

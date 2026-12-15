@@ -77,6 +77,7 @@ from app.shared.errors import (
     NotFoundError,
     ValidationProblem,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -1458,7 +1459,9 @@ async def _decide(
     await voting.cast(
         vote_id, Principal(sub="v1", groups={vote_group_key(gremium)}), choice, now=now
     )
-    await voting.close(vote_id, Principal(sub="mgr", roles=["admin"]))
+    await voting.close(
+        vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
 
 
 async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSession) -> None:
@@ -1937,7 +1940,9 @@ async def test_a_vote_decides_only_the_step_it_belongs_to(session: AsyncSession)
     assert not await t.svc.refuse_step_by_vote(vid, first)
     await session.commit()
     await voting.cast(first, Principal(sub="v1", groups={vote_group_key(gremium)}), "yes", now=now)
-    await voting.close(first, Principal(sub="mgr", roles=["admin"]))
+    await voting.close(
+        first, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     year.closed_at = None
     await session.commit()
     kept = _version(await t.svc.get_plan(t.top.id, t.fy.id))
@@ -2823,7 +2828,8 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
     async def run() -> None:
         async with maker() as other:
             await ConfigService(other).delete_gremium(
-                gremium, Principal(sub="admin", roles=["admin"])
+                gremium,
+                Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
             )
 
     async with maker() as holder:
@@ -2885,7 +2891,7 @@ async def test_a_gremium_with_a_budget_is_not_deleted(session: AsyncSession) -> 
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     await svc.set_plan_switch(top.id, True)
     await session.commit()
-    admin = Principal(sub="admin", roles=["admin"])
+    admin = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     with pytest.raises(ConflictError) as refused:
         await ConfigService(session).delete_gremium(gremium, admin)
     assert _code(refused) == "gremium_has_budget"

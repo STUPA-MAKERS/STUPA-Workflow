@@ -27,7 +27,7 @@ export class MeetingsOverviewComponent {
   readonly canCreate = computed(
     () =>
       this.auth.isAdmin() ||
-      this.auth.can('meeting.edit_all') ||
+      this.auth.can('agenda.write') ||
       this.auth.sessionManageGremien().length > 0,
   );
   readonly createOpen = signal(false);

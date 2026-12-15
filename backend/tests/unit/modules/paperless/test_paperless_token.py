@@ -18,12 +18,14 @@ from app.modules.paperless import router as paperless_router
 from app.modules.paperless.schemas import InsertIn
 from app.modules.protocol import documents_router
 from app.shared.errors import ForbiddenError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 _TOKEN = Principal(
     sub="agent",
     roles=["admin"],
     scope_permissions=oauth.scope_permissions(["read", "paperless:use", "meetings:write"]),
     grant={"id": "g", "client": "c"},
+    permissions=set(ROOT_TEAM_PERMISSIONS),
 )
 
 

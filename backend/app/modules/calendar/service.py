@@ -86,7 +86,7 @@ async def principal_by_calendar_token(db: AsyncSession, token: str) -> Principal
 async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str]]:
     """List the dated meetings of the Gremien that `sub` is a member of.
 
-    A pool substitute of a Gremium counts as a member (`gremium_reader_ids`), as in
+    A substitute of a team counts as a member (`gremium_reader_ids`, spec 003563), as in
     the meeting list of the app.
 
     The query drops meetings without a date.

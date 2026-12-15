@@ -88,9 +88,7 @@ async def create_budget_plan(
     `copy_from_fiscal_year_id` starts it with the lines of the version in force of
     another year of the same budget. Requires budget.structure.
     """
-    body = (
-        {"copyFromFiscalYearId": copy_from_fiscal_year_id} if copy_from_fiscal_year_id else {}
-    )
+    body = {"copyFromFiscalYearId": copy_from_fiscal_year_id} if copy_from_fiscal_year_id else {}
     return await api().post(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}/plan", json=body)
 
 

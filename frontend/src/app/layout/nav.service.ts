@@ -25,27 +25,22 @@ export const ORDER_PERMISSIONS = ['order.manage', ...BUDGET_PERMISSIONS];
  */
 export const ADMIN_AREA_PERMISSIONS = [
   'admin.site',
-  'admin.gremien',
+  'admin.teams',
   'admin.types',
   'admin.roles',
   'admin.users',
-  'admin.group_mappings',
-  'gremien.gremium_roles',
   'admin.cd_variants',
-  'admin.delegations',
+  'admin.offices',
   'admin.deadlines',
   'admin.translations',
   'admin.notifications',
-  'privacy.manage',
+  'privacy.erase',
+  'privacy.export',
+  'admin.privacy',
   'webhook.manage',
-  'admin.calendars',
-  'admin.order_statuses',
-  'admin.event_statuses',
+  'admin.integrations',
+  'admin.statuses',
   'admin.features',
-  'admin.link_hosts',
-  'admin.paperless',
-  'admin.pretix',
-  'admin.mollie',
   'admin.documents',
   'audit.read',
   'backup.manage',
@@ -130,9 +125,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'users',
     /**
      * Meetings are gremium business. The admin passes through `canInAnyGremium`. The only
-     * global keys are the read right `meeting.view_all` and `meeting.edit_all`.
+     * global keys are the read right `meeting.view` and `agenda.write`.
      */
-    permissions: ['meeting.view_all', 'meeting.edit_all'],
+    permissions: ['meeting.view', 'agenda.write'],
     gremiumPermissions: ['session.manage', 'protocol.write'],
     inAnyCommittee: true,
     feature: 'meetings',
@@ -144,10 +139,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.gremien',
     icon: 'network',
     /**
-     * A member of any team sees the own teams; `team.create` may add one; `gremium.view_all`
+     * A member of any team sees the own teams; `team.create` may add one; `team.view`
      * (and the admin) sees every one (spec 003076).
      */
-    permissions: ['gremium.view_all', 'team.create'],
+    permissions: ['team.view', 'team.create'],
     inAnyTeam: true,
     place: 'main',
   },

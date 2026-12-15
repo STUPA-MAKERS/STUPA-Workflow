@@ -161,12 +161,12 @@ describe('authGuard', () => {
 
   /** The route data mirrors the real /teams route (spec 003076). */
   it('lets a member of any team onto allowTeamMember routes', () => {
-    const data = { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true };
+    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);
   });
 
   it('forbids allowTeamMember routes to a person in no team', () => {
-    const data = { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true };
+    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: false })).toBeInstanceOf(UrlTree);
   });
 
@@ -189,8 +189,8 @@ describe('authGuard', () => {
   });
 
   it('accepts either a global or a gremium permission when a route names both', () => {
-    const viewer: Principal = { ...MEMBER, permissions: ['meeting.view_all'] };
-    const data = { permission: ['meeting.view_all'], gremiumPermission: ['session.manage'] };
+    const viewer: Principal = { ...MEMBER, permissions: ['meeting.view'] };
+    const data = { permission: ['meeting.view'], gremiumPermission: ['session.manage'] };
     expect(run(data, viewer)).toBe(true);
   });
 

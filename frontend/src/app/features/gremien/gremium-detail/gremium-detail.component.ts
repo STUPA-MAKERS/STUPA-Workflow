@@ -81,7 +81,7 @@ export const FREE_TEAM_TABS: readonly GremiumTab[] = ['info', 'todos', 'members'
  * deletes it for a manager.
  *
  * The header holds the kicker "Gremium · Deine Rolle: X", the calendar subscription, "In
- * der Verwaltung öffnen" (only with `admin.gremien`) and the ⋮ menu; then the logo, the
+ * der Verwaltung öffnen" (only with `admin.teams`) and the ⋮ menu; then the logo, the
  * name and the facts that are true ("N Mitglieder · Quorum X % · Protokolle öffentlich ·
  * Vertretung erlaubt"). "Sitzung planen" (only with `session.manage` in the gremium) opens
  * the create dialog of the meetings with the gremium chosen; "Nächste Sitzung öffnen"
@@ -290,7 +290,7 @@ export class GremiumDetailComponent {
     const id = this.id();
     return !!id && this.features.isOn('meetings') && this.auth.canInGremium(id, 'session.manage');
   });
-  readonly canAdmin = computed(() => this.auth.can('admin.gremien'));
+  readonly canAdmin = computed(() => this.auth.can('admin.teams'));
   /** "Mitglieder benachrichtigen": `members.notify` from the own gremium role, no bypass. */
   readonly canNotify = computed(() => {
     const id = this.id();

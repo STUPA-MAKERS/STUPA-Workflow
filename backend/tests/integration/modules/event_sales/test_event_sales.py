@@ -37,6 +37,7 @@ from app.modules.pretix.models import PretixEventLink
 from app.modules.todos.models import Link
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.sales_fakes import (
     MOLLIE_TOKEN,
     ORGANIZER,
@@ -54,7 +55,12 @@ pytestmark = pytest.mark.integration
 
 Maker = async_sessionmaker[AsyncSession]
 
-_ADMIN = Principal(sub="sales-admin", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="sales-admin",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 _NOBODY = Principal(sub="sales-nobody", roles=["member"], email="nobody@example.org")
 
 _SALES_TABLES = (
@@ -664,7 +670,8 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         admin_token = Principal(
             sub="sales-admin",
             roles=["admin"],
-            scope_permissions=frozenset({"admin.integrations", "admin.integrations"}),
+            scope_permissions=frozenset({"admin.integrations"}),
+            permissions=set(ROOT_TEAM_PERMISSIONS),
         )
         world.login(admin_token)
         assert _code(client.post("/api/admin/pretix/test"), 403) == "cookie_session_required"
@@ -988,7 +995,9 @@ async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
         sub="mollie-keeper", email="keeper@example.org", permissions={"admin.integrations"}
     )
     booker = Principal(
-        sub="mollie-booker", email="booker@example.org", permissions={"admin.integrations", "budget.book"}
+        sub="mollie-booker",
+        email="booker@example.org",
+        permissions={"admin.integrations", "budget.book"},
     )
     with TestClient(world.app) as client:
         world.login(keeper)

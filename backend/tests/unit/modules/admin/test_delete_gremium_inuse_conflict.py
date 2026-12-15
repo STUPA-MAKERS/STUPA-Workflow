@@ -31,9 +31,15 @@ class _FakeSession:
     """
 
     def __init__(
-        self, *, gremium: Any, in_use: Any, deciding: Any = None, budget: Any = None
+        self,
+        *,
+        gremium: Any,
+        in_use: Any = None,
+        deciding: Any = None,
+        budget: Any = None,
+        history: Any = None,
     ) -> None:
-        self._scalars = [gremium, in_use, deciding, budget]
+        self._scalars = [gremium, history, in_use, deciding, budget]
         self.statements: list[Any] = []
         self.deleted: list[Any] = []
         self.execute_calls = 0
@@ -82,7 +88,7 @@ async def test_delete_gremium_with_in_use_type_raises_conflict() -> None:
 
     lock = str(session.statements[0])
     assert "FROM gremium" in lock and "FOR UPDATE" in lock
-    in_use = str(session.statements[1])
+    in_use = str(session.statements[2])
     assert "application_type.gremium_id = " in in_use
     assert " OR application.gremium_id = " in in_use
     assert session.execute_calls == 0
@@ -114,5 +120,18 @@ async def test_delete_gremium_with_a_budget_raises_conflict() -> None:
     with pytest.raises(ConflictError) as err:
         await svc.delete_gremium(gid, _ADMIN)
     assert err.value.code == "gremium_has_budget"
-    assert "budget.gremium_id = " in str(session.statements[3])
+    assert "budget.gremium_id = " in str(session.statements[4])
+    assert (session.deleted, session.committed, session.execute_calls) == ([], 0, 0)
+
+
+@pytest.mark.asyncio
+async def test_delete_gremium_with_membership_history_raises_conflict() -> None:
+    """(spec 003566): a team with a membership, also an ended one, cannot go away."""
+    gid = uuid.uuid4()
+    session = _FakeSession(gremium=_Row(id=gid), history=uuid.uuid4())
+    svc = ConfigService(session)  # type: ignore[arg-type]
+
+    with pytest.raises(ConflictError) as err:
+        await svc.delete_gremium(gid, _ADMIN)
+    assert err.value.code == "team_has_history"
     assert (session.deleted, session.committed, session.execute_calls) == ([], 0, 0)

@@ -38,6 +38,7 @@ from app.modules.gremien_overview.router import get_notify_queue
 from app.modules.notifications.mail import CapturingMailSender, build_email_message
 from app.modules.notifications.queue import DirectMailQueue
 from app.settings import get_settings, load_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 SENT = CapturingMailSender()
 
@@ -201,10 +202,8 @@ async def test_only_members_notify_sends(
 ) -> None:
     """(spec 001851): a member, an admin without membership and a capped token get 403."""
     w = await _world(maker)
-    admin = Principal(sub=f"admin-{w.tag}", roles=["admin"])
-    capped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "info.write"})
-    )
+    admin = Principal(sub=f"admin-{w.tag}", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    capped = Principal(sub=w.manager.sub, scope_permissions=frozenset({"team.view", "info.write"}))
     for principal in (w.member, admin, capped):
         resp = _client(app_for, principal).post(
             f"/api/committees/{w.gremium_id}/notify", json=_body()

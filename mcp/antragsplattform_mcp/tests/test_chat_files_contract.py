@@ -40,9 +40,7 @@ import pytest
 _BACKEND = Path(__file__).resolve().parents[3] / "backend"
 if _BACKEND.is_dir() and str(_BACKEND) not in sys.path:
     sys.path.append(str(_BACKEND))
-os.environ.setdefault(
-    "DATABASE_URL", "postgresql+asyncpg://app:pw@localhost/antrag_test"
-)
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://app:pw@localhost/antrag_test")
 os.environ.setdefault("SESSION_SECRET", "test-session-secret")
 os.environ.setdefault("SECRETS_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 os.environ.setdefault("MAGIC_LINK_SECRET", "test-magic-link-secret")
@@ -175,9 +173,7 @@ class _Drafts:
             raise ValidationProblem(
                 "Some attachments are missing, expired or infected. Upload them again.",
                 code=DRAFT_ATTACHMENTS_MISSING,
-                errors=[
-                    {"field": f"attachmentIds.{i}", "msg": "missing"} for i in missing
-                ],
+                errors=[{"field": f"attachmentIds.{i}", "msg": "missing"} for i in missing],
             )
         return [
             MessageAttachmentOut(
@@ -341,9 +337,7 @@ def svc(drafts: _Drafts) -> dict[str, Any]:
 
 
 @pytest.fixture
-def backend(
-    drafts: _Drafts, svc: dict[str, Any], monkeypatch: pytest.MonkeyPatch
-) -> Iterator[Any]:
+def backend(drafts: _Drafts, svc: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     app = backend_main.create_app()
     app.dependency_overrides[get_draft_attachments] = lambda: drafts
     app.dependency_overrides[get_todo_service] = lambda: svc["todos"]
@@ -404,9 +398,7 @@ def test_todo_comment_with_two_files(
     note = svc["todos"].calls[0]
     assert note["body"] == ""
     assert note["draft_token"] == "dt_0"
-    assert [str(i) for i in note["attachment_ids"]] == [
-        a["id"] for a in out["attachments"]
-    ]
+    assert [str(i) for i in note["attachment_ids"]] == [a["id"] for a in out["attachments"]]
 
 
 def test_todo_comment_without_files_sends_no_upload(
@@ -441,21 +433,15 @@ def test_mismatched_file_is_415_and_deletes_the_first(
     fake = tmp_path / "fake.pdf"
     fake.write_bytes(PNG)
     with pytest.raises(ApiError) as err:
-        asyncio.run(
-            todos.todo_comment(str(CARD_ID), "x", None, [str(files[0]), str(fake)])
-        )
+        asyncio.run(todos.todo_comment(str(CARD_ID), "x", None, [str(files[0]), str(fake)]))
     assert err.value.status == 415
     assert drafts.rows == {}
     assert len(drafts.deleted) == 1
 
 
-def test_todo_comment_with_files(
-    backend: Any, svc: dict[str, Any], files: list[Path]
-) -> None:
+def test_todo_comment_with_files(backend: Any, svc: dict[str, Any], files: list[Path]) -> None:
     mention = str(uuid4())
-    out = asyncio.run(
-        todos.todo_comment(str(CARD_ID), "@Agent bitte", [mention], [str(files[1])])
-    )
+    out = asyncio.run(todos.todo_comment(str(CARD_ID), "@Agent bitte", [mention], [str(files[1])]))
     assert [a["filename"] for a in out["attachments"]] == ["Foto.png"]
     assert out["attachments"][0]["scanState"] == "scanning"
     assert [(c["card_id"], c["body"], c["mentions"]) for c in svc["todos"].calls] == [
@@ -467,15 +453,11 @@ def test_application_comment_with_files(
     backend: Any, svc: dict[str, Any], files: list[Path]
 ) -> None:
     out = asyncio.run(
-        applications.comment_application(
-            str(APP_ID), "", "internal", [str(p) for p in files]
-        )
+        applications.comment_application(str(APP_ID), "", "internal", [str(p) for p in files])
     )
     assert out["visibility"] == "internal"
     assert len(out["attachments"]) == 2
-    assert svc["applications"].calls == [
-        {"application_id": APP_ID, "visibility": "internal"}
-    ]
+    assert svc["applications"].calls == [{"application_id": APP_ID, "visibility": "internal"}]
 
 
 def test_download_a_comment_file(
@@ -485,9 +467,7 @@ def test_download_a_comment_file(
         return None
 
     monkeypatch.setattr(attachments_router, "_assert_todo_comment_reader", _reads)
-    out = asyncio.run(
-        meetings.download_attachment(str(svc["files"].note_file), str(tmp_path))
-    )
+    out = asyncio.run(meetings.download_attachment(str(svc["files"].note_file), str(tmp_path)))
     assert (tmp_path / "Protokoll.pdf").read_bytes() == PDF
     assert out["mime"] == "application/pdf"
     assert out["size"] == len(PDF)

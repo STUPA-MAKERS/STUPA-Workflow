@@ -65,7 +65,7 @@ const SEARCH_LIMIT = 8;
  * persons on the server. The page loads the members of the gremium for "Vertritt" and the
  * names of the rows. The last crumb shows the name of the gremium once it loads.
  *
- * The server checks the rights: `admin.delegations` or `session.manage` in the gremium.
+ * The server checks the rights: `admin.offices` or `session.manage` in the gremium.
  */
 @Component({
   selector: 'app-substitute-pool',

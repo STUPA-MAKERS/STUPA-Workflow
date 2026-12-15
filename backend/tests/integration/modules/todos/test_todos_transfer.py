@@ -23,6 +23,7 @@ from app.modules.auth.principal import Principal
 from app.modules.todos.schemas import CardCreate, CardTransfer
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -207,7 +208,7 @@ async def test_a_card_of_my_personal_board_stays_mine(
         assert api.mails == []
         mine = _ok(client.get("/api/todos/mine/boards"))
         assert [c["id"] for b in mine for c in b["cards"]] == [card["id"]]
-        api.login(Principal(sub=admin.sub, roles=["admin"]))
+        api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
         own = _ok(client.get("/api/todos/boards"))[0]
         assert own["kind"] == "personal"
         other = _ok(client.post("/api/todos/cards", json={"boardId": own["id"], "title": "B"}), 201)

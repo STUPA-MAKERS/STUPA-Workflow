@@ -311,7 +311,7 @@ export class TodosComponent implements OnDestroy {
   readonly archivedBoardsOpen = signal(false);
   /** The person reads an archived free board: the picker offers the list. */
   readonly hasArchivedBoards = signal(false);
-  readonly canCreateBoard = computed(() => this.auth.can('todo.create_board'));
+  readonly canCreateBoard = computed(() => this.auth.can('team.create'));
   readonly today = signal(isoDay(new Date()));
 
   private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');

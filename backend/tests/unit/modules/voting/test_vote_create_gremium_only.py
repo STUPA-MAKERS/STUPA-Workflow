@@ -63,10 +63,10 @@ def _application(**over: Any) -> SimpleNamespace:
     return SimpleNamespace(**base)
 
 
-def _roster(casters: int, others: int = 0) -> list[tuple[UUID, list[str]]]:
-    rows = [(uuid4(), ["vote.cast"]) for _ in range(casters)]
-    rows += [(uuid4(), ["protocol.write"]) for _ in range(others)]
-    return rows
+def _roster(casters: int, others: int = 0) -> list[UUID]:
+    """The roster query selects the holders of `vote.cast` only (spec 003563)."""
+    del others
+    return [uuid4() for _ in range(casters)]
 
 
 def _vote(**over: Any) -> SimpleNamespace:
@@ -212,7 +212,12 @@ async def test_create_application_without_gremium_scoped_admin_token_403() -> No
     app = _application(gremium_id=None)
     db = fake_session(result(app))
     db.scalar_results = [GID]
-    token = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"}))
+    token = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     with pytest.raises(ForbiddenError):
         await VotingService(db).create(app.id, _body(), token)
 

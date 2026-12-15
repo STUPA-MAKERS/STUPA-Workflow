@@ -40,6 +40,7 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -118,7 +119,7 @@ async def test_meeting_crud_and_patch(session: AsyncSession) -> None:
     member = await _member(session, gremium)
     await session.commit()
     svc = MeetingService(session)
-    principal = Principal(sub="adm", roles=["admin"])
+    principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     created = await svc.create(
         MeetingCreate(
             gremiumId=gremium.id,
@@ -157,7 +158,7 @@ async def test_list_timeline_keyset_pagination(session: AsyncSession) -> None:
     """
     gremium, _ = await _gremium_and_application(session)
     svc = MeetingService(session)
-    principal = Principal(sub="adm", roles=["admin"])
+    principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
     async def mk(title: str, day: _date | None = None) -> None:
         session.add(Meeting(gremium_id=gremium.id, title=title, date=day, status="planned"))
@@ -196,7 +197,7 @@ async def test_list_timeline_keyset_pagination(session: AsyncSession) -> None:
 
 async def test_list_timeline_rejects_bad_cursor(session: AsyncSession) -> None:
     svc = MeetingService(session)
-    principal = Principal(sub="adm", roles=["admin"])
+    principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     with pytest.raises(BadRequestError):
         await svc.list_timeline(principal, direction="past", cursor="!!not-base64!!")
 
@@ -241,7 +242,9 @@ async def test_list_filter_gremien_visibility(session: AsyncSession) -> None:
     seen = await svc.list_filter_gremien(member_principal)
     assert [g.name for g in seen] == ["Mit Sitzung"]
 
-    admin_gremien = await svc.list_filter_gremien(Principal(sub="adm", roles=["admin"]))
+    admin_gremien = await svc.list_filter_gremien(
+        Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     admin_seen = {g.name for g in admin_gremien}
     assert {"Mit Sitzung", "Fremd"} <= admin_seen
     assert "Ohne Sitzung" not in admin_seen
@@ -476,7 +479,7 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
     session.add(gremium)
     await session.commit()
     svc = MeetingService(session)
-    principal = Principal(sub="adm", roles=["admin"])
+    principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     for title, day in (
         ("Haushaltssitzung", _date(2026, 6, 20)),
         ("Wahlausschuss", _date(2026, 1, 10)),

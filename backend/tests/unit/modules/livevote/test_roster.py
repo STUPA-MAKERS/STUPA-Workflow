@@ -45,12 +45,12 @@ def _sql(clause: Any) -> str:
 
 def test_roster_filter_unions_members_and_records() -> None:
     sql = _sql(meeting_roster_filter(_meeting()))
-    assert "gremium_membership" in sql
+    assert "team_membership" in sql
     assert "meeting_attendance" in sql
     assert " OR " in sql
 
 
 def test_roster_filter_without_meeting_reads_memberships_only() -> None:
     sql = _sql(roster_filter(uuid4()))
-    assert "gremium_membership" in sql
+    assert "team_membership" in sql
     assert "meeting_attendance" not in sql

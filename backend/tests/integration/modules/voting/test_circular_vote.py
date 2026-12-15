@@ -26,6 +26,7 @@ from app.modules.voting.schemas import CircularCreate
 from app.modules.voting.service import VotingService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
@@ -39,7 +40,7 @@ pytestmark = pytest.mark.integration
 
 NOW = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 END = NOW + timedelta(days=30)
-ADMIN = Principal(sub="adm", roles=["admin"])
+ADMIN = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 @pytest.fixture

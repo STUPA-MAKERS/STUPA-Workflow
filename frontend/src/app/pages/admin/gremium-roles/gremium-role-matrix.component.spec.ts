@@ -71,7 +71,7 @@ async function setup(
   } = {},
 ) {
   const api = opts.api ?? makeApi();
-  const perms = opts.perms ?? ['gremien.gremium_roles', 'admin.group_mappings'];
+  const perms = opts.perms ?? ['admin.roles', 'admin.roles'];
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(GremiumRoleMatrixComponent, {
     providers: [

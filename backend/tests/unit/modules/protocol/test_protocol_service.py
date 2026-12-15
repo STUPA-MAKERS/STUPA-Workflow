@@ -746,7 +746,7 @@ async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
         store={MID: _meeting(), GID: _gremium("stupa")},
         results=[result(proto), result("a@x.de"), result()],
     )
-    session.scalar_results = [1]
+    session.scalar_results = [["meetings"], 1]
     await _service(session, storage=storage, mail_queue=queue).send(PID, now=NOW, actor="lead")
     assert queue.sent[0].attachments[0].content == b"%PDF public"
 

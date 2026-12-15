@@ -11,6 +11,7 @@ from app.modules.auth.principal import Principal
 from app.modules.paperless.connection import insert_on, links_on
 from app.modules.paperless.models import PaperlessSettings
 from app.shared.permissions import PERMISSION_CATALOGUE
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 def _settings(**values: object) -> PaperlessSettings:
@@ -22,18 +23,22 @@ def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
     """(spec 002920): `paperless:use` alone carries it; the default asks for it."""
     assert {"admin.integrations", "paperless.use"} <= set(PERMISSION_CATALOGUE)
     carriers = {
-        name for name, scope in oauth.SCOPES.items() if scope & {"admin.integrations", "paperless.use"}
+        name
+        for name, scope in oauth.SCOPES.items()
+        if scope & {"admin.integrations", "paperless.use"}
     }
     assert carriers == {"paperless:use"}
     default = Principal(
         sub="agent",
         roles=["admin"],
         scope_permissions=oauth.scope_permissions(oauth.parse_scope(None)),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     everything = Principal(
         sub="agent",
         roles=["admin"],
         scope_permissions=oauth.scope_permissions(list(oauth.SCOPES)),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert default.has("paperless.use")
     assert not everything.has("admin.integrations")

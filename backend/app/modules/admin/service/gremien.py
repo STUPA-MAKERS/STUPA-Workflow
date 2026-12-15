@@ -123,9 +123,17 @@ class GremiumOps(ConfigServiceBase):
         members page counts only the active rows.
         """
         rows = (await self.session.scalars(select(Gremium).order_by(Gremium.name))).all()
-        members: dict[UUID, int] = {
-            r.id: len(await holders.member_ids(self.session, [r.id])) for r in rows
-        }
+        today = holders.local_today()
+        member_rows = (
+            await self.session.execute(
+                select(TeamRole.team_id, func.count(func.distinct(Membership.principal_id)))
+                .join(Membership, Membership.role_id == TeamRole.id)
+                .join(holders.ACCOUNT, holders.ACCOUNT.c.id == Membership.principal_id)
+                .where(holders.valid_on(today), holders.account_counts(today))
+                .group_by(TeamRole.team_id)
+            )
+        ).all()
+        members: dict[UUID, int] = {gid: int(n) for gid, n in member_rows}
         role_rows = (
             await self.session.execute(
                 select(TeamRole.team_id, func.count(TeamRole.id)).group_by(TeamRole.team_id)
@@ -362,13 +370,6 @@ class GremiumOps(ConfigServiceBase):
                 its team has or had a membership (`team_has_history`, spec 003566)
                 (409).
         """
-        history = await self.session.scalar(
-            select(Membership.id)
-            .join(TeamRole, TeamRole.id == Membership.role_id)
-            .where(TeamRole.team_id == gremium_id)
-        )
-        if history is not None:
-            raise ConflictError("a role of the team has a membership", code="team_has_history")
         await self._lock_budget_trees(gremium_id)
         row = await self.session.scalar(
             select(Gremium)
@@ -378,6 +379,13 @@ class GremiumOps(ConfigServiceBase):
         )
         if row is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
+        history = await self.session.scalar(
+            select(Membership.id)
+            .join(TeamRole, TeamRole.id == Membership.role_id)
+            .where(TeamRole.team_id == gremium_id)
+        )
+        if history is not None:
+            raise ConflictError("a role of the team has a membership", code="team_has_history")
         from app.modules.applications.models import Application
 
         in_use = await self.session.scalar(

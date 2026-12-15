@@ -30,6 +30,7 @@ from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.publisher import NullPublisher, get_meeting_publisher
 from app.settings import get_settings, load_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 ADMIN_SUB = "admin-p7"
 
@@ -89,7 +90,7 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 
 def admin() -> Principal:
-    return Principal(sub=ADMIN_SUB, roles=["admin"])
+    return Principal(sub=ADMIN_SUB, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def act(

@@ -38,6 +38,7 @@ from app.modules.todos.models import TodoBoard
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -379,7 +380,7 @@ async def test_gate_hides_foreign_gremium(
         assert resp.headers["content-type"].startswith("application/problem+json")
         assert resp.json()["code"] == "gremium_not_found"
     assert client.get(f"/api/committees/{uuid.uuid4()}/members").status_code == 404
-    admin = Principal(sub="admin-x", roles=["admin"])
+    admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert _client(app_for, admin).get(f"/api/committees/{w.gremium_id}/members").status_code == 200
 
 
@@ -442,7 +443,7 @@ async def test_meetings_rights(maker: async_sessionmaker[AsyncSession], app_for:
     assert manager[m1] == (True, False)
     final_ok = Principal(sub=w.me.sub, permissions={"meeting.delete_finalized"})
     assert rights(final_ok)[m1] == (True, True)
-    admin = Principal(sub="admin-x", roles=["admin"])
+    admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert rights(admin)[m1] == (True, True)
 
 

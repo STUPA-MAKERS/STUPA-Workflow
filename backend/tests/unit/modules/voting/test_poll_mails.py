@@ -54,13 +54,13 @@ def mails(monkeypatch: pytest.MonkeyPatch) -> type[_Mails]:
     return _Mails
 
 
-def _members() -> list[tuple[str, str, list[str] | None]]:
+def _members() -> list[tuple[str, str]]:
+    """The rows of the roster query: the holders of `vote.cast` (spec 003563)."""
     return [
-        ("a", "a@example.org", ["vote.cast"]),
-        ("b", "b@example.org", ["vote.cast", "vote.read"]),
-        ("c", "c@example.org", ["vote.read"]),
-        ("d", "", ["vote.cast"]),
-        ("a", "a@example.org", None),
+        ("a", "a@example.org"),
+        ("b", "b@example.org"),
+        ("d", ""),
+        ("a", "a@example.org"),
     ]
 
 

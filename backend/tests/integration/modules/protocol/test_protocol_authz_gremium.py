@@ -33,6 +33,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -166,13 +167,14 @@ async def test_admin_writes_and_finalizes_unless_scope_caps(
     """The admin bypass grants write and finalize; a ``read`` token caps both."""
     _, meeting, protocol, _ = await _gremium_with_protocol(session, role_perms=[])
     svc = ProtocolService(session)
-    admin = Principal(sub="org-admin", roles=["admin"])
+    admin = Principal(sub="org-admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     await svc.authorize_write_meeting(meeting.id, admin)
     await svc.authorize_finalize(protocol.id, admin)
     read_token = Principal(
         sub="org-admin",
         roles=["admin"],
         scope_permissions=frozenset({"application.read", "meeting.view"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     await svc.authorize_read(protocol.id, read_token)
     with pytest.raises(ForbiddenError):

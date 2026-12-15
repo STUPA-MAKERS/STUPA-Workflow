@@ -19,8 +19,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.modules.auth import oauth
-from app.modules.auth.policy import admin_bypass, held_gremium_ids
+from app.modules.auth import oauth, policy
+from app.modules.auth.policy import admin_bypass
 from app.modules.auth.principal import Principal
 from app.modules.gremien import gremium_roles as gremium_roles_mod
 from app.modules.livevote.service import MeetingService
@@ -35,9 +35,12 @@ ALL_GREMIUM = ("session.manage", "protocol.write", "vote.manage", "protocol.fina
 
 
 def _scoped(*scopes: str, sub: str = "chair", roles: list[str] | None = None) -> Principal:
+    """A token; the role ``admin`` holds the team permissions in the root team."""
+    roles = roles or []
     return Principal(
         sub=sub,
-        roles=roles or [],
+        roles=roles,
+        permissions=set(ROOT_TEAM_PERMISSIONS) if "admin" in roles else set(),
         scope_permissions=oauth.scope_permissions(list(scopes)),
     )
 
@@ -100,11 +103,11 @@ def test_admin_bypass_respects_the_scope() -> None:
 
 async def test_held_gremium_ids_caps_by_scope(chair: None) -> None:
     db = fake_session()
-    assert await held_gremium_ids(db, Principal(sub="c"), "session.manage") == {GID}
-    assert await held_gremium_ids(db, _scoped("read"), "session.manage") == set()
-    assert await held_gremium_ids(db, _scoped("meetings:write"), "session.manage") == {GID}
-    assert await held_gremium_ids(db, _scoped("meetings:write"), "vote.manage") == set()
-    assert await held_gremium_ids(db, _scoped("votes:write"), "vote.manage") == {GID}
+    assert await policy.held_gremium_ids(db, Principal(sub="c"), "session.manage") == {GID}
+    assert await policy.held_gremium_ids(db, _scoped("read"), "session.manage") == set()
+    assert await policy.held_gremium_ids(db, _scoped("meetings:write"), "session.manage") == {GID}
+    assert await policy.held_gremium_ids(db, _scoped("meetings:write"), "vote.manage") == set()
+    assert await policy.held_gremium_ids(db, _scoped("votes:write"), "vote.manage") == {GID}
 
 
 async def test_read_token_of_a_chair_cannot_run_the_meeting(chair: None) -> None:

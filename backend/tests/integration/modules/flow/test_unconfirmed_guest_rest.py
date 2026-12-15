@@ -46,6 +46,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.notifications.mail import MailMessage
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from worker.deadlines import process_deadlines
 
 pytestmark = pytest.mark.integration
@@ -244,7 +245,7 @@ def api(
     application.dependency_overrides[get_settings] = lambda: settings
     application.dependency_overrides[get_session] = _request_session
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="admin-flow", roles=["admin"]
+        sub="admin-flow", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
     )
     try:
         yield application

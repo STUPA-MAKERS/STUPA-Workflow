@@ -13,7 +13,6 @@ from app.modules.auth.policy import (
     expand,
     gremium_ids_with,
     has_gremium_permission,
-    held_gremium_ids,
     holds_gremium_permission,
 )
 from app.modules.auth.principal import Principal
@@ -21,6 +20,7 @@ from app.modules.gremien import gremium_roles
 from tests._support.flow_fakes import fake_session
 from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
+_REAL_HELD = policy.held_gremium_ids
 GID = uuid4()
 OTHER = uuid4()
 DB = fake_session()
@@ -42,8 +42,13 @@ def roles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _token(*scopes: str, roles: list[str] | None = None) -> Principal:
+    """A token; the role ``admin`` holds the team permissions in the root team."""
+    roles = roles or []
     return Principal(
-        sub="t", roles=roles or [], scope_permissions=oauth.scope_permissions(list(scopes))
+        sub="t",
+        roles=roles,
+        permissions=set(ROOT_TEAM_PERMISSIONS) if "admin" in roles else set(),
+        scope_permissions=oauth.scope_permissions(list(scopes)),
     )
 
 
@@ -59,18 +64,18 @@ def test_expand_turns_the_bypass_into_the_given_ids() -> None:
 
 
 async def test_held_gremium_ids_reads_the_own_role(roles: list[str]) -> None:
-    assert await held_gremium_ids(DB, Principal(sub="m"), "session.manage") == {GID}
+    assert await policy.held_gremium_ids(DB, Principal(sub="m"), "session.manage") == {GID}
     assert roles == ["session.manage"]
 
 
 async def test_held_gremium_ids_caps_by_scope_without_a_read(roles: list[str]) -> None:
-    assert await held_gremium_ids(DB, _token("read"), "session.manage") == set()
+    assert await policy.held_gremium_ids(DB, _token("read"), "session.manage") == set()
     assert roles == []
 
 
 async def test_held_gremium_ids_skips_the_admin_bypass() -> None:
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert await held_gremium_ids(DB, admin, "vote.manage") == set()
+    assert await policy.held_gremium_ids(DB, admin, "vote.manage") == set()
     assert not await holds_gremium_permission(DB, admin, "vote.manage", GID)
 
 
@@ -105,14 +110,13 @@ def test_admin_bypass_needs_the_role_and_the_scope() -> None:
 
 
 async def test_gremium_view_scope_per_principal(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _members(_s: Any, _sub: str, _now: object = None) -> set[UUID]:
-        return {GID}
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", _members)
-    view_all = Principal(sub="v", permissions={policy.GREMIUM_VIEW_ALL})
+    """``team.view`` of a root role sees every team, of a team role that team (003543)."""
+    monkeypatch.setattr(policy, "held_gremium_ids", _REAL_HELD)
+    view_all = Principal(sub="v", permissions={"team.view"})
+    member = Principal(sub="m", team_permissions={GID: frozenset({"team.view"})})
     assert await policy.gremium_view_scope(DB, view_all) is None
-    assert await policy.gremium_view_scope(DB, Principal(sub="m")) == {GID}
+    assert await policy.gremium_view_scope(DB, member) == {GID}
     assert await policy.gremium_view_scope(DB, _token("budget:write")) == set()
     assert await policy.can_view_gremium(DB, view_all, OTHER)
-    assert await policy.can_view_gremium(DB, Principal(sub="m"), GID)
-    assert not await policy.can_view_gremium(DB, Principal(sub="m"), OTHER)
+    assert await policy.can_view_gremium(DB, member, GID)
+    assert not await policy.can_view_gremium(DB, member, OTHER)

@@ -105,6 +105,7 @@ from app.modules.translations.models import UiLanguage, UiTranslation
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.read_models import (
     ReadSeed,
     create_app,
@@ -1279,6 +1280,7 @@ async def test_an_agent_token_cannot_merge(
         sub=ADMIN_SUB,
         roles=["admin"],
         scope_permissions=scope_permissions(list(SCOPES)),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     api = _api(migrated, monkeypatch, token)
     with TestClient(api) as client:

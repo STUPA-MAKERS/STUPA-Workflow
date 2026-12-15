@@ -25,6 +25,7 @@ from app.modules.todos.socket import (
     get_todo_ws_principal,
     get_todo_ws_resolver,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
 
 pytestmark = pytest.mark.integration
@@ -125,7 +126,9 @@ async def test_every_subscribe_resolves_the_session_again(
     """
     _gid, gboard = await add_gremium(maker, "StuPa")
     admin, _admin_id = await add_person(maker, "Ada")
-    current = _live(api, Principal(sub=admin.sub, roles=["admin"]))
+    current = _live(
+        api, Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     board = str(gboard)
     with TestClient(api.app) as client, client.websocket_connect("/api/ws/todos") as ws:
         ws.send_json({"type": "subscribe", "boardIds": [board]})

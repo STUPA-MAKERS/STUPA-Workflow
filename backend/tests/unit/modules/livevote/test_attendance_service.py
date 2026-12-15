@@ -320,20 +320,24 @@ async def test_roster_note_only_for_self_and_lead() -> None:
 
 
 async def test_roster_marks_the_vote_and_the_keeper_right() -> None:
-    """The flags come from the union of the active gremium roles.
+    """The flags come from the union of the own roles of the team (spec 003522).
 
     The member holds two memberships: one role gives the vote, the other the minutes.
     """
     meeting = _meeting("live")
     voter, keeper, both, former = _member("v"), _member("k"), _member("b"), _member("f")
-    perms = result(
-        (voter.id, ["vote.cast"]),
-        (keeper.id, ["protocol.write"]),
-        (both.id, ["vote.cast"]),
-        (both.id, None),
-        (both.id, ["protocol.write"]),
+    vote, minutes, plain = uuid4(), uuid4(), uuid4()
+    memberships = result(
+        (voter.id, vote),
+        (keeper.id, minutes),
+        (both.id, vote),
+        (both.id, plain),
+        (both.id, minutes),
     )
-    db = fake_session(result(meeting), result(voter, keeper, both, former), result(), perms)
+    perms = result((vote, "vote.cast"), (minutes, "protocol.write"))
+    db = fake_session(
+        result(meeting), result(voter, keeper, both, former), result(), memberships, perms
+    )
     out = await AttendanceService(db).roster(meeting.id, "nobody")
     flags = {o.display_name: (o.can_vote, o.can_keep_protocol) for o in out}
     assert flags == {

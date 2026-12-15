@@ -203,7 +203,12 @@ async def test_overview_view_all_marks_foreign_gremien(monkeypatch: pytest.Monke
 
 #: ------------------------------------------------------------------ members
 def _membership() -> Any:
-    return SimpleNamespace(principal_id=uuid.uuid4(), gremium_role_id=uuid.uuid4())
+    return SimpleNamespace(principal_id=uuid.uuid4(), role_id=uuid.uuid4(), valid_until=None)
+
+
+def _substitute(principal_id: Any) -> Any:
+    """A substitute membership of the team (spec 003524)."""
+    return SimpleNamespace(principal_id=principal_id)
 
 
 def _member_rows() -> list[tuple[Any, ...]]:
@@ -380,7 +385,7 @@ async def test_attendance_pool_rows() -> None:
         result(("2026-05", 2)),
         result((mo, "2026-05", 2, 0, 0), (sub, "2026-05", 0, 0, 0)),
         result((sub, "2026-05", 1)),
-        result(pia, mo),
+        result(_substitute(pia), _substitute(mo)),
         result((mo, "member", {"de": "Mitglied"})),
         result(),
         result((mo, "Mo", "mo"), (sub, "Sub", "sub"), (pia, "Pia", "me")),
@@ -408,7 +413,7 @@ async def test_member_attendance_pool_states() -> None:
     m = [uuid.uuid4() for _ in range(2)]
     day = date(2026, 5, 1)
     service = _svc(
-        result(pid),
+        result(_substitute(pid)),
         result(*((mid, f"S{n}", day, time(18, 0), None, None) for n, mid in enumerate(m))),
         result((m[1], "Alice")),
         gets=(SimpleNamespace(display_name="Sub", sub="sub"),),

@@ -321,7 +321,7 @@ export class AdminApiService {
   /**
    * Gremien master data as a dropdown source — GET `/committees`. Any logged-in principal
    * can call it. No admin right is necessary. Unlike {@link listGremien}
-   * (`/admin/committees`, P `admin.gremien`), it also works for "create meeting" and for
+   * (`/admin/committees`, P `admin.teams`), it also works for "create meeting" and for
    * budget, where the actor only holds a gremium role or `budget.*`.
    */
   listGremienOptions(): Observable<Gremium[]> {
@@ -329,7 +329,7 @@ export class AdminApiService {
     return this.http.get<Gremium[]>(`${this.base}/committees`);
   }
 
-  /** POST /admin/committees — create a gremium (P `admin.gremien`). */
+  /** POST /admin/committees — create a gremium (P `admin.teams`). */
   createGremium(body: GremiumCreateBody): Observable<Gremium> {
     if (this.mock) {
       const created: Gremium = { id: `g-${this.store.gremien.length + 1}`, allowVoteDelegation: false, ...body };
@@ -347,7 +347,7 @@ export class AdminApiService {
     return this.http.post<Gremium>(`${this.base}/admin/committees`, body);
   }
 
-  /** PATCH /admin/committees/{id} — edit a gremium (P `admin.gremien`). */
+  /** PATCH /admin/committees/{id} — edit a gremium (P `admin.teams`). */
   updateGremium(id: Uuid, body: GremiumUpdateBody): Observable<Gremium> {
     if (this.mock) {
       const row = this.store.gremien.find((g) => g.id === id);
@@ -461,7 +461,7 @@ export class AdminApiService {
 
   /**
    * GET /cd-variants — slim list (id, key, name) as the source of the gremium
-   * dropdown. `admin.gremien` is enough for it, `admin.cd_variants` is not needed.
+   * dropdown. `admin.teams` is enough for it, `admin.cd_variants` is not needed.
    */
   listCdVariantOptions(): Observable<CdVariantOption[]> {
     if (this.mock) return of(mockTable(MOCK_CD_VARIANT_OPTIONS));
@@ -479,7 +479,7 @@ export class AdminApiService {
    * OIDC group → global role.
    *
    * There are three separate kinds of group mapping: group → global role, group → gremium
-   * membership and group → gremium role. All need P(`admin.group_mappings`). The backend
+   * membership and group → gremium role. All need P(`admin.roles`). The backend
    * answers 409 for a duplicate, 404 for an unknown role or gremium, and 422 for a group
    * name with the reserved `vote:` prefix.
    */
@@ -1617,7 +1617,7 @@ export class AdminApiService {
   /** The list of the page Link-Hosts in the mock mode. */
   private readonly mockLinkHosts = signal<LinkHostsSettings>({ hosts: ['*.example.org', 'wiki.example.net'] });
 
-  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.link_hosts)). */
+  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.integrations)). */
   getLinkHosts(): Observable<LinkHostsSettings> {
     if (this.mock) return of(structuredCopy(this.mockLinkHosts()));
     return this.http.get<LinkHostsSettings>(`${this.base}/admin/link-hosts`, { context: skipLoading() });
@@ -1637,7 +1637,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/paperless — the Paperless connection and the switch of the insert, without
-   * the token. Every route of the page needs P(admin.paperless).
+   * the token. Every route of the page needs P(admin.integrations).
    */
   getPaperless(): Observable<PaperlessConnection> {
     if (this.mock) return of(this.mockPaperless());
@@ -1709,7 +1709,7 @@ export class AdminApiService {
 
   /**
    * The DSGVO erasure requests. `quiet` = the caller shows its own loading state (no
-   * overlay). Every DSGVO/privacy endpoint needs P(privacy.manage).
+   * overlay). Every DSGVO/privacy endpoint needs P(privacy.erase).
    */
   listErasures(
     status?: ErasureStatus,

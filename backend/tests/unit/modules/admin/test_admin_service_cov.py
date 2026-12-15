@@ -27,8 +27,6 @@ from app.modules.admin.schemas import (
     GremiumCreate,
     GremiumMailRecipients,
     GremiumUpdate,
-    GroupMappingCreate,
-    GroupMappingUpdate,
     RoleCreate,
     RoleUpdate,
     WebhookCreate,
@@ -325,7 +323,7 @@ async def test_create_gremium_ok() -> None:
     assert sess.committed == 1
     assert any("INSERT INTO team" in str(stmt) for stmt in sess.statements)
     boards = [o for o in sess.added if isinstance(o, TodoBoard)]
-    assert [(b.kind, b.team_id, b.name) for b in boards] == [("team", team_id, "Neu")]
+    assert [(b.kind, b.team_id, b.name) for b in boards] == [("team", out.id, "Neu")]
 
 
 async def test_create_gremium_slug_conflict() -> None:
@@ -452,7 +450,7 @@ async def test_delete_gremium_ok() -> None:
     assert sess.committed == 1
     lock = str(sess.statements[0])
     assert "FROM gremium" in lock and "FOR UPDATE" in lock
-    sub_teams, board, cards, comments = (str(sess.statements[i]) for i in (4, 5, 6, 7))
+    sub_teams, board, cards, comments = (str(sess.statements[i]) for i in (5, 6, 7, 8))
     assert "team.parent_id" in sub_teams
     assert "FROM todo_board" in board and "FOR UPDATE" in board
     assert "team.gremium_id" in board
@@ -611,7 +609,7 @@ async def test_delete_gremium_locks_and_checks_everything_before_the_first_write
         ),
     ]
     assert all(loose.id not in call[1] for call in spy.calls if call[0] == "votes")
-    lock = str(sess.statements[8])
+    lock = str(sess.statements[9])
     assert "FOR UPDATE" in lock and "meeting.gremium_id" in lock
     assert "ORDER BY meeting.id" in lock
     assert row in sess.deleted
@@ -1037,120 +1035,6 @@ async def test_create_global_flow_version_invalid_graph_422() -> None:
     assert ei.value.status == 422
 
 
-async def test_list_roles_groups_permissions() -> None:
-    """Queue: the roles, then the permissions."""
-    r1 = role_row(key="a")
-    r2 = role_row(key="b")
-    perm = Row(role_id=r1.id, permission="x.read")
-    perm2 = Row(role_id=r1.id, permission="x.write")
-    s, _ = svc([res(r1, r2), res(perm, perm2)])
-    out = await s.list_roles()
-    by_key = {o.key: o for o in out}
-    assert by_key["a"].permissions == ["x.read", "x.write"]
-    assert by_key["b"].permissions == []
-
-
-async def test_create_role_ok() -> None:
-    """Queue: the existing-role select returns None, then the two audit results.
-
-    One RolePermission row, because the service drops the duplicate.
-    """
-    s, sess = svc([res(), *audit_results()])
-    out = await s.create_role(
-        RoleCreate(
-            key="neu",
-            label={"de": "Neu"},
-            permissions=["application.read", "application.read"],
-        ),
-        "admin",
-    )
-    assert out.key == "neu"
-    assert out.permissions == ["application.read"]
-    assert sum(type(o).__name__ == "RolePermission" for o in sess.added) == 1
-
-
-async def test_create_role_conflict() -> None:
-    s, _ = svc([res(role_row(key="dup"))])
-    with pytest.raises(ConflictError):
-        await s.create_role(RoleCreate(key="dup"), "admin")
-
-
-async def test_update_role_label_and_permissions() -> None:
-    """Queue: the role, the permission delete, two audit results, the permissions after."""
-    role = role_row()
-    s, _ = svc(
-        [res(), *audit_results(), res("application.read", "application.archive")],
-        gets=[role],
-    )
-    out = await s.update_role(
-        role.id,
-        RoleUpdate(
-            label={"de": "Neu"},
-            permissions=["application.read", "application.archive"],
-        ),
-        "admin",
-    )
-    assert role.name_i18n == {"de": "Neu"}
-    assert out.permissions == ["application.archive", "application.read"]
-
-
-async def test_update_role_permissions_only_label_none() -> None:
-    """A None label leaves the label unchanged. The payload sets the permissions."""
-    role = role_row(name_i18n={"de": "Alt"})
-    s, _ = svc(
-        [res(), *audit_results(), res("application.archive")],
-        gets=[role],
-    )
-    out = await s.update_role(role.id, RoleUpdate(permissions=["application.archive"]), "admin")
-    assert role.name_i18n == {"de": "Alt"}
-    assert out.permissions == ["application.archive"]
-
-
-async def test_update_role_no_permissions_change() -> None:
-    """A None permissions field skips the delete.
-
-    Queue: two audit results, then no row.
-    """
-    role = role_row()
-    s, _ = svc([*audit_results(), res()], gets=[role])
-    out = await s.update_role(role.id, RoleUpdate(label={"de": "Nur Label"}), "admin")
-    assert out.label == {"de": "Nur Label"}
-    assert out.permissions == []
-
-
-async def test_update_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.update_role(uuid.uuid4(), RoleUpdate(label={"de": "x"}), "admin")
-
-
-async def test_delete_role_ok() -> None:
-    role = role_row(key="editor")
-    s, sess = svc([*audit_results()], gets=[role])
-    await s.delete_role(role.id, "admin")
-    assert role in sess.deleted
-
-
-async def test_delete_role_protected() -> None:
-    for key in ("admin", "member"):
-        role = role_row(key=key)
-        s, _ = svc(gets=[role])
-        with pytest.raises(ConflictError):
-            await s.delete_role(role.id, "admin")
-
-
-async def test_delete_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.delete_role(uuid.uuid4(), "admin")
-
-
-async def test_list_role_assignments() -> None:
-    s, _ = svc([res(assignment_row(), assignment_row())])
-    out = await s.list_role_assignments()
-    assert len(out) == 2
-
-
 async def test_search_principals_with_query_and_assignments() -> None:
     """Queue: the principals, then the assignments."""
     p1 = principal_row(sub="alice")
@@ -1238,75 +1122,6 @@ def test_list_permissions() -> None:
     assert isinstance(perms, list)
     assert all(isinstance(p, str) for p in perms)
     assert len(perms) > 0
-
-
-async def test_list_group_mappings() -> None:
-    s, _ = svc([res(mapping_row(), mapping_row())])
-    out = await s.list_group_mappings()
-    assert len(out) == 2
-
-
-async def test_create_group_mapping_ok() -> None:
-    """Queue: the role, then the two audit results."""
-    role = role_row()
-    s, sess = svc([*audit_results()], gets=[role])
-    out = await s.create_group_mapping(GroupMappingCreate(oidcGroup="grp", roleId=role.id), "admin")
-    assert out.oidc_group == "grp"
-    assert sess.committed == 1
-
-
-async def test_create_group_mapping_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.create_group_mapping(
-            GroupMappingCreate(oidcGroup="g", roleId=uuid.uuid4()), "admin"
-        )
-
-
-async def test_update_group_mapping_all_fields() -> None:
-    """Queue: the mapping row, the role for the existence check, then two audit results."""
-    row = mapping_row()
-    new_role = role_row()
-    s, _ = svc([*audit_results()], gets=[row, new_role])
-    out = await s.update_group_mapping(
-        row.id, GroupMappingUpdate(oidcGroup="neu", roleId=new_role.id), "admin"
-    )
-    assert row.oidc_group == "neu"
-    assert row.role_id == new_role.id
-    assert out.oidc_group == "neu"
-
-
-async def test_update_group_mapping_noop() -> None:
-    row = mapping_row(oidc_group="bleibt")
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_group_mapping(row.id, GroupMappingUpdate(), "admin")
-    assert out.oidc_group == "bleibt"
-
-
-async def test_update_group_mapping_role_not_found() -> None:
-    row = mapping_row()
-    s, _ = svc(gets=[row, None])
-    with pytest.raises(NotFoundError):
-        await s.update_group_mapping(row.id, GroupMappingUpdate(roleId=uuid.uuid4()), "admin")
-
-
-async def test_update_group_mapping_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.update_group_mapping(uuid.uuid4(), GroupMappingUpdate(oidcGroup="x"), "admin")
-
-
-async def test_delete_group_mapping_ok() -> None:
-    row = mapping_row()
-    s, sess = svc([*audit_results()], gets=[row])
-    await s.delete_group_mapping(row.id, "admin")
-    assert row in sess.deleted
-
-
-async def test_delete_group_mapping_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.delete_group_mapping(uuid.uuid4(), "admin")
 
 
 async def test_list_webhooks() -> None:
@@ -1643,12 +1458,7 @@ async def test_create_public_gremium_audits_the_flag(monkeypatch: pytest.MonkeyP
     async def _record(_session: Any, **kw: Any) -> None:
         entries.append(kw)
 
-    async def _roles(self: Any, gremium_id: Any) -> None: ...
-
     monkeypatch.setattr(service_base, "audit_record", _record)
-    monkeypatch.setattr(
-        "app.modules.admin.service.gremien.GremiumRoleService.ensure_forced_roles", _roles
-    )
     s, _ = svc([res(), res()], scalars=[None, uuid.uuid4(), None])
     out = await s.create_gremium(GremiumCreate(name="FS", slug="fs", protocolsPublic=True), "admin")
     assert out.protocols_public is True
@@ -1678,13 +1488,13 @@ async def test_gremium_protocols_public_reads_the_flag() -> None:
 async def test_update_gremium_sets_and_clears_its_vorsitz_role() -> None:
     """(spec 003381): an own role saves; a foreign or unknown role is 422; null clears."""
     row = gremium_row()
-    own: Any = Row(id=uuid.uuid4(), gremium_id=row.id)
+    own: Any = Row(id=uuid.uuid4(), team_id=row.id)
     s, _ = svc([*audit_results()], gets=[row, own])
     out = await s.update_gremium(
         row.id, GremiumUpdate.model_validate({"chairRoleId": str(own.id)}), "admin"
     )
     assert out.chair_role_id == own.id
-    foreign: Any = Row(id=uuid.uuid4(), gremium_id=uuid.uuid4())
+    foreign: Any = Row(id=uuid.uuid4(), team_id=uuid.uuid4())
     for found in (foreign, None):
         s, _ = svc([], gets=[row, found])
         with pytest.raises(ValidationProblem):

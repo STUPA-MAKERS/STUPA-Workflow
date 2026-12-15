@@ -73,7 +73,7 @@ def test_unscoped_principal_unrestricted() -> None:
     p = Principal(sub="u", permissions={"application.read"})
     assert p.has("application.read") is True
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert admin.has("budget.manage") is True
+    assert admin.has("budget.book") is True
 
 
 def test_scoped_principal_caps_permissions() -> None:
@@ -93,6 +93,7 @@ def test_scope_caps_admin_bypass() -> None:
         sub="a",
         roles=["admin"],
         scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert admin.has("application.read") is True
     assert admin.has("budget.manage") is False

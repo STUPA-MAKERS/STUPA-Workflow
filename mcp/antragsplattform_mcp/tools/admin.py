@@ -26,7 +26,7 @@ async def list_gremien() -> dict:
 
 @group.tool
 async def list_cd_variants() -> dict:
-    """List the corporate-design variants. Requires admin.cd_variants or admin.gremien.
+    """List the corporate-design variants. Requires admin.cd_variants or admin.teams.
 
     Use the returned id as `cdVariantId` when you create or patch a Gremium. Each
     logo has a `slot`: `title` and `footer` go into the PDF, `square` is the 1:1
@@ -90,7 +90,7 @@ async def set_gremium_mail_recipients(gremium_id: str, recipients: list[str]) ->
     """Replace the extra protocol recipients of a Gremium.
 
     The call is an idempotent PUT. An empty list sends the protocol to the members
-    only. Requires admin.gremien.
+    only. Requires admin.teams.
     """
     return await api().put(
         f"/admin/committees/{gremium_id}/mail-recipients", json={"recipients": recipients}
@@ -175,9 +175,7 @@ async def list_principals(
 @group.tool
 async def update_principal(principal_id: str, active: bool) -> dict:
     """Activate or deactivate a principal. Requires admin.roles."""
-    return await api().patch(
-        f"/admin/principals/{principal_id}", json={"active": active}
-    )
+    return await api().patch(f"/admin/principals/{principal_id}", json={"active": active})
 
 
 @group.tool
@@ -195,9 +193,7 @@ async def create_application_type(type: S.ApplicationTypeCreate) -> dict:
 @group.tool
 async def update_application_type(type_id: str, patch: S.ApplicationTypeUpdate) -> dict:
     """Patch an application type. Requires admin.types."""
-    return await api().patch(
-        f"/admin/application-types/{type_id}", json=dump_patch(patch)
-    )
+    return await api().patch(f"/admin/application-types/{type_id}", json=dump_patch(patch))
 
 
 @group.tool
@@ -232,13 +228,9 @@ async def create_application_type_group(group_in: S.ApplicationTypeGroupCreate) 
 
 
 @group.tool
-async def update_application_type_group(
-    group_id: str, patch: S.ApplicationTypeGroupUpdate
-) -> dict:
+async def update_application_type_group(group_id: str, patch: S.ApplicationTypeGroupUpdate) -> dict:
     """Change the name or the text of a group of Antragsarten. Requires admin.types."""
-    return await api().patch(
-        f"/admin/application-type-groups/{group_id}", json=dump_patch(patch)
-    )
+    return await api().patch(f"/admin/application-type-groups/{group_id}", json=dump_patch(patch))
 
 
 @group.tool
@@ -251,9 +243,7 @@ async def delete_application_type_group(group_id: str) -> dict:
 @group.tool
 async def move_application_type_group(group_id: str, by: Literal[-1, 1]) -> list:
     """Move a group of Antragsarten one place up (-1) or down (1)."""
-    return await api().post(
-        f"/admin/application-type-groups/{group_id}/move", json={"by": by}
-    )
+    return await api().post(f"/admin/application-type-groups/{group_id}/move", json={"by": by})
 
 
 @group.tool
@@ -381,9 +371,7 @@ async def set_notification_preferences(preferences: list[dict[str, Any]]) -> dic
 
     Use the same shape that `get_notification_preferences` returns.
     """
-    return await api().put(
-        "/notifications/preferences", json={"preferences": preferences}
-    )
+    return await api().put("/notifications/preferences", json={"preferences": preferences})
 
 
 @group.tool
@@ -530,8 +518,13 @@ async def list_audit(
     return await api().get(
         "/admin/audit",
         params=params(
-            action=action, actor=actor, since=since, until=until,
-            before=before, limit=limit, q=q,
+            action=action,
+            actor=actor,
+            since=since,
+            until=until,
+            before=before,
+            limit=limit,
+            q=q,
         ),
     )
 

@@ -51,8 +51,10 @@ async def testcommittee_ids_for_sub_empty_sub_short_circuits() -> None:
 
 
 async def testcommittee_ids_for_sub_maps_rows_to_str() -> None:
+    """The committees are the teams of the account, as text (spec 003522)."""
     g1, g2 = uuid4(), uuid4()
     session = fake_session(result(g1, g2))
+    session.scalar_results.append(uuid4())
     out = await committee_ids_for_sub(session, "sub-1")
     assert out == frozenset({str(g1), str(g2)})
 
@@ -155,8 +157,13 @@ def _ctx_extras_stub(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _ha(_session: object, _app: object) -> bool:
         return False
 
+    async def _refs(_session: object, sub: str | None) -> frozenset[str]:
+        """The held role references (spec 003523): the actor chairs."""
+        return frozenset({"chair"}) if sub == "actor-1" else frozenset()
+
     monkeypatch.setattr(flow_context, "_application_type_key", _atk)
     monkeypatch.setattr(flow_context, "_has_attachment", _ha)
+    monkeypatch.setattr(flow_context.holders, "role_refs_of_sub", _refs)
 
 
 def _principal(**over: object) -> Principal:
@@ -193,9 +200,9 @@ def _budget_no_fit(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_actor_is_creator() -> None:
-    """Mark the creator as applicant on a manual fire; the roles come from the principal."""
+    """Mark the creator as applicant on a manual fire; the roles are the held ones (003523)."""
     app = _ctx_app(
-        data={"_applicantRoles": ["member"], "feld": 1},
+        data={"feld": 1},
         created_by="actor-1",
         budget_id=uuid4(),
     )
@@ -204,7 +211,7 @@ async def test_build_context_manual_actor_is_creator() -> None:
     assert ctx.manual is True
     assert ctx.actor_is_applicant is True
     assert ctx.roles == frozenset({"chair"})
-    assert ctx.applicant_roles == frozenset({"member"})
+    assert ctx.applicant_roles == frozenset({"chair"})
     assert ctx.budget_id == str(app.budget_id)
     assert ctx.field_values["amount"] == app.amount
     assert ctx.field_values["feld"] == 1
@@ -243,7 +250,7 @@ async def test_build_context_automatic_strips_actor_signals() -> None:
 
     The manual gate also blocks actor_is_applicant. A budget_id of None stays None.
     """
-    app = _ctx_app(data={"_applicantRoles": ["x"]}, created_by="actor-1", budget_id=None)
+    app = _ctx_app(data={}, created_by="actor-1", budget_id=None)
     ctx = await build_context(
         fake_session(), cast("Any", app), _principal(), manual=False, as_applicant=True
     )
@@ -256,19 +263,11 @@ async def test_build_context_automatic_strips_actor_signals() -> None:
 
 @pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
 async def test_build_context_data_not_dict_and_roles_not_list() -> None:
-    """Start with empty field values for non-dict data and empty roles for None."""
-    app = _ctx_app(data=None, created_by="actor-1")
+    """Start with empty field values for non-dict data; a creator without a role has none."""
+    app = _ctx_app(data=None, created_by="nobody")
     ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
     assert ctx.applicant_roles == frozenset()
     assert ctx.field_values == {"amount": app.amount}
-
-
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
-async def test_build_context_applicant_roles_present_but_not_list() -> None:
-    """Leave the applicant roles empty when `_applicantRoles` is not a list."""
-    app = _ctx_app(data={"_applicantRoles": "not-a-list"}, created_by="actor-1")
-    ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
-    assert ctx.applicant_roles == frozenset()
 
 
 @pytest.mark.usefixtures("_no_field_types", "_budget_no_fit")

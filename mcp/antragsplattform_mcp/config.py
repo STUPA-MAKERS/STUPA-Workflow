@@ -29,7 +29,7 @@ except Exception:
 # user and never grants vote.cast, because only a human may cast a ballot. The scope also
 # caps the gremium rights: `meetings:write` lets session.manage, protocol.write and
 # protocol.finalize through, `votes:write` lets vote.manage through, `todos:write` lets
-# todo.write, todo.configure and todo.all through, `read` lets todo.read_all through,
+# todo.write and todo.configure through, `read` lets todo.read through,
 # `committees:write` lets info.write and members.notify through (the Info tab of a
 # Gremium and the message to its members). The set mirrors the platform's
 # `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
@@ -72,9 +72,10 @@ class Config:
         The path is `~/.config/antragsplattform-mcp/token-<hash>.json`.
         """
         key = hashlib.sha256(self.base_url.encode("utf-8")).hexdigest()[:16]
-        root = Path(
-            os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))
-        ) / "antragsplattform-mcp"
+        root = (
+            Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+            / "antragsplattform-mcp"
+        )
         # Mode 0700: the directory holds per-URL token caches, which are secrets. Keep it
         # owner-only. The mkdir mode applies only at creation and the umask masks it. It
         # does NOT tighten a directory that already exists and may be world-listable. The

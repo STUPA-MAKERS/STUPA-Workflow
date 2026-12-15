@@ -11,7 +11,7 @@ The caller adds or removes a link when the caller reads both ends and may change
 least one of them (403 `link_forbidden`). The change right of each kind: the edit right
 of the Antrag, `session.manage` in the Gremium of a meeting or a TOP, `vote.manage` or
 `session.manage` for a vote, the creator or `calendar.manage` for a Termin,
-`admin.gremien` for a Gremium, `budget.book` for an invoice or a Buchung,
+`admin.teams` for a Gremium, `budget.book` for an invoice or a Buchung,
 `budget.structure` for a Kostenstelle and the write right on the board of a card. Only
 a card gives its readers read access to its links.
 

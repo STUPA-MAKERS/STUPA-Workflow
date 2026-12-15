@@ -411,7 +411,12 @@ async def test_can_view_gremium_refuses_a_capped_token(monkeypatch: pytest.Monke
         raise AssertionError("membership must not be read")
 
     monkeypatch.setattr(gremium_roles, "gremium_member_ids", boom)
-    principal = Principal(sub="u", roles=["admin"], scope_permissions=frozenset({"budget.write"}))
+    principal = Principal(
+        sub="u",
+        roles=["admin"],
+        scope_permissions=frozenset({"budget.write"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     assert not await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
 
 

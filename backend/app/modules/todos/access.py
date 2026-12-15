@@ -258,7 +258,8 @@ class BoardAccess:
     async def role(self, board: TodoBoard, principal: Principal) -> int:
         """Return the own role of the principal on the board (0: none; not ``todo.write``).
 
-        The membership, the entries, the owner or the admin bypass; all of them need
+        The membership, the entries, the owner, or ``todo.configure`` of a role of the
+        root team, which acts in every team (spec 003538); all of them need
         ``todo.write`` in the token scope.
         """
         if not principal.scope_allows(TODO_WRITE):
@@ -268,7 +269,7 @@ class BoardAccess:
                 own = board.owner_id is not None and board.owner_id == await self.me(principal)
                 return MANAGE if own else 0
             case _:
-                if policy.admin_bypass(principal, TODO_WRITE):
+                if policy.admin_bypass(principal, TODO_CONFIGURE):
                     return MANAGE
                 entry = (await self._entry_roles(principal)).get(board.id, 0)
                 if board.kind != "team" or board.team_id is None:

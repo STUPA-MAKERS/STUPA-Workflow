@@ -3,7 +3,7 @@
  * save of the Info tab (gremium permission `info.write`), and `notify`, the message to the
  * members (gremium permission `members.notify`).
  *
- * The server shows a gremium to an active member, to `gremium.view_all` and to the admin
+ * The server shows a gremium to an active member, to `team.view` and to the admin
  * role. Any other caller gets 404 for a gremium, so a hidden gremium looks like a missing
  * one. The client only binds the data; the server stays authoritative for RBAC.
  *

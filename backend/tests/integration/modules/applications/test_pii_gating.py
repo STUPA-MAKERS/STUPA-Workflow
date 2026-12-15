@@ -28,6 +28,7 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.auth.principal import Principal
 from app.modules.files.models import Attachment
 from app.modules.forms.models import FormField, FormVersion
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.read_models import (
     IBAN,
     MEMBER_NAME,
@@ -89,7 +90,7 @@ def _versions(api: FastAPI, app_id: uuid.UUID) -> list[Any]:
     [
         Principal(sub="reader", permissions={"application.read"}),
         Principal(sub="global", permissions={"application.read_all"}),
-        Principal(sub="root", roles=["admin"]),
+        Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
     ],
     ids=["read", "read_all", "admin"],
 )

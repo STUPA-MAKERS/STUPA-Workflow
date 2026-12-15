@@ -413,7 +413,7 @@ def manage(monkeypatch: pytest.MonkeyPatch) -> set[UUID]:
 
 
 async def test_create_poll_as_draft(manage: set[UUID]) -> None:
-    db = fake_session(result((uuid4(), ["vote.cast"]), (uuid4(), ["vote.read"])))
+    db = fake_session(result(uuid4()))
     db.scalar_results = [GID]
     out = await PollService(VotingService(db)).create(
         _create_body(draft=True), Principal(sub="mgr"), now=NOW

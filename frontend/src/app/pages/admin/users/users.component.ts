@@ -150,17 +150,17 @@ export class UsersComponent {
   });
   protected readonly principals = signal<AdminPrincipal[]>([]);
   protected readonly roles = signal<Role[]>([]);
-  /** The global group mappings. Empty without `admin.group_mappings`. */
+  /** The global group mappings. Empty without `admin.roles`. */
   private readonly groupMappings = signal<GroupMapping[]>([]);
 
   /** Reading the group mappings needs its own permission. Without it the roles column shows
    * the bootstrap roles only. */
-  protected readonly canReadMappings = computed(() => this.auth.can('admin.group_mappings'));
+  protected readonly canReadMappings = computed(() => this.auth.can('admin.roles'));
 
   /** "Mit anderem Konto zusammenführen" needs its own permission (admin only by default). */
   protected readonly canMerge = computed(() => this.auth.can('admin.users.merge'));
   /** "Konto löschen (DSGVO)" leads to the privacy page and needs its permission. */
-  protected readonly canErase = computed(() => this.auth.can('privacy.manage'));
+  protected readonly canErase = computed(() => this.auth.can('privacy.erase'));
   /** "Rechte entziehen …" needs its own permission (admin only by default). */
   protected readonly canRevoke = computed(() => this.auth.can('admin.users.revoke_groups'));
   /** A row has a ⋮ menu when at least one of its actions is allowed. */

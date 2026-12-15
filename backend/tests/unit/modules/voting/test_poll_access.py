@@ -80,7 +80,12 @@ async def test_voter_manager_and_admin_read_a_gremium_poll(
 async def test_scope_capped_admin_token_cannot_read_a_gremium_poll(
     rights: dict[str, set[UUID]],
 ) -> None:
-    capped = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"vote.cast"}))
+    capped = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"vote.cast"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     with pytest.raises(ForbiddenError):
         await VotingService(fake_session()).assert_can_read(_poll(), capped)  # pyright: ignore[reportArgumentType]
 

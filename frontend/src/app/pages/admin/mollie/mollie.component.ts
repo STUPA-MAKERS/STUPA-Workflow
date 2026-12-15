@@ -57,7 +57,7 @@ const PARTS: Readonly<Record<string, TranslationKey>> = {
 const NO_TEXTS = { textFees: '', textUnassigned: '', textRefund: '', textChargeback: '' };
 
 /**
- * "Mollie" (permission `admin.mollie`, spec 003092): the read-only access token of one
+ * "Mollie" (permission `admin.integrations`, spec 003092): the read-only access token of one
  * Mollie organization, the Kostenstelle of the fees (spec 003097) and the Kostenstelle of the
  * payments without an Event (spec 003103). The server never returns the token. "Verbindung
  * testen" shows the name of the organization. The group "Status" shows the time of the last
@@ -99,7 +99,7 @@ export class MollieComponent {
     MollieDraft,
     MollieConnectionIn
   >({
-    allowed: () => this.auth.can('admin.mollie'),
+    allowed: () => this.auth.can('admin.integrations'),
     load: () => this.api.getMollie(),
     put: (body) => this.api.putMollie(body),
     draftOf: (s) => ({
@@ -204,7 +204,7 @@ export class MollieComponent {
   });
 
   constructor() {
-    if (!this.auth.can('admin.mollie')) return;
+    if (!this.auth.can('admin.integrations')) return;
     this.shared.loadFailed(this.api.mollieFailed());
     if (this.canBook) this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
   }

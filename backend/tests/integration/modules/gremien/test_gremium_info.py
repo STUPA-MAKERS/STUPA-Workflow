@@ -28,6 +28,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.settings import get_settings, load_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -230,7 +231,7 @@ async def test_only_info_write_saves(
     Specs: (spec 001011).
     """
     w = await _world(maker)
-    admin = Principal(sub="admin-info", roles=["admin"])
+    admin = Principal(sub="admin-info", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     capped = Principal(
         sub=w.manager.sub, scope_permissions=frozenset({"team.view", "application.read"})
     )
@@ -240,9 +241,7 @@ async def test_only_info_write_saves(
         )
         assert resp.status_code == 403, principal.sub
         assert resp.headers["content-type"].startswith("application/problem+json")
-    scoped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"info.write", "team.view"})
-    )
+    scoped = Principal(sub=w.manager.sub, scope_permissions=frozenset({"info.write", "team.view"}))
     resp = _client(app_for, scoped).put(f"/api/committees/{w.gremium_id}/info", json=_body(0))
     assert resp.status_code == 200
 

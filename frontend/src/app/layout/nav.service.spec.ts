@@ -153,8 +153,8 @@ describe('NavService', () => {
     expect(keys.indexOf('gremien')).toBe(keys.indexOf('meetings') + 1);
   });
 
-  it('opens the gremien with gremium.view_all, without a membership', () => {
-    const keys = keysFor({ ...BASE, permissions: ['gremium.view_all'] });
+  it('opens the gremien with team.view, without a membership', () => {
+    const keys = keysFor({ ...BASE, permissions: ['team.view'] });
     expect(keys).toContain('gremien');
     expect(keys).not.toContain('meetings');
   });

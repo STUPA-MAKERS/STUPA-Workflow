@@ -514,7 +514,7 @@ export class TodosApiService {
     });
   }
 
-  /** A new free board with its entries; needs `todo.create_board` (spec 001061). */
+  /** A new free board with its entries; needs `team.create` (spec 001061). */
   createBoard(name: string, entries: readonly TodoBoardEntryIn[]): Observable<TodoBoard> {
     return this.http.post<TodoBoard>(`${this.base}/todos/boards`, { name, entries }, { context: skipLoading() });
   }

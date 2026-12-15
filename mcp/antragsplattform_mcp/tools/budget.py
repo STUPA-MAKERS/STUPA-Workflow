@@ -192,11 +192,19 @@ async def book_expense(
     return await api().post(
         f"/budgets/{budget_id}/expenses",
         json=params(
-            amount=amount, description=description, kind=kind,
-            fiscalYearId=fiscal_year_id, applicationId=application_id,
-            invoiceDate=invoice_date, paymentDate=payment_date,
-            correspondent=correspondent, note=note, referenceNumber=reference_number,
-            paymentMethod=payment_method, category=category, invoiceId=invoice_id,
+            amount=amount,
+            description=description,
+            kind=kind,
+            fiscalYearId=fiscal_year_id,
+            applicationId=application_id,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
+            invoiceId=invoice_id,
             orderId=order_id,
         ),
     )
@@ -230,9 +238,7 @@ async def create_budget_transfer(transfer: S.TransferCreate) -> dict:
 
 
 @group.tool
-async def assign_application_budget(
-    application_id: str, budget_id: str | None
-) -> dict:
+async def assign_application_budget(application_id: str, budget_id: str | None) -> dict:
     """Bind an application to a cost center.
 
     Pass null to remove the binding. The fiscal year is the current year of the top-level
@@ -281,10 +287,18 @@ async def book_application_expense(
     return await api().post(
         "/expenses",
         json=params(
-            applicationId=application_id, amount=amount, description=description, kind=kind,
-            invoiceDate=invoice_date, paymentDate=payment_date, correspondent=correspondent,
-            note=note, referenceNumber=reference_number, paymentMethod=payment_method,
-            category=category, invoiceId=invoice_id,
+            applicationId=application_id,
+            amount=amount,
+            description=description,
+            kind=kind,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
+            invoiceId=invoice_id,
         ),
     )
 
@@ -308,9 +322,15 @@ async def create_sub_booking(
     return await api().post(
         f"/budget-expenses/{expense_id}/sub-bookings",
         json=params(
-            amount=amount, description=description, invoiceDate=invoice_date,
-            paymentDate=payment_date, correspondent=correspondent, note=note,
-            referenceNumber=reference_number, paymentMethod=payment_method, category=category,
+            amount=amount,
+            description=description,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
         ),
     )
 
@@ -335,7 +355,11 @@ async def list_budget_transfers(
     return await api().get(
         "/budget-transfers",
         params=params(
-            id=transfer_id, budget=budget, fiscalYear=fiscal_year, q=q, limit=limit,
+            id=transfer_id,
+            budget=budget,
+            fiscalYear=fiscal_year,
+            q=q,
+            limit=limit,
             offset=offset,
         ),
     )
@@ -354,7 +378,10 @@ async def update_budget_transfer(
     return await api().patch(
         f"/budget-transfers/{transfer_id}",
         json=params(
-            amount=amount, description=description, note=note, invoiceDate=invoice_date,
+            amount=amount,
+            description=description,
+            note=note,
+            invoiceDate=invoice_date,
             paymentDate=payment_date,
         ),
     )

@@ -43,6 +43,7 @@ from app.shared.errors import (
     NotFoundError,
     ValidationProblem,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -402,7 +403,9 @@ async def test_assert_can_manage_admin_passes_global_keys_do_not(
     svc = VotingService(session)
     vote_row = await session.get(Vote, vote.id)
     assert vote_row is not None
-    await svc.assert_can_manage(vote_row, Principal(sub="adm", roles=["admin"]))
+    await svc.assert_can_manage(
+        vote_row, Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     for perm in ("vote.manage", "vote.cast"):
         with pytest.raises(ForbiddenError):
             await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={perm}))

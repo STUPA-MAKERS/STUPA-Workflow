@@ -86,9 +86,7 @@ async def create_application_vote(application_id: str, vote: S.VoteCreate) -> di
     `proposal` (approved amount and conditions) becomes the decision of the
     application when the vote passes.
     """
-    return await api().post(
-        f"/applications/{application_id}/votes", json=dump_create(vote)
-    )
+    return await api().post(f"/applications/{application_id}/votes", json=dump_create(vote))
 
 
 @group.tool
@@ -271,9 +269,7 @@ async def set_attendance(
     The change goes into the audit log (`attendance_set`), without the note.
     """
     body: dict[str, str] = {"status": status, **({"note": note} if note is not None else {})}
-    return await api().put(
-        f"/meetings/{meeting_id}/attendance/{principal_id}", json=body
-    )
+    return await api().put(f"/meetings/{meeting_id}/attendance/{principal_id}", json=body)
 
 
 @group.tool
@@ -403,9 +399,7 @@ async def reorder_agenda(meeting_id: str, item_ids: list[str]) -> dict:
     or protocol.write in its gremium, the assigned minute-taker, or admin. Only a
     planned or live meeting changes its order (409 `meeting_closed` otherwise).
     """
-    return await api().put(
-        f"/meetings/{meeting_id}/agenda/order", json={"itemIds": item_ids}
-    )
+    return await api().put(f"/meetings/{meeting_id}/agenda/order", json={"itemIds": item_ids})
 
 
 @group.tool
@@ -598,9 +592,7 @@ async def embed_protocol_votes(protocol_id: str, vote_ids: list[str]) -> dict:
     or protocol.write in its gremium, the assigned minute-taker, or admin. Only the
     votes of the protocol's own meeting: any other vote gives 422 `vote_not_in_meeting`.
     """
-    return await api().post(
-        f"/protocols/{protocol_id}/votes", json={"voteIds": vote_ids}
-    )
+    return await api().post(f"/protocols/{protocol_id}/votes", json={"voteIds": vote_ids})
 
 
 @group.tool
@@ -933,9 +925,7 @@ async def download_to(
     }
 
 
-def _attachment_part(
-    file_path: str, filename: str | None
-) -> tuple[str, bytes, str]:
+def _attachment_part(file_path: str, filename: str | None) -> tuple[str, bytes, str]:
     """Read a local file for the upload and pick its name and content type.
 
     Raises:
@@ -952,9 +942,7 @@ def _attachment_part(
     mime = ATTACHMENT_TYPES.get(ext)
     if mime is None:
         allowed = ", ".join(ATTACHMENT_TYPES)
-        raise ApiError(
-            400, f"file type {ext or '(none)'!r} is not allowed; allowed: {allowed}"
-        )
+        raise ApiError(400, f"file type {ext or '(none)'!r} is not allowed; allowed: {allowed}")
     size = p.stat().st_size
     if size == 0:
         raise ApiError(400, f"file is empty: {file_path!r}")
@@ -1071,9 +1059,7 @@ async def set_agenda_item_done(meeting_id: str, item_id: str, done: bool) -> lis
     the protokollant (403 `not_protokollant`). A closed meeting with a final protocol
     gives 409 `protocol_final`. Returns the agenda.
     """
-    return await api().put(
-        f"/meetings/{meeting_id}/agenda/{item_id}/done", json={"done": done}
-    )
+    return await api().put(f"/meetings/{meeting_id}/agenda/{item_id}/done", json={"done": done})
 
 
 @group.tool
@@ -1092,9 +1078,7 @@ async def set_own_attendance(
 
 
 @group.tool
-async def update_meeting_vote(
-    meeting_id: str, vote_id: str, vote: S.MeetingVoteOpenBody
-) -> dict:
+async def update_meeting_vote(meeting_id: str, vote_id: str, vote: S.MeetingVoteOpenBody) -> dict:
     """Change a prepared (draft) vote: question, rules, candidates or options.
 
     The body is the body of `create_meeting_vote` without `draft`; it replaces the whole
@@ -1119,9 +1103,7 @@ async def list_meeting_timeline(
     """
     return await api().get(
         "/meetings/timeline",
-        params=params(
-            direction=direction, cursor=cursor, limit=limit, gremiumId=gremium_id, q=q
-        ),
+        params=params(direction=direction, cursor=cursor, limit=limit, gremiumId=gremium_id, q=q),
     )
 
 
@@ -1208,9 +1190,7 @@ async def upload_markdown_image(file_path: str) -> dict:
 
 
 @group.tool
-async def download_markdown_image(
-    image_id: str, target_path: str, overwrite: bool = False
-) -> dict:
+async def download_markdown_image(image_id: str, target_path: str, overwrite: bool = False) -> dict:
     """Download an image of a Markdown text to a local file."""
     return await download_to(
         "GET",

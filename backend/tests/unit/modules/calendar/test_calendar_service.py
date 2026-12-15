@@ -60,13 +60,22 @@ async def test_principal_by_token_miss() -> None:
     assert await service.principal_by_calendar_token(fake_session(result()), "tok") is None
 
 
-async def test_member_meetings_no_gremien() -> None:
-    """Return an empty list when the principal has no active gremium role."""
-    assert await service.member_meetings(fake_session(result()), "u1") == []
+def _teams(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
+    async def _ids(_db: object, _sub: str) -> set[uuid.UUID]:
+        return ids
+
+    monkeypatch.setattr(service, "gremium_reader_ids", _ids)
 
 
-async def test_member_meetings_returns_pairs() -> None:
-    gid = uuid.uuid4()
+async def test_member_meetings_no_gremien(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Return an empty list when the principal is a member of no team."""
+    _teams(monkeypatch, set())
+    assert await service.member_meetings(fake_session(), "u1") == []
+
+
+async def test_member_meetings_returns_pairs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The teams of the caller include the ones with a substitute role (spec 003563)."""
+    _teams(monkeypatch, {uuid.uuid4()})
     meeting = SimpleNamespace(
         id=uuid.uuid4(),
         title="GV",
@@ -75,23 +84,7 @@ async def test_member_meetings_returns_pairs() -> None:
         end_time=None,
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
-    db = fake_session(result((gid, object())), result(), result((meeting, "StuPa")))
-    pairs = await service.member_meetings(db, "u1")
-    assert pairs == [(meeting, "StuPa")]
-
-
-async def test_member_meetings_include_the_substitute_pools() -> None:
-    """A pool substitute without a membership gets the meetings of the pool Gremium."""
-    gid = uuid.uuid4()
-    meeting = SimpleNamespace(
-        id=uuid.uuid4(),
-        title="GV",
-        date=date(2026, 7, 1),
-        start_time=time(18, 0),
-        end_time=None,
-        created_at=datetime(2026, 1, 1, tzinfo=UTC),
-    )
-    db = fake_session(result(), result(gid), result((meeting, "StuPa")))
+    db = fake_session(result((meeting, "StuPa")))
     pairs = await service.member_meetings(db, "u1")
     assert pairs == [(meeting, "StuPa")]
 

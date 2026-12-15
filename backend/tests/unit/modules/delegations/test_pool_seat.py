@@ -59,7 +59,9 @@ def _db(
 
 
 def _voters(*ids: UUID, perms: list[str] | None = None) -> Any:
-    return result(*((i, perms if perms is not None else ["vote.cast"]) for i in ids))
+    """The roster query selects the members whose role holds `vote.cast`."""
+    holds = perms is None or "vote.cast" in perms
+    return result(*ids) if holds else result()
 
 
 async def test_clause_never_null() -> None:
@@ -128,7 +130,7 @@ async def test_member_without_vote_cast_has_no_seat(pool: SimpleNamespace) -> No
 async def test_member_with_null_permissions_has_no_seat(pool: SimpleNamespace) -> None:
     x, a = _person("x"), _person("a")
     pool.personal = {a.id}
-    db = _db(x, result(), result((a.id, None)), result())
+    db = _db(x, result(), result(), result())
     assert await pool_seat.pool_seat_for(db, "x", MEETING_ID, GROUP) is None
 
 

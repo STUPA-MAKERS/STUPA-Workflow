@@ -550,7 +550,7 @@ export class TodoCardDetailComponent {
 
   /**
    * An own comment changes with a role on the board (spec 003293): a holder of only
-   * `todo.read_all` gets 403 `todo_write_required`. An archived card keeps the edit.
+   * `todo.read` gets 403 `todo_write_required`. An archived card keeps the edit.
    */
   readonly messages = computed<ChatMessage[]>(() => {
     const writes = !!this.card()?.canComment;

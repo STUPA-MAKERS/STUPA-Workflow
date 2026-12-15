@@ -104,9 +104,7 @@ class ApiClient:
             auth.ensure_access_token, self._config, force_login=force_login
         )
 
-    async def request(
-        self, method: str, path: str, **kwargs: Any
-    ) -> Any:
+    async def request(self, method: str, path: str, **kwargs: Any) -> Any:
         safe = _safe_path(path)
         extra, rest = _split_headers(kwargs)
         token = await self._token()
@@ -131,9 +129,7 @@ class ApiClient:
         return {**headers, "Authorization": f"Bearer {token}"}
 
     @asynccontextmanager
-    async def stream(
-        self, method: str, path: str, **kwargs: Any
-    ) -> AsyncIterator[httpx.Response]:
+    async def stream(self, method: str, path: str, **kwargs: Any) -> AsyncIterator[httpx.Response]:
         """Open a streamed response, for a binary download that must not sit in memory.
 
         The path, the bearer token and the one 401 retry work as in `request`. A status

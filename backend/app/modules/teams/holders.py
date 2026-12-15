@@ -543,7 +543,8 @@ async def make_new_team_roles(
         role = Role(team_id=team_id, key=key, name_i18n=dict(names), source="manual")
         session.add(role)
         await session.flush()
-        session.add_all(RolePermission(role_id=role.id, permission=p) for p in perms)
+        for p in perms:
+            session.add(RolePermission(role_id=role.id, permission=p))
         lead = lead or role.id
     if creator_id is not None and lead is not None:
         session.add(

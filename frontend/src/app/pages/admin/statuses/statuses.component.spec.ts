@@ -38,7 +38,7 @@ async function setup(
 ) {
   const api = opts.api ?? makeApi();
   const kind = opts.kind ?? 'order';
-  const perms = new Set(opts.perms ?? ['admin.order_statuses', 'admin.event_statuses']);
+  const perms = new Set(opts.perms ?? ['admin.statuses']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(AdminStatusesComponent, {
     providers: [
@@ -237,7 +237,7 @@ describe('AdminStatusesComponent', () => {
   });
 
   it('shows no list without the right of its page', async () => {
-    const { api } = await setup({ perms: ['admin.event_statuses'] });
+    const { api } = await setup({ perms: [] });
     expect(api.getStatusList).not.toHaveBeenCalled();
     expect(
       screen.getByText('Für diese Seite fehlt das Recht, Bestellzustände zu verwalten.'),

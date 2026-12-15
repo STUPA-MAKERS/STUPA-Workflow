@@ -20,6 +20,7 @@ from app.modules.auth.principal import Principal
 from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import MeetingService
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -72,7 +73,7 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     await session.commit()
 
     svc = MeetingService(session)
-    admin = Principal(sub="adm", roles=["admin"])
+    admin = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     created = await svc.create(
         MeetingCreate(
             gremiumId=gremium.id,

@@ -57,7 +57,7 @@ import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 import { IMAGE_PRELOADER } from '@shared/util/preload-images';
 
 /** The permission that shows every gremium, also without a membership. */
-export const GREMIUM_VIEW_ALL = 'gremium.view_all';
+export const GREMIUM_VIEW_ALL = 'team.view';
 
 /** The chip "Anzeigen": the own gremien, or every visible gremium. */
 export type GremienScope = 'mine' | 'all';
@@ -78,7 +78,7 @@ export interface GremiumRow {
  * The tab "Teams" (`/teams`, spec 003072): a list/detail pane page like the votes.
  *
  * - Left: the title with the calendar subscription and "Team anlegen" (`team.create`), the
- *   search and, with `gremium.view_all`, the chip "Anzeigen: Meine Teams | Alle Teams". Then
+ *   search and, with `team.view`, the chip "Anzeigen: Meine Teams | Alle Teams". Then
  *   the groups "Meine Teams" and "Weitere Teams", each sub-team right under its parent,
  *   without a step in (spec github.com/STUPA-MAKERS/ui-kit:003075). The row of an inherent team shows the logo of
  *   its Gremium, the number of members and "Läuft" while a meeting runs. The row of another
@@ -169,7 +169,7 @@ export class GremienComponent {
   );
 
   readonly query = signal('');
-  /** The chip "Anzeigen" shows only with `gremium.view_all`. */
+  /** The chip "Anzeigen" shows only with `team.view`. */
   readonly viewAll = computed(() => this.auth.can(GREMIUM_VIEW_ALL));
   readonly scope = signal<GremienScope>('all');
 

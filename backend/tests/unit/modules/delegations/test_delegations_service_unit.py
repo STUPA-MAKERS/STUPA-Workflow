@@ -497,7 +497,7 @@ async def test_revoke_after_meeting_start_422() -> None:
     """
     me = _me()
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=me.id)
-    db = fake_session(result(), result(me))
+    db = fake_session(result(me))
     db.get_results = [row, _meeting(status="live")]
     with pytest.raises(ValidationProblem, match="started"):
         await _svc(db).revoke(row.id, _actor())
@@ -513,14 +513,9 @@ async def test_revoke_admin_bypasses_deadline() -> None:
 
 
 async def test_substitutes_list_resolves_names() -> None:
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
-    db = fake_session(result(row), _names((row.substitute_principal_id, "Sub", None)))
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
+    db = fake_session(result(row), represented, _names((row.principal_id, "Sub", None)))
     db.get_results = [_gremium()]
     out = await _svc(db).substitutes_list(GREMIUM_ID, _actor(perms={"admin.offices"}))
     assert out[0].substitute_name == "Sub"

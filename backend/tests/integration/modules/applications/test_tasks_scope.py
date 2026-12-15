@@ -63,6 +63,7 @@ from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -313,7 +314,9 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
         world.principals["mitglied"] = Principal(
             sub=rows["mitglied"].sub, roles=["member"], permissions={"application.read"}
         )
-        world.principals["admin"] = Principal(sub=rows["admin"].sub, roles=["admin"])
+        world.principals["admin"] = Principal(
+            sub=rows["admin"].sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
+        )
         world.principals["token"] = Principal(
             sub=rows["token"].sub,
             permissions={"application.transition"},

@@ -69,9 +69,7 @@ async def _save_flow(graph: dict[str, Any]) -> dict:
 
 
 @group.tool
-async def flow_add_state(
-    state: S.StateDef, x: int | None = None, y: int | None = None
-) -> dict:
+async def flow_add_state(state: S.StateDef, x: int | None = None, y: int | None = None) -> dict:
     """ATOMIC: add one state to the global flow and activate the result.
 
     You can also give an editor position. A vote state takes exactly one of
@@ -239,24 +237,18 @@ async def _form_state(type_id: str) -> tuple[list[dict[str, Any]], dict[str, Any
 
 async def _save_form(type_id: str, fields: list[dict[str, Any]], kept: dict[str, Any]) -> dict:
     body: dict[str, Any] = {"fields": fields, "activate": True, **kept}
-    result = await api().post(
-        f"/admin/application-types/{type_id}/form-versions", json=body
-    )
+    result = await api().post(f"/admin/application-types/{type_id}/form-versions", json=body)
     return {"saved": True, "fields": len(fields), "formVersion": result}
 
 
 @group.tool
-async def form_add_field(
-    type_id: str, field: S.FormFieldDef, index: int | None = None
-) -> dict:
+async def form_add_field(type_id: str, field: S.FormFieldDef, index: int | None = None) -> dict:
     """ATOMIC: add one field to the form of a type and activate the new version.
 
     The field goes to `index`. The default appends the field. Requires form.configure.
     """
     fields, kept = await _form_state(type_id)
-    return await _save_form(
-        type_id, graphops.add_field(fields, dump_create(field), index), kept
-    )
+    return await _save_form(type_id, graphops.add_field(fields, dump_create(field), index), kept)
 
 
 @group.tool
@@ -267,9 +259,7 @@ async def form_update_field(type_id: str, key: str, patch: S.FormFieldPatch) -> 
     Requires form.configure.
     """
     fields, kept = await _form_state(type_id)
-    return await _save_form(
-        type_id, graphops.update_field(fields, key, dump_patch(patch)), kept
-    )
+    return await _save_form(type_id, graphops.update_field(fields, key, dump_patch(patch)), kept)
 
 
 @group.tool

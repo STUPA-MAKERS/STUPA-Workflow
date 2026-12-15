@@ -10,6 +10,7 @@ import pytest
 from app.modules.auth.principal import Principal
 from app.modules.todos import access as access_mod
 from app.modules.todos.access import BoardAccess, ReadScope
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.modules.todos.fakes import ME, OTHER, ScriptedSession, board
 
 G1 = uuid.UUID(int=11)
@@ -52,6 +53,9 @@ def grants(monkeypatch: pytest.MonkeyPatch) -> Grants:
 
 
 def _p(**kw: Any) -> Principal:
+    """A principal; the role ``admin`` holds the team permissions in the root team."""
+    if "admin" in kw.get("roles", ()):
+        kw.setdefault("permissions", set(ROOT_TEAM_PERMISSIONS))
     return Principal(sub=kw.pop("sub", "me-sub"), **kw)
 
 
@@ -204,7 +208,7 @@ async def test_a_global_key_reads_every_shared_board_and_no_foreign_personal_one
     ("scope", "reads", "writes"),
     [
         (frozenset({"todo.read"}), True, False),
-        (frozenset({"todo.write", "todo.configure", "todo.write"}), True, True),
+        (frozenset({"todo.write", "todo.configure"}), True, True),
         (frozenset({"vote.manage"}), False, False),
     ],
 )
@@ -260,7 +264,7 @@ async def test_members_of_each_kind() -> None:
     assert [(m.principal_id, m.display_name) for m in personal] == [(ME, "Ada")]
     assert await access.member_ids(board()) == {ME, OTHER}
     sql = str(session.statements[-1])
-    assert "gremium_membership" in sql and "team_member" in sql and "todo_board_entry" in sql
+    assert "team_membership" in sql and "todo_board_entry" in sql
     assert await access.member_ids(_free()) == {ME}
 
 

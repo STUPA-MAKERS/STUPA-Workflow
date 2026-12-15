@@ -61,6 +61,12 @@ class _Result:
     def all(self) -> list[Any]:
         return list(self._rows)
 
+    def tuples(self) -> _Result:
+        return self
+
+    def __iter__(self) -> Any:
+        return iter(self._rows)
+
 
 class _Session:
     """Answer the merge statements by their kind.
@@ -102,6 +108,8 @@ class _Session:
             def all(self) -> list[_Row]:
                 return self._rows
 
+        if "FROM team_membership" in str(stmt):
+            return _S([])
         return _S(self.principals)
 
     async def scalar(self, stmt: Any) -> int:
@@ -203,7 +211,7 @@ async def test_preview_counts_every_area() -> None:
     assert areas["notifications"].combined == 4
     assert areas["notifications"].rewritten == 0
     assert areas["sessions"].removed == 2 * 4
-    assert areas["memberships"].removed == 2
+    assert areas["memberships"].combined == 2
     assert areas["calendar"].removed == 1
     assert session.dml == 0
     assert session.committed == 0
@@ -247,7 +255,7 @@ async def test_merge_applies_audits_and_commits(recorded: list[dict[str, Any]]) 
     assert entry["data"]["sourceId"] == str(OLD)
     assert entry["data"]["counts"]["votes"] == {"rewritten": 1}
     assert "removed" not in entry["data"]["counts"]["calendar"]
-    assert "memberships" not in entry["data"]["counts"]
+    assert entry["data"]["counts"]["memberships"] == {"rewritten": 1, "combined": 1}
 
 
 async def test_merge_refuses_a_conflict(recorded: list[dict[str, Any]]) -> None:
@@ -471,10 +479,14 @@ async def test_effective_rights(monkeypatch: pytest.MonkeyPatch) -> None:
     async def resolve(_db: object, row: _Row, _now: object) -> Principal:
         if row.sub == "boss":
             return Principal(sub="boss", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-        return Principal(sub=row.sub, permissions={"budget.view"})
+        return Principal(
+            sub=row.sub,
+            permissions={"budget.view"},
+            team_permissions={gid: frozenset({"vote.cast", "session.manage"})},
+        )
 
     monkeypatch.setattr(merge_mod, "resolve_principal", resolve)
-    svc = _svc(_GremiumRows([[(gid, ["vote.cast", "session.manage"]), (uuid4(), None)]]))
+    svc = _svc(_GremiumRows([]))
     now = datetime.now(UTC)
     assert await svc._effective(None, now) == frozenset()
     assert await svc._effective(_any(_Row(OLD, "boss")), now) == frozenset({"*"})

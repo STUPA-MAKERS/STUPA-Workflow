@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
 from app.modules.gremien.models import GremiumMembership
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -300,7 +301,7 @@ async def test_archive_restore_and_delete(
         )
         assert _ok(client.post(f"/api/todos/boards/{bid}/restore"))["archived"] is False
         assert bid in [b["id"] for b in _ok(client.get("/api/todos/boards"))]
-        api.login(Principal(sub=admin.sub, roles=["admin"]))
+        api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
         _problem(client.delete(f"/api/todos/boards/{bid}"), 409, "board_not_archived")
         _ok(client.post(f"/api/todos/boards/{bid}/archive"))
         assert client.delete(f"/api/todos/boards/{bid}").status_code == 204
@@ -380,7 +381,7 @@ async def test_a_card_of_a_free_board_goes_on_the_agenda_of_its_gremien(
         session.add_all([good, bad])
         await session.commit()
     with TestClient(api.app) as client:
-        api.login(Principal(sub=admin.sub, roles=["admin"]))
+        api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
         bid = _ok(
             client.post(
                 "/api/todos/boards",

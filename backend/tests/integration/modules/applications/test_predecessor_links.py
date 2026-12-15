@@ -37,6 +37,7 @@ from app.settings import Settings
 from app.shared.antiabuse import verify_altcha_unless_authenticated
 from app.shared.config_schemas import FormFieldDef
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -54,7 +55,12 @@ _MANAGER = Principal(
     permissions={"application.read", "application.manage"},
     email="manager@example.org",
 )
-_ADMIN = Principal(sub="admin-sub", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="admin-sub",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 
 
 @pytest.fixture

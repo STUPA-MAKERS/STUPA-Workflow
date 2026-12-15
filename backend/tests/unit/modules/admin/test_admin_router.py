@@ -48,8 +48,6 @@ _ALL_PERMS = {
     "admin.types_delete",
     "admin.roles",
     "admin.users",
-    "admin.roles",
-    "admin.roles",
     "admin.offices",
     "admin.deadlines",
     "webhook.manage",
@@ -421,14 +419,6 @@ def test_forbidden_without_permission(app: FastAPI, client: TestClient) -> None:
     assert r.json()["code"] == "forbidden"
 
 
-def test_roles_write_needs_admin_roles_not_just_config(app: FastAPI, client: TestClient) -> None:
-    """Refuse a role write to a principal that may only read config areas."""
-    _as(app, {"admin.types"})
-    assert client.get("/api/admin/roles").status_code == 200
-    r = client.post("/api/admin/roles", json={"key": "x", "label": {}, "permissions": []})
-    assert r.status_code == 403
-
-
 def test_webhooks_need_webhook_manage(app: FastAPI, client: TestClient) -> None:
     _as(app, {"admin.site", "admin.teams", "admin.types", "admin.roles"})
     assert client.get("/api/admin/webhooks").status_code == 403
@@ -539,32 +529,6 @@ def test_application_type_delete_requires_own_permission(app: FastAPI, client: T
     assert client.delete(f"/api/admin/application-types/{type_id}").status_code == 204
 
 
-def test_roles_and_assignments_and_mappings(app: FastAPI, client: TestClient) -> None:
-    """Read the roles, the assignments and the mappings.
-
-    Role assignments are read-only, because the roles come from the OIDC group mappings.
-    """
-    _as_admin(app)
-    assert client.get("/api/admin/roles").json()[0]["permissions"] == ["admin.teams"]
-    created = client.post(
-        "/api/admin/roles",
-        json={"key": "r", "label": {"de": "R"}, "permissions": ["audit.read"]},
-    )
-    assert created.status_code == 201
-    patched = client.patch(f"/api/admin/roles/{uuid4()}", json={"permissions": ["audit.read"]})
-    assert patched.status_code == 200
-    pid, rid = str(uuid4()), str(uuid4())
-    assert client.get("/api/admin/role-assignments").status_code == 200
-    r = client.post("/api/admin/role-assignments", json={"principalId": pid, "roleId": rid})
-    assert r.status_code == 405
-    assert client.patch(f"/api/admin/role-assignments/{uuid4()}", json={}).status_code == 404
-    gm = client.post("/api/admin/group-mappings", json={"oidcGroup": "fsr", "roleId": rid})
-    assert gm.status_code == 201 and gm.json()["oidcGroup"] == "fsr"
-    gmu = client.patch(f"/api/admin/group-mappings/{uuid4()}", json={"oidcGroup": "x"})
-    assert gmu.status_code == 200
-    assert client.get("/api/admin/group-mappings").status_code == 200
-
-
 def test_list_principals_camelcase(app: FastAPI, client: TestClient) -> None:
     _as_admin(app)
     r = client.get("/api/admin/principals?q=max")
@@ -587,13 +551,12 @@ def test_flow_editor_can_read_its_sources_without_admin_types(
 ) -> None:
     """The flow editor runs under flow.configure.
 
-    The editor reads the global flow, the roles and the webhooks as option sources. These
-    reads must work without admin.types, admin.roles and webhook.manage. Otherwise the
-    editor starts empty.
+    The editor reads the global flow and the webhooks as option sources. These reads
+    must work without admin.types and webhook.manage. Otherwise the editor starts empty.
+    The roles come from ``GET /api/roles``, which every account reads.
     """
     _as(app, {"flow.configure"})
     assert client.get("/api/admin/flow-versions/global").status_code == 200
-    assert client.get("/api/admin/roles").status_code == 200
     assert client.get("/api/admin/webhooks").status_code == 200
 
 
@@ -650,7 +613,6 @@ def test_editor_source_reads_still_gated_for_unrelated_area(
     assert client.get("/api/admin/flow-versions/global").status_code == 403
     assert client.get("/api/admin/webhooks").status_code == 403
     assert client.get("/api/admin/application-types").status_code == 403
-    assert client.get("/api/admin/roles").status_code == 403
 
 
 def test_list_permissions_catalogue(app: FastAPI, client: TestClient) -> None:
@@ -669,14 +631,6 @@ def test_role_assignment_delete_is_gone(app: FastAPI, client: TestClient) -> Non
     """Nobody can revoke a role by hand. The roles come from the OIDC groups."""
     _as_admin(app)
     assert client.delete(f"/api/admin/role-assignments/{uuid4()}").status_code == 404
-
-
-def test_group_mapping_delete_204_and_gate(app: FastAPI, client: TestClient) -> None:
-    """Let admin.roles delete a group mapping; a wrong area permission gives 403."""
-    _as_admin(app)
-    assert client.delete(f"/api/admin/group-mappings/{uuid4()}").status_code == 204
-    _as(app, {"admin.types"})
-    assert client.delete(f"/api/admin/group-mappings/{uuid4()}").status_code == 403
 
 
 def test_webhooks_crud_and_validation(app: FastAPI, client: TestClient) -> None:
@@ -723,15 +677,6 @@ def test_webhook_delete_204_404_and_gate(app: FastAPI, client: TestClient) -> No
     assert client.delete(f"/api/admin/webhooks/{missing}").status_code == 404
     _as(app, {"admin.teams"})
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 403
-
-
-def test_global_group_mapping_has_no_gremium(app: FastAPI, client: TestClient) -> None:
-    """A global role mapping carries no gremium scope in the answer."""
-    _as(app, {"admin.roles"})
-    body = {"oidcGroup": "fsr", "roleId": str(uuid4())}
-    created = client.post("/api/admin/group-mappings", json=body)
-    assert created.status_code == 201
-    assert set(created.json()) == {"id", "oidcGroup", "roleId"}
 
 
 def test_gremium_group_mapping_routes_are_gone(app: FastAPI, client: TestClient) -> None:
@@ -794,14 +739,6 @@ def test_mutating_endpoints_declare_400(app: FastAPI) -> None:
         ("/api/admin/committees/{gremium_id}", "patch"),
         ("/api/admin/application-types", "post"),
         ("/api/admin/application-types/{type_id}", "patch"),
-        ("/api/admin/roles", "post"),
-        ("/api/admin/roles/{role_id}", "patch"),
-        ("/api/admin/committee-membership-mappings", "post"),
-        ("/api/admin/committee-membership-mappings/{mapping_id}", "patch"),
-        ("/api/admin/committee-role-mappings", "post"),
-        ("/api/admin/committee-role-mappings/{mapping_id}", "patch"),
-        ("/api/admin/group-mappings", "post"),
-        ("/api/admin/group-mappings/{mapping_id}", "patch"),
         ("/api/admin/webhooks", "post"),
         ("/api/admin/webhooks/{webhook_id}", "patch"),
         ("/api/admin/site-config", "put"),

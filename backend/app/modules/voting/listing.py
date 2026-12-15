@@ -58,6 +58,15 @@ def _gremium_text() -> ColumnElement[Any]:
     return func.coalesce(sql_cast(Meeting.gremium_id, Text), Vote.eligible_group)
 
 
+def reads_every_team_vote(principal: Principal) -> bool:
+    """Tell whether a root role gives ``vote.manage`` or ``session.manage`` (spec 003538).
+
+    Such a role acts in every team, so it reads every vote without a meeting, the
+    polls and the Umlaufverfahren included. The OAuth scope cap applies.
+    """
+    return any(admin_bypass(principal, perm) for perm in ("vote.manage", "session.manage"))
+
+
 async def read_scope(session: AsyncSession, principal: Principal) -> ColumnElement[bool]:
     """Build the WHERE clause of the votes that ``principal`` can read.
 
@@ -84,7 +93,7 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
     )
     return (
         or_(meeting_ok, Vote.meeting_id.is_(None))
-        if admin_bypass(principal, "application.read")
+        if reads_every_team_vote(principal)
         else or_(meeting_ok, *await _standalone_scope(session, principal))
     )
 
@@ -92,7 +101,7 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
 async def _standalone_scope(
     session: AsyncSession, principal: Principal
 ) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
-    """Build the clauses of the read scope for the votes without a meeting (no admin).
+    """Build the clauses of the read scope for the votes without a meeting.
 
     The global application rights reach the application votes. The ``vote:<gremium>``
     groups and the gremien with ``vote.manage`` or ``session.manage`` reach every vote of

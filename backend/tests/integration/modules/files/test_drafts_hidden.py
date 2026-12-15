@@ -43,10 +43,16 @@ from tests._support.guest_apps import (
     guest_settings,
     seed_guest_flow,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="admin-sub", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="admin-sub",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 
 
 class _MemoryStorage:

@@ -182,9 +182,9 @@ export class AdminGremienComponent {
   readonly confirmDelete = signal<Gremium | null>(null);
   readonly deleting = signal(false);
 
-  /** "Stellvertretungen" in the ⋮ menu: the page needs `admin.delegations` and Sitzungen on. */
+  /** "Stellvertretungen" in the ⋮ menu: the page needs `admin.offices` and Sitzungen on. */
   protected readonly canPool = computed(
-    () => this.auth.can('admin.delegations') && this.features.isOn('meetings'),
+    () => this.auth.can('admin.offices') && this.features.isOn('meetings'),
   );
 
   constructor() {

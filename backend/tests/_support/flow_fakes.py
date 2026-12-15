@@ -35,6 +35,9 @@ class FakeResult:
     def all(self) -> list[Any]:
         return list(self._items)
 
+    def __iter__(self) -> Any:
+        return iter(self._items)
+
     def first(self) -> Any:
         return self._items[0] if self._items else None
 

@@ -91,8 +91,8 @@ TYPICAL FLOWS:
   `applications:write`) → `scanned` is false until the
   virus scan is clean. `download_attachment(attachment_id, target_path)` writes the file
   to disk (409 while the scan runs); `delete_attachment` removes it.
-- To-do boards: `todo_board_create(name, entries)` makes a free board (admin or
-  `todo.create_board`); `todo_board_entries`, `todo_board_entry_add/_update/_remove` manage
+- To-do boards: `todo_board_create(name, entries)` makes a free board
+  (`team.create`); `todo_board_entries`, `todo_board_entry_add/_update/_remove` manage
   the gremien and persons of a gremium or free board with the roles read, edit, manage
   (409 `last_manager`); `todo_board_archive`/`_restore`, `todo_board_delete` (admins, only
   an archived free board).
@@ -103,8 +103,8 @@ TYPICAL FLOWS:
   membership; `before_id`/`after_id` as in the move; never from a shared board into
   a personal one, 403 `transfer_to_personal`), `todo_comment`. `todo_my_cards`
   lists my cards on the other boards, by board; `todo_all_boards` lists every readable
-  board with all its cards. Writes need the scope `todos:write` (the gremium right
-  `todo.write` or the global `todo.all`); `read` reads only with the global `todo.read_all`
+  board with all its cards. Writes need the scope `todos:write` (`todo.write` of a role
+  of the team or of the root team); `read` reads only with `todo.read` of a root role
   (403 `todo_write_required` on a write; `canWrite` false).
 - To-do card parts: subtasks are the checklist of a card — `todo_checklist_add`,
   `todo_checklist_update(card_id, item_id, done=True)` ticks one, `todo_checklist_remove`;

@@ -217,8 +217,8 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   /** (spec 003318) */
-  it('offers every Gremium to meeting.edit_all', async () => {
-    const { http, fixture } = await setup({ admin: false, perms: ['meeting.edit_all'] });
+  it('offers every Gremium to agenda.write', async () => {
+    const { http, fixture } = await setup({ admin: false, perms: ['agenda.write'] });
     flushGremien(http, fixture);
     const labels = await optionLabels(screen.getByLabelText(/Gremium/));
     expect(labels).toContain('Finanzausschuss');

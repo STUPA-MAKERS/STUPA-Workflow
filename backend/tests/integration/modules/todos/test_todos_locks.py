@@ -38,6 +38,7 @@ from app.modules.todos.schemas import (
 )
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
 from tests.integration.modules.todos.test_todos_lifecycle import _personal
 from worker.todos import archive_done_todos
@@ -121,7 +122,7 @@ async def test_the_agenda_path_locks_the_board_before_the_meeting(
 
     gid, bid = await add_gremium(maker)
     admin, admin_id = await add_person(maker, "Admin")
-    lead = Principal(sub=admin.sub, roles=["admin"])
+    lead = Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     async with maker() as session:
         meeting = Meeting(
             gremium_id=gid, title="GV", date=date.today() + timedelta(days=3), status="planned"
@@ -283,7 +284,7 @@ async def test_two_cards_on_two_boards_link_each_other_at_once(
     second sees the first and answers ``link_exists`` (spec 001400).
     """
     admin, _admin_id = await add_person(maker, "Admin")
-    lead = Principal(sub=admin.sub, roles=["admin"])
+    lead = Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     _, board_a = await add_gremium(maker, "StuPa")
     _, board_b = await add_gremium(maker, "AStA")
     async with maker() as session:

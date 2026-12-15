@@ -58,7 +58,7 @@ export function hostEntry(raw: string): string | null {
 }
 
 /**
- * "Link-Hosts" (permission `admin.link_hosts`, spec 003394): the hosts that a web link
+ * "Link-Hosts" (permission `admin.integrations`, spec 003394): the hosts that a web link
  * may lead to. `GET/PUT /admin/link-hosts` saves a new active site-config version. While
  * the list is empty, the kind Web-Link does not show in "Verknüpfen" (spec 003395).
  */
@@ -91,7 +91,7 @@ export class LinkHostsComponent {
     LinkHostsSettings,
     LinkHostsSettings
   >({
-    allowed: () => this.auth.can('admin.link_hosts'),
+    allowed: () => this.auth.can('admin.integrations'),
     load: () => this.api.getLinkHosts(),
     put: (body) => this.api.putLinkHosts(body).pipe(tap((s) => this.branding.setWebLinks(s.hosts.length > 0))),
     draftOf: (s) => ({ hosts: [...s.hosts] }),

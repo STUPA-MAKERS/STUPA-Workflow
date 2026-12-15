@@ -207,5 +207,10 @@ async def test_admin_votes_token_may_close_the_vote(
     """An admin token with `vote.manage` but no `session.manage` passes the gremium rule."""
     _patch_gremium_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
-    principal = Principal(sub="ops", roles=["admin"], scope_permissions=frozenset({"vote.manage"}))
+    principal = Principal(
+        sub="ops",
+        roles=["admin"],
+        scope_permissions=frozenset({"vote.manage"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     assert await _parity(meeting, principal) is True

@@ -22,6 +22,7 @@ from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_meeting,
@@ -162,7 +163,7 @@ async def test_list_can_manage_matches_the_single_read(session: AsyncSession) ->
     svc = VotingService(session)
     voter_row = await _member(session, mine.gremium_id, ["vote.cast"])
     plain = Principal(sub=voter_row.sub, groups=voter(voter_row.sub, mine).groups)
-    admin = Principal(sub="admin-x", roles=["admin"])
+    admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     for principal in (plain, admin):
         page = await svc.list_visible(principal, statuses=["open", "closed"], limit=50, offset=0)
         by_id = {item.id: item for item in page.items}

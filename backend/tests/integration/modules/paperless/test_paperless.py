@@ -35,11 +35,17 @@ from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
 from tests._support.memory_storage import MemoryStorage
 from tests._support.paperless_fakes import BASE_URL, HOST, TOKEN, FakePaperless
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.modules.media.test_media_documents import make_pdf
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="admin-sub", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="admin-sub",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 _MEMBER = Principal(sub="member-sub", roles=["member"], email="member@example.org")
 _USER = Principal(sub="user-sub", roles=["member"], permissions={"paperless.use"})
 

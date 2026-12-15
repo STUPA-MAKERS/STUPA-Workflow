@@ -22,6 +22,7 @@ from app.modules.auth.models import Role, RoleAssignment
 from app.modules.auth.principal import Principal
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.conftest import clear_privacy_tables
 
 
@@ -104,4 +105,9 @@ async def add_principal(
         return row.id
 
 
-ADMIN = Principal(sub="admin-sub", email="admin@example.org", roles=["admin"])
+ADMIN = Principal(
+    sub="admin-sub",
+    email="admin@example.org",
+    roles=["admin"],
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)

@@ -119,9 +119,9 @@ class VoteAccessOps(VotingServiceBase):
         A meeting-bound vote follows the meeting visibility rules of
         ``MeetingRules.assert_can_read``: member, participant, or delegation
         recipient. A vote without a meeting (application vote) is readable with
-        ``application.read`` or ``application.read_all`` (the admin role holds both),
-        for an eligible voter of the vote, and for a holder of the gremium permission
-        ``vote.manage`` or ``session.manage`` in the gremium of the vote. Without this
+        ``application.read`` or ``application.read_all``, for an eligible voter of the
+        vote, and for a holder of ``vote.manage`` or ``session.manage`` in the team of
+        the vote or in the root team (spec 003538). Without this
         check any logged-in user could read the tally of another gremium through
         ``GET /api/votes/{id}``, including closed SECRET votes.
 
@@ -130,8 +130,8 @@ class VoteAccessOps(VotingServiceBase):
 
         A poll and an Umlaufverfahren of a Gremium (``kind = poll`` or ``circular``, no
         meeting) are no application votes, so the global application rights do not
-        reach them: only an eligible voter, a
-        manager in its Gremium and the admin role (``admin_bypass``) read it.
+        reach them: only an eligible voter and a manager in its team or in the root team
+        read it.
 
         Raises:
             ForbiddenError: The principal cannot view this vote.
@@ -141,12 +141,14 @@ class VoteAccessOps(VotingServiceBase):
 
             await MeetingRules(self.session).assert_can_read(vote.meeting_id, principal)
             return
-        if poll_mod.is_poll(vote) or circular_mod.is_circular(vote):
-            from app.modules.auth.policy import admin_bypass
+        from app.modules.voting.listing import reads_every_team_vote
 
-            if admin_bypass(principal, "application.read"):
-                return
-        elif principal.has("application.read") or principal.has("application.read_all"):
+        if reads_every_team_vote(principal):
+            return
+        team_vote = poll_mod.is_poll(vote) or circular_mod.is_circular(vote)
+        if not team_vote and (
+            principal.has("application.read") or principal.has("application.read_all")
+        ):
             return
         if self._may_cast(principal, vote.eligible_group):
             return

@@ -12,7 +12,7 @@ import { GremiumRoleMatrixComponent } from './gremium-role-matrix.component';
  * `gremien.gremium_roles`).
  *
  * The gremien page shows the same matrix inside the row of a gremium. This page serves a
- * principal with `gremien.gremium_roles` but without `admin.gremien`, and the "Rollen"
+ * principal with `gremien.gremium_roles` but without `admin.teams`, and the "Rollen"
  * links of the admin home page. The gremium name comes from `GET /committees`, which every
  * signed-in principal may read.
  */

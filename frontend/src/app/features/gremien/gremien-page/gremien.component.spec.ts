@@ -265,7 +265,7 @@ describe('GremienComponent', () => {
     expect(s.cmp.showSkeleton()).toBe(false);
   });
 
-  /** Without gremium.view_all there is no other gremium and no chip. */
+  /** Without team.view there is no other gremium and no chip. */
   it('shows the own gremien with their members, and Läuft for a running meeting', async () => {
     const s = await start('/teams');
     restore = s.restore;
@@ -288,7 +288,7 @@ describe('GremienComponent', () => {
     expect(await runAxe(s.harness.routeNativeElement as HTMLElement)).toHaveNoViolations();
   });
 
-  it('shows every gremium with gremium.view_all, and only the own ones on request', async () => {
+  it('shows every gremium with team.view, and only the own ones on request', async () => {
     const s = await start('/teams', { viewAll: true });
     restore = s.restore;
     expect(s.cmp.others().map((r) => r.item?.id)).toEqual(['g-3']);

@@ -19,10 +19,16 @@ def test_the_scope_carries_only_paperless_use() -> None:
     assert "paperless:use" in oauth.SCOPE_ORDER
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     capped = Principal(
-        sub="a", roles=["admin"], scope_permissions=oauth.scope_permissions(["read"])
+        sub="a",
+        roles=["admin"],
+        scope_permissions=oauth.scope_permissions(["read"]),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     scoped = Principal(
-        sub="a", roles=["admin"], scope_permissions=oauth.scope_permissions(["paperless:use"])
+        sub="a",
+        roles=["admin"],
+        scope_permissions=oauth.scope_permissions(["paperless:use"]),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert admin.has("paperless.use")
     assert not capped.has("paperless.use")

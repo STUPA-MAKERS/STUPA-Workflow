@@ -26,7 +26,12 @@ def test_views_all_for_permission_and_admin() -> None:
 
 
 def test_views_all_respects_the_scope_cap() -> None:
-    token = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"}))
+    token = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     assert not access.views_all(token)
 
 
@@ -43,9 +48,11 @@ async def test_require_gremium_for_view_all_reads_no_membership() -> None:
 
 
 async def test_require_gremium_for_a_member() -> None:
+    """A role of the team with ``team.view`` shows the team (spec 003543)."""
     row = SimpleNamespace(id=GID)
-    db = fake_session(result((GID, ROLE)), gets=[row])
-    assert await access.require_gremium(db, Principal(sub="a"), GID) is row
+    db = fake_session(gets=[row])
+    member = Principal(sub="a", team_permissions={GID: frozenset({"team.view"})})
+    assert await access.require_gremium(db, member, GID) is row
 
 
 async def test_require_gremium_hides_a_member_gremium_from_a_capped_token() -> None:

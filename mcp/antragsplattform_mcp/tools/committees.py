@@ -194,7 +194,7 @@ async def download_gremium_logo(gremium_id: str, target_path: str, overwrite: bo
 
 @group.tool
 async def gremium_public_preview(gremium_id: str) -> dict:
-    """Count the protocols that the switch `protocolsPublic` would publish (admin.gremien)."""
+    """Count the protocols that the switch `protocolsPublic` would publish (admin.teams)."""
     return await api().get(f"/admin/committees/{gremium_id}/public-preview")
 
 

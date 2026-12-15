@@ -100,7 +100,7 @@ async def test_create_ok() -> None:
     The scalar is the id of the existing gremium.
     """
     app = SimpleNamespace(id=uuid4(), current_state_id=None, gremium_id=GID, vote_gremium_id=None)
-    roster = [(uuid4(), ["vote.cast"]), (uuid4(), ["vote.cast"]), (uuid4(), ["session.manage"])]
+    roster = [uuid4(), uuid4()]
     db = fake_session(result(app), result(*roster))
     db.scalar_results = [GID]
     out = await VotingService(db).create(app.id, _create_body(), Principal(sub="m"))
@@ -1419,7 +1419,12 @@ async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
     raw role read does not.
     """
     svc = VotingService(fake_session())
-    capped = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"}))
+    capped = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     with pytest.raises(ForbiddenError):
         await svc.assert_can_manage_group("stupa", None, capped)
 

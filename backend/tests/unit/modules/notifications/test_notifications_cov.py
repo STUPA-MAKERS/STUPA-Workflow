@@ -46,6 +46,7 @@ from app.modules.notifications.service import (
     filter_recipients_by_preference,
 )
 from app.modules.privacy import mails as privacy
+from app.modules.teams import holders
 from app.settings import load_settings
 from app.shared.errors import NotFoundError, ValidationProblem
 
@@ -791,8 +792,13 @@ async def test_resolve_all_unknown_specs_empty() -> None:
     assert out == []
 
 
-async def test_resolve_explicit_now_passed() -> None:
+async def test_resolve_explicit_now_passed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Resolve a role with an explicit ``now``."""
+
+    async def holder_ids(_s: object, _ref: str) -> set[uuid.UUID]:
+        return {uuid.uuid4()}
+
+    monkeypatch.setattr(holders, "role_ref_holder_ids", holder_ids)
     session = FakeSession(scalars=[["r@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
         [{"kind": "role", "ref": "manager"}], now=datetime.now(UTC)

@@ -108,14 +108,12 @@ class RecipientResolver:
 
     async def _emails_for_group(self, group: str) -> list[str]:
         rows = (
-            (
-                await self.session.execute(
-                    select(Principal.email).where(
-                        Principal.oidc_groups.contains([group]),
-                        Principal.email.is_not(None),
-                    )
+            await self.session.scalars(
+                select(Principal.email).where(
+                    Principal.oidc_groups.contains([group]),
+                    Principal.email.is_not(None),
                 )
-            ).scalars()
+            )
         ).all()
         return [e for e in rows if e]
 
@@ -127,11 +125,9 @@ class RecipientResolver:
     async def _emails_of(self, ids: set[uuid.UUID]) -> list[str]:
         if not ids:
             return []
-        rows = (
-            await self.session.execute(
-                select(Principal.email).where(Principal.id.in_(ids), Principal.email.is_not(None))
-            )
-        ).scalars()
+        rows = await self.session.scalars(
+            select(Principal.email).where(Principal.id.in_(ids), Principal.email.is_not(None))
+        )
         return [e for e in rows.all() if e]
 
     async def _emails_for_gremium(self, gremium_ref: str) -> list[str]:
@@ -141,16 +137,12 @@ class RecipientResolver:
         except (ValueError, AttributeError):
             return []
         members = await holders.counted_member_ids_stmt(self.session, gremium_id)
-        rows = (
-            await self.session.execute(
-                select(Principal.email).where(
-                    Principal.id.in_(members), Principal.email.is_not(None)
-                )
-            )
-        ).scalars()
+        rows = await self.session.scalars(
+            select(Principal.email).where(Principal.id.in_(members), Principal.email.is_not(None))
+        )
         return [e for e in rows.all() if e]
 
     async def _emails_for_permission(self, perm: str) -> list[str]:
         """Return the addresses of the active accounts that hold ``perm``."""
-        rows = (await self.session.execute(principals_with_permission_stmt(perm))).scalars().all()
+        rows = (await self.session.scalars(principals_with_permission_stmt(perm))).all()
         return [e for e in rows if e]

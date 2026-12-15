@@ -110,7 +110,7 @@ describe('AdminRolesComponent', () => {
   it('shows the rights of the API catalogue in sections, and only those', async () => {
     const api = makeApi({
       listPermissions: jest.fn(() =>
-        of(['application.read', 'budget.view', 'meeting.view_all', 'admin.roles', 'audit.read', 'x.new']),
+        of(['application.read', 'budget.view', 'meeting.view', 'admin.roles', 'audit.read', 'x.new']),
       ),
       listRoles: jest.fn(() =>
         of([{ id: 'r-ref', key: 'referent', label: { de: 'Referent' }, permissions: ['budget.view', 'vote.cast'] }]),

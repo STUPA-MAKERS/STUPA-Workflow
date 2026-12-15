@@ -4,12 +4,12 @@ A person has a role on a board: `read`, `edit` or `manage`. A team board (kind `
 the board of a team; the board of a Gremium is the board of its team): each member of
 the team edits, a manager of the team manages, and its extra entries (teams or persons)
 add their roles. A free board (kind `free`) follows its entries only. The personal board
-is for its owner only; an admin manages every team and free board. The global
-`todo.all` reads and writes, `todo.read_all` only reads every team and free board (never
-a personal one). An unreadable board or card is 404; a card write on a
+is for its owner only; `todo.configure` of a root role manages every team and free board.
+`todo.write` of a root role reads and writes, `todo.read` only reads every team and free
+board (never a personal one). An unreadable board or card is 404; a card write on a
 board that is only readable is 403 `todo_write_required`; a change of the settings or
 the entries without `manage` is 403 `todo_configure_required`. The token reads with the
-scope `read` (`todo.read_all`) or `todos:write` and writes with `todos:write`.
+scope `read` (`todo.read`) or `todos:write` and writes with `todos:write`.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ async def todo_boards(gremium_id: str | None = None, archived: bool | None = Non
 async def todo_board_create(name: str, entries: list[S.TodoBoardEntryIn] | None = None) -> dict:
     """Create a free board with the columns Offen, In Arbeit, Wartet, Erledigt.
 
-    Needs an admin or the global permission `todo.create_board` (403
+    Needs the permission `team.create` (403
     `board_create_required`). The caller becomes a member with `manage`. A person entry
     gets the mail `todo_board_added`. A double entry is 422 `entry_duplicate`, an entry
     with both or no target 422 `entry_target`.
@@ -261,9 +261,7 @@ async def todo_card_transfer(
     """
     return await api().post(
         f"/todos/cards/{card_id}/transfer",
-        json=params(
-            boardId=board_id, columnId=column_id, beforeId=before_id, afterId=after_id
-        ),
+        json=params(boardId=board_id, columnId=column_id, beforeId=before_id, afterId=after_id),
     )
 
 
@@ -295,7 +293,6 @@ async def todo_comment(
         {"body": body, "mentions": mentions or []},
         file_paths,
     )
-
 
 
 @group.tool
@@ -348,9 +345,7 @@ async def todo_card_assignee_add(card_id: str, principal_id: str) -> dict:
     A person who is not a member of the board gives 422 `assignee_not_allowed`. The
     members are in `todo_board_members`.
     """
-    return await api().post(
-        f"/todos/cards/{card_id}/assignees", json={"principalId": principal_id}
-    )
+    return await api().post(f"/todos/cards/{card_id}/assignees", json={"principalId": principal_id})
 
 
 @group.tool
@@ -503,9 +498,7 @@ async def todo_column_delete(board_id: str, column_id: str, move_to: str | None 
 @group.tool
 async def todo_label_add(board_id: str, name: str, color: S.TodoLabelColor) -> dict:
     """Add a label to a board (requires `manage`; a taken name gives 409 `label_exists`)."""
-    return await api().post(
-        f"/todos/boards/{board_id}/labels", json={"name": name, "color": color}
-    )
+    return await api().post(f"/todos/boards/{board_id}/labels", json={"name": name, "color": color})
 
 
 @group.tool
@@ -526,6 +519,7 @@ async def todo_label_delete(board_id: str, label_id: str) -> dict:
     """Delete a label of a board (requires `manage`)."""
     await api().delete(f"/todos/boards/{board_id}/labels/{label_id}")
     return {"deleted": True}
+
 
 def register(mcp: FastMCP) -> None:
     """Register the to-do tool group."""

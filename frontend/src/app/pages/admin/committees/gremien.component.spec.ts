@@ -100,7 +100,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
 /** NgModel writes its value after a microtask. */
 async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = opts.perms ?? ['admin.gremien', 'gremien.gremium_roles', 'admin.group_mappings'];
+  const perms = opts.perms ?? ['admin.teams', 'admin.roles', 'admin.roles'];
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(AdminGremienComponent, {
     providers: [
@@ -154,7 +154,7 @@ describe('AdminGremienComponent', () => {
 
   /** (spec 002692): "Stellvertretungen" follows "Mitglieder" and needs admin.delegations. */
   it('opens the substitutes page from the ⋮ menu of a row', async () => {
-    const { fixture } = await setup({ perms: ['admin.gremien', 'admin.delegations'] });
+    const { fixture } = await setup({ perms: ['admin.teams', 'admin.offices'] });
     const nav = jest.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: AStA' }));
     const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent?.trim());

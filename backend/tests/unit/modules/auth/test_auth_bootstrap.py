@@ -99,7 +99,8 @@ async def test_login_grant_when_subject_matched_and_missing() -> None:
     )
     assert granted is True
     assert len(db.added) == 1
-    assert db.added[0].granted_by == "bootstrap"
+    assert db.added[0].source == "bootstrap"
+    assert db.added[0].granted_by == "system"
     assert db.flushed == 1
 
 
@@ -204,26 +205,8 @@ async def test_sweep_no_flush_when_all_present() -> None:
     assert db.flushed == 0
 
 
-async def test_member_grant_when_role_present_and_missing() -> None:
-    """Grant the global member base role when it is missing.
-
-    The grant runs through `ensure_member_for_principal`. The execute calls return the
-    role id, then no assignment.
-    """
-    db = fake_session(result(_ROLE_ID), result())
-    assert await bootstrap.ensure_member_for_principal(db, _principal()) is True
-    assert len(db.added) == 1
-    assert db.flushed == 1
-
-
-async def test_member_noop_when_already_assigned() -> None:
-    db = fake_session(result(_ROLE_ID), result("has-it"))
-    assert await bootstrap.ensure_member_for_principal(db, _principal()) is False
-    assert db.added == []
-
-
-async def test_member_noop_when_role_missing() -> None:
-    """Do nothing when the member role is missing, for example before the migrations."""
-    db = fake_session(result())
+async def test_member_grant_writes_nothing() -> None:
+    """The role `member` of the root team needs no membership row (spec 003540)."""
+    db = fake_session()
     assert await bootstrap.ensure_member_for_principal(db, _principal()) is False
     assert db.added == []

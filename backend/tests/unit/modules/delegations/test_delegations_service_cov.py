@@ -50,6 +50,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 PID = uuid4()
 NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
@@ -178,14 +179,13 @@ async def test_meeting_not_found_raises() -> None:
         await _svc(db)._meeting(MEETING_ID)
 
 
-async def test_membership_vote_cast_handles_none_perms() -> None:
-    """Ignore a role without permissions (None) without a crash."""
-    db = fake_session(result(None, ["other"]))
-    assert await _membership_with_vote_cast(db, uuid4(), GREMIUM_ID) is False
+async def test_membership_vote_cast_without_a_row_is_false() -> None:
+    assert await _membership_with_vote_cast(fake_session(result()), uuid4(), GREMIUM_ID) is False
 
 
 async def test_membership_vote_cast_true() -> None:
-    db = fake_session(result(["vote.cast"]))
+    """The roster query selects the own role with `vote.cast` (spec 003563)."""
+    db = fake_session(result(uuid4()))
     assert await _membership_with_vote_cast(db, uuid4(), GREMIUM_ID) is True
 
 
@@ -768,17 +768,13 @@ async def test_substitutes_list_with_member_resolves_both_names() -> None:
     The fake session returns the membership of the view check and the substitutes.
     """
     member_id = uuid4()
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=member_id,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result((row.id, member_id))
     db = fake_session(
         _membership(),
         result(row),
-        _names((member_id, "Member", None), (row.substitute_principal_id, "Sub", None)),
+        represented,
+        _names((member_id, "Member", None), (row.principal_id, "Sub", None)),
     )
     db.get_results = [_gremium()]
     out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
@@ -1118,7 +1114,7 @@ async def test_revoke_owner_after_start_validation() -> None:
     """
     me = _me()
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=me.id)
-    db = fake_session(result(), result(me))
+    db = fake_session(result(me))
     db.get_results = [row, _meeting(status="live")]
     with pytest.raises(ValidationProblem, match="started"):
         await _svc(db).revoke(row.id, _actor())
@@ -1150,17 +1146,13 @@ async def test_revoke_admin_skips_meeting_lookup() -> None:
 
 async def test_substitutes_list_row_without_member() -> None:
     """List a gremium-wide pool entry without a member name."""
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
     db = fake_session(
         _membership(),
         result(row),
-        _names((row.substitute_principal_id, "Sub", None)),
+        represented,
+        _names((row.principal_id, "Sub", None)),
     )
     db.get_results = [_gremium()]
     out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
@@ -1188,14 +1180,9 @@ async def test_substitutes_list_non_member_403() -> None:
 
 async def test_substitutes_list_admin_role_bypasses_view_check() -> None:
     """Let the admin role read the roster without a view query."""
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
-    db = fake_session(result(row), _names((row.substitute_principal_id, "Sub", None)))
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
+    db = fake_session(result(row), represented, _names((row.principal_id, "Sub", None)))
     db.get_results = [_gremium()]
     admin = Principal(sub="a", roles=["admin"], permissions=set())
     out = await _svc(db).substitutes_list(GREMIUM_ID, admin)
@@ -1208,18 +1195,14 @@ async def test_substitutes_list_pool_member_sees_roster() -> None:
     The caller is in the substitute pool of the Gremium but not a member, so the second view
     query hits.
     """
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
     db = fake_session(
         result(),
         result(GREMIUM_ID),
         result(row),
-        _names((row.substitute_principal_id, "Sub", None)),
+        represented,
+        _names((row.principal_id, "Sub", None)),
     )
     db.get_results = [_gremium()]
     out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
@@ -1229,24 +1212,18 @@ async def test_substitutes_list_pool_member_sees_roster() -> None:
 async def test_substitutes_list_session_manage_sees_roster() -> None:
     """Let a holder of the gremium role `session.manage` read the roster.
 
-    The first two view queries stay empty, and the third one hits.
+    The role is held in the team, so the check reads no membership.
     """
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
     db = fake_session(
-        result(),
-        result(),
-        result((GREMIUM_ID, SimpleNamespace(permissions=["session.manage"]))),
         result(row),
-        _names((row.substitute_principal_id, "Sub", None)),
+        represented,
+        _names((row.principal_id, "Sub", None)),
     )
     db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+    lead = Principal(sub="lead", team_permissions={GREMIUM_ID: frozenset({"session.manage"})})
+    out = await _svc(db).substitutes_list(GREMIUM_ID, lead)
     assert out[0].substitute_name == "Sub"
 
 
@@ -1342,7 +1319,7 @@ async def test_view_gremium_admin_with_read_scope_passes() -> None:
     admin = Principal(
         sub="admin",
         roles=["admin"],
-        permissions=set(),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
         scope_permissions=frozenset({"application.read", "meeting.view"}),
     )
     db = fake_session()
