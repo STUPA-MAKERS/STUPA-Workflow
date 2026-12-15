@@ -27,7 +27,7 @@ import {
   PageFrame,
   type FrameCrumb,
 } from '@stupa-makers/ui-kit';
-import { shortSegments } from '@stupa-makers/ui-kit/shell';
+import { foldSegments, shortSegments } from '@stupa-makers/ui-kit/shell';
 import { PageTitleService } from '../page-title.service';
 import { HelpMenuComponent } from '../../features/help/help-menu/help-menu.component';
 import { LanguageSelectComponent } from '../language-select/language-select.component';
@@ -94,6 +94,8 @@ export class PublicHeaderComponent {
   protected readonly short = computed(() =>
     this.phone() ? shortSegments(this.crumbs().length, this.shortCount()) : new Set<number>(),
   );
+  /** The shown segments: the hidden ones fold into one "…" (spec github.com/STUPA-MAKERS/ui-kit:003492). */
+  protected readonly segments = computed(() => foldSegments(this.crumbs(), this.short()));
   /** Every segment before the current one is short; only now may the current name shrink. */
   protected readonly tight = computed(
     () => this.phone() && this.crumbs().length > 0 && this.short().size >= this.crumbs().length - 1,

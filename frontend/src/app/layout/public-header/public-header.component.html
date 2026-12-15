@@ -6,14 +6,14 @@
     </a>
   </nav>
   <app-button-group #path class="pub__crumbs" [class.pub__crumbs--tight]="tight()" variant="path" [label]="'shell.breadcrumb' | t">
-    @for (c of crumbs(); track $index; let last = $last; let i = $index) {
-      @if (c.link && !last) {
-        <a appButton="tonal" [routerLink]="c.link.commands" [queryParams]="c.link.query"
-          ><ng-container *ngTemplateOutlet="name; context: { $implicit: c.label, short: short().has(i) }"
+    @for (s of segments(); track $index) {
+      @if (s.item.link && !s.last) {
+        <a appButton="tonal" [routerLink]="s.item.link.commands" [queryParams]="s.item.link.query"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: s.item.label, short: s.more }"
         /></a>
       } @else {
-        <a appButton="tonal" [attr.aria-current]="last ? 'page' : null"
-          ><ng-container *ngTemplateOutlet="name; context: { $implicit: c.label, short: short().has(i) }"
+        <a appButton="tonal" [attr.aria-current]="s.last ? 'page' : null"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: s.item.label, short: s.more }"
         /></a>
       }
     }

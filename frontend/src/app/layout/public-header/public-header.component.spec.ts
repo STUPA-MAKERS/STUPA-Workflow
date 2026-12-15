@@ -157,10 +157,10 @@ describe('PublicHeaderComponent', () => {
     });
 
     /** Spec 003500, github.com/STUPA-MAKERS/ui-kit:003492: on a phone the path shortens until it fits. */
-    it('shows "…" for the segments before the current one that do not fit on a phone', async () => {
+    it('shows one "…" for the segments before the current one that do not fit on a phone', async () => {
       const restore = matchMediaQueries(MEDIA.phone);
       const sw = jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
-        return this.classList.contains('pub__crumbs') && this.querySelectorAll('[aria-hidden="true"]').length < 2 ? 500 : 0;
+        return this.classList.contains('pub__crumbs') ? 500 : 0;
       });
       const cw = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
       try {
@@ -173,8 +173,10 @@ describe('PublicHeaderComponent', () => {
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
-        expect(within(path()).getByRole('link', { name: 'Öffentliche Protokolle' })).toContainHTML('pub__more');
-        expect(within(path()).getByRole('link', { name: 'Start' })).toContainHTML('pub__more');
+        const more = within(path()).getByRole('link', { name: 'Öffentliche Protokolle' });
+        expect(more).toContainHTML('pub__more');
+        expect(more).toHaveAttribute('href', '/protocols');
+        expect(within(path()).queryByRole('link', { name: 'Start' })).not.toBeInTheDocument();
         expect(within(path()).getByText('AStA').closest('a')).toHaveAttribute('aria-current', 'page');
         window.dispatchEvent(new Event('resize'));
       } finally {
