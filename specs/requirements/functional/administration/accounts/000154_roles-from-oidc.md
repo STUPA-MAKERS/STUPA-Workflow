@@ -1,10 +1,10 @@
 ---
 id: "000154"
-title: Memberships and roles come from OIDC groups, a manual role from an assignment
+title: A membership comes from an OIDC mapping, the page of the role or the bootstrap
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 replaces:
   - "000266"
   - "000387"
@@ -22,6 +22,6 @@ scope:
   - mcp/
 ---
 
-# Memberships and roles come from OIDC groups, a manual role from an assignment
+# A membership comes from an OIDC mapping, the page of the role or the bootstrap
 
-Gremium memberships and Gremium roles must come only from OIDC groups. On `/admin/group-mappings`, a group links in three separate ways: to a global role, to a Gremium membership or to a Gremium role. One mapping must not combine them. Every principal must hold the role `member`. A global role with the source `oidc` (spec 003504) must come only from a group mapping and from the bootstrap. A global role with the source `manual` must come only from an assignment on the page of the role (spec 003506). The platform must not have another write path for a membership or a role, and no MCP tool must write a membership, a role or an assignment.
+A membership (spec 003518) of a role with the source `oidc` must come only from an OIDC mapping (spec 003521) or from the bootstrap. A membership of a role with the source `manual` must come only from the page of the role (spec 003506). Every principal must hold the role `member` of the root team. The platform must not have another write path for a membership, and no MCP tool must write a membership, a role or a mapping.
