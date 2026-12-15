@@ -1,6 +1,5 @@
 <app-public-screen
   [head]="head()"
-  [lede]="gremium() && !detailPage() ? ('publicProtocols.lede' | t) : null"
   [crumbs]="crumbs()"
   [actions]="detailPage() ? [] : actions()"
   [state]="state()"

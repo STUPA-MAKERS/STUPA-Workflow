@@ -3563,7 +3563,6 @@
   "publicProtocols.title": "Public minutes",
   "publicProtocols.crumbs": "Path",
   "publicProtocols.crumbHome": "Start",
-  "publicProtocols.lede": "Finalized minutes of the public committees in their public version: attendance as numbers only, non-public agenda items without title and content.",
   "publicProtocols.search": "Search title or text",
   "publicProtocols.filter.semester": "Semester",
   "publicProtocols.filter.all": "All",
