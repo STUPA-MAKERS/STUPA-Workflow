@@ -2,15 +2,11 @@
 id: "000336"
 title: The frontend catalog is the source of UI texts
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-06
-replaces:
-  - "000164"
-implementation:
-  - frontend/src/app/core/i18n/translations.ts
-  - backend/app/modules/translations/catalog.py
-  - backend/app/modules/translations/service.py
+updated: 2026-12-15
+replaced_by:
+  - "003700"
 scope:
   - backend/app/modules/translations
   - frontend/src/app/core/i18n

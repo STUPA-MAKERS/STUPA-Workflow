@@ -12,8 +12,8 @@ tests:
 implementation:
   - backend/app/modules/site_config/names.py
   - backend/app/settings.py
-  - frontend/src/app/core/i18n/catalog/de.json
-  - frontend/src/app/core/i18n/catalog/en.json
+  - backend/app/modules/translations/catalog/de.json
+  - backend/app/modules/translations/catalog/en.json
   - frontend/src/index.html
   - frontend/public/manifest.webmanifest
 scope:

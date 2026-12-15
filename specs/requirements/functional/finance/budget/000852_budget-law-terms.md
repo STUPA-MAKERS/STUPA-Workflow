@@ -12,11 +12,11 @@ tests:
   - "frontend/src/app/pages/budget/cost-centre/cost-centre-create.component.spec.ts:CostCentreCreateComponent"
   - "backend/tests/unit/modules/budget/test_plan_rules.py:test_version_name"
 implementation:
-  - frontend/src/app/core/i18n/catalog/de.json
+  - backend/app/modules/translations/catalog/de.json
   - frontend/src/app/pages/budget/cost-centre/cost-centre.util.ts
   - backend/app/modules/budget/plan_rules.py
 scope:
-  - frontend/src/app/core/i18n/catalog
+  - backend/app/modules/translations/catalog
   - frontend/src/app/pages/budget
   - frontend/src/app/pages/admin
   - backend/app/modules/budget
