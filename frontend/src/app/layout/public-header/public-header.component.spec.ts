@@ -9,8 +9,9 @@ import userEvent from '@testing-library/user-event';
 import { USE_MOCK_API } from '@core/api/api.config';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
-import { ThemeService } from '@stupa-makers/ui-kit';
+import { MEDIA, ThemeService } from '@stupa-makers/ui-kit';
 import { createLocationMock, provideLocationMock } from '../../../testing/location-mock';
+import { matchMediaQueries } from '../../../testing/meeting-fixtures';
 import { PublicHeaderComponent } from './public-header.component';
 
 async function setup() {
@@ -153,6 +154,34 @@ describe('PublicHeaderComponent', () => {
       fixture.detectChanges();
       const items = Array.from(path().querySelectorAll('a')).map((a) => a.textContent?.trim());
       expect(items).toEqual(['Start', 'Anmelden']);
+    });
+
+    /** Spec 003500, github.com/STUPA-MAKERS/ui-kit:003492: on a phone the path shortens until it fits. */
+    it('shows "…" for the segments before the current one that do not fit on a phone', async () => {
+      const restore = matchMediaQueries(MEDIA.phone);
+      const sw = jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('pub__crumbs') && this.querySelectorAll('[aria-hidden="true"]').length < 2 ? 500 : 0;
+      });
+      const cw = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+      try {
+        const { fixture } = await setup();
+        TestBed.inject(PageFrame).crumbs.set([
+          { label: 'Start', link: { commands: ['/'] } },
+          { label: 'Öffentliche Protokolle', link: { commands: ['/protocols'] } },
+          { label: 'AStA' },
+        ]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(within(path()).getByRole('link', { name: 'Öffentliche Protokolle' })).toHaveTextContent('…');
+        expect(within(path()).getByRole('link', { name: 'Start' })).toHaveTextContent('…');
+        expect(within(path()).getByText('AStA').closest('a')).toHaveAttribute('aria-current', 'page');
+        window.dispatchEvent(new Event('resize'));
+      } finally {
+        sw.mockRestore();
+        cw.mockRestore();
+        restore();
+      }
     });
 
     it('shows only Start on the start page', async () => {

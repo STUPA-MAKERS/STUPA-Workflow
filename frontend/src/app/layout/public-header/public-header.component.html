@@ -5,15 +5,26 @@
       <img class="pub__mark" [src]="markSrc()" alt="" />
     </a>
   </nav>
-  <app-button-group class="pub__crumbs" variant="path" [label]="'shell.breadcrumb' | t">
-    @for (c of crumbs(); track $index; let last = $last) {
+  <app-button-group #path class="pub__crumbs" variant="path" [label]="'shell.breadcrumb' | t">
+    @for (c of crumbs(); track $index; let last = $last; let i = $index) {
       @if (c.link && !last) {
-        <a appButton="tonal" [routerLink]="c.link.commands" [queryParams]="c.link.query">{{ c.label }}</a>
+        <a appButton="tonal" [routerLink]="c.link.commands" [queryParams]="c.link.query"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: c.label, short: short().has(i) }"
+        /></a>
       } @else {
-        <a appButton="tonal" [attr.aria-current]="last ? 'page' : null">{{ c.label }}</a>
+        <a appButton="tonal" [attr.aria-current]="last ? 'page' : null"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: c.label, short: short().has(i) }"
+        /></a>
       }
     }
   </app-button-group>
+  <ng-template #name let-label let-short="short">
+    @if (short) {
+      <span class="sr-only">{{ label }}</span><span aria-hidden="true">…</span>
+    } @else {
+      {{ label }}
+    }
+  </ng-template>
   <span class="pub__spacer"></span>
 
   <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" [globe]="!phone()" />

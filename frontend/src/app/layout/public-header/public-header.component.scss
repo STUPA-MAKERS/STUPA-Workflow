@@ -75,7 +75,9 @@
   flex: none;
 }
 
-// The crumbs of the page stand after the logo as a path (spec 003500); a phone has no room for them.
+// The crumbs of the page stand after the logo as a path (spec 003500). On a phone they stand in
+// a bar at the bottom of the window, shortened until they fit (spec
+// github.com/STUPA-MAKERS/ui-kit:003492).
 .pub__crumbs {
   flex: 0 1 auto;
   min-width: 0;
@@ -83,6 +85,21 @@
 }
 @include bp.phone {
   .pub__crumbs {
-    display: none;
+    position: fixed;
+    inset-inline: max(var(--space-4), var(--app-left-safe-area, 0px))
+      max(var(--space-4), var(--app-right-safe-area, 0px));
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-sticky);
+    margin: 0;
+    overflow: hidden;
+  }
+  .pub__crumbs ::ng-deep [aria-current='page'] {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .pub__crumbs ::ng-deep [aria-current='page'] .btn__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

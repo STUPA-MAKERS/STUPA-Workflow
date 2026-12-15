@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { BrandingService } from '@core/branding/branding.service';
@@ -14,6 +27,7 @@ import {
   PageFrame,
   type FrameCrumb,
 } from '@stupa-makers/ui-kit';
+import { shortSegments } from '@stupa-makers/ui-kit/shell';
 import { PageTitleService } from '../page-title.service';
 import { HelpMenuComponent } from '../../features/help/help-menu/help-menu.component';
 import { LanguageSelectComponent } from '../language-select/language-select.component';
@@ -36,6 +50,7 @@ import { LanguageSelectComponent } from '../language-select/language-select.comp
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     ButtonComponent,
@@ -71,10 +86,38 @@ export class PublicHeaderComponent {
     return [{ label: start, link: { commands: ['/'] } }, { label: title }];
   });
 
+  /**
+   * How many segments show only "…", so the path fits into the bar at the bottom of a phone
+   * (spec github.com/STUPA-MAKERS/ui-kit:003492).
+   */
+  protected readonly shortCount = signal(0);
+  protected readonly short = computed(() =>
+    this.phone() ? shortSegments(this.crumbs().length, this.shortCount()) : new Set<number>(),
+  );
+  private readonly path = viewChild('path', { read: ElementRef });
+
   /** The page has scrolled, so content runs under the bar. */
   protected readonly under = signal(false);
 
   constructor() {
+    effect(() => {
+      this.crumbs();
+      this.phone();
+      untracked(() => this.shortCount.set(0));
+    });
+    // One more short segment per render until the path fits or only the current one is left.
+    afterRenderEffect(() => {
+      const el = this.path()?.nativeElement as HTMLElement | undefined;
+      const count = this.shortCount();
+      const most = Math.max(0, this.crumbs().length - 1);
+      if (el && this.phone() && count < most && el.scrollWidth > el.clientWidth) {
+        this.shortCount.set(count + 1);
+      }
+    });
+    const reset = (): void => this.shortCount.set(0);
+    window.addEventListener('resize', reset, { passive: true });
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('resize', reset));
+
     let frame = 0;
     const check = (): void => {
       frame = 0;
