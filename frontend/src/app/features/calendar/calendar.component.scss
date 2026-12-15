@@ -16,6 +16,14 @@
   @include lp.single-column;
   min-width: 0;
 }
+// The public calendar names itself on a phone with a large, centred title (spec
+// github.com/STUPA-MAKERS/ui-kit:003493).
+.cal-list__head--public ::ng-deep .ph__heading {
+  justify-content: center;
+}
+.cal-list__head--public ::ng-deep .ph__title {
+  text-align: center;
+}
 .cal-list__chips {
   @include lp.chips;
 }
