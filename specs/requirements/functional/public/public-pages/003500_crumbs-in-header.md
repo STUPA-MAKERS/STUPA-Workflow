@@ -2,7 +2,7 @@
 id: "003500"
 title: The public header shows the crumbs as a path button group
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation:
