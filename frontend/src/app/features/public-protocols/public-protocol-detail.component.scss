@@ -26,6 +26,7 @@
   }
 }
 .pd--pane :is(.pd__top, .pd__free) {
+  padding-inline: 0;
   background: transparent;
 }
 .pd--pane .pd__box {
@@ -54,11 +55,6 @@
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
-.pd__dates {
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-@include pp.dot-list('.pd__dates');
 @include pp.pill-button('.pd__btn');
 .pd__pdf {
   display: flex;
@@ -208,18 +204,6 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--color-surface-2);
-}
-.pd__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-left: 18px;
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-.pd__more {
-  align-self: flex-start;
 }
 
 @media (max-width: 960px) {

@@ -25,13 +25,6 @@
         <header class="pd__head">
           <div class="pd__titles">
             <h1 class="pd__title" [attr.lang]="textLang()">{{ p.title }}</h1>
-            <p class="pd__dates">
-              <span>{{ p.gremium.name }}</span>
-              <span>{{ 'publicProtocols.detail.meetingOn' | t: { date: when(p) } }}</span>
-              @if (finalized(p)) {
-                <span>{{ 'publicProtocols.detail.finalizedOn' | t: { date: finalized(p) } }}</span>
-              }
-            </p>
           </div>
           @if (p.hasPdf) {
             <div class="pd__pdf">
@@ -39,9 +32,6 @@
                 <app-icon name="file" [size]="17" />
                 {{ 'publicProtocols.pdf' | t }}
               </a>
-              @if (pdfSize(p)) {
-                <span class="pd__muted">PDF · {{ pdfSize(p) }}</span>
-              }
             </div>
           }
         </header>
@@ -129,19 +119,6 @@
                 }
               </div>
               <p class="pd__muted">{{ 'publicProtocols.attendance.noNames' | t }}</p>
-            </section>
-            <section class="pd__box">
-              <h2 class="pd__h3">{{ 'publicProtocols.version.title' | t }}</h2>
-              <ul class="pd__facts">
-                <li>{{ 'publicProtocols.version.samePdf' | t }}</li>
-                <li>{{ 'publicProtocols.version.nonPublic' | t }}</li>
-                <li>{{ 'publicProtocols.version.internal' | t }}</li>
-              </ul>
-              <app-button-group class="pd__more">
-                <a appButton="text" size="sm" [routerLink]="['/protocols', p.gremium.slug]">{{
-                  'publicProtocols.detail.allOf' | t: { name: p.gremium.name }
-                }}</a>
-              </app-button-group>
             </section>
           </aside>
         </div>

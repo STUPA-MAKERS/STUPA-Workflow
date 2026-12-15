@@ -40,27 +40,24 @@ describe('PublicProtocolDetailComponent', () => {
   afterEach(() => localStorage.clear());
 
   /** There is one download, in the head; the side column repeats none. */
-  it('shows the head, the PDF and the attendance as counts', async () => {
+  it('shows the title, the PDF and the attendance as counts, without a meeting line, size or notes', async () => {
     const { api } = await setup();
     expect(api.detail).toHaveBeenCalledWith('p-1');
     expect(
       screen.getByRole('heading', { level: 1, name: '34. Sitzung des Studierendenparlaments' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Sitzung vom Di, 29.09.2026')).toBeInTheDocument();
-    expect(screen.getByText('finalisiert am 02.10.2026')).toBeInTheDocument();
+    expect(screen.queryByText(/Sitzung vom/)).toBeNull();
+    expect(screen.queryByText(/finalisiert am/)).toBeNull();
     const pdfs = screen.getAllByRole('link', { name: /PDF \(öffentliche Fassung\)/ });
     expect(pdfs).toHaveLength(1);
     expect(pdfs[0]).toHaveAttribute('href', '/api/public/protocols/p-1/pdf');
-    expect(screen.getByText('PDF · 212 KB')).toBeInTheDocument();
+    expect(screen.queryByText(/212 KB/)).toBeNull();
     const att = screen.getByRole('heading', { name: 'Anwesenheit' }).closest('section') as HTMLElement;
     expect(att).toHaveTextContent('Anwesend23');
     expect(att).toHaveTextContent('Entschuldigt6');
     expect(att).toHaveTextContent('Abwesend2');
     expect(att).not.toHaveTextContent('Gäste');
-    expect(screen.getByRole('link', { name: /Alle Protokolle: Studierendenparlament/ })).toHaveAttribute(
-      'href',
-      '/protocols/stupa',
-    );
+    expect(screen.queryByRole('heading', { name: 'Öffentliche Fassung' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Pfad' })).not.toBeInTheDocument();
   });
 
@@ -174,7 +171,6 @@ describe('PublicProtocolDetailComponent', () => {
     );
     expect(screen.getByText('Freitext').tagName).toBe('STRONG');
     expect(screen.queryByRole('link', { name: /PDF/ })).toBeNull();
-    expect(screen.queryByText(/finalisiert am/)).toBeNull();
   });
 
   /** The protocol text is in the gremium's language; it is marked when the UI shows another. */

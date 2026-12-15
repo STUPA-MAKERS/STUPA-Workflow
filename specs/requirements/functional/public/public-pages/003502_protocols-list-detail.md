@@ -2,9 +2,9 @@
 id: "003502"
 title: The protocols of a Gremium are a list beside the open protocol
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - frontend/src/app/features/public-protocols
@@ -13,7 +13,7 @@ scope:
 
 # The protocols of a Gremium are a list beside the open protocol
 
-On a desktop, the page of a Gremium (`/protocols/<slug>`, spec 002400) and the page of one protocol (`/protocols/<slug>/<id>`) must have the layout of the page "Anträge": the list of the protocols of the Gremium on the left, with the search and the Semester filter, and the open protocol in the detail pane on the right. Each row shows the date block, the day and the title. The row of the open protocol is selected. A click on a row opens its protocol in the pane and changes the URL to `/protocols/<slug>/<id>`. `/protocols/<slug>` opens the newest protocol of the Gremium. An old link `/protocols/<id>` leads to `/protocols/<slug>/<id>` of its protocol. The pane shows the content of the protocol page (spec 000172): the title, the meeting line, the PDF button and the TOPs with their decisions, without crumbs of its own. The list and the pane scroll each on their own. On a phone the page shows only the list, and a row opens the protocol as a page of its own with the back arrow to the list.
+On a desktop, the page of a Gremium (`/protocols/<slug>`, spec 002400) and the page of one protocol (`/protocols/<slug>/<id>`) must have the layout of the page "Anträge": the list of the protocols of the Gremium on the left, with the search and the Semester filter, and the open protocol in the detail pane on the right. Each row shows the date block, the day and the title. The row of the open protocol is selected. A click on a row opens its protocol in the pane and changes the URL to `/protocols/<slug>/<id>`. `/protocols/<slug>` opens the newest protocol of the Gremium. An old link `/protocols/<id>` leads to `/protocols/<slug>/<id>` of its protocol. The pane shows the content of the protocol page (spec 000172): the title, the PDF button, the TOPs with their decisions and the attendance, without crumbs of its own. It shows no meeting line under the title, no size of the PDF and no notes on the public version. The TOPs start at the same edge as the title. The list and the pane scroll each on their own. On a phone the page shows only the list, and a row opens the protocol as a page of its own with the back arrow to the list.
 
 Reason: A reader picks a protocol and reads it beside the list, as on the signed-in pages.
 

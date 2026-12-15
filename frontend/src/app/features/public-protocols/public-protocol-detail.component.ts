@@ -8,9 +8,6 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { MarkdownViewComponent } from '@shared/markdown/markdown-view.component';
 import {
   EmptyStateComponent,
-  formatBytes,
-  ButtonGroupComponent,
-  ButtonLinkComponent,
   IconComponent,
   NoteComponent,
   SkeletonComponent,
@@ -20,7 +17,6 @@ import { PublicDecisionBoxComponent } from './public-decision-box.component';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { PublicProtocolsService } from './public-protocols.service';
 import { topParts, useNoindex, type TopPart } from './public-protocols.util';
-import { dayMonthYear, weekdayDate } from '@shared/date-format';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { langAttr } from '@shared/forms/i18n-text';
 import { detailStateOf } from '@shared/ui/load-state/detail-state';
@@ -46,8 +42,6 @@ import { detailStateOf } from '@shared/ui/load-state/detail-state';
     PublicDecisionBoxComponent,
     RouterLink,
     TranslatePipe,
-    ButtonGroupComponent,
-    ButtonLinkComponent,
     IconComponent,
     EmptyStateComponent,
     MarkdownViewComponent,
@@ -101,21 +95,6 @@ export class PublicProtocolDetailComponent {
 
   protected partsOf(top: PublicTop): readonly TopPart[] {
     return this.parts().get(top.number) ?? [];
-  }
-
-  /** "Di, 29.09.2026". */
-  protected when(p: PublicProtocolDetail): string {
-    return weekdayDate(p.date, this.i18n.formatLocale());
-  }
-
-  /** "02.10.2026", or empty without a date. */
-  protected finalized(p: PublicProtocolDetail): string {
-    return dayMonthYear(p.finalizedAt, this.i18n.formatLocale());
-  }
-
-  /** "212 KB", or empty without a size. */
-  protected pdfSize(p: PublicProtocolDetail): string {
-    return p.pdfSize === null ? '' : formatBytes(p.pdfSize, this.i18n.formatLocale(), 'file');
   }
 
   protected pdfUrl(p: PublicProtocolDetail): string {
