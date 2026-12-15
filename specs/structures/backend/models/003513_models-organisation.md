@@ -2,7 +2,7 @@
 id: "003513"
 title: The planned model of teams, roles and memberships
 kind: structure
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-15
 diagram: class
@@ -14,7 +14,7 @@ scope:
 
 # The planned model of teams, roles and memberships
 
-The SQLAlchemy models of teams, roles, permissions, memberships and OIDC mappings must agree with this diagram after the migration (spec 003525). They replace the tables `role`, `role_permission`, `role_assignment`, `group_mapping`, `gremium_role`, `gremium_membership`, `gremium_membership_mapping`, `gremium_role_mapping`, `delegation_substitute` and `team_member`. The table `gremium` becomes `team_meeting_settings`. The table `gremium_info` goes into `team_info`. Each foreign key to `gremium.id` or to the own team of a Gremium must point to `team.id`.
+The SQLAlchemy models of teams, roles, permissions, memberships and OIDC mappings must agree with this diagram after the migration (spec 003525). They replace the tables `role`, `role_permission`, `role_assignment`, `group_mapping`, `gremium_role`, `gremium_membership`, `gremium_membership_mapping`, `gremium_role_mapping`, `delegation_substitute` and `team_member`. The table `gremium` becomes `team_meeting_settings`: each column of the meetings, the delegations, the quorum and the protocols goes into it, and the columns `name`, `slug`, `default_lang`, `cd_variant_id` and `chair_role_id` go into `team`. The table `gremium_info` goes into `team_info`. Each foreign key to `gremium.id` or to the own team of a Gremium must point to `team.id`.
 
 ## Diagram
 
@@ -28,13 +28,23 @@ classDiagram
     +is_root: BOOL
     +features: TEXT[]
     +chair_role_id: UUID NULL
+    +default_lang: TEXT
+    +cd_variant_id: UUID NULL
   }
   class TeamMeetingSettings {
     +team_id: UUID PK
-    +quorum_percent: INT NULL
+    +allow_vote_delegation: BOOL
     +delegation_lead_minutes: INT
+    +delegation_allow_external: BOOL
+    +delegation_max_per_delegate: INT
+    +delegation_in_elections: BOOL
+    +quorum_percent: INT NULL
+    +quorum_min_present: INT NULL
+    +repeat_quorum_percent: INT NULL
     +term_start_month: INT
+    +guests_may_vote: BOOL
     +protocols_public: BOOL
+    +protocol_recipients: TEXT[]
   }
   class Role {
     +id: UUID PK
@@ -57,8 +67,11 @@ classDiagram
     +valid_from: DATE
     +valid_until: DATE NULL
     +source: oidc|manual|bootstrap
-    +represents_principal_id: UUID NULL
     +granted_by: TEXT NULL
+  }
+  class MembershipRepresents {
+    +membership_id: UUID PK
+    +principal_id: UUID PK
   }
   class OidcMapping {
     +id: UUID PK
@@ -66,6 +79,7 @@ classDiagram
     +role_id: UUID
   }
   class Principal
+  class CdVariant
   Team "0..1" <-- "*" Team : parent_id, RESTRICT
   Team "1" <-- "0..1" TeamMeetingSettings : team_id, CASCADE
   Team "1" <-- "*" Role : team_id, CASCADE
@@ -74,7 +88,9 @@ classDiagram
   Role "1" <-- "*" Membership : role_id, RESTRICT
   Role "1" <-- "*" OidcMapping : role_id, CASCADE
   Principal "1" <-- "*" Membership : principal_id, CASCADE
-  Principal "0..1" <-- "*" Membership : represents_principal_id, SET NULL
+  Membership "1" <-- "*" MembershipRepresents : membership_id, CASCADE
+  Principal "1" <-- "*" MembershipRepresents : principal_id, CASCADE
+  Team "*" --> "0..1" CdVariant : cd_variant_id, SET NULL
 ```
 
 ## Elements
@@ -86,8 +102,10 @@ classDiagram
 | `Role` | backend/app/modules/teams/models.py | A role of one team with a source, a holder limit and a default end of the term (spec 003517). |
 | `RolePermission` | backend/app/modules/teams/models.py | One permission of the one catalogue held by a role. |
 | `Membership` | backend/app/modules/teams/models.py | A person holds a role in a term, from a source (spec 003518). |
+| `MembershipRepresents` | backend/app/modules/teams/models.py | A member of the team whom a substitute represents (spec 003524). |
 | `OidcMapping` | backend/app/modules/teams/models.py | An OIDC group gives a role with the source `oidc` (spec 003521). |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
+| `CdVariant` | backend/app/modules/site_config/models.py | The corporate-design variant of the documents of a team. |
 
 Reason: Four tables replace eleven. A Gremium, a team and the organisation are one concept, and an office, a Vorsitz and a substitute are roles.
 
