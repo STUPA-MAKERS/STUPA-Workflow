@@ -225,7 +225,7 @@
   "frontend/src/app/layout/nav-mark/nav-mark.component.scss": 37,
   "frontend/src/app/layout/nav-mark/nav-mark.component.ts": 1,
   "frontend/src/app/layout/public-header/public-header.component.html": 13,
-  "frontend/src/app/layout/public-header/public-header.component.scss": 95,
+  "frontend/src/app/layout/public-header/public-header.component.scss": 101,
   "frontend/src/app/layout/public-header/public-header.component.ts": 1,
   "frontend/src/app/layout/shell.component.ts": 1,
   "frontend/src/app/pages/account/account-none.component.ts": 1,

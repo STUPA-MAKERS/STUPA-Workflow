@@ -1,7 +1,7 @@
 @if (phone()) {
   <div class="cal-list">
     <section class="ld-pane" aria-labelledby="cal-title">
-      <app-page-header [pane]="true" titleId="cal-title" [title]="titleKey | t" [display]="isPublic" [centre]="isPublic">
+      <app-page-header [pane]="true" titleId="cal-title" [title]="titleKey | t" [hiddenTitle]="isPublic">
         <ng-container ngProjectAs="[actions]">
           <app-row-menu
             [label]="'meetings.overview.menu' | t"

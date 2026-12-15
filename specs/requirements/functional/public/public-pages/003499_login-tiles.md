@@ -2,7 +2,7 @@
 id: "003499"
 title: Anmelden shows two tiles side by side
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation:

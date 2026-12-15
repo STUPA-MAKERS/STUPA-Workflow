@@ -52,17 +52,17 @@ describe('LoginComponent', () => {
     expect(within(mail).getByRole('button', { name: 'Link senden' })).toBeInTheDocument();
   });
 
-  /** Spec 003499, github.com/STUPA-MAKERS/ui-kit:003493: the path names the page above a phone. */
-  it('keeps the title only for a screen reader above a phone', async () => {
+  /** Spec 003499, github.com/STUPA-MAKERS/ui-kit:003493: the path names the page. */
+  it('keeps the title only for a screen reader', async () => {
     await setup();
     expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).toHaveClass('sr-only');
   });
 
-  it('shows the title on a phone', async () => {
+  it('keeps the title only for a screen reader on a phone', async () => {
     const restore = matchMediaQueries(MEDIA.phone);
     try {
       await setup();
-      expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).not.toHaveClass('sr-only');
+      expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).toHaveClass('sr-only');
     } finally {
       restore();
     }

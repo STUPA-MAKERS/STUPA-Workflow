@@ -31,13 +31,6 @@
 .wz__title {
   margin: 0;
 }
-// A signed-out visitor on a phone sees the title large and centred, as on every public page
-// (spec github.com/STUPA-MAKERS/ui-kit:003493).
-.wz__title--public {
-  font-size: var(--fs-d2);
-  line-height: var(--lh-d2);
-  text-align: center;
-}
 .wz__saved {
   display: flex;
   align-items: center;
