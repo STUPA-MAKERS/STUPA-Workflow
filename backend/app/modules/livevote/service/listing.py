@@ -340,7 +340,7 @@ class ListingOps(PermissionOps, VoteReadOps):
         windows = await self._open_windows(meetings)
         seats_by_meeting = await self._present_seats(meetings)
 
-        edits_all = principal.has("meeting.edit_all")
+        edits_all = principal.has("agenda.write")
 
         def decorated(m: Meeting) -> MeetingOut:
             is_prot = m.protokollant_id is not None and m.protokollant_id == my_id

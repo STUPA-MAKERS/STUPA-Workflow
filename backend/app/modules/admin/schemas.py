@@ -566,9 +566,8 @@ class PrincipalOut(FrozenCamelModel, frozen=True):
     merged_into_id: UUID | None = Field(default=None, serialization_alias="mergedIntoId")
     merged_into_name: str | None = Field(default=None, serialization_alias="mergedIntoName")
     merged_at: str | None = Field(default=None, serialization_alias="mergedAt")
-    #: Revoke rights: true when the person has something that "Rechte entziehen"
-    #: can take away: an OIDC group, a gremium membership, a role assignment other than
-    #: the implicit `member`, a pool entry or a delegation in a planned or live meeting.
+    #: Revoke rights: true when the person has a stored OIDC group or a running
+    #: membership with the source ``oidc`` (spec 000158).
     has_access: bool = Field(default=False, serialization_alias="hasAccess")
 
 
@@ -695,109 +694,21 @@ class RevokePrincipalOut(FrozenCamelModel, frozen=True):
 
 
 class RevokeMembershipOut(FrozenCamelModel, frozen=True):
-    """The derived membership in one Gremium and the SSO groups that cause it."""
-
-    role_key: str = Field(serialization_alias="roleKey")
-    role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    groups: list[str]
-
-
-class RevokeAssignmentOut(FrozenCamelModel, frozen=True):
-    """A global role assignment."""
+    """A membership with the source ``oidc`` that the revoke ends (spec 000158)."""
 
     id: UUID
+    team_id: UUID = Field(serialization_alias="teamId")
+    team_name: str = Field(serialization_alias="teamName")
     role_id: UUID = Field(serialization_alias="roleId")
-    role_key: str = Field(serialization_alias="roleKey")
     role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    #: The name of the account that granted it, or ``bootstrap``. Never a ``sub``:
-    #: an unknown or nameless grantor gives None.
-    granted_by: str | None = Field(serialization_alias="grantedBy")
-    #: The bootstrap `admin` of a person who is still a configured bootstrap admin:
-    #: the startup sweep or the next login grants it again.
-    returns_automatically: bool = Field(default=False, serialization_alias="returnsAutomatically")
-
-
-class RevokePoolEntryOut(FrozenCamelModel, frozen=True):
-    """A pool entry of the person in one Gremium.
-
-    ``asSubstitute`` true: the person substitutes for ``memberName`` (null with
-    ``gremiumWide``: for every member). False: the person is the member and
-    ``substituteName`` substitutes for them.
-    """
-
-    id: UUID
-    as_substitute: bool = Field(serialization_alias="asSubstitute")
-    gremium_wide: bool = Field(serialization_alias="gremiumWide")
-    member_name: str | None = Field(serialization_alias="memberName")
-    substitute_name: str | None = Field(serialization_alias="substituteName")
-
-
-class RevokeDelegationOut(FrozenCamelModel, frozen=True):
-    """A delegation of the person in a planned or a live meeting."""
-
-    id: UUID
-    meeting_id: UUID = Field(serialization_alias="meetingId")
-    meeting_title: str = Field(serialization_alias="meetingTitle")
-    meeting_date: str | None = Field(serialization_alias="meetingDate")
-    #: True: the person delegated; false: the person is the delegate.
-    as_delegator: bool = Field(serialization_alias="asDelegator")
-    other_name: str | None = Field(serialization_alias="otherName")
-    voting: bool
-
-
-class RevokeGremiumOut(FrozenCamelModel, frozen=True):
-    """Everything that ties the person to one Gremium. A revoke clears all of it."""
-
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    name: str
-    membership: RevokeMembershipOut | None = None
-    #: Every SSO group of the person that leads into this Gremium. A revoke removes them.
-    groups: list[str] = Field(default_factory=list)
-    pool_entries: list[RevokePoolEntryOut] = Field(
-        default_factory=list, serialization_alias="poolEntries"
-    )
-    #: Delegations in meetings that have not started. A revoke revokes them.
-    planned_delegations: list[RevokeDelegationOut] = Field(
-        default_factory=list, serialization_alias="plannedDelegations"
-    )
-    #: Delegations in live meetings. A revoke keeps them until the meeting ends.
-    live_delegations: list[RevokeDelegationOut] = Field(
-        default_factory=list, serialization_alias="liveDelegations"
-    )
-    #: Open votes of the Gremium that still wait for a ballot of the person.
-    open_tasks: int = Field(default=0, serialization_alias="openTasks")
-
-
-class RevokeGlobalRoleOut(FrozenCamelModel, frozen=True):
-    """A global role of the person and its origin (SSO groups, manual assignments)."""
-
-    role_id: UUID = Field(serialization_alias="roleId")
-    role_key: str = Field(serialization_alias="roleKey")
-    role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    groups: list[str] = Field(default_factory=list)
-    assignments: list[RevokeAssignmentOut] = Field(default_factory=list)
-
-
-class RevokeGroupOut(FrozenCamelModel, frozen=True):
-    """One SSO group of the person and every entry of the preview it leads to."""
-
-    group: str
-    gremium_ids: list[UUID] = Field(serialization_alias="gremiumIds")
-    global_role_ids: list[UUID] = Field(serialization_alias="globalRoleIds")
 
 
 class RevokePreviewOut(FrozenCamelModel, frozen=True):
-    """``GET /admin/principals/{id}/revoke-preview``: what the person has, per Gremium.
-
-    The preview groups everything by Gremium, then by global role. Each SSO group
-    lists every Gremium and global role it leads to, so the dialog can select the
-    co-affected entries.
-    """
+    """``GET /admin/principals/{id}/revoke-preview``: the stored groups and what ends."""
 
     principal: RevokePrincipalOut
-    gremien: list[RevokeGremiumOut]
-    global_roles: list[RevokeGlobalRoleOut] = Field(serialization_alias="globalRoles")
-    groups: list[RevokeGroupOut]
+    groups: list[str]
+    memberships: list[RevokeMembershipOut]
     #: The own account: the revoke refuses it (409 ``revoke_own_account``).
     is_self: bool = Field(serialization_alias="isSelf")
 
@@ -805,21 +716,14 @@ class RevokePreviewOut(FrozenCamelModel, frozen=True):
 class PrincipalRevokeIn(FrozenStrictCamelModel, frozen=True):
     """Body of ``POST /admin/principals/{id}/revoke``."""
 
-    gremium_ids: list[UUID] = Field(default_factory=list, alias="gremiumIds", max_length=500)
-    global_role_ids: list[UUID] = Field(default_factory=list, alias="globalRoleIds", max_length=500)
     deactivate: bool = False
 
 
 class RevokeResultOut(FrozenCamelModel, frozen=True):
     """``POST /admin/principals/{id}/revoke``: what the revoke did."""
 
-    gremium_ids: list[UUID] = Field(serialization_alias="gremiumIds")
-    global_role_ids: list[UUID] = Field(serialization_alias="globalRoleIds")
     removed_groups: list[str] = Field(serialization_alias="removedGroups")
-    deleted_assignments: int = Field(serialization_alias="deletedAssignments")
-    deleted_pool_entries: int = Field(serialization_alias="deletedPoolEntries")
-    revoked_delegations: int = Field(serialization_alias="revokedDelegations")
-    kept_live_delegations: int = Field(serialization_alias="keptLiveDelegations")
+    ended_memberships: int = Field(serialization_alias="endedMemberships")
     deactivated: bool
 
 

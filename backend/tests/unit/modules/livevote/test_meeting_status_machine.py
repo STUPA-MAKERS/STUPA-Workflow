@@ -23,6 +23,7 @@ from app.modules.livevote.service import MeetingService
 from app.modules.livevote.service import lifecycle as lifecycle_mod
 from app.modules.meetings.models import Meeting
 from app.shared.errors import ConflictError, ForbiddenError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 STATUSES = ("planned", "live", "closed")
 ALLOWED = {("planned", "live"), ("live", "closed")}
@@ -128,7 +129,7 @@ def voting(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 
 
 def _admin() -> Principal:
-    return Principal(sub="mgr", roles=["admin"])
+    return Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def _meeting(status: str = "planned") -> Meeting:

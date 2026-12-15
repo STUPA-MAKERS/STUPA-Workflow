@@ -49,9 +49,7 @@ class _FakeService:
             sections=sections,
         )
 
-    async def create_form_version(
-        self, type_id, payload: FormVersionCreate, _actor="sub", **_kw
-    ):
+    async def create_form_version(self, type_id, payload: FormVersionCreate, _actor="sub", **_kw):
         self.created = (type_id, payload)
         return FormVersionOut(
             id=uuid4(),
@@ -133,31 +131,21 @@ def test_get_effective_form_bad_uuid_422(app_client: TestClient) -> None:
 
 def _payload() -> dict[str, Any]:
     return {
-        "fields": [
-            {"key": "title", "type": "text", "label": {"de": "Titel"}, "required": True}
-        ],
+        "fields": [{"key": "title", "type": "text", "label": {"de": "Titel"}, "required": True}],
         "activate": True,
     }
 
 
 def test_create_form_version_requires_auth(app_client: TestClient) -> None:
     type_id = uuid4()
-    r = app_client.post(
-        f"/api/admin/application-types/{type_id}/form-versions", json=_payload()
-    )
+    r = app_client.post(f"/api/admin/application-types/{type_id}/form-versions", json=_payload())
     assert r.status_code == 401
 
 
-def test_create_form_version_forbidden_without_perm(
-    app: FastAPI, app_client: TestClient
-) -> None:
-    app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="u", permissions=set()
-    )
+def test_create_form_version_forbidden_without_perm(app: FastAPI, app_client: TestClient) -> None:
+    app.dependency_overrides[get_current_principal] = lambda: Principal(sub="u", permissions=set())
     type_id = uuid4()
-    r = app_client.post(
-        f"/api/admin/application-types/{type_id}/form-versions", json=_payload()
-    )
+    r = app_client.post(f"/api/admin/application-types/{type_id}/form-versions", json=_payload())
     assert r.status_code == 403
 
 
@@ -166,9 +154,7 @@ def test_create_form_version_ok(
 ) -> None:
     _as_admin(app)
     type_id = uuid4()
-    r = app_client.post(
-        f"/api/admin/application-types/{type_id}/form-versions", json=_payload()
-    )
+    r = app_client.post(f"/api/admin/application-types/{type_id}/form-versions", json=_payload())
     assert r.status_code == 201
     body = r.json()
     assert body["version"] == 1
@@ -177,9 +163,7 @@ def test_create_form_version_ok(
     assert fake_service.created is not None
 
 
-def test_create_form_version_rejects_empty_fields(
-    app: FastAPI, app_client: TestClient
-) -> None:
+def test_create_form_version_rejects_empty_fields(app: FastAPI, app_client: TestClient) -> None:
     _as_admin(app)
     type_id = uuid4()
     r = app_client.post(

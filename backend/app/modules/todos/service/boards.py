@@ -67,7 +67,7 @@ class BoardOps(TodoServiceBase):
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         if not token_reads(principal):
             raise ForbiddenError("The token scope does not allow to-dos.")
@@ -169,13 +169,13 @@ class BoardOps(TodoServiceBase):
         the mail ``todo_board_added`` (spec 001071), the creator none.
 
         Raises:
-            ForbiddenError: Neither an admin nor ``todo.create_board`` (403
+            ForbiddenError: Neither an admin nor ``team.create`` (403
                 ``board_create_required``).
             ValidationProblem: An unknown, double or empty entry (422).
         """
         if not can_create_board(principal):
             raise ForbiddenError(
-                "Creating a board needs todo.create_board.", code="board_create_required"
+                "Creating a board needs team.create.", code="board_create_required"
             )
         actor = await self._actor(principal)
         targets = [await self._entry_target(entry) for entry in payload.entries]

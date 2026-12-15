@@ -203,7 +203,7 @@ async def _assert_owner_reader(
     The rule is the rule of reading the message itself:
 
     * ``todo_comment``: a principal who reads the board of the card (``BoardAccess``:
-      the board rule with the token scope cap, ``todo.read_all`` included; archived
+      the board rule with the token scope cap, ``todo.read`` included; archived
       cards too); the comment must not be deleted.
     * ``comment``: read access to the application (``resolve_app_read``: principal,
       Gremium read scope, logged-in creator, magic-link applicant); an internal

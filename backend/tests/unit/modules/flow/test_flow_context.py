@@ -84,9 +84,7 @@ def test_with_actor_overlays_on_manual_context() -> None:
 
     The overlay is pure: it replaces a frozen object and leaves the base context intact.
     """
-    base = GuardContext(
-        manual=True, budget_fits=True, applicant_roles=frozenset({"member"})
-    )
+    base = GuardContext(manual=True, budget_fits=True, applicant_roles=frozenset({"member"}))
     ctx = with_actor(
         base,
         roles=frozenset({"chair"}),
@@ -177,9 +175,7 @@ async def test_base_context_applicant_roles_not_list() -> None:
 
 
 async def test_base_context_flags_propagate() -> None:
-    ctx = await build_base_context(
-        fake_session(), cast("Any", _app()), manual=False
-    )
+    ctx = await build_base_context(fake_session(), cast("Any", _app()), manual=False)
     assert ctx.manual is False
 
 

@@ -382,45 +382,6 @@ async def get_team(team_id: str) -> dict:
 
 
 @group.tool
-async def create_team(team: S.TeamCreate) -> dict:
-    """Create a team with its board; the caller becomes its manager.
-
-    A team at the top needs `team.create`; a sub-team needs a manager of the parent.
-    """
-    return await api().post("/teams", json=dump_create(team))
-
-
-@group.tool
-async def update_team(team_id: str, team: S.TeamPatch) -> dict:
-    """Rename a team or move it under another parent (a manager of the team).
-
-    The team of a Gremium follows its Gremium: 409 `inherent_team`.
-    """
-    return await api().patch(f"/teams/{team_id}", json=dump_patch(team))
-
-
-@group.tool
-async def delete_team(team_id: str) -> dict:
-    """Delete a team without sub-teams and without cards on its board. Ask the user first."""
-    await api().delete(f"/teams/{team_id}")
-    return {"deleted": True}
-
-
-@group.tool
-async def set_team_member(
-    team_id: str, principal_id: str, role: Literal["member", "manager"] = "member"
-) -> dict:
-    """Add a person to a team or change the role (a manager; not the team of a Gremium)."""
-    return await api().put(f"/teams/{team_id}/members/{principal_id}", json={"role": role})
-
-
-@group.tool
-async def remove_team_member(team_id: str, principal_id: str) -> dict:
-    """Remove a person from a team; the last manager stays (409 `last_manager`)."""
-    return await api().delete(f"/teams/{team_id}/members/{principal_id}")
-
-
-@group.tool
 async def get_team_info(team_id: str) -> dict:
     """Read the Info tab of a free team: the Markdown text, the links, `version`, `canEdit`.
 

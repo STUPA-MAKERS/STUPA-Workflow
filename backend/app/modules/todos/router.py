@@ -1,11 +1,11 @@
 """To-dos API router (``/todos``).
 
 Every route needs a principal session (401). An OAuth token reads to-dos when its
-scope lets ``todo.write`` or ``todo.all`` (``todos:write``) or ``todo.read_all``
+scope lets ``todo.write`` or ``todo.write`` (``todos:write``) or ``todo.read``
 (``read``) through: without one of them ``GET /todos/boards``, ``GET /todos/mine``,
 ``GET /todos/mine/boards`` and ``GET /todos/all/boards`` answer 403 and every board or
 card 404. The links of a card live under ``/links`` (``links_router``, spec 001409). A
-write needs ``todo.write`` or ``todo.all`` in the scope. A board or card that the caller
+write needs ``todo.write`` or ``todo.write`` in the scope. A board or card that the caller
 cannot read answers 404, never 403; a card write on a board that the caller reads but
 cannot write 403 ``todo_write_required``; a configuration change without
 ``todo.configure`` 403 ``todo_configure_required``.
@@ -199,7 +199,7 @@ async def create_board(
     settings: SettingsDep,
     send: MailSenderDep,
 ) -> TodoBoardOut:
-    """Create a free board (admins and ``todo.create_board``, spec 001061)."""
+    """Create a free board (admins and ``team.create``, spec 001061)."""
     out = await service.create_board(payload, principal)
     await service.session.commit()
     _send(service, background, request, settings, send)

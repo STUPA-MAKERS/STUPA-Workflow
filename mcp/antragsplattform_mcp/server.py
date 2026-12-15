@@ -143,12 +143,12 @@ TYPICAL FLOWS:
   the body may then be empty). The tool uploads each file as a draft and binds it to the
   message. The message lists `attachments` with `scanState`; `download_attachment` fetches
   a `clean` one. A comment file is not in `list_attachments`.
-- Members and roles: the OIDC groups of the IdP are the only source. No tool adds a member
-  or assigns a role. There are three separate group mappings: a group to the membership in
-  a Gremium (`create_gremium_membership_mapping`, default role `member`), a group to a
-  Gremium role (`create_gremium_role_mapping`, applies to members of that Gremium only),
-  and a group to a global role (`create_group_mapping`). The platform then syncs the
-  memberships.
+- Teams and roles: every Gremium, team and the organisation is a team with roles. A
+  person holds a role through a membership with a term (source `oidc`, `manual` or
+  `bootstrap`). The tools only read: `list_teams`, `list_team_roles`, `get_role`,
+  `list_role_holders` (the holders on a date), `list_role_memberships`,
+  `list_permission_catalogue` and `list_oidc_mappings`. No tool makes, changes, archives
+  or deletes a team, a role, a membership or an OIDC mapping (spec 003554).
 
 SCHEMAS: tool parameters are typed and mirror the API (camelCase keys). For guard/action
 shapes and form-field types call `get_config_schemas` (authoritative JSON-Schemas).

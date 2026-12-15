@@ -19,6 +19,7 @@ import pytest
 from app.modules.admin.service import ConfigService
 from app.modules.auth.principal import Principal
 from app.shared.errors import ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 class _FakeSession:
@@ -53,7 +54,7 @@ class _FakeSession:
         self.committed += 1
 
 
-_ADMIN = Principal(sub="admin", roles=["admin"])
+_ADMIN = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 class _Row:

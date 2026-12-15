@@ -141,7 +141,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     session.add(app_type)
     await session.commit()
     await FormVersionWriter(session).create_form_version(
-        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester")
+        app_type.id, FormVersionCreate(fields=_fields(), activate=True), "tester"
+    )
 
     flow = FlowVersion(version=1, active=True, editor_layout={})
     session.add(flow)
@@ -182,12 +183,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     )
     session.add_all([top_m, top_o])
     await session.flush()
-    leaf_m = Budget(
-        parent_id=top_m.id, key="800", path_key=f"VSM{tag}-800", name="Leaf Mitglied"
-    )
-    leaf_o = Budget(
-        parent_id=top_o.id, key="800", path_key=f"VSO{tag}-800", name="Leaf Fremd"
-    )
+    leaf_m = Budget(parent_id=top_m.id, key="800", path_key=f"VSM{tag}-800", name="Leaf Mitglied")
+    leaf_o = Budget(parent_id=top_o.id, key="800", path_key=f"VSO{tag}-800", name="Leaf Fremd")
     session.add_all([leaf_m, leaf_o])
     await session.commit()
 

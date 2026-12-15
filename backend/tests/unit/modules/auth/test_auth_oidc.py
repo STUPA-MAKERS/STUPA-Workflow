@@ -83,12 +83,16 @@ def test_pkce_pair_and_state_nonce() -> None:
 async def test_authorization_url_contains_pkce_params() -> None:
     with respx.mock:
         _serve_discovery()
-        url = await oidc.authorization_url(
-            _settings(), state="st", challenge="ch", nonce="nc"
-        )
+        url = await oidc.authorization_url(_settings(), state="st", challenge="ch", nonce="nc")
     assert url.startswith(f"{AUTHORIZE}?")
-    for part in ("code_challenge=ch", "code_challenge_method=S256", "state=st",
-                 "nonce=nc", f"client_id={CLIENT_ID}", "response_type=code"):
+    for part in (
+        "code_challenge=ch",
+        "code_challenge_method=S256",
+        "state=st",
+        "nonce=nc",
+        f"client_id={CLIENT_ID}",
+        "response_type=code",
+    ):
         assert part in url
 
 
@@ -255,9 +259,7 @@ async def test_jwks_cached_across_calls() -> None:
     token = _id_token(nonce="nc")
     with respx.mock:
         _serve_discovery()
-        route = respx.get(CERTS).mock(
-            return_value=httpx.Response(200, json={"keys": [_jwk()]})
-        )
+        route = respx.get(CERTS).mock(return_value=httpx.Response(200, json={"keys": [_jwk()]}))
         await oidc.verify_id_token(_settings(), id_token=token, nonce="nc")
         await oidc.verify_id_token(_settings(), id_token=token, nonce="nc")
         assert route.call_count == 1
@@ -270,9 +272,7 @@ async def test_jwks_refetched_after_ttl(monkeypatch: pytest.MonkeyPatch) -> None
     token = _id_token(nonce="nc")
     with respx.mock:
         _serve_discovery()
-        route = respx.get(CERTS).mock(
-            return_value=httpx.Response(200, json={"keys": [_jwk()]})
-        )
+        route = respx.get(CERTS).mock(return_value=httpx.Response(200, json={"keys": [_jwk()]}))
         await oidc.verify_id_token(_settings(), id_token=token, nonce="nc")
         clock["t"] = 1000.0 + oidc._JWKS_TTL_SECONDS + 1
         await oidc.verify_id_token(_settings(), id_token=token, nonce="nc")
@@ -309,8 +309,12 @@ async def test_verify_id_token_rejects_hs256() -> None:
     """
     now = datetime.now(UTC)
     payload = {
-        "sub": "u", "aud": CLIENT_ID, "iss": ISSUER,
-        "iat": now, "exp": now + timedelta(hours=1), "nonce": "nc",
+        "sub": "u",
+        "aud": CLIENT_ID,
+        "iss": ISSUER,
+        "iat": now,
+        "exp": now + timedelta(hours=1),
+        "nonce": "nc",
     }
     token = jwt.encode(payload, "shared-secret", algorithm="HS256")
     with respx.mock:
@@ -326,14 +330,19 @@ async def test_verify_id_token_rejects_alg_none() -> None:
     The token has a matching kid, so it reaches decode. Decode accepts RS256 only, so it
     raises InvalidAlgorithm, which the module turns into OidcError.
     """
+
     def _b64(obj: dict[str, object]) -> str:
         return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
 
     now = int(datetime.now(UTC).timestamp())
     header: dict[str, object] = {"alg": "none", "typ": "JWT", "kid": _KID}
     payload: dict[str, object] = {
-        "sub": "u", "aud": CLIENT_ID, "iss": ISSUER,
-        "iat": now, "exp": now + 3600, "nonce": "nc",
+        "sub": "u",
+        "aud": CLIENT_ID,
+        "iss": ISSUER,
+        "iat": now,
+        "exp": now + 3600,
+        "nonce": "nc",
     }
     token = f"{_b64(header)}.{_b64(payload)}."
     with respx.mock:
@@ -495,9 +504,7 @@ async def test_verify_id_token_iss_matches_configured_issuer_verbatim() -> None:
     with respx.mock:
         _serve_discovery()
         respx.get(CERTS).mock(return_value=httpx.Response(200, json={"keys": [_jwk()]}))
-        ok = await oidc.verify_id_token(
-            _settings(), id_token=_id_token(nonce="nc"), nonce="nc"
-        )
+        ok = await oidc.verify_id_token(_settings(), id_token=_id_token(nonce="nc"), nonce="nc")
         with pytest.raises(OidcError):
             await oidc.verify_id_token(
                 _settings(), id_token=_id_token(nonce="nc", iss=ISSUER.rstrip("/")), nonce="nc"
@@ -563,9 +570,7 @@ async def _verify_refreshed(token: str, cached: oidc.OidcClaims = _CACHED) -> oi
 
 
 async def test_verify_refreshed_id_token_needs_no_nonce() -> None:
-    claims = await _verify_refreshed(
-        _id_token(groups=["stupa"], email="new@x.de", name="New")
-    )
+    claims = await _verify_refreshed(_id_token(groups=["stupa"], email="new@x.de", name="New"))
     assert claims.groups == ["stupa"]
     assert claims.email == "new@x.de"
     assert claims.name == "New"

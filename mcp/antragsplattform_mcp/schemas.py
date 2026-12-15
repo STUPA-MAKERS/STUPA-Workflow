@@ -236,75 +236,6 @@ class FormFieldPatch(WireModel, frozen=True):
 
 
 # Admin: Gremien and RBAC.
-class GremiumCreate(WireModel, frozen=True):
-    name: str
-    slug: str
-    # The corporate design is a row now, not a name. `list_cd_variants`
-    # returns the ids.
-    cdVariantId: str | None = None
-    defaultLang: str = "de"
-    allowVoteDelegation: bool = False
-    delegationLeadMinutes: int = 0
-    delegationAllowExternal: bool = False
-    delegationMaxPerDelegate: int = Field(default=2, ge=1, le=20)
-    delegationInElections: bool = False
-    quorumPercent: int | None = Field(default=None, ge=0, le=100)
-    termStartMonth: int | None = Field(
-        default=None,
-        ge=1,
-        le=12,
-        description="The month in which a term (Amtszeit) starts. Without it the setting counts.",
-    )
-    repeatQuorumPercent: int | None = Field(
-        default=None,
-        ge=0,
-        le=100,
-        description="The quorum of a Wiederholungssitzung. Without it the normal quorum counts.",
-    )
-    guestsMayVote: bool = Field(
-        default=False,
-        description="Guests of a public meeting can get a ballot. Counts only without a quorum.",
-    )
-    protocolsPublic: bool = Field(
-        default=False,
-        description=(
-            "Show the final protocols of this Gremium without login on the public "
-            "protocols page (public version only)."
-        ),
-    )
-
-
-class GremiumUpdate(WireModel, frozen=True):
-    name: str | None = None
-    slug: str | None = None
-    cdVariantId: str | None = None
-    defaultLang: str | None = None
-    allowVoteDelegation: bool | None = None
-    delegationLeadMinutes: int | None = None
-    delegationAllowExternal: bool | None = None
-    delegationMaxPerDelegate: int | None = Field(default=None, ge=1, le=20)
-    delegationInElections: bool | None = None
-    quorumPercent: int | None = None
-    termStartMonth: int | None = Field(default=None, ge=1, le=12)
-    repeatQuorumPercent: int | None = None
-    guestsMayVote: bool | None = None
-    protocolsPublic: bool | None = Field(
-        default=None,
-        description=(
-            "Switch the public protocols page for this Gremium. Switching it on "
-            "publishes ALL final protocols that are not held back; a job builds the "
-            "missing public versions first."
-        ),
-    )
-    chairRoleId: str | None = Field(
-        default=None,
-        description=(
-            "The id of a role of this Gremium whose one holder signs the protocol as the "
-            "Vorsitz (spec 003381)"
-        ),
-    )
-
-
 class CdVariantCreate(WireModel, frozen=True):
     key: str
     name: str
@@ -329,66 +260,6 @@ class CdVariantLogoVendoredCreate(WireModel, frozen=True):
         )
     )
     vendoredName: str
-
-
-class GremiumRoleCreate(WireModel, frozen=True):
-    key: str
-    name: I18nMap = Field(default_factory=dict)
-    permissions: list[str] = Field(default_factory=list)
-
-
-class GremiumRoleUpdate(WireModel, frozen=True):
-    name: I18nMap | None = None
-    permissions: list[str] | None = None
-
-
-class GremiumMembershipMappingCreate(WireModel, frozen=True):
-    oidcGroup: str = Field(description="OIDC group name. The prefix 'vote:' is reserved.")
-    gremiumId: str = Field(description="The Gremium that the group gives membership in")
-
-
-class GremiumMembershipMappingUpdate(WireModel, frozen=True):
-    """Partial update. Send at least one key."""
-
-    oidcGroup: str | None = None
-    gremiumId: str | None = None
-
-
-class GremiumRoleMappingCreate(WireModel, frozen=True):
-    oidcGroup: str = Field(description="OIDC group name. The prefix 'vote:' is reserved.")
-    gremiumRoleId: str = Field(
-        description="A Gremium role. It applies only to members of its Gremium."
-    )
-
-
-class GremiumRoleMappingUpdate(WireModel, frozen=True):
-    """Partial update. Send at least one key."""
-
-    oidcGroup: str | None = None
-    gremiumRoleId: str | None = None
-
-
-class RoleCreate(WireModel, frozen=True):
-    key: str
-    label: I18nMap = Field(default_factory=dict)
-    permissions: list[str] = Field(default_factory=list)
-
-
-class RoleUpdate(WireModel, frozen=True):
-    label: I18nMap | None = None
-    permissions: list[str] | None = None
-
-
-class GroupMappingCreate(WireModel, frozen=True):
-    """OIDC group to a global role. A global role has no Gremium scope."""
-
-    oidcGroup: str
-    roleId: str
-
-
-class GroupMappingUpdate(WireModel, frozen=True):
-    oidcGroup: str | None = None
-    roleId: str | None = None
 
 
 # Admin: application types and webhooks.
@@ -465,20 +336,6 @@ class ExternalCalendarIn(WireModel, frozen=True):
     url: str = Field(description="The http(s) address of the ICS feed")
     teamId: str | None = Field(default=None, description="The team that reads it; none: all")
     intervalMinutes: Literal[15, 60, 360, 1440] = 60
-
-
-class TeamCreate(WireModel, frozen=True):
-    name: str = Field(description="1 to 120 characters")
-    parentId: str | None = Field(
-        default=None, description="The parent team; none: a team at the top (team.create)"
-    )
-
-
-class TeamPatch(WireModel, frozen=True):
-    name: str | None = Field(default=None, description="A new name (not for a Gremium team)")
-    parentId: str | None = Field(
-        default=None, description="A new parent; send null to move the team to the top"
-    )
 
 
 class PollOptionIn(WireModel, frozen=True):
@@ -965,12 +822,6 @@ class DelegationCreate(WireModel, frozen=True):
             "Leave unset to delegate for yourself while the meeting is planned."
         ),
     )
-
-
-class SubstituteCreate(WireModel, frozen=True):
-    gremiumId: str
-    memberId: str | None = Field(default=None, description="None = pool substitute for any member")
-    substituteId: str
 
 
 TodoLinkKind = Literal[

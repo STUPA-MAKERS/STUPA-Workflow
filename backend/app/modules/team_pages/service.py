@@ -22,6 +22,7 @@ No method commits; the router commits.
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass, replace
 
@@ -38,11 +39,11 @@ from app.modules.auth.principal import Principal
 from app.modules.team_pages.schemas import (
     TeamCreate,
     TeamDetailOut,
-    TeamMemberIn,
     TeamMemberOut,
     TeamOut,
     TeamPatch,
 )
+from app.modules.teams import holders
 from app.modules.teams.members import (
     TEAM_CREATE,
     TEAM_MANAGE,
@@ -52,10 +53,13 @@ from app.modules.teams.members import (
     member_team_ids,
     team_infos,
 )
-from app.modules.teams.models import Team, TeamMember
+from app.modules.teams.models import NEW_TEAM_FEATURES, Membership, Role, Team
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
+
+#: The organisation permission that manages each team (spec 003526).
+ADMIN_TEAMS = "admin.teams"
 
 
 @dataclass(frozen=True)
@@ -91,7 +95,7 @@ class TeamService:
 
     async def can_manage(self, team_id: uuid.UUID, principal: Principal) -> bool:
         """Tell if the principal manages the team (own role or the admin role)."""
-        if policy.admin_bypass(principal, TEAM_MANAGE):
+        if policy.admin_bypass(principal, TEAM_MANAGE) or principal.has(ADMIN_TEAMS):
             return True
         if not principal.scope_allows(TEAM_MANAGE):
             return False
@@ -130,23 +134,11 @@ class TeamService:
             .tuples()
             .all()
         )
-        free = [t.id for t in infos if t.gremium_id is None]
-        counts = dict(
-            (
-                await self.session.execute(
-                    select(TeamMember.team_id, func.count())
-                    .join(PrincipalRow, PrincipalRow.id == TeamMember.principal_id)
-                    .where(
-                        TeamMember.team_id.in_(free),
-                        PrincipalRow.active.is_(True),
-                        PrincipalRow.merged_into.is_(None),
-                    )
-                    .group_by(TeamMember.team_id)
-                )
-            )
-            .tuples()
-            .all()
-        )
+        counts = {
+            t.id: len(await holders.member_ids(self.session, [t.id]))
+            for t in infos
+            if t.gremium_id is None
+        }
         mine = await self._my_teams(principal)
         return [
             TeamOut(
@@ -189,21 +181,7 @@ class TeamService:
         )
 
     async def _members(self, team: TeamOut) -> list[TeamMemberOut]:
-        roles = (
-            dict(
-                (
-                    await self.session.execute(
-                        select(TeamMember.principal_id, TeamMember.role).where(
-                            TeamMember.team_id == team.id
-                        )
-                    )
-                )
-                .tuples()
-                .all()
-            )
-            if team.gremium_id is None
-            else {}
-        )
+        perms = await holders.member_permissions(self.session, team.id)
         rows = (
             await self.session.execute(
                 select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
@@ -215,7 +193,7 @@ class TeamService:
             TeamMemberOut(
                 principal_id=pid,
                 display_name=person_of(pid, name, email).display_name or "",
-                role=roles.get(pid),  # pyright: ignore[reportArgumentType]
+                role="manager" if TEAM_MANAGE in perms.get(pid, frozenset()) else "member",
             )
             for pid, name, email in rows
         ]
@@ -245,7 +223,7 @@ class TeamService:
     ) -> None:
         """The caller may put a team under ``parent_id`` (or at the top for None)."""
         if parent_id is None:
-            if not principal.has(TEAM_CREATE):
+            if not (principal.has(TEAM_CREATE) or principal.has(ADMIN_TEAMS)):
                 raise ForbiddenError(
                     "A team at the top needs team.create.", code="team_create_required"
                 )
@@ -272,11 +250,16 @@ class TeamService:
             select(PrincipalRow.id).where(PrincipalRow.sub == principal.sub)
         )
         name = payload.name.strip() or payload.name
-        team = Team(id=uuid.uuid4(), name=name, parent_id=payload.parent_id)
+        team = Team(
+            id=uuid.uuid4(),
+            name=name,
+            slug=await self._free_slug(name),
+            parent_id=payload.parent_id,
+            features=list(NEW_TEAM_FEATURES),
+        )
         self.session.add(team)
         await self.session.flush()
-        if me is not None:
-            self.session.add(TeamMember(team_id=team.id, principal_id=me, role="manager"))
+        await holders.make_new_team_roles(self.session, team.id, me, principal.sub)
         await ensure_team_board(self.session, team.id, name)
         await self._audit(principal, team.id, {"op": "create"})
         await self.session.flush()
@@ -327,11 +310,20 @@ class TeamService:
                 (409).
         """
         team = await self._row(team_id, lock=True)
-        await self._require_manage(team_id, principal)
-        if team.gremium_id is not None:
+        if not principal.has(ADMIN_TEAMS):
+            raise ForbiddenError("Only admin.teams deletes a team.", code="admin_teams_required")
+        if team.gremium_id is not None or team.is_root:
             raise ConflictError(
                 "The team of a Gremium goes with its Gremium.", code="inherent_team"
             )
+        history = await self.session.scalar(
+            select(Membership.id)
+            .join(Role, Role.id == Membership.role_id)
+            .where(Role.team_id == team.id)
+            .limit(1)
+        )
+        if history is not None:
+            raise ConflictError("A role of the team has a membership.", code="team_has_history")
         if await self.session.scalar(select(Team.id).where(Team.parent_id == team.id).limit(1)):
             raise ConflictError("The team has sub-teams.", code="team_has_sub_teams")
         cards = await self.session.scalar(
@@ -345,83 +337,10 @@ class TeamService:
         await self.session.execute(delete(Team).where(Team.id == team.id))
         await self._audit(principal, team.id, {"op": "delete"})
 
-    async def _free_team(self, team_id: uuid.UUID, principal: Principal) -> Team:
-        team = await self._row(team_id, lock=True)
-        await self._require_manage(team_id, principal)
-        if team.gremium_id is not None:
-            raise ConflictError(
-                "The members of the team of a Gremium come from the Gremium.", code="inherent_team"
-            )
-        return team
-
-    async def _managers_left(self, team_id: uuid.UUID, without: uuid.UUID) -> int:
-        return int(
-            await self.session.scalar(
-                select(func.count())
-                .select_from(TeamMember)
-                .where(
-                    TeamMember.team_id == team_id,
-                    TeamMember.role == "manager",
-                    TeamMember.principal_id != without,
-                )
-            )
-            or 0
-        )
-
-    async def set_member(
-        self,
-        team_id: uuid.UUID,
-        principal_id: uuid.UUID,
-        payload: TeamMemberIn,
-        principal: Principal,
-    ) -> TeamDetailOut:
-        """Add a person to a free team or change the role (spec 003063).
-
-        Raises:
-            ForbiddenError: Not a manager of the team (403).
-            ConflictError: An inherent team (``inherent_team``), or the change takes the
-                last manager (``last_manager``) (409).
-            ValidationProblem: The person is unknown or not active (422).
-        """
-        team = await self._free_team(team_id, principal)
-        person = await self.session.get(PrincipalRow, principal_id)
-        if person is None or not person.active or person.merged_into is not None:
-            raise ValidationProblem(
-                "Unknown person.",
-                code="team_member_unknown",
-                errors=[{"field": "principalId", "msg": "unknown"}],
-            )
-        current = await self.session.get(TeamMember, (team.id, principal_id))
-        if current is None:
-            self.session.add(
-                TeamMember(team_id=team.id, principal_id=principal_id, role=payload.role)
-            )
-        else:
-            demoted = current.role == "manager" and payload.role != "manager"
-            if demoted and not await self._managers_left(team.id, principal_id):
-                raise ConflictError("The team needs a manager.", code="last_manager")
-            await self.session.execute(
-                update(TeamMember)
-                .where(TeamMember.team_id == team.id, TeamMember.principal_id == principal_id)
-                .values(role=payload.role)
-            )
-        await self._audit(principal, team.id, {"op": "member", "role": payload.role})
-        await self.session.flush()
-        self._forget()
-        return await self.detail(team.id, principal)
-
-    async def remove_member(
-        self, team_id: uuid.UUID, principal_id: uuid.UUID, principal: Principal
-    ) -> TeamDetailOut:
-        """Remove a person from a free team; the last manager stays (409 ``last_manager``)."""
-        team = await self._free_team(team_id, principal)
-        current = await self.session.get(TeamMember, (team.id, principal_id))
-        if current is None:
-            raise NotFoundError("The person is not a member of the team.")
-        if current.role == "manager" and not await self._managers_left(team.id, principal_id):
-            raise ConflictError("The team needs a manager.", code="last_manager")
-        await self.session.delete(current)
-        await self._audit(principal, team.id, {"op": "member_remove"})
-        await self.session.flush()
-        self._forget()
-        return await self.detail(team.id, principal)
+    async def _free_slug(self, name: str) -> str:
+        """Return a slug from the name that no team has (spec 003531)."""
+        base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "team"
+        slug, n = base, 2
+        while await self.session.scalar(select(Team.id).where(Team.slug == slug)) is not None:
+            slug, n = f"{base}-{n}", n + 1
+        return slug

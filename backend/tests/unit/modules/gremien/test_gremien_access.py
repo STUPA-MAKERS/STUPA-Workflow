@@ -11,6 +11,7 @@ from app.modules.auth.principal import Principal
 from app.modules.gremien import access
 from app.shared.errors import NotFoundError
 from tests._support.auth_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = uuid.uuid4()
 ROLE = SimpleNamespace(permissions=[])
@@ -18,7 +19,9 @@ ROLE = SimpleNamespace(permissions=[])
 
 def test_views_all_for_permission_and_admin() -> None:
     assert access.views_all(Principal(sub="a", permissions={"gremium.view_all"}))
-    assert access.views_all(Principal(sub="a", roles=["admin"]))
+    assert access.views_all(
+        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     assert not access.views_all(Principal(sub="a"))
 
 
@@ -31,7 +34,12 @@ async def test_require_gremium_for_view_all_reads_no_membership() -> None:
     """Open the gremium by view_all alone, without a membership read."""
     row = SimpleNamespace(id=GID)
     db = fake_session(gets=[row])
-    assert await access.require_gremium(db, Principal(sub="a", roles=["admin"]), GID) is row
+    assert (
+        await access.require_gremium(
+            db, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)), GID
+        )
+        is row
+    )
 
 
 async def test_require_gremium_for_a_member() -> None:

@@ -45,17 +45,17 @@ class _FakeCdVariants:
             id=VARIANT_ID,
             key="stupa",
             name="StuPa",
-            logos=[
-                CdVariantLogoOut(
-                    id=LOGO_ID, slot="title", position=0, vendored_name="STUPA"
-                )
-            ],
+            logos=[CdVariantLogoOut(id=LOGO_ID, slot="title", position=0, vendored_name="STUPA")],
         )
 
     def _logo(self) -> CdVariantLogoOut:
         return CdVariantLogoOut(
-            id=LOGO_ID, slot="title", position=0, file_name="x.svg",
-            mime="image/svg+xml", size=len(SVG),
+            id=LOGO_ID,
+            slot="title",
+            position=0,
+            file_name="x.svg",
+            mime="image/svg+xml",
+            size=len(SVG),
         )
 
     async def list_variants(self) -> list[CdVariantOut]:
@@ -189,9 +189,7 @@ def test_create_variant_201(app: FastAPI, client: TestClient, service: _FakeCdVa
 
 
 @pytest.mark.parametrize("key", ["Senat", "mit leerzeichen", "-lead", "trail-", ""])
-def test_create_variant_rejects_a_non_slug_key(
-    app: FastAPI, client: TestClient, key: str
-) -> None:
+def test_create_variant_rejects_a_non_slug_key(app: FastAPI, client: TestClient, key: str) -> None:
     _as(app, "admin.cd_variants")
     response = client.post("/api/admin/cd-variants", json={"key": key, "name": "X"})
     assert response.status_code == 422

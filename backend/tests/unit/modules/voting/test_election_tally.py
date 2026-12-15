@@ -252,9 +252,7 @@ def test_members_majority_elects_with_more_than_half_of_the_members() -> None:
         ([["c1"], ["c1"]], 0),
     ],
 )
-def test_members_majority_missed_gives_no_majority(
-    picks: list[list[str]], eligible: int
-) -> None:
+def test_members_majority_missed_gives_no_majority(picks: list[list[str]], eligible: int) -> None:
     """Half of the members is not enough, a tie draws no lot, and no count fails closed."""
     out = tally_election(_ballots(*picks), _config(majorityRule="members_majority"), eligible)
     assert out.result == "no_majority"
@@ -276,7 +274,5 @@ def test_members_majority_yes_no_ballot() -> None:
     missed = tally_election(["yes", "yes", "no"], config, 5)
     assert missed.result == "no_majority"
     assert missed.elected == ()
-    quorum = _config(
-        n=1, majorityRule="members_majority", quorum={"type": "count", "value": 4}
-    )
+    quorum = _config(n=1, majorityRule="members_majority", quorum={"type": "count", "value": 4})
     assert tally_election(["yes", "yes", "yes"], quorum, 5).result == "rejected"

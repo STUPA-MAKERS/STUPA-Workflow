@@ -11,11 +11,7 @@ from app.deps import Principal, SettingsDep, require_principal
 from app.modules.admin.router.deps import (
     _ANY_ADMIN_AREA,
     _GREMIEN,
-    _GREMIEN_OR_GREMIUM_ROLES,
-    _MEMBERSHIP_READERS,
     GremienAdmin,
-    GremiumRolesAdmin,
-    GremiumRoleServiceDep,
     ServiceDep,
     _errors,
 )
@@ -26,12 +22,6 @@ from app.modules.admin.schemas import (
     GremiumOut,
     GremiumPublicPreview,
     GremiumUpdate,
-)
-from app.modules.gremien.role_schemas import (
-    GremiumMembershipOut,
-    GremiumRoleCreate,
-    GremiumRoleOut,
-    GremiumRoleUpdate,
 )
 from app.modules.site_config.branding import Branding
 from app.shared.config_schemas import export_json_schemas
@@ -159,71 +149,6 @@ async def set_gremium_mail_recipients(
     return await service.set_gremium_mail_recipients(gremium_id, payload, principal.sub)
 
 
-@router.get(
-    "/committees/{gremium_id}/roles",
-    response_model=list[GremiumRoleOut],
-    dependencies=[_GREMIEN_OR_GREMIUM_ROLES],
-    responses=_errors(401, 403),
-)
-async def list_gremium_roles(
-    gremium_id: UUID, service: GremiumRoleServiceDep
-) -> list[GremiumRoleOut]:
-    """List the roles of a gremium."""
-    return await service.list_roles(gremium_id)
-
-
-@router.post(
-    "/committees/{gremium_id}/roles",
-    response_model=GremiumRoleOut,
-    status_code=201,
-    responses=_errors(400, 401, 403, 409, 422),
-)
-async def create_gremium_role(
-    gremium_id: UUID,
-    payload: GremiumRoleCreate,
-    service: GremiumRoleServiceDep,
-    principal: GremiumRolesAdmin,
-) -> GremiumRoleOut:
-    """Create a role in a gremium."""
-    return await service.create_role(gremium_id, payload, principal.sub)
-
-
-@router.patch(
-    "/committee-roles/{role_id}",
-    response_model=GremiumRoleOut,
-    responses=_errors(400, 401, 403, 404, 422),
-)
-async def update_gremium_role(
-    role_id: UUID,
-    payload: GremiumRoleUpdate,
-    service: GremiumRoleServiceDep,
-    principal: GremiumRolesAdmin,
-) -> GremiumRoleOut:
-    """Update a gremium role."""
-    return await service.update_role(role_id, payload, principal.sub)
-
-
-@router.delete("/committee-roles/{role_id}", status_code=204, responses=_errors(401, 403, 404, 409))
-async def delete_gremium_role(
-    role_id: UUID, service: GremiumRoleServiceDep, principal: GremiumRolesAdmin
-) -> None:
-    """Delete a gremium role."""
-    await service.delete_role(role_id, principal.sub)
-
-
-@router.get(
-    "/committees/{gremium_id}/memberships",
-    response_model=list[GremiumMembershipOut],
-    dependencies=[_MEMBERSHIP_READERS],
-    responses=_errors(401, 403),
-)
-async def list_gremium_memberships(
-    gremium_id: UUID, service: GremiumRoleServiceDep
-) -> list[GremiumMembershipOut]:
-    """List the memberships that the sync derived from the OIDC groups."""
-    return await service.list_memberships(gremium_id)
-
-
 @authed_router.get(
     "/committees",
     response_model=list[GremiumOut],
@@ -236,6 +161,6 @@ async def list_gremien_authed(
     """List gremien as master data for any logged-in principal.
 
     The endpoint serves a dropdown source. It returns read-only master data:
-    id, name and variant. Create and update stay on ``admin.gremien``.
+    id, name and variant. Create and update stay on ``admin.teams``.
     """
     return await service.list_gremien()

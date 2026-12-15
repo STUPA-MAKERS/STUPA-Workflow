@@ -114,6 +114,7 @@ from app.modules.protocol.public_images_router import router as public_media_rou
 from app.modules.protocol.public_router import router as public_protocol_router
 from app.modules.protocol.router import router as protocol_router
 from app.modules.push_actions.router import router as push_actions_router
+from app.modules.roles.router import router as roles_router
 from app.modules.search.router import router as search_router
 from app.modules.statuses.router import router as statuses_router
 from app.modules.team_pages.router import router as teams_router
@@ -205,6 +206,7 @@ api_router.include_router(todos_ws_router)
 api_router.include_router(gremien_authed_router)
 api_router.include_router(gremien_tab_router)
 api_router.include_router(teams_router)
+api_router.include_router(roles_router)
 api_router.include_router(site_config_public_router)
 api_router.include_router(translations_router)
 api_router.include_router(i18n_public_router)

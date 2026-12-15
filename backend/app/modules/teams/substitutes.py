@@ -10,28 +10,35 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from sqlalchemy import Select, exists, or_, select
+from sqlalchemy import Select, any_, exists, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.teams import holders
-from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission
+from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
 
 SUBSTITUTE = "delegation.substitute"
 
 
 def substitute_memberships_stmt(
-    team_ids: Select[tuple[uuid.UUID]] | list[uuid.UUID] | None = None,
+    team_ids: Select[uuid.UUID] | list[uuid.UUID] | None = None,
     *,
     on: date | None = None,
-) -> Select[tuple[Membership]]:
+) -> Select[Membership]:
     """Select the substitute memberships that count on ``on``, of ``team_ids`` or of each team."""
     day = holders.local_today() if on is None else on
     roles = select(RolePermission.role_id).where(RolePermission.permission == SUBSTITUTE)
+    # While the feature substitutes is off, the permission gives nothing (spec 003524).
+    teams_on = select(Team.id).where(literal("substitutes") == any_(Team.features))
     stmt = (
         select(Membership)
         .join(Role, Role.id == Membership.role_id)
         .join(holders.ACCOUNT, holders.ACCOUNT.c.id == Membership.principal_id)
-        .where(Role.id.in_(roles), holders.valid_on(day), holders.account_counts(day))
+        .where(
+            Role.id.in_(roles),
+            Role.team_id.in_(teams_on),
+            holders.valid_on(day),
+            holders.account_counts(day),
+        )
     )
     return stmt if team_ids is None else stmt.where(Role.team_id.in_(team_ids))
 
@@ -92,7 +99,7 @@ async def members_for_substitute(
     return {pid for _, pid in rows}, any(m.id not in listed for m in memberships)
 
 
-def substitute_team_ids_stmt(principal_id: object) -> Select[tuple[uuid.UUID]]:
+def substitute_team_ids_stmt(principal_id: object) -> Select[uuid.UUID]:
     """Select the teams in which ``principal_id`` is a substitute today."""
     inner = substitute_memberships_stmt().where(Membership.principal_id == principal_id).subquery()
     return select(Role.team_id).where(Role.id.in_(select(inner.c.role_id))).distinct()
@@ -119,7 +126,7 @@ async def substitute_memberships_of(
     return list((await session.scalars(stmt)).all())
 
 
-def substitute_or_represented_stmt(ids: list[uuid.UUID]) -> list[Select[tuple[uuid.UUID]]]:
+def substitute_or_represented_stmt(ids: list[uuid.UUID]) -> list[Select[uuid.UUID]]:
     """Select the accounts of ``ids`` that are a substitute or a represented member today."""
     inner = substitute_memberships_stmt().subquery()
     return [

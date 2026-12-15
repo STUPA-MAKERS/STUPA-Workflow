@@ -25,14 +25,14 @@ management (create, open, close), never ``vote.cast``. ``vote.manage``,
 a gremium role grants them, and the scope only lets them through. The meeting lead
 (``session.manage``) includes the votes of the gremium, so a ``meetings:write`` token of a
 lead can manage those votes without ``votes:write``. ``read`` holds the global read keys
-``meeting.view_all``, ``gremium.view_all`` and ``todo.read_all``, so an admin token keeps
+``meeting.view``, ``team.view`` and ``todo.read``, so an admin token keeps
 the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph", and
 ``document.view``, the page "Dokumente". ``applications:write`` holds ``document.manage``,
 the writes of the documents, and ``admin:write`` holds ``admin.documents``, their mappings.
 ``admin:write`` also holds ``admin.features``, the page "Funktionen" (spec 003431).
-``todos:write`` holds ``todo.all``, the global write key of
-the to-do cards. The to-dos read with any of ``todo.write``, ``todo.all`` and
-``todo.read_all`` in the scope and write with ``todo.write`` or ``todo.all``.
+``todos:write`` holds ``todo.write``, the global write key of
+the to-do cards. The to-dos read with any of ``todo.write``, ``todo.write`` and
+``todo.read`` in the scope and write with ``todo.write`` or ``todo.write``.
 ``committees:write`` lets the gremium permissions ``info.write``, ``members.notify`` and
 ``team.manage`` and the global ``team.create`` through: the edit of the Info tab of a
 Gremium, the message to its members and the work on the teams.
@@ -40,7 +40,7 @@ Gremium, the message to its members and the work on the teams.
 their search (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
 consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
-person gives it on purpose. No scope holds ``admin.paperless``.
+person gives it on purpose. No scope holds ``admin.integrations``.
 ``nextcloud:use`` holds the mark ``nextcloud.use``, which no role holds: it lets a token act
 with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
 it is an open scope: the consent page offers it to every person, unticked.
@@ -66,9 +66,9 @@ SCOPES: dict[str, frozenset[str]] = {
             "finance.export",
             "audit.read",
             "audit.verify",
-            "meeting.view_all",
-            "gremium.view_all",
-            "todo.read_all",
+            "team.view",
+            "meeting.view",
+            "todo.read",
             "graph.view",
             "document.view",
         }
@@ -87,9 +87,9 @@ SCOPES: dict[str, frozenset[str]] = {
         {"budget.structure", "budget.book", "order.manage", "invoice.manage"}
     ),
     "meetings:write": frozenset(
-        {"session.manage", "protocol.write", "protocol.finalize", "meeting.edit_all"}
+        {"agenda.write", "session.manage", "protocol.write", "protocol.finalize"}
     ),
-    "todos:write": frozenset({"todo.write", "todo.configure", "todo.all", "todo.create_board"}),
+    "todos:write": frozenset({"todo.write", "todo.configure"}),
     "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
     "paperless:use": frozenset({"paperless.use"}),
     "nextcloud:use": frozenset({"nextcloud.use"}),
@@ -98,19 +98,14 @@ SCOPES: dict[str, frozenset[str]] = {
     "admin:write": frozenset(
         {
             "admin.site",
-            "admin.gremien",
+            "admin.teams",
             "admin.types",
             "admin.roles",
             "admin.users",
-            "admin.group_mappings",
-            "gremien.gremium_roles",
             "admin.cd_variants",
-            "admin.delegations",
             "admin.deadlines",
             "admin.translations",
-            "admin.calendars",
-            "admin.order_statuses",
-            "admin.event_statuses",
+            "admin.statuses",
             "admin.documents",
             "admin.features",
             "webhook.manage",

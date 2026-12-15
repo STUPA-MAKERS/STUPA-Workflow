@@ -23,8 +23,8 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.policy import holds_gremium_permission
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumInfo
 from app.modules.gremien_overview.schemas import GremiumInfoIn, GremiumInfoLink, GremiumInfoOut
+from app.modules.teams.models import TeamInfo
 from app.shared.errors import ConflictError, ForbiddenError
 
 INFO_WRITE: Final = "info.write"
@@ -40,7 +40,7 @@ async def _editor_name(db: AsyncSession, principal_id: UUID | None) -> str | Non
     ).scalar_one_or_none()
 
 
-async def _out(db: AsyncSession, row: GremiumInfo | None, *, can_edit: bool) -> GremiumInfoOut:
+async def _out(db: AsyncSession, row: TeamInfo | None, *, can_edit: bool) -> GremiumInfoOut:
     """Build the answer from the row, or the empty Info without a row."""
     if row is None:
         return GremiumInfoOut(
@@ -63,7 +63,7 @@ async def _out(db: AsyncSession, row: GremiumInfo | None, *, can_edit: bool) -> 
 
 async def read_info(db: AsyncSession, principal: Principal, gremium_id: UUID) -> GremiumInfoOut:
     """Return the Info of a Gremium that the caller sees, with ``canEdit``."""
-    row = await db.get(GremiumInfo, gremium_id)
+    row = await db.get(TeamInfo, gremium_id)
     can_edit = await holds_gremium_permission(db, principal, INFO_WRITE, gremium_id)
     return await _out(db, row, can_edit=can_edit)
 
@@ -81,9 +81,7 @@ async def save_info(
     if not await holds_gremium_permission(db, principal, INFO_WRITE, gremium_id):
         raise ForbiddenError("not allowed to edit the info of this gremium")
     row = (
-        await db.execute(
-            select(GremiumInfo).where(GremiumInfo.gremium_id == gremium_id).with_for_update()
-        )
+        await db.execute(select(TeamInfo).where(TeamInfo.team_id == gremium_id).with_for_update())
     ).scalar_one_or_none()
     stored = 0 if row is None else row.version
     if body.version != stored:
@@ -99,10 +97,10 @@ async def save_info(
         "updated_by": editor_id,
     }
     upsert = (
-        pg_insert(GremiumInfo)
-        .values(gremium_id=gremium_id, **values)
-        .on_conflict_do_update(index_elements=[GremiumInfo.gremium_id], set_=values)
-        .returning(GremiumInfo)
+        pg_insert(TeamInfo)
+        .values(team_id=gremium_id, **values)
+        .on_conflict_do_update(index_elements=[TeamInfo.team_id], set_=values)
+        .returning(TeamInfo)
         .execution_options(populate_existing=True)
     )
     target = (await db.execute(upsert)).scalar_one()

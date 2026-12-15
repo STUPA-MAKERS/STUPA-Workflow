@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.modules.auth import oauth
 from app.modules.auth.principal import Principal
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 def test_the_scope_carries_only_paperless_use() -> None:
@@ -16,7 +17,7 @@ def test_the_scope_carries_only_paperless_use() -> None:
     assert oauth.parse_scope("read paperless:use") == ["read", "paperless:use"]
     assert all("admin.paperless" not in perms for perms in oauth.SCOPES.values())
     assert "paperless:use" in oauth.SCOPE_ORDER
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     capped = Principal(
         sub="a", roles=["admin"], scope_permissions=oauth.scope_permissions(["read"])
     )

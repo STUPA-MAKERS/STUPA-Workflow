@@ -32,7 +32,6 @@ from app.modules.delegations.schemas import (
     DelegationOut,
     MeetingDelegationContext,
     RecipientOut,
-    SubstituteCreate,
     VoteDelegationStatus,
 )
 from app.modules.delegations.service import (
@@ -43,7 +42,6 @@ from app.modules.delegations.service import (
     meeting_start_utc,
     voting_delegation_check,
 )
-from app.modules.gremien.models import DelegationSubstitute
 from app.settings import load_settings
 from app.shared.errors import (
     ConflictError,
@@ -786,81 +784,6 @@ async def test_require_pool_manage_other_gremium_denied() -> None:
         await _svc(db)._require_pool_manage(GREMIUM_ID, _actor())
 
 
-async def test_substitute_create_member_not_found_404() -> None:
-    """Answer 404 for an unknown member of a pool entry."""
-    sub = _me("sub")
-    member_id = uuid4()
-    db = fake_session(
-        result(sub),
-        result(),
-    )
-    db.get_results = [_gremium()]
-    with pytest.raises(NotFoundError, match="principal"):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, memberId=member_id, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
-async def test_substitute_create_substitute_not_found_404() -> None:
-    """Answer 404 for an unknown substitute of a pool entry."""
-    db = fake_session(result())
-    db.get_results = [_gremium()]
-    with pytest.raises(NotFoundError, match="principal"):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=uuid4()),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
-async def test_substitute_create_with_member_persists() -> None:
-    """Persist a member-bound pool entry.
-
-    The member and the substitute differ and no duplicate exists, so the service creates the
-    row. The fake session returns, in order: the substitute, the member, no duplicate, the
-    audit lock, the audit predecessor and the names.
-    """
-    sub = _me("sub")
-    member = _me("member")
-    db = fake_session(
-        result(sub),
-        result(member),
-        result(),
-        result(),
-        result(),
-        _names((sub.id, "Sub", None), (member.id, "Member", None)),
-    )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitute_create(
-        SubstituteCreate(gremiumId=GREMIUM_ID, memberId=member.id, substituteId=sub.id),
-        _actor(perms={"admin.delegations"}),
-    )
-    assert out.member_id == member.id
-    assert out.member_name == "Member"
-    assert out.substitute_name == "Sub"
-    assert db.committed == 1
-    assert any(isinstance(a, DelegationSubstitute) for a in db.added)
-
-
-async def test_substitute_create_no_member_dup_409() -> None:
-    """Refuse a duplicate gremium-wide entry with 409.
-
-    `member_id` is None, so the duplicate query takes the `is_(None)` branch, and a hit
-    gives 409.
-    """
-    sub = _me("sub")
-    db = fake_session(
-        result(sub),
-        result(SimpleNamespace(id=uuid4())),
-    )
-    db.get_results = [_gremium()]
-    with pytest.raises(ConflictError):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
 async def test_substitute_delete_success_audits() -> None:
     """Delete a pool entry and audit it.
 
@@ -1266,18 +1189,6 @@ async def test_revoke_admin_skips_meeting_lookup() -> None:
     db.get_results = [row]
     await _svc(db).revoke(row.id, _actor(perms={"admin.delegations"}))
     assert db.deleted == [row]
-
-
-async def test_substitute_create_member_equals_substitute_validation() -> None:
-    """Refuse a pool entry whose member and substitute are one person."""
-    sub = _me("sub")
-    db = fake_session(result(sub), result(sub))
-    db.get_results = [_gremium()]
-    with pytest.raises(ValidationProblem, match="differ"):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, memberId=sub.id, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
 
 
 async def test_substitutes_list_row_without_member() -> None:

@@ -54,9 +54,7 @@ def test_empty_bootstrap_sets() -> None:
 def test_is_bootstrap_matches_subject_regardless_of_email_verified() -> None:
     """Match the sub always, even without a verified email."""
     s = _settings(bootstrap_admin_subjects="sub-1")
-    assert bootstrap._is_bootstrap_principal(
-        _principal(sub="sub-1"), s, email_verified=False
-    )
+    assert bootstrap._is_bootstrap_principal(_principal(sub="sub-1"), s, email_verified=False)
 
 
 def test_is_bootstrap_matches_verified_email_case_insensitive() -> None:
@@ -110,16 +108,10 @@ async def test_login_verified_email_grants_unverified_does_not() -> None:
     s = _settings(bootstrap_admin_emails="admin@x.de")
     p = _principal(sub="kc|x", email="admin@x.de")
     db1 = fake_session()
-    assert (
-        await bootstrap.ensure_admin_for_principal(db1, s, p, email_verified=False)
-        is False
-    )
+    assert await bootstrap.ensure_admin_for_principal(db1, s, p, email_verified=False) is False
     assert db1.added == []
     db2 = fake_session(result(_ROLE_ID), result())
-    assert (
-        await bootstrap.ensure_admin_for_principal(db2, s, p, email_verified=True)
-        is True
-    )
+    assert await bootstrap.ensure_admin_for_principal(db2, s, p, email_verified=True) is True
     assert len(db2.added) == 1
 
 
@@ -127,9 +119,7 @@ async def test_login_noop_when_not_matched() -> None:
     s = _settings(bootstrap_admin_subjects="other")
     db = fake_session()
     assert (
-        await bootstrap.ensure_admin_for_principal(
-            db, s, _principal(), email_verified=True
-        )
+        await bootstrap.ensure_admin_for_principal(db, s, _principal(), email_verified=True)
         is False
     )
     assert db.added == []
@@ -168,9 +158,9 @@ async def test_sweep_noop_when_no_subjects() -> None:
     """
     db = fake_session()
     assert await bootstrap.ensure_bootstrap_admins(db, _settings()) == 0
-    assert await bootstrap.ensure_bootstrap_admins(
-        db, _settings(bootstrap_admin_emails="a@x.de")
-    ) == 0
+    assert (
+        await bootstrap.ensure_bootstrap_admins(db, _settings(bootstrap_admin_emails="a@x.de")) == 0
+    )
 
 
 async def test_sweep_noop_when_role_missing() -> None:

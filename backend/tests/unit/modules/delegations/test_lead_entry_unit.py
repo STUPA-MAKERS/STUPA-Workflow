@@ -24,6 +24,7 @@ from app.modules.delegations.service import DelegationService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from tests._support.flow_fakes import FakeSession, fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GREMIUM_ID = uuid4()
 MEETING_ID = uuid4()
@@ -484,6 +485,6 @@ async def test_lead_entry_by_the_admin_role() -> None:
         result(),
     )
     db.get_results = [_meeting(), _gremium(), _meeting()]
-    admin = Principal(sub="root", roles=["admin"])
+    admin = Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     out = await _svc(db).create(_lead_payload(a, b), admin)
     assert out.delegator_id == a.id

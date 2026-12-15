@@ -30,13 +30,13 @@ from app.modules.calendar.privacy import appointment_export, erase_appointments
 from app.modules.files.models import Attachment
 from app.modules.files.service import FilesService
 from app.modules.flow.models import State
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.nextcloud.models import NextcloudAccount
 from app.modules.notifications.push_models import PushSubscription
 from app.modules.orders.privacy import clear_buyer_names, erase_buyer, order_export
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.protocol.erasure import erase_candidate_names
+from app.modules.teams.erase import end_memberships_of
 from app.modules.todos.privacy import erase_todos, lock_personal_todos, todo_export
 from app.modules.voting.erasure import erase_candidacies
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -81,8 +81,8 @@ class PrincipalService:
         ``commit=False`` the keys collect in ``storage_keys``, and the caller removes
         them after its own commit.
 
-        The sender blocks of the account and of its e-mail go too. Without groups the
-        principal holds no gremium membership any more. The reason of an excuse is
+        The sender blocks of the account and of its e-mail go too. The memberships end
+        and stay as history (spec 003558). The reason of an excuse is
         personal data and goes; the attendance status stays, because the protocols carry
         it. Only rows with a reason change, so an older (self, absent) row does not meet
         the self-status check. A candidacy name and its copies in the protocol text go,
@@ -118,7 +118,7 @@ class PrincipalService:
         principal.calendar_token = None
         principal.oidc_groups = None
         principal.active = False
-        await sync_principal_memberships(self.session, principal)
+        await end_memberships_of(self.session, principal_id)
         await self.session.execute(
             update(MeetingAttendance)
             .where(

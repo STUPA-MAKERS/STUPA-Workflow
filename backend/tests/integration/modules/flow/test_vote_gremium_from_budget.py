@@ -97,7 +97,9 @@ async def _member(session: AsyncSession, gremium: Gremium, tag: str) -> Principa
     """A member of `gremium` with `vote.cast` and the global transition right."""
     row = PrincipalRow(sub=f"m-{gremium.slug}-{tag}", display_name="M", email=f"{tag}@x.de")
     role = GremiumRole(
-        gremium_id=gremium.id, key=f"r-{gremium.slug}"[:60], name_i18n={"de": "R"},
+        gremium_id=gremium.id,
+        key=f"r-{gremium.slug}"[:60],
+        name_i18n={"de": "R"},
         permissions=["vote.cast"],
     )
     session.add_all([row, role])
@@ -106,7 +108,8 @@ async def _member(session: AsyncSession, gremium: Gremium, tag: str) -> Principa
         GremiumMembership(principal_id=row.id, gremium_id=gremium.id, gremium_role_id=role.id)
     )
     return Principal(
-        sub=row.sub, permissions={"application.transition"},
+        sub=row.sub,
+        permissions={"application.transition"},
         groups={vote_group_key(str(gremium.id))},
     )
 
@@ -124,26 +127,34 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
         session.add(top)
         await session.flush()
         session.add(
-            FiscalYear(budget_id=top.id, year=2026, start_date=date(2026, 1, 1),
-                       end_date=date(2026, 12, 31), active=True)
+            FiscalYear(
+                budget_id=top.id,
+                year=2026,
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 12, 31),
+                active=True,
+            )
         )
         decider = Budget(
-            parent_id=top.id, key="C", path_key=f"T{tag}-C", name="Ressort",
+            parent_id=top.id,
+            key="C",
+            path_key=f"T{tag}-C",
+            name="Ressort",
             decision_gremium_id=g_a.id,
         )
         none_node = Budget(parent_id=top.id, key="N", path_key=f"T{tag}-N", name="Ohne")
         session.add_all([decider, none_node])
         await session.flush()
         leaf = Budget(parent_id=decider.id, key="L", path_key=f"T{tag}-C-L", name="Blatt")
-        app_type = ApplicationType(gremium_id=None, key=f"t-{tag}", name_i18n={},
-                                   has_budget=True)
+        app_type = ApplicationType(gremium_id=None, key=f"t-{tag}", name_i18n={}, has_budget=True)
         session.add_all([leaf, app_type])
         await session.commit()
         await FormVersionWriter(session).create_form_version(
             app_type.id,
             FormVersionCreate(
-                fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"},
-                                     required=True)],
+                fields=[
+                    FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)
+                ],
                 activate=True,
             ),
             "tester",
@@ -152,44 +163,64 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
         session.add(flow)
         await session.flush()
         states = {
-            "review": State(flow_version_id=flow.id, key="review", label_i18n={"de": "P"},
-                            is_initial=True),
+            "review": State(
+                flow_version_id=flow.id, key="review", label_i18n={"de": "P"}, is_initial=True
+            ),
             "auto": State(flow_version_id=flow.id, key="auto", label_i18n={"de": "Auto"}),
-            "gvote": State(flow_version_id=flow.id, key="gvote", label_i18n={"de": "GV"},
-                           edit_allowed=False, kind="vote",
-                           config={"gremiumSource": "budget"}),
+            "gvote": State(
+                flow_version_id=flow.id,
+                key="gvote",
+                label_i18n={"de": "GV"},
+                edit_allowed=False,
+                kind="vote",
+                config={"gremiumSource": "budget"},
+            ),
             "asta": State(flow_version_id=flow.id, key="asta", label_i18n={"de": "AStA"}),
-            "done": State(flow_version_id=flow.id, key="done", label_i18n={"de": "OK"},
-                          is_terminal=True),
-            "rejected": State(flow_version_id=flow.id, key="rejected",
-                              label_i18n={"de": "Nein"}, is_terminal=True),
+            "done": State(
+                flow_version_id=flow.id, key="done", label_i18n={"de": "OK"}, is_terminal=True
+            ),
+            "rejected": State(
+                flow_version_id=flow.id, key="rejected", label_i18n={"de": "Nein"}, is_terminal=True
+            ),
         }
         session.add_all(list(states.values()))
         await session.flush()
 
         def _t(src: str, dst: str, order: int, **kw: object) -> Transition:
             return Transition(
-                flow_version_id=flow.id, from_state_id=states[src].id,
-                to_state_id=states[dst].id, label_i18n={"de": f"{src}>{dst}"},
-                order=order, **kw,
+                flow_version_id=flow.id,
+                from_state_id=states[src].id,
+                to_state_id=states[dst].id,
+                label_i18n={"de": f"{src}>{dst}"},
+                order=order,
+                **kw,
             )
 
         to_vote = _t("review", "gvote", 0, actions=[{"type": "addToNextSession"}])
         escalate = _t("gvote", "asta", 2, actions=[], guard={"isInVoteGremium": True})
-        session.add_all([
-            to_vote,
-            _t("auto", "gvote", 0, actions=[], automatic=True),
-            _t("gvote", "done", 0, actions=[], branch="pass"),
-            _t("gvote", "rejected", 1, actions=[], branch="fail"),
-            escalate,
-            _t("asta", "done", 0, actions=[]),
-        ])
+        session.add_all(
+            [
+                to_vote,
+                _t("auto", "gvote", 0, actions=[], automatic=True),
+                _t("gvote", "done", 0, actions=[], branch="pass"),
+                _t("gvote", "rejected", 1, actions=[], branch="fail"),
+                escalate,
+                _t("asta", "done", 0, actions=[]),
+            ]
+        )
         await session.commit()
         return _World(
-            g_a=g_a.id, g_b=g_b.id, member_a=member_a, member_b=member_b,
-            leaf=leaf.id, no_gremium=none_node.id, decider=decider.id,
+            g_a=g_a.id,
+            g_b=g_b.id,
+            member_a=member_a,
+            member_b=member_b,
+            leaf=leaf.id,
+            no_gremium=none_node.id,
+            decider=decider.id,
             states={k: v.id for k, v in states.items()},
-            to_vote=to_vote.id, escalate=escalate.id, app_type=app_type.id,
+            to_vote=to_vote.id,
+            escalate=escalate.id,
+            app_type=app_type.id,
         )
 
 
@@ -198,15 +229,19 @@ async def _app(
 ) -> uuid.UUID:
     created, _ = await ApplicationsService(session).create(
         ApplicationCreate.model_validate(
-            {"typeId": str(world.app_type), "data": {"title": "Antrag"},
-             "applicantEmail": "a@example.org"}
+            {
+                "typeId": str(world.app_type),
+                "data": {"title": "Antrag"},
+                "applicantEmail": "a@example.org",
+            }
         )
     )
     await session.execute(
         update(Application)
         .where(Application.id == created.id)
         .values(
-            budget_id=budget, current_state_id=world.states[state],
+            budget_id=budget,
+            current_state_id=world.states[state],
             email_confirmed_at=datetime.now(UTC),
         )
     )
@@ -223,8 +258,12 @@ async def _snapshot(session: AsyncSession, app_id: uuid.UUID) -> uuid.UUID | Non
 
 
 async def _meeting(session: AsyncSession, gremium: uuid.UUID, days: int) -> uuid.UUID:
-    meeting = Meeting(gremium_id=gremium, title="Sitzung",
-                      date=date.today() + timedelta(days=days), status="planned")
+    meeting = Meeting(
+        gremium_id=gremium,
+        title="Sitzung",
+        date=date.today() + timedelta(days=days),
+        status="planned",
+    )
     session.add(meeting)
     await session.commit()
     return meeting.id
@@ -250,9 +289,7 @@ async def test_dynamic_vote_state_end_to_end(
         meeting_a = await _meeting(session, world.g_a, 3)
         meeting_b = await _meeting(session, world.g_b, 3)
 
-        listed = {
-            t.id: t for t in await FlowService(session).available_transitions(app_id, ADMIN)
-        }
+        listed = {t.id: t for t in await FlowService(session).available_transitions(app_id, ADMIN)}
         assert listed[world.to_vote].adds_to_agenda is True
         assert listed[world.to_vote].agenda_gremium_id == world.g_a
 
@@ -282,9 +319,7 @@ async def test_dynamic_vote_state_end_to_end(
         assert app_id in {t.id for t in await listing.list_tasks(world.member_a)}
         assert app_id not in {t.id for t in await listing.list_tasks(world.member_b)}
         assert world.escalate in {
-            t.id for t in await FlowService(session).available_transitions(
-                app_id, world.member_a
-            )
+            t.id for t in await FlowService(session).available_transitions(app_id, world.member_a)
         }
 
         with pytest.raises(ConflictError) as locked:
@@ -338,9 +373,7 @@ async def test_fail_closed_without_a_deciding_gremium(
     async with maker() as session:
         app_id = await _app(session, world, budget=budget)
         flow = FlowService(session)
-        assert world.to_vote not in {
-            t.id for t in await flow.available_transitions(app_id, ADMIN)
-        }
+        assert world.to_vote not in {t.id for t in await flow.available_transitions(app_id, ADMIN)}
         with pytest.raises(ConflictError) as fired:
             await flow.fire(app_id, world.to_vote, ADMIN)
         assert fired.value.code == "no_vote_gremium"
@@ -356,9 +389,12 @@ async def test_fail_closed_without_a_deciding_gremium(
 
         auto_id = await _app(session, world, budget=budget, state="auto")
         assert await flow.auto_advance(auto_id, ADMIN) is None
-        assert await session.scalar(
-            select(Application.current_state_id).where(Application.id == auto_id)
-        ) == world.states["auto"]
+        assert (
+            await session.scalar(
+                select(Application.current_state_id).where(Application.id == auto_id)
+            )
+            == world.states["auto"]
+        )
 
 
 async def test_automatic_entry_with_a_deciding_gremium(
@@ -396,20 +432,24 @@ async def test_force_and_revert_follow_the_snapshot(
         await session.commit()
         with pytest.raises(ConflictError) as reverted:
             await flow.revert_status(
-                app_id, from_state_id=world.states["gvote"],
-                to_state_id=world.states["asta"], actor="admin", reverted_audit_id=1,
+                app_id,
+                from_state_id=world.states["gvote"],
+                to_state_id=world.states["asta"],
+                actor="admin",
+                reverted_audit_id=1,
             )
         assert reverted.value.code == "no_vote_gremium"
 
         await session.execute(
-            update(Budget).where(Budget.id == world.decider).values(
-                decision_gremium_id=world.g_b
-            )
+            update(Budget).where(Budget.id == world.decider).values(decision_gremium_id=world.g_b)
         )
         await session.commit()
         await flow.revert_status(
-            app_id, from_state_id=world.states["gvote"],
-            to_state_id=world.states["asta"], actor="admin", reverted_audit_id=1,
+            app_id,
+            from_state_id=world.states["gvote"],
+            to_state_id=world.states["asta"],
+            actor="admin",
+            reverted_audit_id=1,
         )
         assert await _snapshot(session, app_id) == world.g_b
 
@@ -430,9 +470,7 @@ async def test_fixed_gremium_vote_state_still_works(
         )
         await session.commit()
         app_id = await _app(session, world, budget=None)
-        listed = {
-            t.id: t for t in await FlowService(session).available_transitions(app_id, ADMIN)
-        }
+        listed = {t.id: t for t in await FlowService(session).available_transitions(app_id, ADMIN)}
         assert listed[world.to_vote].agenda_gremium_id == world.g_b
         await FlowService(session).fire(app_id, world.to_vote, ADMIN)
         assert await _snapshot(session, app_id) == world.g_b
@@ -467,13 +505,9 @@ async def test_a_stale_vote_of_another_gremium_never_decides(
         await AgendaService(session).add(meeting_a, application_id=app_id)
         await flow.fire(app_id, world.escalate, world.member_a)
         await session.execute(
-            update(Budget).where(Budget.id == world.decider).values(
-                decision_gremium_id=world.g_b
-            )
+            update(Budget).where(Budget.id == world.decider).values(decision_gremium_id=world.g_b)
         )
-        await session.execute(
-            update(Meeting).where(Meeting.id == meeting_a).values(status="live")
-        )
+        await session.execute(update(Meeting).where(Meeting.id == meeting_a).values(status="live"))
         await session.commit()
         await flow.force_status(app_id, world.states["gvote"], ADMIN, reason="other", note="back")
         assert await _snapshot(session, app_id) == world.g_b
@@ -481,10 +515,21 @@ async def test_a_stale_vote_of_another_gremium_never_decides(
         config = VoteConfig.model_validate(
             {"options": ["yes", "no", "abstain"], "majorityRule": "simple"}
         ).model_dump(by_alias=True)
-        draft = Vote(application_id=app_id, meeting_id=meeting_a, eligible_group=str(world.g_a),
-                     config=config, status="draft", eligible_count=1)
-        stale = Vote(application_id=app_id, eligible_group=str(world.g_a),
-                     config=config, status="open", eligible_count=1)
+        draft = Vote(
+            application_id=app_id,
+            meeting_id=meeting_a,
+            eligible_group=str(world.g_a),
+            config=config,
+            status="draft",
+            eligible_count=1,
+        )
+        stale = Vote(
+            application_id=app_id,
+            eligible_group=str(world.g_a),
+            config=config,
+            status="open",
+            eligible_count=1,
+        )
         session.add_all([draft, stale])
         await session.commit()
 

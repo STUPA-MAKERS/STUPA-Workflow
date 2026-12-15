@@ -737,18 +737,6 @@ async def list_substitutes(gremium_id: str) -> dict:
     return await api().get("/delegations/substitutes", params=params(gremiumId=gremium_id))
 
 
-@group.tool
-async def create_substitute(substitute: S.SubstituteCreate) -> dict:
-    """Add a stand-in to the substitute pool of a Gremium."""
-    return await api().post("/delegations/substitutes", json=dump_create(substitute))
-
-
-@group.tool
-async def delete_substitute(substitute_id: str) -> dict:
-    """Remove a stand-in from the substitute pool."""
-    return await api().delete(f"/delegations/substitutes/{substitute_id}")
-
-
 # The upload allowlist of the platform (`backend/app/modules/files/mime.py`,
 # `_EXT_TO_MIME`): file extension to the content type that the tool sends. The server
 # sniffs the bytes with libmagic and ignores the claimed type, but it rejects a file

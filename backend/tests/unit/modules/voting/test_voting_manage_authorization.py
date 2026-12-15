@@ -21,14 +21,11 @@ from app.modules.gremien import gremium_roles as gremium_roles_mod
 from app.modules.voting.service import VotingService, manages_votes_in_gremium
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
-def _patch_permitted(
-    monkeypatch: pytest.MonkeyPatch, permitted: set[object]
-) -> None:
-    async def _fake(
-        _session: object, _sub: str, _perm: str, _now: object = None
-    ) -> set[object]:
+def _patch_permitted(monkeypatch: pytest.MonkeyPatch, permitted: set[object]) -> None:
+    async def _fake(_session: object, _sub: str, _perm: str, _now: object = None) -> set[object]:
         return permitted
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
@@ -36,7 +33,7 @@ def _patch_permitted(
 
 async def test_manage_admin_ok() -> None:
     """The `admin` role may manage every vote (first branch)."""
-    principal = Principal(sub="a", roles=["admin"])
+    principal = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
@@ -44,9 +41,7 @@ async def test_manage_global_vote_manage_is_gone() -> None:
     """A stale global `vote.manage` row grants nothing: the key is gremium-only."""
     principal = Principal(sub="m", permissions={"vote.manage"})
     with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group(
-            "stupa", None, principal
-        )
+        await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
 async def test_manage_admin_read_token_denied() -> None:
@@ -55,9 +50,7 @@ async def test_manage_admin_read_token_denied() -> None:
         sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
     )
     with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group(
-            "stupa", None, principal
-        )
+        await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
 async def test_manage_gremium_session_manage_ok(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -67,9 +60,7 @@ async def test_manage_gremium_session_manage_ok(monkeypatch: pytest.MonkeyPatch)
     """
     gid = uuid4()
 
-    async def _fake(
-        _session: object, _sub: str, perm: str, _now: object = None
-    ) -> set[object]:
+    async def _fake(_session: object, _sub: str, perm: str, _now: object = None) -> set[object]:
         return {gid} if perm == "session.manage" else set()
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
@@ -100,9 +91,7 @@ async def test_manage_gremium_role_capped_by_scope(
     _patch_permitted(monkeypatch, {gid})
     principal = Principal(sub="g", scope_permissions=frozenset({"application.read"}))
     with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group(
-            str(gid), None, principal
-        )
+        await VotingService(fake_session()).assert_can_manage_group(str(gid), None, principal)
 
 
 async def test_manage_gremium_role_denied(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,18 +100,14 @@ async def test_manage_gremium_role_denied(monkeypatch: pytest.MonkeyPatch) -> No
     _patch_permitted(monkeypatch, set())
     principal = Principal(sub="g")
     with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group(
-            str(gid), None, principal
-        )
+        await VotingService(fake_session()).assert_can_manage_group(str(gid), None, principal)
 
 
 async def test_manage_unresolvable_group_denied() -> None:
     """A free group key without a UUID and without a meeting resolves no Gremium: 403."""
     principal = Principal(sub="x")
     with pytest.raises(ForbiddenError):
-        await VotingService(fake_session()).assert_can_manage_group(
-            "freikey", None, principal
-        )
+        await VotingService(fake_session()).assert_can_manage_group("freikey", None, principal)
 
 
 async def test_manage_resolves_gremium_via_meeting(
@@ -158,7 +143,7 @@ async def test_manage_meeting_without_gremium_falls_back_to_group(
 async def test_assert_can_manage_loaded_vote_delegates() -> None:
     """`assert_can_manage` delegates to the group variant (admin short circuit)."""
     vote = SimpleNamespace(eligible_group="stupa", meeting_id=None)
-    principal = Principal(sub="a", roles=["admin"])
+    principal = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     await VotingService(fake_session()).assert_can_manage(
         vote,  # pyright: ignore[reportArgumentType]
         principal,
@@ -168,10 +153,8 @@ async def test_assert_can_manage_loaded_vote_delegates() -> None:
 async def test_assert_can_manage_vote_loads_then_checks() -> None:
     """`assert_can_manage_vote` loads the vote, raises 404 if it is gone, then checks."""
     vote = SimpleNamespace(id=uuid4(), eligible_group="stupa", meeting_id=None)
-    principal = Principal(sub="a", roles=["admin"])
-    await VotingService(fake_session(result(vote))).assert_can_manage_vote(
-        vote.id, principal
-    )
+    principal = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    await VotingService(fake_session(result(vote))).assert_can_manage_vote(vote.id, principal)
 
 
 async def test_manage_admin_standalone_gremium_vote_ok(
@@ -179,10 +162,8 @@ async def test_manage_admin_standalone_gremium_vote_ok(
 ) -> None:
     """The gremium rule admits the admin role without a gremium role (admin bypass)."""
     _patch_permitted(monkeypatch, set())
-    principal = Principal(sub="a", roles=["admin"])
-    await VotingService(fake_session()).assert_can_manage_group(
-        str(uuid4()), None, principal
-    )
+    principal = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    await VotingService(fake_session()).assert_can_manage_group(str(uuid4()), None, principal)
 
 
 async def test_gremium_rule_admin_token_scope_capped(
@@ -191,9 +172,7 @@ async def test_gremium_rule_admin_token_scope_capped(
     """`manages_votes_in_gremium` caps the admin bypass and the roles by the scope."""
     gid = uuid4()
     _patch_permitted(monkeypatch, set())
-    votes_token = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"vote.manage"})
-    )
+    votes_token = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"vote.manage"}))
     read_token = Principal(
         sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
     )

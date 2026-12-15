@@ -472,7 +472,7 @@ class AuditService:
 
         This query has NO Gremium filter, on purpose. ``audit.read`` is a global,
         platform-wide read view. If the platform ever needs a scoped audit, restrict
-        both this query and the resolvers to the ``GremiumMembership`` set of the
+        both this query and the resolvers to the teams of the
         caller.
 
         Returns:

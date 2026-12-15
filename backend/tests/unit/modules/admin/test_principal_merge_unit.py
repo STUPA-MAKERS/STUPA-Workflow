@@ -34,6 +34,7 @@ from app.modules.admin.schemas import (
     MergeResultOut,
 )
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 OLD = uuid.UUID(int=1)
 NEW = uuid.UUID(int=2)
@@ -469,7 +470,7 @@ async def test_effective_rights(monkeypatch: pytest.MonkeyPatch) -> None:
 
     async def resolve(_db: object, row: _Row, _now: object) -> Principal:
         if row.sub == "boss":
-            return Principal(sub="boss", roles=["admin"])
+            return Principal(sub="boss", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
         return Principal(sub=row.sub, permissions={"budget.view"})
 
     monkeypatch.setattr(merge_mod, "resolve_principal", resolve)

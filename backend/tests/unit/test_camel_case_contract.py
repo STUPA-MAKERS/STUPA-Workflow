@@ -56,6 +56,4 @@ def test_the_openapi_contract_holds_no_snake_case_property() -> None:
         if "_" in prop and prop not in _ALLOWED
     )
 
-    assert not offenders, "snake_case leaks into the JSON contract:\n" + "\n".join(
-        offenders
-    )
+    assert not offenders, "snake_case leaks into the JSON contract:\n" + "\n".join(offenders)

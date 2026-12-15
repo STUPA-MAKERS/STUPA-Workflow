@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import distinct, func, or_, select, update
+from sqlalchemy import func, or_, select, update
 
 from app.modules.admin.schemas import (
     GremiumAdminOut,
@@ -20,18 +20,17 @@ from app.modules.audit.actions import AuditAction
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.files.service import FilesService
-from app.modules.gremien.gremium_roles import GremiumRoleService
 from app.modules.gremien.models import (
     DEFAULT_TERM_START_MONTH,
     Gremium,
-    GremiumMembership,
-    GremiumRole,
 )
 from app.modules.meetings.models import Meeting, MeetingSettings
 from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.site_config.models import CdVariant
+from app.modules.teams import holders
 from app.modules.teams.members import ensure_gremium_team
-from app.modules.teams.models import Team
+from app.modules.teams.models import Membership, Team
+from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoComment
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -124,25 +123,14 @@ class GremiumOps(ConfigServiceBase):
         members page counts only the active rows.
         """
         rows = (await self.session.scalars(select(Gremium).order_by(Gremium.name))).all()
-        member_rows = (
-            await self.session.execute(
-                select(
-                    GremiumMembership.gremium_id,
-                    func.count(distinct(GremiumMembership.principal_id)),
-                )
-                .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-                .where(PrincipalRow.active.is_(True))
-                .group_by(GremiumMembership.gremium_id)
-            )
-        ).all()
+        members: dict[UUID, int] = {
+            r.id: len(await holders.member_ids(self.session, [r.id])) for r in rows
+        }
         role_rows = (
             await self.session.execute(
-                select(GremiumRole.gremium_id, func.count(GremiumRole.id)).group_by(
-                    GremiumRole.gremium_id
-                )
+                select(TeamRole.team_id, func.count(TeamRole.id)).group_by(TeamRole.team_id)
             )
         ).all()
-        members: dict[UUID, int] = {gid: int(n) for gid, n in member_rows}
         roles: dict[UUID, int] = {gid: int(n) for gid, n in role_rows}
         return [
             GremiumAdminOut(
@@ -184,8 +172,12 @@ class GremiumOps(ConfigServiceBase):
         )
         self.session.add(row)
         await self.session.flush()
-        await GremiumRoleService(self.session).ensure_forced_roles(row.id)
-        team_id = await ensure_gremium_team(self.session, row.id)
+        team_id = await ensure_gremium_team(self.session, row.id, row.name)
+        await self._sync_team(row)
+        creator = await self.session.scalar(
+            select(PrincipalRow.id).where(PrincipalRow.sub == actor)
+        )
+        await holders.make_new_team_roles(self.session, team_id, creator, actor)
         await ensure_team_board(self.session, team_id, row.name)
         await self._audit(
             actor,
@@ -297,6 +289,7 @@ class GremiumOps(ConfigServiceBase):
         if "chair_role_id" in payload.model_fields_set:
             await self._require_own_role(row.id, payload.chair_role_id)
             _set_chair_role(row, payload.chair_role_id)
+        await self._sync_team(row)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "gremium", row.id, data)
         await self.session.commit()
         return _gremium_out(row)
@@ -365,8 +358,17 @@ class GremiumOps(ConfigServiceBase):
                 application (`gremium_decides_vote`), a budget belongs to the
                 gremium (`gremium_has_budget`), or a vote of the gremium is open
                 (`open_vote`), or the team of the gremium has sub-teams
-                (`team_has_sub_teams`, F/collaboration/teams/003062) (409).
+                (`team_has_sub_teams`, F/collaboration/teams/003062), or a role of
+                its team has or had a membership (`team_has_history`, spec 003566)
+                (409).
         """
+        history = await self.session.scalar(
+            select(Membership.id)
+            .join(TeamRole, TeamRole.id == Membership.role_id)
+            .where(TeamRole.team_id == gremium_id)
+        )
+        if history is not None:
+            raise ConflictError("a role of the team has a membership", code="team_has_history")
         await self._lock_budget_trees(gremium_id)
         row = await self.session.scalar(
             select(Gremium)
@@ -564,12 +566,31 @@ class GremiumOps(ConfigServiceBase):
         """
         if role_id is None:
             return
-        role = await self.session.get(GremiumRole, role_id)
-        if role is None or role.gremium_id != gremium_id:
+        role = await self.session.get(TeamRole, role_id)
+        if role is None or role.team_id != gremium_id:
             raise ValidationProblem(
                 "The Vorsitz role is no role of this gremium.",
                 errors=[{"field": "chairRoleId", "msg": "not_a_role_of_this_gremium"}],
             )
+
+    async def _sync_team(self, row: Gremium) -> None:
+        """Copy the name, the slug, the design and the Vorsitz role to the team of the Gremium.
+
+        The Gremium is the meeting settings of its team, with the same id (spec 003525).
+        """
+        team = await self.session.get(Team, row.id)
+        if team is None:
+            return
+        team.name = row.name
+        taken = await self.session.scalar(
+            select(Team.id).where(Team.slug == row.slug, Team.id != team.id)
+        )
+        if taken is None:
+            team.slug = row.slug
+        team.cd_variant_id = row.cd_variant_id
+        team.default_lang = row.default_lang
+        team.chair_role_id = row.chair_role_id
+        await self.session.flush()
 
     async def _gremium_by_slug(self, slug: str) -> Gremium | None:
         return (await self.session.scalars(select(Gremium).where(Gremium.slug == slug))).first()

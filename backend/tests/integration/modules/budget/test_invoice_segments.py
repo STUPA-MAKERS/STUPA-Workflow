@@ -65,9 +65,7 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
 
     async def invoice(number: str, gross: str) -> uuid.UUID:
         out = await svc.create_invoice(
-            InvoiceCreate(
-                number=f"{number}-{suffix}", issueDate=day, grossAmount=Decimal(gross)
-            ),
+            InvoiceCreate(number=f"{number}-{suffix}", issueDate=day, grossAmount=Decimal(gross)),
             actor="t",
         )
         return out.id
@@ -84,8 +82,11 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     ):
         await svc.book_expense(
             ExpenseCreate(
-                amount=Decimal("5.00"), description="Anzahlung", budgetId=budget_id,
-                fiscalYearId=fy_id, invoiceId=invoice_id,
+                amount=Decimal("5.00"),
+                description="Anzahlung",
+                budgetId=budget_id,
+                fiscalYearId=fy_id,
+                invoiceId=invoice_id,
             ),
             actor="t",
         )
@@ -119,12 +120,16 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     assert big.counts.model_dump() == {"all": 2, "inbox": 0, "booked": 1, "paid": 1}
 
     scoped = await svc.list_invoices_paged(
-        issue_from=day.isoformat(), issue_to=day.isoformat(),
+        issue_from=day.isoformat(),
+        issue_to=day.isoformat(),
         visible_gremium_ids={gremium.id},
     )
     assert scoped.counts.model_dump() == {"all": 4, "inbox": 2, "booked": 1, "paid": 1}
     scoped_inbox = await svc.list_invoices_paged(
-        issue_from=day.isoformat(), issue_to=day.isoformat(), status="open", booked=False,
+        issue_from=day.isoformat(),
+        issue_to=day.isoformat(),
+        status="open",
+        booked=False,
         visible_gremium_ids={gremium.id},
     )
     assert {i.id for i in scoped_inbox.items} == {inbox, booked_hidden}

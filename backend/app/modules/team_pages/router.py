@@ -18,7 +18,6 @@ from app.modules.team_pages.info import TeamInfoService
 from app.modules.team_pages.schemas import (
     TeamCreate,
     TeamDetailOut,
-    TeamMemberIn,
     TeamOut,
     TeamPatch,
 )
@@ -84,34 +83,6 @@ async def delete_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> Res
     await TeamService(db).delete(team_id, principal)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.put(
-    "/{team_id}/members/{principal_id}",
-    response_model=TeamDetailOut,
-    responses=_errors(401, 403, 404, 409, 422),
-)
-async def set_team_member(
-    team_id: UUID, principal_id: UUID, payload: TeamMemberIn, principal: ReaderDep, db: DbSession
-) -> TeamDetailOut:
-    """Add a person to a free team or change the role (spec 003063)."""
-    out = await TeamService(db).set_member(team_id, principal_id, payload, principal)
-    await db.commit()
-    return out
-
-
-@router.delete(
-    "/{team_id}/members/{principal_id}",
-    response_model=TeamDetailOut,
-    responses=_errors(401, 403, 404, 409),
-)
-async def remove_team_member(
-    team_id: UUID, principal_id: UUID, principal: ReaderDep, db: DbSession
-) -> TeamDetailOut:
-    """Remove a person from a free team; the last manager stays."""
-    out = await TeamService(db).remove_member(team_id, principal_id, principal)
-    await db.commit()
-    return out
 
 
 @router.get("/{team_id}/info", response_model=GremiumInfoOut, responses=_errors(401, 403, 404))

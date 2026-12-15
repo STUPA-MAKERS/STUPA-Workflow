@@ -35,13 +35,7 @@ from app.modules.admin.schemas import (
     WebhookUpdate,
 )
 from app.modules.admin.service import ConfigService
-from app.modules.admin.service.application_types import _type_out
-from app.modules.admin.service.gremien import _gremium_out
-from app.modules.admin.service.rbac import (
-    _assignment_out,
-    _mapping_out,
-    _principal_out,
-)
+from app.modules.admin.service.rbac import _principal_out
 from app.modules.admin.service.service_base import _iso
 from app.modules.admin.service.webhooks import (
     _delivery_reason_class,
@@ -59,6 +53,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.identity_rows import sub_ref
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 class FakeResult:
@@ -280,23 +275,6 @@ def test_iso_none_and_value() -> None:
     assert _iso(datetime(2026, 1, 2, tzinfo=UTC)) == "2026-01-02T00:00:00+00:00"
 
 
-def test_mappers_roundtrip() -> None:
-    g = _gremium_out(gremium_row(quorum_percent=50))
-    assert g.quorum_percent == 50
-
-    t = _type_out(type_row(comparison_offers={"required": True}))
-    assert t.comparison_offers == {"required": True}
-
-    a = _assignment_out(assignment_row(granted_by="bootstrap"))
-    assert a.granted_by == "bootstrap"
-
-    w = _webhook_out(webhook_row())
-    assert w.active is True
-
-    m = _mapping_out(mapping_row())
-    assert m.oidc_group == "grp"
-
-
 def test_principal_out_active_none_defaults_true() -> None:
     """An active value of None means the default True. An explicit False stays False."""
     out = _principal_out(principal_row(active=None), [])
@@ -450,7 +428,7 @@ async def test_update_gremium_not_found() -> None:
         await s.update_gremium(uuid.uuid4(), GremiumUpdate(name="x"), "admin")
 
 
-_ADMIN = Principal(sub="admin", roles=["admin"])
+_ADMIN = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def todo_locks(*comment_ids: Any) -> list[FakeResult]:

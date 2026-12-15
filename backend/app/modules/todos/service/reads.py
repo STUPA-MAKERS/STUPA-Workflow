@@ -42,7 +42,7 @@ class ReadOps(TodoServiceBase):
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         if not token_reads(principal):
             raise ForbiddenError("The token scope does not allow to-dos.")
@@ -100,7 +100,7 @@ class ReadOps(TodoServiceBase):
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=True)
 
@@ -114,7 +114,7 @@ class ReadOps(TodoServiceBase):
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=False)
 

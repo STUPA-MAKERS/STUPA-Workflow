@@ -33,9 +33,7 @@ def _store(*meetings: Any) -> Any:
 
 
 def _meeting(**over: Any) -> Any:
-    return SimpleNamespace(
-        **{"id": uuid4(), "gremium_id": GID, "date": date(2026, 11, 6), **over}
-    )
+    return SimpleNamespace(**{"id": uuid4(), "gremium_id": GID, "date": date(2026, 11, 6), **over})
 
 
 async def _first(db: Any, first_id: UUID | None, **over: Any) -> UUID | None:

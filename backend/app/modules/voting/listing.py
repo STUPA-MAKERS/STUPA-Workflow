@@ -3,7 +3,7 @@
 The list applies the read rule of ``VotingService.assert_can_read`` in SQL:
 
 * A meeting vote follows the meeting: the gremien of the meeting read scope
-  (membership with any role, the substitute pool, ``meeting.view_all``, the admin
+  (membership with any role, the substitute pool, ``meeting.view``, the admin
   role), or a meeting in which the caller receives a delegation.
 * A vote without a meeting is readable with ``application.read`` or
   ``application.read_all``, for an eligible voter (the group key ``vote:<gremium>``),

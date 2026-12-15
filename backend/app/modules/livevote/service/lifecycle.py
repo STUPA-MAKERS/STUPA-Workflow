@@ -115,7 +115,7 @@ class LifecycleOps(HandoverOps):
         """Create a meeting in status ``planned``.
 
         Only a meeting manager (``session.manage``) or the holder of the global
-        ``meeting.edit_all`` may create a meeting (spec 003318).
+        ``agenda.write`` may create a meeting (spec 003318).
 
         A public meeting gets its join link at once, so the link can go into the invitation.
         """

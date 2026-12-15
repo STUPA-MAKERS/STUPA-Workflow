@@ -27,6 +27,7 @@ from app.modules.livevote.service import MeetingService
 from app.modules.meetings import rules as permissions_mod
 from app.modules.meetings.models import Meeting
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = uuid4()
 PID = uuid4()
@@ -74,12 +75,20 @@ def test_principal_scope_allows_and_is_admin() -> None:
     capped = Principal(sub="x", scope_permissions=frozenset({"application.read"}))
     assert capped.scope_allows("session.manage") is False
     assert capped.scope_allows("application.read") is True
-    assert Principal(sub="x", roles=["admin"]).is_admin is True
+    assert (
+        Principal(sub="x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)).is_admin is True
+    )
     assert Principal(sub="x").is_admin is False
 
 
 def test_admin_bypass_respects_the_scope() -> None:
-    assert admin_bypass(Principal(sub="a", roles=["admin"]), "session.manage") is True
+    assert (
+        admin_bypass(
+            Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
+            "session.manage",
+        )
+        is True
+    )
     assert admin_bypass(_scoped("read", roles=["admin"]), "session.manage") is False
     assert admin_bypass(_scoped("meetings:write", roles=["admin"]), "session.manage") is True
     assert admin_bypass(Principal(sub="m"), "session.manage") is False
@@ -173,7 +182,7 @@ async def test_admin_read_token_sees_all_but_cannot_manage(nobody: None) -> None
 
 async def test_admin_session_manages_and_finalizes(nobody: None) -> None:
     svc = MeetingService(fake_session())
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     meeting = _meeting()
     assert await svc.can_manage(GID, admin) is True
     assert await svc.can_finalize(meeting, admin) is True
@@ -215,7 +224,9 @@ async def test_listing_flags_of_a_chair_session(chair: None) -> None:
 async def test_listing_flags_of_an_admin_session(nobody: None) -> None:
     m = _row()
     db = fake_session(result(), result(), result(), result(PID), result())
-    out = await MeetingService(db)._decorate([m], Principal(sub="a", roles=["admin"]))
+    out = await MeetingService(db)._decorate(
+        [m], Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     flags = out[0]
     assert flags.is_protokollant is True
     assert (flags.can_manage, flags.can_write, flags.can_finalize) == (True, True, True)

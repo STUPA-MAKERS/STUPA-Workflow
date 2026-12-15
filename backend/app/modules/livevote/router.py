@@ -242,7 +242,7 @@ async def create_meeting(
     """Create a meeting in status ``planned``.
 
     The caller must hold the gremium permission ``session.manage`` in the Gremium of
-    the meeting, the global ``meeting.edit_all`` or the admin role. The service raises
+    the meeting, the global ``agenda.write`` or the admin role. The service raises
     403 otherwise. The members of the Gremium receive a meeting mail.
     """
     meeting = await service.create(payload, principal)
@@ -265,7 +265,7 @@ async def list_meeting_members(
     """List the current Gremium members as protokollant candidates.
 
     The caller must be able to create a meeting of the Gremium (``session.manage``,
-    ``meeting.edit_all`` or admin). The list fills the protokollant picker in the create
+    ``agenda.write`` or admin). The list fills the protokollant picker in the create
     dialog before a roster exists. ``canKeepProtocol`` marks the members with
     ``protocol.write``: only they can be the protokollant.
     """
@@ -287,7 +287,7 @@ async def get_meeting_defaults(
     Guests vote only where the Gremium allows it and, while ``guestsWatchWithQuorum`` is
     on, has no quorum (spec 000905); the create dialog
     reads it before the meeting exists. The caller must be able to create a meeting of the
-    gremium (``session.manage``, ``meeting.edit_all`` or admin).
+    gremium (``session.manage``, ``agenda.write`` or admin).
     """
     if not await service.can_edit_settings(gremium_id, principal):
         raise ForbiddenError("not allowed to manage meetings for this committee")

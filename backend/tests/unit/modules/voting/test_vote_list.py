@@ -29,6 +29,7 @@ from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.paging import Page
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = UUID("00000000-0000-0000-0000-00000000c0de")
 OTHER = UUID("00000000-0000-0000-0000-00000000beef")
@@ -101,7 +102,12 @@ async def test_scope_application_reader_does_not_read_gremium_polls(
 
 
 async def test_scope_admin_reads_every_standalone_vote_and_poll(scope: dict[str, Any]) -> None:
-    sql = _sql(await listing.read_scope(fake_session(), Principal(sub="a", roles=["admin"])))
+    sql = _sql(
+        await listing.read_scope(
+            fake_session(),
+            Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
+        )
+    )
     assert "vote.meeting_id IS NULL" in sql
     assert "vote.kind" not in sql
 
@@ -178,8 +184,13 @@ async def test_list_orders_decorates_and_reads_own_ballots(scope: dict[str, Any]
     db.scalar_results = [3]
     principal = Principal(sub="v", groups={vote_group_key(GID)})
     page = await listing.list_votes(
-        db, principal, statuses=["open", "open", "closed", "cancelled"], q="Sitzung",
-        gremium_id=GID, limit=10, offset=0,
+        db,
+        principal,
+        statuses=["open", "open", "closed", "cancelled"],
+        q="Sitzung",
+        gremium_id=GID,
+        limit=10,
+        offset=0,
     )
     assert page.total == 3
     first, second, third = page.items
@@ -267,7 +278,9 @@ async def test_service_delegates_to_listing(monkeypatch: pytest.MonkeyPatch) -> 
 
 async def test_meeting_read_scope_all_and_scoped() -> None:
     svc = MeetingRules(fake_session())
-    assert await svc.meeting_read_scope(Principal(sub="a", roles=["admin"])) == (None, set())
+    assert await svc.meeting_read_scope(
+        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    ) == (None, set())
 
     mid = uuid4()
 
@@ -288,9 +301,7 @@ class _ListService:
 
     async def list_visible(self, principal: Principal, **kw: Any) -> Page[VoteListItem]:
         self.kw = {"sub": principal.sub, **kw}
-        item = VoteListItem(
-            id=uuid4(), status="open", secret=True, createdAt=CREATED, canCast=True
-        )
+        item = VoteListItem(id=uuid4(), status="open", secret=True, createdAt=CREATED, canCast=True)
         return Page[VoteListItem](items=[item], total=1, limit=kw["limit"], offset=kw["offset"])
 
 

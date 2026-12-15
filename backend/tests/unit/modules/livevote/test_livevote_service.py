@@ -21,6 +21,7 @@ from app.modules.voting.models import Vote
 from app.modules.voting.schemas import TallyOut, VoteClosed, VoteOut
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ConflictError, NotFoundError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 class _CaptureBroker:
@@ -457,7 +458,7 @@ def _principal():
     """
     from app.modules.auth.principal import Principal
 
-    return Principal(sub="mgr", roles=["admin"])
+    return Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def test_meeting_patch_requires_at_least_one_field() -> None:

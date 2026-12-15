@@ -1,8 +1,6 @@
-"""RBAC administration: roles, principals, group mappings, and the assignment read.
+"""The user list of the admin: the accounts with their memberships of today.
 
-Global roles come from OIDC groups through ``group_mapping``. The only
-``role_assignment`` rows are the ones that the bootstrap grants (``admin`` from the
-settings and the implicit ``member``). The admin API lists them but cannot write them.
+The roles, the memberships and the OIDC mappings are in ``app.modules.roles``.
 """
 
 from __future__ import annotations
@@ -11,34 +9,27 @@ from collections.abc import Sequence
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, or_, select
+from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.admin.principal_revoke import (
     has_groups_filter,
     last_login_filter,
     principals_with_access,
 )
-from app.modules.admin.schemas import (
-    GroupMappingCreate,
-    GroupMappingOut,
-    GroupMappingUpdate,
-    PrincipalOut,
-    RoleAssignmentOut,
-    RoleCreate,
-    RoleOut,
-    RoleUpdate,
-)
+from app.modules.admin.schemas import PrincipalOut, RoleAssignmentOut
 from app.modules.admin.service.service_base import ConfigServiceBase, _iso
 from app.modules.audit.actions import AuditAction
-from app.modules.auth.models import GroupMapping, Principal, Role, RolePermission
-from app.modules.auth.models import RoleAssignment as RoleAssignmentRow
+from app.modules.auth.models import Principal
 from app.modules.auth.sessions import end_principal_sessions
+from app.modules.teams import holders
+from app.modules.teams.models import Membership
 from app.shared.errors import ConflictError, NotFoundError
 from app.shared.permissions import PERMISSION_CATALOGUE
 from app.shared.search import escape_like
 
 
-def _assignment_out(row: RoleAssignmentRow) -> RoleAssignmentOut:
+def _assignment_out(row: Membership) -> RoleAssignmentOut:
     return RoleAssignmentOut(
         id=row.id,
         principal_id=row.principal_id,
@@ -47,9 +38,20 @@ def _assignment_out(row: RoleAssignmentRow) -> RoleAssignmentOut:
     )
 
 
+async def _assignments(session: AsyncSession, ids: list[UUID]) -> list[Membership]:
+    """Return the memberships of the accounts that are valid today (spec 003522)."""
+    if not ids:
+        return []
+    today = holders.local_today()
+    rows = await session.scalars(
+        select(Membership).where(Membership.principal_id.in_(ids), holders.valid_on(today))
+    )
+    return list(rows.all())
+
+
 def _principal_out(
     row: Principal,
-    assignments: list[RoleAssignmentRow],
+    assignments: list[Membership],
     merged_names: dict[UUID, str | None] | None = None,
     *,
     has_access: bool = False,
@@ -70,14 +72,6 @@ def _principal_out(
     )
 
 
-def _mapping_out(row: GroupMapping) -> GroupMappingOut:
-    return GroupMappingOut(
-        id=row.id,
-        oidc_group=row.oidc_group,
-        role_id=row.role_id,
-    )
-
-
 def _search_clause(query: str) -> ColumnElement[bool]:
     """Match ``query`` as a case-insensitive substring of the sub, the e-mail or the name."""
     like = f"%{escape_like(query)}%"
@@ -90,96 +84,6 @@ def _search_clause(query: str) -> ColumnElement[bool]:
 
 class RbacOps(ConfigServiceBase):
     """Roles, role assignments, principals and OIDC group mappings."""
-
-    async def list_roles(self) -> list[RoleOut]:
-        """List the global roles with their permissions."""
-        roles = (await self.session.scalars(select(Role).order_by(Role.key))).all()
-        perms = (await self.session.scalars(select(RolePermission))).all()
-        return [
-            RoleOut(
-                id=r.id,
-                key=r.key,
-                label=r.name_i18n,
-                permissions=sorted(p.permission for p in perms if p.role_id == r.id),
-            )
-            for r in roles
-        ]
-
-    async def create_role(self, payload: RoleCreate, actor: str) -> RoleOut:
-        """Create a global role.
-
-        Raises:
-            ConflictError: The key exists already.
-        """
-        existing = (await self.session.scalars(select(Role).where(Role.key == payload.key))).first()
-        if existing is not None:
-            raise ConflictError(f"role {payload.key!r} already exists", code="role_exists")
-        role = Role(key=payload.key, name_i18n=payload.label)
-        self.session.add(role)
-        await self.session.flush()
-        for perm in set(payload.permissions):
-            self.session.add(RolePermission(role_id=role.id, permission=perm))
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "role", role.id)
-        await self.session.commit()
-        return RoleOut(
-            id=role.id,
-            key=role.key,
-            label=role.name_i18n,
-            permissions=sorted(set(payload.permissions)),
-        )
-
-    async def update_role(self, role_id: UUID, payload: RoleUpdate, actor: str) -> RoleOut:
-        """Update a global role.
-
-        Raises:
-            NotFoundError: No role has this id.
-        """
-        role = await self.session.get(Role, role_id)
-        if role is None:
-            raise NotFoundError(f"role {role_id} not found")
-        if payload.label is not None:
-            role.name_i18n = payload.label
-        if payload.permissions is not None:
-            await self.session.execute(
-                delete(RolePermission).where(RolePermission.role_id == role_id)
-            )
-            for perm in set(payload.permissions):
-                self.session.add(RolePermission(role_id=role_id, permission=perm))
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "role", role.id)
-        await self.session.commit()
-        perms = (
-            await self.session.scalars(
-                select(RolePermission.permission).where(RolePermission.role_id == role_id)
-            )
-        ).all()
-        return RoleOut(id=role.id, key=role.key, label=role.name_i18n, permissions=sorted(perms))
-
-    async def delete_role(self, role_id: UUID, actor: str) -> None:
-        """Delete a role.
-
-        The roles ``admin`` and ``member`` are protected. Assignments and
-        permissions cascade through the FK ``ON DELETE CASCADE``.
-
-        Raises:
-            NotFoundError: No role has this id (404).
-            ConflictError: The role is protected.
-        """
-        role = await self.session.get(Role, role_id)
-        if role is None:
-            raise NotFoundError(f"role {role_id} not found")
-        if role.key in ("admin", "member"):
-            raise ConflictError(
-                f"role {role.key!r} is protected and cannot be deleted",
-                code="role_protected",
-            )
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "role", role.id)
-        await self.session.delete(role)
-        await self.session.commit()
-
-    async def list_role_assignments(self) -> list[RoleAssignmentOut]:
-        """List the role assignments."""
-        rows = (await self.session.scalars(select(RoleAssignmentRow))).all()
-        return [_assignment_out(r) for r in rows]
 
     async def search_principals(
         self,
@@ -226,15 +130,7 @@ class RbacOps(ConfigServiceBase):
         )
         rows = (await self.session.scalars(stmt)).all()
         ids = [r.id for r in rows]
-        assignments = (
-            (
-                await self.session.scalars(
-                    select(RoleAssignmentRow).where(RoleAssignmentRow.principal_id.in_(ids))
-                )
-            ).all()
-            if ids
-            else []
-        )
+        assignments = await _assignments(self.session, ids)
         access = await principals_with_access(self.session, ids)
         merged_names = await self._merged_names(rows)
         return [
@@ -279,11 +175,7 @@ class RbacOps(ConfigServiceBase):
             await end_principal_sessions(self.session, principal.id)
         await self._audit(actor, AuditAction.ROLE_CHANGE, "principal", principal.id)
         await self.session.commit()
-        assignments = (
-            await self.session.scalars(
-                select(RoleAssignmentRow).where(RoleAssignmentRow.principal_id == principal_id)
-            )
-        ).all()
+        assignments = await _assignments(self.session, [principal_id])
         merged_names = await self._merged_names([principal])
         access = await principals_with_access(self.session, [principal.id])
         return _principal_out(
@@ -293,62 +185,3 @@ class RbacOps(ConfigServiceBase):
     def list_permissions(self) -> list[str]:
         """Return the catalog of permission keys for the roles and permissions UI."""
         return list(PERMISSION_CATALOGUE)
-
-    async def list_group_mappings(self) -> list[GroupMappingOut]:
-        """List the group mappings."""
-        rows = (await self.session.scalars(select(GroupMapping))).all()
-        return [_mapping_out(r) for r in rows]
-
-    async def create_group_mapping(
-        self, payload: GroupMappingCreate, actor: str
-    ) -> GroupMappingOut:
-        """Create a group mapping.
-
-        Raises:
-            NotFoundError: The role does not exist.
-        """
-        if await self.session.get(Role, payload.role_id) is None:
-            raise NotFoundError(f"role {payload.role_id} not found")
-        row = GroupMapping(
-            oidc_group=payload.oidc_group,
-            role_id=payload.role_id,
-        )
-        self.session.add(row)
-        await self.session.flush()
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "group_mapping", row.id)
-        await self.session.commit()
-        return _mapping_out(row)
-
-    async def update_group_mapping(
-        self, mapping_id: UUID, payload: GroupMappingUpdate, actor: str
-    ) -> GroupMappingOut:
-        """Update a group mapping.
-
-        Raises:
-            NotFoundError: The mapping or the new role does not exist.
-        """
-        row = await self.session.get(GroupMapping, mapping_id)
-        if row is None:
-            raise NotFoundError(f"group mapping {mapping_id} not found")
-        if payload.role_id is not None:
-            if await self.session.get(Role, payload.role_id) is None:
-                raise NotFoundError(f"role {payload.role_id} not found")
-            row.role_id = payload.role_id
-        if payload.oidc_group is not None:
-            row.oidc_group = payload.oidc_group
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "group_mapping", row.id)
-        await self.session.commit()
-        return _mapping_out(row)
-
-    async def delete_group_mapping(self, mapping_id: UUID, actor: str) -> None:
-        """Delete a group mapping.
-
-        Raises:
-            NotFoundError: No group mapping has this id.
-        """
-        row = await self.session.get(GroupMapping, mapping_id)
-        if row is None:
-            raise NotFoundError(f"group mapping {mapping_id} not found")
-        await self._audit(actor, AuditAction.ROLE_CHANGE, "group_mapping", row.id)
-        await self.session.delete(row)
-        await self.session.commit()

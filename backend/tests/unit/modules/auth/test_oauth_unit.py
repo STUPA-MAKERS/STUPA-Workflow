@@ -9,6 +9,7 @@ import pytest
 
 from app.modules.auth import oauth
 from app.modules.auth.principal import Principal
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 def _challenge(verifier: str) -> str:
@@ -71,7 +72,7 @@ def test_unscoped_principal_unrestricted() -> None:
     """Apply the admin bypass in full for an unscoped principal."""
     p = Principal(sub="u", permissions={"application.read"})
     assert p.has("application.read") is True
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert admin.has("budget.manage") is True
 
 

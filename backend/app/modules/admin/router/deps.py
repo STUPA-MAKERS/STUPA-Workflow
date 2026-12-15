@@ -7,14 +7,12 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 
 from app.deps import DbSession, Principal, SettingsDep, require_any_permission, require_principal
-from app.modules.admin.oidc_mappings import OidcMappingService
 from app.modules.admin.principal_merge import PrincipalMergeService
 from app.modules.admin.principal_revoke import PrincipalRevokeService
 from app.modules.admin.service import CdVariantService, ConfigService
 from app.modules.admin.service.pdf_branding import PdfBrandingService
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.delegations.mails import DelegationMailer, get_delegation_mailer
-from app.modules.gremien.gremium_roles import GremiumRoleService
 from app.shared.antiabuse import body_cap
 from app.shared.errors import ProblemDetail
 
@@ -39,26 +37,14 @@ def get_site_config_service(session: DbSession, settings: SettingsDep) -> SiteCo
     return SiteConfigService(session, settings=settings)
 
 
-def get_gremium_role_service(session: DbSession) -> GremiumRoleService:
-    """Build the gremium-role service."""
-    return GremiumRoleService(session)
-
-
-def get_oidc_mapping_service(session: DbSession) -> OidcMappingService:
-    """Build the OIDC-mapping service."""
-    return OidcMappingService(session)
-
-
 def get_principal_merge_service(session: DbSession) -> PrincipalMergeService:
     """Build the account-merge service."""
     return PrincipalMergeService(session)
 
 
-def get_principal_revoke_service(
-    session: DbSession, settings: SettingsDep
-) -> PrincipalRevokeService:
+def get_principal_revoke_service(session: DbSession) -> PrincipalRevokeService:
     """Build the rights-revoke service."""
-    return PrincipalRevokeService(session, settings)
+    return PrincipalRevokeService(session)
 
 
 def get_cd_variant_service(
@@ -90,12 +76,6 @@ PdfBrandingServiceDep = Annotated[PdfBrandingService, Depends(get_pdf_branding_s
 SiteServiceDep = Annotated[SiteConfigService, Depends(get_site_config_service)]
 
 
-GremiumRoleServiceDep = Annotated[GremiumRoleService, Depends(get_gremium_role_service)]
-
-
-OidcMappingServiceDep = Annotated[OidcMappingService, Depends(get_oidc_mapping_service)]
-
-
 CdVariantServiceDep = Annotated[CdVariantService, Depends(get_cd_variant_service)]
 
 
@@ -113,7 +93,7 @@ DelegationMailerDep = Annotated[DelegationMailer, Depends(get_delegation_mailer)
 _enforce_cd_logo_body = body_cap("attachment_max_bytes")
 
 
-GremienAdmin = Annotated[Principal, Depends(require_principal("admin.gremien"))]
+GremienAdmin = Annotated[Principal, Depends(require_principal("admin.teams"))]
 
 
 TypesAdmin = Annotated[Principal, Depends(require_principal("admin.types"))]
@@ -129,7 +109,7 @@ SiteAdmin = Annotated[Principal, Depends(require_principal("admin.site"))]
 #: The feature switches change the platform for every person, so they have their own key.
 FeaturesAdmin = Annotated[Principal, Depends(require_principal("admin.features"))]
 #: The page "Link-Hosts" decides where a web link may lead (spec 003394).
-LinkHostsAdmin = Annotated[Principal, Depends(require_principal("admin.link_hosts"))]
+LinkHostsAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
 
 
 RolesAdmin = Annotated[Principal, Depends(require_principal("admin.roles"))]
@@ -152,12 +132,6 @@ MergeAdmin = Annotated[Principal, Depends(require_principal("admin.users.merge")
 RevokeAdmin = Annotated[Principal, Depends(require_principal("admin.users.revoke_groups"))]
 
 
-GroupMappingsAdmin = Annotated[Principal, Depends(require_principal("admin.group_mappings"))]
-
-
-GremiumRolesAdmin = Annotated[Principal, Depends(require_principal("gremien.gremium_roles"))]
-
-
 CdVariantsAdmin = Annotated[Principal, Depends(require_principal("admin.cd_variants"))]
 
 
@@ -170,19 +144,17 @@ FlowVersionAdmin = Annotated[
 #: All admin area permissions, for ANY-of reads and the admin landing page.
 _ALL_ADMIN_AREAS = (
     "admin.site",
-    "admin.gremien",
+    "admin.teams",
     "admin.types",
     "admin.roles",
+    "admin.offices",
     "admin.users",
-    "admin.group_mappings",
-    "gremien.gremium_roles",
     "admin.cd_variants",
-    "admin.delegations",
     "admin.deadlines",
 )
 
 
-_GREMIEN = Depends(require_principal("admin.gremien"))
+_GREMIEN = Depends(require_principal("admin.teams"))
 
 
 _TYPES = Depends(require_principal("admin.types"))
@@ -197,9 +169,6 @@ _ROLES = Depends(require_principal("admin.roles"))
 _USERS = Depends(require_principal("admin.users"))
 
 
-_GROUP_MAPPINGS = Depends(require_principal("admin.group_mappings"))
-
-
 _WEBHOOK = Depends(require_principal("webhook.manage"))
 
 
@@ -207,47 +176,23 @@ _CD_VARIANTS = Depends(require_principal("admin.cd_variants"))
 
 
 #: The gremien page needs the CD-variant list as a dropdown source.
-_CD_VARIANT_OPTIONS = Depends(require_any_permission("admin.gremien", "admin.cd_variants"))
+_CD_VARIANT_OPTIONS = Depends(require_any_permission("admin.teams", "admin.cd_variants"))
 
 
 _ANY_ADMIN_AREA = Depends(require_any_permission(*_ALL_ADMIN_AREAS))
 
 
-#: The gremium-members page reads the gremium roles for the role labels. The group
-#: mappings page reads them for its role dropdown.
-_GREMIEN_OR_GREMIUM_ROLES = Depends(
-    require_any_permission("admin.gremien", "gremien.gremium_roles", "admin.group_mappings")
-)
-
-
-#: The principal search serves the user page, the gremium members, the person picker
-#: of the substitute pool and the person picker of the account erasure.
+#: The principal search serves the user page, the person picker of the memberships
+#: and the person picker of the account erasure.
 _PRINCIPAL_READERS = Depends(
-    require_any_permission("admin.gremien", "admin.users", "admin.delegations", "privacy.manage")
+    require_any_permission("admin.teams", "admin.users", "admin.offices", "privacy.erase")
 )
-
-
-#: The members page and the "represents" choice of the substitute pool read members.
-_MEMBERSHIP_READERS = Depends(require_any_permission("admin.gremien", "admin.delegations"))
 
 
 #: The flow editor and the budget tree read the global flow. Writes stay on the
 #: strict permission.
 _FLOW_READABLE = Depends(
     require_any_permission("admin.types", "flow.configure", "budget.structure")
-)
-
-
-#: The roles page, the users page and several config editors read the role list.
-_ROLES_READ = Depends(
-    require_any_permission(
-        "admin.site",
-        "admin.gremien",
-        "admin.types",
-        "admin.roles",
-        "admin.users",
-        "flow.configure",
-    )
 )
 
 

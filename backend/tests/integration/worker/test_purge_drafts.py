@@ -142,9 +142,7 @@ async def test_purge_removes_expired_tokens_only(
         session.add_all(
             [
                 AttachmentDraftToken(token_hash=b"\x02" * 32, expires_at=now),
-                AttachmentDraftToken(
-                    token_hash=b"\x03" * 32, expires_at=now - timedelta(days=1)
-                ),
+                AttachmentDraftToken(token_hash=b"\x03" * 32, expires_at=now - timedelta(days=1)),
                 AttachmentDraftToken(
                     token_hash=b"\x04" * 32, expires_at=now + timedelta(minutes=1)
                 ),

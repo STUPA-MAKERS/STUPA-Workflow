@@ -23,12 +23,13 @@ from app.modules.gremien_overview.service import GremienService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, NotFoundError, ValidationProblem
 from tests._support.auth_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 TZ = "Europe/Berlin"
 G1 = uuid.uuid4()
 G2 = uuid.uuid4()
 ME = Principal(sub="me")
-ADMIN = Principal(sub="admin", roles=["admin"])
+ADMIN = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 PLAIN = VoteConfig.model_validate(
     {"options": ["yes", "no", "abstain"], "majorityRule": "simple", "secret": True}
 ).model_dump(by_alias=True)

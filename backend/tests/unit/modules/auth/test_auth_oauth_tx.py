@@ -33,9 +33,7 @@ def test_oauth_tx_roundtrip() -> None:
 
 
 def test_oauth_tx_defaults_missing_optional_fields() -> None:
-    tx = issue_oauth_tx(
-        _SECRET, {"client_id": "c", "redirect_uri": "r", "code_challenge": "ch"}
-    )
+    tx = issue_oauth_tx(_SECRET, {"client_id": "c", "redirect_uri": "r", "code_challenge": "ch"})
     out = load_oauth_tx(_SECRET, tx, 600)
     assert out is not None
     assert out["state"] == "" and out["scope"] == ""

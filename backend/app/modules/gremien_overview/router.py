@@ -7,7 +7,7 @@ attendance export writes one ``export`` audit entry and nothing else.
 
 ``GET /committees/overview`` lists the gremien that the caller sees. Every route of one
 gremium (``/committees/{id}/...``) first runs the gate ``access.require_gremium``: an
-active member, ``gremium.view_all`` or the admin role, else 404 problem+json.
+active member, ``team.view`` or the admin role, else 404 problem+json.
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ NotifyQueueDep = Annotated[MailQueue | None, Depends(get_notify_queue)]
 async def gremien_overview(principal: ReaderDep, service: ServiceDep) -> list[GremiumOverviewOut]:
     """List the gremien that the caller sees, by name.
 
-    A member sees the own gremien; ``gremium.view_all`` and the admin role see every
+    A member sees the own gremien; ``team.view`` and the admin role see every
     gremium. ``isMember`` and ``roleName`` tell the own ones.
     """
     return await service.overview(principal)

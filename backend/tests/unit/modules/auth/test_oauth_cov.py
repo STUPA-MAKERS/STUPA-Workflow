@@ -90,8 +90,8 @@ def _build_client(
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_session] = _fake_db
     if not no_principal_override:
-        app.dependency_overrides[get_current_principal] = (
-            lambda: principal if principal is not None else _mcp_principal()
+        app.dependency_overrides[get_current_principal] = lambda: (
+            principal if principal is not None else _mcp_principal()
         )
     return TestClient(app, follow_redirects=False)
 
@@ -100,9 +100,13 @@ def test_authorize_oidc_disabled_404() -> None:
     client = _build_client(DISABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "code", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "code_challenge": "x",
-                "code_challenge_method": "S256"},
+        params={
+            "response_type": "code",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge": "x",
+            "code_challenge_method": "S256",
+        },
     )
     assert resp.status_code == 404
 
@@ -126,8 +130,12 @@ def test_authorize_bad_response_type_redirects_error() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "token", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "state": "s1"},
+        params={
+            "response_type": "token",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "state": "s1",
+        },
     )
     assert resp.status_code == 302
     loc = resp.headers["location"]
@@ -139,9 +147,13 @@ def test_authorize_missing_pkce_challenge_redirects_error() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "code", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "code_challenge_method": "S256",
-                "code_challenge": ""},
+        params={
+            "response_type": "code",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge_method": "S256",
+            "code_challenge": "",
+        },
     )
     assert resp.status_code == 302
     assert "error=invalid_request" in resp.headers["location"]
@@ -151,9 +163,13 @@ def test_authorize_wrong_pkce_method_redirects_error() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "code", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "code_challenge_method": "plain",
-                "code_challenge": "abc"},
+        params={
+            "response_type": "code",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge_method": "plain",
+            "code_challenge": "abc",
+        },
     )
     assert resp.status_code == 302
     assert "error=invalid_request" in resp.headers["location"]
@@ -163,9 +179,14 @@ def test_authorize_invalid_scope_redirects_error() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "code", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "code_challenge_method": "S256",
-                "code_challenge": "abc", "scope": "bogus:scope"},
+        params={
+            "response_type": "code",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge_method": "S256",
+            "code_challenge": "abc",
+            "scope": "bogus:scope",
+        },
     )
     assert resp.status_code == 302
     assert "error=invalid_scope" in resp.headers["location"]
@@ -175,9 +196,14 @@ def test_authorize_success_starts_oidc_login() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "code", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK, "code_challenge_method": "S256",
-                "code_challenge": "abc", "scope": "read"},
+        params={
+            "response_type": "code",
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge_method": "S256",
+            "code_challenge": "abc",
+            "scope": "read",
+        },
     )
     assert resp.status_code == 307
     assert resp.headers["location"].endswith("/api/auth/login")
@@ -189,8 +215,11 @@ def test_authorize_redirect_error_appends_with_query_sep() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "token", "client_id": CLIENT_ID,
-                "redirect_uri": "http://localhost:9/cb?foo=1"},
+        params={
+            "response_type": "token",
+            "client_id": CLIENT_ID,
+            "redirect_uri": "http://localhost:9/cb?foo=1",
+        },
     )
     assert resp.status_code == 302
     assert "?foo=1&error=" in resp.headers["location"]
@@ -201,8 +230,7 @@ def test_authorize_redirect_error_without_state() -> None:
     client = _build_client(ENABLED)
     resp = client.get(
         "/api/oauth/authorize",
-        params={"response_type": "token", "client_id": CLIENT_ID,
-                "redirect_uri": LOOPBACK},
+        params={"response_type": "token", "client_id": CLIENT_ID, "redirect_uri": LOOPBACK},
     )
     assert "state=" not in resp.headers["location"]
 
@@ -239,8 +267,13 @@ def test_finish_valid_tx_redirects_to_consent() -> None:
     client = _build_client(ENABLED)
     tx = sessions.issue_oauth_tx(
         ENABLED.session_secret,
-        {"client_id": CLIENT_ID, "redirect_uri": LOOPBACK,
-         "code_challenge": "abc", "scope": "read", "state": "s1"},
+        {
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge": "abc",
+            "scope": "read",
+            "state": "s1",
+        },
     )
     client.cookies.set(ENABLED.oauth_tx_cookie_name, tx)
     resp = client.get("/api/oauth/finish")
@@ -266,9 +299,7 @@ def test_token_unknown_client_401() -> None:
 
 def test_token_unsupported_grant_400() -> None:
     client = _build_client(ENABLED)
-    resp = client.post(
-        "/api/oauth/token", data={"grant_type": "weird", "client_id": CLIENT_ID}
-    )
+    resp = client.post("/api/oauth/token", data={"grant_type": "weird", "client_id": CLIENT_ID})
     assert resp.status_code == 400
     assert resp.json()["error"] == "unsupported_grant_type"
 
@@ -284,8 +315,13 @@ def test_token_authorization_code_success(monkeypatch: pytest.MonkeyPatch) -> No
     client = _build_client(ENABLED, db=db)
     resp = client.post(
         "/api/oauth/token",
-        data={"grant_type": "authorization_code", "client_id": CLIENT_ID,
-              "code": "c", "code_verifier": "v", "redirect_uri": LOOPBACK},
+        data={
+            "grant_type": "authorization_code",
+            "client_id": CLIENT_ID,
+            "code": "c",
+            "code_verifier": "v",
+            "redirect_uri": LOOPBACK,
+        },
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -306,8 +342,7 @@ def test_token_refresh_success(monkeypatch: pytest.MonkeyPatch) -> None:
     client = _build_client(ENABLED)
     resp = client.post(
         "/api/oauth/token",
-        data={"grant_type": "refresh_token", "client_id": CLIENT_ID,
-              "refresh_token": "aprt_old"},
+        data={"grant_type": "refresh_token", "client_id": CLIENT_ID, "refresh_token": "aprt_old"},
     )
     assert resp.status_code == 200
     assert resp.json()["expires_in"] is None
@@ -330,8 +365,13 @@ def test_token_oauth_error_maps_to_body(monkeypatch: pytest.MonkeyPatch) -> None
 def _issue_tx(scope: str = "read votes:write", state: str = "s1") -> str:
     return sessions.issue_oauth_tx(
         ENABLED.session_secret,
-        {"client_id": CLIENT_ID, "redirect_uri": LOOPBACK,
-         "code_challenge": "abc", "scope": scope, "state": state},
+        {
+            "client_id": CLIENT_ID,
+            "redirect_uri": LOOPBACK,
+            "code_challenge": "abc",
+            "scope": scope,
+            "state": state,
+        },
     )
 
 
@@ -439,9 +479,7 @@ def test_consent_approve_no_valid_scopes_400() -> None:
     """
     client = _build_client(ENABLED, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read"))
-    resp = client.post(
-        "/api/oauth/consent", json={"approve": True, "scopes": ["budget:write"]}
-    )
+    resp = client.post("/api/oauth/consent", json={"approve": True, "scopes": ["budget:write"]})
     assert resp.status_code == 400
 
 
@@ -450,9 +488,7 @@ def test_consent_approve_principal_not_found_400() -> None:
     db = fake_session(result())
     client = _build_client(ENABLED, db=db, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read"))
-    resp = client.post(
-        "/api/oauth/consent", json={"approve": True, "scopes": ["read"]}
-    )
+    resp = client.post("/api/oauth/consent", json={"approve": True, "scopes": ["read"]})
     assert resp.status_code == 400
 
 
@@ -464,9 +500,7 @@ def test_consent_approve_success_mints_code(monkeypatch: pytest.MonkeyPatch) -> 
         assert kw["scope"] == "read"
         return "apac_thecode"
 
-    monkeypatch.setattr(
-        oauth_router_mod.oauth_service, "create_authorization_code", _create
-    )
+    monkeypatch.setattr(oauth_router_mod.oauth_service, "create_authorization_code", _create)
     client = _build_client(ENABLED, db=db, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read"))
     resp = client.post(
@@ -488,9 +522,7 @@ def test_consent_never_mints_code_without_expiry(monkeypatch: pytest.MonkeyPatch
         seen.update(kw)
         return "apac_never"
 
-    monkeypatch.setattr(
-        oauth_router_mod.oauth_service, "create_authorization_code", _create
-    )
+    monkeypatch.setattr(oauth_router_mod.oauth_service, "create_authorization_code", _create)
     client = _build_client(ENABLED, db=db, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read"))
     resp = client.post(
@@ -507,14 +539,10 @@ def test_consent_approve_success_without_state(monkeypatch: pytest.MonkeyPatch) 
     async def _create(db: object, **kw: object) -> str:
         return "apac_x"
 
-    monkeypatch.setattr(
-        oauth_router_mod.oauth_service, "create_authorization_code", _create
-    )
+    monkeypatch.setattr(oauth_router_mod.oauth_service, "create_authorization_code", _create)
     client = _build_client(ENABLED, db=db, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read", state=""))
-    resp = client.post(
-        "/api/oauth/consent", json={"approve": True, "scopes": ["read"]}
-    )
+    resp = client.post("/api/oauth/consent", json={"approve": True, "scopes": ["read"]})
     assert "state=" not in resp.json()["redirect"]
 
 
@@ -529,13 +557,20 @@ def test_list_grants_returns_rows() -> None:
     """List the grants. A never-expiring grant without ``created_at`` gives nulls."""
     created = datetime(2026, 1, 1, tzinfo=UTC)
     row_full = SimpleNamespace(
-        id="g1", client_id=CLIENT_ID, scope="read", created_at=created,
+        id="g1",
+        client_id=CLIENT_ID,
+        scope="read",
+        created_at=created,
         access_expires_at=created + timedelta(hours=1),
         refresh_expires_at=created + timedelta(days=30),
     )
     row_never = SimpleNamespace(
-        id="g2", client_id=CLIENT_ID, scope="read", created_at=None,
-        access_expires_at=None, refresh_expires_at=None,
+        id="g2",
+        client_id=CLIENT_ID,
+        scope="read",
+        created_at=None,
+        access_expires_at=None,
+        refresh_expires_at=None,
     )
     db = fake_session(result("pid"), result(row_full, row_never))
     client = _build_client(ENABLED, db=db)
@@ -631,8 +666,14 @@ def test_protected_resource_metadata() -> None:
 async def test_create_authorization_code_persists_and_returns_clear() -> None:
     db = fake_session()
     code = await oauth_service.create_authorization_code(
-        db, principal_id=cast(Any, "pid"), client_id=CLIENT_ID, redirect_uri=LOOPBACK,
-        code_challenge="ch", scope="read", now=NOW, ttl_seconds=300,
+        db,
+        principal_id=cast(Any, "pid"),
+        client_id=CLIENT_ID,
+        redirect_uri=LOOPBACK,
+        code_challenge="ch",
+        scope="read",
+        now=NOW,
+        ttl_seconds=300,
         access_ttl_seconds=3600,
     )
     assert code.startswith("apac_")
@@ -645,8 +686,14 @@ async def test_exchange_code_not_found() -> None:
     db = fake_session(result())
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert exc.value.error == "invalid_grant"
     assert "invalid or already used" in exc.value.description
@@ -657,8 +704,14 @@ async def test_exchange_code_expired() -> None:
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "expired" in exc.value.description
 
@@ -668,49 +721,80 @@ async def test_exchange_code_already_used() -> None:
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError):
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
 
 
 async def test_exchange_code_client_mismatch() -> None:
     row = SimpleNamespace(
-        used_at=None, expires_at=NOW + timedelta(hours=1),
-        client_id="other", redirect_uri=LOOPBACK,
+        used_at=None,
+        expires_at=NOW + timedelta(hours=1),
+        client_id="other",
+        redirect_uri=LOOPBACK,
     )
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "mismatch" in exc.value.description
 
 
 async def test_exchange_code_redirect_mismatch() -> None:
     row = SimpleNamespace(
-        used_at=None, expires_at=NOW + timedelta(hours=1),
-        client_id=CLIENT_ID, redirect_uri="http://127.0.0.1:1/other",
+        used_at=None,
+        expires_at=NOW + timedelta(hours=1),
+        client_id=CLIENT_ID,
+        redirect_uri="http://127.0.0.1:1/other",
     )
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "mismatch" in exc.value.description
 
 
 async def test_exchange_code_pkce_fail() -> None:
     row = SimpleNamespace(
-        used_at=None, expires_at=NOW + timedelta(hours=1),
-        client_id=CLIENT_ID, redirect_uri=LOOPBACK, code_challenge="wrong",
+        used_at=None,
+        expires_at=NOW + timedelta(hours=1),
+        client_id=CLIENT_ID,
+        redirect_uri=LOOPBACK,
+        code_challenge="wrong",
     )
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.exchange_code(
-            db, code="c", code_verifier="v", redirect_uri=LOOPBACK,
-            client_id=CLIENT_ID, now=NOW, access_ttl=3600, refresh_ttl=86400,
+            db,
+            code="c",
+            code_verifier="v",
+            redirect_uri=LOOPBACK,
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "PKCE" in exc.value.description
 
@@ -723,14 +807,26 @@ async def test_exchange_code_success_with_ttl() -> None:
     """
     verifier = "a" * 64
     row = SimpleNamespace(
-        id="code-id", used_at=None, expires_at=NOW + timedelta(hours=1),
-        client_id=CLIENT_ID, redirect_uri=LOOPBACK, code_challenge=_challenge(verifier),
-        access_ttl_seconds=3600, principal_id="pid", scope="read",
+        id="code-id",
+        used_at=None,
+        expires_at=NOW + timedelta(hours=1),
+        client_id=CLIENT_ID,
+        redirect_uri=LOOPBACK,
+        code_challenge=_challenge(verifier),
+        access_ttl_seconds=3600,
+        principal_id="pid",
+        scope="read",
     )
     db = fake_session(result(row), result(row.id))
     issued = await oauth_service.exchange_code(
-        db, code="c", code_verifier=verifier, redirect_uri=LOOPBACK,
-        client_id=CLIENT_ID, now=NOW, access_ttl=7200, refresh_ttl=86400,
+        db,
+        code="c",
+        code_verifier=verifier,
+        redirect_uri=LOOPBACK,
+        client_id=CLIENT_ID,
+        now=NOW,
+        access_ttl=7200,
+        refresh_ttl=86400,
     )
     assert issued.access_token.startswith("apat_")
     assert issued.refresh_token.startswith("aprt_")
@@ -747,14 +843,26 @@ async def test_exchange_code_success_never_expires() -> None:
     """
     verifier = "b" * 64
     row = SimpleNamespace(
-        id="code-id", used_at=None, expires_at=NOW + timedelta(hours=1),
-        client_id=CLIENT_ID, redirect_uri=LOOPBACK, code_challenge=_challenge(verifier),
-        access_ttl_seconds=None, principal_id="pid", scope="read",
+        id="code-id",
+        used_at=None,
+        expires_at=NOW + timedelta(hours=1),
+        client_id=CLIENT_ID,
+        redirect_uri=LOOPBACK,
+        code_challenge=_challenge(verifier),
+        access_ttl_seconds=None,
+        principal_id="pid",
+        scope="read",
     )
     db = fake_session(result(row), result(row.id))
     issued = await oauth_service.exchange_code(
-        db, code="c", code_verifier=verifier, redirect_uri=LOOPBACK,
-        client_id=CLIENT_ID, now=NOW, access_ttl=7200, refresh_ttl=86400,
+        db,
+        code="c",
+        code_verifier=verifier,
+        redirect_uri=LOOPBACK,
+        client_id=CLIENT_ID,
+        now=NOW,
+        access_ttl=7200,
+        refresh_ttl=86400,
     )
     assert issued.expires_in is None
     token_row = db.added[0]
@@ -766,8 +874,12 @@ async def test_refresh_tokens_not_found() -> None:
     db = fake_session(result())
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "invalid or revoked" in exc.value.description
 
@@ -780,14 +892,21 @@ async def test_refresh_tokens_revoked() -> None:
     family revoke. No new token pair goes out.
     """
     row = SimpleNamespace(
-        id="tok-id", revoked_at=NOW, client_id=CLIENT_ID, refresh_expires_at=None,
+        id="tok-id",
+        revoked_at=NOW,
+        client_id=CLIENT_ID,
+        refresh_expires_at=None,
         principal_id="pid",
     )
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "invalid or revoked" in exc.value.description
     assert db.added == []
@@ -799,22 +918,31 @@ async def test_refresh_tokens_client_mismatch() -> None:
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "client mismatch" in exc.value.description
 
 
 async def test_refresh_tokens_expired() -> None:
     row = SimpleNamespace(
-        revoked_at=None, client_id=CLIENT_ID,
+        revoked_at=None,
+        client_id=CLIENT_ID,
         refresh_expires_at=NOW - timedelta(seconds=1),
     )
     db = fake_session(result(row))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert "expired" in exc.value.description
 
@@ -826,16 +954,22 @@ async def test_refresh_tokens_success_rotation() -> None:
     the SELECT of the row, the SELECT of the active principal and the claim.
     """
     row = SimpleNamespace(
-        id="tok-id", revoked_at=None, client_id=CLIENT_ID,
+        id="tok-id",
+        revoked_at=None,
+        client_id=CLIENT_ID,
         refresh_expires_at=NOW + timedelta(days=30),
-        access_ttl_seconds=3600, principal_id="pid", scope="read",
+        access_ttl_seconds=3600,
+        principal_id="pid",
+        scope="read",
     )
-    db = fake_session(
-        result(row), result(SimpleNamespace(active=True)), result(row.id)
-    )
+    db = fake_session(result(row), result(SimpleNamespace(active=True)), result(row.id))
     issued = await oauth_service.refresh_tokens(
-        db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-        access_ttl=3600, refresh_ttl=86400,
+        db,
+        refresh_token="rt",
+        client_id=CLIENT_ID,
+        now=NOW,
+        access_ttl=3600,
+        refresh_ttl=86400,
     )
     assert len(db.statements) == 3
     assert issued.expires_in == 3600
@@ -844,15 +978,22 @@ async def test_refresh_tokens_success_rotation() -> None:
 
 async def test_refresh_tokens_success_never_expires() -> None:
     row = SimpleNamespace(
-        id="tok-id", revoked_at=None, client_id=CLIENT_ID, refresh_expires_at=None,
-        access_ttl_seconds=None, principal_id="pid", scope="read",
+        id="tok-id",
+        revoked_at=None,
+        client_id=CLIENT_ID,
+        refresh_expires_at=None,
+        access_ttl_seconds=None,
+        principal_id="pid",
+        scope="read",
     )
-    db = fake_session(
-        result(row), result(SimpleNamespace(active=True)), result(row.id)
-    )
+    db = fake_session(result(row), result(SimpleNamespace(active=True)), result(row.id))
     issued = await oauth_service.refresh_tokens(
-        db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-        access_ttl=3600, refresh_ttl=86400,
+        db,
+        refresh_token="rt",
+        client_id=CLIENT_ID,
+        now=NOW,
+        access_ttl=3600,
+        refresh_ttl=86400,
     )
     assert issued.expires_in is None
     assert db.added[0].refresh_expires_at is None
@@ -864,14 +1005,22 @@ async def test_refresh_tokens_inactive_principal_rejected() -> None:
     The old token does not rotate.
     """
     row = SimpleNamespace(
-        revoked_at=None, client_id=CLIENT_ID, refresh_expires_at=NOW + timedelta(days=30),
-        access_ttl_seconds=3600, principal_id="pid", scope="read",
+        revoked_at=None,
+        client_id=CLIENT_ID,
+        refresh_expires_at=NOW + timedelta(days=30),
+        access_ttl_seconds=3600,
+        principal_id="pid",
+        scope="read",
     )
     db = fake_session(result(row), result(SimpleNamespace(active=False)))
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert exc.value.error == "invalid_grant"
     assert "inactive" in exc.value.description
@@ -881,14 +1030,22 @@ async def test_refresh_tokens_inactive_principal_rejected() -> None:
 async def test_refresh_tokens_principal_missing_rejected() -> None:
     """A missing principal row gets `invalid_grant`."""
     row = SimpleNamespace(
-        revoked_at=None, client_id=CLIENT_ID, refresh_expires_at=NOW + timedelta(days=30),
-        access_ttl_seconds=3600, principal_id="pid", scope="read",
+        revoked_at=None,
+        client_id=CLIENT_ID,
+        refresh_expires_at=NOW + timedelta(days=30),
+        access_ttl_seconds=3600,
+        principal_id="pid",
+        scope="read",
     )
     db = fake_session(result(row), result())
     with pytest.raises(oauth.OAuthError) as exc:
         await oauth_service.refresh_tokens(
-            db, refresh_token="rt", client_id=CLIENT_ID, now=NOW,
-            access_ttl=3600, refresh_ttl=86400,
+            db,
+            refresh_token="rt",
+            client_id=CLIENT_ID,
+            now=NOW,
+            access_ttl=3600,
+            refresh_ttl=86400,
         )
     assert exc.value.error == "invalid_grant"
 
@@ -906,8 +1063,10 @@ async def test_resolve_access_token_revoked() -> None:
 
 async def test_resolve_access_token_expired() -> None:
     row = SimpleNamespace(
-        revoked_at=None, access_expires_at=NOW - timedelta(seconds=1),
-        principal_id="pid", scope="read",
+        revoked_at=None,
+        access_expires_at=NOW - timedelta(seconds=1),
+        principal_id="pid",
+        scope="read",
     )
     db = fake_session(result(row))
     assert await oauth_service.resolve_access_token(db, token="t", now=NOW) is None
@@ -915,8 +1074,12 @@ async def test_resolve_access_token_expired() -> None:
 
 async def test_resolve_access_token_valid() -> None:
     row = SimpleNamespace(
-        revoked_at=None, access_expires_at=NOW + timedelta(hours=1),
-        principal_id="pid", scope="read votes:write", id="gid", client_id="mcp",
+        revoked_at=None,
+        access_expires_at=NOW + timedelta(hours=1),
+        principal_id="pid",
+        scope="read votes:write",
+        id="gid",
+        client_id="mcp",
     )
     db = fake_session(result(row))
     out = await oauth_service.resolve_access_token(db, token="t", now=NOW)
@@ -926,20 +1089,31 @@ async def test_resolve_access_token_valid() -> None:
 async def test_resolve_access_grant_names_the_grant() -> None:
     """The grant carries the id of the token row and its client (spec 002923)."""
     row = SimpleNamespace(
-        revoked_at=None, access_expires_at=None,
-        principal_id="pid", scope="read", id="gid", client_id="mcp",
+        revoked_at=None,
+        access_expires_at=None,
+        principal_id="pid",
+        scope="read",
+        id="gid",
+        client_id="mcp",
     )
     db = fake_session(result(row))
     out = await oauth_service.resolve_access_grant(db, token="t", now=NOW)
     assert out == oauth_service.AccessGrant(
-        principal_id="pid", scope="read", grant_id="gid", client_id="mcp"  # type: ignore[arg-type]
+        principal_id="pid",
+        scope="read",
+        grant_id="gid",
+        client_id="mcp",  # type: ignore[arg-type]
     )
 
 
 async def test_resolve_access_token_never_expires() -> None:
     row = SimpleNamespace(
-        revoked_at=None, access_expires_at=None, principal_id="pid", scope="read",
-        id="gid", client_id="mcp",
+        revoked_at=None,
+        access_expires_at=None,
+        principal_id="pid",
+        scope="read",
+        id="gid",
+        client_id="mcp",
     )
     db = fake_session(result(row))
     out = await oauth_service.resolve_access_token(db, token="t", now=NOW)
@@ -973,9 +1147,7 @@ def test_mcp_package_not_available_404(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get("/api/mcp/package").status_code == 404
 
 
-def test_mcp_package_streams_tarball(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_mcp_package_streams_tarball(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Build a minimal source package that also holds an excluded __pycache__ directory."""
     pkg = tmp_path / "mcp"
     (pkg / "antragsplattform_mcp").mkdir(parents=True)
@@ -999,9 +1171,7 @@ def test_mcp_package_streams_tarball(
     assert "workflow-mcp/antragsplattform_mcp/_baked.py" in names
 
 
-def test_mcp_package_bakes_url_json_safe(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_mcp_package_bakes_url_json_safe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """json.dumps escapes the baked BASE_URL.
 
     A value with a quote or a newline must not break the generated Python literal. The
@@ -1026,9 +1196,7 @@ def test_mcp_package_bakes_url_json_safe(
     import io
 
     with tarfile.open(fileobj=io.BytesIO(resp.content), mode="r:gz") as tar:
-        member = tar.extractfile(
-            "workflow-mcp/antragsplattform_mcp/_baked.py"
-        )
+        member = tar.extractfile("workflow-mcp/antragsplattform_mcp/_baked.py")
         assert member is not None
         source = member.read().decode("utf-8")
     ns: dict[str, object] = {}
@@ -1076,9 +1244,7 @@ def test_package_dir_container_mount(monkeypatch: pytest.MonkeyPatch) -> None:
         magic_link_secret="magic-link-secret-0",
     )
     mount = Path("/opt/mcp")
-    monkeypatch.setattr(
-        mcp_router_mod, "_is_pkg", lambda d: d == mount
-    )
+    monkeypatch.setattr(mcp_router_mod, "_is_pkg", lambda d: d == mount)
     assert mcp_router_mod._package_dir(s) == mount
 
 
@@ -1112,9 +1278,7 @@ def test_package_dir_nowhere_returns_none(monkeypatch: pytest.MonkeyPatch) -> No
         magic_link_secret="magic-link-secret-0",
     )
     monkeypatch.setattr(mcp_router_mod, "_is_pkg", lambda d: False)
-    monkeypatch.setattr(
-        mcp_router_mod.Path, "resolve", lambda self: SimpleNamespace(parents=[])
-    )
+    monkeypatch.setattr(mcp_router_mod.Path, "resolve", lambda self: SimpleNamespace(parents=[]))
     assert mcp_router_mod._package_dir(s) is None
 
 
@@ -1122,6 +1286,7 @@ def test_callback_with_oauth_tx_redirects_to_finish(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Redirect to ``/api/oauth/finish`` while an OAuth AS login is in progress."""
+
     async def _ok(*a: object, **k: object) -> tuple[str, PrincipalRow]:
         return "signed-sid", PrincipalRow(sub="u1")
 
@@ -1264,7 +1429,10 @@ def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides[get_settings] = lambda: ENABLED
     app.dependency_overrides[get_session] = _fake_db
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="u1", email="e@x.de", roles=["member"], permissions={"application.read"},
+        sub="u1",
+        email="e@x.de",
+        roles=["member"],
+        permissions={"application.read"},
         groups={"g"},
     )
     client = TestClient(app)
@@ -1297,13 +1465,15 @@ async def test_deliver_magic_link_inner_deliver_sends(
         def __init__(self, session: object, *, queue: object, settings: object) -> None:
             self._s = session
 
-        async def send_magic_link(
-            self, *, email: str, link: str, lang: str | None = None
-        ) -> None:
+        async def send_magic_link(self, *, email: str, link: str, lang: str | None = None) -> None:
             sent.append((email, link))
 
     async def _req(
-        session: object, settings: object, *, email: str, application_id: object,
+        session: object,
+        settings: object,
+        *,
+        email: str,
+        application_id: object,
         deliver: object,
     ) -> None:
         await deliver("r@x.de", "https://link")  # type: ignore[operator]
@@ -1355,9 +1525,7 @@ async def test_oidc_callback_email_verified_bootstrap(
         return {"id_token": "idt", "refresh_token": "rt"}
 
     async def _verify(s: Settings, *, id_token: str, nonce: str) -> OidcClaims:
-        return OidcClaims(
-            sub="s1", email="e@x.de", name="N", groups=["g"], email_verified=True
-        )
+        return OidcClaims(sub="s1", email="e@x.de", name="N", groups=["g"], email_verified=True)
 
     seen: dict[str, object] = {}
 
@@ -1378,9 +1546,7 @@ async def test_oidc_callback_email_verified_bootstrap(
     monkeypatch.setattr(service, "sync_principal_memberships", _sync)
 
     db = fake_session(result())
-    cookie, _row = await service.oidc_callback(
-        db, settings, code="c", verifier="v", nonce="n"
-    )
+    cookie, _row = await service.oidc_callback(db, settings, code="c", verifier="v", nonce="n")
     assert cookie
     assert seen == {"email_verified": True, "member": True, "groups": ["g"]}
 

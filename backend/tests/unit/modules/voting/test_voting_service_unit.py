@@ -32,6 +32,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.conftest import Presence
 
 NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
@@ -1403,7 +1404,7 @@ async def test_assert_can_read_meeting_vote_goes_through_the_meeting_guard() -> 
             seen.append(meeting_id)
 
     svc = VotingService(fake_session())
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     meeting_id = uuid4()
     with mock.patch("app.modules.meetings.rules.MeetingRules", _Meetings):
         await svc.assert_can_read(_vote(meeting_id=meeting_id), admin)  # pyright: ignore[reportArgumentType]
@@ -1426,7 +1427,9 @@ async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
 async def test_assert_can_manage_allows_an_admin_session() -> None:
     """The cookie session of an admin is uncapped and still manages votes."""
     svc = VotingService(fake_session())
-    await svc.assert_can_manage_group("stupa", None, Principal(sub="a", roles=["admin"]))
+    await svc.assert_can_manage_group(
+        "stupa", None, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
 
 
 async def test_assert_can_read_sessionless_with_permission() -> None:

@@ -57,9 +57,7 @@ async def test_linked_bookings_follow_the_budget_visibility(session: AsyncSessio
 
     top_a = await svc.create_node(BudgetNodeCreate(key=f"A{suffix}", name="Kultur"))
     await svc.update_node(top_a.id, BudgetNodeUpdate(viewGremiumId=culture.id))
-    child_a = await svc.create_node(
-        BudgetNodeCreate(key="1", name="Theater", parentId=top_a.id)
-    )
+    child_a = await svc.create_node(BudgetNodeCreate(key="1", name="Theater", parentId=top_a.id))
     top_b = await svc.create_node(BudgetNodeCreate(key=f"B{suffix}", name="Sport"))
     await svc.update_node(top_b.id, BudgetNodeUpdate(viewGremiumId=sport.id))
     fy_a = await svc.create_fiscal_year(top_a.id, FiscalYearCreate(year=2026))
@@ -72,21 +70,29 @@ async def test_linked_bookings_follow_the_budget_visibility(session: AsyncSessio
 
     on_a = await svc.book_expense(
         ExpenseCreate(
-            amount=Decimal("60.00"), description="Bühne", budgetId=child_a.id,
-            fiscalYearId=fy_a.id, invoiceId=invoice.id,
+            amount=Decimal("60.00"),
+            description="Bühne",
+            budgetId=child_a.id,
+            fiscalYearId=fy_a.id,
+            invoiceId=invoice.id,
         ),
         actor="t",
     )
     on_b = await svc.book_expense(
         ExpenseCreate(
-            amount=Decimal("40.00"), description="Bälle", budgetId=top_b.id,
-            fiscalYearId=fy_b.id, invoiceId=invoice.id,
+            amount=Decimal("40.00"),
+            description="Bälle",
+            budgetId=top_b.id,
+            fiscalYearId=fy_b.id,
+            invoiceId=invoice.id,
         ),
         actor="t",
     )
     await svc.book_expense(
         ExpenseCreate(
-            amount=Decimal("5.00"), description="Porto", budgetId=top_b.id,
+            amount=Decimal("5.00"),
+            description="Porto",
+            budgetId=top_b.id,
             fiscalYearId=fy_b.id,
         ),
         actor="t",
@@ -108,9 +114,7 @@ async def test_linked_bookings_follow_the_budget_visibility(session: AsyncSessio
     assert no_view.linked_bookings == []
     assert (await svc.get_invoice(invoice.id, visible_gremium_ids=set())).linked_bookings == []
 
-    page = await svc.list_invoices_paged(
-        invoice_id=invoice.id, visible_gremium_ids={culture.id}
-    )
+    page = await svc.list_invoices_paged(invoice_id=invoice.id, visible_gremium_ids={culture.id})
     assert [b.id for b in page.items[0].linked_bookings] == [on_a.id]
 
     updated = await svc.update_invoice(invoice.id, InvoiceUpdate(note="geprüft"))

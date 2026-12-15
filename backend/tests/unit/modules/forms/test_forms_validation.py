@@ -60,15 +60,11 @@ def test_validate_definition_duplicate_keys() -> None:
 
 def test_validate_definition_promoted_must_be_numeric() -> None:
     with pytest.raises(FormDefinitionError, match="must be numeric"):
-        validate_definition(
-            [_field("x", "text", isPromoted=True, promoteTarget="amount")]
-        )
+        validate_definition([_field("x", "text", isPromoted=True, promoteTarget="amount")])
 
 
 def test_validate_definition_promoted_numeric_ok() -> None:
-    validate_definition(
-        [_field("amount", "currency", isPromoted=True, promoteTarget="amount")]
-    )
+    validate_definition([_field("amount", "currency", isPromoted=True, promoteTarget="amount")])
 
 
 def test_validate_definition_rejects_bad_pattern() -> None:
@@ -257,9 +253,7 @@ def test_positions_no_offers_still_requires_one_offer() -> None:
 
 def test_positions_no_offers_rejected_when_disallowed() -> None:
     field = _positions_field(validation={"minOffers": 3, "allowNoOffers": False})
-    value = [
-        _position("P", ("A", 500, True)) | {"noOffers": True, "noOffersReason": "Begründung"}
-    ]
+    value = [_position("P", ("A", 500, True)) | {"noOffers": True, "noOffersReason": "Begründung"}]
     errors: list[FieldError] = []
     _validate_value(field, value, errors)
     assert any("not allowed" in e.msg for e in errors)

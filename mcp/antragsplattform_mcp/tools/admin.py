@@ -1,6 +1,6 @@
 """Admin tools.
 
-This group covers Gremien, RBAC, application types, webhooks,
+This group covers Gremien, the reads of the roles, application types, webhooks,
 guest and meeting settings, notifications, site config, UI texts and languages, and
 the audit log.
 """
@@ -22,28 +22,6 @@ group = ToolGroup()
 async def list_gremien() -> dict:
     """List all Gremien."""
     return await api().get("/admin/committees")
-
-
-@group.tool
-async def create_gremium(gremium: S.GremiumCreate) -> dict:
-    """Create a Gremium. Requires admin.gremien."""
-    return await api().post("/admin/committees", json=dump_create(gremium))
-
-
-@group.tool
-async def update_gremium(gremium_id: str, patch: S.GremiumUpdate) -> dict:
-    """Patch a Gremium. Requires admin.gremien."""
-    return await api().patch(f"/admin/committees/{gremium_id}", json=dump_patch(patch))
-
-
-@group.tool
-async def delete_gremium(gremium_id: str) -> dict:
-    """Delete a Gremium. Requires admin.gremien.
-
-    409 `gremium_decides_vote` while the Gremium decides the running vote of an
-    application (`voteGremiumId`).
-    """
-    return await api().delete(f"/admin/committees/{gremium_id}")
 
 
 @group.tool
@@ -120,176 +98,45 @@ async def set_gremium_mail_recipients(gremium_id: str, recipients: list[str]) ->
 
 
 @group.tool
-async def list_gremium_roles(gremium_id: str) -> dict:
-    """List the roles that are scoped to a Gremium."""
-    return await api().get(f"/admin/committees/{gremium_id}/roles")
-
-
-@group.tool
-async def create_gremium_role(gremium_id: str, role: S.GremiumRoleCreate) -> dict:
-    """Create a role that is scoped to a Gremium. Requires admin.gremien."""
-    return await api().post(f"/admin/committees/{gremium_id}/roles", json=dump_create(role))
-
-
-@group.tool
-async def update_gremium_role(role_id: str, patch: S.GremiumRoleUpdate) -> dict:
-    """Patch a role that is scoped to a Gremium. Requires admin.gremien."""
-    return await api().patch(f"/admin/committee-roles/{role_id}", json=dump_patch(patch))
-
-
-@group.tool
-async def delete_gremium_role(role_id: str) -> dict:
-    """Delete a role that is scoped to a Gremium. Requires admin.gremien."""
-    return await api().delete(f"/admin/committee-roles/{role_id}")
-
-
-@group.tool
-async def list_gremium_memberships(gremium_id: str) -> dict:
-    """List the memberships of a Gremium.
-
-    A membership links a member to a role of that Gremium. Each item has the keys
-    id, principalId, gremiumId, gremiumRoleId, displayName, email and active. active is
-    true when the principal is active and the membership is valid now; the member
-    count of the Gremium counts only these rows. The list is read-only. The platform
-    derives the memberships from the OIDC groups of the members, the membership
-    mappings and the Gremium role mappings. To change a membership, change a mapping
-    or the groups in the IdP.
-    """
-    return await api().get(f"/admin/committees/{gremium_id}/memberships")
-
-
-@group.tool
-async def list_gremium_membership_mappings() -> dict:
-    """List the mappings from an OIDC group to the membership in a Gremium.
-
-    Each item has the keys id, gremiumId and oidcGroup. A principal in a mapped group
-    becomes a member of the Gremium with the default Gremium role `member`. Requires
-    admin.group_mappings.
-    """
-    return await api().get("/admin/committee-membership-mappings")
-
-
-@group.tool
-async def create_gremium_membership_mapping(
-    mapping: S.GremiumMembershipMappingCreate,
-) -> dict:
-    """Map an OIDC group to the membership in a Gremium. Requires admin.group_mappings.
-
-    The platform then syncs the memberships of all principals. A pair of group and
-    Gremium that exists already gives 409. An unknown Gremium gives 404. A group with
-    the prefix `vote:` gives 422.
-    """
-    return await api().post("/admin/committee-membership-mappings", json=dump_create(mapping))
-
-
-@group.tool
-async def update_gremium_membership_mapping(
-    mapping_id: str, patch: S.GremiumMembershipMappingUpdate
-) -> dict:
-    """Patch the group or the Gremium of a membership mapping.
-
-    Requires admin.group_mappings. The platform then syncs the memberships of all
-    principals.
-    """
-    return await api().patch(
-        f"/admin/committee-membership-mappings/{mapping_id}", json=dump_patch(patch)
-    )
-
-
-@group.tool
-async def delete_gremium_membership_mapping(mapping_id: str) -> dict:
-    """Delete a membership mapping. Requires admin.group_mappings.
-
-    The platform then removes the memberships that only this mapping gave.
-    """
-    return await api().delete(f"/admin/committee-membership-mappings/{mapping_id}")
-
-
-@group.tool
-async def list_gremium_role_mappings() -> dict:
-    """List the mappings from an OIDC group to a role in a Gremium.
-
-    Each item has the keys id, gremiumId, gremiumRoleId and oidcGroup. gremiumId is the
-    Gremium of the role. A role mapping applies only to a principal who is a member of
-    that Gremium through a membership mapping. Requires admin.group_mappings.
-    """
-    return await api().get("/admin/committee-role-mappings")
-
-
-@group.tool
-async def create_gremium_role_mapping(mapping: S.GremiumRoleMappingCreate) -> dict:
-    """Map an OIDC group to a role in a Gremium. Requires admin.group_mappings.
-
-    The role applies only to members of the Gremium. Map the membership with
-    `create_gremium_membership_mapping`. The platform then syncs the memberships of
-    all principals. A pair of group and role that exists already gives 409. An
-    unknown role gives 404. A group with the prefix `vote:` gives 422.
-    """
-    return await api().post("/admin/committee-role-mappings", json=dump_create(mapping))
-
-
-@group.tool
-async def update_gremium_role_mapping(
-    mapping_id: str, patch: S.GremiumRoleMappingUpdate
-) -> dict:
-    """Patch the group or the Gremium role of a role mapping.
-
-    Requires admin.group_mappings. The platform then syncs the memberships of all
-    principals.
-    """
-    return await api().patch(
-        f"/admin/committee-role-mappings/{mapping_id}", json=dump_patch(patch)
-    )
-
-
-@group.tool
-async def delete_gremium_role_mapping(mapping_id: str) -> dict:
-    """Delete a Gremium role mapping. Requires admin.group_mappings.
-
-    The platform then removes the Gremium roles that only this mapping gave.
-    """
-    return await api().delete(f"/admin/committee-role-mappings/{mapping_id}")
-
-
-@group.tool
 async def list_permissions() -> dict:
     """List the catalog of assignable permissions."""
     return await api().get("/admin/permissions")
 
 
 @group.tool
-async def list_roles() -> dict:
-    """List the global roles and their permissions."""
-    return await api().get("/admin/roles")
+async def list_permission_catalogue() -> dict:
+    """List the permission catalogue: each key with its scope `team` or `organisation`."""
+    return await api().get("/permissions")
 
 
 @group.tool
-async def create_role(role: S.RoleCreate) -> dict:
-    """Create a global role. Requires admin.roles."""
-    return await api().post("/admin/roles", json=dump_create(role))
+async def list_team_roles(team_id: str | None = None) -> dict:
+    """List the roles, of one team or of every team. Read only (spec 003554)."""
+    return await api().get("/roles", params=params(teamId=team_id))
 
 
 @group.tool
-async def update_role(role_id: str, patch: S.RoleUpdate) -> dict:
-    """Patch the label or the permissions of a global role. Requires admin.roles."""
-    return await api().patch(f"/admin/roles/{role_id}", json=dump_patch(patch))
+async def get_role(role_id: str) -> dict:
+    """Read one role with its permissions, source, holder limit and term end."""
+    return await api().get(f"/roles/{role_id}")
 
 
 @group.tool
-async def delete_role(role_id: str) -> dict:
-    """Delete a global role. Requires admin.roles."""
-    return await api().delete(f"/admin/roles/{role_id}")
+async def list_role_holders(role_id: str, date: str | None = None) -> dict:
+    """List the persons who hold a role on a date (ISO date; default today)."""
+    return await api().get(f"/roles/{role_id}/holders", params=params(date=date))
 
 
 @group.tool
-async def list_role_assignments() -> dict:
-    """List the RBAC role assignments (read-only).
+async def list_role_memberships(role_id: str) -> dict:
+    """List every membership of a role with its term and source, the ended ones too."""
+    return await api().get(f"/roles/{role_id}/memberships")
 
-    An assignment links a principal to a global role. Only the bootstrap writes
-    assignments. The global roles come from the OIDC
-    groups through the group mappings. See `list_group_mappings`.
-    """
-    return await api().get("/admin/role-assignments")
+
+@group.tool
+async def list_oidc_mappings() -> dict:
+    """List the OIDC mappings: an OIDC group gives a role with the source `oidc`."""
+    return await api().get("/admin/oidc-mappings")
 
 
 @group.tool
@@ -331,34 +178,6 @@ async def update_principal(principal_id: str, active: bool) -> dict:
     return await api().patch(
         f"/admin/principals/{principal_id}", json={"active": active}
     )
-
-
-@group.tool
-async def list_group_mappings() -> dict:
-    """List the mappings from an OIDC group to a global role."""
-    return await api().get("/admin/group-mappings")
-
-
-@group.tool
-async def create_group_mapping(mapping: S.GroupMappingCreate) -> dict:
-    """Map an OIDC group to a global role. Requires admin.group_mappings.
-
-    A global role has no Gremium scope. For a Gremium, use
-    `create_gremium_membership_mapping` and `create_gremium_role_mapping`.
-    """
-    return await api().post("/admin/group-mappings", json=dump_create(mapping))
-
-
-@group.tool
-async def update_group_mapping(mapping_id: str, patch: S.GroupMappingUpdate) -> dict:
-    """Patch the group or the global role of a group mapping. Requires admin.group_mappings."""
-    return await api().patch(f"/admin/group-mappings/{mapping_id}", json=dump_patch(patch))
-
-
-@group.tool
-async def delete_group_mapping(mapping_id: str) -> dict:
-    """Delete a mapping from an OIDC group to a global role. Requires admin.group_mappings."""
-    return await api().delete(f"/admin/group-mappings/{mapping_id}")
 
 
 @group.tool

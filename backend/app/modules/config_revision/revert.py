@@ -70,7 +70,7 @@ FEATURES_REVERT_PERM = "admin.features"
 #: The permission of each page that saves one part of the site config, and of its revert.
 SECTION_REVERT_PERM: dict[str, str] = {
     "features": FEATURES_REVERT_PERM,
-    "linkHosts": "admin.link_hosts",
+    "linkHosts": "admin.integrations",
 }
 
 

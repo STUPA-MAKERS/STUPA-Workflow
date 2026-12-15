@@ -28,14 +28,13 @@ import pytest
 from app.modules.auth.principal import Principal
 from app.modules.delegations import service as delegations_service
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.delegations.schemas import DelegationCreate, SubstituteCreate
+from app.modules.delegations.schemas import DelegationCreate
 from app.modules.delegations.service import (
     DelegationService,
     Represented,
     meeting_start_utc,
     voting_delegation_check,
 )
-from app.modules.gremien.models import DelegationSubstitute
 from app.settings import load_settings
 from app.shared.errors import (
     ConflictError,
@@ -511,61 +510,6 @@ async def test_revoke_admin_bypasses_deadline() -> None:
     db.get_results = [row]
     await _svc(db).revoke(row.id, _actor(perms={"admin.delegations"}))
     assert db.deleted == [row]
-
-
-async def test_substitute_create_requires_manage_403() -> None:
-    """Refuse a pool entry without `session.manage` with 403."""
-    db = fake_session(result())
-    payload = SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=uuid4())
-    with pytest.raises(ForbiddenError, match="session.manage"):
-        await _svc(db).substitute_create(payload, _actor())
-
-
-async def test_substitute_create_admin_persists_and_audits() -> None:
-    """Persist and audit a pool entry of an admin.
-
-    The fake session returns, in order: the substitute principal, no duplicate, the audit
-    lock and the audit predecessor.
-    """
-    sub = _delegate()
-    db = fake_session(
-        result(sub),
-        result(),
-        result(),
-        result(),
-        _names((sub.id, "Sub", None)),
-    )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitute_create(
-        SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=sub.id),
-        _actor(perms={"admin.delegations"}),
-    )
-    assert out.substitute_id == sub.id
-    assert out.member_id is None
-    assert db.committed == 1
-    assert any(isinstance(a, DelegationSubstitute) for a in db.added)
-
-
-async def test_substitute_create_duplicate_409() -> None:
-    sub = _delegate()
-    db = fake_session(result(sub), result(SimpleNamespace(id=uuid4())))
-    db.get_results = [_gremium()]
-    with pytest.raises(ConflictError):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
-async def test_substitute_create_member_equals_substitute_422() -> None:
-    sub = _delegate()
-    db = fake_session(result(sub), result(sub))
-    db.get_results = [_gremium()]
-    with pytest.raises(ValidationProblem, match="differ"):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, memberId=sub.id, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
 
 
 async def test_substitute_delete_not_found_404() -> None:

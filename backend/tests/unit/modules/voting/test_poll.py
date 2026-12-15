@@ -37,6 +37,7 @@ from app.modules.voting.tally import (
 from app.shared.config_schemas import PollConfig, VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.conftest import Presence
 from tests.unit.modules.voting.test_voting_service_unit import (  # noqa: F401 - fixture
     GID,
@@ -462,7 +463,7 @@ _OUT: dict[str, Any] = {
 async def test_create_poll_as_admin_needs_no_gremium_right() -> None:
     db = fake_session()
     db.scalar_results = [GID]
-    admin = Principal(sub="adm", roles=["admin"])
+    admin = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     out = await PollService(VotingService(db)).create(_create_body(draft=True), admin, now=NOW)
     assert out.status == "draft"
 

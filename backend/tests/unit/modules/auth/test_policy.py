@@ -19,6 +19,7 @@ from app.modules.auth.policy import (
 from app.modules.auth.principal import Principal
 from app.modules.gremien import gremium_roles
 from tests._support.flow_fakes import fake_session
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = uuid4()
 OTHER = uuid4()
@@ -66,13 +67,13 @@ async def test_held_gremium_ids_caps_by_scope_without_a_read(roles: list[str]) -
 
 
 async def test_held_gremium_ids_skips_the_admin_bypass() -> None:
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert await held_gremium_ids(DB, admin, "vote.manage") == set()
     assert not await holds_gremium_permission(DB, admin, "vote.manage", GID)
 
 
 async def test_gremium_ids_with_gives_all_gremien_to_the_admin(roles: list[str]) -> None:
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert await gremium_ids_with(DB, admin, "vote.manage") is ALL_GREMIEN
     assert roles == []
 
@@ -89,12 +90,14 @@ async def test_has_gremium_permission_per_gremium() -> None:
     assert await has_gremium_permission(DB, member, "session.manage", GID)
     assert not await has_gremium_permission(DB, member, "session.manage", OTHER)
     assert await holds_gremium_permission(DB, member, "session.manage", GID)
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert await has_gremium_permission(DB, admin, "vote.manage", OTHER)
 
 
 def test_admin_bypass_needs_the_role_and_the_scope() -> None:
-    assert policy.admin_bypass(Principal(sub="a", roles=["admin"]), "vote.manage")
+    assert policy.admin_bypass(
+        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)), "vote.manage"
+    )
     assert not policy.admin_bypass(_token("read", roles=["admin"]), "vote.manage")
     assert not policy.admin_bypass(Principal(sub="m"), "vote.manage")
 

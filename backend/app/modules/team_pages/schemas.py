@@ -63,9 +63,3 @@ class TeamPatch(FrozenStrictCamelModel, frozen=True):
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     parent_id: UUID | None = Field(default=None, alias="parentId")
-
-
-class TeamMemberIn(FrozenStrictCamelModel, frozen=True):
-    """The role of a member of a free team."""
-
-    role: TeamRole = "member"

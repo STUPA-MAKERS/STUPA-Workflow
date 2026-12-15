@@ -149,7 +149,7 @@ async def get_protocol(
 
     This is the reload and poll path. The read scope is the meeting view
     (`assert_can_read`): gremium members, pool substitutes, delegation
-    recipients, plus the global `meeting.view_all` and admin.
+    recipients, plus the global `meeting.view` and admin.
     """
     await service.authorize_read_meeting(meeting_id, principal)
     return await service.get_by_meeting(meeting_id)

@@ -23,11 +23,11 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 
 import pytest
+from app.modules.admin.oidc_mappings import OidcMappingService
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.modules.admin.oidc_mappings import OidcMappingService
 from app.modules.admin.schemas import (
     GremiumMembershipMappingCreate,
     GremiumRoleMappingCreate,

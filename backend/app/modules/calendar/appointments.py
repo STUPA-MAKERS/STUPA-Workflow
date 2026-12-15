@@ -6,7 +6,7 @@ returns (`Written.mails`).
 
 An invited team stands for its members at the time of the read (`team_person_ids`,
 F/collaboration/teams/003069). The team of a Gremium holds the members and the substitute
-pool of the Gremium. A holder of ``meeting.view_all`` is not invited by that, because the
+pool of the Gremium. A holder of ``meeting.view`` is not invited by that, because the
 permission is a view and no membership.
 """
 

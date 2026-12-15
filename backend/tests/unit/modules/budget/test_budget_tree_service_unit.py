@@ -37,13 +37,26 @@ from tests._support.auth_fakes import fake_session, result
 
 
 def _budget(
-    *, id=None, parent_id=None, path_key="VS", gremium_id=None, key="VS", name="N",
-    fiscal_start_month=1, fiscal_start_day=1,
+    *,
+    id=None,
+    parent_id=None,
+    path_key="VS",
+    gremium_id=None,
+    key="VS",
+    name="N",
+    fiscal_start_month=1,
+    fiscal_start_day=1,
 ):
     b = Budget(
-        parent_id=parent_id, gremium_id=gremium_id, key=key,
-        path_key=path_key, name=name, currency="EUR", active=True,
-        fiscal_start_month=fiscal_start_month, fiscal_start_day=fiscal_start_day,
+        parent_id=parent_id,
+        gremium_id=gremium_id,
+        key=key,
+        path_key=path_key,
+        name=name,
+        currency="EUR",
+        active=True,
+        fiscal_start_month=fiscal_start_month,
+        fiscal_start_day=fiscal_start_day,
     )
     b.id = id or uuid.uuid4()
     return b
@@ -65,8 +78,13 @@ def _alloc(*, budget_id, fy_id, allocated):
 
 def _app(*, id=None, budget_id=None, fiscal_year_id=None, amount=None):
     a = Application(
-        type_id=uuid.uuid4(), form_version_id=uuid.uuid4(), flow_version_id=uuid.uuid4(),
-        budget_id=budget_id, fiscal_year_id=fiscal_year_id, amount=amount, data={},
+        type_id=uuid.uuid4(),
+        form_version_id=uuid.uuid4(),
+        flow_version_id=uuid.uuid4(),
+        budget_id=budget_id,
+        fiscal_year_id=fiscal_year_id,
+        amount=amount,
+        data={},
     )
     a.id = id or uuid.uuid4()
     return a
@@ -93,9 +111,7 @@ async def test_create_top_level_gremium_not_found() -> None:
     """An unknown gremiumId on a top-level node gives 404."""
     svc = BudgetTreeService(fake_session(result()))
     with pytest.raises(NotFoundError):
-        await svc.create_node(
-            BudgetNodeCreate(key="VS", name="x", gremiumId=uuid.uuid4())
-        )
+        await svc.create_node(BudgetNodeCreate(key="VS", name="x", gremiumId=uuid.uuid4()))
 
 
 async def test_create_top_level_ok() -> None:
@@ -115,9 +131,7 @@ async def test_create_child_inherits_gremium_and_path() -> None:
     parent = _budget(path_key="VS", gremium_id=g)
     sess = fake_session(result(parent), result())
     svc = BudgetTreeService(sess)
-    out = await svc.create_node(
-        BudgetNodeCreate(key="800", name="Dezentral", parentId=parent.id)
-    )
+    out = await svc.create_node(BudgetNodeCreate(key="800", name="Dezentral", parentId=parent.id))
     assert out.path_key == "VS-800" and out.gremium_id == g
 
 
@@ -363,8 +377,13 @@ async def test_set_allocation_child_exceeds_parent() -> None:
     sibling_rows = result((uuid.uuid4(), Decimal("600")))
     parent_alloc = _alloc(budget_id=parent.id, fy_id=fy.id, allocated="1000")
     sess = fake_session(
-        result(child), result(fy), result(top), result(), result(),
-        sibling_rows, result(parent_alloc),
+        result(child),
+        result(fy),
+        result(top),
+        result(),
+        result(),
+        sibling_rows,
+        result(parent_alloc),
     )
     svc = BudgetTreeService(sess)
     with pytest.raises(ValidationProblem):
@@ -387,8 +406,15 @@ async def test_set_allocation_child_ok_update_existing() -> None:
     own_children = result()
     self_alloc = _alloc(budget_id=child.id, fy_id=fy.id, allocated="200")
     sess = fake_session(
-        result(child), result(fy), result(top), result(), result(), sibling_rows,
-        result(parent_alloc), own_children, result(self_alloc),
+        result(child),
+        result(fy),
+        result(top),
+        result(),
+        result(),
+        sibling_rows,
+        result(parent_alloc),
+        own_children,
+        result(self_alloc),
     )
     svc = BudgetTreeService(sess)
     out = await svc.set_allocation(child.id, fy.id, AllocationSet(allocated=Decimal("300")))
@@ -445,8 +471,15 @@ async def test_children_alloc_sum_excludes_self() -> None:
     sibling_rows = result((child.id, Decimal("999")), (uuid.uuid4(), Decimal("100")))
     parent_alloc = _alloc(budget_id=parent.id, fy_id=fy.id, allocated="1000")
     sess = fake_session(
-        result(child), result(fy), result(top), result(), result(), sibling_rows,
-        result(parent_alloc), result(), result(),
+        result(child),
+        result(fy),
+        result(top),
+        result(),
+        result(),
+        sibling_rows,
+        result(parent_alloc),
+        result(),
+        result(),
     )
     svc = BudgetTreeService(sess)
     out = await svc.set_allocation(child.id, fy.id, AllocationSet(allocated=Decimal("300")))
@@ -465,7 +498,13 @@ async def test_set_allocation_child_no_parent_alloc() -> None:
     fy = _fy(budget_id=top.id)
     sibling_rows = result()
     sess = fake_session(
-        result(child), result(fy), result(top), result(), result(), sibling_rows, result(),
+        result(child),
+        result(fy),
+        result(top),
+        result(),
+        result(),
+        sibling_rows,
+        result(),
     )
     svc = BudgetTreeService(sess)
     with pytest.raises(ValidationProblem):
@@ -530,9 +569,7 @@ async def test_assign_budget_explicit_fiscal_year() -> None:
     app = _app()
     sess = fake_session(result(app), result(True), result(node), result(top), result(fy))
     svc = BudgetTreeService(sess)
-    out = await svc.assign_budget(
-        app.id, AssignBudgetRequest(budgetId=node.id, fiscalYearId=fy.id)
-    )
+    out = await svc.assign_budget(app.id, AssignBudgetRequest(budgetId=node.id, fiscalYearId=fy.id))
     assert out.budget_id == node.id and out.fiscal_year_id == fy.id
 
 

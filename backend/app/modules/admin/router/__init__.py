@@ -6,7 +6,7 @@ variants, config-schemas and site-config/branding, plus a public auth-free
 branding read.
 
 RBAC is server-side authoritative. ``require_principal`` answers 401 or 403.
-The frontend is only a UX gate. Per-area permissions: ``admin.gremien``,
+The frontend is only a UX gate. Per-area permissions: ``admin.teams``,
 ``admin.types``, ``admin.site``, ``admin.roles``, ``admin.cd_variants``,
 ``admin.deadlines`` (guest settings, meeting settings), ``webhook.manage``.
 
@@ -50,8 +50,6 @@ from app.modules.admin.router import (
 from app.modules.admin.router.deps import (
     get_cd_variant_service,
     get_config_service,
-    get_gremium_role_service,
-    get_oidc_mapping_service,
     get_pdf_branding_service,
     get_principal_merge_service,
     get_principal_revoke_service,
@@ -88,11 +86,9 @@ __all__ = [
     "authed_router",
     "get_cd_variant_service",
     "get_config_service",
-    "get_gremium_role_service",
     "get_guest_settings_service",
     "get_login_settings_service",
     "get_meeting_settings_service",
-    "get_oidc_mapping_service",
     "get_pdf_branding_service",
     "get_principal_merge_service",
     "get_principal_revoke_service",

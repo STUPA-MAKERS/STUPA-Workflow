@@ -40,7 +40,7 @@ class Account(Protocol):
         ...
 
 
-def member_ids_stmt(team_ids: Collection[uuid.UUID]) -> Select[tuple[uuid.UUID]]:
+def member_ids_stmt(team_ids: Collection[uuid.UUID]) -> Select[uuid.UUID]:
     """Select the active accounts that are members of one of ``team_ids`` today."""
     return holders.member_ids_stmt(team_ids)
 
@@ -71,7 +71,7 @@ async def managed_team_ids(session: AsyncSession, principal: Account) -> frozens
     return principal.team_ids_with(TEAM_MANAGE)
 
 
-def team_name() -> Select[tuple[uuid.UUID, str | None]]:
+def team_name() -> Select[uuid.UUID, str | None]:
     """Select the id and the name of every team."""
     return select(Team.id, Team.name)
 

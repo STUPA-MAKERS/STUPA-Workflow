@@ -87,7 +87,7 @@ def holding_keys(permission: str) -> set[str]:
     return {permission} | {k for k, v in IMPLIED_PERMISSIONS.items() if v == permission}
 
 
-def root_team_id_stmt() -> Select[tuple[uuid.UUID]]:
+def root_team_id_stmt() -> Select[uuid.UUID]:
     """Select the id of the root team."""
     return select(Team.id).where(Team.is_root.is_(True))
 
@@ -97,7 +97,7 @@ async def root_team_id(session: AsyncSession) -> uuid.UUID | None:
     return await session.scalar(root_team_id_stmt())
 
 
-def membership_stmt(on: date) -> Select[tuple[Membership, Role]]:
+def membership_stmt(on: date) -> Select[Membership, Role]:
     """Select the memberships that count on ``on`` with their role."""
     return (
         select(Membership, Role)
@@ -107,13 +107,13 @@ def membership_stmt(on: date) -> Select[tuple[Membership, Role]]:
     )
 
 
-def _role_ids_with(permission: str) -> Select[tuple[uuid.UUID]]:
+def _role_ids_with(permission: str) -> Select[uuid.UUID]:
     return select(RolePermission.role_id).where(
         RolePermission.permission.in_(holding_keys(permission))
     )
 
 
-def role_holder_ids_stmt(role_ids: Collection[uuid.UUID], on: date) -> Select[tuple[uuid.UUID]]:
+def role_holder_ids_stmt(role_ids: Collection[uuid.UUID], on: date) -> Select[uuid.UUID]:
     """Select the accounts that hold one of ``role_ids`` on ``on`` by a membership."""
     return (
         select(Membership.principal_id)
@@ -122,7 +122,7 @@ def role_holder_ids_stmt(role_ids: Collection[uuid.UUID], on: date) -> Select[tu
     )
 
 
-def _implicit_member_stmt(on: date) -> Select[tuple[uuid.UUID]]:
+def _implicit_member_stmt(on: date) -> Select[uuid.UUID]:
     """Select the accounts that hold the role ``member`` of the root team without a row.
 
     The role belongs to each active account today. For a past date no account holds it
@@ -139,7 +139,7 @@ def permission_holder_ids_stmt(
     *,
     on: date | None = None,
     through_root: bool = True,
-) -> Select[tuple[uuid.UUID]]:
+) -> Select[uuid.UUID]:
     """Select the accounts that hold ``permission`` on ``on``.
 
     ``team_id`` names the team of a permission of the scope ``team``. A role of that
@@ -213,7 +213,7 @@ async def _is_root(session: AsyncSession, team_id: uuid.UUID) -> bool:
 
 def member_ids_stmt(
     team_ids: Collection[uuid.UUID], *, on: date | None = None, substitutes: bool = True
-) -> Select[tuple[uuid.UUID]]:
+) -> Select[uuid.UUID]:
     """Select the members of ``team_ids``: a membership of a role of the team counts.
 
     The implicit role ``member`` of the root team is no membership (spec 003540), and a
@@ -250,7 +250,7 @@ async def member_ids(
 
 def team_ids_of_account_stmt(
     principal_id: uuid.UUID, *, on: date | None = None
-) -> Select[tuple[uuid.UUID]]:
+) -> Select[uuid.UUID]:
     """Select the teams of which the account is a member on ``on``."""
     day = _day(on)
     return (
@@ -337,7 +337,7 @@ def is_team_permission(permission: str) -> bool:
     return PERMISSION_SCOPE.get(permission) == "team"
 
 
-def represented_ids_stmt(membership_ids: Select[tuple[uuid.UUID]]) -> Select[tuple[uuid.UUID]]:
+def represented_ids_stmt(membership_ids: Select[uuid.UUID]) -> Select[uuid.UUID]:
     """Select the members that the memberships of ``membership_ids`` represent."""
     return select(MembershipRepresents.principal_id).where(
         MembershipRepresents.membership_id.in_(membership_ids)
@@ -365,9 +365,7 @@ async def account_id_of_sub(session: AsyncSession, sub: str) -> uuid.UUID | None
     )
 
 
-def voting_member_ids_stmt(
-    team_id: uuid.UUID, *, on: date | None = None
-) -> Select[tuple[uuid.UUID]]:
+def voting_member_ids_stmt(team_id: uuid.UUID, *, on: date | None = None) -> Select[uuid.UUID]:
     """Select the members of a team who hold ``vote.cast`` in it by an own role.
 
     They count for the members, the quorum and the mails of a team with meetings
@@ -407,7 +405,7 @@ async def chair_role_id(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID 
 
 async def counted_member_ids_stmt(
     session: AsyncSession, team_id: uuid.UUID, *, on: date | None = None
-) -> Select[tuple[uuid.UUID]]:
+) -> Select[uuid.UUID]:
     """Select the members that a team counts and mails.
 
     A team with meetings counts the holders of ``vote.cast``; a team without meetings
@@ -499,3 +497,55 @@ async def role_refs_of_sub(session: AsyncSession, sub: str | None) -> frozenset[
     if account is None:
         return frozenset()
     return (await role_refs_by_account(session, [account])).get(account, frozenset())
+
+
+#: The roles of a new team (spec 003545): key, names, permissions.
+NEW_TEAM_ROLES: tuple[tuple[str, dict[str, str], tuple[str, ...]], ...] = (
+    (
+        "leitung",
+        {"de": "Leitung", "en": "Lead"},
+        (
+            "team.view",
+            "todo.read",
+            "todo.write",
+            "team.manage",
+            "team.roles",
+            "todo.configure",
+            "info.write",
+        ),
+    ),
+    ("mitglied", {"de": "Mitglied", "en": "Member"}, ("team.view", "todo.read", "todo.write")),
+)
+
+
+async def make_new_team_roles(
+    session: AsyncSession, team_id: uuid.UUID, creator_id: uuid.UUID | None, granted_by: str
+) -> uuid.UUID | None:
+    """Make the roles "Leitung" and "Mitglied" of a new team (spec 003545).
+
+    The creator gets a membership of "Leitung" from today. The caller commits.
+
+    Returns:
+        The id of the role "Leitung", or None when the team had a role already.
+    """
+    if await session.scalar(select(Role.id).where(Role.team_id == team_id)) is not None:
+        return None
+    lead: uuid.UUID | None = None
+    for key, names, perms in NEW_TEAM_ROLES:
+        role = Role(team_id=team_id, key=key, name_i18n=dict(names), source="manual")
+        session.add(role)
+        await session.flush()
+        session.add_all(RolePermission(role_id=role.id, permission=p) for p in perms)
+        lead = lead or role.id
+    if creator_id is not None and lead is not None:
+        session.add(
+            Membership(
+                principal_id=creator_id,
+                role_id=lead,
+                valid_from=local_today(),
+                source="manual",
+                granted_by=granted_by,
+            )
+        )
+    await session.flush()
+    return lead

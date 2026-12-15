@@ -13,7 +13,7 @@ of its own module:
 * appointment (a Termin) — the read rule of the Termine (``calendar.appointments.readable``:
   the creator, an invited person, every person for a Termin that is for all or public);
 * gremium — the gate of the tab "Gremien" (``gremium_view_scope``, the set form of
-  ``can_view_gremium``: ``gremium.view_all`` or an active membership);
+  ``can_view_gremium``: ``team.view`` or an active membership);
 * invoice, expense — the gate of ``GET /api/invoices`` and ``GET /api/expenses``
   (``budget.access.has_budget_read``);
 * order (a Bestellung) — the member read of its Antrag (F/finance/orders/002863): the

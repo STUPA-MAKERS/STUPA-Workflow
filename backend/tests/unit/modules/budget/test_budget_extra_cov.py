@@ -198,9 +198,7 @@ class _FakeService:
     async def delete_node(self, budget_id: uuid.UUID) -> None:
         self.calls["delete_node"] = budget_id
 
-    async def create_expense(
-        self, budget_id: uuid.UUID, payload: Any, *, actor: str
-    ) -> ExpenseOut:
+    async def create_expense(self, budget_id: uuid.UUID, payload: Any, *, actor: str) -> ExpenseOut:
         self.calls["create_expense"] = (budget_id, actor)
         return _expense_out()
 
@@ -239,9 +237,7 @@ class _FakeService:
         self.calls["assign"] = application_id
         return AssignBudgetOut(applicationId=application_id, budgetId=_BID, fiscalYearId=_FYID)
 
-    async def move_fiscal_year(
-        self, application_id: uuid.UUID, payload: Any
-    ) -> AssignBudgetOut:
+    async def move_fiscal_year(self, application_id: uuid.UUID, payload: Any) -> AssignBudgetOut:
         self.calls["move"] = application_id
         return AssignBudgetOut(applicationId=application_id, budgetId=_BID, fiscalYearId=_FYID)
 
@@ -301,9 +297,7 @@ class _FakeService:
 
     async def create_transfer(self, payload: Any, *, actor: str) -> TransferOut:
         self.calls["create_transfer"] = (payload, actor)
-        return TransferOut(
-            transferId=uuid.uuid4(), expenseId=uuid.uuid4(), incomeId=uuid.uuid4()
-        )
+        return TransferOut(transferId=uuid.uuid4(), expenseId=uuid.uuid4(), incomeId=uuid.uuid4())
 
     async def get_invoice(
         self, invoice_id: uuid.UUID, *, visible_gremium_ids: set[uuid.UUID] | None = None
@@ -325,9 +319,7 @@ class _FakeService:
             fileToken="invoices/abc.pdf", fileName="abc.pdf", fileMime="application/pdf"
         )
 
-    async def parse_invoice_file(
-        self, data: bytes, *, filename: str | None
-    ) -> InvoiceParseResult:
+    async def parse_invoice_file(self, data: bytes, *, filename: str | None) -> InvoiceParseResult:
         self.calls["parse_invoice_file"] = (len(data), filename)
         return InvoiceParseResult(
             grossAmount=Decimal("119.00"),
@@ -364,9 +356,7 @@ def _client(fake: _FakeService, perms: tuple[str, ...] = _ALL_PERMS) -> TestClie
 def test_get_budget_tree_service_factory_with_storage() -> None:
     """The factory reads `object_storage` from the app state and passes `sub` as the actor."""
     sentinel = object()
-    request = SimpleNamespace(
-        app=SimpleNamespace(state=SimpleNamespace(object_storage=sentinel))
-    )
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(object_storage=sentinel)))
     svc = get_budget_tree_service(
         session=object(),  # type: ignore[arg-type]
         request=request,  # type: ignore[arg-type]
@@ -388,9 +378,7 @@ def test_list_tree_full_view(fake: _FakeService) -> None:
     assert fake.calls["scope"] is None
 
 
-def test_list_tree_gremium_scoped(
-    fake: _FakeService, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_list_tree_gremium_scoped(fake: _FakeService, monkeypatch: pytest.MonkeyPatch) -> None:
     """Without a full view the router passes the member Gremien as visible_gremium_ids."""
     import app.modules.gremien.gremium_roles as gr
 
@@ -461,9 +449,7 @@ def test_create_fiscal_year(fake: _FakeService) -> None:
 
 
 def test_update_fiscal_year(fake: _FakeService) -> None:
-    resp = _client(fake).patch(
-        f"/api/budgets/{_BID}/fiscal-years/{_FYID}", json={"active": False}
-    )
+    resp = _client(fake).patch(f"/api/budgets/{_BID}/fiscal-years/{_FYID}", json={"active": False})
     assert resp.status_code == 200
     assert fake.calls["update_fy"] == (_BID, _FYID)
 
@@ -535,9 +521,7 @@ def test_list_applications_scoped_allowed(
     assert fake.calls["can_view"] == (_BID, {_GID})
 
 
-def test_list_expenses_scoped_denied(
-    fake: _FakeService, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_list_expenses_scoped_denied(fake: _FakeService, monkeypatch: pytest.MonkeyPatch) -> None:
     """Without a full view and with `can_view_node` False the router gives 403."""
     import app.modules.gremien.gremium_roles as gr
 
@@ -551,9 +535,7 @@ def test_list_expenses_scoped_denied(
     assert "list_expenses" not in fake.calls
 
 
-def test_list_expenses_scoped_allowed(
-    fake: _FakeService, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_list_expenses_scoped_allowed(fake: _FakeService, monkeypatch: pytest.MonkeyPatch) -> None:
     import app.modules.gremien.gremium_roles as gr
 
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
@@ -645,9 +627,7 @@ def test_book_expense_flat(fake: _FakeService) -> None:
 
 
 def test_update_budget_expense(fake: _FakeService) -> None:
-    resp = _client(fake).patch(
-        f"/api/budget-expenses/{_EID}", json={"description": "Neu"}
-    )
+    resp = _client(fake).patch(f"/api/budget-expenses/{_EID}", json={"description": "Neu"})
     assert resp.status_code == 200
     assert fake.calls["update_expense"][0] == _EID
 
@@ -797,9 +777,7 @@ def test_update_invoice(fake: _FakeService) -> None:
 
 
 def test_update_invoice_requires_book(fake: _FakeService) -> None:
-    resp = _client(fake, ("budget.view",)).patch(
-        f"/api/invoices/{_IID}", json={"status": "paid"}
-    )
+    resp = _client(fake, ("budget.view",)).patch(f"/api/invoices/{_IID}", json={"status": "paid"})
     assert resp.status_code == 403
 
 
@@ -1256,7 +1234,7 @@ def test_extract_invalid_utf8_uses_replace(monkeypatch: pytest.MonkeyPatch) -> N
 def test_parse_cii_header_minimal_gross_only() -> None:
     """Only the gross amount exists. The tx, agreement and settlement subpaths give defaults."""
     xml = (
-        '<rsm:CrossIndustryInvoice '
+        "<rsm:CrossIndustryInvoice "
         'xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" '
         'xmlns:ram="urn:un:unece:uncefact:data:standard:'
         'ReusableAggregateBusinessInformationEntity:100" '
@@ -1283,7 +1261,7 @@ def test_parse_cii_header_minimal_gross_only() -> None:
 def test_parse_cii_header_no_settlement_no_gross_is_not_zugferd() -> None:
     """A tx without settlement or summation leaves gross None and gives NotZugferdError."""
     xml = (
-        '<rsm:CrossIndustryInvoice '
+        "<rsm:CrossIndustryInvoice "
         'xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" '
         'xmlns:ram="urn:un:unece:uncefact:data:standard:'
         'ReusableAggregateBusinessInformationEntity:100">'
@@ -1297,7 +1275,7 @@ def test_parse_cii_header_no_settlement_no_gross_is_not_zugferd() -> None:
 def test_parse_cii_header_no_tx_no_gross_is_not_zugferd() -> None:
     """A missing SupplyChainTradeTransaction leaves tx and settlement None. NotZugferd follows."""
     xml = (
-        '<rsm:CrossIndustryInvoice '
+        "<rsm:CrossIndustryInvoice "
         'xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>'
     )
     with pytest.raises(NotZugferdError):
@@ -1324,7 +1302,7 @@ def test_parse_cii_header_non_eur_currency() -> None:
 def test_parse_cii_header_bytes_input() -> None:
     """A bytes input parses unchanged. The isinstance str branch stays false."""
     xml = (
-        b'<rsm:CrossIndustryInvoice '
+        b"<rsm:CrossIndustryInvoice "
         b'xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" '
         b'xmlns:ram="urn:un:unece:uncefact:data:standard:'
         b'ReusableAggregateBusinessInformationEntity:100">'

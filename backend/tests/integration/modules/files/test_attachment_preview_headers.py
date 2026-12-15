@@ -56,9 +56,7 @@ class _MemoryStorage:
     async def get(self, key: str) -> bytes:
         return self.blobs[key]
 
-    async def get_stream(
-        self, key: str, *, chunk_size: int = 64 * 1024
-    ) -> AsyncIterator[bytes]:
+    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
         async def _iter() -> AsyncIterator[bytes]:
             yield self.blobs[key]
 
@@ -195,9 +193,7 @@ async def test_plain_download_keeps_deny(
     """Keep the default headers on a plain download and on any other API route."""
     storage = _MemoryStorage()
     app_id = await _confirmed_app(maker)
-    att_id = await _attachment(
-        maker, storage, app_id, filename="beleg.pdf", mime="application/pdf"
-    )
+    att_id = await _attachment(maker, storage, app_id, filename="beleg.pdf", mime="application/pdf")
     with TestClient(_api(migrated, settings, monkeypatch, storage)) as client:
         resp = client.get(f"/api/attachments/{att_id}/download")
         other = client.get(f"/api/applications/{app_id}/attachments")

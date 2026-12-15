@@ -32,7 +32,7 @@ from app.modules.auth.models import Principal
 from app.modules.teams import holders
 
 
-def principals_with_permission_stmt(perm: str) -> Select[tuple[str | None]]:
+def principals_with_permission_stmt(perm: str) -> Select[str | None]:
     """Select the mails of the active accounts that hold ``perm`` (spec 003522).
 
     A permission of the scope ``organisation`` comes from the roles of the root team;
@@ -46,7 +46,7 @@ def principals_with_permission_stmt(perm: str) -> Select[tuple[str | None]]:
 
 def principal_rows_with_permission_stmt(
     perm: str,
-) -> Select[tuple[uuid.UUID, str, str | None, list[str] | None]]:
+) -> Select[uuid.UUID, str, str | None, list[str] | None]:
     """Select the identity rows ``(id, sub, email, oidc_groups)`` of the holders of ``perm``.
 
     The caller resolves the roles and the teams that the guard evaluation needs. A

@@ -34,9 +34,7 @@ _ACTOR = "oidc|admin"
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -51,8 +49,12 @@ def _graph(
         "states": [
             {"key": "review", "label": {"de": "P"}, "isInitial": True},
             {"key": "gvote", "label": {"de": "GV"}, "kind": "vote", "config": vote_config},
-            {"key": "fixed", "label": {"de": "FV"}, "kind": "vote",
-             "config": vote_config if "gremiumId" in vote_config else {}},
+            {
+                "key": "fixed",
+                "label": {"de": "FV"},
+                "kind": "vote",
+                "config": vote_config if "gremiumId" in vote_config else {},
+            },
             {"key": "done", "label": {"de": "OK"}},
         ],
         "transitions": [
@@ -109,10 +111,16 @@ async def test_save_refuses_unknown_cost_centers(session: AsyncSession) -> None:
     session.add(top)
     await session.commit()
     graph = _graph(fixed)
-    graph["transitions"].append({"from": "review", "to": "done", "actions": [
-        {"type": "assignBudgetFromMap", "field": "f", "map": {"a": str(top.id)}},
-        {"type": "assignBudgetFromApplicantGremium", "parentId": str(top.id)},
-    ]})
+    graph["transitions"].append(
+        {
+            "from": "review",
+            "to": "done",
+            "actions": [
+                {"type": "assignBudgetFromMap", "field": "f", "map": {"a": str(top.id)}},
+                {"type": "assignBudgetFromApplicantGremium", "parentId": str(top.id)},
+            ],
+        }
+    )
     await _save(session, graph)
 
 
@@ -125,8 +133,9 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
     g_a, g_b, g_old = (Gremium(name=n, slug=f"{n}-{tag}") for n in ("a", "b", "old"))
     session.add_all([g_a, g_b, g_old])
     await session.flush()
-    budget = Budget(parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="T",
-                    decision_gremium_id=g_b.id)
+    budget = Budget(
+        parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="T", decision_gremium_id=g_b.id
+    )
     session.add(budget)
     await session.commit()
 
@@ -140,8 +149,13 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
         state: uuid.UUID, snapshot: uuid.UUID | None, budget_id: uuid.UUID | None
     ) -> Application:
         return Application(
-            type_id=app_type.id, form_version_id=fv.id, flow_version_id=v1,
-            current_state_id=state, data={}, vote_gremium_id=snapshot, budget_id=budget_id,
+            type_id=app_type.id,
+            form_version_id=fv.id,
+            flow_version_id=v1,
+            current_state_id=state,
+            data={},
+            vote_gremium_id=snapshot,
+            budget_id=budget_id,
         )
 
     keep = _app(await _state(session, v1, "gvote"), g_old.id, budget.id)

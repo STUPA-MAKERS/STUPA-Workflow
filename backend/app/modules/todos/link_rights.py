@@ -9,7 +9,7 @@ one of them. The change right of an end is the right that changes the element it
 * vote — ``vote.manage`` or ``session.manage`` in the Gremium of the vote (its meeting,
   else its eligible group);
 * appointment — the creator of the Termin or ``calendar.manage`` (``rules.can_edit``);
-* gremium — ``admin.gremien``;
+* gremium — ``admin.teams``;
 * invoice — ``budget.book`` or ``invoice.manage`` (F/finance/invoices/003015);
 * expense — ``budget.book``;
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
@@ -52,7 +52,7 @@ from app.shared.errors import ForbiddenError, NotFoundError, UnauthorizedError
 
 #: The global rights of which one changes an element of the kind.
 GLOBAL_RIGHT: dict[str, tuple[str, ...]] = {
-    "gremium": ("admin.gremien",),
+    "gremium": ("admin.teams",),
     "invoice": INVOICE_WRITE_PERMISSIONS,
     "expense": ("budget.book",),
     "order": ("order.manage",),

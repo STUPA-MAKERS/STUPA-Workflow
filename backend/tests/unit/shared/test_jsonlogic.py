@@ -150,6 +150,19 @@ def test_validate_jsonlogic_ok_and_unknown() -> None:
 
 def test_operator_whitelist_is_exact() -> None:
     assert {
-        "==", "!=", ">", ">=", "<", "<=",
-        "and", "or", "not", "var", "+", "-", "*", "/", "in",
+        "==",
+        "!=",
+        ">",
+        ">=",
+        "<",
+        "<=",
+        "and",
+        "or",
+        "not",
+        "var",
+        "+",
+        "-",
+        "*",
+        "/",
+        "in",
     } == JSONLOGIC_OPERATORS

@@ -31,8 +31,7 @@ from app.deps import Principal, get_current_principal
 from app.main import create_app
 from app.modules.admin.router import get_cd_variant_service
 from app.modules.admin.service.cd_variants import SquareLogoRef
-from app.modules.auth import policy
-from app.modules.auth.policy import GREMIUM_VIEW_ALL, can_view_gremium
+from app.modules.auth.policy import can_view_gremium
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
 from app.modules.gremien import gremium_roles
 from app.modules.site_config.cd_logos import (
@@ -51,6 +50,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.files_fakes import FailingStorage, FakeStorage
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.modules.admin.test_cd_variants import (
     FakeSession,
     audit_results,
@@ -399,64 +399,20 @@ async def test_resolver_never_hands_the_square_slot_to_the_renderer() -> None:
     assert resolved.assets == {}
 
 
-async def test_can_view_gremium_with_view_all_skips_the_membership(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    async def boom(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        raise AssertionError("membership must not be read")
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", boom)
-    principal = Principal(sub="u", permissions={GREMIUM_VIEW_ALL})
-    assert await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
-
-
 async def test_can_view_gremium_for_admin() -> None:
-    principal = Principal(sub="u", roles=["admin"])
+    principal = Principal(sub="u", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
-
-
-@pytest.mark.parametrize("member", [True, False])
-async def test_can_view_gremium_by_membership(
-    monkeypatch: pytest.MonkeyPatch, member: bool
-) -> None:
-    """Grant the view by membership.
-
-    A token whose scope holds the key, but without the permission, falls back to the
-    membership.
-    """
-    gid = uuid.uuid4()
-
-    async def ids(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        return {gid} if member else {uuid.uuid4()}
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", ids)
-    principal = Principal(sub="u", scope_permissions=frozenset({GREMIUM_VIEW_ALL}))
-    assert await can_view_gremium(None, principal, gid) is member  # type: ignore[arg-type]
 
 
 async def test_can_view_gremium_refuses_a_capped_token(monkeypatch: pytest.MonkeyPatch) -> None:
     """Refuse a scoped admin token without the key, even for its own gremium."""
+
     async def boom(*_a: Any, **_k: Any) -> set[uuid.UUID]:
         raise AssertionError("membership must not be read")
 
     monkeypatch.setattr(gremium_roles, "gremium_member_ids", boom)
     principal = Principal(sub="u", roles=["admin"], scope_permissions=frozenset({"budget.write"}))
     assert not await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
-
-
-async def test_gremium_view_scope_is_the_set_form(monkeypatch: pytest.MonkeyPatch) -> None:
-    gid = uuid.uuid4()
-
-    async def ids(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        return {gid}
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", ids)
-    view_all = Principal(sub="u", permissions={GREMIUM_VIEW_ALL})
-    member = Principal(sub="u")
-    capped = Principal(sub="u", scope_permissions=frozenset({"budget.write"}))
-    assert await policy.gremium_view_scope(None, view_all) is None  # type: ignore[arg-type]
-    assert await policy.gremium_view_scope(None, member) == {gid}  # type: ignore[arg-type]
-    assert await policy.gremium_view_scope(None, capped) == set()  # type: ignore[arg-type]
 
 
 GREMIUM_ID = uuid.uuid4()

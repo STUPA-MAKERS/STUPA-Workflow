@@ -9,21 +9,21 @@ columns, the labels, the settings and the member entries.
   entries of the board (``todo_board_entry``, spec 001077) add their roles. The admin
   bypass manages.
 * ``free`` — the entries only (spec 001062); the admin bypass manages (spec 001064).
-* ``personal`` — the owner only, as manager (no admin bypass, no ``todo.all``, no
-  ``todo.read_all``).
+* ``personal`` — the owner only, as manager (no admin bypass, no ``todo.write``, no
+  ``todo.read``).
 
 A team entry stands for the members of the team at the time of the read (spec 003068):
 every check reads the memberships again, per request. A person whom several entries
 cover gets the highest role.
 
-``todo.all`` writes and ``todo.read_all`` reads the cards of every team and free board
+``todo.write`` writes and ``todo.read`` reads the cards of every team and free board
 (spec 001066). Neither configures and neither makes a member. A board
 that the caller cannot read answers 404, never 403; a readable board that the caller
 cannot write answers 403 ``todo_write_required`` to a write.
 
 Every path obeys the OAuth scope cap. The own roles (membership, entry, owner) need
 ``todo.write`` in the scope (``todos:write``), a configure also ``todo.configure``;
-``todo.all`` (``todos:write``) and ``todo.read_all`` (``read``) go through
+``todo.write`` (``todos:write``) and ``todo.read`` (``read``) go through
 ``Principal.has``. A token whose scope holds none of the three reads no board.
 
 Assignees and mentions must be members of the board: the persons with a role on it,
@@ -56,21 +56,18 @@ from app.modules.todos.schemas import TodoMember
 
 TODO_WRITE = "todo.write"
 TODO_CONFIGURE = "todo.configure"
-#: Global: read and write every team and free board (never a personal one).
-TODO_ALL = "todo.all"
-#: Global: read every team and free board (never a personal one), no writes.
-TODO_READ_ALL = "todo.read_all"
-#: Global: create a free board (spec 001061).
-TODO_CREATE_BOARD = "todo.create_board"
+TODO_READ = "todo.read"
+#: A board of its own is a team: ``team.create`` makes one (spec 003588).
+TEAM_CREATE = "team.create"
 #: A token reads to-dos when its scope lets one of these through.
-TODO_READ_KEYS: tuple[str, ...] = (TODO_WRITE, TODO_ALL, TODO_READ_ALL)
+TODO_READ_KEYS: tuple[str, ...] = (TODO_WRITE, TODO_READ)
 
 #: The rank of each role; 0 is no role.
 ROLE_RANK: Mapping[str, int] = {"read": 1, "edit": 2, "manage": 3}
 READ = 1
 EDIT = 2
 MANAGE = 3
-#: The board kinds that ``todo.all`` and ``todo.read_all`` reach.
+#: The board kinds that ``todo.write`` and ``todo.read`` reach.
 SHARED_KINDS: tuple[str, ...] = ("team", "free")
 
 type MemberRow = tuple[uuid.UUID, str | None, str | None]
@@ -82,12 +79,12 @@ def token_reads(principal: Principal) -> bool:
 
 
 def reads_all(principal: Principal) -> bool:
-    """Tell if the principal reads every team and free board (global key)."""
-    return principal.has(TODO_ALL) or principal.has(TODO_READ_ALL)
+    """Tell if a role of the root team reads the boards of every team (spec 003538)."""
+    return principal.has(TODO_WRITE) or principal.has(TODO_READ)
 
 
 def global_reach(board: TodoBoard) -> bool:
-    """Tell if a global key (``todo.all``, ``todo.read_all``) may open the board.
+    """Tell if a to-do right of the root team may open the board.
 
     Never a personal board.
     """
@@ -95,8 +92,8 @@ def global_reach(board: TodoBoard) -> bool:
 
 
 def can_create_board(principal: Principal) -> bool:
-    """Tell if the principal creates a free board: ``todo.create_board`` or an admin."""
-    return principal.has(TODO_CREATE_BOARD)
+    """Tell if the principal creates a board of its own: ``team.create``."""
+    return principal.has(TEAM_CREATE)
 
 
 async def member_gremium_ids(session: AsyncSession, principal: Principal) -> frozenset[uuid.UUID]:
@@ -136,8 +133,8 @@ async def entry_roles(
 class ReadScope:
     """The boards that one principal reads, as a SQL condition on ``todo_board``.
 
-    ``all_shared`` is every team and free board (the admin bypass, ``todo.all`` or
-    ``todo.read_all``). ``team_ids`` are the teams of the principal (their own boards),
+    ``all_shared`` is every team and free board (the admin bypass, ``todo.write`` or
+    ``todo.read``). ``team_ids`` are the teams of the principal (their own boards),
     ``board_ids`` the boards of its entries.
     """
 
@@ -259,7 +256,7 @@ class BoardAccess:
         return scope
 
     async def role(self, board: TodoBoard, principal: Principal) -> int:
-        """Return the own role of the principal on the board (0: none; not ``todo.all``).
+        """Return the own role of the principal on the board (0: none; not ``todo.write``).
 
         The membership, the entries, the owner or the admin bypass; all of them need
         ``todo.write`` in the token scope.
@@ -282,8 +279,8 @@ class BoardAccess:
                 return max(entry, EDIT) if member else entry
 
     async def can_write(self, board: TodoBoard, principal: Principal) -> bool:
-        """Tell if the principal works on the cards of the board (``todo.all`` included)."""
-        if principal.has(TODO_ALL) and global_reach(board):
+        """Tell if the principal works on the cards of the board (root ``todo.write`` too)."""
+        if principal.has(TODO_WRITE) and global_reach(board):
             return True
         return await self.role(board, principal) >= EDIT
 
@@ -302,7 +299,7 @@ class BoardAccess:
         """The cards of ``assignees`` (card id → its assignees) that the principal edits.
 
         A write on the board edits each of them. A role ``read`` edits the cards that
-        name the principal as assignee (spec 003294); ``todo.read_all`` edits none.
+        name the principal as assignee (spec 003294); ``todo.read`` edits none.
         """
         if await self.can_write(board, principal):
             return frozenset(assignees)
@@ -330,7 +327,7 @@ class BoardAccess:
     async def can_comment(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal comments on the cards: a write, or an own role (spec 003293).
 
-        ``todo.read_all`` alone reads but never comments.
+        ``todo.read`` alone reads but never comments.
         """
         if await self.can_write(board, principal):
             return True
@@ -339,7 +336,7 @@ class BoardAccess:
     async def can_configure(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal edits the name, the columns, the labels and the entries.
 
-        ``todo.all`` and ``todo.read_all`` never configure: the right is the role
+        ``todo.write`` and ``todo.read`` never configure: the right is the role
         ``manage``, with ``todo.configure`` in the token scope.
         """
         if not principal.scope_allows(TODO_CONFIGURE):

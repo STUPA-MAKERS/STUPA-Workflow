@@ -20,6 +20,7 @@ from app.modules.auth.rbac import vote_group_key
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = UUID("00000000-0000-0000-0000-00000000a11c")
 
@@ -69,7 +70,9 @@ async def test_voter_manager_and_admin_read_a_gremium_poll(
 ) -> None:
     svc = VotingService(fake_session())
     await svc.assert_can_read(_poll(), Principal(sub="v", groups={vote_group_key(GID)}))  # pyright: ignore[reportArgumentType]
-    await svc.assert_can_read(_poll(), Principal(sub="a", roles=["admin"]))  # pyright: ignore[reportArgumentType]
+    await svc.assert_can_read(
+        _poll(), Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )  # pyright: ignore[reportArgumentType]
     rights["session.manage"] = {GID}
     await svc.assert_can_read(_poll(), Principal(sub="m"))  # pyright: ignore[reportArgumentType]
 
@@ -99,7 +102,9 @@ async def test_vote_manage_and_admin_manage_a_gremium_poll(
     rights: dict[str, set[UUID]],
 ) -> None:
     svc = VotingService(fake_session())
-    await svc.assert_can_manage(_poll(), Principal(sub="a", roles=["admin"]))  # pyright: ignore[reportArgumentType]
+    await svc.assert_can_manage(
+        _poll(), Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )  # pyright: ignore[reportArgumentType]
     rights["vote.manage"] = {GID}
     await svc.assert_can_manage(_poll(), Principal(sub="m"))  # pyright: ignore[reportArgumentType]
 
@@ -111,7 +116,12 @@ async def test_poll_with_a_free_group_key_is_managed_only_by_the_admin(
     vote = _poll(eligible_group="free-key")
     rights["vote.manage"] = {GID}
     assert await svc.can_manage(vote, Principal(sub="m")) is False  # pyright: ignore[reportArgumentType]
-    assert await svc.can_manage(vote, Principal(sub="a", roles=["admin"])) is True  # pyright: ignore[reportArgumentType]
+    assert (
+        await svc.can_manage(
+            vote, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
+        is True
+    )  # pyright: ignore[reportArgumentType]
 
 
 async def test_meeting_poll_keeps_the_meeting_rule(monkeypatch: pytest.MonkeyPatch) -> None:

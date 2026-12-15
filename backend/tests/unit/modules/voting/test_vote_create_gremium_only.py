@@ -31,12 +31,13 @@ from app.modules.voting.service import VotingService, secret_only
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ForbiddenError, ValidationProblem
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = UUID("00000000-0000-0000-0000-0000000c0de1")
 OTHER = UUID("00000000-0000-0000-0000-0000000c0de2")
 #: `create` takes the caller. The router checks the manage right before the call.
 MANAGER = Principal(sub="m")
-ADMIN = Principal(sub="a", roles=["admin"])
+ADMIN = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def _config(**over: Any) -> dict[str, Any]:
@@ -53,7 +54,10 @@ def _body(**over: Any) -> VoteCreate:
 
 def _application(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
-        "id": uuid4(), "current_state_id": None, "gremium_id": GID, "vote_gremium_id": None,
+        "id": uuid4(),
+        "current_state_id": None,
+        "gremium_id": GID,
+        "vote_gremium_id": None,
     }
     base.update(over)
     return SimpleNamespace(**base)
@@ -83,14 +87,10 @@ def _vote(**over: Any) -> SimpleNamespace:
     return SimpleNamespace(**base)
 
 
-def _patch_gremium_perms(
-    monkeypatch: pytest.MonkeyPatch, grants: dict[str, set[UUID]]
-) -> None:
+def _patch_gremium_perms(monkeypatch: pytest.MonkeyPatch, grants: dict[str, set[UUID]]) -> None:
     """Let `gremium_ids_with_permission` answer from `grants` (perm -> gremium ids)."""
 
-    async def _fake(
-        _session: object, _sub: str, perm: str, _now: object = None
-    ) -> set[UUID]:
+    async def _fake(_session: object, _sub: str, perm: str, _now: object = None) -> set[UUID]:
         return set(grants.get(perm, set()))
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
@@ -210,9 +210,7 @@ async def test_create_application_without_gremium_scoped_admin_token_403() -> No
     app = _application(gremium_id=None)
     db = fake_session(result(app))
     db.scalar_results = [GID]
-    token = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
-    )
+    token = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"}))
     with pytest.raises(ForbiddenError):
         await VotingService(db).create(app.id, _body(), token)
 
@@ -232,9 +230,7 @@ async def test_vote_manage_manages_a_standalone_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _patch_gremium_perms(monkeypatch, {"vote.manage": {GID}})
-    await VotingService(fake_session()).assert_can_manage_group(
-        str(GID), None, Principal(sub="m")
-    )
+    await VotingService(fake_session()).assert_can_manage_group(str(GID), None, Principal(sub="m"))
 
 
 async def test_free_key_vote_only_the_admin_manages(
@@ -244,7 +240,9 @@ async def test_free_key_vote_only_the_admin_manages(
     svc = VotingService(fake_session())
     with pytest.raises(ForbiddenError):
         await svc.assert_can_manage_group("stupa", None, Principal(sub="m"))
-    await svc.assert_can_manage_group("stupa", None, Principal(sub="a", roles=["admin"]))
+    await svc.assert_can_manage_group(
+        "stupa", None, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
 
 
 async def test_eligible_voter_reads_without_application_read(

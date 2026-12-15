@@ -55,9 +55,7 @@ SETTINGS = load_settings(
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -139,9 +137,7 @@ def _admin_principal() -> Principal:
 
 async def _grant_id(session: AsyncSession, owner: PrincipalRow) -> uuid.UUID:
     return (
-        await session.execute(
-            select(OAuthToken.id).where(OAuthToken.principal_id == owner.id)
-        )
+        await session.execute(select(OAuthToken.id).where(OAuthToken.principal_id == owner.id))
     ).scalar_one()
 
 
@@ -174,17 +170,18 @@ async def test_admin_lists_and_revokes_the_grant_of_another_principal(
 
     after = await deps.get_current_principal(_request(token), session, SETTINGS)
     assert after is None
-    assert await oauth_service.resolve_access_token(
-        session, token=token, now=datetime.now(UTC)
-    ) is None
+    assert (
+        await oauth_service.resolve_access_token(session, token=token, now=datetime.now(UTC))
+        is None
+    )
 
     empty = await list_oauth_grants_admin(session, _admin_principal(), GrantListQuery())
     assert empty.total == 0
     entry = (
-        await session.execute(
-            select(AuditEntry).where(AuditEntry.target_type == "oauth_token")
-        )
-    ).scalars().one()
+        (await session.execute(select(AuditEntry).where(AuditEntry.target_type == "oauth_token")))
+        .scalars()
+        .one()
+    )
     assert entry.action == "role_change"
     assert entry.actor == "admin-int"
     assert entry.data["event"] == "oauth_grant_revoke"
@@ -207,12 +204,13 @@ async def test_admin_revoke_is_idempotent(session: AsyncSession) -> None:
     await revoke_oauth_grant_admin(grant_id, session, _admin_principal())
     await revoke_oauth_grant_admin(grant_id, session, _admin_principal())
 
-    assert await oauth_service.resolve_access_token(
-        session, token=token, now=datetime.now(UTC)
-    ) is None
+    assert (
+        await oauth_service.resolve_access_token(session, token=token, now=datetime.now(UTC))
+        is None
+    )
     entries = (
-        await session.execute(
-            select(AuditEntry).where(AuditEntry.target_id == str(grant_id))
-        )
-    ).scalars().all()
+        (await session.execute(select(AuditEntry).where(AuditEntry.target_id == str(grant_id))))
+        .scalars()
+        .all()
+    )
     assert len(entries) == 1

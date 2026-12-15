@@ -61,11 +61,11 @@ from sqlalchemy.orm import aliased
 
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import GREMIUM_VIEW_ALL, has_gremium_permission
+from app.modules.auth.policy import TEAM_VIEW, has_gremium_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.access import views_all
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.gremien.pool import pool_substitutes
 from app.modules.gremien_overview.schemas import (
     AttendanceCellOut,
@@ -99,7 +99,9 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.cd_logos import ALLOWED_SQUARE_LOGO_MIME
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.site_config.models import CdVariantLogo
-from app.modules.teams.models import Team
+from app.modules.teams.holders import local_today, valid_on
+from app.modules.teams.models import Membership, Team
+from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard
 from app.modules.voting.election import election_config, is_election
@@ -298,6 +300,12 @@ def _result_filter(result: DecisionResultFilter | None) -> tuple[ColumnElement[b
             assert_never(result)
 
 
+def _current(membership: Membership, *, active: bool) -> bool:
+    """Tell if a membership counts today: the account is active and the term holds."""
+    until = membership.valid_until
+    return active and (until is None or until >= local_today())
+
+
 @dataclass(frozen=True, slots=True)
 class _Term:
     """One membership row of a gremium."""
@@ -483,7 +491,7 @@ class GremienService:
     async def overview(self, principal: Principal) -> list[GremiumOverviewOut]:
         """Return the gremien that ``principal`` sees, by name.
 
-        A member sees the own gremien; ``gremium.view_all`` and the admin role see
+        A member sees the own gremien; ``team.view`` and the admin role see
         every gremium. Four queries for any number of gremien: the own roles, the
         gremien, the member counts and the next meetings, plus one for the logos.
         No row names a next meeting while `Sitzungen` is off
@@ -492,7 +500,7 @@ class GremienService:
         now = datetime.now(UTC)
         own = await self._own_roles(principal)
         sees_all = views_all(principal)
-        if not sees_all and (not own or not principal.scope_allows(GREMIUM_VIEW_ALL)):
+        if not sees_all and (not own or not principal.scope_allows(TEAM_VIEW)):
             return []
         by_name = select(Gremium).order_by(Gremium.name, Gremium.id)
         stmt = by_name if sees_all else by_name.where(Gremium.id.in_(list(own)))
@@ -533,12 +541,13 @@ class GremienService:
     async def _own_roles(self, principal: Principal) -> dict[UUID, tuple[str, Mapping[str, str]]]:
         """Return the active roles of ``principal``: gremium → (role key, role names)."""
         rows = await self.session.execute(
-            select(GremiumMembership.gremium_id, GremiumRole.key, GremiumRole.name_i18n)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
+            select(TeamRole.team_id, TeamRole.key, TeamRole.name_i18n)
+            .join(Membership, Membership.role_id == TeamRole.id)
+            .join(PrincipalRow, PrincipalRow.id == Membership.principal_id)
             .where(
                 PrincipalRow.sub == principal.sub,
                 PrincipalRow.active.is_(True),
+                valid_on(local_today()),
             )
         )
         return {gid: (key, dict(name or {})) for gid, key, name in rows.all()}
@@ -547,15 +556,17 @@ class GremienService:
         """Return the active members per gremium: the rule of the member count of the admin page."""
         rows = await self.session.execute(
             select(
-                GremiumMembership.gremium_id,
-                func.count(func.distinct(GremiumMembership.principal_id)),
+                TeamRole.team_id,
+                func.count(func.distinct(Membership.principal_id)),
             )
-            .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
+            .join(Membership, Membership.role_id == TeamRole.id)
+            .join(PrincipalRow, PrincipalRow.id == Membership.principal_id)
             .where(
-                GremiumMembership.gremium_id.in_(ids),
+                TeamRole.team_id.in_(ids),
                 PrincipalRow.active.is_(True),
+                valid_on(local_today()),
             )
-            .group_by(GremiumMembership.gremium_id)
+            .group_by(TeamRole.team_id)
         )
         return {gid: int(n) for gid, n in rows.all()}
 
@@ -617,30 +628,30 @@ class GremienService:
         """
         rows = await self.session.execute(
             select(
-                GremiumMembership,
-                GremiumRole.key,
-                GremiumRole.name_i18n,
+                Membership,
+                TeamRole.key,
+                TeamRole.name_i18n,
                 PrincipalRow.display_name,
                 PrincipalRow.email,
                 PrincipalRow.active,
                 PrincipalRow.sub,
             )
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .outerjoin(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-            .where(GremiumMembership.gremium_id == gremium_id)
+            .join(TeamRole, TeamRole.id == Membership.role_id)
+            .outerjoin(PrincipalRow, PrincipalRow.id == Membership.principal_id)
+            .where(TeamRole.team_id == gremium_id, Membership.valid_from <= local_today())
         )
         found = [
             GremiumMemberOut(
                 principal_id=m.principal_id,
                 display_name=display,
                 email=email,
-                role_id=m.gremium_role_id,
+                role_id=m.role_id,
                 role_key=key,
                 role_name=dict(names or {}),
                 is_self=sub is not None and sub == principal.sub,
             )
             for m, key, names, display, email, active, sub in rows.all()
-            if bool(active) != former
+            if _current(m, active=bool(active)) != former
         ]
         return sorted(found, key=_member_order)
 
@@ -650,7 +661,7 @@ class GremienService:
         """Return the meetings of a gremium, the newest first.
 
         ``canEdit`` and ``canDelete`` mirror the read of one meeting for ``principal``
-        (spec 003419): ``session.manage`` in the Gremium or ``meeting.edit_all`` edits;
+        (spec 003419): ``session.manage`` in the Gremium or ``agenda.write` of the root team` edits;
         ``session.manage`` deletes, a meeting with a final protocol only with
         ``meeting.delete_finalized``.
 
@@ -700,16 +711,16 @@ class GremienService:
         members = frozenset(
             (
                 await self.session.scalars(
-                    select(GremiumMembership.principal_id).where(
-                        GremiumMembership.gremium_id == gremium_id
-                    )
+                    select(Membership.principal_id)
+                    .join(TeamRole, TeamRole.id == Membership.role_id)
+                    .where(TeamRole.team_id == gremium_id)
                 )
             ).all()
         )
         manage = principal is not None and await has_gremium_permission(
             self.session, principal, "session.manage", gremium_id
         )
-        edit_all = principal is not None and principal.has("meeting.edit_all")
+        edit_all = principal is not None and principal.has("agenda.write")
         delete_final = principal is not None and principal.has("meeting.delete_finalized")
         rows = [
             _meeting_row(
@@ -881,8 +892,9 @@ class GremienService:
                 substitute.via_pool.is_(True),
             ),
             ~exists().where(
-                GremiumMembership.gremium_id == gremium_id,
-                GremiumMembership.principal_id == MeetingAttendance.principal_id,
+                TeamRole.id == Membership.role_id,
+                TeamRole.team_id == gremium_id,
+                Membership.principal_id == MeetingAttendance.principal_id,
             ),
         )
         records = (
@@ -924,12 +936,12 @@ class GremienService:
         """Return every membership row of a gremium with its role."""
         rows = await self.session.execute(
             select(
-                GremiumMembership.principal_id,
-                GremiumRole.key,
-                GremiumRole.name_i18n,
+                Membership.principal_id,
+                TeamRole.key,
+                TeamRole.name_i18n,
             )
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .where(GremiumMembership.gremium_id == gremium_id)
+            .join(TeamRole, TeamRole.id == Membership.role_id)
+            .where(TeamRole.team_id == gremium_id)
         )
         return [_Term(pid, key, dict(names or {})) for pid, key, names in rows.all()]
 
@@ -1111,8 +1123,9 @@ class GremienService:
             select(literal(True)).where(
                 or_(
                     exists().where(
-                        GremiumMembership.gremium_id == gremium_id,
-                        GremiumMembership.principal_id == principal_id,
+                        TeamRole.id == Membership.role_id,
+                        TeamRole.team_id == gremium_id,
+                        Membership.principal_id == principal_id,
                     ),
                     exists().where(
                         MeetingAttendance.principal_id == principal_id,

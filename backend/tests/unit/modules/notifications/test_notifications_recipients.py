@@ -15,7 +15,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications import mail_data as mail_data_mod
-from app.modules.auth.principal import Principal
 from app.modules.flow import actionable as actionable_mod
 from app.modules.flow.actionable import (
     ActionableCandidate,
@@ -25,7 +24,6 @@ from app.modules.flow.actionable import (
 )
 from app.modules.flow.models import State, Transition
 from app.modules.notifications.recipients import (
-    ADMIN_ROLE_KEY,
     RecipientResolver,
     principal_rows_with_permission_stmt,
     principals_with_permission_stmt,
@@ -57,17 +55,13 @@ async def test_resolve_role() -> None:
 
 async def test_resolve_applicant() -> None:
     session = FakeSession(scalar=["d@x.de"])
-    out = await _resolver(session).resolve(
-        [{"kind": "applicant"}], application_id=uuid.uuid4()
-    )
+    out = await _resolver(session).resolve([{"kind": "applicant"}], application_id=uuid.uuid4())
     assert out == ["d@x.de"]
 
 
 async def test_resolve_applicant_no_email_skipped() -> None:
     session = FakeSession(scalar=[None])
-    out = await _resolver(session).resolve(
-        [{"kind": "applicant"}], application_id=uuid.uuid4()
-    )
+    out = await _resolver(session).resolve([{"kind": "applicant"}], application_id=uuid.uuid4())
     assert out == []
 
 
@@ -91,32 +85,6 @@ async def test_resolve_dedup_across_specs() -> None:
     assert out == ["a@x.de", "b@y.de"]
 
 
-def test_admin_role_key_matches_principal_has_bypass() -> None:
-    """Use the key of ``Principal.has``, or the notification diverges from the bypass."""
-    admin = Principal(sub="s", roles=[ADMIN_ROLE_KEY], permissions=set())
-    assert admin.has("any.perm") is True
-    non_admin = Principal(sub="s", roles=["editor"], permissions=set())
-    assert non_admin.has("any.perm") is False
-
-
-def test_permission_stmt_includes_admin_bypass_via_constant() -> None:
-    """Build the admin bypass from the central constant.
-
-    The bypass checks the active flag. The recipient set is global: no Gremium filter.
-    """
-    sql = _sql("application.transition")
-    assert f"key = '{ADMIN_ROLE_KEY}'" in sql
-    assert "permission = 'application.transition'" in sql
-    assert "active" in sql
-    assert "gremium_id" not in sql
-
-
-def test_both_resolvers_share_one_query_builder() -> None:
-    """Build the same admin bypass for the task mail and the rule recipient."""
-    rule_sql = _sql("application.transition")
-    assert rule_sql.count(f"key = '{ADMIN_ROLE_KEY}'") == 1
-
-
 def _rows_sql(perm: str) -> str:
     stmt = principal_rows_with_permission_stmt(perm)
     return str(stmt.compile(compile_kwargs={"literal_binds": True}))
@@ -132,15 +100,6 @@ def test_rows_stmt_projects_identity_columns() -> None:
     ):
         assert col in sql
     assert "DISTINCT" in sql
-
-
-def test_rows_stmt_shares_permission_conds_with_email_stmt() -> None:
-    """Seed the identity rows with the clauses of the e-mail projection."""
-    sql = _rows_sql("application.transition")
-    assert f"key = '{ADMIN_ROLE_KEY}'" in sql
-    assert "permission = 'application.transition'" in sql
-    assert "active" in sql
-    assert "gremium_id" not in sql
 
 
 BASE_CTX = GuardContext(manual=True)
@@ -202,50 +161,22 @@ def test_firable_actor_is_applicant_via_created_by() -> None:
     creator = _candidate(sub="creator", email="c@x.de")
     other = _candidate(sub="other", email="o@x.de")
     guard = {"actorIsApplicant": True}
-    out = firable_candidates(
-        [creator, other], _transitions(guard), BASE_CTX, created_by="creator"
-    )
+    out = firable_candidates([creator, other], _transitions(guard), BASE_CTX, created_by="creator")
     assert out == [creator]
-    assert (
-        firable_candidates([creator], _transitions(guard), BASE_CTX, created_by=None)
-        == []
-    )
-
-
-def test_firable_admin_with_only_unsatisfied_guards_excluded() -> None:
-    """Drop an admin whose guard gates all fail.
-
-    An admin gets no task mail without a firable transition.
-    """
-    admin = _candidate(sub="adm", email="admin@x.de", roles=frozenset({ADMIN_ROLE_KEY}))
-    out = firable_candidates(
-        [admin], _transitions({"roleIs": "chair"}), BASE_CTX, created_by=None
-    )
-    assert out == []
-
-
-def test_firable_admin_with_open_transition_included() -> None:
-    admin = _candidate(sub="adm", email="admin@x.de", roles=frozenset({ADMIN_ROLE_KEY}))
-    out = firable_candidates([admin], _transitions(None), BASE_CTX, created_by=None)
-    assert out == [admin]
+    assert firable_candidates([creator], _transitions(guard), BASE_CTX, created_by=None) == []
 
 
 def test_firable_guard_error_counts_as_not_firable() -> None:
     """Fail closed on a guard with two operators (GuardError), without an exception."""
     broken = {"roleIs": "chair", "isInCommittee": "g"}
     chair = _candidate(sub="a", email="a@x.de", roles=frozenset({"chair"}))
-    assert (
-        firable_candidates([chair], _transitions(broken), BASE_CTX, created_by=None)
-        == []
-    )
+    assert firable_candidates([chair], _transitions(broken), BASE_CTX, created_by=None) == []
 
 
 def test_firable_guard_error_then_open_transition_still_counts() -> None:
     broken = {"roleIs": "chair", "isInCommittee": "g"}
     candidate = _candidate(sub="a", email="a@x.de")
-    out = firable_candidates(
-        [candidate], _transitions(broken, None), BASE_CTX, created_by=None
-    )
+    out = firable_candidates([candidate], _transitions(broken, None), BASE_CTX, created_by=None)
     assert out == [candidate]
 
 
@@ -385,12 +316,13 @@ async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch)
     )
     app_id = uuid.uuid4()
     assert await resolver.resolve([{"kind": "voteGremium"}], application_id=app_id) == ["a@x.de"]
-    assert await resolver.resolve([{"kind": "budgetGremium"}], application_id=app_id) == [
-        "b@x.de"
-    ]
-    assert await resolver.resolve(
-        [{"kind": "voteGremium"}, {"kind": "budgetGremium"}], application_id=app_id
-    ) == []
+    assert await resolver.resolve([{"kind": "budgetGremium"}], application_id=app_id) == ["b@x.de"]
+    assert (
+        await resolver.resolve(
+            [{"kind": "voteGremium"}, {"kind": "budgetGremium"}], application_id=app_id
+        )
+        == []
+    )
     assert await resolver.resolve([{"kind": "voteGremium"}]) == []
 
 
@@ -422,42 +354,6 @@ async def test_actionable_no_requires_action_transitions_empty() -> None:
         state=State(kind="normal", config={}),
     )
     assert out == []
-
-
-async def test_actionable_excludes_admin_without_firable_guard(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Mail only a principal whose guard fires.
-
-    The admin with an unsatisfied guard drops out.
-    """
-    captured: dict[str, Any] = {}
-
-    async def fake_base(_s: Any, app: Any, *, manual: bool) -> GuardContext:
-        captured["base"] = (app, manual)
-        return GuardContext(manual=True)
-
-    monkeypatch.setattr(actionable_mod, "_readers", _all_read)
-    monkeypatch.setattr(actionable_mod, "build_base_context", fake_base)
-
-    app = _app_ns(gremium_id=uuid.uuid4())
-    pid1, pid2 = uuid.uuid4(), uuid.uuid4()
-    session = FakeSession(
-        scalar=[app],
-        scalars=[[SimpleNamespace(guard={"roleIs": "chair"})]],
-        executes=[
-            [(pid1, "s1", "chair@x.de", None), (pid2, "s2", "admin@x.de", None)],
-            [(pid1, "chair"), (pid2, ADMIN_ROLE_KEY)],
-            [],
-        ],
-    )
-    out = await actionable_principal_emails(
-        cast(AsyncSession, session),
-        application_id=app.id,
-        state=State(kind="normal", config={}),
-    )
-    assert out == ["chair@x.de"]
-    assert captured["base"] == (app, True)
 
 
 async def test_actionable_dedups(
