@@ -8,8 +8,8 @@ updated: 2026-12-09
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
-  - frontend/src/app/core/i18n/catalog/de.json
-  - frontend/src/app/core/i18n/catalog/en.json
+  - backend/app/modules/translations/catalog/de.json
+  - backend/app/modules/translations/catalog/en.json
 scope:
   - backend/app/shared
   - frontend/src/app/core/i18n

@@ -109,10 +109,16 @@ describe('the one list/detail geometry', () => {
     expect(scss).not.toMatch(/grid-template-columns:\s*[\d.]+(px|rem)\b/);
   });
 
+  /**
+   * A public list (spec 003502, 003503) stands in the body of the kit public screen, whose head
+   * is the header of the page; the column has no header of its own.
+   */
+  const SHARED_HEADER = /<app-page-header\s[^>]*\[pane\]="true"|^<app-public-screen[\s>]/m;
+
   it.each([...LIST_PAGES, ...COLUMN_PAGES])('%s uses the shared column and pane header', (base) => {
     const html = read(base, 'html');
     expect(html).toMatch(/class="ld-pane[\s"]/);
-    expect(html).toMatch(/<app-page-header\s[^>]*\[pane\]="true"/);
+    expect(html).toMatch(SHARED_HEADER);
   });
 
   /**
@@ -123,7 +129,7 @@ describe('the one list/detail geometry', () => {
   it.each([...LIST_PAGES, ...HEADER_ONLY_PAGES])('%s has no list header of its own', (base) => {
     const html = read(base, 'html').replace(/<header class="exp__selBar"[\s\S]*?<\/header>/, '');
     expect(html).not.toMatch(/<h1[\s>]/);
-    expect(html).toMatch(/<app-page-header\s[^>]*\[pane\]="true"/);
+    expect(html).toMatch(SHARED_HEADER);
     expect(read(base, 'scss')).not.toContain('--fs-d2');
   });
 

@@ -13,6 +13,10 @@ RUN npm ci
 # `npm run build` uses defaultConfiguration: production. base-href stays "/" (from
 # src/index.html), so /api is same-origin.
 COPY frontend/ ./
+# The type of the text keys comes from the DE catalog of the backend (spec 003700). The build
+# reads it as a type only, so no text goes into the bundle. tsconfig.json maps @catalog/* to
+# ../backend/app/modules/translations/catalog/*, which is this path beside /app.
+COPY backend/app/modules/translations/catalog/de.json /backend/app/modules/translations/catalog/de.json
 
 # The build ID (§ 002150): a hash of the frontend sources, without node_modules. The same
 # sources give the same ID, so a deploy that changes only the backend reloads no browser.

@@ -12,7 +12,14 @@ const WIKI = 'https://wiki.example.org/books/stupa';
 const REPORT = 'https://forms.example.org/problem';
 
 async function setup(
-  opts: { variant?: HelpMenuVariant; menu?: HelpMenuKind; signedIn?: boolean; reportUrl?: string } = {},
+  opts: {
+    variant?: HelpMenuVariant;
+    menu?: HelpMenuKind;
+    signedIn?: boolean;
+    reportUrl?: string;
+    legalLinks?: readonly { url: string; label: Record<string, string> }[];
+    copyright?: Record<string, string>;
+  } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
   const navigated = jest.fn();
@@ -24,7 +31,12 @@ async function setup(
       { provide: AuthService, useValue: { isAuthenticated: signal(opts.signedIn ?? true) } },
       {
         provide: BrandingService,
-        useValue: { wikiUrl: signal(WIKI), reportUrl: signal(opts.reportUrl ?? REPORT) },
+        useValue: {
+          wikiUrl: signal(WIKI),
+          reportUrl: signal(opts.reportUrl ?? REPORT),
+          legalLinks: signal(opts.legalLinks ?? []),
+          copyright: signal(opts.copyright ?? {}),
+        },
       },
     ],
   });
@@ -38,6 +50,27 @@ describe('HelpMenuComponent', () => {
   afterEach(() => {
     localStorage.clear();
     jest.useRealTimers();
+  });
+
+  /** "Info" holds the copyright line and the legal links of the branding (spec 003496). */
+  it('opens "Info" with the copyright line and the legal links, without a blank link', async () => {
+    const { fixture } = await setup({
+      variant: 'header',
+      menu: 'info',
+      copyright: { de: '© AStA', en: '© Student union' },
+      legalLinks: [
+        { url: ' https://example.org/impressum ', label: { de: 'Impressum', en: 'Imprint' } },
+        { url: '   ', label: { de: 'Leer', en: 'Empty' } },
+        { url: 'https://example.org/x', label: { de: ' ', en: ' ' } },
+      ],
+    });
+    screen.getByRole('button', { name: 'Info' }).click();
+    fixture.detectChanges();
+    const region = screen.getByRole('region', { name: 'Info' });
+    expect(region).toHaveTextContent('© AStA');
+    expect(screen.getByRole('link', { name: /Impressum/ })).toHaveAttribute('href', 'https://example.org/impressum');
+    expect(screen.queryByRole('link', { name: /Leer/ })).toBeNull();
+    expect(region.querySelectorAll('a')).toHaveLength(1);
   });
 
   /** The second line shows the address without the scheme. */

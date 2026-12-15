@@ -3,8 +3,8 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { loadCatalog } from './app/core/i18n/translations';
 
-// The DE texts are a lazy chunk (spec 002003). Start the load before the app boots, so it
-// runs beside the boot; the app initializer waits for the same load.
+// The DE texts come from the server (spec 003700). Start the load before the app boots, so
+// it runs beside the boot; the app initializer waits for the same load.
 void loadCatalog('de').catch(() => undefined);
 
 // iOS Safari sets :active on a touched element only while a touch listener exists on the

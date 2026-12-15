@@ -76,6 +76,8 @@ classDiagram
     +scan_fields: JSONB NULL
     +file_sha256: TEXT NULL
     +paperless_id: INTEGER NULL
+    +signer_key: TEXT NULL
+    +signer_name: TEXT NULL
     +created_by: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME

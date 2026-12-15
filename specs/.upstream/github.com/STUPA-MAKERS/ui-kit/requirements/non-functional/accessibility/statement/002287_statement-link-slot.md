@@ -14,6 +14,6 @@ scope:
 
 The accessibility menu (spec 000647) of the shell must link to the statement route of the framework config on every screen, with and without a login. The footer and the help menu must not link to it.
 
-Reason: One link in one known place is enough, and a link in the footer is easy to miss on screens without a footer (spec 002291).
+Reason: One link in one known place is enough, and a link in the footer is easy to miss on screens without a footer (spec 003490).
 
 Test: A unit test of the shell checks the link in the menu.

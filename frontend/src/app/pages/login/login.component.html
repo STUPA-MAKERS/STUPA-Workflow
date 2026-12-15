@@ -16,23 +16,20 @@
       </div>
     </article>
   } @else {
-    <h1 class="lg__heading">{{ 'login.heading' | t }}</h1>
+    <h1 class="lg__heading sr-only">{{ 'login.heading' | t }}</h1>
     @if (linkInvalid) {
       <app-note kind="warn" icon="clock" role="status">{{ 'login.linkInvalid' | t }}</app-note>
     }
 
-    <article class="lg__card" aria-labelledby="lg-sso-title">
+    <div class="lg__tiles">
+    <article class="lg__card lg__card--link" aria-labelledby="lg-sso-title">
       <app-icon class="lg__icon" name="user" [size]="28" />
       <h2 class="lg__sub" id="lg-sso-title">{{ 'login.sso.title' | t: { account: ('login.accountName' | t) } }}</h2>
       <p class="lg__text">{{ 'login.sso.desc' | t: { account: ('login.accountName' | t) } }}</p>
-      <div class="lg__actions">
-        <app-button-group [main]="true">
-          <app-button variant="fill" (click)="ssoLogin()">
-            {{ 'login.sso.submit' | t }}
-            <app-icon name="arrow" />
-          </app-button>
-        </app-button-group>
-      </div>
+      <button type="button" class="lg__go" (click)="ssoLogin()">
+        {{ 'login.sso.submit' | t }}
+        <app-icon name="arrow" [size]="18" />
+      </button>
     </article>
 
     <article class="lg__card" aria-labelledby="lg-mail-title">
@@ -70,5 +67,6 @@
         <button type="submit" hidden></button>
       </form>
     </article>
+    </div>
   }
 </section>

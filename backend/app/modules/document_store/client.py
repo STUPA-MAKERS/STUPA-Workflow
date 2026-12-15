@@ -75,6 +75,14 @@ class ReadPage(_Wire):
     symbol: dict[str, Any] | None = None
 
 
+class ReadSigner(_Wire):
+    """The key that examined the signature of a read (rule 000041 version 4; spec 003474)."""
+
+    name: str
+    algorithm: str = "Ed25519"
+    key: str | None = None
+
+
 class ReadAnswer(_Wire):
     """The answer of ``POST /documents/read`` (rule 000041 of STUPA-MAKERS/templates)."""
 
@@ -87,6 +95,7 @@ class ReadAnswer(_Wire):
     read_date: date | None = Field(default=None, alias="date")
     metadata: dict[str, Any] | None = None
     signature: Literal["valid", "invalid", "unknown_key", "absent"] = "absent"
+    signer: ReadSigner | None = None
     dataset: dict[str, Any] | None = None
     fields: tuple[ReadField, ...] = ()
     pages: tuple[ReadPage, ...] = ()

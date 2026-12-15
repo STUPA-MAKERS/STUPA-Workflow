@@ -44,6 +44,8 @@ class DocumentOut(FrozenCamelModel, frozen=True):
     current: int
     origin: Literal["generated", "uploaded", "paperless"]
     signature: Signature
+    signer_key: str | None = Field(default=None, alias="signerKey")
+    signer_own: bool = Field(default=False, alias="signerOwn")
     doc_date: date = Field(alias="date")
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
@@ -98,6 +100,8 @@ class VersionOut(FrozenCamelModel, frozen=True):
     origin: Literal["generated", "uploaded", "paperless"]
     size: int
     signature: Signature
+    signer_key: str | None = Field(default=None, alias="signerKey")
+    signer_own: bool = Field(default=False, alias="signerOwn")
     edition: str | None
     read_source: Literal["attachment", "markers", "none"] | None = Field(alias="readSource")
     read_date: date | None = Field(alias="readDate")
@@ -118,6 +122,50 @@ class UploadOut(FrozenCamelModel, frozen=True):
 
     document: DocumentOut
     created: bool
+
+
+class SignerOut(FrozenCamelModel, frozen=True):
+    """The key that signed the dataset of a checked file (spec 003476).
+
+    ``key`` is NULL with the state ``unknown_key``; ``own`` tells the key of the platform.
+    """
+
+    name: str
+    key: str | None
+    own: bool
+
+
+class CheckHitOut(FrozenCamelModel, frozen=True):
+    """A document that the check found (spec 003476).
+
+    ``id``, ``number`` and ``title`` are NULL when the caller may not read the document.
+    ``version`` is the number of the version with the same file, else NULL.
+    """
+
+    id: UUID | None
+    number: str | None
+    title: str | None
+    version: int | None = None
+
+
+class CheckTypeOut(FrozenCamelModel, frozen=True):
+    """The type and the revision that ``t`` and ``r`` of a checked file name (spec 003476)."""
+
+    key: str | None
+    title: str | None
+    edition: str | None
+
+
+class CheckOut(FrozenCamelModel, frozen=True):
+    """What the platform knows about a file; nothing is stored (spec 003476)."""
+
+    signature: Literal["valid", "invalid", "unknown_key", "absent"]
+    signer: SignerOut | None
+    same_file: CheckHitOut | None = Field(alias="sameFile")
+    document: CheckHitOut | None
+    doc_type: CheckTypeOut | None = Field(alias="type")
+    possible: bool
+    refusal: str | None
 
 
 class DocumentsDownload(FrozenStrictCamelModel, frozen=True):

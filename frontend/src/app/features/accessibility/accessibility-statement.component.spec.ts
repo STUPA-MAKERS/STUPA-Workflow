@@ -60,9 +60,9 @@ describe('AccessibilityStatementComponent', () => {
   });
 
   it('shows a skeleton until the config loaded', async () => {
-    await setup(undefined, false);
-    expect(screen.getByText('Erklärung wird geladen')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Barriere melden' })).toBeInTheDocument();
+    const { container } = await setup(undefined, false);
+    expect(container.querySelector('app-skeleton')).not.toBeNull();
+    expect(screen.queryByText('Die Erklärung ist noch nicht ausgefüllt.')).toBeNull();
   });
 
   /** Spec 003281: without an address the section does not show. */

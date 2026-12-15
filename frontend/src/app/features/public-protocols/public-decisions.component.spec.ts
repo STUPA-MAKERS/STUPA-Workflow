@@ -10,7 +10,7 @@ import type {
   PublicSemester,
 } from './public-protocols.models';
 import { PublicDecisionsComponent } from './public-decisions.component';
-import { ToastService } from '@stupa-makers/ui-kit';
+import { PageFrame, ToastService } from '@stupa-makers/ui-kit';
 import { PublicProtocolsService } from './public-protocols.service';
 import { decisionRowFixture } from './public-protocols.fixtures';
 
@@ -39,11 +39,11 @@ function makeToasts(): Record<string, jest.Mock> {
 }
 let toasts = makeToasts();
 
-/** The row cards; the kit public screen is an `article` too. */
-const allCards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('article.pp__card')];
+/** The rows of the list (spec 003503). */
+const allCards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.pl__rows app-list-item')];
 const oneCard = (): HTMLElement => {
   const all = allCards();
-  if (all.length !== 1) throw new Error(`expected one card, found ${all.length}`);
+  if (all.length !== 1) throw new Error(`expected one row, found ${all.length}`);
   return all[0];
 };
 
@@ -56,7 +56,11 @@ async function setup(api = makeApi(), committee = 'stupa') {
       {
         provide: ActivatedRoute,
         useValue: {
-          snapshot: { paramMap: convertToParamMap({ committee }), queryParamMap: convertToParamMap({}) },
+          snapshot: {
+            paramMap: convertToParamMap({ committee }),
+            queryParamMap: convertToParamMap({}),
+            firstChild: null,
+          },
         },
       },
     ],
@@ -73,82 +77,52 @@ describe('PublicDecisionsComponent', () => {
   });
   afterEach(() => localStorage.clear());
 
-  it('lists a motion with its meeting, its result and the sums of the votes', async () => {
+  /** A row opens its decision in the pane (spec 003503). */
+  it('lists the decisions by semester, each row with its question, day and meeting', async () => {
     const { api } = await setup();
     expect(api.decisions).toHaveBeenCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
     expect(api.semesters).toHaveBeenCalledWith({ gremium: ['g-1'] });
     expect(screen.getByRole('heading', { level: 1, name: 'Studierendenparlament' })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Pfad' });
-    expect(within(crumbs).getByRole('link', { name: 'Beschlüsse' })).toHaveAttribute('href', '/decisions');
+    expect(TestBed.inject(PageFrame).crumbs()[1]).toEqual({ label: 'Beschlüsse', link: { commands: ['/decisions'] } });
     expect(screen.getByRole('heading', { level: 2, name: 'Sommersemester 2026' })).toBeInTheDocument();
-    const card = oneCard();
-    expect(within(card).getByRole('heading', { level: 3, name: 'Zuschuss für das Sommerfest' })).toBeInTheDocument();
-    expect(within(card).getByText('Di, 29.09.2026')).toBeInTheDocument();
-    expect(within(card).getByText('34. Sitzung des Studierendenparlaments')).toBeInTheDocument();
-    expect(within(card).getByText('Angenommen')).toBeInTheDocument();
-    expect(within(card).getByText('Ja 5')).toBeInTheDocument();
-    expect(within(card).getByText('Nein 1')).toBeInTheDocument();
-    expect(within(card).getByText('Enthaltung 0')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Zum Protokoll/ })).toHaveAttribute('href', '/protocols/p-1');
-    expect(screen.getByRole('link', { name: 'Protokolle' })).toHaveAttribute('href', '/protocols/stupa');
+    const row = oneCard();
+    expect(within(row).getByRole('link', { name: 'Zuschuss für das Sommerfest' })).toHaveAttribute(
+      'href',
+      '/decisions/stupa/p-1-1',
+    );
+    expect(within(row).getByText('Di, 29.09.2026 · 34. Sitzung des Studierendenparlaments')).toBeInTheDocument();
+    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });
 
-  it('shows an election with its question and its date only', async () => {
-    const election = decisionRowFixture({
-      kind: 'election',
-      question: 'Wahl des Vorsitzes',
-      meetingTitle: null,
-      result: null,
-      counts: {},
-    });
-    await setup(makeApi({ decisions: jest.fn(() => of(page([election]))) }));
-    const card = oneCard();
-    expect(within(card).getByRole('heading', { level: 3, name: 'Wahl des Vorsitzes' })).toBeInTheDocument();
-    expect(within(card).getByText('Wahl')).toBeInTheDocument();
-    expect(within(card).getByText('Di, 29.09.2026')).toBeInTheDocument();
-    expect(within(card).queryByText(/Sitzung/)).toBeNull();
-    expect(within(card).queryByText('Angenommen')).toBeNull();
-  });
-
-  it('names a circular vote in place of a meeting and links no protocol (spec 000949)', async () => {
-    const circular = decisionRowFixture({
-      kind: 'circular',
-      protocolId: null,
-      question: 'Lastenanhänger beschaffen',
-      meetingTitle: null,
-      date: '2026-10-20',
-    });
-    await setup(makeApi({ decisions: jest.fn(() => of(page([circular]))) }));
-    const card = oneCard();
-    expect(within(card).getByText('Lastenanhänger beschaffen')).toBeInTheDocument();
-    expect(within(card).getByText('Umlaufverfahren')).toBeInTheDocument();
-    expect(within(card).getByText('Angenommen')).toBeInTheDocument();
-    expect(within(card).queryByRole('link')).toBeNull();
-  });
-
-  it('words a rejected motion, another option and a missing question', async () => {
+  it('names a circular vote in place of a meeting and a missing question (spec 000949)', async () => {
     const rows = [
-      decisionRowFixture({ result: 'rejected', counts: { ja: 1, vertagen: 2 } }),
-      decisionRowFixture({ question: null, result: null, counts: {}, semester: 'ws-2025' }),
+      decisionRowFixture({
+        id: 'v-1',
+        kind: 'circular',
+        protocolId: null,
+        question: 'Lastenanhänger beschaffen',
+        meetingTitle: null,
+        date: '2026-10-20',
+      }),
+      decisionRowFixture({ id: 'p-1-2', question: null, semester: 'ws-2025' }),
     ];
     await setup(makeApi({ decisions: jest.fn(() => of(page(rows))) }));
     const [first, second] = allCards();
-    expect(within(first).getByText('Abgelehnt')).toHaveClass('pp__result--no');
-    expect(within(first).getByText('vertagen 2')).toBeInTheDocument();
-    expect(within(second).getByRole('heading', { level: 3, name: 'Beschluss ohne Frage' })).toBeInTheDocument();
+    expect(within(first).getByText('Di, 20.10.2026 · Umlaufverfahren')).toBeInTheDocument();
+    expect(within(first).getByRole('link')).toHaveAttribute('href', '/decisions/stupa/v-1');
+    expect(within(second).getByRole('link', { name: 'Beschluss ohne Frage' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Wintersemester 2025/26' })).toBeInTheDocument();
   });
 
-  it('searches after a pause and on Enter and marks the hits', async () => {
+  it('searches after a pause and on Enter', async () => {
     const { api } = await setup();
     const box = screen.getByRole('searchbox', { name: 'Beschluss suchen' });
     await userEvent.type(box, 'Sommer');
     await waitFor(() =>
       expect(api.decisions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Sommer' })),
     );
-    expect(await screen.findByText('Sommer', { selector: 'mark' })).toBeInTheDocument();
     await userEvent.type(box, 'fest{enter}');
     expect(api.decisions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Sommerfest' }));
   });
@@ -277,10 +251,12 @@ describe('PublicDecisionsComponent', () => {
     expect(screen.queryByRole('option', { name: /2030/ })).toBeNull();
   });
 
-  it('says that no decision is public yet and links to the protocols', async () => {
+  /** The empty state links the start page, not the protocols (spec 002402). */
+  it('says that no decision is public yet and links to the start page', async () => {
     await setup(makeApi({ decisions: jest.fn(() => of(page([]))) }));
     expect(screen.getByText('Noch keine öffentlichen Beschlüsse')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Protokolle/ })[1]).toHaveAttribute('href', '/protocols/stupa');
+    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
+    expect(screen.getByRole('link', { name: /Zur Startseite|Start/ })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
@@ -298,6 +274,18 @@ describe('PublicDecisionsComponent', () => {
     expect(oneCard()).toBeInTheDocument();
   });
 
+  it('shows only the day of a decision without a meeting title', async () => {
+    await setup(makeApi({ decisions: jest.fn(() => of(page([decisionRowFixture({ meetingTitle: null })]))) }));
+    expect(oneCard()).toHaveTextContent('Di, 29.09.2026');
+    expect(oneCard()).not.toHaveTextContent('·');
+  });
+
+  it('shows no rows and no error while the first page loads', async () => {
+    await setup(makeApi({ decisions: jest.fn(() => new Subject()) }));
+    expect(allCards()).toHaveLength(0);
+    expect(toasts['show']).not.toHaveBeenCalled();
+  });
+
   it('reports a failed list', async () => {
     await setup(makeApi({ decisions: jest.fn(() => throwError(() => new Error('down'))) }));
     expect(toasts['show']).toHaveBeenCalledWith(
@@ -310,7 +298,7 @@ describe('PublicDecisionsComponent', () => {
   it('localizes to English', async () => {
     localStorage.setItem('ap.locale', 'en');
     await setup();
-    expect(screen.getByRole('link', { name: 'Decisions' })).toHaveAttribute('href', '/decisions');
-    expect(screen.getByText('Passed')).toBeInTheDocument();
+    expect(TestBed.inject(PageFrame).crumbs()[1]).toEqual({ label: 'Decisions', link: { commands: ['/decisions'] } });
+    expect(screen.getByRole('heading', { level: 2, name: /Summer semester 2026/ })).toBeInTheDocument();
   });
 });

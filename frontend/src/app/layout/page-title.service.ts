@@ -35,6 +35,9 @@ export class PageTitleService extends TitleStrategy {
   private readonly routeKey = signal<TranslationKey | null>(null);
   private readonly item = signal<ItemTitle | null>(null);
 
+  /** The path of the current page, without the query and the fragment. */
+  readonly path = this.url.asReadonly();
+
   /** The title of the page alone, without the app name. */
   readonly page = computed(() => {
     const item = this.item();

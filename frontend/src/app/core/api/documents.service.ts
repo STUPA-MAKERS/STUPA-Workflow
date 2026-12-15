@@ -49,6 +49,10 @@ export interface DocumentItem {
   readonly current: number;
   readonly origin: DocumentOrigin;
   readonly signature: DocumentSignature;
+  /** The Base64 public key that signed the dataset, else null (spec 003474). */
+  readonly signerKey?: string | null;
+  /** Whether that key is the key of this platform (spec 003475). */
+  readonly signerOwn?: boolean;
   readonly date: string;
   readonly createdAt: IsoDateTime;
   readonly updatedAt: IsoDateTime;
@@ -97,6 +101,10 @@ export interface DocumentVersion {
   readonly origin: DocumentOrigin;
   readonly size: number;
   readonly signature: DocumentSignature;
+  /** The Base64 public key that signed the dataset, else null (spec 003474). */
+  readonly signerKey?: string | null;
+  /** Whether that key is the key of this platform (spec 003475). */
+  readonly signerOwn?: boolean;
   readonly edition: string | null;
   readonly readSource: 'attachment' | 'markers' | 'none' | null;
   readonly readDate: string | null;
@@ -285,6 +293,26 @@ export interface DocumentValues {
   readonly signatures: readonly (string | null)[];
 }
 
+/** A document that the check of a file found; the facts are null without the read right (spec 003476). */
+export interface FileCheckHit {
+  readonly id: Uuid | null;
+  readonly number: string | null;
+  readonly title: string | null;
+  /** The version with the same bytes, else null. */
+  readonly version: number | null;
+}
+
+/** What the platform knows about a file; nothing is stored (spec 003476). */
+export interface FileCheck {
+  readonly signature: Exclude<DocumentSignature, 'signed'>;
+  readonly signer: { readonly name: string; readonly key: string | null; readonly own: boolean } | null;
+  readonly sameFile: FileCheckHit | null;
+  readonly document: FileCheckHit | null;
+  readonly type: { readonly key: string | null; readonly title: string | null; readonly edition: string | null } | null;
+  readonly possible: boolean;
+  readonly refusal: string | null;
+}
+
 /** The answer of an upload: the document and whether the upload made it. */
 export interface DocumentUpload {
   readonly document: DocumentItem;
@@ -432,6 +460,13 @@ export class DocumentsApiService {
     const body = new FormData();
     files.forEach((file) => body.append('file', file, file.name));
     return this.http.post<DocumentUpload>(`${this.base}/documents/upload`, body);
+  }
+
+  /** Check one PDF or 1 to 20 images without storing them (spec 003476). */
+  check(files: readonly File[]): Observable<FileCheck> {
+    const body = new FormData();
+    files.forEach((file) => body.append('file', file, file.name));
+    return this.http.post<FileCheck>(`${this.base}/documents/check`, body);
   }
 
   /** Make an earlier version the current one again (spec 003309). */

@@ -41,6 +41,8 @@ from app.modules.auth.principal import Principal
 from app.modules.document_pages.chosen import link_chosen, resolve_chosen
 from app.modules.document_pages.reading import DocumentReader, reads_all
 from app.modules.document_pages.schemas import (
+    CheckHitOut,
+    CheckOut,
     DocumentCreate,
     DocumentOut,
     DocumentsDownload,
@@ -63,10 +65,12 @@ from app.modules.document_store.models import format_document_number as number_o
 from app.modules.document_store.scans import MAX_IMAGES
 from app.modules.document_store.service import (
     DocumentStore,
+    FileCheck,
     Revision,
     build_printer,
     field_key,
     not_found,
+    own_key,
 )
 from app.modules.document_store.signing import ALGORITHM, public_key
 from app.modules.files.body import read_capped
@@ -75,7 +79,12 @@ from app.modules.paperless.client import document_url, link_address
 from app.modules.paperless.models import PaperlessSettings
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
-from app.shared.errors import ConflictError, NotFoundError, PayloadTooLargeError, ProblemDetail
+from app.shared.errors import (
+    ConflictError,
+    NotFoundError,
+    PayloadTooLargeError,
+    ProblemDetail,
+)
 from app.shared.filenames import content_disposition
 from app.shared.preview import file_response
 
@@ -127,6 +136,12 @@ async def _type_title(store: DocumentStore, document: Document) -> str | None:
     )
 
 
+def _signer(store: DocumentStore, version: DocumentVersion) -> dict[str, object]:
+    """The stored key of a version and whether it is the key of the platform (spec 003475)."""
+    key = version.signer_key
+    return {"signerKey": key, "signerOwn": key is not None and key == own_key(store.settings)}
+
+
 async def _out(
     store: DocumentStore, reader: DocumentReader, document: Document, principal: Principal
 ) -> DocumentOut:
@@ -157,6 +172,7 @@ async def _out(
             "current": document.current,
             "origin": version.origin,
             "signature": version.signature,
+            **_signer(store, version),
             "date": version.read_date or created.astimezone(zone).date(),
             "createdAt": document.created_at,
             "updatedAt": document.updated_at,
@@ -249,6 +265,7 @@ async def _versions(store: DocumentStore, document: Document) -> list[VersionOut
                 "origin": version.origin,
                 "size": version.size,
                 "signature": version.signature,
+                **_signer(store, version),
                 "edition": revision.edition if revision is not None else None,
                 "readSource": version.read_source,
                 "readDate": version.read_date,
@@ -408,6 +425,78 @@ async def upload_document(
     document, created = await store.take(files, await reader.actor(principal))
     await store.session.commit()
     return UploadOut(document=await _fresh(store, reader, document, principal), created=created)
+
+
+async def _hit(
+    reader: DocumentReader,
+    document: Document | None,
+    principal: Principal,
+    version: int | None = None,
+) -> CheckHitOut | None:
+    """A found document; its facts only for a reader of it (spec 003476)."""
+    if document is None:
+        return None
+    if not await reader.readable(document, principal):
+        return CheckHitOut(id=None, number=None, title=None)
+    return CheckHitOut(
+        id=document.id, number=number_of(document.number), title=document.title, version=version
+    )
+
+
+async def _check_out(
+    store: DocumentStore, reader: DocumentReader, found: FileCheck, principal: Principal
+) -> CheckOut:
+    answer = found.answer
+    signer = answer.signer
+    same = (
+        await store.session.get(Document, found.same.document_id)
+        if found.same is not None
+        else None
+    )
+    revision = found.revision
+    return CheckOut.model_validate(
+        {
+            "signature": answer.signature,
+            "signer": (
+                {
+                    "name": signer.name,
+                    "key": signer.key if answer.signature != "unknown_key" else None,
+                    "own": signer.key is not None and signer.key == own_key(store.settings),
+                }
+                if signer is not None and answer.signature != "absent"
+                else None
+            ),
+            "sameFile": await _hit(
+                reader, same, principal, found.same.number if found.same is not None else None
+            ),
+            "document": await _hit(reader, found.document, principal),
+            "type": (
+                {"key": revision.key, "title": revision.title, "edition": revision.edition}
+                if revision is not None
+                else None
+            ),
+            "possible": found.refusal is None,
+            "refusal": found.refusal,
+        }
+    )
+
+
+@router.post("/check", response_model=CheckOut, responses=_errors(401, 403, 413, 415, 422, 503))
+async def check_file(
+    store: StoreDep,
+    reader: ReaderDep,
+    principal: Member,
+    file: Annotated[list[UploadFile], File()],
+) -> CheckOut:
+    """Check the files of an upload; nothing is stored (spec 003476).
+
+    Each signed-in person may check a file; a hit names its document only for a reader.
+    """
+    cap = store.settings.document_max_bytes
+    files = [await read_capped(part, cap) for part in file[: MAX_IMAGES + 1]]
+    if sum(len(data) for data in files) > cap:
+        raise PayloadTooLargeError("The upload is too large.")
+    return await _check_out(store, reader, await store.check(files), principal)
 
 
 @router.post(

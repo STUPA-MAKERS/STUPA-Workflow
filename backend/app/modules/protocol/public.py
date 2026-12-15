@@ -480,6 +480,19 @@ class PublicProtocolService:
         )
         return [(p, m, g) for p, m, g in (await self.session.execute(stmt)).all()]
 
+    @staticmethod
+    def _circular_stmt() -> Select[UUID, str | None, datetime | None, Gremium]:
+        """Select the closed circular votes of the Gremien with `protocols_public`."""
+        return (
+            select(Vote.id, Vote.question, Vote.closed_at, Gremium)
+            .join(Gremium, Vote.eligible_group == cast(Gremium.id, Text))
+            .where(
+                Vote.kind == CIRCULAR,
+                Vote.status == "closed",
+                Gremium.protocols_public.is_(True),
+            )
+        )
+
     async def circular_rows(self, flt: PublicFilter) -> list[CircularRow]:
         """Read the closed circular votes of the public gremien, newest close first.
 
@@ -490,20 +503,20 @@ class PublicProtocolService:
         close and by the question.
         """
         stmt = (
-            select(Vote.id, Vote.question, Vote.closed_at, Gremium)
-            .join(Gremium, Vote.eligible_group == cast(Gremium.id, Text))
-            .where(
-                Vote.kind == CIRCULAR,
-                Vote.status == "closed",
-                Gremium.protocols_public.is_(True),
-                *([Gremium.id.in_(flt.gremium_ids)] if flt.gremium_ids else []),
-            )
+            self._circular_stmt()
+            .where(*([Gremium.id.in_(flt.gremium_ids)] if flt.gremium_ids else []))
             .order_by(Vote.closed_at.desc(), Vote.id)
         )
         return [
             CircularRow(vote_id, question, closed_at, gremium)
             for vote_id, question, closed_at, gremium in (await self.session.execute(stmt)).all()
         ]
+
+    async def circular_row(self, vote_id: UUID) -> CircularRow | None:
+        """Read one closed circular vote of a public Gremium, or `None`."""
+        stmt = self._circular_stmt().where(Vote.id == vote_id)
+        row = (await self.session.execute(stmt)).first()
+        return None if row is None else CircularRow(*row)
 
     async def circular_view(self, vote_id: UUID) -> VoteOut:
         """Read one closed circular vote with its result and the sums of its votes."""
@@ -529,7 +542,7 @@ class PublicProtocolService:
         ordered = sorted(counts, key=lambda k: semester_range(k)[0], reverse=True)
         return [PublicSemesterOut(key=k, count=counts[k]) for k in ordered]
 
-    async def _visible(self, protocol_id: UUID) -> tuple[Protocol, Meeting, Gremium]:
+    async def visible(self, protocol_id: UUID) -> tuple[Protocol, Meeting, Gremium]:
         """Load a publicly visible protocol with its meeting and gremium.
 
         A missing, draft, held-back protocol and one of a non-public gremium all give
@@ -543,7 +556,7 @@ class PublicProtocolService:
 
     async def get_protocol(self, protocol_id: UUID) -> PublicProtocolDetail:
         """Return the public version of one visible protocol, else 404."""
-        protocol, meeting, gremium = await self._visible(protocol_id)
+        protocol, meeting, gremium = await self.visible(protocol_id)
         snap = self._snapshot(protocol)
         return PublicProtocolDetail(
             id=protocol.id,
@@ -580,7 +593,7 @@ class PublicProtocolService:
         Raises:
             NotFoundError: The protocol is not visible.
         """
-        protocol = (await self._visible(protocol_id))[0]
+        protocol = (await self.visible(protocol_id))[0]
         snap = self._snapshot(protocol)
         texts = [snap.markdown, *(t.markdown for t in snap.tops if not t.non_public)]
         return set(image_ids_in(*texts))
@@ -594,7 +607,7 @@ class PublicProtocolService:
         Raises:
             NotFoundError: The protocol is not visible.
         """
-        protocol = (await self._visible(protocol_id))[0]
+        protocol = (await self.visible(protocol_id))[0]
         snap = self._snapshot(protocol)
         texts = [snap.markdown, *(t.markdown for t in snap.tops if not t.non_public)]
         return set(document_ids_in(*texts))
@@ -609,7 +622,7 @@ class PublicProtocolService:
             NotFoundError: The protocol is not visible or has no public PDF.
             ServiceUnavailableError: The storage failed for a short time (503).
         """
-        protocol, meeting, _ = await self._visible(protocol_id)
+        protocol, meeting, _ = await self.visible(protocol_id)
         if protocol.public_pdf_storage_key is None or self.storage is None:
             raise NotFoundError("protocol not found")
         try:

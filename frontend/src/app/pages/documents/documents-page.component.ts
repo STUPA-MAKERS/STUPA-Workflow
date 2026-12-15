@@ -6,6 +6,7 @@ import {
   type DocumentItem,
   type DocumentSegment,
   DocumentsApiService,
+  type FileCheck,
 } from '@core/api/documents.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -23,6 +24,7 @@ import {
 import { ListDetailScreenComponent, type ScreenAction, type ScreenSelection } from '@stupa-makers/ui-kit/screens';
 import { type BulkCalls, BulkActionsComponent } from '@shared/ui/bulk-actions/bulk-actions.component';
 import { DocumentsRefresh } from './documents-refresh';
+import { DocumentCheckDialogComponent } from './document-check-dialog.component';
 import { DocumentDeleteDialogComponent } from './document-delete-dialog.component';
 import { documentRow, documentRowActions, documentTitle } from './documents.util';
 
@@ -68,7 +70,8 @@ const absentPages = (problem: UploadProblem | null | undefined): string =>
  * The first chip picks the filter: every document, the documents of document forms or the
  * documents of elements. A person with `document.manage` makes a document from a document
  * form in the pane (spec 003343) and uploads a PDF: it becomes a version of its document or
- * a new document, and the pane then shows it (spec 003307, 003366). Several selected
+ * a new document, and the pane then shows it (spec 003307, 003366). The picked files go to
+ * the check first, and the upload is the main action of its dialog (spec 003479). Several selected
  * documents download as one ZIP file or are deleted (spec 003284, 003402). The ⋮ of a row
  * downloads or deletes its document (spec 003404).
  */
@@ -76,7 +79,13 @@ const absentPages = (problem: UploadProblem | null | undefined): string =>
   selector: 'app-documents-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ListDetailScreenComponent, BulkActionsComponent, DocumentDeleteDialogComponent],
+  imports: [
+    TranslatePipe,
+    ListDetailScreenComponent,
+    BulkActionsComponent,
+    DocumentDeleteDialogComponent,
+    DocumentCheckDialogComponent,
+  ],
   templateUrl: './documents-page.component.html',
 })
 export class DocumentsPageComponent {
@@ -95,6 +104,10 @@ export class DocumentsPageComponent {
   private readonly segment = signal<DocumentSegment>('all');
   private readonly search = signal('');
   private readonly uploading = signal(false);
+  /** The files of the open check and its answer (spec 003479). */
+  private checked: readonly File[] = [];
+  protected readonly check = signal<FileCheck | null>(null);
+  protected readonly upload = signal(false);
   private readonly downloading = signal(false);
   /** The document whose row asks for its delete (spec 003404). */
   protected readonly removing = signal<DocumentItem | null>(null);
@@ -137,7 +150,15 @@ export class DocumentsPageComponent {
             busy: this.uploading(),
           },
         ]
-      : [],
+      : [
+          {
+            key: 'upload',
+            label: this.i18n.translate('documents.page.check'),
+            icon: 'upload',
+            priority: 'head',
+            busy: this.uploading(),
+          },
+        ],
   );
 
   /** The multiple selection: download as one ZIP file, and delete for `document.manage` (spec 003284). */
@@ -233,27 +254,61 @@ export class DocumentsPageComponent {
     });
   }
 
-  /** Upload the picked PDF or images of one printed copy and open its document (spec 003382). */
-  protected upload(input: HTMLInputElement): void {
+  /** Check the picked PDF or images and show the dialog "Datei prüfen" (spec 003476, 003479). */
+  protected pick(input: HTMLInputElement): void {
     const files = Array.from(input.files ?? []);
     if (!files.length || this.uploading()) return;
     this.uploading.set(true);
+    this.api.check(files).subscribe({
+      next: (check) => {
+        this.uploading.set(false);
+        this.checked = files;
+        this.check.set(check);
+      },
+      error: (err: { error?: UploadProblem | null }) => this.refused(err),
+    });
+  }
+
+  /** Close the dialog "Datei prüfen". */
+  protected closeCheck(): void {
+    this.check.set(null);
+    this.checked = [];
+  }
+
+  /**
+   * Upload the checked files again and open their document (spec 003307, 003382, 003479).
+   * The upload reads the files again; a file with the bytes of a version opens its document
+   * without a new version (spec 003477).
+   */
+  protected send(): void {
+    const files = this.checked;
+    const same = this.check()?.sameFile;
+    if (!files.length || this.upload()) return;
+    this.upload.set(true);
     this.api.upload(files).subscribe({
       next: ({ document: doc, created }) => {
-        this.uploading.set(false);
-        this.toast.show(
-          this.i18n.translate(created ? 'documents.upload.created' : 'documents.upload.replaced'),
-          'success',
-        );
+        this.upload.set(false);
+        this.closeCheck();
+        if (!same) {
+          this.toast.show(
+            this.i18n.translate(created ? 'documents.upload.created' : 'documents.upload.replaced'),
+            'success',
+          );
+        }
         this.load();
         void this.router.navigate(['/documents', doc.id]);
       },
       error: (err: { error?: UploadProblem | null }) => {
-        this.uploading.set(false);
-        const key = UPLOAD_ERROR[err.error?.code ?? ''] ?? 'documents.error.upload';
-        this.toast.show(this.i18n.translate(key, { pages: absentPages(err.error) }), 'error');
+        this.upload.set(false);
+        this.refused(err);
       },
     });
+  }
+
+  private refused(err: { error?: UploadProblem | null }): void {
+    this.uploading.set(false);
+    const key = UPLOAD_ERROR[err.error?.code ?? ''] ?? 'documents.error.upload';
+    this.toast.show(this.i18n.translate(key, { pages: absentPages(err.error) }), 'error');
   }
 
   /** Read the next rows of the segment. */

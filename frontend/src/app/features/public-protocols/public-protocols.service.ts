@@ -5,6 +5,7 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import type {
   PublicDecisionPage,
+  PublicDecisionRow,
   PublicGremium,
   PublicProtocolDetail,
   PublicProtocolPage,
@@ -61,6 +62,13 @@ export class PublicProtocolsService {
   semesters(query: PublicProtocolQuery = {}): Observable<PublicSemester[]> {
     return this.http.get<PublicSemester[]>(`${this.base}/public/protocols/semesters`, {
       params: protocolParams({ gremium: query.gremium, q: query.q }),
+      context: skipLoading(),
+    });
+  }
+
+  /** GET /public/decisions/{id} — one public decision (spec 003503). */
+  decision(id: string): Observable<PublicDecisionRow> {
+    return this.http.get<PublicDecisionRow>(`${this.base}/public/decisions/${encodeURIComponent(id)}`, {
       context: skipLoading(),
     });
   }

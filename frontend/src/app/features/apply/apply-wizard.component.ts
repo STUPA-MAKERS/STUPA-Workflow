@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -56,6 +57,7 @@ import {
   MEDIA,
   NoteComponent,
   mediaQuery,
+  PageFrame,
   SectionComponent,
   SkeletonComponent,
   type Step,
@@ -184,6 +186,7 @@ const STEP_LABEL: Record<StepKey, TranslationKey> = {
   ],
   templateUrl: './apply-wizard.component.html',
   styleUrl: './apply-wizard.component.scss',
+  host: { '[class.wz--fill]': '!phone()' },
 })
 export class ApplyWizardComponent {
   private readonly api = inject(ApiClient);
@@ -193,6 +196,7 @@ export class ApplyWizardComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly drafts = inject(DraftAttachmentsService);
   protected readonly phone = mediaQuery(MEDIA.phone);
 
@@ -460,6 +464,7 @@ export class ApplyWizardComponent {
   private typesLoaded = false;
 
   constructor() {
+    this.fillWindow();
     this.auth.ensureLoaded().subscribe();
     this.router.events
       .pipe(
@@ -765,6 +770,17 @@ export class ApplyWizardComponent {
   private goTo(index: number): void {
     this.activeIndex.set(index);
     window.scrollTo({ top: 0 });
+    this.hostEl.nativeElement.querySelector('.wz__body')?.scrollTo?.({ top: 0 });
+  }
+
+  /** On a desktop the page is one window high, and only the body of the step scrolls (spec 003497). */
+  private fillWindow(): void {
+    const frame = inject(PageFrame);
+    effect(() => {
+      const fill = !this.phone();
+      untracked(() => frame.fill.set(fill));
+    });
+    this.destroyRef.onDestroy(() => frame.fill.set(false));
   }
 
   onAltchaSolved(solution: string): void {

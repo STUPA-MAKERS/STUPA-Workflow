@@ -14,13 +14,20 @@
   width: min(67.5rem, 100%);
   padding-block: var(--space-6);
 }
-@include pp.crumbs('.pd__crumbs');
-.pd__crumbs {
-  min-width: 0;
+// In the pane of the protocols of a Gremium (spec 003502) the protocol fills the sheet. The
+// sheet has surface 1, so the agenda items stand on it without a card and the boxes step up.
+.pd--pane {
+  width: 100%;
+  padding: var(--space-6);
 }
-.pd__crumbs > span {
-  min-width: 0;
-  max-width: 100%;
+@include bp.phone {
+  .pd--pane {
+    padding: var(--space-4) 0;
+  }
+}
+.pd--pane :is(.pd__top, .pd__free) {
+  padding-inline: 0;
+  background: transparent;
 }
 
 .pd__head {
@@ -42,11 +49,6 @@
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
-.pd__dates {
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-@include pp.dot-list('.pd__dates');
 @include pp.pill-button('.pd__btn');
 .pd__pdf {
   display: flex;
@@ -75,12 +77,6 @@
   color: var(--color-accent-text);
   font-size: 0.84375rem;
   line-height: 1.25rem;
-  font-weight: var(--fw-semibold);
-}
-.pd__h3 {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
   font-weight: var(--fw-semibold);
 }
 .pd__muted {
@@ -161,115 +157,10 @@
   font-size: var(--fs-sm);
 }
 
-.pd__decision {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 14px 18px;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-2);
-}
-.pd__decHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
-.pd__question {
-  margin: 0;
-  font-weight: var(--fw-semibold);
-}
-.pd__elected {
-  margin: 0;
-  font-weight: var(--fw-medium);
-  color: var(--color-accent-text);
-}
-.pd__tally {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-4);
-}
-.pd__cell {
-  display: flex;
-  flex-direction: column;
-  min-width: 4.5rem;
-}
-.pd__cell--result {
-  align-items: flex-end;
-  margin-left: auto;
-}
-.pd__cellLabel {
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-.pd__cellNo,
-.pd__attNo {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-}
-.pd__res {
-  line-height: 1.75rem;
-  color: var(--color-accent-text);
-  font-weight: var(--fw-semibold);
-}
-.pd__res--no {
-  color: var(--color-danger);
-}
-.pd__rule {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-
-.pd__aside {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 21.25rem;
-}
-.pd__box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-1);
-}
-.pd__att {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.pd__attCell {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-}
-.pd__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-left: 18px;
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-.pd__more {
-  align-self: flex-start;
-}
-
 @media (max-width: 960px) {
   .pd__cols {
     flex-direction: column;
     align-items: stretch;
-  }
-  .pd__aside {
-    width: 100%;
   }
 }
 
@@ -294,19 +185,4 @@
     gap: var(--space-3);
     padding: 14px;
   }
-  .pd__decision {
-    padding: 14px;
-  }
-}
-
-.pd__conds {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-}
-.pd__condList {
-  margin: 0;
-  padding-left: 1.25rem;
-  overflow-wrap: anywhere;
 }
