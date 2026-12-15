@@ -5,7 +5,7 @@
       <img class="pub__mark" [src]="markSrc()" alt="" />
     </a>
   </nav>
-  <app-button-group #path class="pub__crumbs" variant="path" [label]="'shell.breadcrumb' | t">
+  <app-button-group #path class="pub__crumbs" [class.pub__crumbs--tight]="tight()" variant="path" [label]="'shell.breadcrumb' | t">
     @for (c of crumbs(); track $index; let last = $last; let i = $index) {
       @if (c.link && !last) {
         <a appButton="tonal" [routerLink]="c.link.commands" [queryParams]="c.link.query"

@@ -93,11 +93,12 @@
     margin: 0;
     overflow: hidden;
   }
-  .pub__crumbs ::ng-deep [aria-current='page'] {
+  // Only when every other segment is short does the current name end with "…".
+  .pub__crumbs--tight ::ng-deep [aria-current='page'] {
     min-width: 0;
     flex-shrink: 1;
   }
-  .pub__crumbs ::ng-deep [aria-current='page'] .btn__label {
+  .pub__crumbs--tight ::ng-deep [aria-current='page'] .btn__label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

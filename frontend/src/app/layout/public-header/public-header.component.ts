@@ -94,6 +94,10 @@ export class PublicHeaderComponent {
   protected readonly short = computed(() =>
     this.phone() ? shortSegments(this.crumbs().length, this.shortCount()) : new Set<number>(),
   );
+  /** Every segment before the current one is short; only now may the current name shrink. */
+  protected readonly tight = computed(
+    () => this.phone() && this.crumbs().length > 0 && this.short().size >= this.crumbs().length - 1,
+  );
   private readonly path = viewChild('path', { read: ElementRef });
 
   /** The page has scrolled, so content runs under the bar. */
