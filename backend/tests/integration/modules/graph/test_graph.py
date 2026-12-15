@@ -33,6 +33,7 @@ from tests.integration.modules.todos.conftest import (
     add_gremium,
     add_member,
     add_person,
+    resolve,
     team_of,
 )
 from tests.integration.modules.todos.test_todos_events import _money
@@ -196,7 +197,7 @@ async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     gremium_id, board_id = await add_gremium(maker, "Kultur")
     person, person_id = await add_person(maker, "Ada")
     await add_member(maker, gremium_id, person_id, "todo.write")
-    ada = Principal(sub=person.sub, permissions={"graph.view"})
+    ada = await resolve(maker, Principal(sub=person.sub, permissions={"graph.view"}))
     card: Ref = ("todo", await _card(maker, board_id, admin_id, "Abrechnung"))
     income: Ref = ("expense", ids["income"])
     budget: Ref = ("budget", ids["budget"])

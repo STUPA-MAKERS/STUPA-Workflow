@@ -13,13 +13,13 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
-from sqlalchemy import Select, select
+from sqlalchemy import ColumnElement, Select, case, exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.teams import holders
-from app.modules.teams.models import Team, TeamIdAlias
+from app.modules.teams.models import GREMIUM_FEATURES, Team, TeamIdAlias, TeamMeetingSettings
 
 #: The team permission that manages a team (spec 003541).
 TEAM_MANAGE = "team.manage"
@@ -92,14 +92,10 @@ async def gremien_of_teams(
     """Return the Gremium of each team among ``team_ids`` that has meetings."""
     if not team_ids:
         return {}
-    rows = (
-        await session.execute(
-            select(Team.id, Team.gremium_id).where(
-                Team.id.in_(team_ids), Team.gremium_id.is_not(None)
-            )
-        )
-    ).tuples()
-    return {tid: gid for tid, gid in rows if gid is not None}
+    rows = await session.scalars(
+        select(TeamMeetingSettings.team_id).where(TeamMeetingSettings.team_id.in_(team_ids))
+    )
+    return {tid: tid for tid in rows}
 
 
 async def teams_of_gremien(
@@ -108,33 +104,45 @@ async def teams_of_gremien(
     """Return the team of each Gremium among ``gremium_ids`` (the same id, spec 003525)."""
     if not gremium_ids:
         return {}
-    rows = (
-        await session.execute(
-            select(Team.gremium_id, Team.id).where(Team.gremium_id.in_(gremium_ids))
-        )
-    ).tuples()
-    return {gid: tid for gid, tid in rows if gid is not None}
+    rows = await session.scalars(
+        select(TeamMeetingSettings.team_id).where(TeamMeetingSettings.team_id.in_(gremium_ids))
+    )
+    return {gid: gid for gid in rows}
 
 
 async def ensure_gremium_team(
     session: AsyncSession, gremium_id: uuid.UUID, name: str | None = None
 ) -> uuid.UUID:
-    """Create the team of a Gremium with the id of the Gremium when it has none.
+    """Create a team with the features of a former Gremium and its meeting settings.
 
-    The insert skips a conflict on the id, so two parallel calls create one team. The
-    caller commits.
+    The team takes the id ``gremium_id``. Each insert skips a conflict on the id, so two
+    parallel calls create one team. The caller commits.
     """
     await session.execute(
         insert(Team)
-        .values(
-            id=gremium_id,
-            gremium_id=gremium_id,
-            name=name,
-            features=["meetings", "board", "info", "calendar"],
-        )
+        .values(id=gremium_id, name=name, features=list(GREMIUM_FEATURES))
         .on_conflict_do_nothing(index_elements=["id"])
     )
+    await ensure_meeting_settings(session, gremium_id)
     return gremium_id
+
+
+async def ensure_meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> None:
+    """Give a team its row of meeting settings when it has none (spec 003516).
+
+    The row keeps the defaults. The caller commits.
+    """
+    await session.execute(
+        insert(TeamMeetingSettings)
+        .values(team_id=team_id)
+        .on_conflict_do_nothing(index_elements=["team_id"])
+    )
+
+
+def meeting_team_id() -> ColumnElement[uuid.UUID | None]:
+    """The id of a team that has meeting settings, else NULL: the former Gremium id."""
+    has = exists().where(TeamMeetingSettings.team_id == Team.id)
+    return case((has, Team.id), else_=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,7 +178,7 @@ async def team_infos(
         select(
             Team.id,
             Team.name,
-            Team.gremium_id,
+            meeting_team_id(),
             Team.cd_variant_id,
             Team.parent_id,
             parent.name,

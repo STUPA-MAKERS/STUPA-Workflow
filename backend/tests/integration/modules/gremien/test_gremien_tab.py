@@ -18,7 +18,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -33,13 +32,12 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.models import CdVariant, CdVariantLogo
-from app.modules.teams.models import Team
 from app.modules.todos.models import TodoBoard
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, logged_in
 
 pytestmark = pytest.mark.integration
 
@@ -100,7 +98,7 @@ def app_for(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Itera
 
 
 def _client(app: FastAPI, principal: Principal) -> TestClient:
-    app.dependency_overrides[get_current_principal] = lambda: principal
+    app.dependency_overrides[get_current_principal] = logged_in(principal)
     return TestClient(app)
 
 
@@ -112,7 +110,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
         other = Gremium(name=f"AStA {tag}", slug=f"asta-{tag}")
         s.add_all([g, other])
         await s.flush()
-        vorstand = await gremium_role(s, g.id, "vorstand")
+        vorstand = await gremium_role(s, g.id, "vorstand", name="Vorstand")
         member = await gremium_role(s, g.id, "member", ("vote.cast",))
         other_member = await gremium_role(s, other.id, "member")
         people: dict[str, PrincipalRow] = {}
@@ -273,7 +271,7 @@ async def test_overview_member_and_view_all(
     row = rows[0]
     assert row["isMember"] is True
     assert row["roleKey"] == "vorstand"
-    assert row["roleName"] == {"de": "Vorstand"}
+    assert row["roleName"] == {"de": "Vorstand", "en": "Vorstand"}
     assert row["memberCount"] == 2
     assert row["nextMeeting"]["id"] == str(w.ids["m4"])
     assert row["live"] is False
@@ -291,12 +289,7 @@ async def test_overview_board_id_only_for_readers(
     """(spec 003418): ``boardId`` names the board of the team of the Gremium for a reader."""
     w = await _world(maker)
     async with maker() as s:
-        team = await s.scalar(sa_select(Team).where(Team.gremium_id == w.gremium_id))
-        if team is None:
-            team = Team(name=None, gremium_id=w.gremium_id)
-            s.add(team)
-            await s.flush()
-        board = TodoBoard(name="STUPA", kind="team", team_id=team.id)
+        board = TodoBoard(name="STUPA", kind="team", team_id=w.gremium_id)
         s.add(board)
         await s.commit()
         board_id = board.id

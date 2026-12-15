@@ -100,7 +100,7 @@ from app.modules.site_config.cd_logos import ALLOWED_SQUARE_LOGO_MIME
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.site_config.models import CdVariantLogo
 from app.modules.teams.holders import local_today, valid_on
-from app.modules.teams.models import Membership, Team
+from app.modules.teams.models import Membership
 from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard
@@ -532,11 +532,11 @@ class GremienService:
         """The board of the team of each Gremium that the principal reads (spec 003418)."""
         scope = await BoardAccess(self.session).scope(principal)
         rows = await self.session.execute(
-            select(Team.gremium_id, TodoBoard.id)
-            .join(TodoBoard, TodoBoard.team_id == Team.id)
-            .where(Team.gremium_id.in_(ids), TodoBoard.kind == "team", scope.condition())
+            select(TodoBoard.team_id, TodoBoard.id).where(
+                TodoBoard.team_id.in_(ids), TodoBoard.kind == "team", scope.condition()
+            )
         )
-        return {gremium_id: board_id for gremium_id, board_id in rows.tuples() if gremium_id}
+        return {team_id: board_id for team_id, board_id in rows.tuples() if team_id}
 
     async def _own_roles(self, principal: Principal) -> dict[UUID, tuple[str, Mapping[str, str]]]:
         """Return the active roles of ``principal``: gremium → (role key, role names)."""

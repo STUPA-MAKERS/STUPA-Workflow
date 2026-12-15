@@ -87,7 +87,7 @@ async def test_delete_gremium_with_in_use_type_raises_conflict() -> None:
         await svc.delete_gremium(gid, _ADMIN)
 
     lock = str(session.statements[0])
-    assert "FROM gremium" in lock and "FOR UPDATE" in lock
+    assert "FROM team JOIN team_meeting_settings" in lock and "FOR UPDATE" in lock
     in_use = str(session.statements[2])
     assert "application_type.gremium_id = " in in_use
     assert " OR application.gremium_id = " in in_use

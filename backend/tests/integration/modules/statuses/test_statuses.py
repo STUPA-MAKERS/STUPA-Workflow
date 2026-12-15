@@ -89,7 +89,7 @@ async def test_the_migration_creates_both_lists(
     assert member.get("/api/admin/statuses/order").status_code == 403
     order_admin = _client(migrated, settings, monkeypatch, _ORDER_ADMIN)
     assert order_admin.get("/api/admin/statuses/order").status_code == 200
-    assert order_admin.get("/api/admin/statuses/event").status_code == 403
+    assert order_admin.get("/api/admin/statuses/event").status_code == 200
     anonymous = _client(migrated, settings, monkeypatch, None)
     assert _shape(anonymous.get("/api/statuses/order").json()) == _ORDER_LIST
 

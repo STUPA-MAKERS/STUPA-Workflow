@@ -23,9 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
-from app.modules.teams.models import Membership
+from app.modules.teams.models import Membership, TeamMeetingSettings
 from app.modules.teams.models import Role as TeamRole
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteClosed
@@ -199,8 +198,8 @@ async def test_meeting_vote_takes_the_presence_rules_of_the_gremium(
     s = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id == s.gremium_id)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == s.gremium_id)
             .values(quorum_percent=40, quorum_min_present=3)
         )
         await session.commit()
@@ -248,12 +247,14 @@ async def test_a_repeat_meeting_uses_the_repeat_quorum(
     fallback = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id.in_([repeat.gremium_id, ordinary.gremium_id]))
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id.in_([repeat.gremium_id, ordinary.gremium_id]))
             .values(quorum_percent=40, repeat_quorum_percent=25)
         )
         await session.execute(
-            update(Gremium).where(Gremium.id == fallback.gremium_id).values(quorum_percent=40)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == fallback.gremium_id)
+            .values(quorum_percent=40)
         )
         await session.execute(
             update(Meeting)
@@ -276,8 +277,8 @@ async def test_a_draft_takes_the_quorum_of_its_open(
     s = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id == s.gremium_id)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == s.gremium_id)
             .values(quorum_percent=40, repeat_quorum_percent=25)
         )
         await session.commit()

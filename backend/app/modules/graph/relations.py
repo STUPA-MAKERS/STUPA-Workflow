@@ -30,7 +30,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
-from app.modules.teams.models import Team
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
 from app.modules.web_links.models import LinkedUrl
@@ -70,9 +70,9 @@ def builtin_reads() -> tuple[Builtin, ...]:
         (
             "appointment",
             "gremium",
-            select(Invitation.appointment_id, Team.gremium_id)
-            .join(Team, Team.id == Invitation.team_id)
-            .where(Team.gremium_id.is_not(None)),
+            select(Invitation.appointment_id, TeamMeetingSettings.team_id).join(
+                TeamMeetingSettings, TeamMeetingSettings.team_id == Invitation.team_id
+            ),
         ),
     )
 

@@ -66,6 +66,7 @@ from app.modules.forms.models import FormVersion
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.search.service import SearchService
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteCreateInternal
 from app.modules.voting.service import VotingService
@@ -2933,7 +2934,7 @@ async def test_a_gremium_that_went_while_a_write_waited_is_not_valid(
             return "saved"
 
     async with maker() as holder:
-        await holder.execute(delete(Gremium).where(Gremium.id == gremium))
+        await holder.execute(delete(Team).where(Team.id == gremium))
         task = asyncio.create_task(run())
         await asyncio.sleep(0.3)
         assert not task.done()
@@ -2962,7 +2963,7 @@ async def test_a_budget_for_a_gremium_that_goes_beside_the_create_is_not_found(
             return "saved"
 
     async with maker() as holder:
-        await holder.execute(delete(Gremium).where(Gremium.id == gremium))
+        await holder.execute(delete(Team).where(Team.id == gremium))
         task = asyncio.create_task(run())
         await asyncio.sleep(0.3)
         assert not task.done()

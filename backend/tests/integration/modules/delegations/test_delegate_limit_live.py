@@ -27,7 +27,7 @@ from app.deps import get_current_principal
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote, VotedMarker
 from app.shared.config_schemas import VoteConfig
 from tests._support.teams_db import drop_memberships
@@ -125,8 +125,8 @@ async def test_one_delegation_more_than_the_limit_conflicts(
         third = _delegate(client, api, w, "Cem", "Dora")
         async with maker() as session:
             await session.execute(
-                update(Gremium)
-                .where(Gremium.id == w.gremium_id)
+                update(TeamMeetingSettings)
+                .where(TeamMeetingSettings.team_id == w.gremium_id)
                 .values(delegation_max_per_delegate=3)
             )
             await session.commit()
@@ -222,7 +222,9 @@ async def test_an_external_delegate_casts_for_every_represented_member(
     w.subs["Extern"], w.ids["Extern"] = sub, pid
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == w.gremium_id).values(delegation_allow_external=True)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == w.gremium_id)
+            .values(delegation_allow_external=True)
         )
         await session.commit()
     with TestClient(api) as client:
@@ -259,8 +261,8 @@ async def test_an_election_takes_no_delegation_ballot(
         proxy = _cast(client, closed, ["c1"], proxy=True)
         async with maker() as session:
             await session.execute(
-                update(Gremium)
-                .where(Gremium.id == w.gremium_id)
+                update(TeamMeetingSettings)
+                .where(TeamMeetingSettings.team_id == w.gremium_id)
                 .values(delegation_in_elections=True)
             )
             await session.commit()

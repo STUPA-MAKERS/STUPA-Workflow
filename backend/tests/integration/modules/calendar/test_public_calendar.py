@@ -19,9 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.calendar.models import ExternalCalendar, ExternalEntry
 from app.modules.calendar.public_router import get_public_feed_cache
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
+from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import add_gremium, add_person, team_of
 
@@ -74,7 +74,9 @@ async def _meeting(
 ) -> Meeting:
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == gremium_id).values(protocols_public=public)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == gremium_id)
+            .values(protocols_public=public)
         )
         meeting = Meeting(
             gremium_id=gremium_id,

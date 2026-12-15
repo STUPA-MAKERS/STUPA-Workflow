@@ -65,7 +65,8 @@ def test_model_specs_have_each_table_and_foreign_key() -> None:
     """(spec 000682): each model has a class, each foreign key a relation."""
     found = uml.model_structures()
     names = {r.name for s in found for r in s.rows}
-    assert {m.class_.__name__ for m in Base.registry.mappers} <= names
+    tables = {m.class_.__name__ for m in Base.registry.mappers if isinstance(m.local_table, Table)}
+    assert tables <= names
     relations = sum(1 for s in found for line in s.mermaid if '" --> "1"' in line)
     assert relations == sum(len(t.foreign_keys) for t in Base.metadata.tables.values())
     meetings = next(s for s in found if s.slug == "models-meetings")

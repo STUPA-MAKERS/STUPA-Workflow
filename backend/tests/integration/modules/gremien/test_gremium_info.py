@@ -29,7 +29,7 @@ from app.modules.auth.principal import Principal
 from app.modules.gremien.models import Gremium
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, logged_in
 
 pytestmark = pytest.mark.integration
 
@@ -70,7 +70,7 @@ def app_for(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Itera
 
 
 def _client(app: FastAPI, principal: Principal) -> TestClient:
-    app.dependency_overrides[get_current_principal] = lambda: principal
+    app.dependency_overrides[get_current_principal] = logged_in(principal)
     return TestClient(app)
 
 

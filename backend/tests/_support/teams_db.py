@@ -26,6 +26,9 @@ from app.modules.teams.holders import root_team_id
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
 
+#: The reads that the migration gives each role of the team of a Gremium (spec 003562).
+GREMIUM_ROLE_READS = ("team.view", "meeting.view", "todo.read")
+
 #: The first day of a membership that a test makes.
 SINCE = date(2000, 1, 1)
 
@@ -79,9 +82,11 @@ async def gremium_role(
     """Return the role ``key`` of the team of a Gremium; make the team when missing.
 
     The team gets the name and the slug of the Gremium, as the admin service gives them.
+    Each role also gets ``team.view``, ``meeting.view`` and ``todo.read``, as the
+    migration gives them to each role of the team of a Gremium (spec 003562).
     """
     await _gremium_team(session, gremium_id)
-    return await team_role(session, gremium_id, key, permissions, name=name)
+    return await team_role(session, gremium_id, key, (*GREMIUM_ROLE_READS, *permissions), name=name)
 
 
 async def root_role(session: AsyncSession, key: str) -> uuid.UUID:

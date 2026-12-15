@@ -35,13 +35,11 @@ def patch_holdings(
     root: UUID | None,
     roles: Iterable[Any] = (),
     by_team: dict[UUID, frozenset[str]] | None = None,
-    member_sees: bool = True,
 ) -> None:
     """Feed the holder query that ``resolve_principal`` reads (spec 003522).
 
     ``roles`` are the held roles (each with ``key`` and ``team_id``), ``by_team`` the
-    permissions per team. ``member_sees`` tells whether the role ``member`` of the root
-    team holds ``team.view``.
+    permissions per team.
     """
     from app.modules.teams import holders
 
@@ -57,10 +55,6 @@ def patch_holdings(
     async def _by_team(_s: Any, _pid: Any, **_k: Any) -> dict[UUID, frozenset[str]]:
         return perms
 
-    async def _gives(_s: Any, _team: Any, _key: str, _perm: str) -> bool:
-        return member_sees
-
     monkeypatch.setattr(holders, "root_team_id", _root)
     monkeypatch.setattr(holders, "held_roles", _held)
     monkeypatch.setattr(holders, "permissions_by_team", _by_team)
-    monkeypatch.setattr(holders, "role_gives", _gives)

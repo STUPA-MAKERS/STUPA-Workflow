@@ -55,7 +55,7 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
         ForeignKey("budget.id", ondelete="RESTRICT"), nullable=True
     )
     gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("team.id", ondelete="CASCADE"), nullable=True
     )
     key: Mapped[str] = mapped_column(Text)
     path_key: Mapped[str] = mapped_column(Text)
@@ -69,7 +69,7 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     #: root in the budget tab without a global budget.* permission. This is
     #: independent of the top-level ``gremium_id`` classification.
     view_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
     #: Deciding Gremium: this Gremium decides on spending from this cost center and its
     #: subtree. A node without an own value inherits the value of the nearest ancestor
@@ -78,7 +78,7 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     #: It is independent of ``gremium_id`` (classification) and ``view_gremium_id``
     #: (visibility).
     decision_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
     #: Fiscal-year cutoff, the day and the month of the period start. Top level
     #: only. The default is Jan 1. A different cutoff renders a fiscal year as

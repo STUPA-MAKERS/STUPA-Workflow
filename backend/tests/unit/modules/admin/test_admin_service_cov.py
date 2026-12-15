@@ -449,11 +449,11 @@ async def test_delete_gremium_ok() -> None:
     assert row in sess.deleted
     assert sess.committed == 1
     lock = str(sess.statements[0])
-    assert "FROM gremium" in lock and "FOR UPDATE" in lock
+    assert "FROM team JOIN team_meeting_settings" in lock and "FOR UPDATE" in lock
     sub_teams, board, cards, comments = (str(sess.statements[i]) for i in (5, 6, 7, 8))
     assert "team.parent_id" in sub_teams
     assert "FROM todo_board" in board and "FOR UPDATE" in board
-    assert "team.gremium_id" in board
+    assert "todo_board.team_id = " in board
     assert "FROM todo_card" in cards and "FOR UPDATE" in cards
     assert "ORDER BY todo_card.id" in cards
     assert "FROM todo_comment" in comments and "FOR UPDATE" not in comments

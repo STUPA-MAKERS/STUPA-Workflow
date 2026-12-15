@@ -115,7 +115,6 @@ from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
 from app.modules.gremien.membership_sync import sync_principal_memberships
-from app.modules.gremien.models import GremiumInfo
 from app.modules.meetings.models import (
     Meeting,
     MeetingAttendance,
@@ -228,7 +227,6 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("meetings", ProtocolKeeperPeriod.principal_id),
     ("meetings", MeetingGuest.decided_by),
     ("config", FormVersion.created_by),
-    ("config", GremiumInfo.updated_by),
     ("config", TeamInfo.updated_by),
     ("config", PaperlessSettings.import_actor),
     ("todos", TodoCard.created_by),
@@ -282,6 +280,7 @@ EXCLUDED_COLUMNS: dict[str, str] = {
     "delegation_substitute.substitute_principal_id": "frozen old table (spec 003513)",
     "delegation_substitute.created_by": "frozen old table (spec 003513)",
     "team_member.principal_id": "frozen old table (spec 003513); nothing reads it",
+    "gremium_info.updated_by": "frozen old table (spec 003513); team_info holds the Info",
     "todo_board.owner_id": "one personal board per person; `_todos` moves or folds it",
     "activity_visit.principal_id": "a read mark of the activity page; the target keeps its own",
 }

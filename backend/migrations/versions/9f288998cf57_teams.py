@@ -63,8 +63,13 @@ _TABLES: tuple[str, ...] = (
     "CONSTRAINT fk_team_member_principal_id_principal FOREIGN KEY(principal_id) "
     "REFERENCES principal (id) ON DELETE CASCADE)",
     "CREATE INDEX IF NOT EXISTS ix_team_member_principal_id ON team_member (principal_id)",
+)
+
+#: The own team of each Gremium. A fresh database has no ``team.gremium_id``: its seed
+#: gives each Gremium a team with the same id (7b2b903d54bd).
+_GREMIUM_TEAMS = (
     "INSERT INTO team (gremium_id) SELECT g.id FROM gremium g "
-    "WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.gremium_id = g.id)",
+    "WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.gremium_id = g.id)"
 )
 
 _BOARD_OWNER = (
@@ -96,7 +101,7 @@ _TEAM_BOARDS = (
     "WITH boards AS ("
     "INSERT INTO todo_board (name, kind, team_id) "
     "SELECT COALESCE(t.name, g.name), 'team', t.id FROM team t "
-    "LEFT JOIN gremium g ON g.id = t.gremium_id "
+    "LEFT JOIN gremium g ON g.id = {gremium} "
     "WHERE NOT EXISTS (SELECT 1 FROM todo_board b WHERE b.team_id = t.id) "
     "RETURNING id) "
     "INSERT INTO todo_column (board_id, name, position, is_done) "
@@ -158,6 +163,9 @@ def upgrade() -> None:
     """Upgrade the schema to this revision."""
     for stmt in _TABLES:
         op.execute(stmt)
+    legacy = _has_column("team", "gremium_id")
+    if legacy:
+        op.execute(_GREMIUM_TEAMS)
     for table, steps in (
         ("todo_board", _BOARD),
         ("todo_board_entry", _ENTRY),
@@ -166,8 +174,8 @@ def upgrade() -> None:
     ):
         if _has_column(table, "gremium_id"):
             for stmt in steps:
-                op.execute(stmt)
-    op.execute(_TEAM_BOARDS)
+                op.execute(stmt if legacy else stmt.replace("t.gremium_id", "t.id"))
+    op.execute(_TEAM_BOARDS.format(gremium="t.gremium_id" if legacy else "t.id"))
     op.execute(_GRANT)
 
 

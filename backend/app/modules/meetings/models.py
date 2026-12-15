@@ -41,7 +41,7 @@ class Meeting(UUIDPkMixin, CreatedAtMixin, Base):
 
     __tablename__ = "meeting"
 
-    gremium_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gremium.id", ondelete="CASCADE"))
+    gremium_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(Text)
     date: Mapped[_date | None] = mapped_column(Date, nullable=True)
     #: Planned start time, not the time the meeting really starts.

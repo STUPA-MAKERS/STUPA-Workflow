@@ -73,8 +73,8 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
     asta = board(name="asta")
     team = board(name="Plattform")
     session = ScriptedSession(
-        scalars=[[team, stupa, personal, asta], [stupa.team_id, asta.team_id]],
-        execute=[[(stupa.id, 3), (personal.id, 1)], [(stupa.team_id, stupa.team_id)]],
+        scalars=[[team, stupa, personal, asta], [stupa.team_id, asta.team_id], [stupa.team_id]],
+        execute=[[(stupa.id, 3), (personal.id, 1)]],
     )
     out = await _svc(session).list_boards(USER, gremium_id=stupa.team_id)
     assert [b.name for b in out] == ["Meine To-Dos", "asta", "Plattform", "StuPa"]
@@ -82,7 +82,7 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
     assert all(b.can_write and b.can_configure for b in out)
     assert [b.agenda_gremium_ids for b in out] == [(), (), (), (stupa.team_id,)]
     assert ensured == [ME]
-    assert "team.gremium_id =" in str(session.statements[0])
+    assert "todo_board.team_id =" in str(session.statements[0])
 
 
 async def test_list_boards_without_an_account_or_boards(monkeypatch: pytest.MonkeyPatch) -> None:

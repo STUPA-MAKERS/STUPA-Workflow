@@ -10,8 +10,8 @@ implementation:
   - backend/app/modules/applications/models.py
   - backend/app/modules/budget/plan_models.py
   - backend/app/modules/budget/tree_models.py
-  - backend/app/modules/gremien/models.py
   - backend/app/modules/orders/models.py
+  - backend/app/modules/teams/models.py
   - backend/app/modules/voting/models.py
 scope:
   - backend/app/modules/budget
@@ -150,13 +150,13 @@ classDiagram
     +created_at: DATETIME
   }
   class Application
-  class Gremium
   class PurchaseOrder
+  class Team
   class Vote
   Budget "*" --> "1" Budget : parent_id, RESTRICT
-  Budget "*" --> "1" Gremium : decision_gremium_id, SET NULL
-  Budget "*" --> "1" Gremium : gremium_id, CASCADE
-  Budget "*" --> "1" Gremium : view_gremium_id, SET NULL
+  Budget "*" --> "1" Team : decision_gremium_id, SET NULL
+  Budget "*" --> "1" Team : gremium_id, CASCADE
+  Budget "*" --> "1" Team : view_gremium_id, SET NULL
   BudgetAllocation "*" --> "1" Budget : budget_id, CASCADE
   BudgetAllocation "*" --> "1" FiscalYear : fiscal_year_id, CASCADE
   BudgetExpense "*" --> "1" Application : application_id, SET NULL
@@ -170,7 +170,7 @@ classDiagram
   BudgetPlanLine "*" --> "1" Budget : predecessor_id, SET NULL
   BudgetPlanLine "*" --> "1" BudgetPlanVersion : version_id, CASCADE
   BudgetPlanStep "*" --> "1" Budget : budget_id, CASCADE
-  BudgetPlanStep "*" --> "1" Gremium : gremium_id, SET NULL
+  BudgetPlanStep "*" --> "1" Team : gremium_id, SET NULL
   BudgetPlanVersion "*" --> "1" BudgetPlan : plan_id, CASCADE
   BudgetPlanVoteSnapshot "1" --> "1" Vote : vote_id, CASCADE
   FiscalYear "*" --> "1" Budget : budget_id, CASCADE
@@ -191,8 +191,8 @@ classDiagram
 | `FiscalYear` | backend/app/modules/budget/tree_models.py | Fiscal year of one top-level budget, identified by ``year``, the start year. |
 | `Invoice` | backend/app/modules/budget/tree_models.py | Invoice: a standalone receipt, optionally imported from ZUGFeRD/Factur-X. |
 | `Application` | backend/app/modules/applications/models.py | The model of the table application of the module applications. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `PurchaseOrder` | backend/app/modules/orders/models.py | The model of the table purchase_order of the module orders. |
+| `Team` | backend/app/modules/teams/models.py | The model of the table team of the module teams. |
 | `Vote` | backend/app/modules/voting/models.py | The model of the table vote of the module voting. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.

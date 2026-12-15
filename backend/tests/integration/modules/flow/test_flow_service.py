@@ -31,6 +31,7 @@ from app.modules.forms.schemas import FormVersionCreate
 from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError
+from tests._support.teams_db import ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -164,6 +165,7 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     ]
     session.add_all(transitions)
     await session.commit()
+    await ensure_root_holder(session, "mgr-1", "reviewer")
     return app_type, states
 
 

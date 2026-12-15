@@ -99,7 +99,7 @@ class BudgetPlanStep(UUIDPkMixin, CreatedAtMixin, Base):
     position: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(Text)
     gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
 
     __table_args__ = (

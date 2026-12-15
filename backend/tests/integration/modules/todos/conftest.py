@@ -35,8 +35,12 @@ from tests.integration.conftest import clear_privacy_tables
 def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
     with eng.begin() as conn:
-        conn.execute(text("DELETE FROM team WHERE gremium_id IS NULL AND NOT is_root"))
-        conn.execute(text("DELETE FROM gremium WHERE slug LIKE 'todo-%'"))
+        conn.execute(
+            text(
+                "DELETE FROM team t WHERE NOT t.is_root AND (t.slug LIKE 'todo-%' OR NOT EXISTS "
+                "(SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id))"
+            )
+        )
 
 
 @pytest.fixture
@@ -123,12 +127,10 @@ async def add_gremium(
 
 
 async def team_of(maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID) -> uuid.UUID:
-    """The id of the inherent team of a gremium."""
+    """The id of the team of a gremium: the same id since the fold."""
     async with maker() as session:
         return (
-            await session.execute(
-                text("SELECT id FROM team WHERE gremium_id = :g"), {"g": gremium_id}
-            )
+            await session.execute(text("SELECT id FROM team WHERE id = :g"), {"g": gremium_id})
         ).scalar_one()
 
 

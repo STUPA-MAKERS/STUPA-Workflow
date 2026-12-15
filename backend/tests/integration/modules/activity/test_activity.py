@@ -30,6 +30,7 @@ from tests.integration.modules.todos.conftest import (
     add_gremium,
     add_member,
     add_person,
+    resolve,
 )
 
 pytestmark = pytest.mark.integration
@@ -62,6 +63,7 @@ async def test_a_card_shows_what_others_did(maker: async_sessionmaker[AsyncSessi
     _, bob_id = await add_person(maker, "Bob")
     gremium_id, board_id = await add_gremium(maker)
     await add_member(maker, gremium_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:
         session.add(TodoAssignee(card_id=card_id, principal_id=alice_id))
@@ -123,6 +125,7 @@ async def test_the_archive_of_the_cron_is_no_activity(
     _, bob_id = await add_person(maker, "Bob")
     gremium_id, board_id = await add_gremium(maker)
     await add_member(maker, gremium_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
         session.add(TodoEvent(card_id=card_id, actor_id=None, kind="archived", created_at=_at(1)))
@@ -271,6 +274,7 @@ async def test_a_meeting_shows_its_audit_entries(maker: async_sessionmaker[Async
         await session.commit()
         gremium_id = gremium.id
     await add_member(maker, gremium_id, alice_id)
+    alice = await resolve(maker, alice)
 
     async with maker() as session:
         page = await ActivityService(session).page(alice, kinds=["meeting"])
@@ -290,6 +294,7 @@ async def test_the_cursor_pages_and_the_mark_counts(
     _, bob_id = await add_person(maker, "Bob")
     gremium_id, board_id = await add_gremium(maker)
     await add_member(maker, gremium_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
         session.add_all(
@@ -407,6 +412,7 @@ async def test_the_navigation_marks_come_in_one_read(
     gremium_id, board_id = await add_gremium(maker)
     foreign_id, _ = await add_gremium(maker, "AStA")
     await add_member(maker, gremium_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:
         session.add(TodoAssignee(card_id=card_id, principal_id=alice_id))

@@ -345,11 +345,11 @@ async def test_update_variant_unknown_id_404() -> None:
         await s.update_variant(uuid.uuid4(), CdVariantUpdate(name="x"), "admin")
 
 
-async def test_delete_variant_in_use_by_a_gremium_conflicts() -> None:
-    """A referenced variant must not be deleted. The Gremium stays intact."""
+async def test_delete_variant_in_use_by_a_team_conflicts() -> None:
+    """A referenced variant must not be deleted. The team stays intact."""
     row = variant_row()
     s, sess = svc(gets=[row], scalars=[uuid.uuid4()])
-    with pytest.raises(ConflictError, match="gremium"):
+    with pytest.raises(ConflictError, match="team"):
         await s.delete_variant(row.id, "admin")
     assert sess.deleted == [] and sess.committed == 0
 

@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.admin.service.forms import FormVersionWriter
@@ -51,6 +51,7 @@ from app.modules.forms.schemas import FormVersionCreate
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.models import Membership, Role
 from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import FormFieldDef, VoteConfig
@@ -544,6 +545,11 @@ async def test_a_stale_vote_of_another_gremium_never_decides(
         )
         assert state == world.states["gvote"]
 
+        await session.execute(
+            delete(Membership).where(
+                Membership.role_id.in_(select(Role.id).where(Role.team_id == world.g_b))
+            )
+        )
         with pytest.raises(ConflictError) as deleted:
             await ConfigService(session).delete_gremium(world.g_b, ADMIN)
         assert deleted.value.code == "gremium_decides_vote"

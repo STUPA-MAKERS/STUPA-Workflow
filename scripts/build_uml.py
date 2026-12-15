@@ -292,9 +292,15 @@ def model_structures() -> list[Structure]:
     """Build one class spec for the database models of each module (spec 000682)."""
     _backend_on_path()
     import app.models  # noqa: F401  — fills Base.metadata
+    from sqlalchemy import Table as SaTable
+
     from app.db import Base
 
-    mappers = sorted(Base.registry.mappers, key=lambda m: m.class_.__name__)
+    # A class on a join (the read class Gremium, spec 003513) has no table of its own.
+    mappers = sorted(
+        (m for m in Base.registry.mappers if isinstance(m.local_table, SaTable)),
+        key=lambda m: m.class_.__name__,
+    )
     by_table = {m.local_table.name: m for m in mappers}
 
     def module(mapper: Mapper[Any]) -> str:

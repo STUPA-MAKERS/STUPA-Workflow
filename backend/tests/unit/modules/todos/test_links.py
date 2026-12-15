@@ -192,7 +192,9 @@ async def test_a_meeting_of_a_team_without_meetings_is_hidden(
     meeting_scope["scope"] = (None, set())
     meeting_scope["off"] = frozenset({G1})
     resolver = LinkResolver(ScriptedSession(scalars=[[_meeting()]]), FakeAccess())  # type: ignore[arg-type]
-    assert not (await resolver.resolve([("meeting", MEETING)], USER))[("meeting", MEETING)].accessible
+    assert not (await resolver.resolve([("meeting", MEETING)], USER))[
+        ("meeting", MEETING)
+    ].accessible
 
 
 async def test_the_teams_without_meetings_are_read_once() -> None:
@@ -549,13 +551,13 @@ async def test_search_votes_gremien_invoices_and_bookings(
     assert seen["invoices"] == {"q": "stu", "limit": PER_KIND, "offset": 0}
     assert seen["expenses"] == {"q": "stu", "limit": PER_KIND, "offset": 0}
     gremium_sql = str(session.statements[1])
-    assert "gremium.id IN" in gremium_sql and "LIMIT" in gremium_sql
+    assert "team.id IN" in gremium_sql and "LIMIT" in gremium_sql
 
     gremium_scope["scope"] = None
     session = ScriptedSession(scalars=[[]])
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
     assert await resolver.search("stu", "gremium", USER) == []
-    assert "gremium.id IN" not in str(session.statements[0])
+    assert "team.id IN" not in str(session.statements[0])
 
 
 async def test_search_new_kinds_without_rights(gremium_scope: dict[str, Any]) -> None:

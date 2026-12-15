@@ -47,12 +47,22 @@ ROLE_SOURCES: tuple[str, ...] = ("oidc", "manual")
 MEMBERSHIP_SOURCES: tuple[str, ...] = ("oidc", "manual", "bootstrap")
 
 
+#: The most delegations of one delegate in one meeting, for a team without its own value.
+DEFAULT_DELEGATION_MAX_PER_DELEGATE = 2
+#: The upper end of the setting ``delegation_max_per_delegate``.
+MAX_DELEGATIONS_PER_DELEGATE = 20
+#: The start month of a term when no setting gives one: October.
+DEFAULT_TERM_START_MONTH = 10
+#: The features of a team that the old model called a Gremium.
+GREMIUM_FEATURES: tuple[str, ...] = ("meetings", "board", "info", "calendar")
+
+
 def _in(values: tuple[str, ...]) -> str:
     return ", ".join(f"'{v}'" for v in values)
 
 
 class Team(UUIDPkMixin, CreatedAtMixin, Base):
-    """A group of persons: the root team, a Gremium, a free team or a free board."""
+    """A group of persons: the root team or any other team (spec 003514)."""
 
     __tablename__ = "team"
 
@@ -85,10 +95,6 @@ class Team(UUIDPkMixin, CreatedAtMixin, Base):
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("team.id", ondelete="RESTRICT"), nullable=True
     )
-    #: The Gremium of an inherent team. The team goes with its Gremium.
-    gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="CASCADE"), nullable=True, unique=True
-    )
 
     __table_args__ = (
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),
@@ -100,6 +106,64 @@ class Team(UUIDPkMixin, CreatedAtMixin, Base):
         ),
         Index("ix_team_parent_id", "parent_id"),
         Index("uq_team_root", "is_root", unique=True, postgresql_where=text("is_root")),
+    )
+
+
+class TeamMeetingSettings(Base):
+    """The settings of the feature ``meetings`` of a team: the former columns of ``gremium``.
+
+    A team keeps its row when ``meetings`` goes off (spec 003516); the row goes with the team.
+    """
+
+    __tablename__ = "team_meeting_settings"
+
+    team_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("team.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: Vote delegation allowed in this team.
+    allow_vote_delegation: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", default=False
+    )
+    #: Lead time in minutes before the meeting start for a delegation outside the pool.
+    delegation_lead_minutes: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
+    #: Allow a delegation to a person outside the team and the substitutes.
+    delegation_allow_external: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", default=False
+    )
+    #: The most delegations that one delegate holds in one meeting.
+    delegation_max_per_delegate: Mapped[int] = mapped_column(
+        Integer,
+        server_default=str(DEFAULT_DELEGATION_MAX_PER_DELEGATE),
+        default=DEFAULT_DELEGATION_MAX_PER_DELEGATE,
+    )
+    #: An election takes the ballot of a delegation.
+    delegation_in_elections: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", default=False
+    )
+    #: Default quorum of the votes in percent. NULL = no default.
+    quorum_percent: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: The least number of present persons for the quorum. NULL = only the percent counts.
+    quorum_min_present: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: The quorum in a Wiederholungssitzung in percent. NULL = ``quorum_percent``.
+    repeat_quorum_percent: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: The month on whose first day a term starts, 1 to 12 (spec 000948).
+    term_start_month: Mapped[int] = mapped_column(
+        Integer, server_default=str(DEFAULT_TERM_START_MONTH), default=DEFAULT_TERM_START_MONTH
+    )
+    #: Admitted guests of a public meeting may vote.
+    guests_may_vote: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
+    #: The final protocols appear without login on the public protocols page.
+    protocols_public: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
+    #: Extra addresses that get the final protocol in addition to the members.
+    protocol_recipients: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default="{}", default=list
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            f"delegation_max_per_delegate BETWEEN 1 AND {MAX_DELEGATIONS_PER_DELEGATE}",
+            name="delegation_max_per_delegate",
+        ),
     )
 
 

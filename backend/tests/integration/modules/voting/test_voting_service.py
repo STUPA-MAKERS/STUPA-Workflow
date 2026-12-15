@@ -384,12 +384,13 @@ async def _gremium_member_with_vote_manage(
     return await principal_of(session, row.sub)
 
 
-async def test_assert_can_manage_admin_passes_global_keys_do_not(
+async def test_assert_can_manage_admin_and_root_vote_manage_pass(
     session: AsyncSession,
 ) -> None:
     """An admin passes for any Gremium.
 
-    A stale global `vote.manage` or `vote.cast` grants nothing.
+    `vote.manage` in a role of the root team acts in each team (spec 003575); `vote.cast`
+    there manages nothing.
     """
     app, _ = await _seed(session)
     vote = await _make_vote(session, app)
@@ -399,9 +400,9 @@ async def test_assert_can_manage_admin_passes_global_keys_do_not(
     await svc.assert_can_manage(
         vote_row, Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
-    for perm in ("vote.manage", "vote.cast"):
-        with pytest.raises(ForbiddenError):
-            await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={perm}))
+    await svc.assert_can_manage(vote_row, Principal(sub="m", permissions={"vote.manage"}))
+    with pytest.raises(ForbiddenError):
+        await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={"vote.cast"}))
 
 
 async def test_assert_can_manage_per_gremium_role(session: AsyncSession) -> None:

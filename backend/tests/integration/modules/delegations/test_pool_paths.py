@@ -19,11 +19,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.gremien.models import Gremium
 from app.modules.gremien.pool import (
     substitute_gremien_for_sub,
     substitutes_for,
 )
+from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.delegations.conftest import (
     act,
     gremium,
@@ -48,7 +48,9 @@ async def test_pool_substitute_on_all_six_paths(
     gid = await gremium(maker)
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == gid).values(delegation_lead_minutes=60 * 24 * 60)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == gid)
+            .values(delegation_lead_minutes=60 * 24 * 60)
         )
         await session.commit()
     mia_sub, mia = await member(maker, gid, "Mia")

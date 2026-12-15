@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, union_all, update
+from sqlalchemy import func, or_, select, update
 
 from app.modules.admin.schemas import (
     GremiumAdminOut,
@@ -181,7 +181,6 @@ class GremiumOps(ConfigServiceBase):
         self.session.add(row)
         await self.session.flush()
         team_id = await ensure_gremium_team(self.session, row.id, row.name)
-        await self._sync_team(row)
         creator = await self.session.scalar(
             select(PrincipalRow.id).where(PrincipalRow.sub == actor)
         )
@@ -297,7 +296,6 @@ class GremiumOps(ConfigServiceBase):
         if "chair_role_id" in payload.model_fields_set:
             await self._require_own_role(row.id, payload.chair_role_id)
             _set_chair_role(row, payload.chair_role_id)
-        await self._sync_team(row)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "gremium", row.id, data)
         await self.session.commit()
         return _gremium_out(row)
@@ -424,9 +422,7 @@ class GremiumOps(ConfigServiceBase):
                 code="gremium_has_budget",
             )
         sub_team = await self.session.scalar(
-            select(Team.id)
-            .where(Team.parent_id.in_(select(Team.id).where(Team.gremium_id == gremium_id)))
-            .limit(1)
+            select(Team.id).where(Team.parent_id == gremium_id).limit(1)
         )
         if sub_team is not None:
             raise ConflictError(
@@ -482,9 +478,7 @@ class GremiumOps(ConfigServiceBase):
         or its insert waits and then fails on the deleted card. Otherwise its files
         would lose their row through the cascade and keep their object.
         """
-        boards = select(TodoBoard.id).where(
-            TodoBoard.team_id.in_(select(Team.id).where(Team.gremium_id == gremium_id))
-        )
+        boards = select(TodoBoard.id).where(TodoBoard.team_id == gremium_id)
         await self.session.execute(boards.order_by(TodoBoard.id).with_for_update())
         await self.session.execute(
             select(TodoCard.id)
@@ -581,28 +575,10 @@ class GremiumOps(ConfigServiceBase):
                 errors=[{"field": "chairRoleId", "msg": "not_a_role_of_this_gremium"}],
             )
 
-    async def _sync_team(self, row: Gremium) -> None:
-        """Copy the name, the slug, the design and the Vorsitz role to the team of the Gremium.
-
-        The Gremium is the meeting settings of its team, with the same id (spec 003525).
-        """
-        team = await self.session.get(Team, row.id)
-        if team is None:
-            return
-        team.name = row.name
-        team.slug = row.slug
-        team.cd_variant_id = row.cd_variant_id
-        team.default_lang = row.default_lang
-        team.chair_role_id = row.chair_role_id
-        await self.session.flush()
-
     async def _slug_taken(self, slug: str, own: UUID | None) -> bool:
-        """Tell if another Gremium or another team has ``slug`` (spec 003531)."""
-        taken = union_all(
-            select(Gremium.id).where(Gremium.slug == slug, *((Gremium.id != own,) if own else ())),
-            select(Team.id).where(Team.slug == slug, *((Team.id != own,) if own else ())),
-        )
-        return (await self.session.scalars(taken)).first() is not None
+        """Tell if another team has ``slug`` (spec 003531)."""
+        taken = select(Team.id).where(Team.slug == slug, *((Team.id != own,) if own else ()))
+        return (await self.session.scalars(taken.limit(1))).first() is not None
 
     async def get_gremium_mail_recipients(self, gremium_id: UUID) -> GremiumMailRecipients:
         """Return the extra protocol recipients (``gremium.protocol_recipients``)."""

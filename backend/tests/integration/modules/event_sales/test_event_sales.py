@@ -73,8 +73,12 @@ def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
     with eng.begin() as conn:
         conn.execute(text(f"TRUNCATE {_SALES_TABLES} RESTART IDENTITY CASCADE"))
-        conn.execute(text("DELETE FROM team WHERE gremium_id IS NULL AND NOT is_root"))
-        conn.execute(text("DELETE FROM gremium WHERE slug LIKE 'todo-%'"))
+        conn.execute(
+            text(
+                "DELETE FROM team t WHERE NOT t.is_root AND (t.slug LIKE 'todo-%' OR NOT EXISTS "
+                "(SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id))"
+            )
+        )
 
 
 @pytest.fixture

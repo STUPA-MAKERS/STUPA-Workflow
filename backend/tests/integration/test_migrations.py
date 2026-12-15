@@ -1735,6 +1735,7 @@ def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> N
         assert list(kinds.scalars()) == [other]
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
@@ -1877,6 +1878,7 @@ def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
         assert sorted(rows, key=str) == sorted([(card, gremium, None), (a, None, b)], key=str)
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
@@ -2178,6 +2180,7 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
         conn.execute(text("DELETE FROM attachment_draft_token WHERE token_hash = '\\x0f'"))
         conn.execute(text("DELETE FROM role_assignment WHERE principal_id = :p"), {"p": principal})
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": principal})
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
 
     command.downgrade(alembic_cfg, "b6f901a77cb7")
@@ -2899,8 +2902,9 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
     with engine.connect() as conn:
         owner = conn.execute(
             text(
-                "SELECT b.kind, t.name, t.gremium_id, m.role FROM todo_board b "
+                "SELECT b.kind, t.name, s.team_id, m.role FROM todo_board b "
                 "JOIN team t ON t.id = b.team_id "
+                "LEFT JOIN team_meeting_settings s ON s.team_id = t.id "
                 "JOIN team_member m ON m.team_id = t.id AND m.principal_id = :p "
                 "WHERE b.id = :b"
             ),
@@ -2953,10 +2957,16 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
             text(
                 "DELETE FROM team_membership m USING team_role r, team t "
                 "WHERE m.role_id = r.id AND r.team_id = t.id "
-                "AND t.name = 'Plattform' AND t.gremium_id IS NULL"
+                "AND t.name = 'Plattform' "
+                "AND NOT EXISTS (SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id)"
             )
         )
-        conn.execute(text("DELETE FROM team WHERE name = 'Plattform' AND gremium_id IS NULL"))
+        conn.execute(
+            text(
+                "DELETE FROM team t WHERE t.name = 'Plattform' "
+                "AND NOT EXISTS (SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id)"
+            )
+        )
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": holder})
         conn.execute(text("DELETE FROM role WHERE id = :r"), {"r": role})
 
@@ -3028,7 +3038,9 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     IdP membership becomes a membership with the source ``oidc``; the pool becomes the
     role ``vertretung`` with the represented member; a global role becomes a role of the
     root team with the renamed keys; a bootstrap assignment keeps its source; a free board
-    becomes a team with only the feature ``board``. The downgrade restores the own team.
+    becomes a team with only the feature ``board``; each reference to a Gremium points to
+    its team, which holds the meeting settings. The downgrade restores the own team, also
+    for a team with meetings that came after the upgrade, and keeps its board.
     """
     command.downgrade(alembic_cfg, "8c82b18747ce")
     with engine.begin() as conn:
@@ -3097,8 +3109,23 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
         team = conn.execute(
-            text("SELECT features, gremium_id, slug FROM team WHERE id = :g"), {"g": gremium}
+            text(
+                "SELECT t.features, s.team_id, t.slug FROM team t "
+                "LEFT JOIN team_meeting_settings s ON s.team_id = t.id WHERE t.id = :g"
+            ),
+            {"g": gremium},
         ).one()
+        targets = set(
+            conn.execute(
+                text(
+                    "SELECT DISTINCT con.confrelid::regclass::text FROM pg_constraint con "
+                    "JOIN pg_attribute a ON a.attrelid = con.conrelid "
+                    "AND a.attnum = ANY (con.conkey) "
+                    "WHERE con.contype = 'f' AND a.attname IN ('gremium_id', 'vote_gremium_id') "
+                    "AND con.conrelid::regclass::text IN ('meeting', 'application', 'budget')"
+                )
+            ).scalars()
+        )
         board_team = conn.execute(
             text("SELECT team_id FROM todo_board WHERE id = :b"), {"b": info_board}
         ).scalar_one()
@@ -3167,6 +3194,7 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
         gremium,
         f"rat-{tag}",
     )
+    assert targets == {"team"}
     assert board_team == gremium
     assert alias == gremium
     assert perms == {
@@ -3194,6 +3222,21 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     assert (free_team[0], list(free_team[1])) == ("team", ["board"])
     assert free_roles == {alice: "lesen", bob: "verwalten"}
 
+    with engine.begin() as conn:
+        late = conn.execute(
+            text(
+                "INSERT INTO team (name, slug, features) "
+                "VALUES ('Neu', :s, '{meetings,board,info,calendar}') RETURNING id"
+            ),
+            {"s": f"neu-{tag}"},
+        ).scalar_one()
+        conn.execute(text("INSERT INTO team_meeting_settings (team_id) VALUES (:t)"), {"t": late})
+        late_board = conn.execute(
+            text(
+                "INSERT INTO todo_board (name, kind, team_id) VALUES ('N', 'team', :t) RETURNING id"
+            ),
+            {"t": late},
+        ).scalar_one()
     command.downgrade(alembic_cfg, "8c82b18747ce")
     with engine.connect() as conn:
         back = conn.execute(
@@ -3203,6 +3246,14 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
         free_kind = conn.execute(
             text("SELECT kind FROM todo_board WHERE id = :b"), {"b": free}
         ).scalar_one()
+        late_owner = conn.execute(
+            text(
+                "SELECT t.gremium_id FROM todo_board b JOIN team t ON t.id = b.team_id "
+                "WHERE b.id = :b"
+            ),
+            {"b": late_board},
+        ).scalar_one()
     assert back == own
     assert free_kind == "free"
+    assert late_owner == late
     command.upgrade(alembic_cfg, "head")

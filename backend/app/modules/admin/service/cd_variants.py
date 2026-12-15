@@ -52,6 +52,7 @@ from app.modules.site_config.cd_logos import (
     sniff_cd_logo,
 )
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team
 from app.settings import Settings, get_settings
 from app.shared.errors import (
     ConflictError,
@@ -237,17 +238,17 @@ class CdVariantService(ConfigServiceBase):
 
         Raises:
             NotFoundError: No variant has this id (404).
-            ConflictError: A Gremium still references the variant (409). The FK
-                is RESTRICT, so this pre-check keeps the Gremium intact and
+            ConflictError: A team still references the variant (409). The FK
+                is RESTRICT, so this pre-check keeps the team intact and
                 writes no audit entry for a doomed delete.
         """
         row = await self._get_or_404(variant_id)
         in_use = await self.session.scalar(
-            select(Gremium.id).where(Gremium.cd_variant_id == variant_id).limit(1)
+            select(Team.id).where(Team.cd_variant_id == variant_id).limit(1)
         )
         if in_use is not None:
             raise ConflictError(
-                "cd variant is still referenced by a gremium",
+                "cd variant is still referenced by a team",
                 code="cd_variant_in_use",
             )
         keys = [

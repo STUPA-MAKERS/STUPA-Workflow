@@ -12,7 +12,7 @@ implementation:
   - backend/app/modules/budget/tree_models.py
   - backend/app/modules/flow/models.py
   - backend/app/modules/forms/models.py
-  - backend/app/modules/gremien/models.py
+  - backend/app/modules/teams/models.py
   - backend/app/modules/voting/models.py
 scope:
   - backend/app/modules/applications
@@ -170,8 +170,8 @@ classDiagram
   class FiscalYear
   class FlowVersion
   class FormVersion
-  class Gremium
   class State
+  class Team
   class Transition
   class Vote
   Applicant "1" --> "1" Application : application_id, CASCADE
@@ -181,9 +181,9 @@ classDiagram
   Application "*" --> "1" FiscalYear : fiscal_year_id, NO ACTION
   Application "*" --> "1" FlowVersion : flow_version_id, NO ACTION
   Application "*" --> "1" FormVersion : form_version_id, NO ACTION
-  Application "*" --> "1" Gremium : gremium_id, NO ACTION
-  Application "*" --> "1" Gremium : vote_gremium_id, SET NULL
   Application "*" --> "1" State : current_state_id, NO ACTION
+  Application "*" --> "1" Team : gremium_id, NO ACTION
+  Application "*" --> "1" Team : vote_gremium_id, SET NULL
   ApplicationBudgetSkip "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" StatusEvent : status_event_id, SET NULL
@@ -229,8 +229,8 @@ classDiagram
 | `FiscalYear` | backend/app/modules/budget/tree_models.py | The model of the table fiscal_year of the module budget. |
 | `FlowVersion` | backend/app/modules/flow/models.py | The model of the table flow_version of the module flow. |
 | `FormVersion` | backend/app/modules/forms/models.py | The model of the table form_version of the module forms. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `State` | backend/app/modules/flow/models.py | The model of the table state of the module flow. |
+| `Team` | backend/app/modules/teams/models.py | The model of the table team of the module teams. |
 | `Transition` | backend/app/modules/flow/models.py | The model of the table transition of the module flow. |
 | `Vote` | backend/app/modules/voting/models.py | The model of the table vote of the module voting. |
 

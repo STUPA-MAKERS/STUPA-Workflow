@@ -24,24 +24,22 @@ from app.modules.auth.principal import Principal
 from app.modules.gremien_overview.schemas import GremiumInfoIn, GremiumInfoLink, GremiumInfoOut
 from app.modules.team_pages.service import TeamService
 from app.modules.teams.models import TeamInfo
-from app.shared.errors import ConflictError, ForbiddenError, NotFoundError
+from app.shared.errors import ConflictError, ForbiddenError
 
 VERSION_CONFLICT: Final = "team_info_version_conflict"
 
 
 class TeamInfoService(TeamService):
-    """The read and the save of the Info of a free team."""
+    """The read and the save of the Info of a team (spec 003574)."""
 
     async def _free(self, team_id: UUID, principal: Principal) -> bool:
-        """Check that the team is free and the caller reads it; return ``canEdit``.
+        """Check that the team exists and the caller reads it; return ``canEdit``.
 
         Raises:
-            NotFoundError: No free team has the id (404).
+            NotFoundError: No team has the id (404).
             ForbiddenError: The caller is neither a member nor a manager (403).
         """
-        team = await self._row(team_id)
-        if team.gremium_id is not None:
-            raise NotFoundError(f"team {team_id} has no info of its own")
+        await self._row(team_id)
         can_edit = await self.can_manage(team_id, principal)
         if not can_edit and team_id not in await self._my_teams(principal):
             raise ForbiddenError(

@@ -118,6 +118,8 @@ def downgrade() -> None:
     reason: 7b2b903d54bd removed its model. The foreign key
     ``role_assignment.gremium_id`` that the same downgrade recreates goes first too,
     because the models do not know it, so ``drop_all`` would drop ``gremium`` before it.
+    Each other foreign key to ``gremium`` goes first for the same reason: the downgrade of
+    7b2b903d54bd points the references of a Gremium back to ``gremium``.
     """
     bind = op.get_bind()
     op.execute("DROP MATERIALIZED VIEW IF EXISTS mv_status_distribution")
@@ -129,6 +131,20 @@ def downgrade() -> None:
     op.execute(
         "ALTER TABLE IF EXISTS role_assignment "
         "DROP CONSTRAINT IF EXISTS fk_role_assignment_gremium_id_gremium"
+    )
+    op.execute(
+        """
+        DO $$
+        DECLARE fk record;
+        BEGIN
+            FOR fk IN
+                SELECT conrelid::regclass AS tbl, conname FROM pg_constraint
+                WHERE contype = 'f' AND confrelid = to_regclass('gremium')
+            LOOP
+                EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', fk.tbl, fk.conname);
+            END LOOP;
+        END $$
+        """
     )
     Base.metadata.drop_all(bind=bind)
     op.execute("DROP FUNCTION IF EXISTS audit_entry_append_only()")

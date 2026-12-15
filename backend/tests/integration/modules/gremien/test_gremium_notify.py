@@ -34,7 +34,7 @@ from app.modules.notifications.mail import CapturingMailSender, build_email_mess
 from app.modules.notifications.queue import DirectMailQueue
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, add_substitute, gremium_role
+from tests._support.teams_db import add_membership, add_substitute, gremium_role, logged_in
 
 SENT = CapturingMailSender()
 
@@ -78,7 +78,7 @@ def app_for(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Itera
 
 
 def _client(app: FastAPI, principal: Principal) -> TestClient:
-    app.dependency_overrides[get_current_principal] = lambda: principal
+    app.dependency_overrides[get_current_principal] = logged_in(principal)
     return TestClient(app)
 
 

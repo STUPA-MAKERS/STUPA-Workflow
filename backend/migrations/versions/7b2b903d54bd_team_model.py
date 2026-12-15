@@ -268,7 +268,103 @@ _DDL: tuple[str, ...] = (
     "ON DELETE CASCADE)",
     "ALTER TABLE team ADD CONSTRAINT fk_team_chair_role_id FOREIGN KEY (chair_role_id) "
     "REFERENCES team_role (id) ON DELETE SET NULL",
+    "CREATE TABLE team_meeting_settings ("
+    "team_id UUID NOT NULL, allow_vote_delegation BOOLEAN DEFAULT false NOT NULL, "
+    "delegation_lead_minutes INTEGER DEFAULT 0 NOT NULL, "
+    "delegation_allow_external BOOLEAN DEFAULT false NOT NULL, "
+    "delegation_max_per_delegate INTEGER DEFAULT 2 NOT NULL, "
+    "delegation_in_elections BOOLEAN DEFAULT false NOT NULL, quorum_percent INTEGER, "
+    "quorum_min_present INTEGER, repeat_quorum_percent INTEGER, "
+    "term_start_month INTEGER DEFAULT 10 NOT NULL, "
+    "guests_may_vote BOOLEAN DEFAULT false NOT NULL, "
+    "protocols_public BOOLEAN DEFAULT false NOT NULL, "
+    "protocol_recipients TEXT[] DEFAULT '{}' NOT NULL, "
+    "CONSTRAINT pk_team_meeting_settings PRIMARY KEY (team_id), "
+    "CONSTRAINT ck_team_meeting_settings_delegation_max_per_delegate "
+    "CHECK (delegation_max_per_delegate BETWEEN 1 AND 20), "
+    "CONSTRAINT fk_team_meeting_settings_team_id_team FOREIGN KEY (team_id) "
+    "REFERENCES team (id) ON DELETE CASCADE)",
 )
+
+#: The foreign keys to ``gremium.id`` that point to ``team.id`` after the upgrade, with
+#: their delete rule (spec 003513). The frozen tables of spec 003564 keep theirs.
+_GREMIUM_FKS: tuple[tuple[str, str, str], ...] = (
+    ("meeting", "gremium_id", "CASCADE"),
+    ("protocol", "gremium_id", "CASCADE"),
+    ("meeting_delegation", "gremium_id", "CASCADE"),
+    ("application_type", "gremium_id", "CASCADE"),
+    ("budget_plan_step", "gremium_id", "SET NULL"),
+    ("application", "gremium_id", "NO ACTION"),
+    ("application", "vote_gremium_id", "SET NULL"),
+    ("budget", "gremium_id", "CASCADE"),
+    ("budget", "view_gremium_id", "SET NULL"),
+    ("budget", "decision_gremium_id", "SET NULL"),
+)
+#: The tables that keep their foreign key to ``gremium.id`` (spec 003564).
+_FROZEN: frozenset[str] = frozenset(
+    {
+        "gremium_role",
+        "gremium_membership",
+        "gremium_membership_mapping",
+        "delegation_substitute",
+        "gremium_info",
+        "team",
+    }
+)
+#: The columns of the meeting settings, the same in ``gremium`` and ``team_meeting_settings``.
+_SETTINGS = (
+    "allow_vote_delegation, delegation_lead_minutes, delegation_allow_external, "
+    "delegation_max_per_delegate, delegation_in_elections, quorum_percent, "
+    "quorum_min_present, repeat_quorum_percent, term_start_month, guests_may_vote, "
+    "protocols_public, protocol_recipients"
+)
+
+
+def _fk_names(conn: sa.Connection, table: str, column: str, target: str) -> list[str]:
+    """Return the names of the foreign keys of ``table.column`` to the table ``target``."""
+    return list(
+        conn.execute(
+            sa.text(
+                """
+                SELECT con.conname FROM pg_constraint con
+                JOIN pg_attribute a
+                  ON a.attrelid = con.conrelid AND a.attnum = ANY (con.conkey)
+                WHERE con.contype = 'f' AND con.conrelid = to_regclass(:t)
+                  AND con.confrelid = to_regclass(:target) AND a.attname = :c
+                """
+            ),
+            {"t": table, "c": column, "target": target},
+        ).scalars()
+    )
+
+
+def _repoint(conn: sa.Connection, source: str, target: str) -> None:
+    """Point each foreign key of ``_GREMIUM_FKS`` from the table ``source`` to ``target``.
+
+    A fresh database can hold both keys of a column, one from 0001 and one from an older
+    migration; the key to ``target`` then stays as it is.
+    """
+    for table, column, rule in _GREMIUM_FKS:
+        for name in _fk_names(conn, table, column, source):
+            op.execute(f'ALTER TABLE "{table}" DROP CONSTRAINT "{name}"')
+        if not _fk_names(conn, table, column, target):
+            op.execute(
+                f'ALTER TABLE "{table}" ADD CONSTRAINT "fk_{table}_{column}_{target}" '
+                f'FOREIGN KEY ("{column}") REFERENCES {target} (id) ON DELETE {rule}'
+            )
+
+
+def _has_column(conn: sa.Connection, table: str, column: str) -> bool:
+    return (
+        conn.execute(
+            sa.text(
+                "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+                "AND table_name = :t AND column_name = :c"
+            ),
+            {"t": table, "c": column},
+        ).scalar()
+        is not None
+    )
 
 
 def _team_fks(conn: sa.Connection) -> list[tuple[str, str]]:
@@ -350,6 +446,7 @@ def upgrade() -> None:
     """Build the organisation model and take the rows of the old model into it."""
     _create_tables()
     conn = op.get_bind()
+    legacy = _has_column(conn, "team", "gremium_id")
     today = _today(conn)
     fks = [fk for fk in _team_fks(conn) if fk != ("team_id_alias", "team_id")]
 
@@ -379,15 +476,20 @@ def upgrade() -> None:
     ).all()
     for gid, name, slug, lang, cd, has_pool in gremien:
         features = ["meetings", "board", "info", "calendar"] + (["substitutes"] if has_pool else [])
-        own = conn.execute(
-            sa.text("SELECT id FROM team WHERE gremium_id = :g"), {"g": gid}
-        ).scalar()
+        own = (
+            conn.execute(sa.text("SELECT id FROM team WHERE gremium_id = :g"), {"g": gid}).scalar()
+            if legacy
+            else None
+        )
         if own is not None:
             conn.execute(sa.text("UPDATE team SET gremium_id = NULL WHERE id = :t"), {"t": own})
         conn.execute(
             sa.text(
-                "INSERT INTO team (id, name, slug, features, default_lang, cd_variant_id, "
-                "gremium_id) VALUES (:id, :name, :slug, :f, :lang, :cd, :id)"
+                "INSERT INTO team (id, name, slug, features, default_lang, cd_variant_id) "
+                "VALUES (:id, :name, :slug, :f, :lang, :cd) "
+                "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug, "
+                "features = EXCLUDED.features, default_lang = EXCLUDED.default_lang, "
+                "cd_variant_id = EXCLUDED.cd_variant_id"
             ),
             {"id": gid, "name": name, "slug": slug, "f": features, "lang": lang, "cd": cd},
         )
@@ -409,11 +511,16 @@ def upgrade() -> None:
         ON CONFLICT (team_id) DO NOTHING
         """
     )
+    op.execute(
+        f"INSERT INTO team_meeting_settings (team_id, {_SETTINGS}) "
+        f"SELECT id, {_SETTINGS} FROM gremium ON CONFLICT (team_id) DO NOTHING"
+    )
 
     # Free teams: slug and features.
     for tid, name in conn.execute(
         sa.text(
-            "SELECT id, name FROM team WHERE gremium_id IS NULL AND NOT is_root ORDER BY created_at"
+            "SELECT t.id, t.name FROM team t WHERE NOT t.is_root "
+            "AND NOT EXISTS (SELECT 1 FROM gremium g WHERE g.id = t.id) ORDER BY t.created_at"
         )
     ).all():
         conn.execute(
@@ -527,7 +634,12 @@ def upgrade() -> None:
 
     # Free teams -> roles leitung and mitglied with the members of today.
     free = (
-        conn.execute(sa.text("SELECT id FROM team WHERE gremium_id IS NULL AND NOT is_root"))
+        conn.execute(
+            sa.text(
+                "SELECT t.id FROM team t WHERE NOT t.is_root "
+                "AND NOT EXISTS (SELECT 1 FROM gremium g WHERE g.id = t.id)"
+            )
+        )
         .scalars()
         .all()
     )
@@ -615,6 +727,20 @@ def upgrade() -> None:
     )
 
     _free_boards(conn, today, slugs)
+
+    # Each reference to a Gremium points to its team (same id, spec 003513).
+    _repoint(conn, "gremium", "team")
+    left = conn.execute(
+        sa.text(
+            "SELECT DISTINCT con.conrelid::regclass::text FROM pg_constraint con "
+            "WHERE con.contype = 'f' AND con.confrelid = to_regclass('gremium')"
+        )
+    ).scalars()
+    stray = sorted(set(left) - _FROZEN)
+    if stray:
+        raise RuntimeError(f"foreign keys to gremium left: {stray}")
+    if legacy:
+        op.execute("ALTER TABLE team DROP COLUMN gremium_id")
 
 
 #: The roles that the migration makes of the entry roles of a board (spec 003588).
@@ -852,9 +978,59 @@ def _board_entries_back(conn: sa.Connection) -> None:
         )
 
 
+def _gremien_back(conn: sa.Connection) -> None:
+    """Give each team with meeting settings its row of ``gremium`` back (spec 003513).
+
+    The references to a Gremium point to ``gremium`` again, ``team_info`` goes back into
+    ``gremium_info`` and ``team.gremium_id`` comes back for the rest of the downgrade.
+    """
+    op.execute("ALTER TABLE team ADD COLUMN gremium_id UUID")
+    op.execute("ALTER TABLE team ADD CONSTRAINT uq_team_gremium_id UNIQUE (gremium_id)")
+    op.execute(
+        "ALTER TABLE team ADD CONSTRAINT fk_team_gremium_id_gremium FOREIGN KEY (gremium_id) "
+        "REFERENCES gremium (id) ON DELETE CASCADE"
+    )
+    op.execute("DELETE FROM gremium g WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.id = g.id)")
+    op.execute(
+        f"""
+        INSERT INTO gremium (id, name, slug, default_lang, cd_variant_id, chair_role_id,
+                             {_SETTINGS})
+        SELECT t.id, COALESCE(t.name, ''), COALESCE(t.slug, t.id::text), t.default_lang,
+               t.cd_variant_id, t.chair_role_id, {
+            ", ".join(f"s.{c.strip()}" for c in _SETTINGS.split(","))
+        }
+        FROM team t JOIN team_meeting_settings s ON s.team_id = t.id
+        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug,
+            default_lang = EXCLUDED.default_lang, cd_variant_id = EXCLUDED.cd_variant_id,
+            chair_role_id = EXCLUDED.chair_role_id,
+            {", ".join(f"{c.strip()} = EXCLUDED.{c.strip()}" for c in _SETTINGS.split(","))}
+        """
+    )
+    for table, column, _rule in _GREMIUM_FKS:
+        op.execute(
+            f"INSERT INTO gremium (id, name, slug) "
+            f"SELECT t.id, COALESCE(t.name, ''), COALESCE(t.slug, t.id::text) FROM team t "
+            f'WHERE t.id IN (SELECT "{column}" FROM "{table}") ON CONFLICT DO NOTHING'
+        )
+    _repoint(conn, "team", "gremium")
+    op.execute(
+        """
+        INSERT INTO gremium_info (gremium_id, body_md, links, version, updated_at, updated_by)
+        SELECT ti.team_id, ti.body_md, ti.links, ti.version, ti.updated_at, ti.updated_by
+        FROM team_info ti JOIN gremium g ON g.id = ti.team_id
+        ON CONFLICT (gremium_id) DO UPDATE SET body_md = EXCLUDED.body_md,
+            links = EXCLUDED.links, version = EXCLUDED.version,
+            updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by
+        """
+    )
+    op.execute("UPDATE team SET gremium_id = id WHERE id IN (SELECT id FROM gremium)")
+    op.execute("DROP TABLE team_meeting_settings")
+
+
 def downgrade() -> None:
     """Drop the organisation model and give the old rows their old shape."""
     conn = op.get_bind()
+    _gremien_back(conn)
     _board_entries_back(conn)
     for ddl in (
         "ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_chair_role_id",
@@ -885,12 +1061,23 @@ def downgrade() -> None:
         "WHERE a.team_id = t.id AND a.old_id = b.id"
     )
     fks = [fk for fk in _team_fks(conn) if fk != ("team_id_alias", "team_id")]
-    # The own team of each Gremium gets its old id back.
-    for old, gid in conn.execute(
+    # The own team of each Gremium gets its old id back; a Gremium that came after the
+    # upgrade gets a new id for its own team, so its board stays.
+    owns = conn.execute(
         sa.text(
             "SELECT a.old_id, a.team_id FROM team_id_alias a JOIN gremium g ON g.id = a.team_id"
         )
-    ).all():
+    ).all()
+    owns += [
+        (uuid.uuid4(), gid)
+        for gid in conn.execute(
+            sa.text(
+                "SELECT g.id FROM gremium g JOIN team t ON t.id = g.id "
+                "WHERE NOT EXISTS (SELECT 1 FROM team_id_alias a WHERE a.team_id = g.id)"
+            )
+        ).scalars()
+    ]
+    for old, gid in owns:
         conn.execute(sa.text("UPDATE team SET gremium_id = NULL WHERE id = :g"), {"g": gid})
         conn.execute(
             sa.text(

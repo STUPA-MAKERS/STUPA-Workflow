@@ -37,22 +37,13 @@ classDiagram
   }
   class TodoBoard {
     +name: TEXT
-    +kind: TEXT in team, personal, free
+    +kind: TEXT in team, personal
     +team_id: CHAR NULL
     +owner_id: CHAR NULL
     +archive_after_days: INTEGER NULL
-    +archived_at: DATETIME NULL
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME
-  }
-  class TodoBoardEntry {
-    +board_id: CHAR
-    +team_id: CHAR NULL
-    +principal_id: CHAR NULL
-    +role: TEXT in read, edit, manage
-    +created_at: DATETIME
-    +id: CHAR PK
   }
   class TodoCard {
     +board_id: CHAR
@@ -126,9 +117,6 @@ classDiagram
   TodoAssignee "*" --> "1" TodoCard : card_id, CASCADE
   TodoBoard "*" --> "1" Principal : owner_id, NO ACTION
   TodoBoard "*" --> "1" Team : team_id, CASCADE
-  TodoBoardEntry "*" --> "1" Principal : principal_id, CASCADE
-  TodoBoardEntry "*" --> "1" Team : team_id, CASCADE
-  TodoBoardEntry "*" --> "1" TodoBoard : board_id, CASCADE
   TodoCard "*" --> "1" Principal : created_by, NO ACTION
   TodoCard "*" --> "1" TodoBoard : board_id, CASCADE
   TodoCard "*" --> "1" TodoColumn : column_id, NO ACTION
@@ -150,8 +138,7 @@ classDiagram
 | --- | --- | --- |
 | `Link` | backend/app/modules/todos/models.py | A link between two elements, without direction (spec 001401). |
 | `TodoAssignee` | backend/app/modules/todos/models.py | A person responsible for a card. |
-| `TodoBoard` | backend/app/modules/todos/models.py | A board of a team, of one account or a free board. |
-| `TodoBoardEntry` | backend/app/modules/todos/models.py | A member entry of a board: one team or one person, with a role. |
+| `TodoBoard` | backend/app/modules/todos/models.py | The board of a team or of one account. |
 | `TodoCard` | backend/app/modules/todos/models.py | A card. |
 | `TodoCardLabel` | backend/app/modules/todos/models.py | A label on a card. |
 | `TodoCheckItem` | backend/app/modules/todos/models.py | One item of the checklist of a card. |

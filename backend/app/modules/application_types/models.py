@@ -41,7 +41,7 @@ class ApplicationType(UUIDPkMixin, CreatedAtMixin, Base):
     __tablename__ = "application_type"
 
     gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("team.id", ondelete="CASCADE"), nullable=True
     )
     key: Mapped[str] = mapped_column(Text, unique=True)
     name_i18n: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")

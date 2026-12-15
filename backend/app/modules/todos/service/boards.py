@@ -63,11 +63,7 @@ class BoardOps(TodoServiceBase):
         if me is not None:
             await ensure_personal_board(self.session, me)
         scope = await self.access.scope(principal)
-        of_gremium = (
-            (TodoBoard.team_id.in_(select(Team.id).where(Team.gremium_id == gremium_id)),)
-            if gremium_id is not None
-            else ()
-        )
+        of_gremium = (TodoBoard.team_id == gremium_id,) if gremium_id is not None else ()
         stmt = select(TodoBoard).where(scope.condition(), *of_gremium)
         found = (await self.session.scalars(stmt)).all()
         if not found:

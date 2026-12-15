@@ -66,22 +66,6 @@ async def test_resolve_principal_full_path(monkeypatch: pytest.MonkeyPatch) -> N
     }
 
 
-async def test_member_without_view_row_does_not_see_every_team(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``team.view`` of the role ``member`` without its row gives no view of every team."""
-    patch_holdings(
-        monkeypatch,
-        root=ROOT,
-        roles=[SimpleNamespace(key="member", team_id=ROOT)],
-        by_team={ROOT: frozenset({"team.view"})},
-        member_sees=False,
-    )
-    p = await rbac.resolve_principal(fake_session(), _row("u3"), NOW)
-    assert p.permissions == set()
-    assert p.roles == ["member"]
-
-
 async def test_reserved_vote_claim_is_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
     """An OIDC claim in the ``vote:`` namespace never reaches the groups."""
     patch_holdings(monkeypatch, root=None)

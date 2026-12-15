@@ -102,13 +102,13 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
     current_state_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("state.id"), nullable=True
     )
-    gremium_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("gremium.id"), nullable=True)
+    gremium_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("team.id"), nullable=True)
     budget_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("budget.id"), nullable=True)
     fiscal_year_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("fiscal_year.id"), nullable=True
     )
     vote_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     currency: Mapped[str | None] = mapped_column(CHAR(3), nullable=True)

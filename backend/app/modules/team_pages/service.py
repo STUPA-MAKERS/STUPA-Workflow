@@ -54,6 +54,7 @@ from app.modules.teams.members import (
     TEAM_CREATE,
     TEAM_MANAGE,
     TeamInfo,
+    ensure_meeting_settings,
     managed_team_ids,
     member_ids_stmt,
     member_team_ids,
@@ -325,6 +326,8 @@ class TeamService:
         )
         self.session.add(team)
         await self.session.flush()
+        if features.MEETINGS in wanted:
+            await ensure_meeting_settings(self.session, team.id)
         await holders.make_new_team_roles(self.session, team.id, me, principal.sub)
         await ensure_team_board(self.session, team.id, name)
         await self._audit(principal, team.id, {"op": "create"})
@@ -375,10 +378,6 @@ class TeamService:
                 await self.session.flush()
                 return await self.detail(team.id, principal)
         await self._require_manage(team_id, principal)
-        if team.gremium_id is not None and (
-            payload.name is not None or payload.slug is not None or "parent_id" in fields
-        ):
-            raise ConflictError("The team of a Gremium follows its Gremium.", code="inherent_team")
         if payload.slug is not None and payload.slug != team.slug:
             team.slug = await self._taken_check(payload.slug)
         moves = "parent_id" in fields and payload.parent_id != team.parent_id
@@ -464,6 +463,8 @@ class TeamService:
                     errors=[{"field": b, "msg": f"{b} uses the meetings"} for b in blockers],
                 )
         team.features = [f for f in TEAM_FEATURES if f in wanted]
+        if features.MEETINGS in wanted - before:
+            await ensure_meeting_settings(self.session, team.id)
         await self._audit(
             principal,
             team.id,
@@ -596,7 +597,7 @@ class TeamService:
 
         Raises:
             ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
-            ConflictError: The team of a Gremium or the root team (``inherent_team``), a
+            ConflictError: The root team (``team_is_root``), a
                 role with a membership, also an ended one (``team_has_history``), a team
                 with sub-teams (``team_has_sub_teams``) or a board with cards
                 (``team_board_not_empty``) (409).
@@ -606,10 +607,6 @@ class TeamService:
             raise ForbiddenError("Only admin.teams deletes a team.", code="admin_teams_required")
         if team.is_root:
             raise ConflictError("The root team stays.", code="team_is_root")
-        if team.gremium_id is not None:
-            raise ConflictError(
-                "The team of a Gremium goes with its Gremium.", code="inherent_team"
-            )
         history = await self.session.scalar(
             select(Membership.id)
             .join(Role, Role.id == Membership.role_id)

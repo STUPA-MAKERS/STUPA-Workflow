@@ -15,25 +15,87 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    join,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db import Base, CreatedAtMixin, UUIDPkMixin
+from app.modules.teams.models import (
+    DEFAULT_DELEGATION_MAX_PER_DELEGATE,
+    DEFAULT_TERM_START_MONTH,
+    GREMIUM_FEATURES,
+    MAX_DELEGATIONS_PER_DELEGATE,
+    Team,
+    TeamMeetingSettings,
+)
 
-#: The most delegations of one delegate in one meeting, for a Gremium without its own value.
-DEFAULT_DELEGATION_MAX_PER_DELEGATE = 2
-#: The upper end of the setting ``delegation_max_per_delegate``.
-MAX_DELEGATIONS_PER_DELEGATE = 20
+__all__ = [
+    "DEFAULT_DELEGATION_MAX_PER_DELEGATE",
+    "DEFAULT_TERM_START_MONTH",
+    "MAX_DELEGATIONS_PER_DELEGATE",
+    "DelegationSubstitute",
+    "Gremium",
+    "GremiumInfo",
+    "GremiumMembership",
+    "GremiumMembershipMapping",
+    "GremiumOld",
+    "GremiumRole",
+    "GremiumRoleMapping",
+]
+
+_TEAM = Team.__table__
+_SETTINGS = TeamMeetingSettings.__table__
 
 
-#: The start month of a term when no setting gives one: October.
-DEFAULT_TERM_START_MONTH = 10
+class Gremium(Base):
+    """A team with the settings of the feature ``meetings``, read through one class.
+
+    The class reads the join of ``team`` and ``team_meeting_settings``, so the code that
+    knew a Gremium keeps its reads until the frontend works on teams (spec 003513). The
+    code writes only through ``Team`` and ``TeamMeetingSettings``; a test inserts through
+    this class, which writes both rows. ``session.get`` answers None for a team without
+    the settings.
+    """
+
+    __table__ = join(_TEAM, _SETTINGS, _TEAM.c.id == _SETTINGS.c.team_id)
+
+    id = column_property(_TEAM.c.id, _SETTINGS.c.team_id)
+    created_at: Mapped[datetime]
+    name: Mapped[str]
+    slug: Mapped[str]
+    is_root: Mapped[bool]
+    features: Mapped[list[str]]
+    chair_role_id: Mapped[uuid.UUID | None]
+    default_lang: Mapped[str]
+    cd_variant_id: Mapped[uuid.UUID | None]
+    archived_at: Mapped[datetime | None]
+    parent_id: Mapped[uuid.UUID | None]
+    allow_vote_delegation: Mapped[bool]
+    delegation_lead_minutes: Mapped[int]
+    delegation_allow_external: Mapped[bool]
+    delegation_max_per_delegate: Mapped[int]
+    delegation_in_elections: Mapped[bool]
+    quorum_percent: Mapped[int | None]
+    quorum_min_present: Mapped[int | None]
+    repeat_quorum_percent: Mapped[int | None]
+    term_start_month: Mapped[int]
+    guests_may_vote: Mapped[bool]
+    protocols_public: Mapped[bool]
+    protocol_recipients: Mapped[list[str]]
+
+    def __init__(self, **kw: object) -> None:
+        """Give a new row the features of a former Gremium unless the caller names them."""
+        kw.setdefault("features", list(GREMIUM_FEATURES))
+        super().__init__(**kw)
 
 
-class Gremium(UUIDPkMixin, CreatedAtMixin, Base):
-    """A gremium: the body that holds members, meetings and votes."""
+class GremiumOld(UUIDPkMixin, CreatedAtMixin, Base):
+    """The frozen table ``gremium`` of the old model, kept for the downgrade (spec 003564).
+
+    No code reads or writes it; ``team`` and ``team_meeting_settings`` hold its data.
+    """
 
     __tablename__ = "gremium"
 

@@ -54,7 +54,7 @@ def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> Column
     count too. The clause uses `IN` subqueries, so a single query gives each principal
     once.
     """
-    members = holders.voting_member_ids_stmt(gremium_id)
+    members = holders.member_ids_stmt([gremium_id], substitutes=False)
     recorded = (
         ()
         if meeting_id is None

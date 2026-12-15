@@ -65,7 +65,7 @@ async def _join(
 
 
 async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A Gremium is its team: members by role, managers by team.manage, no delete."""
+    """A Gremium is its team: members by role, managers by team.manage, a used team stays."""
     boss, boss_id = await add_person(maker, "Berta")
     member, member_id = await add_person(maker, "Moritz")
     outsider, _ = await add_person(maker, "Olga")
@@ -93,10 +93,10 @@ async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSe
         _problem(client.get(f"/api/teams/{tid}"), 404)
         api.login(boss)
         assert _ok(client.get(f"/api/teams/{tid}"))["team"]["canManage"] is True
-        _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 409, "inherent_team")
+        assert _ok(client.patch(f"/api/teams/{tid}", json={"name": "X"}))["team"]["name"] == "X"
         _problem(client.delete(f"/api/teams/{tid}"), 403, "admin_teams_required")
         api.login(_with(boss, "admin.teams"))
-        _problem(client.delete(f"/api/teams/{tid}"), 409, "inherent_team")
+        _problem(client.delete(f"/api/teams/{tid}"), 409, "team_has_history")
 
 
 async def test_a_free_team_with_sub_teams(
@@ -198,7 +198,7 @@ async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[Async
         saved = _ok(client.put(f"/api/teams/{tid}/info", json=body))
         assert saved["version"] == 1 and saved["updatedByName"] == "Clara"
         _problem(client.put(f"/api/teams/{tid}/info", json=body), 409, "team_info_version_conflict")
-        _problem(client.get(f"/api/teams/{inherent}/info"), 404)
+        _problem(client.get(f"/api/teams/{inherent}/info"), 403, "team_member_required")
 
         api.login(plain)
         read = _ok(client.get(f"/api/teams/{tid}/info"))

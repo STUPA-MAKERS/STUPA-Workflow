@@ -63,7 +63,6 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import GremiumInfo
 from app.modules.meetings.models import (
     Meeting,
     MeetingAgendaItem,
@@ -528,7 +527,6 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                     entity_type="flow", entity_id=f"merge-{tag}", version=1, created_by=old.sub
                 ),
                 FormVersion(application_type_id=seed.type_id, version=99, created_by=old.id),
-                GremiumInfo(gremium_id=seed.gremium_id, updated_by=old.id),
                 TeamInfo(team_id=info_team.id, updated_by=old.id),
                 PaperlessSettings(id=1, import_actor=old.id),
                 Membership(
