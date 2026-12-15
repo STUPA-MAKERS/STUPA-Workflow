@@ -154,7 +154,30 @@ Keys that need a note:
 
 from __future__ import annotations
 
-PERMISSION_CATALOGUE: tuple[str, ...] = (
+#: The keys of the scope ``team`` (spec 003537). Such a key acts in the team of its role,
+#: and in each team when the role belongs to the root team (spec 003538).
+TEAM_PERMISSIONS: tuple[str, ...] = (
+    "team.view",
+    "team.manage",
+    "team.roles",
+    "info.write",
+    "members.notify",
+    "meeting.view",
+    "agenda.write",
+    "session.manage",
+    "meeting.delete_finalized",
+    "vote.manage",
+    "vote.cast",
+    "protocol.write",
+    "protocol.finalize",
+    "todo.read",
+    "todo.write",
+    "todo.configure",
+    "delegation.substitute",
+)
+
+#: The keys of the scope ``organisation`` (spec 003537).
+ORGANISATION_PERMISSIONS: tuple[str, ...] = (
     "application.read",
     "application.read_all",
     "application.transition",
@@ -167,67 +190,92 @@ PERMISSION_CATALOGUE: tuple[str, ...] = (
     "application.archive",
     "application.create_on_behalf",
     "application.change_type",
-    "form.configure",
-    "flow.configure",
-    "meeting.view_all",
-    "meeting.delete_finalized",
-    "meeting.edit_all",
-    "gremium.view_all",
+    "application.export",
     "budget.view",
     "budget.structure",
     "budget.book",
-    "finance.export",
     "budget.plan.set_state",
-    "application.export",
+    "finance.export",
+    "order.manage",
+    "invoice.manage",
+    "calendar.manage",
+    "calendar.publish",
+    "document.view",
+    "document.manage",
+    "graph.view",
+    "team.create",
+    "paperless.use",
+    "pretix.use",
+    "mcp.use",
+    "admin.site",
+    "admin.features",
+    "admin.translations",
+    "admin.teams",
+    "admin.roles",
+    "admin.offices",
+    "admin.users",
+    "admin.users.merge",
+    "admin.users.revoke_groups",
+    "admin.types",
+    "admin.types_delete",
+    "form.configure",
+    "flow.configure",
+    "admin.statuses",
+    "admin.deadlines",
+    "admin.cd_variants",
+    "admin.documents",
+    "admin.integrations",
+    "admin.notifications",
     "webhook.manage",
     "audit.read",
     "audit.verify",
     "audit.revert",
-    "admin.site",
-    "admin.gremien",
-    "admin.types",
-    "admin.types_delete",
-    "admin.roles",
-    "admin.users",
-    "admin.users.merge",
-    "admin.users.revoke_groups",
-    "admin.group_mappings",
-    "gremien.gremium_roles",
-    "admin.cd_variants",
-    "admin.delegations",
-    "admin.deadlines",
-    "admin.translations",
-    "admin.notifications",
-    "privacy.manage",
+    "privacy.erase",
+    "privacy.export",
+    "admin.privacy",
     "backup.manage",
-    "mcp.use",
-    "order.manage",
-    "invoice.manage",
-    "todo.read_all",
-    "todo.all",
-    "todo.create_board",
-    "team.create",
-    "calendar.manage",
-    "calendar.publish",
-    "admin.calendars",
-    "admin.features",
-    "admin.link_hosts",
-    "graph.view",
-    "admin.paperless",
-    "admin.order_statuses",
-    "admin.event_statuses",
-    "paperless.use",
-    "admin.pretix",
-    "admin.mollie",
-    "pretix.use",
-    "document.view",
-    "document.manage",
-    "admin.documents",
 )
 
+#: The one catalogue: each key once, the team keys first (spec 003537).
+PERMISSION_CATALOGUE: tuple[str, ...] = TEAM_PERMISSIONS + ORGANISATION_PERMISSIONS
 
-#: The permission that edits each status list, one page each (F/administration/admin/003035).
+#: The scope of each key.
+PERMISSION_SCOPE: dict[str, str] = {
+    **dict.fromkeys(TEAM_PERMISSIONS, "team"),
+    **dict.fromkeys(ORGANISATION_PERMISSIONS, "organisation"),
+}
+
+#: A key that writes includes the key that reads (spec 003577).
+IMPLIED_PERMISSIONS: dict[str, str] = {
+    "todo.write": "todo.read",
+    "todo.configure": "todo.read",
+    "agenda.write": "meeting.view",
+    "session.manage": "meeting.view",
+    "meeting.delete_finalized": "meeting.view",
+    "vote.manage": "meeting.view",
+    "vote.cast": "meeting.view",
+    "protocol.write": "meeting.view",
+    "protocol.finalize": "meeting.view",
+    "delegation.substitute": "meeting.view",
+}
+
+#: Team keys that a role of the root team must not hold (spec 003578).
+ROOT_FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset({"vote.cast", "delegation.substitute"})
+
+#: Team keys that only ``admin.offices`` or ``admin.roles`` assign and that ``team.roles``
+#: does not put on a role (specs 003506, 003546).
+VOTING_PERMISSIONS: frozenset[str] = frozenset({"vote.cast", "delegation.substitute"})
+
+
+def with_implied(perms: set[str] | frozenset[str]) -> set[str]:
+    """Return ``perms`` with the read key of each write key (spec 003577)."""
+    out = set(perms)
+    out.update(IMPLIED_PERMISSIONS[p] for p in perms if p in IMPLIED_PERMISSIONS)
+    return out
+
+
+#: The permission that edits each status list (spec 003580).
 STATUS_LIST_PERMISSIONS: dict[str, str] = {
-    "order": "admin.order_statuses",
-    "event": "admin.event_statuses",
+    "order": "admin.statuses",
+    "event": "admin.statuses",
 }
