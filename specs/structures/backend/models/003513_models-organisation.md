@@ -107,6 +107,6 @@ classDiagram
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 | `CdVariant` | backend/app/modules/site_config/models.py | The corporate-design variant of the documents of a team. |
 
-Reason: Four tables replace eleven. A Gremium, a team and the organisation are one concept, and an office, a Vorsitz and a substitute are roles.
+Reason: Five tables replace eleven. A Gremium, a team and the organisation are one concept, and an office, a Vorsitz and a substitute are roles.
 
 Test: `scripts/build_uml.py --check` compares the diagram with the models after the migration. Until then, the review of the migration pull request compares them.
