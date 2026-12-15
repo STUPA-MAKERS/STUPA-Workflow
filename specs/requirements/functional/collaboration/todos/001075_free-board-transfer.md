@@ -3,13 +3,10 @@ id: "001075"
 title: A card moves between a free board and other shared boards
 kind: functional
 status: replaced
-replaced_by:
-  - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/todos/service/cards.py
-  - backend/app/modules/todos/service/ranks.py
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

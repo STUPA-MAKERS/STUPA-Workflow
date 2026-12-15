@@ -5,9 +5,9 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - frontend/src/app/features/gremien
   - backend/app/modules/teams

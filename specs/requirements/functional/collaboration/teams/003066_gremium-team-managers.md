@@ -3,11 +3,10 @@ id: "003066"
 title: team.manage in a Gremium role manages the inherent team
 kind: functional
 status: replaced
-replaced_by:
-  - "003520"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
+replaced_by:
+  - "003520"
 scope:
   - backend/app/modules/gremien
 ---

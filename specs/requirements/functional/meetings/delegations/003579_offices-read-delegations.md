@@ -5,13 +5,13 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - backend/app/modules/delegations
   - frontend/src/app/pages/admin
-  - frontend/src/app/pages/meetings
+  - frontend/src/app/features/meetings
 ---
 
 # admin.offices reads and revokes each delegation

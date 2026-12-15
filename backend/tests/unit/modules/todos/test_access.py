@@ -35,11 +35,11 @@ def _p(*, team: dict[uuid.UUID, set[str]] | None = None, **kw: Any) -> Principal
 def _access(*, scalar: list[Any] | None = None) -> BoardAccess:
     """An access whose teams G1 and G2 have ``board`` on and OFF has it off."""
     access = BoardAccess(ScriptedSession(scalar=scalar or [ME]))  # type: ignore[arg-type]
-    access._teams.update(  # pyright: ignore[reportPrivateUsage]
+    access._teams.update(
         {
-            G1: access_mod._TeamState(board_on=True, archived=False),  # pyright: ignore[reportPrivateUsage]
-            G2: access_mod._TeamState(board_on=True, archived=True),  # pyright: ignore[reportPrivateUsage]
-            OFF: access_mod._TeamState(board_on=False, archived=False),  # pyright: ignore[reportPrivateUsage]
+            G1: access_mod._TeamState(board_on=True, archived=False),
+            G2: access_mod._TeamState(board_on=True, archived=True),
+            OFF: access_mod._TeamState(board_on=False, archived=False),
         }
     )
     return access

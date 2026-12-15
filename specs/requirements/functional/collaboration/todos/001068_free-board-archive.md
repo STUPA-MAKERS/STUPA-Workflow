@@ -3,17 +3,12 @@ id: "001068"
 title: A manager archives a free board and only an admin deletes it
 kind: functional
 status: replaced
-replaced_by:
-  - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
+replaced_by:
+  - "003585"
 tests:
   - "frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.spec.ts:TodoArchivedBoardsComponent"
-implementation:
-  - backend/app/modules/todos/service/boards.py
-  - backend/app/modules/todos/router.py
-  - frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.ts
-  - frontend/src/app/pages/todos/board-settings/todo-board-settings.component.ts
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

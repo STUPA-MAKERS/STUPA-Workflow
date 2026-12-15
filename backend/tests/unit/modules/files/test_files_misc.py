@@ -84,11 +84,11 @@ def _applicant() -> Applicant:
 async def test_ratelimit_key_principal() -> None:
     limiter = _NullLimiter()
     await rate_limit_attachments(
-        _FakeRequest(),
+        _FakeRequest(),  # type: ignore[arg-type]
         SETTINGS,
         limiter,
         _principal(),
-        None,  # type: ignore[arg-type]
+        None,
     )
     assert limiter.keys == ["attachments:principal:alice"]
 
@@ -97,11 +97,11 @@ async def test_ratelimit_key_applicant() -> None:
     limiter = _NullLimiter()
     applicant = _applicant()
     await rate_limit_attachments(
-        _FakeRequest(),
+        _FakeRequest(),  # type: ignore[arg-type]
         SETTINGS,
         limiter,
         None,
-        applicant,  # type: ignore[arg-type]
+        applicant,
     )
     assert limiter.keys == [f"attachments:applicant:{applicant.application_id}"]
 
@@ -109,11 +109,11 @@ async def test_ratelimit_key_applicant() -> None:
 async def test_ratelimit_key_ip_fallback() -> None:
     limiter = _NullLimiter()
     await rate_limit_attachments(
-        _FakeRequest(),
+        _FakeRequest(),  # type: ignore[arg-type]
         SETTINGS,
         limiter,
         None,
-        None,  # type: ignore[arg-type]
+        None,
     )
     assert limiter.keys == ["attachments:ip:203.0.113.9"]
 
@@ -121,9 +121,9 @@ async def test_ratelimit_key_ip_fallback() -> None:
 async def test_ratelimit_denied_raises_429() -> None:
     with pytest.raises(RateLimitedError):
         await rate_limit_attachments(
-            _FakeRequest(),
+            _FakeRequest(),  # type: ignore[arg-type]
             SETTINGS,
             _DenyLimiter(),
             _principal(),
-            None,  # type: ignore[arg-type]
+            None,
         )

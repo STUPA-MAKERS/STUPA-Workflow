@@ -6,7 +6,6 @@ status: replaced
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaced_by:
-  - "001078"
   - "003587"
 scope:
   - backend/app/modules/todos

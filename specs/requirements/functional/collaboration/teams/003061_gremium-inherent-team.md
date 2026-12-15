@@ -3,11 +3,10 @@ id: "003061"
 title: Every Gremium has exactly one inherent team
 kind: functional
 status: replaced
-replaced_by:
-  - "003519"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
+replaced_by:
+  - "003519"
 scope:
   - backend/app/modules/gremien
   - backend/migrations

@@ -30,7 +30,7 @@ def _patch_permitted(monkeypatch: pytest.MonkeyPatch, permitted: set[object]) ->
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
 
-    patch_held(monkeypatch, _fake)
+    patch_held(monkeypatch, _fake)  # type: ignore[arg-type]
 
 
 async def test_manage_admin_ok() -> None:
@@ -69,7 +69,7 @@ async def test_manage_gremium_session_manage_ok(monkeypatch: pytest.MonkeyPatch)
 
     monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
 
-    patch_held(monkeypatch, _fake)
+    patch_held(monkeypatch, _fake)  # type: ignore[arg-type]
     principal = Principal(sub="lead")
     service = VotingService(fake_session())
     await service.assert_can_manage_group(str(gid), None, principal)

@@ -3,17 +3,13 @@ id: "002692"
 title: The Stellvertretungen of a Gremium have their own page
 kind: functional
 status: replaced
-replaced_by:
-  - "003528"
 owner: frederikbeimgraben
 updated: 2026-12-15
+replaced_by:
+  - "003528"
 tests:
   - "frontend/src/app/pages/admin/committees/substitute-pool.component.spec.ts:SubstitutePoolComponent"
   - "frontend/src/app/pages/admin/committees/gremien.component.spec.ts:AdminGremienComponent"
-implementation:
-  - frontend/src/app/pages/admin/committees/substitute-pool.component.ts
-  - frontend/src/app/pages/admin/committees/gremien.component.ts
-  - frontend/src/app/app.routes.ts
 scope:
   - frontend/src/app/pages/admin
 ---

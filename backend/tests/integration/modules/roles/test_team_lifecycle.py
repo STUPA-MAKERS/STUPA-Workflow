@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
@@ -78,7 +78,7 @@ async def _grant(
 
 async def test_features_switch_and_404(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
     """A new team has board and info; meetings needs admin.teams; off is 404 for all."""
-    lead, lead_id = await _person(maker, "Lea")
+    lead, _ = await _person(maker, "Lea")
     api.login(Principal(sub=lead.sub, permissions={"team.create"}))
     with TestClient(api.app) as client:
         team = _ok(client.post("/api/teams", json={"name": "AG"}), 201)["team"]
@@ -176,7 +176,7 @@ async def test_archive_ends_memberships_and_reads_for_old_members(
     await _grant(maker, gid, manager_id, "team.manage", "team.view")
     async with maker() as session:
         await session.execute(
-            Membership.__table__.update()
+            update(Membership)
             .where(Membership.id == running)
             .values(valid_from=local_today() - timedelta(days=5))
         )
@@ -248,7 +248,7 @@ async def test_only_an_unused_team_is_deleted(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """A maker who leaves the same day frees the team; history, a child or a card block it."""
-    maker_p, maker_id = await _person(maker, "Mona")
+    maker_p, _ = await _person(maker, "Mona")
     api.login(Principal(sub=maker_p.sub, permissions={"team.create", "admin.teams"}))
     with TestClient(api.app) as client:
         team = _ok(client.post("/api/teams", json={"name": "Fehler"}), 201)["team"]

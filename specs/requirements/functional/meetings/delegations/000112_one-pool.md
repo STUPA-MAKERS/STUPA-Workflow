@@ -3,12 +3,10 @@ id: "000112"
 title: The substitute pool is the only substitute rule
 kind: functional
 status: replaced
-replaced_by:
-  - "003524"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/gremien/pool.py
+replaced_by:
+  - "003524"
 scope:
   - backend/app/modules/delegations
   - frontend/src/app/features/meetings

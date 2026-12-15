@@ -187,8 +187,8 @@ async def test_open_vote_casters_without_open_vote_is_empty() -> None:
     app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=uuid.uuid4())
     out = await recipients_mod._open_vote_casters(
         cast(AsyncSession, FakeSession(scalars=[[]])),
-        app,
-        NOW,  # type: ignore[arg-type]
+        app,  # type: ignore[arg-type]
+        NOW,
     )
     assert out == []
 
@@ -223,8 +223,8 @@ async def test_open_vote_casters_keeps_members_who_can_still_cast(
     session = FakeSession(scalars=[votes, [voter.id, done.id, guest.id], [voter, done, guest]])
     out = await recipients_mod._open_vote_casters(
         cast(AsyncSession, session),
-        app,
-        NOW,  # type: ignore[arg-type]
+        app,  # type: ignore[arg-type]
+        NOW,
     )
     assert out == ["v@x.de"]
 

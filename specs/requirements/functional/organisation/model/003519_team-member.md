@@ -8,9 +8,9 @@ updated: 2026-12-15
 replaces:
   - "003061"
   - "003063"
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/auth

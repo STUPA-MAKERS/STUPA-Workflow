@@ -3,11 +3,10 @@ id: "003063"
 title: The managers of a team add its members by hand
 kind: functional
 status: replaced
-replaced_by:
-  - "003519"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
+replaced_by:
+  - "003519"
 scope:
   - backend/app/modules/gremien
   - frontend/src/app/features/gremien

@@ -3,20 +3,14 @@ id: "003318"
 title: A global right edits every meeting
 kind: functional
 status: replaced
-replaced_by:
-  - "003576"
 owner: frederikbeimgraben
 updated: 2026-12-15
+replaced_by:
+  - "003576"
 tests:
   - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_edit_all_edits_every_meeting"
   - "backend/tests/integration/modules/livevote/test_meeting_edit_all.py:test_without_edit_all_no_foreign_meeting"
   - "frontend/src/app/features/meetings/agenda-pane/agenda-pane.component.spec.ts:editAll"
-implementation:
-  - backend/app/modules/meetings/rules.py
-  - backend/app/modules/livevote/router.py
-  - backend/app/modules/livevote/service/lifecycle.py
-  - backend/app/shared/permissions.py
-  - frontend/src/app/features/meetings/meeting-session.service.ts
 scope:
   - backend/app/modules/meetings
   - backend/app/modules/livevote

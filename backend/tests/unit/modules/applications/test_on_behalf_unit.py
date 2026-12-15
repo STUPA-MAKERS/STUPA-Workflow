@@ -513,11 +513,11 @@ async def test_deliver_capture_mail_wraps_the_notifier(monkeypatch: pytest.Monke
     monkeypatch.setattr(router_mod, "notify_application_captured", _notify)
     app_id = uuid4()
     await router_mod._deliver_capture_mail(
-        object(),
+        object(),  # type: ignore[arg-type]
         "a@example.org",
         app_id,
         True,
-        None,  # type: ignore[arg-type]
+        None,
     )
     assert calls[0]["application_id"] == app_id
     assert calls[0]["guest"] is True

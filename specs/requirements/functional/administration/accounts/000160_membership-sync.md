@@ -3,14 +3,10 @@ id: "000160"
 title: Membership sync deletes rows without history
 kind: functional
 status: replaced
-replaced_by:
-  - "003555"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/gremien/membership_sync.py
-  - backend/app/modules/auth/service.py
-  - backend/app/modules/auth/session_renewal.py
+replaced_by:
+  - "003555"
 scope:
   - backend/app/modules/auth
   - backend/app/modules/admin

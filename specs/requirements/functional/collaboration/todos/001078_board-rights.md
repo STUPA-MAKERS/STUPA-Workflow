@@ -3,14 +3,10 @@ id: "001078"
 title: Board rights depend on the board kind and its entries
 kind: functional
 status: replaced
-replaced_by:
-  - "003587"
 owner: frederikbeimgraben
 updated: 2026-12-15
-replaces:
-  - "000318"
-implementation:
-  - backend/app/modules/todos/access.py
+replaced_by:
+  - "003587"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

@@ -3,15 +3,12 @@ id: "001077"
 title: A board of a team takes more teams and persons
 kind: functional
 status: replaced
-replaced_by:
-  - "003587"
 owner: frederikbeimgraben
 updated: 2026-12-15
+replaced_by:
+  - "003587"
 tests:
   - "frontend/src/app/pages/todos/board-settings/todo-board-settings.component.spec.ts:TodoBoardSettingsComponent"
-implementation:
-  - backend/app/modules/todos/service/boards.py
-  - frontend/src/app/pages/todos/board-settings/todo-board-settings.component.ts
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

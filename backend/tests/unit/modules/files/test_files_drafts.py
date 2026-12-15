@@ -282,11 +282,11 @@ async def test_check_drafts_names_each_unusable_id() -> None:
     ids = [r.id for r in rows] + [missing, good.id]
     with pytest.raises(ValidationProblem) as caught:
         await check_drafts(
-            session,
+            session,  # type: ignore[arg-type]
             attachment_ids=ids,
             token="t",
             pepper="p",
-            now=NOW,  # type: ignore[arg-type]
+            now=NOW,
         )
     assert caught.value.code == DRAFT_ATTACHMENTS_MISSING
     assert caught.value.errors is not None
@@ -327,11 +327,11 @@ async def test_check_drafts_passes_usable_drafts() -> None:
 async def test_bind_drafts_updates_and_skips_an_empty_list() -> None:
     session = _Session()
     await bind_drafts(
-        session,
+        session,  # type: ignore[arg-type]
         application_id=uuid.uuid4(),
         attachment_ids=[],
         token="t",
-        pepper="p",  # type: ignore[arg-type]
+        pepper="p",
     )
     assert session.statements == []
     await bind_drafts(

@@ -3,13 +3,10 @@ id: "000267"
 title: Gremium rights come only from the membership
 kind: functional
 status: replaced
-replaced_by:
-  - "003538"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/gremien/access.py
-  - backend/app/modules/auth/rbac.py
+replaced_by:
+  - "003538"
 scope:
   - backend/app/modules/auth
   - backend/app/deps.py

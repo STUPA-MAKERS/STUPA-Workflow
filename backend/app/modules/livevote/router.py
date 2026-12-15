@@ -255,7 +255,7 @@ async def create_meeting(
 @router.get(
     "/committees/{gremium_id}/meeting-members",
     response_model=list[MeetingMemberOut],
-    responses=_errors(401, 403),
+    responses=_errors(401, 403, 404),
 )
 async def list_meeting_members(
     gremium_id: UUID,
@@ -278,7 +278,7 @@ async def list_meeting_members(
 @router.get(
     "/committees/{gremium_id}/meeting-defaults",
     response_model=MeetingDefaultsOut,
-    responses=_errors(401, 403),
+    responses=_errors(401, 403, 404),
 )
 async def get_meeting_defaults(
     gremium_id: UUID, service: ServiceDep, principal: ReaderDep

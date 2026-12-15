@@ -191,9 +191,9 @@ async def test_principal_from_access_token_invalid(
 
     monkeypatch.setattr(deps.oauth_service, "resolve_access_grant", _none)
     out = await deps._principal_from_access_token(
-        SimpleNamespace(),
+        SimpleNamespace(),  # type: ignore[arg-type]
         "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        datetime.now(UTC),
     )
     assert out is None
 
@@ -211,9 +211,9 @@ async def test_principal_from_access_token_principal_row_missing(
             return SimpleNamespace(scalar_one_or_none=lambda: None)
 
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        datetime.now(UTC),
     )
     assert out is None
 
@@ -231,9 +231,9 @@ async def test_principal_from_access_token_inactive_row(
             return SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(active=False))
 
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        datetime.now(UTC),
     )
     assert out is None
 
@@ -260,9 +260,9 @@ async def test_principal_from_access_token_ok_caps_scope(
             return SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(active=True))
 
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        datetime.now(UTC),  # type: ignore[arg-type]
+        datetime.now(UTC),
     )
     assert out is not None
     assert out.scope_permissions is not None

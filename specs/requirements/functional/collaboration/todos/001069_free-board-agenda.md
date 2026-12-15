@@ -3,14 +3,10 @@ id: "001069"
 title: A card of a free board goes on the agenda of each of its Gremien
 kind: functional
 status: replaced
-replaced_by:
-  - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/todos/access.py
-  - frontend/src/app/features/todos/card-detail/todo-card-detail.component.ts
-  - frontend/src/app/features/todos/agenda-dialog/todo-agenda-dialog.component.ts
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos

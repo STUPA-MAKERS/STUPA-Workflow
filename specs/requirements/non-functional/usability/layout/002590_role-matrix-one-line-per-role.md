@@ -3,15 +3,12 @@ id: "002590"
 title: Each role of the role matrix is one line
 kind: non-functional
 status: replaced
-replaced_by:
-  - "003528"
 owner: frederikbeimgraben
 updated: 2026-12-15
+replaced_by:
+  - "003528"
 tests:
   - "frontend/src/app/pages/admin/gremium-roles/gremium-role-matrix.component.spec.ts:oneColumnPerRight"
-implementation:
-  - frontend/src/app/pages/admin/gremium-roles/gremium-role-matrix.component.html
-  - frontend/src/app/pages/admin/gremium-roles/gremium-role-matrix.component.scss
 scope:
   - frontend/src/app/pages/admin/gremium-roles
 ---

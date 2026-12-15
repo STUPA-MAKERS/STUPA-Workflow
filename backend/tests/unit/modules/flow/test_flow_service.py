@@ -875,9 +875,9 @@ async def _check(transition: SimpleNamespace, *, to_state: object, meeting: obje
     db = fake_session(result(to_state) if to_state is not None else result())
     db.get_results = [meeting]
     await FlowService(db)._check_agenda_meeting(
-        transition,
+        transition,  # pyright: ignore[reportArgumentType]
         uuid4(),
-        _principal(),  # pyright: ignore[reportArgumentType]
+        _principal(),
     )
 
 

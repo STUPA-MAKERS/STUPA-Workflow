@@ -15,9 +15,9 @@ replaces:
   - "001076"
   - "003068"
   - "001063"
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/todos

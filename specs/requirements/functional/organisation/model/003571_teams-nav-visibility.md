@@ -7,9 +7,9 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "003076"
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - frontend/src/app/layout/nav.service.ts
   - frontend/src/app/app.routes.ts

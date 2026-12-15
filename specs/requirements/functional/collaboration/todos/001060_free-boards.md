@@ -3,14 +3,10 @@ id: "001060"
 title: A free board belongs to no single team
 kind: functional
 status: replaced
-replaced_by:
-  - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/todos/models.py
-  - backend/app/modules/todos/service/boards.py
-  - backend/migrations/versions/c6010961aa02_todo_free_boards.py
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

@@ -7,13 +7,13 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "003318"
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/livevote
-  - frontend/src/app/pages/meetings
+  - frontend/src/app/features/meetings
 ---
 
 # meeting.view reads and agenda.write prepares the meetings of a team

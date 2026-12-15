@@ -47,9 +47,9 @@ async def test_killswitch_rejects_principal_without_mcp_use(
     """Reject the token of a principal that does not hold `mcp.use`."""
     _patch(monkeypatch, Principal(sub="agent", permissions={"application.read"}))
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        NOW,  # type: ignore[arg-type]
+        NOW,
     )
     assert out is None
 
@@ -67,9 +67,9 @@ async def test_killswitch_allows_principal_with_mcp_use(
         Principal(sub="agent", permissions={"mcp.use", "application.read"}),
     )
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        NOW,  # type: ignore[arg-type]
+        NOW,
     )
     assert out is not None
     assert out.scope_permissions is not None
@@ -83,8 +83,8 @@ async def test_killswitch_admin_passes_via_bypass(
         monkeypatch, Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
     out = await deps._principal_from_access_token(
-        _DB(),
+        _DB(),  # type: ignore[arg-type]
         "apat_x",
-        NOW,  # type: ignore[arg-type]
+        NOW,
     )
     assert out is not None

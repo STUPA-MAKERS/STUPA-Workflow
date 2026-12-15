@@ -682,9 +682,9 @@ async def test_resolve_vendored_only_variant_loads_no_asset() -> None:
     ]
     storage = FakeStorage()
     out = await resolve_cd_variant_by_key(
-        _resolver_session(variant, logos),
+        _resolver_session(variant, logos),  # type: ignore[arg-type]
         storage,
-        variant.key,  # type: ignore[arg-type]
+        variant.key,
     )
     assert out is not None
     assert out.title_logos == ("STUPA",) and out.footer_logos == ("STUPA",)
@@ -707,9 +707,9 @@ async def test_resolve_upload_only_variant_returns_names_and_bytes() -> None:
     storage = FakeStorage()
     storage.objects["cd-logos/a/wappen.svg"] = (SVG, "image/svg+xml")
     out = await resolve_cd_variant_by_key(
-        _resolver_session(variant, [logo]),
+        _resolver_session(variant, [logo]),  # type: ignore[arg-type]
         storage,
-        variant.key,  # type: ignore[arg-type]
+        variant.key,
     )
     assert out is not None
     name = asset_file_name(logo.id, "wappen.svg", "image/svg+xml")
@@ -763,9 +763,9 @@ async def test_resolve_without_storage_fails_loudly() -> None:
     )
     with pytest.raises(ServiceUnavailableError):
         await resolve_cd_variant_by_key(
-            _resolver_session(variant, [logo]),
+            _resolver_session(variant, [logo]),  # type: ignore[arg-type]
             None,
-            variant.key,  # type: ignore[arg-type]
+            variant.key,
         )
 
 
@@ -780,9 +780,9 @@ async def test_resolve_storage_error_is_unavailable() -> None:
     )
     with pytest.raises(ServiceUnavailableError):
         await resolve_cd_variant_by_key(
-            _resolver_session(variant, [logo]),
+            _resolver_session(variant, [logo]),  # type: ignore[arg-type]
             Failing(),
-            variant.key,  # type: ignore[arg-type]
+            variant.key,
         )
 
 

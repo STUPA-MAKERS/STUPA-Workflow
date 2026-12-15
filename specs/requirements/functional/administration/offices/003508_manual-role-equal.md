@@ -3,11 +3,10 @@ id: "003508"
 title: A manual role acts like a role from an OIDC group
 kind: functional
 status: replaced
-replaced_by:
-  - "003522"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation: null
+replaced_by:
+  - "003522"
 scope:
   - backend/app/modules/auth
   - backend/app/modules/flow

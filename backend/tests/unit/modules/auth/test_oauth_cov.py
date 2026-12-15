@@ -1099,10 +1099,10 @@ async def test_resolve_access_grant_names_the_grant() -> None:
     db = fake_session(result(row))
     out = await oauth_service.resolve_access_grant(db, token="t", now=NOW)
     assert out == oauth_service.AccessGrant(
-        principal_id="pid",
+        principal_id="pid",  # type: ignore[arg-type]
         scope="read",
-        grant_id="gid",
-        client_id="mcp",  # type: ignore[arg-type]
+        grant_id="gid",  # type: ignore[arg-type]
+        client_id="mcp",
     )
 
 
@@ -1318,7 +1318,7 @@ async def test_me_gremien_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(gr, "gremium_member_ids", _member_ids)
     monkeypatch.setattr(gr, "gremium_ids_with_permission", _ids_with_perm)
-    patch_held(monkeypatch, _ids_with_perm)
+    patch_held(monkeypatch, _ids_with_perm)  # type: ignore[arg-type]
 
     gremium_row = SimpleNamespace(id=gid, name="StuPa", slug="stupa")
     db = fake_session(result(gremium_row))

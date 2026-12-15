@@ -200,8 +200,8 @@ async def test_a_meeting_of_a_team_without_meetings_is_hidden(
 async def test_the_teams_without_meetings_are_read_once() -> None:
     session = ScriptedSession(scalars=[[G2]])
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    assert await resolver._teams_without_meetings() == {G2}  # pyright: ignore[reportPrivateUsage]
-    assert await resolver._teams_without_meetings() == {G2}  # pyright: ignore[reportPrivateUsage]
+    assert await resolver._teams_without_meetings() == {G2}
+    assert await resolver._teams_without_meetings() == {G2}
     assert len(session.statements) == 1
 
 

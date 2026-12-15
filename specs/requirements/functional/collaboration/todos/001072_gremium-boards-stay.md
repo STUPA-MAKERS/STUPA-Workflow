@@ -3,12 +3,10 @@ id: "001072"
 title: The board of a team stays its own kind
 kind: functional
 status: replaced
-replaced_by:
-  - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/todos/models.py
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

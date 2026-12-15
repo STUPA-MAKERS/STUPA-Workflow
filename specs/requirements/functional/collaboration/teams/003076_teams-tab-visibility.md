@@ -3,16 +3,10 @@ id: "003076"
 title: Every team member sees the tab Teams
 kind: functional
 status: replaced
-replaced_by:
-  - "003571"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/account/router.py
-  - frontend/src/app/core/auth/auth.service.ts
-  - frontend/src/app/core/auth/auth.guard.ts
-  - frontend/src/app/layout/nav.service.ts
-  - frontend/src/app/app.routes.ts
+replaced_by:
+  - "003571"
 scope:
   - frontend/src/app/layout/nav.service.ts
   - frontend/src/app/app.routes.ts

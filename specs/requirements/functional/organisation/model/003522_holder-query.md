@@ -7,9 +7,9 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "003508"
-implementation: null
 structures:
   - "003513"
+implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/auth

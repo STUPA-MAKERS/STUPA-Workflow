@@ -3,12 +3,10 @@ id: "001062"
 title: Each member entry of a free board has a role
 kind: functional
 status: replaced
-replaced_by:
-  - "003587"
 owner: frederikbeimgraben
 updated: 2026-12-15
-implementation:
-  - backend/app/modules/todos/access.py
+replaced_by:
+  - "003587"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

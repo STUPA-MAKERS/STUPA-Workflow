@@ -43,9 +43,10 @@ import json
 import os
 import pathlib
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db import get_sessionmaker
 from app.modules.application_types.models import ApplicationType
@@ -58,6 +59,9 @@ from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.models import FormField
 from app.modules.forms.schemas import FormVersionCreate
 from app.modules.admin.service.forms import FormVersionWriter
+from app.modules.teams.models import Membership
+from app.modules.teams.models import Role as TeamRole
+from app.modules.teams.models import RolePermission as TeamRolePermission
 from app.settings import get_settings
 from app.shared.config_schemas import FlowGraph, FormFieldDef
 
@@ -331,6 +335,66 @@ async def _ensure_admin_session(session, settings) -> str:
     return cookie
 
 
+# The rights in the seeded Gremium that the specs need to make a meeting and a card. A
+# role of the root team acts only in its own scope (spec 003539), so the admin also
+# holds a role of the team of the Gremium.
+LEAD_ROLE_KEY = "e2e-lead"
+LEAD_PERMISSIONS = (
+    "team.view",
+    "meeting.view",
+    "session.manage",
+    "agenda.write",
+    "todo.read",
+    "todo.write",
+)
+
+
+async def _ensure_admin_team_role(session, gremium_id: uuid.UUID) -> None:
+    """Give the admin the role ``e2e-lead`` in the team of the Gremium, once."""
+    principal_id = (
+        await session.execute(select(Principal.id).where(Principal.sub == ADMIN_SUB))
+    ).scalar_one()
+    role_id = (
+        await session.execute(
+            select(TeamRole.id).where(TeamRole.team_id == gremium_id, TeamRole.key == LEAD_ROLE_KEY)
+        )
+    ).scalar_one_or_none()
+    if role_id is None:
+        role = TeamRole(
+            team_id=gremium_id,
+            key=LEAD_ROLE_KEY,
+            name_i18n=_i18n("E2E-Leitung", "E2E lead"),
+            source="manual",
+        )
+        session.add(role)
+        await session.flush()
+        role_id = role.id
+    for perm in LEAD_PERMISSIONS:
+        await session.execute(
+            pg_insert(TeamRolePermission)
+            .values(role_id=role_id, permission=perm)
+            .on_conflict_do_nothing()
+        )
+    held = (
+        await session.execute(
+            select(Membership.id).where(
+                Membership.principal_id == principal_id, Membership.role_id == role_id
+            )
+        )
+    ).scalar_one_or_none()
+    if held is None:
+        session.add(
+            Membership(
+                principal_id=principal_id,
+                role_id=role_id,
+                valid_from=date.today(),
+                source="manual",
+                granted_by=ACTOR,
+            )
+        )
+    await session.flush()
+
+
 async def main() -> None:
     settings = get_settings()
     maker = get_sessionmaker()
@@ -343,6 +407,7 @@ async def main() -> None:
         # seeded one instead of rewriting the type.
         pot_gremium_id = app_type.gremium_id or gremium.id
         admin_cookie = await _ensure_admin_session(session, settings)
+        await _ensure_admin_team_role(session, pot_gremium_id)
         await session.commit()
 
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
