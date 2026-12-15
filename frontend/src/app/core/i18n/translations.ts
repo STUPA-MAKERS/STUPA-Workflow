@@ -1,6 +1,6 @@
 /** UI string catalog. DE is the reference. A missing EN key falls back to DE. */
 
-import type deCatalog from './catalog/de.json';
+import type deCatalog from '@catalog/de.json';
 
 export type Locale = 'de' | 'en';
 
@@ -14,12 +14,12 @@ export type Translate = (key: TranslationKey, params?: Record<string, string | n
 
 /**
  * The DE catalog, the reference for every key. It starts empty: `loadCatalog('de')` fills
- * this same object from its lazy chunk (`translations.de.ts`), so a module that holds it
- * reads the texts once the app initializer is done.
+ * this same object from the server, so a module that holds it reads the texts once the app
+ * initializer is done.
  *
- * The texts live in `catalog/de.json` and `catalog/en.json`, the only copy of them. The
- * api container mounts the same directory, because the server refuses an override with an
- * unknown key or with other placeholders and serves the built-in texts to a translator.
+ * The texts live in the backend (`backend/app/modules/translations/catalog/de.json` and
+ * `en.json`), the only copy of them (spec 003700). The bundle holds no text: the key type
+ * comes from a type-only import, and the texts come from `GET /api/i18n/catalog/{locale}`.
  *
  * Notes on some keys:
  * - The `ui.*` keys name controls only; a page passes its own visible text.
@@ -47,11 +47,11 @@ export const de = {} as Record<TranslationKey, string>;
  */
 export const CATALOG: Record<Locale, Partial<Record<TranslationKey, string>>> = { de, en: {} };
 
-const LOADED = new Set<Locale>();
+const LOADS = new Map<Locale, Promise<void>>();
 
 /** True when the strings of `locale` are in {@link CATALOG}. */
 export function isCatalogLoaded(locale: Locale): boolean {
-  return LOADED.has(locale);
+  return Object.keys(CATALOG[locale]).length > 0;
 }
 
 /**
@@ -60,20 +60,31 @@ export function isCatalogLoaded(locale: Locale): boolean {
  */
 export function registerCatalog(locale: Locale, table: Partial<Record<TranslationKey, string>>): void {
   Object.assign(CATALOG[locale], table);
-  LOADED.add(locale);
+}
+
+/** The path of the built-in texts of a locale. The service worker keeps the last answer. */
+export function catalogUrl(locale: Locale): string {
+  return `/api/i18n/catalog/${locale}`;
 }
 
 /**
- * Load the strings of `locale` from their lazy chunk. A loaded locale resolves at once. A
- * failed load rejects and leaves the catalog as it was, so the app shows DE.
+ * Load the strings of `locale` from the server (spec 003700). A loaded locale resolves at
+ * once, and a load that runs already is shared (`main.ts` starts it before the app boots,
+ * the app initializer waits for the same load). The browser sends the ETag of its copy and
+ * gets 304 when the texts are the same. A failed load rejects and leaves the catalog as it
+ * was; the app then shows DE until the next start.
  */
-export async function loadCatalog(locale: Locale): Promise<void> {
-  if (LOADED.has(locale)) return;
-  if (locale === 'de') {
-    const { deTable } = await import('./translations.de');
-    registerCatalog('de', deTable);
-    return;
-  }
-  const { en } = await import('./translations.en');
-  registerCatalog('en', en);
+export function loadCatalog(locale: Locale): Promise<void> {
+  if (isCatalogLoaded(locale)) return Promise.resolve();
+  const running = LOADS.get(locale);
+  if (running) return running;
+  const load = fetchCatalog(locale);
+  LOADS.set(locale, load);
+  return load;
+}
+
+async function fetchCatalog(locale: Locale): Promise<void> {
+  const response = await fetch(catalogUrl(locale), { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`catalog ${locale}: HTTP ${response.status}`);
+  registerCatalog(locale, (await response.json()) as Partial<Record<TranslationKey, string>>);
 }

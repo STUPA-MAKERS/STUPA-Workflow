@@ -15,8 +15,8 @@ tests:
 implementation:
   - backend/app/modules/auth/oauth.py
   - backend/app/modules/auth/oauth_router.py
-  - frontend/src/app/core/i18n/catalog/de.json
-  - frontend/src/app/core/i18n/catalog/en.json
+  - backend/app/modules/translations/catalog/de.json
+  - backend/app/modules/translations/catalog/en.json
   - frontend/src/app/pages/account/consent.component.ts
   - mcp/antragsplattform_mcp/config.py
 scope:

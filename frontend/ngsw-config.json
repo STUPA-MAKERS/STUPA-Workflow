@@ -33,5 +33,19 @@
         ]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "ui-texts",
+      "urls": [
+        "/api/i18n/catalog/*"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 2,
+        "maxAge": "365d",
+        "timeout": "5s"
+      }
+    }
   ]
 }

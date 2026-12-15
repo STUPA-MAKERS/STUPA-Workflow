@@ -1,5 +1,5 @@
 import { de, type TranslationKey } from '@core/i18n/translations';
-import { en } from '@core/i18n/translations.en';
+import { enTable as en } from '../../testing/catalog';
 import type { Translate } from '@core/i18n/translations';
 import { actorInfoFromLegacy, actorLabel, systemActorLabel } from './actor-label.util';
 

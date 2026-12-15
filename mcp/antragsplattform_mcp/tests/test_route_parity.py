@@ -150,6 +150,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/page-head"),
         ("GET", "/site-config"),
         ("GET", "/i18n"),
+        ("GET", "/i18n/catalog/{}"),
         ("GET", "/principals/me/avatar"),
         ("GET", "/principals/{}/avatar"),
         ("GET", "/api/health"),

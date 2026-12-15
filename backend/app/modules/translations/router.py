@@ -5,6 +5,9 @@ Public (no login, because the login page and the public pages are translated too
 - ``GET /i18n?locale=`` — the resolved UI locale, the active extra languages and the
   overrides of the fallback chain. ``Cache-Control: no-cache``, so a save shows at the
   next start of the app.
+- ``GET /i18n/catalog/{locale}`` — the built-in texts of ``de`` or ``en`` (spec 003700),
+  with a strong ``ETag`` and ``Cache-Control: no-cache``. A matching ``If-None-Match``
+  gets ``304`` without a body. The overrides are not in it.
 
 Admin (``admin.translations``):
 
@@ -22,9 +25,10 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Path, Query, Response, status
 
 from app.deps import DbSession, Principal, require_principal
+from app.modules.translations.catalog import BuiltinLocale, catalog_file
 from app.modules.translations.schemas import (
     BuiltinTextOut,
     BuiltinTextsOut,
@@ -77,6 +81,42 @@ async def get_i18n_bundle(
         languages=tuple(PublicLanguageOut(code=row.code, name=row.name) for row in languages),
         overrides=overrides,
     )
+
+
+def _matches(if_none_match: str | None, etag: str) -> bool:
+    """True when `If-None-Match` names `etag` or `*` (weak comparison, RFC 9110 13.1.2)."""
+    if if_none_match is None:
+        return False
+    tags = (tag.strip().removeprefix("W/") for tag in if_none_match.split(","))
+    return any(tag in ("*", etag) for tag in tags)
+
+
+@public_router.get(
+    "/i18n/catalog/{locale}",
+    response_class=Response,
+    responses={
+        200: {
+            "description": "The built-in texts by key.",
+            "content": {
+                "application/json": {
+                    "schema": {"type": "object", "additionalProperties": {"type": "string"}}
+                }
+            },
+        },
+        304: {"description": "The catalog of the `If-None-Match` ETag is current."},
+        **_errors(422),
+    },
+)
+async def get_catalog(
+    locale: BuiltinLocale,
+    if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
+) -> Response:
+    """Return the built-in texts of ``locale`` with a strong ETag (spec 003700)."""
+    file = catalog_file(locale)
+    headers = {"ETag": file.etag, "Cache-Control": "no-cache"}
+    if _matches(if_none_match, file.etag):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=file.body, media_type="application/json", headers=headers)
 
 
 @router.get(

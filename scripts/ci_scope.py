@@ -58,14 +58,14 @@ PARTS: Mapping[str, tuple[str, ...]] = {
         # tests/_support/protocols.py reads the protocol specs, test_build_uml the structure specs.
         "specs/protocols/*",
         "specs/structures/*",
-        # The translations module reads the UI text catalog of the frontend.
-        "frontend/src/app/core/i18n/catalog/*",
     ),
     # fe-unit. Its functional step reads the frontend baseline of the ratchet.
     "frontend": (
         "frontend/*",
         "scripts/check_functional.py",
         "scripts/functional-baseline/*",
+        # The UI texts live in the backend (spec 003700): the key type and the tests read them.
+        "backend/app/modules/translations/catalog/*",
     ),
     # axe runs on the compose stack: the backend, the frontend and deploy/.
     "stack": (
