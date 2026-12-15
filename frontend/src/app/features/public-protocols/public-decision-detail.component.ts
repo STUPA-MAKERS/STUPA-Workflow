@@ -6,7 +6,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  ButtonGroupComponent,
   ButtonLinkComponent,
   EmptyStateComponent,
   IconComponent,
@@ -35,7 +34,6 @@ import { decisionQuestion } from './public-protocols.util';
     PublicDecisionBoxComponent,
     RouterLink,
     TranslatePipe,
-    ButtonGroupComponent,
     ButtonLinkComponent,
     EmptyStateComponent,
     IconComponent,

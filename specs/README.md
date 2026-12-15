@@ -1189,6 +1189,7 @@ specs/
 | [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
 | [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
 | [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | approved |
+| [003522](requirements/functional/public/public-pages/003522_decision-pane-layout.md) | The pane of a decision has its action in the head and its counts in a grid | draft |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |
