@@ -18,8 +18,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.feature_gate import INFO_ON, MEETINGS_ON
 from app.deps import DbSession, Principal, SettingsDep, require_principal
+from app.feature_gate import INFO_ON, MEETINGS_ON
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.policy import has_gremium_permission

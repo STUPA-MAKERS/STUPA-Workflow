@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.deps import DbSession, Principal, require_principal
+from app.feature_gate import TeamId
 from app.modules.roles.schemas import (
     HolderOut,
     MembershipCreate,
@@ -68,7 +69,7 @@ async def list_roles(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def create_role(
-    team_id: UUID, body: RoleCreate, service: ServiceDep, principal: Member, session: DbSession
+    team_id: TeamId, body: RoleCreate, service: ServiceDep, principal: Member, session: DbSession
 ) -> RoleOut:
     """Make a role of a team."""
     out = await service.create_role(principal, team_id, body)

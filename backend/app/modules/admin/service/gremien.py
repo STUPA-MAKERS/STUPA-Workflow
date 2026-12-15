@@ -155,7 +155,7 @@ class GremiumOps(ConfigServiceBase):
         Raises:
             ConflictError: The slug exists already.
         """
-        if await self._gremium_by_slug(payload.slug) is not None:
+        if await self._slug_taken(payload.slug, None):
             raise ConflictError(
                 f"gremium slug {payload.slug!r} already exists",
                 code="gremium_slug_exists",
@@ -267,7 +267,7 @@ class GremiumOps(ConfigServiceBase):
         if row is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         if payload.slug is not None and payload.slug != row.slug:
-            if await self._gremium_by_slug(payload.slug) is not None:
+            if await self._slug_taken(payload.slug, row.id):
                 raise ConflictError(
                     f"gremium slug {payload.slug!r} already exists",
                     code="gremium_slug_exists",
@@ -590,18 +590,21 @@ class GremiumOps(ConfigServiceBase):
         if team is None:
             return
         team.name = row.name
-        taken = await self.session.scalar(
-            select(Team.id).where(Team.slug == row.slug, Team.id != team.id)
-        )
-        if taken is None:
-            team.slug = row.slug
+        team.slug = row.slug
         team.cd_variant_id = row.cd_variant_id
         team.default_lang = row.default_lang
         team.chair_role_id = row.chair_role_id
         await self.session.flush()
 
-    async def _gremium_by_slug(self, slug: str) -> Gremium | None:
-        return (await self.session.scalars(select(Gremium).where(Gremium.slug == slug))).first()
+    async def _slug_taken(self, slug: str, own: UUID | None) -> bool:
+        """Tell if another Gremium or another team has ``slug`` (spec 003531)."""
+        gremium = await self.session.scalar(
+            select(Gremium.id).where(Gremium.slug == slug, *((Gremium.id != own,) if own else ()))
+        )
+        team = await self.session.scalar(
+            select(Team.id).where(Team.slug == slug, *((Team.id != own,) if own else ()))
+        )
+        return gremium is not None or team is not None
 
     async def get_gremium_mail_recipients(self, gremium_id: UUID) -> GremiumMailRecipients:
         """Return the extra protocol recipients (``gremium.protocol_recipients``)."""

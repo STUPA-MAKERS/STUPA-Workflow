@@ -9,6 +9,9 @@ from pydantic import Field
 
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
+#: The form of a slug: lower letters, digits and single hyphens.
+SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+
 TeamRole = Literal["member", "manager"]
 TeamFeature = Literal["meetings", "substitutes", "board", "info", "calendar"]
 
@@ -24,6 +27,7 @@ class TeamOut(FrozenCamelModel, frozen=True):
 
     id: UUID
     name: str
+    slug: str = ""
     gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     parent_id: UUID | None = Field(default=None, serialization_alias="parentId")
     parent_name: str | None = Field(default=None, serialization_alias="parentName")
@@ -61,6 +65,8 @@ class TeamCreate(FrozenStrictCamelModel, frozen=True):
 
     name: str = Field(min_length=1, max_length=120)
     parent_id: UUID | None = Field(default=None, alias="parentId")
+    #: The slug; null makes one from the name (spec 003531).
+    slug: str | None = Field(default=None, pattern=SLUG_PATTERN, max_length=80)
 
 
 class TeamPatch(FrozenStrictCamelModel, frozen=True):
@@ -68,5 +74,6 @@ class TeamPatch(FrozenStrictCamelModel, frozen=True):
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     parent_id: UUID | None = Field(default=None, alias="parentId")
+    slug: str | None = Field(default=None, pattern=SLUG_PATTERN, max_length=80)
     #: The features that are on after the change (spec 003569); null keeps them.
     features: tuple[TeamFeature, ...] | None = None

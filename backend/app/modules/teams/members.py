@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.teams import holders
-from app.modules.teams.models import Team
+from app.modules.teams.models import Team, TeamIdAlias
 
 #: The team permission that manages a team (spec 003541).
 TEAM_MANAGE = "team.manage"
@@ -150,6 +150,7 @@ class TeamInfo:
     features: tuple[str, ...] = ()
     is_root: bool = False
     archived: bool = False
+    slug: str = ""
 
 
 async def team_infos(
@@ -176,6 +177,7 @@ async def team_infos(
             Team.features,
             Team.is_root,
             Team.archived_at,
+            Team.slug,
         )
         .outerjoin(parent, parent.id == Team.parent_id)
         .where(
@@ -196,6 +198,17 @@ async def team_infos(
             tuple(features or ()),
             is_root,
             archived_at is not None,
+            slug or "",
         )
-        for tid, name, gid, variant, pid, pname, features, is_root, archived_at in rows
+        for tid, name, gid, variant, pid, pname, features, is_root, archived_at, slug in rows
     ]
+
+
+async def canonical_team_id(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID:
+    """Return the team of an old id of the own team of a Gremium, else ``team_id``.
+
+    A request with such an old id acts like a request with the id of the Gremium
+    (spec 003525).
+    """
+    found = await session.scalar(select(TeamIdAlias.team_id).where(TeamIdAlias.old_id == team_id))
+    return team_id if found is None else found

@@ -24,8 +24,8 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.teams.features import require_active, require_on
+from app.modules.teams.members import canonical_team_id
 from app.modules.voting.models import Vote
-
 
 #: The methods that only read; each other method writes (spec 003568).
 _READS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -64,7 +64,7 @@ async def team_of_path(session: AsyncSession, params: Mapping[str, Any]) -> uuid
     """Return the team that the path parameters lead to, or None for no team."""
     for name in ("gremium_id", "team_id"):
         if (team := _uuid(params, name)) is not None:
-            return team
+            return await canonical_team_id(session, team)
     if (meeting := _uuid(params, "meeting_id")) is not None:
         return await session.scalar(select(Meeting.gremium_id).where(Meeting.id == meeting))
     if (protocol := _uuid(params, "protocol_id")) is not None:
@@ -102,3 +102,14 @@ def require_feature(feature: str) -> Callable[..., Awaitable[None]]:
 #: attendance, delegations and protocols.
 MEETINGS_ON = Depends(require_feature("meetings"))
 INFO_ON = Depends(require_feature("info"))
+
+
+async def _canonical(
+    team_id: uuid.UUID, session: Annotated[AsyncSession, Depends(get_session)]
+) -> uuid.UUID:
+    return await canonical_team_id(session, team_id)
+
+
+#: The path parameter ``team_id``, with an old id of the own team of a Gremium read as
+#: the id of the Gremium (spec 003525).
+TeamId = Annotated[uuid.UUID, Depends(_canonical)]

@@ -21,7 +21,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.members import ensure_gremium_team
-from app.modules.teams.models import Membership, Role
+from app.modules.teams.models import Membership, Role, TeamIdAlias
 from tests._support.teams_db import add_membership, team_role
 from tests.integration.app_support import ADMIN, Api
 
@@ -267,3 +267,21 @@ async def test_only_an_unused_team_is_deleted(
 def _lead(client: TestClient, team_id: str) -> str:
     roles = _ok(client.get("/api/roles", params={"teamId": team_id}))
     return next(r["id"] for r in roles if r["key"] == "leitung")
+
+
+async def test_old_team_id_and_slug(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
+    """An old id of the own team answers the Gremium (003525); a used slug is 409 (003531)."""
+    gid = await _gremium(maker)
+    old = uuid.uuid4()
+    async with maker() as session:
+        session.add(TeamIdAlias(old_id=old, team_id=gid))
+        await session.commit()
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        assert _ok(client.get(f"/api/teams/{old}"))["team"]["id"] == str(gid)
+        slug = f"neu-{uuid.uuid4().hex[:6]}"
+        made = _ok(client.post("/api/teams", json={"name": "Neu", "slug": slug}), 201)
+        assert made["team"]["slug"] == slug
+        _problem(
+            client.post("/api/teams", json={"name": "Neu", "slug": slug}), 409, "team_slug_taken"
+        )

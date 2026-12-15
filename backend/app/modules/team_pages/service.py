@@ -168,6 +168,7 @@ class TeamService:
                 member_count=counts.get(t.id, 0) if t.gremium_id is None else None,
                 is_member=t.id in mine,
                 can_manage=await self.can_manage(t.id, principal),
+                slug=t.slug,
                 features=tuple(f for f in TEAM_FEATURES if f in t.features),
                 is_root=t.is_root,
                 archived=t.archived,
@@ -314,7 +315,9 @@ class TeamService:
         team = Team(
             id=uuid.uuid4(),
             name=name,
-            slug=await self._free_slug(name),
+            slug=await self._taken_check(payload.slug)
+            if payload.slug is not None
+            else await self._free_slug(name),
             parent_id=payload.parent_id,
             features=list(NEW_TEAM_FEATURES),
         )
@@ -370,8 +373,12 @@ class TeamService:
                 await self.session.flush()
                 return await self.detail(team.id, principal)
         await self._require_manage(team_id, principal)
-        if team.gremium_id is not None and (payload.name is not None or "parent_id" in fields):
+        if team.gremium_id is not None and (
+            payload.name is not None or payload.slug is not None or "parent_id" in fields
+        ):
             raise ConflictError("The team of a Gremium follows its Gremium.", code="inherent_team")
+        if payload.slug is not None and payload.slug != team.slug:
+            team.slug = await self._taken_check(payload.slug)
         moves = "parent_id" in fields and payload.parent_id != team.parent_id
         if moves:
             await self._check_parent(payload.parent_id, principal, moving=team.id)
@@ -599,6 +606,12 @@ class TeamService:
         await self.session.execute(delete(Role).where(Role.team_id == team.id))
         await self.session.execute(delete(Team).where(Team.id == team.id))
         await self._audit(principal, team.id, {"op": "delete"})
+
+    async def _taken_check(self, slug: str) -> str:
+        """Return ``slug`` when no team has it (409 ``team_slug_taken``, spec 003531)."""
+        if await self.session.scalar(select(Team.id).where(Team.slug == slug)) is not None:
+            raise ConflictError("Another team has the slug.", code="team_slug_taken")
+        return slug
 
     async def _free_slug(self, name: str) -> str:
         """Return a slug from the name that no team has (spec 003531)."""

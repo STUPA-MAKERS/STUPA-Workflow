@@ -10,12 +10,11 @@ manager of the team for the rest. The router commits.
 from __future__ import annotations
 
 from typing import Annotated, Any
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
 
 from app.deps import DbSession, Principal, require_principal
-from app.feature_gate import INFO_ON
+from app.feature_gate import INFO_ON, TeamId
 from app.modules.gremien_overview.schemas import GremiumInfoIn, GremiumInfoOut
 from app.modules.team_pages.info import TeamInfoService
 from app.modules.team_pages.schemas import (
@@ -61,7 +60,7 @@ async def create_team(payload: TeamCreate, principal: ReaderDep, db: DbSession) 
 
 
 @router.get("/{team_id}", response_model=TeamDetailOut, responses=_errors(401, 404))
-async def get_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
+async def get_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
     """A team with its sub-teams, and its members for a member or a manager."""
     return await TeamService(db).detail(team_id, principal)
 
@@ -70,7 +69,7 @@ async def get_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> TeamDe
     "/{team_id}", response_model=TeamDetailOut, responses=_errors(401, 403, 404, 409, 422)
 )
 async def patch_team(
-    team_id: UUID, payload: TeamPatch, principal: ReaderDep, db: DbSession
+    team_id: TeamId, payload: TeamPatch, principal: ReaderDep, db: DbSession
 ) -> TeamDetailOut:
     """Rename a free team or move a team under another parent."""
     out = await TeamService(db).patch(team_id, payload, principal)
@@ -84,7 +83,7 @@ async def patch_team(
     response_class=Response,
     responses=_errors(401, 403, 404, 409),
 )
-async def delete_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> Response:
+async def delete_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> Response:
     """Delete a team that was never used (spec 003566)."""
     await TeamService(db).delete(team_id, principal)
     await db.commit()
@@ -94,7 +93,7 @@ async def delete_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> Res
 @router.post(
     "/{team_id}/archive", response_model=TeamDetailOut, responses=_errors(401, 403, 404, 409)
 )
-async def archive_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
+async def archive_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
     """Archive a team and end its memberships (spec 003567)."""
     out = await TeamService(db).archive(team_id, principal)
     await db.commit()
@@ -104,7 +103,7 @@ async def archive_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> Te
 @router.delete(
     "/{team_id}/archive", response_model=TeamDetailOut, responses=_errors(401, 403, 404, 409)
 )
-async def unarchive_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
+async def unarchive_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
     """Undo the archive of a team; no membership starts again (spec 003567)."""
     out = await TeamService(db).unarchive(team_id, principal)
     await db.commit()
@@ -117,7 +116,7 @@ async def unarchive_team(team_id: UUID, principal: ReaderDep, db: DbSession) -> 
     responses=_errors(401, 403, 404),
     dependencies=[INFO_ON],
 )
-async def read_team_info(team_id: UUID, principal: ReaderDep, db: DbSession) -> GremiumInfoOut:
+async def read_team_info(team_id: TeamId, principal: ReaderDep, db: DbSession) -> GremiumInfoOut:
     """Give the Info tab of a free team: the Markdown text, the links and ``canEdit``.
 
     A member or a manager reads it (403 else). An inherent team gives 404: its Gremium
@@ -133,7 +132,7 @@ async def read_team_info(team_id: UUID, principal: ReaderDep, db: DbSession) -> 
     dependencies=[INFO_ON],
 )
 async def save_team_info(
-    team_id: UUID, body: GremiumInfoIn, principal: ReaderDep, db: DbSession
+    team_id: TeamId, body: GremiumInfoIn, principal: ReaderDep, db: DbSession
 ) -> GremiumInfoOut:
     """Save the text and the links of the Info tab of a free team together.
 
