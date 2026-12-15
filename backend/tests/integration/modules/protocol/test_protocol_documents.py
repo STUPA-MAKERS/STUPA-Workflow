@@ -19,11 +19,13 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_pages.types import DocumentTypes, TypeTexts
 from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.dataset import NAME_BAR
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import Team
 from tests._support.document_service import FakeDocumentClient, echo_printer
+from tests._support.teams_db import add_membership, drop_memberships, gremium_role
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -159,17 +161,13 @@ async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
     async with maker() as session:
         ada = PrincipalRow(sub=f"ada-{tag}", display_name="Ada", email=f"ada-{tag}@x.de")
         bo = PrincipalRow(sub=f"bo-{tag}", display_name="Bo", email=f"bo-{tag}@x.de")
-        role = GremiumRole(
-            gremium_id=s.gremium_id, key=f"chair-{tag}", name_i18n={}, permissions=[]
-        )
-        session.add_all([ada, bo, role])
+        session.add_all([ada, bo])
         await session.flush()
-        session.add(
-            GremiumMembership(principal_id=ada.id, gremium_id=s.gremium_id, gremium_role_id=role.id)
-        )
-        gremium = await session.get(Gremium, s.gremium_id)
-        assert gremium is not None
-        gremium.chair_role_id = role.id
+        role = await gremium_role(session, s.gremium_id, f"chair-{tag}")
+        await add_membership(session, ada.id, role)
+        team = await session.get(Team, s.gremium_id)
+        assert team is not None
+        team.chair_role_id = role
         row = await session.scalar(select(DocumentType).where(DocumentType.kind == "protocol"))
         assert row is not None
         signature = {"role": "Vorsitz", "signer": "chair"}
@@ -177,19 +175,13 @@ async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
             row, TypeTexts(None, None, None, {"signatures": [signature]}), "admin"
         )
         await session.commit()
-        ids = (ada.id, bo.id, role.id)
+        ids = (ada.id, bo.id, role)
     storage, client = _Storage(), FakeDocumentClient(echo=True)
     async with maker() as session:
         await _service(session, storage, client).finalize(s.protocol_id, now=datetime.now(UTC))
     async with maker() as session:
-        member = await session.scalar(
-            select(GremiumMembership).where(GremiumMembership.principal_id == ids[0])
-        )
-        assert member is not None
-        await session.delete(member)
-        session.add(
-            GremiumMembership(principal_id=ids[1], gremium_id=s.gremium_id, gremium_role_id=ids[2])
-        )
+        await drop_memberships(session, ids[0])
+        await add_membership(session, ids[1], ids[2])
         await session.commit()
     async with maker() as session:
         protocol = await session.get(Protocol, s.protocol_id)

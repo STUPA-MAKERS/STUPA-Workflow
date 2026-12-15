@@ -23,7 +23,6 @@ from app import deps
 from app.modules.audit.models import AuditEntry
 from app.modules.auth import oauth_service
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.models import Role, RoleAssignment, RolePermission
 from app.modules.auth.oauth_admin_router import (
     GrantListQuery,
     list_oauth_grants_admin,
@@ -33,6 +32,7 @@ from app.modules.auth.oauth_models import OAuthToken
 from app.modules.auth.principal import Principal
 from app.settings import load_settings
 from app.shared.errors import NotFoundError
+from tests._support.teams_db import give_root_role
 
 pytestmark = pytest.mark.integration
 
@@ -77,13 +77,8 @@ async def _agent_owner(session: AsyncSession) -> PrincipalRow:
         active=True,
     )
     session.add(row)
-    role = Role(key=f"agent-{uuid.uuid4()}", name_i18n={"de": "Agent"})
-    session.add(role)
     await session.flush()
-    session.add(RolePermission(role_id=role.id, permission="mcp.use"))
-    session.add(RolePermission(role_id=role.id, permission="application.read"))
-    session.add(RoleAssignment(principal_id=row.id, role_id=role.id))
-    await session.flush()
+    await give_root_role(session, row.id, f"agent-{uuid.uuid4()}", ("mcp.use", "application.read"))
     return row
 
 

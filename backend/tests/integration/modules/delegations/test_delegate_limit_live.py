@@ -20,16 +20,17 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership
+from app.modules.gremien.models import Gremium
 from app.modules.voting.models import Vote, VotedMarker
 from app.shared.config_schemas import VoteConfig
+from tests._support.teams_db import drop_memberships
 from tests.integration.modules.delegations.conftest import (
     act,
     gremium,
@@ -201,9 +202,7 @@ async def test_a_delegation_ends_with_the_membership(
     with TestClient(api) as client:
         assert _delegate(client, api, w, "Anna", "Dora").status_code == 201
         async with maker() as session:
-            await session.execute(
-                delete(GremiumMembership).where(GremiumMembership.principal_id == w.ids["Anna"])
-            )
+            await drop_memberships(session, w.ids["Anna"])
             await session.commit()
         await set_status(maker, w.meeting_id, "live")
         vote_id = await _vote(maker, w)

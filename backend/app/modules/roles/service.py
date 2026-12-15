@@ -24,6 +24,7 @@ from sqlalchemy import Text, cast, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
+from app.modules.audit.models import AuditEntry
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
@@ -66,6 +67,14 @@ TEAM_ROLES = "team.roles"
 TEAM_VIEW = "team.view"
 SUBSTITUTE = "delegation.substitute"
 _DAYS_IN_MONTH = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+
+def _iso(day: date | None) -> str | None:
+    return day.isoformat() if day is not None else None
+
+
+def _day(raw: object) -> date | None:
+    return date.fromisoformat(raw) if isinstance(raw, str) else None
 
 
 def _invalid(field: str, msg: str, code: str | None = None) -> ValidationProblem:
@@ -562,16 +571,46 @@ class RoleService:
             raise NotFoundError(f"membership {membership_id} not found")
         return row, await self._role(row.role_id)
 
-    async def _membership_audit(self, principal: Principal, row: Membership, change: str) -> None:
-        await self._audit(
-            principal,
-            "team_membership",
-            row.id,
-            change=change,
-            roleId=str(row.role_id),
-            principalId=str(row.principal_id),
-            validFrom=row.valid_from.isoformat(),
-            validUntil=row.valid_until.isoformat() if row.valid_until else None,
+    async def _membership_audit(
+        self,
+        principal: Principal,
+        row: Membership,
+        change: str,
+        before: tuple[date, date | None] | None = None,
+    ) -> None:
+        """Write the audit entry of a membership change by hand (spec 003551).
+
+        ``before`` is the term before a change or an end; the revert sets it back.
+        """
+        await self._membership_record(principal.sub, row, change, before)
+
+    async def _membership_record(
+        self,
+        actor: str,
+        row: Membership,
+        change: str,
+        before: tuple[date, date | None] | None = None,
+        reverted: int | None = None,
+    ) -> None:
+        data: dict[str, object] = {
+            "change": change,
+            "roleId": str(row.role_id),
+            "principalId": str(row.principal_id),
+            "validFrom": row.valid_from.isoformat(),
+            "validUntil": _iso(row.valid_until),
+        }
+        if before is not None:
+            data["oldValidFrom"] = before[0].isoformat()
+            data["oldValidUntil"] = _iso(before[1])
+        if reverted is not None:
+            data["revertedAuditId"] = reverted
+        await audit_record(
+            self.session,
+            actor=actor,
+            action=AuditAction.ROLE_CHANGE,
+            target_type="team_membership",
+            target_id=str(row.id),
+            data=data,
         )
 
     async def update_membership(
@@ -585,9 +624,10 @@ class RoleService:
         valid_from = body.valid_from if "valid_from" in sent and body.valid_from else row.valid_from
         valid_until = body.valid_until if "valid_until" in sent else row.valid_until
         await self._check_term(role, row.principal_id, valid_from, valid_until, without=row.id)
+        before = (row.valid_from, row.valid_until)
         row.valid_from, row.valid_until = valid_from, valid_until
         await self.session.flush()
-        await self._membership_audit(principal, row, "changed")
+        await self._membership_audit(principal, row, "changed", before)
         return (await self._membership_out([row]))[0]
 
     async def remove_membership(self, principal: Principal, membership_id: uuid.UUID) -> None:
@@ -601,9 +641,73 @@ class RoleService:
             await self._membership_audit(principal, row, "deleted")
             await self.session.delete(row)
         else:
+            before = (row.valid_from, row.valid_until)
             row.valid_until = today - timedelta(days=1)
-            await self._membership_audit(principal, row, "ended")
+            await self._membership_audit(principal, row, "ended", before)
         await self.session.flush()
+
+    async def revert_membership(
+        self, entry: AuditEntry, actor: str, principal: Principal | None
+    ) -> None:
+        """Take back a membership change by hand from the audit log (spec 003551).
+
+        An add goes, a change or an end gets its old term, a removal comes back. The
+        term rules hold: a revert over the holder limit or onto an own term is 409.
+        ``principal`` None skips the right check, for an internal caller.
+
+        Raises:
+            ConflictError: The entry holds no term (``not_revertable``), the membership
+                changed since (``stale_revert``) or is gone (``already_reverted``), or the
+                term breaks a rule (409).
+            ForbiddenError: The principal may not assign the role (403).
+        """
+        data = entry.data or {}
+        change = data.get("change")
+        start, end = _day(data.get("validFrom")), _day(data.get("validUntil"))
+        role_raw, person_raw = data.get("roleId"), data.get("principalId")
+        if start is None or not isinstance(role_raw, str) or not isinstance(person_raw, str):
+            raise ConflictError("This audit entry is not revertable.", code="not_revertable")
+        role = await self._role(uuid.UUID(role_raw))
+        if principal is not None:
+            await self._may_assign(principal, role)
+        membership_id = uuid.UUID(entry.target_id or "")
+        row = await self.session.get(Membership, membership_id)
+        if change == "deleted":
+            if row is not None:
+                raise ConflictError("The membership exists.", code="already_reverted")
+            person = uuid.UUID(person_raw)
+            await self._check_term(role, person, start, end)
+            row = Membership(
+                id=membership_id,
+                principal_id=person,
+                role_id=role.id,
+                valid_from=start,
+                valid_until=end,
+                source="manual",
+                granted_by=actor,
+            )
+            self.session.add(row)
+            await self.session.flush()
+            await self._membership_record(actor, row, "added", reverted=entry.id)
+            return
+        if row is None:
+            raise ConflictError("The membership is gone.", code="already_reverted")
+        if (row.valid_from, row.valid_until) != (start, end):
+            raise ConflictError("A newer change exists; revert that first.", code="stale_revert")
+        if change == "added":
+            await self._membership_record(actor, row, "deleted", reverted=entry.id)
+            await self.session.delete(row)
+            await self.session.flush()
+            return
+        old_start = _day(data.get("oldValidFrom"))
+        if change not in ("changed", "ended") or old_start is None:
+            raise ConflictError("This audit entry is not revertable.", code="not_revertable")
+        old_end = _day(data.get("oldValidUntil"))
+        await self._check_term(role, row.principal_id, old_start, old_end, without=row.id)
+        before = (row.valid_from, row.valid_until)
+        row.valid_from, row.valid_until = old_start, old_end
+        await self.session.flush()
+        await self._membership_record(actor, row, "changed", before, reverted=entry.id)
 
     async def set_represents(
         self, principal: Principal, membership_id: uuid.UUID, member_ids: list[uuid.UUID]

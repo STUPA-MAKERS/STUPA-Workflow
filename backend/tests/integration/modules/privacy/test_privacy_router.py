@@ -216,6 +216,33 @@ async def test_execute_applicant_erasure_anonymizes(
     assert again.status_code == 409
 
 
+async def test_the_three_privacy_rights_are_split(
+    app: FastAPI, client: TestClient, session: AsyncSession
+) -> None:
+    """(spec 003584): each of privacy.erase, privacy.export and admin.privacy opens its part."""
+    app_type, _, _ = await _seed_type(session)
+    application, _ = await ApplicationsService(session).create(_create_payload(app_type.id))
+    req = ErasureRequest(subject_type="applicant", application_id=application.id, status="open")
+    session.add(req)
+    await session.commit()
+    settings = {"defaultRetentionMonths": 24}
+    export = "/api/admin/privacy/export?email=nobody@example.org"
+
+    _as(app, {"privacy.erase"})
+    assert client.get(export).status_code == 403
+    assert client.put("/api/admin/privacy/settings", json=settings).status_code == 403
+    assert client.post(f"/api/admin/privacy/erasures/{req.id}/execute").status_code == 200
+
+    _as(app, {"privacy.export"})
+    assert client.get(export).status_code == 200
+    assert client.get("/api/admin/privacy/erasures").status_code == 403
+    assert client.post(f"/api/admin/privacy/erasures/{req.id}/reject", json={}).status_code == 403
+
+    _as(app, {"admin.privacy"})
+    assert client.put("/api/admin/privacy/settings", json=settings).status_code == 200
+    assert client.get(export).status_code == 403
+
+
 def test_erase_email_requires_privacy_manage(app: FastAPI, client: TestClient) -> None:
     body = {"email": "gast@example.org"}
     assert client.post("/api/admin/privacy/erase-email", json=body).status_code == 401
@@ -382,7 +409,7 @@ async def test_settings_get_put_and_validation(
 
     The schema rejects 0 because of ge=1 and answers 422 before the service runs.
     """
-    _as_dpo(app)
+    _as(app, {"admin.privacy"})
     r = client.get("/api/admin/privacy/settings")
     assert r.status_code == 200
     assert "defaultRetentionMonths" in r.json()
@@ -414,7 +441,7 @@ async def test_auskunft_xlsx_and_audit_records_subject_email(
     svc = ApplicationsService(session)
     _, email = await svc.create(_create_payload(app_type.id))
 
-    _as_dpo(app)
+    _as(app, {"privacy.export"})
     r = client.get("/api/admin/privacy/export", params={"email": email})
     assert r.status_code == 200, r.text
     assert r.headers["content-type"] == XLSX_MEDIA_TYPE

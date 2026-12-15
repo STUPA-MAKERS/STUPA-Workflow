@@ -25,13 +25,13 @@ from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.livevote import mails as meeting_mails
 from app.modules.livevote.mails import MeetingMailer, get_meeting_mailer
 from app.modules.livevote.open_window import load_meeting_settings
 from app.modules.meetings.absence import absence_notices, unexcused_counts
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.settings import Settings, load_settings
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -61,17 +61,15 @@ async def _member(
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name=name, email=f"{sub}@x.de")
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{sub}",
-            name_i18n={"de": "Rolle"},
-            permissions=list(permissions),
+        role = await gremium_role(
+            session,
+            gremium_id,
+            f"r-{sub}",
+            list(permissions),
         )
-        session.add_all([row, role])
+        session.add_all([row])
         await session.flush()
-        session.add(
-            GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_membership(session, row.id, role)
         await session.commit()
     return sub, row.id
 

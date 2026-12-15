@@ -16,7 +16,7 @@ from datetime import UTC, date, datetime, time
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -29,7 +29,7 @@ from app.main import create_app
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.models import CdVariant, CdVariantLogo
@@ -39,6 +39,7 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -111,17 +112,9 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
         other = Gremium(name=f"AStA {tag}", slug=f"asta-{tag}")
         s.add_all([g, other])
         await s.flush()
-        vorstand = GremiumRole(
-            gremium_id=g.id, key="vorstand", name_i18n={"de": "Vorstand"}, permissions=[]
-        )
-        member = GremiumRole(
-            gremium_id=g.id, key="member", name_i18n={"de": "Mitglied"}, permissions=["vote.cast"]
-        )
-        other_member = GremiumRole(
-            gremium_id=other.id, key="member", name_i18n={"de": "Mitglied"}, permissions=[]
-        )
-        s.add_all([vorstand, member, other_member])
-        await s.flush()
+        vorstand = await gremium_role(s, g.id, "vorstand")
+        member = await gremium_role(s, g.id, "member", ("vote.cast",))
+        other_member = await gremium_role(s, other.id, "member")
         people: dict[str, PrincipalRow] = {}
         for name in ("me", "alice", "bob", "sub", "outsider"):
             row = PrincipalRow(
@@ -133,24 +126,13 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
             s.add(row)
             people[name] = row
         await s.flush()
-        s.add_all(
-            [
-                GremiumMembership(
-                    principal_id=people["me"].id, gremium_id=g.id, gremium_role_id=vorstand.id
-                ),
-                GremiumMembership(
-                    principal_id=people["alice"].id, gremium_id=g.id, gremium_role_id=member.id
-                ),
-                GremiumMembership(
-                    principal_id=people["bob"].id, gremium_id=g.id, gremium_role_id=member.id
-                ),
-                GremiumMembership(
-                    principal_id=people["outsider"].id,
-                    gremium_id=other.id,
-                    gremium_role_id=other_member.id,
-                ),
-            ]
-        )
+        for name, role in (
+            ("me", vorstand),
+            ("alice", member),
+            ("bob", member),
+            ("outsider", other_member),
+        ):
+            await add_membership(s, people[name].id, role)
         meetings: dict[str, Meeting] = {}
         for key, day, status in (
             ("m1", date(2026, 5, 10), "closed"),
@@ -430,13 +412,7 @@ async def test_meetings_rights(maker: async_sessionmaker[AsyncSession], app_for:
     edit_all = Principal(sub=w.me.sub, permissions={"agenda.write"})
     assert rights(edit_all)[m3] == (True, False)
     async with maker() as s:
-        role = await s.scalar(
-            select(GremiumRole).where(
-                GremiumRole.gremium_id == w.gremium_id, GremiumRole.key == "vorstand"
-            )
-        )
-        assert role is not None
-        role.permissions = ["session.manage"]
+        await gremium_role(s, w.gremium_id, "vorstand", ("session.manage",))
         await s.commit()
     manager = rights(w.me)
     assert manager[m3] == (True, True)

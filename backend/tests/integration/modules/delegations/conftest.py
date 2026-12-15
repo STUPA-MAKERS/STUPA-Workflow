@@ -24,13 +24,14 @@ from app.deps import get_current_principal
 from app.main import create_app
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import DelegationSubstitute, Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.publisher import NullPublisher, get_meeting_publisher
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_member, add_substitute
 
 ADMIN_SUB = "admin-p7"
 
@@ -136,17 +137,7 @@ async def member(
     """Write a gremium member with a role of `permissions` and return sub and id."""
     sub, pid = await person(maker, name)
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{uuid.uuid4().hex[:8]}",
-            name_i18n={"de": name},
-            permissions=list(permissions),
-        )
-        session.add(role)
-        await session.flush()
-        session.add(
-            GremiumMembership(principal_id=pid, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_member(session, gremium_id, pid, permissions, key=f"r-{uuid.uuid4().hex[:8]}")
         await session.commit()
     return sub, pid
 
@@ -160,12 +151,8 @@ async def pool_entry(
 ) -> None:
     """Write a pool entry: personal for `for_member`, or gremium-wide for `None`."""
     async with maker() as session:
-        session.add(
-            DelegationSubstitute(
-                gremium_id=gremium_id,
-                member_principal_id=for_member,
-                substitute_principal_id=substitute,
-            )
+        await add_substitute(
+            session, gremium_id, substitute, () if for_member is None else (for_member,)
         )
         await session.commit()
 

@@ -268,6 +268,9 @@ _DDL: tuple[str, ...] = (
     "ON DELETE CASCADE)",
     "ALTER TABLE team ADD CONSTRAINT fk_team_chair_role_id FOREIGN KEY (chair_role_id) "
     "REFERENCES team_role (id) ON DELETE SET NULL",
+    "ALTER TABLE gremium DROP CONSTRAINT fk_gremium_chair_role_id_gremium_role",
+    "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_team_role "
+    "FOREIGN KEY (chair_role_id) REFERENCES team_role (id) ON DELETE SET NULL",
 )
 
 
@@ -692,6 +695,11 @@ def downgrade() -> None:
     conn = op.get_bind()
     for ddl in (
         "ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_chair_role_id",
+        "ALTER TABLE gremium DROP CONSTRAINT fk_gremium_chair_role_id_team_role",
+        "UPDATE gremium SET chair_role_id = NULL "
+        "WHERE chair_role_id NOT IN (SELECT id FROM gremium_role)",
+        "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role "
+        "FOREIGN KEY (chair_role_id) REFERENCES gremium_role (id) ON DELETE SET NULL",
         "DROP TABLE oidc_mapping",
         "DROP TABLE team_membership_represents",
         "DROP TABLE team_membership",

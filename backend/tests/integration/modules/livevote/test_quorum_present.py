@@ -23,13 +23,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams.models import Membership
+from app.modules.teams.models import Role as TeamRole
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteClosed
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, Seed, seed
 
 pytestmark = pytest.mark.integration
@@ -60,24 +63,14 @@ async def _world(
     """
     s = await seed(maker, status="live")
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=s.gremium_id,
-            key="member",
-            name_i18n={"de": "Mitglied"},
-            permissions=["vote.cast"],
-        )
-        session.add(role)
+        role = await gremium_role(session, s.gremium_id, "member", ["vote.cast"])
         await session.flush()
         for n in range(MEMBERS):
             tag = uuid.uuid4().hex[:8]
             person = PrincipalRow(sub=f"m-{tag}", display_name=f"M{n}", email=f"m-{tag}@x.de")
             session.add(person)
             await session.flush()
-            session.add(
-                GremiumMembership(
-                    gremium_id=s.gremium_id, principal_id=person.id, gremium_role_id=role.id
-                )
-            )
+            await add_membership(session, person.id, role)
             if n < present:
                 session.add(
                     MeetingAttendance(
@@ -142,10 +135,11 @@ async def test_a_closed_vote_keeps_the_seats_of_its_close(
     async with maker() as session:
         absent = (
             await session.scalars(
-                select(GremiumMembership.principal_id)
-                .where(GremiumMembership.gremium_id == s.gremium_id)
+                select(Membership.principal_id)
+                .join(TeamRole, TeamRole.id == Membership.role_id)
+                .where(TeamRole.team_id == s.gremium_id)
                 .where(
-                    GremiumMembership.principal_id.not_in(
+                    Membership.principal_id.not_in(
                         select(MeetingAttendance.principal_id).where(
                             MeetingAttendance.meeting_id == s.meeting_id
                         )

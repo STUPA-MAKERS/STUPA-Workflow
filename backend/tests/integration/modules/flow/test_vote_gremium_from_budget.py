@@ -48,13 +48,14 @@ from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import FormFieldDef, VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.teams_db import add_member
 
 pytestmark = pytest.mark.integration
 
@@ -96,17 +97,9 @@ async def maker(
 async def _member(session: AsyncSession, gremium: Gremium, tag: str) -> Principal:
     """A member of `gremium` with `vote.cast` and the global transition right."""
     row = PrincipalRow(sub=f"m-{gremium.slug}-{tag}", display_name="M", email=f"{tag}@x.de")
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{gremium.slug}"[:60],
-        name_i18n={"de": "R"},
-        permissions=["vote.cast"],
-    )
-    session.add_all([row, role])
+    session.add(row)
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium.id, gremium_role_id=role.id)
-    )
+    await add_member(session, gremium.id, row.id, key=f"r-{gremium.slug}"[:60])
     return Principal(
         sub=row.sub,
         permissions={"application.transition"},

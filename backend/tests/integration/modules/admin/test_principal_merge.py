@@ -50,13 +50,7 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.audit.models import AuditEntry, AuditVerification
 from app.modules.audit.service import AuditService
 from app.modules.auth import oidc
-from app.modules.auth.models import (
-    AuthSession,
-    LoginSettings,
-    Role,
-    RoleAssignment,
-    RolePermission,
-)
+from app.modules.auth.models import AuthSession, LoginSettings
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oauth_models import OAuthAuthorizationCode, OAuthToken
 from app.modules.auth.principal import Principal
@@ -69,12 +63,7 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import (
-    DelegationSubstitute,
-    GremiumInfo,
-    GremiumMembership,
-    GremiumRole,
-)
+from app.modules.gremien.models import GremiumInfo
 from app.modules.meetings.models import (
     Meeting,
     MeetingAgendaItem,
@@ -90,7 +79,8 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
-from app.modules.teams.models import Team, TeamInfo
+from app.modules.teams.holders import root_team_id
+from app.modules.teams.models import Membership, MembershipRepresents, OidcMapping, Team, TeamInfo
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
@@ -112,6 +102,15 @@ from tests._support.read_models import (
     fire,
     patch,
     seed_read_world,
+)
+from tests._support.teams_db import (
+    SINCE,
+    add_member,
+    add_membership,
+    add_substitute,
+    give_root_role,
+    gremium_role,
+    team_role,
 )
 
 pytestmark = pytest.mark.integration
@@ -221,13 +220,11 @@ async def _people(
         return old, new, other
 
 
-async def _role(session: AsyncSession, key: str) -> Role:
-    role = (await session.scalars(select(Role).where(Role.key == key))).first()
-    if role is None:
-        role = Role(key=key, name_i18n={"de": key})
-        session.add(role)
-        await session.flush()
-    return role
+async def _role(session: AsyncSession, key: str) -> uuid.UUID:
+    """The role ``key`` of the root team, made when missing."""
+    root = await root_team_id(session)
+    assert root is not None
+    return await team_role(session, root, key)
 
 
 async def _admin_actor(session: AsyncSession) -> uuid.UUID:
@@ -241,9 +238,16 @@ async def _admin_actor(session: AsyncSession) -> uuid.UUID:
         actor = PrincipalRow(sub=ADMIN_SUB, display_name="Admin")
         session.add(actor)
         await session.flush()
-    admin = await _role(session, "admin")
-    session.add(RoleAssignment(principal_id=actor.id, role_id=admin.id, granted_by="bootstrap"))
-    await session.flush()
+    if not await session.scalar(
+        select(func.count()).select_from(Membership).where(Membership.principal_id == actor.id)
+    ):
+        await add_membership(
+            session,
+            actor.id,
+            await _role(session, "admin"),
+            source="bootstrap",
+            granted_by="system",
+        )
     return actor.id
 
 
@@ -412,14 +416,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             ]
         )
 
-        session.add(
-            DelegationSubstitute(
-                gremium_id=seed.gremium_id,
-                member_principal_id=other.id,
-                substitute_principal_id=old.id,
-                created_by=old.sub,
-            )
-        )
+        await add_substitute(session, seed.gremium_id, old.id, (other.id,), granted_by=old.sub)
 
         budget = Budget(parent_id=None, key=f"M{tag}", path_key=f"M{tag}", name="Merge")
         session.add(budget)
@@ -534,10 +531,18 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 GremiumInfo(gremium_id=seed.gremium_id, updated_by=old.id),
                 TeamInfo(team_id=info_team.id, updated_by=old.id),
                 PaperlessSettings(id=1, import_actor=old.id),
-                RoleAssignment(principal_id=old.id, role_id=role.id, granted_by="bootstrap"),
-                RoleAssignment(
+                Membership(
+                    principal_id=old.id,
+                    role_id=role,
+                    valid_from=SINCE,
+                    source="bootstrap",
+                    granted_by="system",
+                ),
+                Membership(
                     principal_id=other.id,
-                    role_id=role.id,
+                    role_id=role,
+                    valid_from=SINCE,
+                    source="manual",
                     granted_by=old.sub,
                 ),
                 ErasureRequest(
@@ -578,18 +583,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ),
             ]
         )
-        member_role = (
-            await session.scalars(
-                select(GremiumRole).where(
-                    GremiumRole.gremium_id == seed.gremium_id, GremiumRole.key == "member"
-                )
-            )
-        ).one()
-        session.add(
-            GremiumMembership(
-                principal_id=old.id, gremium_id=seed.gremium_id, gremium_role_id=member_role.id
-            )
-        )
+        await add_member(session, seed.gremium_id, old.id)
         await AuditService(session).record(
             actor=old.sub, action="login", target_type="principal", target_id=str(old.id)
         )
@@ -634,8 +628,8 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
 
     Before the merge every column has a row of the old account, and the preview writes
     nothing. The to-dos count card, comment, event, link, assignee, mention
-    and personal board. Rights never move, so the role assignments of the old account are
-    gone. The erasure request stays on the old account, because it is the proof. The old
+    and personal board. The memberships of the old account move (spec 003511). The
+    erasure request stays on the old account, because it is the proof. The old
     row keeps its name for the admin list. The audit log keeps the old rows and gets one
     merge entry. The config revisions are append-only too: they keep the old sub, and the
     version sidebar resolves it to the new name.
@@ -664,7 +658,7 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
     assert after["timeline"]["rewritten"] >= 2
     assert after["votes"] == {"rewritten": 2, "combined": 0, "removed": 0}
     assert after["sessions"] == {"rewritten": 0, "combined": 0, "removed": 3}
-    assert after["memberships"]["removed"] == 1
+    assert after["memberships"]["rewritten"] == 3
     assert after["calendar"]["removed"] == 1
     assert after["todos"] == {"rewritten": 10, "combined": 0, "removed": 0}
 
@@ -679,14 +673,12 @@ async def test_merge_rewrites_every_area(maker: async_sessionmaker[AsyncSession]
             AuthSession.principal_id,
             OAuthToken.principal_id,
             OAuthAuthorizationCode.principal_id,
-            GremiumMembership.principal_id,
+            Membership.principal_id,
         ):
             assert await _count(session, column, w.old_id) == 0, str(column)
         assert await _count(session, NotificationPreference.principal_id, w.new_id) == 1
-        assert await _count(session, RoleAssignment.principal_id, w.new_id) == 0
-        assert await _count(session, RoleAssignment.principal_id, w.old_id) == 0
+        assert await _count(session, Membership.principal_id, w.new_id) == 3
         assert await _count(session, MeetingAttendance.principal_id, w.new_id) == 1
-        assert await _count(session, DelegationSubstitute.substitute_principal_id, w.new_id) == 1
         old = await session.get(PrincipalRow, w.old_id)
         assert old is not None
         assert old.merged_into == w.new_id
@@ -750,51 +742,25 @@ async def test_secret_ballot_stays_anonymous(maker: async_sessionmaker[AsyncSess
 
 
 async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) -> None:
-    """Combine the duplicate rows; the rows of the new account win.
+    """Combine a duplicate preference, attendance and the overlapping memberships.
 
-    A pool entry in which the old account substitutes for the new one means nothing after
-    the merge. A gremium-wide entry of the old account moves. The old account is also a
-    member whom a third person substitutes. The assignment of the old account goes, the
-    one of the new account stays. Three pool entries combine: the self entry, the same
-    substitute for ``other`` and the member entry for ``other``.
+    The new account holds the root role ``member`` and is a substitute for itself in the
+    Gremium; the old account holds the same roles. Each pair of memberships of one role
+    becomes one (spec 003511). The represented list joins and loses the target itself,
+    because a person never represents themselves.
     """
     w = await _seed(maker)
     async with maker() as session:
-        role = (await session.scalars(select(Role).where(Role.key == "member"))).one()
         session.add_all(
             [
                 NotificationPreference(principal_id=w.new_id, kind="comment", enabled=True),
-                RoleAssignment(principal_id=w.new_id, role_id=role.id),
                 MeetingAttendance(
                     meeting_id=w.meeting_id, principal_id=w.new_id, status="present", source="lead"
                 ),
-                DelegationSubstitute(
-                    gremium_id=w.gremium_id,
-                    member_principal_id=w.other_id,
-                    substitute_principal_id=w.new_id,
-                ),
-                DelegationSubstitute(
-                    gremium_id=w.gremium_id,
-                    member_principal_id=w.new_id,
-                    substitute_principal_id=w.old_id,
-                ),
-                DelegationSubstitute(
-                    gremium_id=w.gremium_id,
-                    member_principal_id=None,
-                    substitute_principal_id=w.old_id,
-                ),
-                DelegationSubstitute(
-                    gremium_id=w.gremium_id,
-                    member_principal_id=w.old_id,
-                    substitute_principal_id=w.other_id,
-                ),
-                DelegationSubstitute(
-                    gremium_id=w.gremium_id,
-                    member_principal_id=w.new_id,
-                    substitute_principal_id=w.other_id,
-                ),
             ]
         )
+        await add_membership(session, w.new_id, await _role(session, "member"))
+        await add_substitute(session, w.gremium_id, w.new_id, (w.old_id,))
         await session.commit()
 
     async with maker() as session:
@@ -804,12 +770,10 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
         result = await PrincipalMergeService(session).merge(w.old_id, w.new_id, actor=ADMIN_SUB)
     counts = _areas(result)
     assert counts["notifications"] == {"rewritten": 0, "combined": 1, "removed": 0}
-    assert counts["roles"]["removed"] == 1
-    assert counts["roles"]["combined"] == 0
     assert counts["attendance"] == {"rewritten": 0, "combined": 1, "removed": 0}
-    assert counts["substitutes"]["combined"] == 3
-    assert counts["substitutes"]["rewritten"] >= 1
-    assert _areas(preview)["substitutes"]["combined"] == 3
+    assert counts["memberships"]["combined"] == 2
+    assert counts["memberships"]["rewritten"] == 1
+    assert _areas(preview)["memberships"]["combined"] == 2
 
     async with maker() as session:
         prefs = (
@@ -826,18 +790,16 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
             )
         ).all()
         assert [(a.principal_id, a.source) for a in att] == [(w.new_id, "lead")]
-        pool = (
-            await session.execute(
-                select(
-                    DelegationSubstitute.member_principal_id,
-                    DelegationSubstitute.substitute_principal_id,
-                ).where(DelegationSubstitute.gremium_id == w.gremium_id)
+        assert await _count(session, Membership.principal_id, w.old_id) == 0
+        assert await _count(session, Membership.principal_id, w.new_id) == 3
+        represented = (
+            await session.scalars(
+                select(MembershipRepresents.principal_id)
+                .join(Membership, Membership.id == MembershipRepresents.membership_id)
+                .where(Membership.principal_id == w.new_id)
             )
         ).all()
-        assert sorted(pool, key=str) == sorted(
-            [(w.other_id, w.new_id), (None, w.new_id), (w.new_id, w.other_id)], key=str
-        )
-        assert w.old_id not in {m for row in pool for m in row}
+        assert represented == [w.other_id]
 
 
 async def test_legacy_self_absent_attendance_becomes_a_lead_entry(
@@ -1317,7 +1279,6 @@ async def test_merged_principal_gets_no_membership_and_no_bootstrap_admin(
     """
     from app.modules.auth.bootstrap import ensure_bootstrap_admins
     from app.modules.gremien.membership_sync import sync_all_memberships
-    from app.modules.gremien.models import GremiumMembershipMapping
     from app.settings import load_settings
 
     w = await _seed(maker)
@@ -1328,7 +1289,8 @@ async def test_merged_principal_gets_no_membership_and_no_bootstrap_admin(
         old = await session.get(PrincipalRow, w.old_id)
         assert old is not None
         old.oidc_groups = [group]
-        session.add(GremiumMembershipMapping(oidc_group=group, gremium_id=w.gremium_id))
+        role = await gremium_role(session, w.gremium_id, "member")
+        session.add(OidcMapping(oidc_group=group, role_id=role))
         await session.commit()
     async with maker() as session:
         await sync_all_memberships(session)
@@ -1341,10 +1303,8 @@ async def test_merged_principal_gets_no_membership_and_no_bootstrap_admin(
         granted = await ensure_bootstrap_admins(session, settings)
         await session.commit()
         assert granted == 0
-        assert await _count(session, GremiumMembership.principal_id, w.old_id) == 0
-        await session.execute(
-            text("DELETE FROM gremium_membership_mapping WHERE oidc_group = :g"), {"g": group}
-        )
+        assert await _count(session, Membership.principal_id, w.old_id) == 0
+        await session.execute(text("DELETE FROM oidc_mapping WHERE oidc_group = :g"), {"g": group})
         await session.commit()
 
 
@@ -1353,12 +1313,9 @@ async def _plain_actor(maker: async_sessionmaker[AsyncSession], perms: set[str])
     tag = _tag()
     async with maker() as session:
         actor = PrincipalRow(sub=f"merger-{tag}", display_name="Merger")
-        role = Role(key=f"merger_{tag}", name_i18n={"de": "Merger"})
-        session.add_all([actor, role])
+        session.add(actor)
         await session.flush()
-        session.add(RoleAssignment(principal_id=actor.id, role_id=role.id))
-        for perm in perms:
-            session.add(RolePermission(role_id=role.id, permission=perm))
+        await give_root_role(session, actor.id, f"merger_{tag}", perms)
         await session.commit()
         _CREATED.append(([actor.id], [actor.sub], None))
         return actor.sub
@@ -1366,8 +1323,7 @@ async def _plain_actor(maker: async_sessionmaker[AsyncSession], perms: set[str])
 
 async def _give_old_admin(maker: async_sessionmaker[AsyncSession], w: World) -> None:
     async with maker() as session:
-        admin = await _role(session, "admin")
-        session.add(RoleAssignment(principal_id=w.old_id, role_id=admin.id))
+        await add_membership(session, w.old_id, await _role(session, "admin"))
         await session.commit()
 
 
@@ -1399,24 +1355,24 @@ async def test_extra_rights_of_the_source_block_a_merge_by_a_weaker_actor(
     async with maker() as session:
         old = await session.get(PrincipalRow, w.old_id)
         assert old is not None and old.merged_into is None
-        assert await _count(session, RoleAssignment.principal_id, w.old_id) == 2
+        assert await _count(session, Membership.principal_id, w.old_id) == 4
 
 
-async def test_an_admin_actor_may_merge_extra_rights_but_no_role_moves(
+async def test_an_admin_actor_may_merge_extra_rights_and_the_memberships_move(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """The admin may merge; the role assignments of the source never move."""
+    """The admin may merge; the memberships of the source move (spec 003511)."""
     w = await _seed(maker)
     await _give_old_admin(maker, w)
     async with maker() as session:
         result = await PrincipalMergeService(session).merge(w.old_id, w.new_id, actor=ADMIN_SUB)
-    assert _areas(result)["roles"]["removed"] == 2
+    assert _areas(result)["memberships"]["rewritten"] == 4
     async with maker() as session:
-        assert await _count(session, RoleAssignment.principal_id, w.new_id) == 0
+        assert await _count(session, Membership.principal_id, w.new_id) == 4
         entry = (
             await session.scalars(select(AuditEntry).where(AuditEntry.action == "principal_merge"))
         ).one()
-        assert entry.data["counts"]["roles"]["removed"] == 2
+        assert entry.data["counts"]["memberships"]["rewritten"] == 4
         assert "admin" in entry.data["extraPermissions"]
 
 
@@ -1429,22 +1385,9 @@ async def test_the_own_old_account_merges_when_the_target_holds_its_rights(
     """
     w = await _seed(maker)
     async with maker() as session:
-        member = (
-            await session.scalars(
-                select(GremiumRole).where(
-                    GremiumRole.gremium_id == w.gremium_id, GremiumRole.key == "member"
-                )
-            )
-        ).one()
-        role = await _role(session, "member")
-        session.add_all(
-            [
-                GremiumMembership(
-                    principal_id=w.new_id, gremium_id=w.gremium_id, gremium_role_id=member.id
-                ),
-                RoleAssignment(principal_id=w.new_id, role_id=role.id),
-            ]
-        )
+        await add_member(session, w.gremium_id, w.new_id)
+        await add_substitute(session, w.gremium_id, w.new_id)
+        await add_membership(session, w.new_id, await _role(session, "member"))
         new = await session.get(PrincipalRow, w.new_id)
         assert new is not None
         await session.commit()

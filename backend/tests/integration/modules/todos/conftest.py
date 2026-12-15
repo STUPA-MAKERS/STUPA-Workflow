@@ -20,13 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard
 from app.modules.todos.router import get_todo_mail_sender
 from app.modules.todos.service import TodoMail
 from app.settings import Settings
+from tests._support import teams_db
 from tests._support.guest_apps import build_api, guest_settings
 from tests.integration.conftest import clear_privacy_tables
 
@@ -137,20 +138,8 @@ async def add_member(
 ) -> None:
     """Give an account a membership with a role of ``permissions`` in the gremium."""
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{uuid.uuid4().hex[:8]}",
-            name_i18n={"de": "Rolle"},
-            permissions=list(permissions),
-        )
-        session.add(role)
-        await session.flush()
-        session.add(
-            GremiumMembership(
-                principal_id=person_id,
-                gremium_id=gremium_id,
-                gremium_role_id=role.id,
-            )
+        await teams_db.add_member(
+            session, gremium_id, person_id, permissions, key=f"r-{uuid.uuid4().hex[:8]}"
         )
         await session.commit()
 
@@ -162,15 +151,18 @@ async def add_team_board(
 
     The team has the given accounts as managers; the board has the default columns.
     """
-    from app.modules.teams.models import Team, TeamMember
+    from app.modules.teams.holders import make_new_team_roles
+    from app.modules.teams.models import Team
     from app.modules.todos.boards import add_default_columns
 
     async with maker() as session:
         team = Team(name="Plattform")
         session.add(team)
         await session.flush()
+        lead = await make_new_team_roles(session, team.id, None, "test")
+        assert lead is not None
         for person in managers:
-            session.add(TeamMember(team_id=team.id, principal_id=person, role="manager"))
+            await teams_db.add_membership(session, person, lead)
         row = TodoBoard(name="Plattform", kind="team", team_id=team.id)
         session.add(row)
         await session.flush()

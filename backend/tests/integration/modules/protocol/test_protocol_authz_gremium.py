@@ -28,12 +28,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -61,21 +62,9 @@ async def _gremium_with_protocol(
     member = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Pia Protokoll", email="pia@x.de")
     session.add(member)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "Protokollant"},
-        permissions=role_perms,
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", role_perms)
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=member.id,
-            gremium_id=gremium.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, member.id, role)
     meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status="live")
     session.add(meeting)
     await session.flush()

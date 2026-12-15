@@ -24,9 +24,6 @@ from app.modules.admin.schemas import (
     FlowVersionCreate,
     GremiumCreate,
     GremiumUpdate,
-    GroupMappingCreate,
-    RoleCreate,
-    RoleUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
@@ -34,13 +31,15 @@ from app.modules.admin.service import ConfigService
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
-from app.modules.auth.models import Principal, Role, RoleAssignment
+from app.modules.auth.models import Principal
 from app.modules.flow.models import FlowVersion, State
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
+from app.modules.teams.models import Role as TeamRole
 from app.modules.webhooks.models import Webhook
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -247,7 +246,7 @@ async def test_gremium_crud_and_slug_conflict(session: AsyncSession) -> None:
 async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession) -> None:
     """The admin list counts the current members and the roles of each gremium.
 
-    A deactivated principal does not count. The forced roles exist in every gremium.
+    A deactivated principal does not count. A new gremium has the roles of a new team.
     """
     svc = ConfigService(session)
     full = await svc.create_gremium(
@@ -256,27 +255,17 @@ async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession
     empty = await svc.create_gremium(
         GremiumCreate(name="Leergremium", slug=f"l-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
-    roles = (
-        await session.scalars(select(GremiumRole).where(GremiumRole.gremium_id == full.id))
-    ).all()
-    member_role = next(r for r in roles if r.key == "member")
+    roles = (await session.scalars(select(TeamRole).where(TeamRole.team_id == full.id))).all()
+    member_role = next(r.id for r in roles if r.key == "mitglied")
     for _ in range(2):
         principal = Principal(sub=f"s-{uuid.uuid4()}", display_name="P")
         session.add(principal)
         await session.flush()
-        session.add(
-            GremiumMembership(
-                principal_id=principal.id, gremium_id=full.id, gremium_role_id=member_role.id
-            )
-        )
+        await add_membership(session, principal.id, member_role)
     inactive = Principal(sub=f"s-{uuid.uuid4()}", display_name="Gesperrt", active=False)
     session.add(inactive)
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=inactive.id, gremium_id=full.id, gremium_role_id=member_role.id
-        )
-    )
+    await add_membership(session, inactive.id, member_role)
     await session.commit()
 
     by_id = {g.id: g for g in await svc.list_gremien_admin()}
@@ -354,60 +343,6 @@ async def test_application_type_list_gives_the_active_form_version(
     assert updated.active_form_version == 2
 
 
-async def test_role_crud_and_listing(session: AsyncSession) -> None:
-    """Create and list roles.
-
-    The list holds the new role and the seeded roles. A role is deletable, except the
-    protected admin and member roles.
-    """
-    svc = ConfigService(session)
-    key = f"role_{uuid.uuid4().hex[:8]}"
-    created = await svc.create_role(
-        RoleCreate(
-            key=key, label={"de": "Sonderrolle"}, permissions=["application.read", "audit.read"]
-        ),
-        _ACTOR,
-    )
-    assert set(created.permissions) == {"application.read", "audit.read"}
-    with pytest.raises(ConflictError):
-        await svc.create_role(RoleCreate(key=key), _ACTOR)
-    updated = await svc.update_role(
-        created.id, RoleUpdate(permissions=["budget.structure"]), _ACTOR
-    )
-    assert updated.permissions == ["budget.structure"]
-    listed = await svc.list_roles()
-    keys = {r.key for r in listed}
-    assert key in keys and "admin" in keys
-
-    await svc.delete_role(created.id, _ACTOR)
-    assert key not in {r.key for r in await svc.list_roles()}
-    admin = next(r for r in await svc.list_roles() if r.key == "admin")
-    with pytest.raises(ConflictError):
-        await svc.delete_role(admin.id, _ACTOR)
-
-
-async def test_read_only_assignments_and_group_mapping(session: AsyncSession) -> None:
-    """The service lists the bootstrap assignments. Global roles come from group mappings."""
-    svc = ConfigService(session)
-    principal = Principal(sub=f"u-{uuid.uuid4()}", email=None, display_name="U")
-    session.add(principal)
-    await session.flush()
-    role = (await session.scalars(select(Role).where(Role.key == "member"))).first()
-    assert role is not None
-    session.add(RoleAssignment(principal_id=principal.id, role_id=role.id, granted_by="bootstrap"))
-    await session.flush()
-
-    assert not hasattr(svc, "create_role_assignment")
-    mapping = await svc.create_group_mapping(
-        GroupMappingCreate.model_validate({"oidcGroup": "fsr-info", "roleId": str(role.id)}),
-        _ACTOR,
-    )
-    assert mapping.oidc_group == "fsr-info"
-    [assignment] = await svc.list_role_assignments()
-    assert assignment.granted_by == "bootstrap"
-    assert len(await svc.list_group_mappings()) == 1
-
-
 async def test_webhook_crud_secret_not_exposed(session: AsyncSession, engine: Engine) -> None:
     """Create a webhook whose secret is stored in the DB column but never returned."""
     svc = ConfigService(session)
@@ -482,13 +417,9 @@ async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: Async
     other = await svc.create_gremium(
         GremiumCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
-    chair = GremiumRole(
-        gremium_id=own.id, key="vorsitz", name_i18n={"de": "Vorsitz"}, permissions=[]
-    )
-    foreign = GremiumRole(gremium_id=other.id, key="vorsitz", name_i18n={}, permissions=[])
-    session.add_all([chair, foreign])
+    chair_id = await gremium_role(session, own.id, "vorsitz")
+    foreign_id = await gremium_role(session, other.id, "vorsitz")
     await session.commit()
-    chair_id, foreign_id = chair.id, foreign.id
     assert own.chair_role_id is None
     saved = await svc.update_gremium(
         own.id, GremiumUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
@@ -501,7 +432,7 @@ async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: Async
     await session.rollback()
     kept = await svc.update_gremium(own.id, GremiumUpdate(name="Vorsitzgremium"), _ACTOR)
     assert kept.chair_role_id == chair_id
-    await session.delete(await session.get(GremiumRole, chair_id))
+    await session.delete(await session.get(TeamRole, chair_id))
     await session.commit()
     row = await session.get(Gremium, own.id)
     assert row is not None

@@ -29,7 +29,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import RedisBroker
 from app.modules.livevote.locks import RedisLocker
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
@@ -41,6 +41,7 @@ from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -89,21 +90,9 @@ async def _member(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "M"},
-        permissions=["protocol.write"],
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", ["protocol.write"])
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=p.id,
-            gremium_id=gremium.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, p.id, role)
     await session.flush()
     return p
 
@@ -224,16 +213,9 @@ async def test_list_filter_gremien_visibility(session: AsyncSession) -> None:
     await session.flush()
 
     member = await _member(session, g_with)
-    role2 = GremiumRole(gremium_id=g_empty.id, key=f"r-{uuid.uuid4()}", name_i18n={"de": "M"})
-    session.add(role2)
+    role2 = await gremium_role(session, g_empty.id, f"r-{uuid.uuid4()}")
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=member.id,
-            gremium_id=g_empty.id,
-            gremium_role_id=role2.id,
-        )
-    )
+    await add_membership(session, member.id, role2)
     session.add(Meeting(gremium_id=g_with.id, title="A", date=_date(2026, 7, 1), status="planned"))
     session.add(Meeting(gremium_id=g_other.id, title="B", date=_date(2026, 7, 2), status="planned"))
     await session.commit()

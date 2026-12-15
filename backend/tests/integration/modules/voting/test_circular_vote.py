@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.voting.circular import CircularService
 from app.modules.voting.models import Vote
 from app.modules.voting.poll_mails import notify_poll_started
@@ -28,6 +27,7 @@ from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_vote,
@@ -54,13 +54,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 async def _members(session: AsyncSession, gremium_id: uuid.UUID, count: int) -> list[str]:
     """Add ``count`` members with ``vote.cast`` and return their subs."""
-    role = GremiumRole(
-        gremium_id=gremium_id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "Mitglied"},
-        permissions=["vote.cast", "vote.read"],
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", ["vote.cast", "vote.read"])
     await session.flush()
     rows = [
         PrincipalRow(sub=f"c-{uuid.uuid4()}", display_name=f"M{i}", email=f"m{i}@x.de")
@@ -68,10 +62,8 @@ async def _members(session: AsyncSession, gremium_id: uuid.UUID, count: int) -> 
     ]
     session.add_all(rows)
     await session.flush()
-    session.add_all(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        for row in rows
-    )
+    for row in rows:
+        await add_membership(session, row.id, role)
     await session.commit()
     return [row.sub for row in rows]
 

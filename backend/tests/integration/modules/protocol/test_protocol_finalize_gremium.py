@@ -13,18 +13,19 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.gremium_roles import GremiumRoleService
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.livevote.service import MeetingService
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
+from app.shared.permissions import PERMISSION_SCOPE
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -39,11 +40,10 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _setup(session: AsyncSession) -> tuple[Gremium, Meeting, Protocol]:
-    """Create a gremium with its forced roles, a closed meeting and a draft protocol."""
+    """Create a gremium with a team, a closed meeting and a draft protocol."""
     gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
     session.add(gremium)
     await session.flush()
-    await GremiumRoleService(session).ensure_forced_roles(gremium.id)
     meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status="closed")
     session.add(meeting)
     await session.flush()
@@ -53,27 +53,25 @@ async def _setup(session: AsyncSession) -> tuple[Gremium, Meeting, Protocol]:
     return gremium, meeting, protocol
 
 
-async def _member(session: AsyncSession, gremium: Gremium, role: GremiumRole) -> Principal:
+async def _member(session: AsyncSession, gremium: Gremium, role: uuid.UUID) -> Principal:
     row = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="M", email="m@x.de")
     session.add(row)
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=row.id,
-            gremium_id=gremium.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, row.id, role)
     await session.commit()
     return Principal(sub=row.sub)
 
 
-async def _forced(session: AsyncSession, gremium: Gremium, key: str) -> GremiumRole:
-    return (
-        await session.scalars(
-            select(GremiumRole).where(GremiumRole.gremium_id == gremium.id, GremiumRole.key == key)
-        )
-    ).one()
+#: The roles of the old forced Gremium roles: all team rights, or a vote and the board.
+_ROLE_PERMS: dict[str, tuple[str, ...]] = {
+    "manager": tuple(k for k, scope in PERMISSION_SCOPE.items() if scope == "team"),
+    "member": ("vote.cast", "todo.write"),
+    "vorstand": tuple(k for k, scope in PERMISSION_SCOPE.items() if scope == "team"),
+}
+
+
+async def _forced(session: AsyncSession, gremium: Gremium, key: str) -> uuid.UUID:
+    return await gremium_role(session, gremium.id, key, _ROLE_PERMS[key])
 
 
 async def test_forced_manager_role_finalizes(session: AsyncSession) -> None:
@@ -98,14 +96,9 @@ async def test_custom_session_manage_role_without_finalize_gets_403(
     session: AsyncSession,
 ) -> None:
     gremium, meeting, protocol = await _setup(session)
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key="sitzungsleitung",
-        name_i18n={"de": "Sitzungsleitung"},
-        permissions=["session.manage", "protocol.write"],
+    role = await gremium_role(
+        session, gremium.id, "sitzungsleitung", ("session.manage", "protocol.write")
     )
-    session.add(role)
-    await session.flush()
     chair = await _member(session, gremium, role)
     out = await MeetingService(session).get(meeting.id, chair)
     assert (out.can_manage, out.can_write, out.can_finalize) == (True, True, False)

@@ -115,6 +115,19 @@ def _type_label_pairs(
     )
 
 
+def _membership_revertable(data: Mapping[str, Any]) -> bool:
+    """Tell whether a membership entry by hand is revertable (spec 003551).
+
+    An add or a removal needs its term, a change or an end needs the term before.
+    """
+    change = data.get("change")
+    if "validFrom" not in data or "roleId" not in data:
+        return False
+    if change in ("added", "deleted"):
+        return True
+    return change in ("changed", "ended") and "oldValidFrom" in data
+
+
 def _revertable_without_revision(action: str, data: Mapping[str, Any]) -> bool:
     """Tell whether an entry without a config revision is revertable.
 
@@ -131,6 +144,8 @@ def _revertable_without_revision(action: str, data: Mapping[str, Any]) -> bool:
             return bool(data.get("before"))
         case AuditAction.BUDGET_ALLOCATION_SET:
             return "previousAllocated" in data
+        case AuditAction.ROLE_CHANGE:
+            return _membership_revertable(data)
         case _:
             return action in REVERTABLE_BUDGET_ACTIONS
 

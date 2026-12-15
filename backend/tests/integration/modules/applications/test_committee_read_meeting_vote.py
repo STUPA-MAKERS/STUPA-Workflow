@@ -33,11 +33,12 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -92,21 +93,10 @@ async def _seed(session: AsyncSession) -> _Scenario:
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")
-    role = GremiumRole(
-        gremium_id=g_member.id,
-        key="member",
-        name_i18n={"de": "Mitglied"},
-        permissions=["vote.cast"],
-    )
-    session.add_all([principal, role])
+    role = await gremium_role(session, g_member.id, "member", ["vote.cast"])
+    session.add_all([principal])
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=principal.id,
-            gremium_id=g_member.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, principal.id, role)
 
     app_type = ApplicationType(
         gremium_id=g_member.id, key=f"t-{tag}", name_i18n={}, has_budget=True

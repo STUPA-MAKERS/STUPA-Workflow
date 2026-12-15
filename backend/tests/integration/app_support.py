@@ -13,16 +13,16 @@ from dataclasses import dataclass
 
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.models import Role, RoleAssignment
 from app.modules.auth.principal import Principal
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, root_role
 from tests.integration.conftest import clear_privacy_tables
 
 
@@ -85,7 +85,7 @@ async def add_principal(
     groups: list[str] | None = None,
     active: bool = True,
 ) -> uuid.UUID:
-    """Insert an account, optionally with a role assignment (``admin``, ``member``)."""
+    """Insert an account, optionally with a role of the root team (``admin``, ``member``)."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
         row = PrincipalRow(
@@ -98,9 +98,7 @@ async def add_principal(
         session.add(row)
         await session.flush()
         if role is not None:
-            role_id = await session.scalar(select(Role.id).where(Role.key == role))
-            assert role_id is not None
-            session.add(RoleAssignment(principal_id=row.id, role_id=role_id))
+            await add_membership(session, row.id, await root_role(session, role))
         await session.commit()
         return row.id
 

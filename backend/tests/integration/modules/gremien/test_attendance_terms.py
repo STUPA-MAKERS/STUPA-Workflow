@@ -27,9 +27,10 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.periods import term_start
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.gremien.test_gremien_tab import _client, app_for, maker
 
 __all__ = ["app_for", "maker"]
@@ -59,16 +60,8 @@ async def _terms(maker: async_sessionmaker[AsyncSession]) -> Terms:
         g = Gremium(name=f"STUPA {tag}", slug=f"stupa-{tag}")
         s.add(g)
         await s.flush()
-        lead_role = GremiumRole(
-            gremium_id=g.id,
-            key="lead",
-            name_i18n={"de": "Vorsitz"},
-            permissions=["session.manage"],
-        )
-        member_role = GremiumRole(
-            gremium_id=g.id, key="member", name_i18n={"de": "Mitglied"}, permissions=["vote.cast"]
-        )
-        s.add_all([lead_role, member_role])
+        lead_role = await gremium_role(s, g.id, "lead", ("session.manage",))
+        member_role = await gremium_role(s, g.id, "member", ("vote.cast",))
         people = {
             name: PrincipalRow(
                 sub=f"{name}-{tag}", display_name=name.title(), email=f"{name}-{tag}@x.de"
@@ -77,14 +70,8 @@ async def _terms(maker: async_sessionmaker[AsyncSession]) -> Terms:
         }
         s.add_all(people.values())
         await s.flush()
-        s.add_all(
-            [
-                GremiumMembership(
-                    principal_id=people[name].id, gremium_id=g.id, gremium_role_id=role.id
-                )
-                for name, role in (("lea", lead_role), ("anna", member_role), ("ben", member_role))
-            ]
-        )
+        for name, role in (("lea", lead_role), ("anna", member_role), ("ben", member_role)):
+            await add_membership(s, people[name].id, role)
         closed = datetime.now(UTC) - timedelta(days=1)
         meetings = {
             key: Meeting(

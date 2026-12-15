@@ -29,12 +29,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.protocol.service import ProtocolService
 from tests._support.document_service import configure_protocol, echo_printer
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -111,28 +112,10 @@ async def _seed_meeting(
     absent_member = Principal(sub=f"abs-{uuid.uuid4()}", display_name=_ABSENT_NAME)
     session.add_all([protokollant, present_member, absent_member])
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "Mitglied"},
-        permissions=["vote.cast"],
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", ["vote.cast"])
     await session.flush()
-    session.add_all(
-        [
-            GremiumMembership(
-                principal_id=present_member.id,
-                gremium_id=gremium.id,
-                gremium_role_id=role.id,
-            ),
-            GremiumMembership(
-                principal_id=absent_member.id,
-                gremium_id=gremium.id,
-                gremium_role_id=role.id,
-            ),
-        ]
-    )
+    await add_membership(session, present_member.id, role)
+    await add_membership(session, absent_member.id, role)
     meeting = Meeting(
         gremium_id=gremium.id,
         title="Sitzung",

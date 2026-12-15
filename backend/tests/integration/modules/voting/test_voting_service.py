@@ -32,7 +32,7 @@ from app.modules.auth.rbac import vote_group_key
 from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
@@ -44,6 +44,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -376,17 +377,9 @@ async def _gremium_member_with_vote_manage(
     row = PrincipalRow(sub=f"gm-{uuid.uuid4()}", display_name="GM", email="gm@x.de")
     session.add(row)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium_id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "VS"},
-        permissions=["vote.manage"],
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", ["vote.manage"])
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-    )
+    await add_membership(session, row.id, role)
     await session.commit()
     return Principal(sub=row.sub, permissions=set())
 
@@ -473,17 +466,9 @@ async def _add_member(session: AsyncSession, gremium_id: uuid.UUID, permissions:
     row = PrincipalRow(sub=f"m-{uuid.uuid4()}", display_name="M", email="m@x.de")
     session.add(row)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium_id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "R"},
-        permissions=permissions,
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", permissions)
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-    )
+    await add_membership(session, row.id, role)
     await session.commit()
 
 

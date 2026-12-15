@@ -17,10 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import MeetingService
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -39,21 +40,9 @@ async def _member(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "M"},
-        permissions=["protocol.write"],
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", ["protocol.write"])
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=p.id,
-            gremium_id=gremium.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, p.id, role)
     await session.flush()
     return p
 

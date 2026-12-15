@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
@@ -31,6 +30,7 @@ from app.modules.protocol.draft_mail import WATERMARK, DraftMailer
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
 from tests._support.document_service import PDF, FakeDocumentClient, echo_printer
+from tests._support.teams_db import add_member
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -60,23 +60,14 @@ async def _members(
 ) -> dict[str, PrincipalRow]:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=gremium_id, key=f"m-{tag}", name_i18n={"de": "Mitglied"}, permissions=[]
-        )
         rows = {
             name: PrincipalRow(sub=f"{name}-{tag}", display_name=name, email=f"{name}-{tag}@x.de")
             for name in names
         }
-        session.add_all([role, *rows.values()])
+        session.add_all(list(rows.values()))
         await session.flush()
-        session.add_all(
-            [
-                GremiumMembership(
-                    principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id
-                )
-                for row in rows.values()
-            ]
-        )
+        for row in rows.values():
+            await add_member(session, gremium_id, row.id, (), key=f"m-{tag}")
         await session.commit()
         return rows
 

@@ -20,13 +20,13 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingGuest
 from app.modules.protocol.router import get_known_names
 from app.modules.protocol.schemas import KnownNameOut
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.guest_apps import seed_guest_flow
+from tests._support.teams_db import add_member
 
 pytestmark = pytest.mark.integration
 
@@ -44,17 +44,9 @@ async def _member(session: AsyncSession, gremium_id: uuid.UUID, perms: list[str]
     """Add a member with a Gremium role that holds the permissions; return the sub."""
     sub = f"s-{uuid.uuid4()}"
     member = PrincipalRow(sub=sub, display_name="Mira Mitglied", email=f"{sub}@x.de")
-    role = GremiumRole(
-        gremium_id=gremium_id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "Rolle"},
-        permissions=perms,
-    )
-    session.add_all([member, role])
+    session.add(member)
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=member.id, gremium_id=gremium_id, gremium_role_id=role.id)
-    )
+    await add_member(session, gremium_id, member.id, perms, key=f"r-{uuid.uuid4()}")
     return sub
 
 

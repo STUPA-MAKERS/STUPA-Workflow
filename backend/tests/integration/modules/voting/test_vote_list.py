@@ -17,12 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_meeting,
@@ -50,14 +51,9 @@ async def _member(session: AsyncSession, gremium_id: uuid.UUID, perms: list[str]
     row = PrincipalRow(sub=f"m-{uuid.uuid4()}", display_name="M", email="m@x.de")
     session.add(row)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium_id, key=f"r-{uuid.uuid4()}", name_i18n={"de": "R"}, permissions=perms
-    )
-    session.add(role)
+    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", perms)
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-    )
+    await add_membership(session, row.id, role)
     await session.commit()
     return Principal(sub=row.sub)
 

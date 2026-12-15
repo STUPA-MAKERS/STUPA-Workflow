@@ -17,12 +17,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -141,9 +140,7 @@ async def test_the_roles_of_the_entries_and_the_live_gremium(
         )
         api.login(_creator(owner))
         async with maker() as session:
-            await session.execute(
-                delete(GremiumMembership).where(GremiumMembership.principal_id == reader_id)
-            )
+            await drop_memberships(session, reader_id)
             await session.commit()
         api.login(reader)
         assert client.get(f"/api/todos/boards/{bid}").status_code == 404

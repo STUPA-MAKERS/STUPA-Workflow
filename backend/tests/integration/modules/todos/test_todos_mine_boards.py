@@ -14,13 +14,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership
-from app.modules.teams.models import TeamMember
 from app.modules.todos.models import TodoAssignee
+from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -121,12 +119,7 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
         assert client.get(ROWS, headers={"If-None-Match": etag}).status_code == 200
 
     async with maker() as session:
-        await session.execute(
-            delete(GremiumMembership).where(
-                GremiumMembership.gremium_id == asta, GremiumMembership.principal_id == me_id
-            )
-        )
-        await session.execute(delete(TeamMember).where(TeamMember.principal_id == me_id))
+        await drop_memberships(session, me_id)
         await session.commit()
     with TestClient(api.app) as client:
         api.login(me)

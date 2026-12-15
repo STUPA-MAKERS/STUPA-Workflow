@@ -37,9 +37,10 @@ from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.teams_db import add_member
 
 GREMIUM_NAME = "StuPa"
 MEMBER_NAME = "Max Mitglied"
@@ -82,21 +83,9 @@ async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
         await session.flush()
         member = PrincipalRow(sub=member_sub, display_name=MEMBER_NAME)
         owner = PrincipalRow(sub=owner_sub, display_name=OWNER_NAME)
-        role = GremiumRole(
-            gremium_id=gremium.id,
-            key="member",
-            name_i18n={"de": "Mitglied"},
-            permissions=["vote.cast"],
-        )
-        session.add_all([member, owner, role])
+        session.add_all([member, owner])
         await session.flush()
-        session.add(
-            GremiumMembership(
-                principal_id=member.id,
-                gremium_id=gremium.id,
-                gremium_role_id=role.id,
-            )
-        )
+        await add_member(session, gremium.id, member.id)
         budget = Budget(
             parent_id=None,
             key=f"RM{tag}",

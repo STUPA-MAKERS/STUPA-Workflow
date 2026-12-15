@@ -18,9 +18,10 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.protocol.service import ProtocolService
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -45,19 +46,9 @@ async def _principal(
         session.add(row)
         await session.flush()
         if member:
-            role = GremiumRole(
-                gremium_id=gremium_id,
-                key=f"m-{sub}",
-                name_i18n={"de": "Mitglied"},
-                permissions=["vote.cast"],
-            )
-            session.add(role)
+            role = await gremium_role(session, gremium_id, f"m-{sub}", ["vote.cast"])
             await session.flush()
-            session.add(
-                GremiumMembership(
-                    principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id
-                )
-            )
+            await add_membership(session, row.id, role)
         if status is not None and meeting_id is not None:
             session.add(
                 MeetingAttendance(

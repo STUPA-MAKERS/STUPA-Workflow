@@ -20,16 +20,18 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.livevote.schemas import MeetingOut
 from app.modules.livevote.service.pubsub import BrokerPublisher
 from app.modules.meetings.models import Meeting, ProtocolKeeperPeriod
+from app.modules.teams.models import Membership
+from app.modules.teams.models import RolePermission as TeamRolePermission
+from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -45,17 +47,10 @@ async def _member(
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name=name, email=f"{sub}@x.de")
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{sub}",
-            name_i18n={"de": name},
-            permissions=permissions,
-        )
-        session.add_all([row, role])
+        role = await gremium_role(session, gremium_id, f"r-{sub}", permissions)
+        session.add_all([row])
         await session.flush()
-        session.add(
-            GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_membership(session, row.id, role)
         await session.commit()
     return sub, row.id
 
@@ -275,16 +270,17 @@ async def test_planned_keeper_is_checked_again_on_the_move(
         assert planned.status_code == 200, planned.text
         async with maker() as session:
             membership = (
-                await session.scalars(
-                    select(GremiumMembership).where(GremiumMembership.principal_id == bert)
-                )
+                await session.scalars(select(Membership).where(Membership.principal_id == bert))
             ).one()
             if loss == "membership":
                 await session.delete(membership)
             else:
-                role = await session.get(GremiumRole, membership.gremium_role_id)
-                assert role is not None
-                role.permissions = ["vote.cast"]
+                await session.execute(
+                    delete(TeamRolePermission).where(
+                        TeamRolePermission.role_id == membership.role_id,
+                        TeamRolePermission.permission != "vote.cast",
+                    )
+                )
             await session.commit()
         _as(api, anna_sub)
         moved = client.patch(url, json={"currentAgendaItemId": str(s.item_ids[1])})

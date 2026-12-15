@@ -28,17 +28,13 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import (
-    DelegationSubstitute,
-    Gremium,
-    GremiumMembership,
-    GremiumRole,
-)
+from app.modules.gremien.models import Gremium
 from app.modules.gremien_overview.router import get_notify_queue
 from app.modules.notifications.mail import CapturingMailSender, build_email_message
 from app.modules.notifications.queue import DirectMailQueue
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, add_substitute, gremium_role
 
 SENT = CapturingMailSender()
 
@@ -101,38 +97,21 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
         g = Gremium(name=f"STUPA {tag}", slug=f"stupa-notify-{tag}")
         s.add(g)
         await s.flush()
-        manager_role = GremiumRole(
-            gremium_id=g.id,
-            key="manager",
-            name_i18n={"de": "Manager"},
-            permissions=["members.notify"],
-        )
-        member_role = GremiumRole(
-            gremium_id=g.id, key="member", name_i18n={"de": "Mitglied"}, permissions=["vote.cast"]
-        )
+        manager_role = await gremium_role(s, g.id, "manager", ("members.notify",))
+        member_role = await gremium_role(s, g.id, "member", ("vote.cast",))
         manager = PrincipalRow(sub=f"mgr-{tag}", display_name="Mara Keller", email=f"m-{tag}@x.de")
         member = PrincipalRow(sub=f"mem-{tag}", display_name="Jonas", email=f"j-{tag}@x.de")
         gone = PrincipalRow(
             sub=f"off-{tag}", display_name="Off", email=f"o-{tag}@x.de", active=False
         )
         pool = PrincipalRow(sub=f"pool-{tag}", display_name="Pool", email=f"p-{tag}@x.de")
-        s.add_all([manager_role, member_role, manager, member, gone, pool])
+        s.add_all([manager, member, gone, pool])
         await s.flush()
-        s.add_all(
-            [
-                GremiumMembership(
-                    principal_id=manager.id, gremium_id=g.id, gremium_role_id=manager_role.id
-                ),
-                GremiumMembership(
-                    principal_id=member.id, gremium_id=g.id, gremium_role_id=member_role.id
-                ),
-                GremiumMembership(
-                    principal_id=gone.id, gremium_id=g.id, gremium_role_id=member_role.id
-                ),
-                DelegationSubstitute(gremium_id=g.id, substitute_principal_id=pool.id),
-                DelegationSubstitute(gremium_id=g.id, substitute_principal_id=member.id),
-            ]
-        )
+        await add_membership(s, manager.id, manager_role)
+        await add_membership(s, member.id, member_role)
+        await add_membership(s, gone.id, member_role)
+        await add_substitute(s, g.id, pool.id)
+        await add_substitute(s, g.id, member.id)
         await s.commit()
         return World(
             gremium_id=g.id,

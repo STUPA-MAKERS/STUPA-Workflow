@@ -59,11 +59,12 @@ from app.modules.flow.dispatch import NullActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.router import get_action_dispatcher
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -115,17 +116,10 @@ async def _member(
 ) -> PrincipalRow:
     """Create a principal with an active membership and a role with ``perms``."""
     row = PrincipalRow(sub=sub, display_name=sub)
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{sub}-{tag}"[:60],
-        name_i18n={"de": sub},
-        permissions=perms,
-    )
-    session.add_all([row, role])
+    role = await gremium_role(session, gremium.id, f"r-{sub}-{tag}"[:60], perms)
+    session.add_all([row])
     await session.flush()
-    session.add(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium.id, gremium_role_id=role.id)
-    )
+    await add_membership(session, row.id, role)
     return row
 
 

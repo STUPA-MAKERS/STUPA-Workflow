@@ -42,9 +42,12 @@ from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import DelegationSubstitute, Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Membership
+from app.modules.teams.models import Role as TeamRole
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
+from tests._support.teams_db import add_membership, add_substitute, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -112,28 +115,11 @@ async def _seed(session: AsyncSession) -> _Scenario:
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")
     substitute = PrincipalRow(sub=sc.substitute_sub, display_name="Vertretung")
-    role = GremiumRole(
-        gremium_id=g_member.id,
-        key="member",
-        name_i18n={"de": "Mitglied"},
-        permissions=["vote.cast"],
-    )
-    session.add_all([principal, substitute, role])
+    role = await gremium_role(session, g_member.id, "member", ["vote.cast"])
+    session.add_all([principal, substitute])
     await session.flush()
-    session.add(
-        DelegationSubstitute(
-            gremium_id=g_member.id,
-            member_principal_id=principal.id,
-            substitute_principal_id=substitute.id,
-        )
-    )
-    session.add(
-        GremiumMembership(
-            principal_id=principal.id,
-            gremium_id=g_member.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_substitute(session, g_member.id, substitute.id, (principal.id,))
+    await add_membership(session, principal.id, role)
 
     app_type = ApplicationType(
         gremium_id=g_member.id, key=f"t-{tag}", name_i18n={}, has_budget=True
@@ -313,8 +299,9 @@ async def test_a_gremium_that_decides_the_plan_reads_the_haushalt(session: Async
     sc = await _seed(session)
     tag = uuid.uuid4().hex[:8]
     gremium = await session.scalar(
-        select(GremiumMembership.gremium_id)
-        .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
+        select(TeamRole.team_id)
+        .join(Membership, Membership.role_id == TeamRole.id)
+        .join(PrincipalRow, PrincipalRow.id == Membership.principal_id)
         .where(PrincipalRow.sub == sc.member_sub)
     )
     assert gremium is not None

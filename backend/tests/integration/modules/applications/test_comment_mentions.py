@@ -34,20 +34,21 @@ from app.modules.applications.models import Application, Comment
 from app.modules.applications.schemas import ApplicationCreate, CommentOut
 from app.modules.applications.service import ApplicationsService
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.models import Role, RoleAssignment, RolePermission
 from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.notifications.mail import MailMessage, compute_idempotency_key
 from app.modules.notifications.models import NotificationPreference
+from app.modules.teams.holders import root_team_id
 from app.modules.todos.merge import rewrite_mentions
 from app.modules.voting.models import Vote
 from app.settings import load_settings
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_membership, gremium_role, team_role
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
@@ -74,11 +75,9 @@ class _World:
 
 
 async def _role(session: AsyncSession, perm: str) -> uuid.UUID:
-    role = Role(key=f"mention_{uuid.uuid4().hex[:8]}", name_i18n={})
-    session.add(role)
-    await session.flush()
-    session.add(RolePermission(role_id=role.id, permission=perm))
-    return role.id
+    root = await root_team_id(session)
+    assert root is not None
+    return await team_role(session, root, f"mention_{uuid.uuid4().hex[:8]}", (perm,))
 
 
 async def _seed(session: AsyncSession) -> _World:
@@ -87,10 +86,8 @@ async def _seed(session: AsyncSession) -> _World:
     session.add_all(gremien.values())
     await session.flush()
     roles = {
-        k: GremiumRole(gremium_id=g.id, key="member", name_i18n={}, permissions=["vote.cast"])
-        for k, g in gremien.items()
+        k: await gremium_role(session, g.id, "member", ("vote.cast",)) for k, g in gremien.items()
     }
-    session.add_all(roles.values())
 
     names = {
         "reader": "Rita Reader",
@@ -125,15 +122,9 @@ async def _seed(session: AsyncSession) -> _World:
         ("inactive", read),
         ("erased", read),
     ):
-        session.add(RoleAssignment(principal_id=rows[key].id, role_id=role))
+        await add_membership(session, rows[key].id, role)
     for key in ("vote", "view", "meet", "other"):
-        session.add(
-            GremiumMembership(
-                principal_id=rows[key].id,
-                gremium_id=gremien[key].id,
-                gremium_role_id=roles[key].id,
-            )
-        )
+        await add_membership(session, rows[key].id, roles[key])
     app_type = ApplicationType(
         gremium_id=gremien["vote"].id, key=f"t-{tag}", name_i18n={}, has_budget=True
     )

@@ -90,10 +90,10 @@ class Gremium(UUIDPkMixin, CreatedAtMixin, Base):
     #: NULL = no Vorsitz role. The delete of the role clears it.
     chair_role_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(
-            "gremium_role.id",
+            "team_role.id",
             ondelete="SET NULL",
             use_alter=True,
-            name="fk_gremium_chair_role_id_gremium_role",
+            name="fk_gremium_chair_role_id_team_role",
         ),
         nullable=True,
     )

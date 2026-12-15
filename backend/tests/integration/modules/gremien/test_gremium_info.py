@@ -26,9 +26,10 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -88,26 +89,14 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
         g = Gremium(name=f"STUPA {tag}", slug=f"stupa-info-{tag}")
         s.add(g)
         await s.flush()
-        manager_role = GremiumRole(
-            gremium_id=g.id, key="manager", name_i18n={"de": "Manager"}, permissions=["info.write"]
-        )
-        member_role = GremiumRole(
-            gremium_id=g.id, key="member", name_i18n={"de": "Mitglied"}, permissions=["vote.cast"]
-        )
+        manager_role = await gremium_role(s, g.id, "manager", ["info.write"])
+        member_role = await gremium_role(s, g.id, "member", ["vote.cast"])
         manager = PrincipalRow(sub=f"mgr-{tag}", display_name="Mara Keller", email=f"m-{tag}@x.de")
         member = PrincipalRow(sub=f"mem-{tag}", display_name="Jonas", email=f"j-{tag}@x.de")
-        s.add_all([manager_role, member_role, manager, member])
+        s.add_all([manager, member])
         await s.flush()
-        s.add_all(
-            [
-                GremiumMembership(
-                    principal_id=manager.id, gremium_id=g.id, gremium_role_id=manager_role.id
-                ),
-                GremiumMembership(
-                    principal_id=member.id, gremium_id=g.id, gremium_role_id=member_role.id
-                ),
-            ]
-        )
+        await add_membership(s, manager.id, manager_role)
+        await add_membership(s, member.id, member_role)
         await s.commit()
         return World(
             gremium_id=g.id,
