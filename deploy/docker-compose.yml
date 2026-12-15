@@ -128,6 +128,12 @@ services:
     volumes:
       # The worker is what actually dumps and restores, so it needs the same key.
       - ./secrets:/secrets:ro,z
+      # The built-in UI texts, read-only, as in the api service. The document builders
+      # (protocol, Antrag, budget plan) take their fixed labels from them (spec 003363),
+      # and the worker renders these documents.
+      - ../frontend/src/app/core/i18n/catalog:/opt/ui-catalog:ro
+    environment:
+      UI_CATALOG_DIR: /opt/ui-catalog
     depends_on:
       migrate:
         condition: service_completed_successfully
