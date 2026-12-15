@@ -1,6 +1,7 @@
 /**
- * The DE and EN catalogs are lazy chunks. `setup-jest.ts` registers it for every other spec, so
- * these tests load a fresh copy of the module to see the state before the first load.
+ * The app loads the DE and EN catalogs from the server (spec 003700). `setup-jest.ts`
+ * registers them for every other spec, so these tests load a fresh copy of the module to
+ * see the state before the first load.
  */
 type Module = typeof import('./translations');
 
@@ -12,15 +13,28 @@ function fresh(): Module {
   return mod;
 }
 
-describe('loadCatalog', () => {
-  afterEach(() => jest.dontMock('./translations.en'));
+const TEXTS: Record<string, Record<string, string>> = {
+  '/api/i18n/catalog/de': { 'action.login': 'Anmelden' },
+  '/api/i18n/catalog/en': { 'action.login': 'Sign in' },
+};
 
-  it('starts empty and fills DE and EN from their chunks, DE into the object others hold', async () => {
+function serve(status = 200): jest.Mock {
+  const fetchMock = jest.fn((url: string) =>
+    Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(TEXTS[url]) }),
+  );
+  Object.defineProperty(globalThis, 'fetch', { value: fetchMock, configurable: true, writable: true });
+  return fetchMock;
+}
+
+describe('loadCatalog', () => {
+  it('starts empty and fills DE and EN from the server, DE into the object others hold', async () => {
+    const fetchMock = serve();
     const mod = fresh();
     expect(mod.isCatalogLoaded('de')).toBe(false);
     expect(mod.de['action.login']).toBeUndefined();
     const held = mod.de;
     await mod.loadCatalog('de');
+    expect(fetchMock).toHaveBeenCalledWith('/api/i18n/catalog/de', { credentials: 'same-origin' });
     expect(mod.isCatalogLoaded('de')).toBe(true);
     expect(held['action.login']).toBe('Anmelden');
     expect(mod.CATALOG.de).toBe(held);
@@ -33,19 +47,20 @@ describe('loadCatalog', () => {
     expect(mod.CATALOG.en['action.login']).toBe('Sign in');
   });
 
-  it('resolves at once for a loaded locale', async () => {
+  it('shares a running load and resolves at once for a loaded locale', async () => {
+    const fetchMock = serve();
     const mod = fresh();
-    await mod.loadCatalog('de');
+    const first = mod.loadCatalog('de');
+    expect(mod.loadCatalog('de')).toBe(first);
+    await first;
     await expect(mod.loadCatalog('de')).resolves.toBeUndefined();
-    expect(mod.CATALOG.de['action.login']).toBe('Anmelden');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects and keeps the catalog when the chunk does not load', async () => {
-    jest.doMock('./translations.en', () => {
-      throw new Error('offline');
-    });
+  it('rejects and keeps the catalog when the server fails', async () => {
+    serve(503);
     const mod = fresh();
-    await expect(mod.loadCatalog('en')).rejects.toThrow('offline');
+    await expect(mod.loadCatalog('en')).rejects.toThrow('catalog en: HTTP 503');
     expect(mod.isCatalogLoaded('en')).toBe(false);
     expect(mod.CATALOG.en).toEqual({});
   });

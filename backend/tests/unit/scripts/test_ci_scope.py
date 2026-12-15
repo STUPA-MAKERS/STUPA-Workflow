@@ -59,7 +59,7 @@ def test_backend_test_change_does_not_run_mcp() -> None:
 @pytest.mark.parametrize(
     ("path", "part"),
     [
-        ("frontend/src/app/core/i18n/catalog/de.json", "backend"),
+        ("backend/app/modules/translations/catalog/de.json", "frontend"),
         ("specs/protocols/integrations/webhooks/x.schema.json", "backend"),
         ("specs/structures/backend/models/003201_models-meetings.md", "backend"),
         ("deploy/db/roles.sql", "backend"),

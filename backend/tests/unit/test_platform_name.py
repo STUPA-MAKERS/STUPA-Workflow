@@ -58,5 +58,5 @@ def test_no_visible_text_names_the_old_product_name() -> None:
 
 
 def test_the_sources_exist() -> None:
-    assert (_ROOT / "frontend/src/app/core/i18n/catalog/de.json").is_file()
+    assert (_ROOT / "backend/app/modules/translations/catalog/de.json").is_file()
     assert len(_files()) > 100

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -254,27 +254,37 @@ async def test_bundle_resolves_the_locale(
     assert list(overrides) == chain
 
 
-def test_catalog_reads_the_configured_directory(
+def test_catalog_reads_its_package_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "de.json").write_text(
         json.dumps({"z.last": "Ende", "a.first": "{n} von {total} {n}"}), "utf-8"
     )
     (tmp_path / "en.json").write_text(json.dumps({"a.first": "{n} of {total}"}), "utf-8")
-    monkeypatch.setattr(
-        catalog_mod, "get_settings", lambda: SimpleNamespace(ui_catalog_dir=str(tmp_path))
-    )
-    catalog_mod.builtin_texts.cache_clear()
-    catalog_mod.catalog.cache_clear()
+    monkeypatch.setattr(catalog_mod, "CATALOG_DIR", tmp_path)
+    _clear_catalog_caches()
     try:
-        assert catalog_mod.catalog_dir() == tmp_path
         assert catalog_mod.builtin_texts() == {
             "a.first": BuiltinText(de="{n} von {total} {n}", en="{n} of {total}"),
             "z.last": BuiltinText(de="Ende", en=None),
         }
         assert catalog_mod.catalog() == {"a.first": ("n", "total"), "z.last": ()}
+        file = catalog_mod.catalog_file("de")
+        assert file.body == (tmp_path / "de.json").read_bytes()
+        assert file.etag == f'"{hashlib.sha256(file.body).hexdigest()}"'
     finally:
-        catalog_mod.builtin_texts.cache_clear()
-        catalog_mod.catalog.cache_clear()
-    monkeypatch.setattr(catalog_mod, "get_settings", lambda: SimpleNamespace(ui_catalog_dir=None))
-    assert catalog_mod.catalog_dir() == catalog_mod._REPO_DIR
+        _clear_catalog_caches()
+
+
+def test_catalog_is_package_data_beside_the_module() -> None:
+    """Spec 003700: the texts are in the backend package, not in the frontend source."""
+    assert Path(catalog_mod.__file__).resolve().parent / "catalog" == catalog_mod.CATALOG_DIR
+    assert "frontend" not in catalog_mod.CATALOG_DIR.parts
+    for locale in ("de", "en"):
+        assert (catalog_mod.CATALOG_DIR / f"{locale}.json").is_file()
+
+
+def _clear_catalog_caches() -> None:
+    catalog_mod.catalog_file.cache_clear()
+    catalog_mod.builtin_texts.cache_clear()
+    catalog_mod.catalog.cache_clear()
