@@ -91,7 +91,7 @@ describe('PublicDecisionsComponent', () => {
       '/decisions/stupa/p-1-1',
     );
     expect(within(row).getByText('Di, 29.09.2026 · 34. Sitzung des Studierendenparlaments')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Protokolle' })).toHaveAttribute('href', '/protocols/stupa');
+    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });
@@ -251,10 +251,12 @@ describe('PublicDecisionsComponent', () => {
     expect(screen.queryByRole('option', { name: /2030/ })).toBeNull();
   });
 
-  it('says that no decision is public yet and links to the protocols', async () => {
+  /** The empty state links the start page, not the protocols (spec 002402). */
+  it('says that no decision is public yet and links to the start page', async () => {
     await setup(makeApi({ decisions: jest.fn(() => of(page([]))) }));
     expect(screen.getByText('Noch keine öffentlichen Beschlüsse')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Protokolle/ })[1]).toHaveAttribute('href', '/protocols/stupa');
+    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
+    expect(screen.getByRole('link', { name: /Zur Startseite|Start/ })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 

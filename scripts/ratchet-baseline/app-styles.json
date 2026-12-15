@@ -463,7 +463,7 @@
   "frontend/src/app/pages/graph/graph.component.html": 52,
   "frontend/src/app/pages/graph/graph.component.scss": 320,
   "frontend/src/app/pages/graph/graph.component.ts": 1,
-  "frontend/src/app/pages/home.component.html": 34,
+  "frontend/src/app/pages/home.component.html": 19,
   "frontend/src/app/pages/home.component.scss": 193,
   "frontend/src/app/pages/home.component.ts": 1,
   "frontend/src/app/pages/invoices/invoice-detail/invoice-detail.component.html": 57,

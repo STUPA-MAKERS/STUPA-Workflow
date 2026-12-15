@@ -1173,7 +1173,7 @@ specs/
 | [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | replaced |
 | [002400](requirements/functional/public/public-pages/002400_protocols-per-gremium.md) | The public protocols have one page per Gremium | approved |
 | [002401](requirements/functional/public/public-pages/002401_decisions-per-gremium.md) | The public decisions have one page per Gremium | approved |
-| [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The protocols page and the decisions page do not link each other | draft |
+| [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The protocols page and the decisions page do not link each other | approved |
 | [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown Gremium page shows that it has no protocols | approved |
 | [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old Gremium filter link opens the page of the Gremium | approved |
 | [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
@@ -1181,7 +1181,7 @@ specs/
 | [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
 | [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
 | [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
-| [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | draft |
+| [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |

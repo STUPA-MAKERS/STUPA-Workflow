@@ -32,8 +32,8 @@ import { parseDay, weekdayDate } from '@shared/date-format';
  * side the newest protocol opens at first.
  *
  * The search (meeting title and the text of the public agenda items) and the Semester chip
- * filter on the server. "Weitere Protokolle laden" appends the next page. The head links the
- * decisions of the same Gremium (spec 002402). A slug of no public Gremium shows the empty
+ * filter on the server. "Weitere Protokolle laden" appends the next page. The head has no link
+ * to the decisions (spec 002402). A slug of no public Gremium shows the empty
  * state (spec 002403). The kit public screen (ui-kit 002245) draws the crumbs, the head and the
  * first load; the body keeps the list on the page while a search reads again, so the search
  * field keeps its focus. The page is `noindex`.
@@ -92,8 +92,6 @@ export class PublicProtocolsComponent {
   });
   protected readonly selectedId = this.detail.selectedId;
   protected readonly split = this.detail.split;
-  /** One view at a time with a row open: the detail is a page of its own, without the lede. */
-  protected readonly detailPage = computed(() => !this.split() && this.selectedId() !== null);
 
   protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
     this.loading()
@@ -122,21 +120,6 @@ export class PublicProtocolsComponent {
       { label: this.i18n.translate('publicProtocols.title'), link: { commands: ['/protocols'] } },
       ...(g ? [{ label: g.name }] : []),
     ];
-  });
-
-  /** The decisions of the same Gremium (spec 002402). */
-  protected readonly actions = computed<readonly Action[]>(() => {
-    const g = this.gremium();
-    return g
-      ? [
-          {
-            key: 'decisions',
-            label: this.i18n.translate('publicDecisions.link'),
-            icon: 'vote',
-            route: { commands: ['/decisions', g.slug] },
-          },
-        ]
-      : [];
   });
 
   /**

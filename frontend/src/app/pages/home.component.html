@@ -13,45 +13,16 @@
   }
 
   <div class="home__choices home__choices--three">
-    <a routerLink="/apply" class="home__choice">
-      <app-icon class="home__icon" name="form" [size]="24" />
-      <span class="home__choice-title">{{ 'home.choice.apply.title' | t }}</span>
-      <span class="home__choice-desc">{{ 'home.choice.apply.desc' | t }}</span>
-      <span class="home__go" aria-hidden="true">
-        {{ 'home.choice.go' | t }} <app-icon name="arrow" [size]="15" />
-      </span>
-    </a>
-
-    @if (protocolTotal() > 0) {
-      <a routerLink="/protocols" class="home__choice">
-        <app-icon class="home__icon" name="archive" [size]="24" />
-        <span class="home__choice-title">{{ 'home.choice.protocols.title' | t }}</span>
-        <span class="home__choice-desc">{{ 'home.choice.protocols.desc' | t }}</span>
+    @for (c of choices(); track c.key) {
+      <a [routerLink]="c.link" class="home__choice">
+        <app-icon class="home__icon" [name]="c.icon" [size]="24" />
+        <span class="home__choice-title">{{ c.title | t }}</span>
+        <span class="home__choice-desc">{{ c.desc | t: { account: ('login.accountName' | t) } }}</span>
         <span class="home__go" aria-hidden="true">
           {{ 'home.choice.go' | t }} <app-icon name="arrow" [size]="15" />
         </span>
       </a>
     }
-
-    @if (calendarOn()) {
-    <a routerLink="/public-calendar" class="home__choice">
-      <app-icon class="home__icon" name="cal" [size]="24" />
-      <span class="home__choice-title">{{ 'home.choice.calendar.title' | t }}</span>
-      <span class="home__choice-desc">{{ 'home.choice.calendar.desc' | t }}</span>
-      <span class="home__go" aria-hidden="true">
-        {{ 'home.choice.go' | t }} <app-icon name="arrow" [size]="15" />
-      </span>
-    </a>
-    }
-
-    <a routerLink="/login" class="home__choice">
-      <app-icon class="home__icon" name="user" [size]="24" />
-      <span class="home__choice-title">{{ 'home.choice.login.title' | t }}</span>
-      <span class="home__choice-desc">{{ 'home.choice.login.desc' | t: { account: ('login.accountName' | t) } }}</span>
-      <span class="home__go" aria-hidden="true">
-        {{ 'home.choice.go' | t }} <app-icon name="arrow" [size]="15" />
-      </span>
-    </a>
   </div>
 
   @if (protocolTotal() > 0) {

@@ -82,7 +82,7 @@ describe('PublicProtocolsComponent', () => {
     );
     expect(row.querySelector('app-date-block')).not.toBeNull();
     expect(screen.getByText('1 Protokoll')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Beschlüsse' })).toHaveAttribute('href', '/decisions/stupa');
+    expect(document.querySelector('a[href="/decisions/stupa"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });

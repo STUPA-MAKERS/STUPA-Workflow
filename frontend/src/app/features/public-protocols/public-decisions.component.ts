@@ -33,7 +33,7 @@ import { decisionQuestion, useNoindex } from './public-protocols.util';
  * A motion shows its question, its date, the title of its meeting, its result and the
  * sums of the votes. An election shows its question and its date only. No row names a
  * person. The search (the question) and the Semester chip filter on the server. The head
- * links the protocols of the same Gremium (spec 002402). A slug of no public Gremium shows
+ * has no link to the protocols (spec 002402). A slug of no public Gremium shows
  * the empty state (spec 002403). The kit public screen (ui-kit 002245) draws the column, the
  * crumbs, the head and the first load; the body keeps the list on the page while a search
  * reads again. The page is `noindex`.
@@ -92,8 +92,6 @@ export class PublicDecisionsComponent {
   });
   protected readonly selectedId = this.detail.selectedId;
   protected readonly split = this.detail.split;
-  /** One view at a time with a row open: the detail is a page of its own, without the lede. */
-  protected readonly detailPage = computed(() => !this.split() && this.selectedId() !== null);
 
   protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
     this.loading()
@@ -124,24 +122,6 @@ export class PublicDecisionsComponent {
     ];
   });
 
-  /** The protocols of the same Gremium (spec 002402). */
-  private readonly protocolsAction = computed<Action | null>(() => {
-    const g = this.gremium();
-    return g
-      ? {
-          key: 'protocols',
-          label: this.i18n.translate('publicProtocols.link'),
-          icon: 'file',
-          route: { commands: ['/protocols', g.slug] },
-        }
-      : null;
-  });
-
-  protected readonly actions = computed<readonly Action[]>(() => {
-    const a = this.protocolsAction();
-    return a ? [a] : [];
-  });
-
   /**
    * The state of the screen: the first load, an unknown slug (spec 002403), a Gremium without
    * public decisions, a failed first read. After the first page the screen stays `ready`.
@@ -161,8 +141,8 @@ export class PublicDecisionsComponent {
     return { state: 'ready', data: null };
   });
 
-  /** The button of the empty state: the list of Gremien, or the protocols of the Gremium. */
-  protected readonly emptyAction = computed<Action | null>(() =>
+  /** The button of the empty state: the list of Gremien, or the start page (spec 002402). */
+  protected readonly emptyAction = computed<Action>(() =>
     this.unknown()
       ? {
           key: 'all',
@@ -170,7 +150,12 @@ export class PublicDecisionsComponent {
           icon: 'back',
           route: { commands: ['/decisions'] },
         }
-      : this.protocolsAction(),
+      : {
+          key: 'home',
+          label: this.i18n.translate('publicProtocols.empty.home'),
+          icon: 'back',
+          route: { commands: ['/'] },
+        },
   );
 
   /** "12 Beschlüsse", or "3 Treffer" with a search text. */
