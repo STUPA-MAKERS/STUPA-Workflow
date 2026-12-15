@@ -1177,7 +1177,7 @@ specs/
 | [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown Gremium page shows that it has no protocols | approved |
 | [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old Gremium filter link opens the page of the Gremium | approved |
 | [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
-| [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | approved |
+| [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | draft |
 | [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
 | [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
 | [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
