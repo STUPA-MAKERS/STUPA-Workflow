@@ -16,7 +16,7 @@
       </div>
     </article>
   } @else {
-    <h1 class="lg__heading">{{ 'login.heading' | t }}</h1>
+    <h1 class="lg__heading" [class.sr-only]="!phone()">{{ 'login.heading' | t }}</h1>
     @if (linkInvalid) {
       <app-note kind="warn" icon="clock" role="status">{{ 'login.linkInvalid' | t }}</app-note>
     }

@@ -11,6 +11,8 @@ import {
   ButtonLinkComponent,
   IconComponent,
   InputComponent,
+  MEDIA,
+  mediaQuery,
   NoteComponent,
   StatusTextComponent,
 } from '@stupa-makers/ui-kit';
@@ -56,6 +58,8 @@ export class LoginComponent {
   private readonly route = inject(ActivatedRoute);
 
   /** The page was opened from an invalid login link (`?link=invalid`). */
+  /** On a phone the header has no path, so the title shows there only (spec 003499, github.com/STUPA-MAKERS/ui-kit:003493). */
+  protected readonly phone = mediaQuery(MEDIA.phone);
   readonly linkInvalid = this.route.snapshot.queryParamMap.get('link') === 'invalid';
 
   readonly email = signal('');

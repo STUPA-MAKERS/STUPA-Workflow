@@ -6,7 +6,9 @@
 }
 .lg {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  justify-content: center;
   gap: var(--space-4);
   width: 100%;
   padding-block: var(--space-4) var(--space-6);
@@ -18,8 +20,8 @@
   align-items: stretch;
   gap: var(--space-4);
 }
-// The title has the size of a public page title (spec github.com/STUPA-MAKERS/ui-kit:000677): the `h1` of the base styles,
-// the same as "Antrag stellen". It sets no size of its own.
+// Above a phone the path in the header names the page, so the title is only for a screen reader
+// (spec github.com/STUPA-MAKERS/ui-kit:003493) and the tiles stand in the vertical centre.
 .lg__heading {
   margin: 0;
 }
@@ -138,7 +140,21 @@
   border-radius: 4px;
 }
 
+// On a phone the tiles stand at the end of the page and the title is centred in the free room
+// above them, at the size of the welcome title of the start page (spec 003499).
 @include bp.phone {
+  .lg {
+    justify-content: flex-end;
+  }
+  .lg__heading {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: var(--fs-d2);
+    line-height: var(--lh-d2);
+  }
   .lg__actions--pair {
     align-self: stretch;
     flex-direction: column-reverse;

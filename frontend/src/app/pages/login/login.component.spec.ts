@@ -7,6 +7,9 @@ import { AuthService } from '@core/auth/auth.service';
 import { AltchaService } from '../../features/apply/altcha.service';
 import { LoginComponent } from './login.component';
 
+import { MEDIA } from '@stupa-makers/ui-kit';
+import { matchMediaQueries } from '../../../testing/meeting-fixtures';
+
 async function setup(request: jest.Mock = jest.fn(() => of(undefined)), query: Record<string, string> = {}) {
   localStorage.setItem('ap.locale', 'de');
   const auth = { login: jest.fn() };
@@ -47,6 +50,22 @@ describe('LoginComponent', () => {
     expect(mail).not.toHaveClass('lg__card--link');
     expect(within(mail).getByRole('textbox')).toBeInTheDocument();
     expect(within(mail).getByRole('button', { name: 'Link senden' })).toBeInTheDocument();
+  });
+
+  /** Spec 003499, github.com/STUPA-MAKERS/ui-kit:003493: the path names the page above a phone. */
+  it('keeps the title only for a screen reader above a phone', async () => {
+    await setup();
+    expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).toHaveClass('sr-only');
+  });
+
+  it('shows the title on a phone', async () => {
+    const restore = matchMediaQueries(MEDIA.phone);
+    try {
+      await setup();
+      expect(screen.getByRole('heading', { level: 1, name: 'Anmelden' })).not.toHaveClass('sr-only');
+    } finally {
+      restore();
+    }
   });
 
   it('sends only a well-formed address with a solved ALTCHA', async () => {
