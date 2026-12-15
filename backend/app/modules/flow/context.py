@@ -10,7 +10,6 @@ deciding Gremium, and form field values and types for `compare`.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -20,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.application_types.models import ApplicationType
 from app.modules.applications.decision import committed_amount
 from app.modules.applications.models import Application
-from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.budget.decision import effective_decision_gremium
 from app.modules.budget.tree.stored import StoredOps
@@ -28,7 +26,7 @@ from app.modules.budget.tree_models import Budget, BudgetAllocation, BudgetExpen
 from app.modules.files.models import Attachment
 from app.modules.flow.models import State
 from app.modules.forms.models import FormField
-from app.modules.gremien.models import GremiumMembership
+from app.modules.teams import holders
 from app.shared.guards import GuardContext
 
 #: Form field type to `compare` value type: number, currency, date, text or bool.
@@ -51,21 +49,10 @@ async def committee_ids_for_sub(session: AsyncSession, sub: str | None) -> froze
     """Return the Gremium ids where `sub` is a member."""
     if not sub:
         return frozenset()
-    datetime.now(UTC)
-    rows = (
-        (
-            await session.execute(
-                select(GremiumMembership.gremium_id)
-                .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-                .where(
-                    PrincipalRow.sub == sub,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return frozenset(str(g) for g in rows)
+    account = await holders.account_id_of_sub(session, sub)
+    if account is None:
+        return frozenset()
+    return frozenset(str(g) for g in await holders.team_ids_of_account(session, account))
 
 
 async def _budget_fits(session: AsyncSession, app: Application) -> bool:
@@ -218,8 +205,7 @@ async def build_base_context(
     budget and fields. The actor fields keep their empty defaults. Overlay
     them per actor with `with_actor`.
     """
-    raw_roles = app.data.get("_applicantRoles") if isinstance(app.data, dict) else None
-    applicant_roles = frozenset(raw_roles) if isinstance(raw_roles, list) else frozenset()
+    applicant_roles = await holders.role_refs_of_sub(session, app.created_by)
     applicant_committees = await committee_ids_for_sub(session, app.created_by)
     application_type_key = await _application_type_key(session, app)
     has_attachment = await _has_attachment(session, app)
@@ -291,7 +277,11 @@ async def build_context(
     )
     return with_actor(
         base,
-        roles=frozenset(principal.roles),
+        roles=(
+            await holders.role_refs_of_sub(session, principal.sub)
+            if manual
+            else frozenset(principal.roles)
+        ),
         committees=actor_committees,
         is_applicant=as_applicant
         or (app.created_by is not None and principal.sub == app.created_by),

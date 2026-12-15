@@ -26,8 +26,8 @@ from sqlalchemy import ColumnElement, or_, select
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams import holders
 
 
 def planned_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
@@ -54,9 +54,7 @@ def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> Column
     count too. The clause uses `IN` subqueries, so a single query gives each principal
     once.
     """
-    members = select(GremiumMembership.principal_id).where(
-        GremiumMembership.gremium_id == gremium_id
-    )
+    members = holders.voting_member_ids_stmt(gremium_id)
     recorded = (
         ()
         if meeting_id is None

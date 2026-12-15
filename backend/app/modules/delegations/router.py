@@ -7,9 +7,9 @@ pool of a gremium.
 
 The server is authoritative for RBAC. Every route needs a session. The service
 checks the domain rules: gates, deadline, recipient circle and chains. A holder
-of `admin.delegations` sees and revokes every delegation. During a live meeting
+of `admin.offices` sees and revokes every delegation. During a live meeting
 the meeting lead (`session.manage` in the gremium) enters a substitution for a
-missing member and revokes a delegation. A holder of `admin.delegations`
+missing member and revokes a delegation. A holder of `admin.offices`
 or of the gremium role with `session.manage` manages the pool. The routes
 report errors as `ProblemDetail`.
 """
@@ -32,7 +32,6 @@ from app.modules.delegations.schemas import (
     DelegationOut,
     MeetingDelegationContext,
     RecipientOut,
-    SubstituteCreate,
     SubstituteOut,
     VoteDelegationStatus,
 )
@@ -181,29 +180,3 @@ async def list_substitutes(
 ) -> list[SubstituteOut]:
     """List the substitute pool of a gremium."""
     return await service.substitutes_list(gremium_id, principal)
-
-
-@router.post(
-    "/substitutes",
-    response_model=SubstituteOut,
-    status_code=201,
-    responses=_errors(400, 401, 403, 404, 409, 422),
-)
-async def create_substitute(
-    payload: SubstituteCreate, service: ServiceDep, principal: Member
-) -> SubstituteOut:
-    """Add a substitute to the pool of a gremium."""
-    return await service.substitute_create(payload, principal)
-
-
-@router.delete(
-    "/substitutes/{substitute_id}",
-    status_code=204,
-    responses=_errors(401, 403, 404),
-)
-async def delete_substitute(
-    substitute_id: UUID, service: ServiceDep, principal: Member
-) -> Response:
-    """Remove a substitute from the pool of a gremium."""
-    await service.substitute_delete(substitute_id, principal)
-    return Response(status_code=204)

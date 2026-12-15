@@ -22,7 +22,6 @@ erased account) drops out. The list is sorted by display name (casefold), then i
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -37,7 +36,7 @@ from app.modules.applications.access import (
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.people import PersonRef, permission_holders, person_of
-from app.modules.gremien.models import GremiumMembership
+from app.modules.teams import holders
 
 Row = tuple[UUID, str | None, str | None]
 
@@ -46,17 +45,11 @@ async def _committee_members(session: AsyncSession, gremien: set[UUID]) -> list[
     """Return the active members (any role) of the Gremien."""
     if not gremien:
         return []
-    datetime.now(UTC)
     rows = (
         await session.execute(
-            select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email)
-            .join(GremiumMembership, GremiumMembership.principal_id == PrincipalRow.id)
-            .where(
-                GremiumMembership.gremium_id.in_(gremien),
-                PrincipalRow.active.is_(True),
-                PrincipalRow.merged_into.is_(None),
+            select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
+                PrincipalRow.id.in_(holders.member_ids_stmt(gremien))
             )
-            .distinct()
         )
     ).all()
     return [(pid, name, email) for pid, name, email in rows]

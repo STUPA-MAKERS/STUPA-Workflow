@@ -11,6 +11,7 @@ The sync keeps it. The unique constraint on (principal, gremium) backs it.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import select
@@ -26,7 +27,9 @@ from app.modules.gremien.role_schemas import (
     GremiumRoleOut,
     GremiumRoleUpdate,
 )
+from app.modules.teams import holders
 from app.shared.errors import ConflictError, NotFoundError
+from app.shared.permissions import with_implied
 
 #: Granular per-gremium-role permissions of the meeting domain. The global
 #: permission set does not contain them. They apply inside the gremium only and
@@ -75,48 +78,67 @@ FORCED_ROLE_DEFAULT_PERMS: dict[str, list[str]] = {
 }
 
 
-async def active_gremium_roles(session: AsyncSession, sub: str) -> list[tuple[UUID, GremiumRole]]:
-    """Return a principal's (gremium, role) pairs."""
-    rows = (
-        await session.execute(
-            select(GremiumMembership.gremium_id, GremiumRole)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-            .where(PrincipalRow.sub == sub)
+@dataclass(frozen=True, slots=True)
+class HeldRole:
+    """A role that an account holds in a team other than the root team."""
+
+    id: UUID
+    team_id: UUID
+    key: str
+    name_i18n: dict[str, str]
+    permissions: list[str]
+
+
+async def active_gremium_roles(session: AsyncSession, sub: str) -> list[tuple[UUID, HeldRole]]:
+    """Return the (team, role) pairs that the account holds today (spec 003522).
+
+    The roles of the root team stay out: they give no membership (spec 003575).
+    """
+    account = await holders.account_id_of_sub(session, sub)
+    if account is None:
+        return []
+    root = await holders.root_team_id(session)
+    roles = [r for r in await holders.held_roles(session, account) if r.team_id != root]
+    perms = await holders.role_permissions(session, [r.id for r in roles])
+    return [
+        (
+            r.team_id,
+            HeldRole(
+                r.id,
+                r.team_id,
+                r.key,
+                dict(r.name_i18n or {}),
+                sorted(with_implied(perms.get(r.id, frozenset()))),
+            ),
         )
-    ).all()
-    return [(gid, role) for gid, role in rows]
+        for r in roles
+    ]
 
 
 async def gremium_ids_with_permission(session: AsyncSession, sub: str, perm: str) -> set[UUID]:
-    """Return gremium ids where the principal's active role grants ``perm``.
+    """Return the teams where an own role of the account holds ``perm`` today.
 
     This is the roster read without a request principal. A request path uses
-    ``app.modules.auth.policy``, which adds the OAuth scope cap.
+    ``app.modules.auth.policy``, which adds the OAuth scope cap and the roles of the
+    root team.
     """
     return {
-        gid
-        for gid, role in await active_gremium_roles(session, sub)
-        if perm in (role.permissions or [])
+        gid for gid, role in await active_gremium_roles(session, sub) if perm in role.permissions
     }
 
 
 async def gremium_member_ids(session: AsyncSession, sub: str) -> set[UUID]:
-    """Return gremium ids where the principal is a member (any role)."""
+    """Return the teams of which the account is a member today (any role)."""
     return {gid for gid, _ in await active_gremium_roles(session, sub)}
 
 
 async def gremium_reader_ids(session: AsyncSession, sub: str) -> set[UUID]:
-    """Return the Gremien whose committee read scope the principal holds.
+    """Return the teams whose read scope the account holds as a member.
 
-    These are the memberships (`gremium_member_ids`) and the Gremien in whose
-    substitute pool the principal stands. A pool substitute reads the applications,
-    the cost centers and the meetings of the Gremium like a member. The pool gives no
-    gremium permission (`vote.cast`, `todo.write`, ...): those stay with the roles.
+    A substitute holds a role of the team, so the substitutes are members too (spec
+    003563).
     """
-    from app.modules.gremien.pool import substitute_gremien_for_sub
-
-    return await gremium_member_ids(session, sub) | await substitute_gremien_for_sub(session, sub)
+    return await gremium_member_ids(session, sub)
 
 
 def _sanitize_perms(perms: list[str] | None) -> list[str]:

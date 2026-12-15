@@ -11,10 +11,8 @@ AMOUNT_CHANGED_KEY = "approved_amount_changed"
 AMOUNT_CHANGED_KIND = "status_update"
 
 AMOUNT_CHANGED_SUBJECT = {
-    "de": "Bewilligung geändert"
-    "{% if applicationTitle %}: „{{ applicationTitle }}“{% endif %}",
-    "en": "Approval changed"
-    '{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
+    "de": "Bewilligung geändert{% if applicationTitle %}: „{{ applicationTitle }}“{% endif %}",
+    "en": 'Approval changed{% if applicationTitle %}: "{{ applicationTitle }}"{% endif %}',
 }
 AMOUNT_CHANGED_BODY = {
     "de": "Hallo,\n\ndie Bewilligung Ihres Antrags"

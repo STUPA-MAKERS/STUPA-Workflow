@@ -44,9 +44,9 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.gremien.pool import members_for_substitute
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams import holders
 
 #: Advisory-lock base key. It serializes the delegation writes per meeting, so a
 #: concurrent insert cannot race the read-then-insert check of the no-chains rule
@@ -116,16 +116,7 @@ async def _meeting_live(session: AsyncSession, meeting_id: UUID, gremium_id: UUI
 
 async def _voting_member_ids(session: AsyncSession, gremium_id: UUID) -> set[UUID]:
     """Return the members whose gremium role holds `vote.cast`."""
-    rows = (
-        await session.execute(
-            select(GremiumMembership.principal_id, GremiumRole.permissions)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .where(
-                GremiumMembership.gremium_id == gremium_id,
-            )
-        )
-    ).all()
-    return {pid for pid, perms in rows if "vote.cast" in (perms or [])}
+    return set((await session.scalars(holders.voting_member_ids_stmt(gremium_id))).all())
 
 
 async def _find_seat(

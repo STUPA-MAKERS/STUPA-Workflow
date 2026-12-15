@@ -19,17 +19,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.models import Application
-from app.modules.auth.models import (
-    GroupMapping,
-    Principal,
-    Role,
-    RoleAssignment,
-)
+from app.modules.auth.models import Principal
 from app.modules.auth.principal import Principal as AuthPrincipal
 from app.modules.flow.context import build_base_context, with_actor
 from app.modules.flow.models import State, Transition
-from app.modules.gremien.models import GremiumMembership
 from app.modules.notifications.recipients import principal_rows_with_permission_stmt
+from app.modules.teams import holders
 from app.shared.guards import GuardContext, GuardError, eval_guard
 
 
@@ -49,11 +44,8 @@ async def _candidates_with_transition_permission(
 ) -> list[ActionableCandidate]:
     """Collect the candidates that may fire transitions, with resolved actor facts.
 
-    Roles follow the RBAC resolution of ``resolve_principal``. They combine the role
-    assignments with the GroupMapping roles of the OIDC groups of the principal.
-    Committees are the gremium ids
-    of the active GremiumMembership rows. The function runs a constant number of batch
-    queries and makes no per-candidate round trip.
+    The roles are the references of the held roles of the holder query (spec 003523),
+    the committees the teams of which the candidate is a member.
     """
     rows = (
         await session.execute(principal_rows_with_permission_stmt("application.transition"))
@@ -66,47 +58,17 @@ async def _candidates_with_transition_permission(
     if not seeds:
         return []
     ids = {pid for pid, _sub, _email, _groups in seeds}
-
-    groups_by_pid: dict[uuid.UUID, set[str]] = {
-        pid: set(groups) for pid, _sub, _email, groups in seeds
-    }
-    assignment_rows = (
-        await session.execute(
-            select(RoleAssignment.principal_id, Role.key)
-            .join(Role, Role.id == RoleAssignment.role_id)
-            .where(RoleAssignment.principal_id.in_(ids))
-        )
-    ).all()
-    all_groups: set[str] = set().union(*groups_by_pid.values())
-    mapping_rows = (
-        (
-            await session.execute(
-                select(GroupMapping.oidc_group, Role.key)
-                .join(Role, Role.id == GroupMapping.role_id)
-                .where(GroupMapping.oidc_group.in_(all_groups))
-            )
-        ).all()
-        if all_groups
-        else []
-    )
-    membership_rows = (
-        await session.execute(
-            select(GremiumMembership.principal_id, GremiumMembership.gremium_id).where(
-                GremiumMembership.principal_id.in_(ids),
-            )
-        )
-    ).all()
-    assigned = _grouped((pid, key) for pid, key in assignment_rows)
-    mapped = _grouped((group, key) for group, key in mapping_rows)
-    committees = _grouped((pid, str(gremium)) for pid, gremium in membership_rows)
-
+    refs = await holders.role_refs_by_account(session, ids)
+    membership_rows = [
+        (pid, str(team)) for pid in ids for team in await holders.team_ids_of_account(session, pid)
+    ]
+    committees = _grouped(membership_rows)
     return [
         ActionableCandidate(
             principal_id=pid,
             sub=sub,
             email=email,
-            roles=assigned.get(pid, frozenset())
-            | frozenset(role for group in groups_by_pid[pid] for role in mapped.get(group, ())),
+            roles=refs.get(pid, frozenset()),
             committees=committees.get(pid, frozenset()),
         )
         for pid, sub, email, _groups in seeds
@@ -275,13 +237,7 @@ async def _open_vote_casters(session: AsyncSession, app: Application, now: datet
     ).all()
     if not votes or app.vote_gremium_id is None:
         return []
-    member_ids = (
-        await session.scalars(
-            select(GremiumMembership.principal_id).where(
-                GremiumMembership.gremium_id == app.vote_gremium_id,
-            )
-        )
-    ).all()
+    member_ids = (await session.scalars(holders.member_ids_stmt([app.vote_gremium_id]))).all()
     voting = VotingService(session)
 
     async def casts_any(principal: AuthPrincipal) -> bool:

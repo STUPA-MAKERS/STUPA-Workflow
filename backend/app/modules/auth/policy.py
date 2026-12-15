@@ -1,23 +1,20 @@
-"""The shared policy of the gremium permissions.
+"""The shared policy of the permissions of the scope ``team``.
 
-This module is the one place for a gremium-scoped permission check. A global
-permission goes through ``Principal.has``. A gremium permission (``session.manage``,
-``vote.manage``, ``protocol.write``, ``protocol.finalize``, ``todo.write``,
-``todo.configure``) never enters ``Principal.permissions``, so ``has`` cannot cap
-it. The functions here apply the OAuth scope cap (``Principal.scope_allows``) to
-every path, the admin bypass included:
+This module is the one place for a check of a permission in a team. A permission of
+the scope ``organisation`` goes through ``Principal.has``. The functions here apply
+the OAuth scope cap (``Principal.scope_allows``) to every path:
 
-* ``admin_bypass`` — the admin role uses ``perm`` in every gremium.
-* ``held_gremium_ids`` / ``holds_gremium_permission`` — the own gremium role only.
-* ``gremium_ids_with`` / ``has_gremium_permission`` — the admin bypass or the own
-  gremium role. ``gremium_ids_with`` gives ``ALL_GREMIEN`` for the bypass.
-* ``can_view_gremium`` / ``gremium_view_scope`` — the visibility of a gremium.
+* ``admin_bypass`` — a role of the root team holds ``perm``, so it acts in every team
+  (spec 003538). The role ``admin`` holds a team permission only when it is given
+  (spec 003539).
+* ``held_gremium_ids`` / ``holds_gremium_permission`` — an own role of the team only.
+* ``gremium_ids_with`` / ``has_gremium_permission`` — a role of the root team or an
+  own role of the team. ``gremium_ids_with`` gives ``ALL_GREMIEN`` for the root team.
+* ``can_view_gremium`` / ``gremium_view_scope`` — the visibility of a team.
 
 The sub-based ``gremium_roles.gremium_ids_with_permission`` stays for the system
-and roster paths that have no request principal (principal resolution, quorum
-count, delegation eligibility, mail recipients). Without the scope cap, a
-``read`` token of a chair or of the minute-taker could manage the meeting and write the
-minutes.
+and roster paths that have no request principal (quorum count, delegation
+eligibility, mail recipients).
 """
 
 from __future__ import annotations
@@ -29,9 +26,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
-from app.modules.gremien import gremium_roles
 
-GREMIUM_VIEW_ALL: Final = "gremium.view_all"
+TEAM_VIEW: Final = "team.view"
 
 
 @final
@@ -66,12 +62,12 @@ def expand(scope: GremiumScope, every: Iterable[UUID]) -> set[UUID]:
 
 
 def admin_bypass(principal: Principal, perm: str) -> bool:
-    """Tell if the admin role lets ``principal`` use ``perm`` in every gremium.
+    """Tell if a role of the root team lets ``principal`` use ``perm`` in every team.
 
-    The bypass applies the scope cap: an admin token without ``perm`` in its scope
-    does not get it.
+    The check applies the scope cap: a token without ``perm`` in its scope does not
+    get it.
     """
-    return principal.is_admin and principal.scope_allows(perm)
+    return perm in principal.permissions and principal.scope_allows(perm)
 
 
 async def held_gremium_ids(
@@ -79,14 +75,13 @@ async def held_gremium_ids(
     principal: Principal,
     perm: str,
 ) -> set[UUID]:
-    """Return the gremien where the own gremium role grants ``perm``, scope-capped.
+    """Return the teams where an own role of the team grants ``perm``, scope-capped.
 
-    The admin bypass does not apply. A scoped OAuth token gets the empty set when
-    its scope does not contain ``perm``.
+    A role of the root team does not count. A scoped OAuth token gets the empty set
+    when its scope does not contain ``perm``.
     """
-    if not principal.scope_allows(perm):
-        return set()
-    return await gremium_roles.gremium_ids_with_permission(session, principal.sub, perm)
+    del session
+    return set(principal.team_ids_with(perm))
 
 
 async def holds_gremium_permission(
@@ -95,7 +90,7 @@ async def holds_gremium_permission(
     perm: str,
     gremium_id: UUID,
 ) -> bool:
-    """Tell if the own gremium role grants ``perm`` in ``gremium_id`` (no admin bypass)."""
+    """Tell if an own role of the team grants ``perm`` in ``gremium_id``."""
     return gremium_id in await held_gremium_ids(session, principal, perm)
 
 
@@ -104,10 +99,10 @@ async def gremium_ids_with(
     principal: Principal,
     perm: str,
 ) -> GremiumScope:
-    """Return the gremien where ``principal`` uses ``perm``: bypass or own role.
+    """Return the teams where ``principal`` uses ``perm``.
 
     Returns:
-        ``ALL_GREMIEN`` for the admin bypass, else the ids of ``held_gremium_ids``.
+        ``ALL_GREMIEN`` for a role of the root team, else ``held_gremium_ids``.
     """
     if admin_bypass(principal, perm):
         return ALL_GREMIEN
@@ -120,7 +115,7 @@ async def has_gremium_permission(
     perm: str,
     gremium_id: UUID,
 ) -> bool:
-    """Tell if ``principal`` uses ``perm`` in ``gremium_id``: bypass or own role."""
+    """Tell if ``principal`` uses ``perm`` in ``gremium_id``."""
     return gremium_id in await gremium_ids_with(session, principal, perm)
 
 
@@ -129,14 +124,11 @@ async def can_view_gremium(
     principal: Principal,
     gremium_id: UUID,
 ) -> bool:
-    """Tell if ``principal`` may see the Gremium ``gremium_id``.
+    """Tell if ``principal`` may see the team ``gremium_id``.
 
-    A principal sees a Gremium when it holds the global permission
-    ``gremium.view_all`` (the admin role included, scope-capped through ``has``),
-    or when it is a member of the Gremium. The membership path also
-    obeys the OAuth scope cap, so a token without the ``read`` scope sees no
-    Gremium. A read route that refuses answers 404, not 403, so the answer does
-    not tell that the Gremium exists.
+    A principal sees a team when it holds ``team.view`` there, by a role of the team
+    or of the root team (spec 003543). A read route that refuses answers 404, not
+    403, so the answer does not tell that the team exists.
     """
     visible = await gremium_view_scope(session, principal)
     return visible is None or gremium_id in visible
@@ -146,14 +138,10 @@ async def gremium_view_scope(
     session: AsyncSession,
     principal: Principal,
 ) -> set[UUID] | None:
-    """Return the Gremien that ``principal`` may see: ``None`` for every Gremium.
+    """Return the teams that ``principal`` may see: ``None`` for every team.
 
-    The set form of ``can_view_gremium``, for a reader that checks many Gremien at
-    once (the to-do links): ``gremium.view_all`` gives ``None``, a token without the
-    ``read`` scope the empty set, anyone else the memberships.
+    The set form of ``can_view_gremium``, for a reader that checks many teams at once.
     """
-    if principal.has(GREMIUM_VIEW_ALL):
+    if admin_bypass(principal, TEAM_VIEW):
         return None
-    if not principal.scope_allows(GREMIUM_VIEW_ALL):
-        return set()
-    return await gremium_roles.gremium_member_ids(session, principal.sub)
+    return await held_gremium_ids(session, principal, TEAM_VIEW)

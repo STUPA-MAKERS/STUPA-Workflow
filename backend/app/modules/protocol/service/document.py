@@ -15,12 +15,12 @@ from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.documents.service import anlage_reference
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.media.models import MarkdownDocument
 from app.modules.meetings.agenda_service import agenda_order, title_of
 from app.modules.meetings.keepers import agenda_positions, keeper_periods, principal_names
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
-from app.modules.meetings.present import VOTE_PERMISSION, meeting_present
+from app.modules.meetings.present import meeting_present
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.markdown import (
     KeeperLine,
@@ -37,6 +37,7 @@ from app.modules.protocol.public import PublicAttendance, PublicDecision, Public
 from app.modules.protocol.service.base import ProtocolServiceBase
 from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.snippets import _election_pairs, _repeat_marks, _snippet
+from app.modules.teams import holders
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.modules.voting.tally import meeting_quorate
@@ -171,11 +172,8 @@ class DocumentOps(ProtocolServiceBase):
         """Count the members of the Gremium whose role holds `vote.cast`."""
         return (
             await self.session.scalar(
-                select(func.count(GremiumMembership.principal_id.distinct()))
-                .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-                .where(
-                    GremiumMembership.gremium_id == gremium_id,
-                    GremiumRole.permissions.contains([VOTE_PERMISSION]),
+                select(func.count()).select_from(
+                    holders.voting_member_ids_stmt(gremium_id).subquery()
                 )
             )
         ) or 0

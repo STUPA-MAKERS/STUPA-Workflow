@@ -3,8 +3,9 @@
 Recipient kinds:
 
 ``{"kind":"group","ref":"stupa"}``: principals in the OIDC group ``ref``.
-``{"kind":"role","ref":"manager"}``: principals with an assignment of role ``ref``.
-``{"kind":"gremium","ref":"<id>"}``: current members of Gremium ``ref``.
+``{"kind":"role","ref":"<id or key>"}``: holders of the role ``ref`` (a role id, or the
+key of a role of the root team).
+``{"kind":"gremium","ref":"<id>"}``: the members that the team ``ref`` counts.
 ``{"kind":"email","ref":"a@b.c"}``: one fixed literal address.
 ``{"kind":"permission","ref":"x.y"}``: active principals that hold the permission.
 
@@ -24,71 +25,36 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, or_, select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import (
-    Principal,
-    Role,
-    RoleAssignment,
-    RolePermission,
-)
-from app.modules.gremien.models import GremiumMembership
-
-#: Admin role key; it bypasses every permission check. It must match ``Principal.has``,
-#: and the recipient resolution runs set-based in SQL, not through ``has``, so the key
-#: stays one constant.
-ADMIN_ROLE_KEY = "admin"
+from app.modules.auth.models import Principal
+from app.modules.teams import holders
 
 
-def _permission_conds(perm: str) -> list[ColumnElement[bool]]:
-    """Build the shared WHERE clauses of the permission-holder queries.
+def principals_with_permission_stmt(perm: str) -> Select[tuple[str | None]]:
+    """Select the mails of the active accounts that hold ``perm`` (spec 003522).
 
-    This function mirrors ``Principal.has`` in one place. It applies the admin bypass
-    and the RolePermission join, so every resolver builds the identical candidate set.
+    A permission of the scope ``organisation`` comes from the roles of the root team;
+    the role ``admin`` holds each of them by its rows (spec 003539).
     """
-    return [
+    return select(Principal.email).where(
+        Principal.id.in_(holders.permission_holder_ids_stmt(perm)),
         Principal.email.is_not(None),
-        Principal.active.is_(True),
-        or_(RolePermission.permission == perm, Role.key == ADMIN_ROLE_KEY),
-    ]
-
-
-def principals_with_permission_stmt(perm: str) -> Select[str | None]:
-    """Select the mails of active principals that hold ``perm``.
-
-    The principal needs a role assignment. The admin bypass always counts
-    (``ADMIN_ROLE_KEY``). The statement builds on ``_permission_conds``, so both
-    resolvers stay consistent with ``Principal.has``.
-    """
-    return (
-        select(Principal.email)
-        .join(RoleAssignment, RoleAssignment.principal_id == Principal.id)
-        .join(Role, Role.id == RoleAssignment.role_id)
-        .outerjoin(RolePermission, RolePermission.role_id == Role.id)
-        .where(*_permission_conds(perm))
-        .distinct()
     )
 
 
 def principal_rows_with_permission_stmt(
     perm: str,
-) -> Select[uuid.UUID, str, str | None, list[str] | None]:
-    """Select the identity rows of the permission holders.
+) -> Select[tuple[uuid.UUID, str, str | None, list[str] | None]]:
+    """Select the identity rows ``(id, sub, email, oidc_groups)`` of the holders of ``perm``.
 
-    The WHERE clauses match the mail statement. The projection
-    ``(id, sub, email, oidc_groups)`` lets the caller resolve the per-principal roles
-    and committees that guard evaluation needs. The admin arm stays in the seed and
-    mirrors ``Principal.has``. Admins are candidates only. A guard must still fire
-    before they receive mail.
+    The caller resolves the roles and the teams that the guard evaluation needs. A
+    holder is a candidate only: a guard must still fire before it receives mail.
     """
-    return (
-        select(Principal.id, Principal.sub, Principal.email, Principal.oidc_groups)
-        .join(RoleAssignment, RoleAssignment.principal_id == Principal.id)
-        .join(Role, Role.id == RoleAssignment.role_id)
-        .outerjoin(RolePermission, RolePermission.role_id == Role.id)
-        .where(*_permission_conds(perm))
-        .distinct()
+    return select(Principal.id, Principal.sub, Principal.email, Principal.oidc_groups).where(
+        Principal.id.in_(holders.permission_holder_ids_stmt(perm)),
+        Principal.email.is_not(None),
     )
 
 
@@ -151,42 +117,32 @@ class RecipientResolver:
         ).all()
         return [e for e in rows if e]
 
-    async def _emails_for_role(self, role_key: str) -> list[str]:
-        stmt = (
-            select(Principal.email)
-            .join(RoleAssignment, RoleAssignment.principal_id == Principal.id)
-            .join(Role, Role.id == RoleAssignment.role_id)
-            .where(
-                Role.key == role_key,
-                Principal.email.is_not(None),
-            )
+    async def _emails_for_role(self, role_ref: str) -> list[str]:
+        """Return the addresses of the holders of a role: a role id or a key of the root team."""
+        ids = await holders.role_ref_holder_ids(self.session, role_ref)
+        return await self._emails_of(ids)
+
+    async def _emails_of(self, ids: set[uuid.UUID]) -> list[str]:
+        if not ids:
+            return []
+        rows = await self.session.scalars(
+            select(Principal.email).where(Principal.id.in_(ids), Principal.email.is_not(None))
         )
-        rows = (await self.session.scalars(stmt)).all()
-        return [e for e in rows if e]
+        return [e for e in rows.all() if e]
 
     async def _emails_for_gremium(self, gremium_ref: str) -> list[str]:
-        """Return the addresses of the gremium members."""
+        """Return the addresses of the members that the team counts (spec 003563)."""
         try:
             gremium_id = uuid.UUID(gremium_ref)
         except (ValueError, AttributeError):
             return []
-        stmt = (
-            select(Principal.email)
-            .join(GremiumMembership, GremiumMembership.principal_id == Principal.id)
-            .where(
-                GremiumMembership.gremium_id == gremium_id,
-                Principal.email.is_not(None),
-            )
+        members = await holders.counted_member_ids_stmt(self.session, gremium_id)
+        rows = await self.session.scalars(
+            select(Principal.email).where(Principal.id.in_(members), Principal.email.is_not(None))
         )
-        rows = (await self.session.scalars(stmt)).all()
-        return [e for e in rows if e]
+        return [e for e in rows.all() if e]
 
     async def _emails_for_permission(self, perm: str) -> list[str]:
-        """Return the addresses of active principals that hold ``perm``.
-
-        A role assignment must grant the permission. The ``admin`` role always
-        counts.
-        """
-        stmt = principals_with_permission_stmt(perm)
-        rows = (await self.session.scalars(stmt)).all()
+        """Return the addresses of the active accounts that hold ``perm``."""
+        rows = (await self.session.scalars(principals_with_permission_stmt(perm))).all()
         return [e for e in rows if e]

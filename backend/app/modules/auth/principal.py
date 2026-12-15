@@ -6,12 +6,25 @@ between `app.deps` and this package. `app.deps` re-exports `Principal` and `Appl
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
+from uuid import UUID
+
+from app.shared.permissions import PERMISSION_SCOPE
+
+_NO_TEAMS: Mapping[UUID, frozenset[str]] = MappingProxyType({})
 
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """An OIDC member or admin with resolved RBAC roles, permissions and groups."""
+    """An account with its roles, its permissions and its groups.
+
+    ``roles`` holds the keys of the roles of the root team, ``permissions`` the
+    permissions of those roles: each permission of the scope ``organisation`` and each
+    permission of the scope ``team`` that acts in each team (spec 003538).
+    ``team_permissions`` holds the permissions of the roles of each other team.
+    """
 
     sub: str
     email: str | None = None
@@ -26,17 +39,39 @@ class Principal:
     #: The grant of the OAuth token (``{"id": …, "client": …}``), `None` for a session
     #: cookie. The audit log names it (spec 002923).
     grant: dict[str, str] | None = None
+    #: The id of the account, ``None`` for a principal without a row (tests, system).
+    account_id: UUID | None = None
+    #: The permissions in each team other than the root team (spec 003522).
+    team_permissions: Mapping[UUID, frozenset[str]] = field(default=_NO_TEAMS)
 
     def has(self, perm: str) -> bool:
-        """Tell whether the principal holds ``perm``.
+        """Tell whether the principal holds ``perm`` through a role of the root team.
 
         The scope cap comes first: a permission outside the token scope stays
-        unreachable, whatever the role or the admin bypass says. An admin then holds
-        every in-scope right. This is the single RBAC chokepoint.
+        unreachable, whatever the role says. The role ``admin`` holds each permission
+        of the scope ``organisation`` (spec 003539), but a permission of the scope
+        ``team`` only when its role holds it. This is the single RBAC chokepoint.
         """
-        if self.scope_permissions is not None and perm not in self.scope_permissions:
+        if not self.scope_allows(perm):
             return False
-        return "admin" in self.roles or perm in self.permissions
+        if perm in self.permissions:
+            return True
+        return "admin" in self.roles and PERMISSION_SCOPE.get(perm) == "organisation"
+
+    def has_in(self, team_id: UUID, perm: str) -> bool:
+        """Tell whether the principal holds ``perm`` in the team ``team_id``.
+
+        A role of the team counts, and a role of the root team (spec 003538).
+        """
+        if not self.scope_allows(perm):
+            return False
+        return perm in self.permissions or perm in self.team_permissions.get(team_id, ())
+
+    def team_ids_with(self, perm: str) -> frozenset[UUID]:
+        """Return the teams where an own role of the team holds ``perm`` (no root team)."""
+        if not self.scope_allows(perm):
+            return frozenset()
+        return frozenset(tid for tid, perms in self.team_permissions.items() if perm in perms)
 
     @property
     def is_admin(self) -> bool:

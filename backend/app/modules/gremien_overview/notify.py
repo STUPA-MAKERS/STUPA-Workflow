@@ -28,7 +28,7 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.policy import holds_gremium_permission
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import DelegationSubstitute, Gremium, GremiumMembership
+from app.modules.gremien.models import Gremium
 from app.modules.gremien_overview.schemas import GremiumNotifyIn, GremiumNotifyOut
 from app.modules.notifications.links import committee_link
 from app.modules.notifications.queue import MailQueue
@@ -38,6 +38,7 @@ from app.modules.notifications.texts.committees import (
     GREMIUM_MESSAGE_KEY,
     GREMIUM_MESSAGE_SUBJECT,
 )
+from app.modules.teams import holders
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 
@@ -45,20 +46,14 @@ MEMBERS_NOTIFY: Final = "members.notify"
 
 
 async def member_addresses(db: AsyncSession, gremium_id: UUID) -> list[tuple[str, str]]:
-    """Return ``(sub, email)`` of the members and the pool substitutes, sorted by sub.
+    """Return ``(sub, email)`` of the members of the team, substitutes included, by sub.
 
     Only an active account with an address counts. A person in both sets counts once.
     """
-    members = select(GremiumMembership.principal_id).where(
-        GremiumMembership.gremium_id == gremium_id
-    )
-    pool = select(DelegationSubstitute.substitute_principal_id).where(
-        DelegationSubstitute.gremium_id == gremium_id
-    )
     rows = (
         await db.execute(
             select(PrincipalRow.sub, PrincipalRow.email).where(
-                PrincipalRow.id.in_(members.union(pool)),
+                PrincipalRow.id.in_(holders.member_ids_stmt([gremium_id])),
                 PrincipalRow.active.is_(True),
                 PrincipalRow.email.is_not(None),
             )

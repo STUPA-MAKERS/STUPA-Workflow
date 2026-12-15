@@ -15,7 +15,6 @@ it never runs a meeting (spec 003318).
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -26,10 +25,10 @@ from app.modules.auth.policy import admin_bypass, has_gremium_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.gremium_roles import gremium_ids_with_permission, gremium_member_ids
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.gremien.pool import substitute_gremien_for_sub
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams import holders
 from app.modules.voting.service import manages_votes_in_gremium
 from app.shared.errors import ForbiddenError, NotFoundError
 
@@ -380,17 +379,9 @@ class MeetingRuleOps(MeetingReads):
 
     async def vote_eligible_count(self, gremium_id: UUID) -> int:
         """Return the roster size for the quorum: active members with a `vote.cast` role."""
-        datetime.now(UTC)
-        rows = (
-            await self.session.execute(
-                select(GremiumMembership.principal_id, GremiumRole.permissions)
-                .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-                .where(
-                    GremiumMembership.gremium_id == gremium_id,
-                )
-            )
-        ).all()
-        return len({pid for pid, perms in rows if "vote.cast" in (perms or [])})
+        return len(
+            set((await self.session.scalars(holders.voting_member_ids_stmt(gremium_id))).all())
+        )
 
 
 class MeetingRules(MeetingRuleOps):

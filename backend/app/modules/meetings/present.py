@@ -20,8 +20,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams import holders
 
 VOTE_PERMISSION = "vote.cast"
 
@@ -47,32 +47,28 @@ NOBODY = Present()
 async def _present_voters(
     session: AsyncSession, meeting_ids: Sequence[UUID]
 ) -> dict[UUID, frozenset[UUID]]:
-    """Return per meeting the present members whose gremium role holds `vote.cast`."""
+    """Return per meeting the present members who hold `vote.cast` in its team."""
     rows = (
         await session.execute(
             select(
                 MeetingAttendance.meeting_id,
                 MeetingAttendance.principal_id,
-                GremiumRole.permissions,
+                Meeting.gremium_id,
             )
             .join(Meeting, Meeting.id == MeetingAttendance.meeting_id)
-            .join(
-                GremiumMembership,
-                (GremiumMembership.principal_id == MeetingAttendance.principal_id)
-                & (GremiumMembership.gremium_id == Meeting.gremium_id),
-            )
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
             .where(
                 MeetingAttendance.meeting_id.in_(meeting_ids),
                 MeetingAttendance.status == "present",
             )
         )
     ).all()
+    voters = {
+        gid: set((await session.scalars(holders.voting_member_ids_stmt(gid))).all())
+        for gid in {gid for _, _, gid in rows}
+    }
     return {
         meeting_id: frozenset(
-            pid
-            for mid, pid, perms in rows
-            if mid == meeting_id and VOTE_PERMISSION in (perms or [])
+            pid for mid, pid, gid in rows if mid == meeting_id and pid in voters[gid]
         )
         for meeting_id in {mid for mid, _, _ in rows}
     }

@@ -24,9 +24,10 @@ from sqlalchemy.orm import aliased
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership
+from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.periods import counted_kind
+from app.modules.teams import holders
 from app.shared.xlsx import build_table_workbook
 
 RowKind = Literal["member", "substitute"]
@@ -107,9 +108,7 @@ async def attendance_export(
     meetings = await session.scalar(select(func.count()).select_from(Meeting).where(in_range))
     present = await _present(session, in_range)
     seats = await _seats(session, in_range)
-    members = await session.scalars(
-        select(GremiumMembership.principal_id).where(GremiumMembership.gremium_id == gremium_id)
-    )
+    members = await session.scalars(holders.voting_member_ids_stmt(gremium_id))
     member_ids = frozenset(members.all()) | present.keys()
     wanted = member_ids | seats.keys()
     found = (

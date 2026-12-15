@@ -23,7 +23,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_store.service import Revision
 from app.modules.documents.service import ANLAGE_MARK, ApplicationPdfService, anlage_reference
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
-from app.modules.gremien.models import Gremium, GremiumMembership
+from app.modules.gremien.models import Gremium
 from app.modules.livevote.guests import GuestService
 from app.modules.media.models import MarkdownDocument
 from app.modules.media.service import MediaService
@@ -43,6 +43,7 @@ from app.modules.protocol.public import passed_conditions
 from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.document import DocumentOps
 from app.modules.protocol.service.snippets import _guest_note, _repeat_marks, _snippet
+from app.modules.teams import holders
 from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -192,21 +193,17 @@ class DatasetOps(DocumentOps):
         if protocol.status == "final" and protocol.signer_names is not None:
             stored = protocol.signer_names.get("chair")
             return stored if isinstance(stored, str) else None
-        role_id = await self.session.scalar(
-            select(Gremium.chair_role_id).where(Gremium.id == protocol.gremium_id)
-        )
+        role_id = await holders.chair_role_id(self.session, protocol.gremium_id)
+        ids = await holders.role_holder_ids(self.session, role_id) if role_id is not None else set()
         rows = (
             (
                 await self.session.execute(
-                    select(PrincipalRow.display_name, PrincipalRow.email)
-                    .join(GremiumMembership, GremiumMembership.principal_id == PrincipalRow.id)
-                    .where(
-                        GremiumMembership.gremium_id == protocol.gremium_id,
-                        GremiumMembership.gremium_role_id == role_id,
+                    select(PrincipalRow.display_name, PrincipalRow.email).where(
+                        PrincipalRow.id.in_(ids)
                     )
                 )
             ).all()
-            if role_id is not None
+            if ids
             else []
         )
         chair = ds.one_holder([name or email for name, email in rows])

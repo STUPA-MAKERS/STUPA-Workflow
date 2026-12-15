@@ -55,7 +55,6 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.delegations.pool_seat import release_pool_seat
-from app.modules.gremien.models import GremiumMembership
 from app.modules.meetings.keepers import (
     KEEPER_PERMISSION,
     VOTE_PERMISSION,
@@ -83,6 +82,7 @@ from app.modules.meetings.schemas import (
     RepresentedOut,
     SelfAttendanceStatus,
 )
+from app.modules.teams import holders
 from app.settings import get_settings
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError
 
@@ -205,13 +205,12 @@ class AttendanceService:
             (
                 await self.session.execute(
                     select(PrincipalRow)
-                    .join(
-                        GremiumMembership,
-                        GremiumMembership.principal_id == PrincipalRow.id,
+                    .where(
+                        PrincipalRow.id.in_(
+                            holders.member_ids_stmt([gremium_id], substitutes=False)
+                        )
                     )
-                    .where(GremiumMembership.gremium_id == gremium_id)
                     .order_by(PrincipalRow.display_name)
-                    .distinct()
                 )
             )
             .scalars()
@@ -311,13 +310,7 @@ class AttendanceService:
     async def _member_ids(self, gremium_id: UUID) -> set[UUID]:
         """Return the ids of the current members of the Gremium."""
         return set(
-            (
-                await self.session.execute(
-                    select(GremiumMembership.principal_id).where(
-                        GremiumMembership.gremium_id == gremium_id
-                    )
-                )
-            )
+            (await self.session.execute(holders.member_ids_stmt([gremium_id], substitutes=False)))
             .scalars()
             .all()
         )

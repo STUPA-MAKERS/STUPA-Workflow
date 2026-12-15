@@ -24,8 +24,6 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.models import (
     DEFAULT_TERM_START_MONTH,
     Gremium,
-    GremiumMembership,
-    GremiumRole,
 )
 from app.modules.meetings.models import (
     DEFAULT_ATTENDANCE_KINDS,
@@ -34,6 +32,7 @@ from app.modules.meetings.models import (
     MeetingSettings,
 )
 from app.modules.meetings.periods import counted_kind, term_end, term_start
+from app.modules.teams import holders
 
 MANAGE_PERMISSION = "session.manage"
 
@@ -135,12 +134,12 @@ async def absence_notices(
 async def manager_emails(session: AsyncSession, gremium_id: UUID) -> list[str]:
     """Return the addresses of the persons with ``session.manage`` in the Gremium."""
     rows = await session.scalars(
-        select(PrincipalRow.email)
-        .join(GremiumMembership, GremiumMembership.principal_id == PrincipalRow.id)
-        .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-        .where(
-            GremiumMembership.gremium_id == gremium_id,
-            GremiumRole.permissions.contains([MANAGE_PERMISSION]),
+        select(PrincipalRow.email).where(
+            PrincipalRow.id.in_(
+                holders.permission_holder_ids_stmt(
+                    MANAGE_PERMISSION, gremium_id, through_root=False
+                )
+            ),
             PrincipalRow.email.is_not(None),
         )
     )

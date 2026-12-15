@@ -124,8 +124,11 @@ layers = [
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",
     "document_store",
-    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud : web_links",
+    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : pretix : mollie : nextcloud : web_links",
     "gremien : site_config : audit : auth : antiabuse",
+    # The holder query (spec 003522) answers each decision of a right, so it is the
+    # lowest module.
+    "teams",
 ]
 
 [[tool.importlinter.contracts]]

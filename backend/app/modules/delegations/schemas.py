@@ -56,18 +56,6 @@ class DelegationOut(FrozenCamelModel, frozen=True):
     direction: str | None = None
 
 
-class SubstituteCreate(FrozenCamelModel, frozen=True):
-    """Pool entry that lets a substitute represent a member.
-
-    `substituteId` may represent `memberId` in the gremium with no lead-time
-    deadline. An unset `memberId` lets the substitute represent every member.
-    """
-
-    gremium_id: UUID = Field(alias="gremiumId")
-    member_id: UUID | None = Field(default=None, alias="memberId")
-    substitute_id: UUID = Field(alias="substituteId")
-
-
 class SubstituteOut(FrozenCamelModel, frozen=True):
     """A substitute pool entry, with the member name for a member-bound entry."""
 

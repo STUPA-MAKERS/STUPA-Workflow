@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.gremien.models import Gremium
 from app.modules.notifications.links import MailLink, circular_link, vote_link
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.notifications.push_service import PushButton
@@ -52,6 +52,7 @@ from app.modules.notifications.texts.polls import (
     POLL_STARTED_KEY,
     POLL_STARTED_SUBJECT,
 )
+from app.modules.teams import holders
 from app.modules.voting.models import Vote, VotedMarker
 from app.settings import Settings
 
@@ -103,19 +104,13 @@ async def eligible_members(session: AsyncSession, gremium_id: UUID) -> list[tupl
     """
     rows = (
         await session.execute(
-            select(PrincipalRow.sub, PrincipalRow.email, GremiumRole.permissions)
-            .join(GremiumMembership, GremiumMembership.principal_id == PrincipalRow.id)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .where(
-                GremiumMembership.gremium_id == gremium_id,
-                PrincipalRow.active.is_(True),
+            select(PrincipalRow.sub, PrincipalRow.email).where(
+                PrincipalRow.id.in_(holders.voting_member_ids_stmt(gremium_id)),
                 PrincipalRow.email.is_not(None),
             )
         )
     ).all()
-    found = {
-        str(sub): str(email) for sub, email, perms in rows if "vote.cast" in (perms or []) and email
-    }
+    found = {str(sub): str(email) for sub, email in rows if email}
     return sorted(found.items())
 
 

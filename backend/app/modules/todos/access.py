@@ -44,7 +44,7 @@ from app.modules.auth import policy
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.people import person_of
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership
+from app.modules.teams import holders
 from app.modules.teams.members import (
     gremien_of_teams,
     managed_team_ids,
@@ -101,16 +101,10 @@ def can_create_board(principal: Principal) -> bool:
 
 async def member_gremium_ids(session: AsyncSession, principal: Principal) -> frozenset[uuid.UUID]:
     """The gremien where the principal is an active member, read now."""
-    rows = await session.scalars(
-        select(GremiumMembership.gremium_id)
-        .join(PrincipalRow, PrincipalRow.id == GremiumMembership.principal_id)
-        .where(
-            PrincipalRow.sub == principal.sub,
-            PrincipalRow.active.is_(True),
-            PrincipalRow.merged_into.is_(None),
-        )
-    )
-    return frozenset(rows.all())
+    account = await holders.account_id_of_sub(session, principal.sub)
+    if account is None:
+        return frozenset()
+    return await holders.team_ids_of_account(session, account)
 
 
 async def entry_roles(
