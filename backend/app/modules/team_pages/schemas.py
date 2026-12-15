@@ -10,6 +10,7 @@ from pydantic import Field
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
 TeamRole = Literal["member", "manager"]
+TeamFeature = Literal["meetings", "substitutes", "board", "info", "calendar"]
 
 
 class TeamOut(FrozenCamelModel, frozen=True):
@@ -30,6 +31,10 @@ class TeamOut(FrozenCamelModel, frozen=True):
     member_count: int | None = Field(default=None, serialization_alias="memberCount")
     is_member: bool = Field(default=False, serialization_alias="isMember")
     can_manage: bool = Field(default=False, serialization_alias="canManage")
+    #: The features that are on (spec 003515).
+    features: tuple[str, ...] = ()
+    is_root: bool = Field(default=False, serialization_alias="isRoot")
+    archived: bool = False
 
 
 class TeamMemberOut(FrozenCamelModel, frozen=True):
@@ -59,7 +64,9 @@ class TeamCreate(FrozenStrictCamelModel, frozen=True):
 
 
 class TeamPatch(FrozenStrictCamelModel, frozen=True):
-    """A new name of a free team, or a new parent (``parentId`` null moves it to the top)."""
+    """A new name, a new parent (``parentId`` null moves it to the top) or the features."""
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     parent_id: UUID | None = Field(default=None, alias="parentId")
+    #: The features that are on after the change (spec 003569); null keeps them.
+    features: tuple[TeamFeature, ...] | None = None

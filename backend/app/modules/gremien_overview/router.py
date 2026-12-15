@@ -18,6 +18,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from app.feature_gate import INFO_ON, MEETINGS_ON
 from app.deps import DbSession, Principal, SettingsDep, require_principal
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
@@ -104,6 +105,7 @@ async def gremium_members(
 
 @router.get(
     "/{gremium_id}/meetings",
+    dependencies=[MEETINGS_ON],
     response_model=list[GremiumMeetingOut],
     responses=_errors(401, 404),
 )
@@ -117,6 +119,7 @@ async def gremium_meetings(
 
 @router.get(
     "/{gremium_id}/attendance",
+    dependencies=[MEETINGS_ON],
     response_model=AttendanceOut,
     responses=_errors(401, 404, 422),
 )
@@ -147,6 +150,7 @@ async def gremium_attendance(
 
 @router.get(
     "/{gremium_id}/attendance/export.xlsx",
+    dependencies=[MEETINGS_ON],
     responses=_errors(401, 403, 404, 422),
 )
 async def export_gremium_attendance(
@@ -192,6 +196,7 @@ async def export_gremium_attendance(
 
 @router.get(
     "/{gremium_id}/attendance/{principal_id}",
+    dependencies=[MEETINGS_ON],
     response_model=MemberAttendanceOut,
     responses=_errors(401, 404, 422),
 )
@@ -218,6 +223,7 @@ async def gremium_member_attendance(
 
 @router.get(
     "/{gremium_id}/decisions",
+    dependencies=[MEETINGS_ON],
     response_model=DecisionPageOut,
     responses=_errors(400, 401, 404, 422),
 )
@@ -250,6 +256,7 @@ async def gremium_decisions(
 
 @router.get(
     "/{gremium_id}/info",
+    dependencies=[INFO_ON],
     response_model=GremiumInfoOut,
     responses=_errors(401, 404),
 )
@@ -266,6 +273,7 @@ async def read_gremium_info(
 
 @router.put(
     "/{gremium_id}/info",
+    dependencies=[INFO_ON],
     response_model=GremiumInfoOut,
     responses=_errors(401, 403, 404, 409, 422),
 )

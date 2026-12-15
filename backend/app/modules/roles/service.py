@@ -42,7 +42,7 @@ from app.modules.roles.schemas import (
     RoleOut,
     RolePatch,
 )
-from app.modules.teams import holders
+from app.modules.teams import features, holders
 from app.modules.teams.models import (
     Membership,
     MembershipRepresents,
@@ -231,6 +231,7 @@ class RoleService:
         team = await self._team(team_id)
         if not self._can_edit_roles(principal, team_id):
             raise ForbiddenError("Only admin.roles or team.roles makes a role.")
+        await features.require_active(self.session, team_id)
         if body.source == "oidc" and not principal.has(ADMIN_ROLES):
             raise ForbiddenError("Only admin.roles makes a role with the source oidc.")
         perms = set(body.permissions)
@@ -547,6 +548,7 @@ class RoleService:
         """Add a membership by hand (specs 003505-003507, 003550, 003551)."""
         role = await self._role(role_id)
         await self._may_assign(principal, role)
+        await features.require_active(self.session, role.team_id)
         self._no_self(principal, body.principal_id)
         account = await self.session.get(PrincipalRow, body.principal_id)
         if account is None or not account.active or account.merged_into is not None:
@@ -771,6 +773,7 @@ class RoleService:
             raise _invalid("roleId", "an OIDC mapping needs a role with the source oidc")
         if await self._is_root_member_role(role):
             raise _invalid("roleId", "each active account holds the role member")
+        await features.require_active(self.session, role.team_id)
         found = await self.session.scalar(
             select(OidcMapping.id).where(
                 OidcMapping.oidc_group == body.oidc_group, OidcMapping.role_id == role.id

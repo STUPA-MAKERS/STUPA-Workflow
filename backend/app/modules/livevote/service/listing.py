@@ -27,6 +27,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.square_logos import logo_url_of, square_logo_variants
+from app.modules.teams.features import MEETINGS, on_clause
 from app.shared.search import dialect_of, trigram_rank
 
 #: A tuple of SQL filters that a query applies with `where(*filters)`.
@@ -127,13 +128,15 @@ class ListingOps(PermissionOps, VoteReadOps):
     async def _visibility(self, principal: Principal) -> _Filters:
         """Return the visibility filter: the visible gremien plus the delegated meetings.
 
-        A principal who sees every gremium gets no filter.
+        A principal who sees every gremium gets only the filter of the feature: the
+        meetings of a team without ``meetings`` show to nobody (spec 003536).
         """
+        feature = on_clause(Meeting.gremium_id, MEETINGS)
         visible = await self._visible_gremium_ids(principal)
         if visible is None:
-            return ()
+            return (feature,)
         delegated = await self._delegated_meeting_ids(principal.sub)
-        return (or_(Meeting.gremium_id.in_(visible), Meeting.id.in_(delegated)),)
+        return (feature, or_(Meeting.gremium_id.in_(visible), Meeting.id.in_(delegated)))
 
     async def any_live(self, principal: Principal) -> bool:
         """Tell whether a meeting that ``principal`` can read in the timeline runs now.

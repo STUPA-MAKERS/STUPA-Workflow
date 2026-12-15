@@ -29,6 +29,8 @@ from app.modules.auth.policy import admin_bypass, held_gremium_ids
 from app.modules.auth.rbac import VOTE_GROUP_PREFIX
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.features import MEETINGS, has_feature
+from app.modules.teams.models import Team
 from app.modules.voting import circular as circular_mod
 from app.modules.voting import poll as poll_mod
 from app.modules.voting.models import Vote, VotedMarker
@@ -91,11 +93,21 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
             or_(Meeting.gremium_id.in_(visible), Vote.meeting_id.in_(delegated)),
         )
     )
-    return (
+    readable = (
         or_(meeting_ok, Vote.meeting_id.is_(None))
         if reads_every_team_vote(principal)
         else or_(meeting_ok, *await _standalone_scope(session, principal))
     )
+    return and_(readable, _feature_on())
+
+
+def _feature_on() -> ColumnElement[bool]:
+    """The condition: the team of the vote has ``meetings`` on (spec 003536).
+
+    A vote whose group names no team (an old row) stays.
+    """
+    off = select(sql_cast(Team.id, Text)).where(~has_feature(MEETINGS))
+    return _gremium_text().not_in(off)
 
 
 async def _standalone_scope(

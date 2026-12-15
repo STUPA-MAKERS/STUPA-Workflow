@@ -38,6 +38,7 @@ from app.modules.media.refs import document_ids_in, image_ids_in
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.filename import protocol_pdf_filename
+from app.modules.teams.features import MEETINGS, on_clause
 from app.modules.voting.circular import CIRCULAR
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -307,6 +308,7 @@ def visible_clause() -> ColumnElement[bool]:
         Protocol.public_withheld.is_(False),
         Protocol.public_content.is_not(None),
         Gremium.protocols_public.is_(True),
+        on_clause(Gremium.id, MEETINGS),
     )
 
 
@@ -496,6 +498,7 @@ class PublicProtocolService:
                 Vote.kind == CIRCULAR,
                 Vote.status == "closed",
                 Gremium.protocols_public.is_(True),
+                on_clause(Gremium.id, MEETINGS),
                 *([Gremium.id.in_(flt.gremium_ids)] if flt.gremium_ids else []),
             )
             .order_by(Vote.closed_at.desc(), Vote.id)

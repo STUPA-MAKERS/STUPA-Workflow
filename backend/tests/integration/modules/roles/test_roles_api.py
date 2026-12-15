@@ -33,6 +33,7 @@ from app.modules.privacy.service import PrincipalService
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.teams.models import Membership, OidcMapping, Role
+from tests._support.teams_db import add_membership, principal_of, team_role
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -311,3 +312,33 @@ async def test_membership_changes_are_audited_and_revert(
         refused = client.post(f"/api/admin/audit/{changed}/revert")
         assert refused.status_code == 409, refused.text
         assert refused.json()["code"] == "holder_limit_exceeded"
+
+
+async def test_team_view_of_a_root_role_reads_each_team(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """``team.view`` in a root role acts in each team, also beside ``member`` (spec 003538).
+
+    The role ``member`` gives ``team.view`` only in the root team (spec 003540).
+    """
+    gremium = await _gremium(maker)
+    async with maker() as session:
+        root = await root_team_id(session)
+        assert root is not None
+        reader = PrincipalRow(sub=f"tv-{uuid.uuid4().hex[:8]}", display_name="Tilda")
+        plain = PrincipalRow(sub=f"pl-{uuid.uuid4().hex[:8]}", display_name="Pia")
+        session.add_all([reader, plain])
+        await session.flush()
+        member = await team_role(session, root, "member")
+        viewer = await team_role(session, root, f"viewer-{uuid.uuid4().hex[:6]}", ("team.view",))
+        for row in (reader, plain):
+            await add_membership(session, row.id, member)
+        await add_membership(session, reader.id, viewer)
+        await session.commit()
+    async with maker() as session:
+        sees = await principal_of(session, reader.sub)
+        not_sees = await principal_of(session, plain.sub)
+    assert sees.has("team.view") and sees.has_in(gremium, "team.view")
+    assert not not_sees.has("team.view")
+    assert not not_sees.has_in(gremium, "team.view")
+    assert not_sees.has_in(root, "team.view")

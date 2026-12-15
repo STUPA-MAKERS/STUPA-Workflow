@@ -18,6 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, WebSock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import DbSession, require_principal
+from app.feature_gate import MEETINGS_ON
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import has_budget_read
 from app.modules.budget.plan_schemas import AssignablePlansOut
@@ -94,7 +95,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 
-router = APIRouter(tags=["livevote"])
+router = APIRouter(tags=["livevote"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 

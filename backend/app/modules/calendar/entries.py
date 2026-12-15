@@ -36,6 +36,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.features import MEETINGS, on_clause
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.todos.service import TodoService
 from app.shared.search import escape_like
@@ -189,7 +190,12 @@ class CalendarEntries:
             await self.session.execute(
                 select(Meeting, Gremium.name)
                 .join(Gremium, Gremium.id == Meeting.gremium_id)
-                .where(Meeting.date.is_not(None), *scope, *conditions)
+                .where(
+                    Meeting.date.is_not(None),
+                    on_clause(Meeting.gremium_id, MEETINGS),
+                    *scope,
+                    *conditions,
+                )
                 .order_by(Meeting.date.desc() if newest else Meeting.date, Meeting.id)
                 .limit(limit)
             )

@@ -22,6 +22,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from app.deps import DbSession, Principal, SettingsDep, require_principal
+from app.feature_gate import MEETINGS_ON
 from app.modules.delegations.mails import (
     DelegationMailer,
     get_delegation_mailer,
@@ -38,7 +39,7 @@ from app.modules.delegations.schemas import (
 from app.modules.delegations.service import DelegationService
 from app.shared.errors import ProblemDetail
 
-router = APIRouter(prefix="/delegations", tags=["delegations"])
+router = APIRouter(prefix="/delegations", tags=["delegations"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 

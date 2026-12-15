@@ -72,8 +72,8 @@ async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSe
     gid, board_id = await add_gremium(maker, "AStA")
     tid = await team_of(maker, gid)
     assert tid == gid
-    await add_member(maker, gid, boss_id, "team.manage")
-    await add_member(maker, gid, member_id)
+    await add_member(maker, gid, boss_id, "team.manage", "team.view")
+    await add_member(maker, gid, member_id, "team.view")
     with TestClient(api.app) as client:
         api.login(None)
         _problem(client.get("/api/teams"), 401)
@@ -90,8 +90,7 @@ async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSe
         }
         _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 403, "team_manage_required")
         api.login(outsider)
-        detail = _ok(client.get(f"/api/teams/{tid}"))
-        assert detail["members"] == [] and detail["team"]["isMember"] is False
+        _problem(client.get(f"/api/teams/{tid}"), 404)
         api.login(boss)
         assert _ok(client.get(f"/api/teams/{tid}"))["team"]["canManage"] is True
         _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 409, "inherent_team")
@@ -124,11 +123,18 @@ async def test_a_free_team_with_sub_teams(
         assert sub["team"]["parentName"] == "Ersti"
         detail = _ok(client.get(f"/api/teams/{top_id}"))
         assert [t["id"] for t in detail["subTeams"]] == [sub_id]
-        _problem(client.patch(f"/api/teams/{top_id}", json={"parentId": sub_id}), 422, "team_cycle")
         renamed = _ok(client.patch(f"/api/teams/{sub_id}", json={"name": "Feier"}))
         assert renamed["team"]["name"] == "Feier"
+        _problem(
+            client.patch(f"/api/teams/{sub_id}", json={"parentId": None}),
+            403,
+            "admin_teams_required",
+        )
+        api.login(_with(creator, "admin.teams"))
+        _problem(client.patch(f"/api/teams/{top_id}", json={"parentId": sub_id}), 422, "team_cycle")
         moved = _ok(client.patch(f"/api/teams/{sub_id}", json={"parentId": None}))
         assert moved["team"]["parentId"] is None
+        api.login(creator)
         _problem(client.post("/api/teams", json={"name": "X", "parentId": str(creator_id)}), 404)
         _problem(client.delete(f"/api/teams/{sub_id}"), 403, "admin_teams_required")
         api.login(_with(creator, "admin.teams"))
@@ -146,20 +152,23 @@ async def test_a_free_team_with_sub_teams(
 
 
 async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A team without memberships goes, unless its board holds cards (spec 003566)."""
-    system = Principal(
-        sub=f"system-{uuid.uuid4().hex[:6]}",
-        permissions={"team.create", "admin.teams", "todo.read", "todo.write"},
-    )
+    """A team without memberships goes, unless its board holds a card (spec 003566)."""
+    creator, creator_id = await add_person(maker, "Clara")
+    api.login(_with(creator, "team.create", "admin.teams", "todo.write"))
     with TestClient(api.app) as client:
-        api.login(system)
         team = _ok(client.post("/api/teams", json={"name": "Ersti"}), 201)["team"]
+        empty = _ok(client.post("/api/teams", json={"name": "Leer"}), 201)["team"]
+    async with maker() as session:
+        await session.execute(
+            text("DELETE FROM team_membership WHERE principal_id = :p"), {"p": creator_id}
+        )
+        await session.commit()
+    with TestClient(api.app) as client:
         _ok(
             client.post("/api/todos/cards", json={"boardId": team["boardId"], "title": "Karte"}),
             201,
         )
-        _problem(client.delete(f"/api/teams/{team['id']}"), 409, "team_board_not_empty")
-        empty = _ok(client.post("/api/teams", json={"name": "Leer"}), 201)["team"]
+        _problem(client.delete(f"/api/teams/{team['id']}"), 409, "team_has_content")
         _ok(client.delete(f"/api/teams/{empty['id']}"), 204)
     async with maker() as session:
         left = (

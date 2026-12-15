@@ -26,6 +26,7 @@ from app.modules.gremien.gremium_roles import gremium_reader_ids
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.features import MEETINGS, on_clause
 
 #: 32 bytes give about 43 URL-safe characters. An unguessable token needs no rate limit.
 _TOKEN_BYTES = 32
@@ -107,6 +108,7 @@ async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str
             .where(
                 Meeting.gremium_id.in_(gremium_ids),
                 Meeting.date.isnot(None),
+                on_clause(Meeting.gremium_id, MEETINGS),
             )
             .order_by(Meeting.date, Meeting.start_time)
         )

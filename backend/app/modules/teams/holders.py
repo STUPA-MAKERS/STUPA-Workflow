@@ -294,13 +294,18 @@ async def held_roles(
 
 
 async def permissions_by_team(
-    session: AsyncSession, principal_id: uuid.UUID, *, on: date | None = None
+    session: AsyncSession,
+    principal_id: uuid.UUID,
+    *,
+    on: date | None = None,
+    member_view: bool = True,
 ) -> dict[uuid.UUID, frozenset[str]]:
     """Return the permissions that the account holds in each team on ``on``.
 
     The permissions of the root team stand under the id of the root team; the caller
     applies them to each team (spec 003538). The role ``member`` of the root team adds
-    ``team.view`` there (spec 003540).
+    ``team.view`` there (spec 003540), unless ``member_view`` is false: that ``team.view``
+    reads only the root team, so the login keeps it apart from the rights for each team.
     """
     roles = await held_roles(session, principal_id, on=on)
     if not roles:
@@ -310,7 +315,7 @@ async def permissions_by_team(
     root = await root_team_id(session)
     for role in roles:
         given = set(perms.get(role.id, ()))
-        if role.team_id == root and role.key == MEMBER_ROLE_KEY:
+        if member_view and role.team_id == root and role.key == MEMBER_ROLE_KEY:
             given.add(TEAM_VIEW)
         out.setdefault(role.team_id, set()).update(given)
     return {tid: frozenset(with_implied(p)) for tid, p in out.items()}
@@ -344,20 +349,6 @@ def represented_ids_stmt(membership_ids: Select[uuid.UUID]) -> Select[uuid.UUID]
     return select(MembershipRepresents.principal_id).where(
         MembershipRepresents.membership_id.in_(membership_ids)
     )
-
-
-async def role_gives(
-    session: AsyncSession, team_id: uuid.UUID | None, key: str, permission: str
-) -> bool:
-    """Tell if the role ``key`` of the team holds ``permission`` by a row."""
-    if team_id is None:
-        return False
-    found = await session.scalar(
-        select(RolePermission.permission)
-        .join(Role, Role.id == RolePermission.role_id)
-        .where(Role.team_id == team_id, Role.key == key, RolePermission.permission == permission)
-    )
-    return found is not None
 
 
 async def account_id_of_sub(session: AsyncSession, sub: str) -> uuid.UUID | None:

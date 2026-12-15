@@ -147,6 +147,9 @@ class TeamInfo:
     cd_variant_id: uuid.UUID | None
     parent_id: uuid.UUID | None
     parent_name: str | None
+    features: tuple[str, ...] = ()
+    is_root: bool = False
+    archived: bool = False
 
 
 async def team_infos(
@@ -163,7 +166,17 @@ async def team_infos(
         return []
     parent = aliased(Team)
     stmt = (
-        select(Team.id, Team.name, Team.gremium_id, Team.cd_variant_id, Team.parent_id, parent.name)
+        select(
+            Team.id,
+            Team.name,
+            Team.gremium_id,
+            Team.cd_variant_id,
+            Team.parent_id,
+            parent.name,
+            Team.features,
+            Team.is_root,
+            Team.archived_at,
+        )
         .outerjoin(parent, parent.id == Team.parent_id)
         .where(
             *((Team.id.in_(ids),) if ids is not None else ()),
@@ -173,6 +186,16 @@ async def team_infos(
     )
     rows = (await session.execute(stmt)).tuples().all()
     return [
-        TeamInfo(tid, name or "", gid, variant, pid, pname)
-        for tid, name, gid, variant, pid, pname in rows
+        TeamInfo(
+            tid,
+            name or "",
+            gid,
+            variant,
+            pid,
+            pname,
+            tuple(features or ()),
+            is_root,
+            archived_at is not None,
+        )
+        for tid, name, gid, variant, pid, pname, features, is_root, archived_at in rows
     ]

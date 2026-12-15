@@ -14,12 +14,13 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Request
 
 from app.deps import SettingsDep
+from app.feature_gate import MEETINGS_ON
 from app.modules.livevote import vote_open
 from app.modules.voting.router import PublisherDep, ReaderDep, ServiceDep, mail_poll_start
 from app.modules.voting.schemas import VoteOut
 from app.shared.errors import ProblemDetail
 
-router = APIRouter(tags=["voting"])
+router = APIRouter(tags=["voting"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 

@@ -249,7 +249,8 @@ def logged_in(principal: Principal) -> Callable[..., Awaitable[Principal]]:
     """Give a dependency override that resolves ``principal`` as the login does.
 
     The memberships come from the database at each request; the fields of ``principal``
-    (its extra rights, scope, roles, grant, mail and name) stay on top.
+    (its extra rights in the root team and in each team, scope, roles, grant, mail
+    and name) stay on top.
     """
 
     async def override(session: DbSession) -> Principal:
@@ -265,6 +266,11 @@ def logged_in(principal: Principal) -> Callable[..., Awaitable[Principal]]:
             display_name=principal.display_name or found.display_name,
             roles=sorted(set(found.roles) | set(principal.roles)),
             grant=principal.grant,
+            team_permissions={
+                tid: found.team_permissions.get(tid, frozenset())
+                | principal.team_permissions.get(tid, frozenset())
+                for tid in {*found.team_permissions, *principal.team_permissions}
+            },
         )
 
     return override

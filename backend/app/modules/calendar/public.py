@@ -40,6 +40,7 @@ from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import visible_clause
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.features import MEETINGS, on_clause
 from app.shared.errors import NotFoundError
 from app.shared.schemas import FrozenCamelModel
 from app.shared.search import escape_like
@@ -173,7 +174,12 @@ class PublicCalendarService:
             for row in await self.session.execute(
                 select(Meeting, Gremium.name)
                 .join(Gremium, Gremium.id == Meeting.gremium_id)
-                .where(Meeting.date.is_not(None), Gremium.protocols_public.is_(True), *conditions)
+                .where(
+                    Meeting.date.is_not(None),
+                    Gremium.protocols_public.is_(True),
+                    on_clause(Meeting.gremium_id, MEETINGS),
+                    *conditions,
+                )
                 .order_by(Meeting.date.desc() if newest else Meeting.date, Meeting.id)
                 .limit(limit)
             )

@@ -59,13 +59,9 @@ async def resolve_principal(db: AsyncSession, row: PrincipalRow, now: datetime) 
     del now
     root = await holders.root_team_id(db)
     roles = await holders.held_roles(db, row.id)
-    by_team = await holders.permissions_by_team(db, row.id)
+    by_team = await holders.permissions_by_team(db, row.id, member_view=False)
     root_perms = set(by_team.get(root, frozenset())) if root is not None else set[str]()
     root_keys = [r.key for r in roles if r.team_id == root]
-    if holders.MEMBER_ROLE_KEY in root_keys and not await holders.role_gives(
-        db, root, holders.MEMBER_ROLE_KEY, holders.TEAM_VIEW
-    ):
-        root_perms.discard(holders.TEAM_VIEW)
     team_perms = {tid: perms for tid, perms in by_team.items() if tid != root}
     if root is not None and holders.MEMBER_ROLE_KEY in root_keys:
         team_perms[root] = frozenset({holders.TEAM_VIEW})

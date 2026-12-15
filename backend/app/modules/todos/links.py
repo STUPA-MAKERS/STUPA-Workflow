@@ -114,6 +114,8 @@ from app.modules.paperless.links import (
     links_part_on,
 )
 from app.modules.site_config.features import Feature, active_features
+from app.modules.teams.features import MEETINGS, has_feature
+from app.modules.teams.models import Team
 from app.modules.todos import link_store
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.grouping import grouped
@@ -408,6 +410,7 @@ class LinkResolver:
         self._meeting_scope: tuple[set[uuid.UUID] | None, set[uuid.UUID]] | None = None
         self._gremium_scope: tuple[set[uuid.UUID] | None] | None = None
         self._event_teams: dict[str, frozenset[uuid.UUID]] = {}
+        self._no_meetings: frozenset[uuid.UUID] | None = None
         #: Paperless did not answer the newest search over all kinds (spec 002766).
         self.paperless_down: bool = False
         #: A Nextcloud did not answer the newest search over all kinds (spec 003259).
@@ -424,8 +427,18 @@ class LinkResolver:
         return self._meeting_scope
 
     async def _meeting_visible(self, meeting: Meeting, principal: Principal) -> bool:
+        if meeting.gremium_id in await self._teams_without_meetings():
+            return False
         gremien, delegated = await self._meetings_scope(principal)
         return gremien is None or meeting.gremium_id in gremien or meeting.id in delegated
+
+    async def _teams_without_meetings(self) -> frozenset[uuid.UUID]:
+        """The teams with ``meetings`` off: their meetings show nowhere (spec 003536)."""
+        if self._no_meetings is None:
+            self._no_meetings = frozenset(
+                (await self.session.scalars(select(Team.id).where(~has_feature(MEETINGS)))).all()
+            )
+        return self._no_meetings
 
     async def _gremien_scope(self, principal: Principal) -> set[uuid.UUID] | None:
         """The gremien of the tab "Gremien" for the principal (None = all), cached."""

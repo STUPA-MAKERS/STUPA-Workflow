@@ -22,7 +22,7 @@ from app.modules.auth.principal import Principal
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, root_role
+from tests._support.teams_db import add_membership, logged_in, root_role
 from tests.integration.conftest import clear_privacy_tables
 
 
@@ -60,7 +60,10 @@ class Api:
     app: FastAPI
 
     def login(self, principal: Principal | None) -> None:
-        self.app.dependency_overrides[get_current_principal] = lambda: principal
+        """Sign in as ``principal``; its memberships come from the database per request."""
+        self.app.dependency_overrides[get_current_principal] = (
+            (lambda: None) if principal is None else logged_in(principal)
+        )
 
 
 @pytest.fixture

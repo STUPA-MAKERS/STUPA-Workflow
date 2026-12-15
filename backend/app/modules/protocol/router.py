@@ -31,6 +31,7 @@ from app.deps import (
     SettingsDep,
     require_principal,
 )
+from app.feature_gate import MEETINGS_ON
 from app.modules.auth.principal import Principal
 from app.modules.document_store.service import build_printer
 from app.modules.files.storage import ObjectStorage
@@ -55,7 +56,7 @@ from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import ProblemDetail
 from app.shared.preview import file_response
 
-router = APIRouter(tags=["protocol"])
+router = APIRouter(tags=["protocol"], dependencies=[MEETINGS_ON])
 logger = logging.getLogger("app.protocol")
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}

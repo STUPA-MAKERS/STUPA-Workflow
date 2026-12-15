@@ -33,6 +33,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from app.deps import DbSession, SettingsDep, require_principal
+from app.feature_gate import MEETINGS_ON
 from app.modules.auth.principal import Principal
 from app.modules.flow.dispatch import ActionDispatcher
 from app.modules.flow.router import get_action_dispatcher
@@ -61,7 +62,7 @@ from app.modules.voting.service import VotingService
 from app.shared.errors import ProblemDetail
 from app.shared.paging import DEFAULT_LIMIT, MAX_LIMIT, Page
 
-router = APIRouter(tags=["voting"])
+router = APIRouter(tags=["voting"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 
