@@ -72,8 +72,7 @@ async def permission_holders(
     never counts. ``principal_id`` narrows the result to one account.
     """
     stmt = select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
-        PrincipalRow.id.in_(holders.permission_holder_ids_stmt(perm))
+        PrincipalRow.id.in_(holders.permission_holder_ids_stmt(perm)),
+        *(() if principal_id is None else (PrincipalRow.id == principal_id,)),
     )
-    if principal_id is not None:
-        stmt = stmt.where(PrincipalRow.id == principal_id)
     return [(pid, name, email) for pid, name, email in (await session.execute(stmt)).all()]

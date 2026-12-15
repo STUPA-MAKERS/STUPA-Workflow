@@ -156,24 +156,20 @@ def permission_holder_ids_stmt(
         else or_(Role.team_id == team_id, *((in_root,) if through_root else ()))
     )
     roles = select(Role.id).where(where_team, Role.id.in_(_role_ids_with(permission)))
-    member_holds = (
+    member_gives = (
         select(literal(1))
         .select_from(Role)
         .where(in_root, Role.key == MEMBER_ROLE_KEY, Role.id.in_(_role_ids_with(permission)))
         .exists()
     )
-    if permission == TEAM_VIEW:
-        # The role member gives team.view in the root team only (spec 003540).
-        member_holds = true() if team_id is None else literal(team_id) == root
-    elif team_id is not None and not through_root:
-        member_holds = literal(team_id) == root
-        member_holds = and_(
-            member_holds,
-            select(literal(1))
-            .select_from(Role)
-            .where(in_root, Role.key == MEMBER_ROLE_KEY, Role.id.in_(_role_ids_with(permission)))
-            .exists(),
-        )
+    # The role member gives team.view in the root team only (spec 003540).
+    member_holds = (
+        (true() if team_id is None else literal(team_id) == root)
+        if permission == TEAM_VIEW
+        else and_(literal(team_id) == root, member_gives)
+        if team_id is not None and not through_root
+        else member_gives
+    )
     stmt = union(
         role_holder_ids_stmt(roles, day),  # type: ignore[arg-type]
         _implicit_member_stmt(day).where(member_holds),
@@ -279,18 +275,26 @@ async def held_roles(
     rows = (
         await session.execute(membership_stmt(day).where(Membership.principal_id == principal_id))
     ).all()
-    roles = {role.id: role for _, role in rows}
+    member = await _implicit_member_role(session, principal_id, day)
+    implicit = {} if member is None else {member.id: member}
+    return list(({role.id: role for _, role in rows} | implicit).values())
+
+
+async def _implicit_member_role(
+    session: AsyncSession, principal_id: uuid.UUID, day: date
+) -> Role | None:
+    """Return the role ``member`` of the root team when the account counts on ``day``."""
     root = await root_team_id(session)
-    if root is not None and day >= local_today():
-        counts = await session.scalar(
-            select(ACCOUNT.c.id).where(ACCOUNT.c.id == principal_id, account_counts(day))
-        )
-        member = await session.scalar(
-            select(Role).where(Role.team_id == root, Role.key == MEMBER_ROLE_KEY)
-        )
-        if counts is not None and member is not None:
-            roles.setdefault(member.id, member)
-    return list(roles.values())
+    if root is None or day < local_today():
+        return None
+    counts = await session.scalar(
+        select(ACCOUNT.c.id).where(ACCOUNT.c.id == principal_id, account_counts(day))
+    )
+    if counts is None:
+        return None
+    return await session.scalar(
+        select(Role).where(Role.team_id == root, Role.key == MEMBER_ROLE_KEY)
+    )
 
 
 async def permissions_by_team(
@@ -311,14 +315,16 @@ async def permissions_by_team(
     if not roles:
         return {}
     perms = await role_permissions(session, [r.id for r in roles])
-    out: dict[uuid.UUID, set[str]] = {}
     root = await root_team_id(session)
-    for role in roles:
-        given = set(perms.get(role.id, ()))
-        if member_view and role.team_id == root and role.key == MEMBER_ROLE_KEY:
-            given.add(TEAM_VIEW)
-        out.setdefault(role.team_id, set()).update(given)
-    return {tid: frozenset(with_implied(p)) for tid, p in out.items()}
+
+    def given(role: Role) -> frozenset[str]:
+        view = member_view and role.team_id == root and role.key == MEMBER_ROLE_KEY
+        return perms.get(role.id, frozenset()) | ({TEAM_VIEW} if view else set())
+
+    return {
+        tid: frozenset(with_implied(set().union(*(given(r) for r in roles if r.team_id == tid))))
+        for tid in {r.team_id for r in roles}
+    }
 
 
 async def role_permissions(
@@ -333,10 +339,8 @@ async def role_permissions(
             RolePermission.role_id.in_(ids)
         )
     )
-    out: dict[uuid.UUID, set[str]] = {}
-    for rid, perm in rows.tuples():
-        out.setdefault(rid, set()).add(perm)
-    return {rid: frozenset(p) for rid, p in out.items()}
+    pairs = rows.tuples().all()
+    return {rid: frozenset(perm for r, perm in pairs if r == rid) for rid in {r for r, _ in pairs}}
 
 
 def is_team_permission(permission: str) -> bool:
@@ -385,10 +389,12 @@ async def member_permissions(
         .all()
     )
     perms = await role_permissions(session, {rid for _, rid in rows})
-    out: dict[uuid.UUID, set[str]] = {}
-    for pid, rid in rows:
-        out.setdefault(pid, set()).update(perms.get(rid, frozenset()))
-    return {pid: frozenset(with_implied(p)) for pid, p in out.items()}
+    return {
+        pid: frozenset(
+            with_implied(set().union(*(perms.get(rid, frozenset()) for p, rid in rows if p == pid)))
+        )
+        for pid in {p for p, _ in rows}
+    }
 
 
 async def chair_role_id(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID | None:
@@ -410,12 +416,17 @@ async def counted_member_ids_stmt(
     return member_ids_stmt([team_id], on=on)
 
 
+def _uuid_or_none(text: str) -> uuid.UUID | None:
+    """Return the UUID that ``text`` spells, else None."""
+    try:
+        return uuid.UUID(text)
+    except ValueError:
+        return None
+
+
 async def role_ids_by_ref(session: AsyncSession, ref: str) -> set[uuid.UUID]:
     """Return the role of a reference: a role id, else the key of a role of the root team."""
-    try:
-        role_id = uuid.UUID(ref)
-    except ValueError:
-        role_id = None
+    role_id = _uuid_or_none(ref)
     if role_id is not None:
         found = await session.scalar(select(Role.id).where(Role.id == role_id))
         return {found} if found is not None else set()
@@ -431,10 +442,9 @@ async def role_ref_holder_ids(
     session: AsyncSession, ref: str, *, on: date | None = None
 ) -> set[uuid.UUID]:
     """Return the holders of the role of the reference ``ref`` on ``on``."""
-    found: set[uuid.UUID] = set()
-    for role_id in await role_ids_by_ref(session, ref):
-        found |= await role_holder_ids(session, role_id, on=on)
-    return found
+    return set().union(
+        *[await role_holder_ids(session, rid, on=on) for rid in await role_ids_by_ref(session, ref)]
+    )
 
 
 async def role_refs_by_account(
@@ -529,14 +539,18 @@ async def make_new_team_roles(
     """
     if await session.scalar(select(Role.id).where(Role.team_id == team_id)) is not None:
         return None
-    lead: uuid.UUID | None = None
-    for key, names, perms in NEW_TEAM_ROLES:
-        role = Role(team_id=team_id, key=key, name_i18n=dict(names), source="manual")
-        session.add(role)
-        await session.flush()
-        for p in perms:
-            session.add(RolePermission(role_id=role.id, permission=p))
-        lead = lead or role.id
+    roles = [
+        Role(team_id=team_id, key=key, name_i18n=dict(names), source="manual")
+        for key, names, _ in NEW_TEAM_ROLES
+    ]
+    session.add_all(roles)
+    await session.flush()
+    session.add_all(
+        RolePermission(role_id=role.id, permission=p)
+        for role, (_, _, perms) in zip(roles, NEW_TEAM_ROLES, strict=True)
+        for p in perms
+    )
+    lead = roles[0].id if roles else None
     if creator_id is not None and lead is not None:
         session.add(
             Membership(

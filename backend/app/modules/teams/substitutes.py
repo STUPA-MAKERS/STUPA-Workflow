@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from itertools import groupby
 
 from sqlalchemy import Select, any_, exists, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -159,7 +160,7 @@ async def represented_by(
         .tuples()
         .all()
     )
-    out: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for mid, pid in rows:
-        out.setdefault(mid, set()).add(pid)
-    return out
+    return {
+        mid: {pid for _, pid in group}
+        for mid, group in groupby(sorted(rows, key=lambda r: str(r[0])), key=lambda r: r[0])
+    }

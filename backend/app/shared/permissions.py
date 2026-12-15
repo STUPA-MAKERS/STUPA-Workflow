@@ -130,9 +130,7 @@ VOTING_PERMISSIONS: frozenset[str] = frozenset({"vote.cast", "delegation.substit
 
 def with_implied(perms: set[str] | frozenset[str]) -> set[str]:
     """Return ``perms`` with the read key of each write key (spec 003577)."""
-    out = set(perms)
-    out.update(IMPLIED_PERMISSIONS[p] for p in perms if p in IMPLIED_PERMISSIONS)
-    return out
+    return set(perms) | {IMPLIED_PERMISSIONS[p] for p in perms if p in IMPLIED_PERMISSIONS}
 
 
 #: The permission that edits each status list (spec 003580).

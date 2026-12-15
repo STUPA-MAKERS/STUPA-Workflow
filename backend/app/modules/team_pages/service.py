@@ -26,6 +26,7 @@ import re
 import uuid
 from dataclasses import dataclass, replace
 from datetime import timedelta
+from itertools import chain, count
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, or_, select, update
@@ -78,6 +79,12 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, Vali
 #: The organisation permission that manages each team (spec 003526).
 ADMIN_TEAMS = "admin.teams"
 TEAM_VIEW = "team.view"
+
+
+def _set_columns(row: Team, **values: object) -> None:
+    """Write the columns of a row that the session flushes."""
+    for name, value in values.items():
+        setattr(row, name, value)
 
 
 @dataclass(frozen=True)
@@ -379,7 +386,7 @@ class TeamService:
                 return await self.detail(team.id, principal)
         await self._require_manage(team_id, principal)
         if payload.slug is not None and payload.slug != team.slug:
-            team.slug = await self._taken_check(payload.slug)
+            _set_columns(team, slug=await self._taken_check(payload.slug))
         moves = "parent_id" in fields and payload.parent_id != team.parent_id
         if moves:
             await self._check_parent(payload.parent_id, principal, moving=team.id)
@@ -569,7 +576,7 @@ class TeamService:
             )
             .values(valid_until=today - timedelta(days=1))
         )
-        team.archived_at = func.now()
+        _set_columns(team, archived_at=func.now())
         await self._audit(principal, team.id, {"op": "archive"})
         await self.session.flush()
         self._forget()
@@ -587,7 +594,7 @@ class TeamService:
             raise ForbiddenError("Only admin.teams archives a team.", code="admin_teams_required")
         if team.archived_at is None:
             raise ConflictError("The team is not archived.", code="team_not_archived")
-        team.archived_at = None
+        _set_columns(team, archived_at=None)
         await self._audit(principal, team.id, {"op": "unarchive"})
         await self.session.flush()
         return await self.detail(team.id, principal)
@@ -637,7 +644,15 @@ class TeamService:
     async def _free_slug(self, name: str) -> str:
         """Return a slug from the name that no team has (spec 003531)."""
         base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "team"
-        slug, n = base, 2
-        while await self.session.scalar(select(Team.id).where(Team.slug == slug)) is not None:
-            slug, n = f"{base}-{n}", n + 1
-        return slug
+        taken = set(
+            (
+                await self.session.scalars(
+                    select(Team.slug).where(or_(Team.slug == base, Team.slug.like(f"{base}-%")))
+                )
+            ).all()
+        )
+        return next(
+            candidate
+            for candidate in chain((base,), (f"{base}-{n}" for n in count(2)))
+            if candidate not in taken
+        )

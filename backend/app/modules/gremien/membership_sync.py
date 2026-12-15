@@ -63,29 +63,30 @@ async def sync_principal_memberships(session: AsyncSession, row: PrincipalRow) -
         )
     ).all()
     held = {m.role_id for m in running}
-    changes: list[tuple[str, UUID, UUID]] = []
-    for membership in running:
-        if membership.role_id in desired:
-            continue
-        if membership.valid_from >= today:
-            await session.delete(membership)
-            changes.append(("deleted", membership.id, membership.role_id))
-        else:
-            membership.valid_until = yesterday
-            changes.append(("ended", membership.id, membership.role_id))
-    for role_id in sorted(desired - held, key=str):
-        added = Membership(
+    gone = [m for m in running if m.role_id not in desired]
+    deleted = [m for m in gone if m.valid_from >= today]
+    ended = [m for m in gone if m.valid_from < today]
+    for membership in deleted:
+        await session.delete(membership)
+    for membership in ended:
+        membership.valid_until = yesterday
+    added = [
+        Membership(
             principal_id=row.id,
             role_id=role_id,
             valid_from=today,
             source="oidc",
             granted_by=SYNC_ACTOR,
         )
-        session.add(added)
-        await session.flush()
-        changes.append(("started", added.id, role_id))
-    if changes:
-        await session.flush()
+        for role_id in sorted(desired - held, key=str)
+    ]
+    session.add_all(added)
+    await session.flush()
+    changes = [
+        *(("deleted", m.id, m.role_id) for m in deleted),
+        *(("ended", m.id, m.role_id) for m in ended),
+        *(("started", m.id, m.role_id) for m in added),
+    ]
     audit = AuditService(session)
     for change, membership_id, role_id in changes:
         await audit.record(

@@ -86,6 +86,12 @@ def _invalid(field: str, msg: str, code: str | None = None) -> ValidationProblem
 TODO_READ = "todo.read"
 
 
+def _write(row: object, **values: object) -> None:
+    """Write the columns of a row that the session flushes."""
+    for name, value in values.items():
+        setattr(row, name, value)
+
+
 class RoleService:
     """The role, membership and mapping requests of one session."""
 
@@ -170,18 +176,19 @@ class RoleService:
         ``admin.roles`` reads each role; ``admin.offices`` each role with the source
         ``manual`` (spec 003549); a reader of a team the roles of that team.
         """
-        stmt = select(Role).order_by(Role.team_id, Role.key)
-        if team_id is not None:
-            stmt = stmt.where(Role.team_id == team_id)
-        roles = list((await self.session.scalars(stmt)).all())
-        if not principal.has(ADMIN_ROLES):
-            roles = [
-                r
-                for r in roles
-                if (principal.has(ADMIN_OFFICES) and r.source == "manual")
-                or principal.has_in(r.team_id, TEAM_VIEW)
-            ]
-        return [await self._out(r) for r in roles]
+        stmt = (
+            select(Role)
+            .where(*(() if team_id is None else (Role.team_id == team_id,)))
+            .order_by(Role.team_id, Role.key)
+        )
+        roles = (await self.session.scalars(stmt)).all()
+        return [
+            await self._out(r)
+            for r in roles
+            if principal.has(ADMIN_ROLES)
+            or (principal.has(ADMIN_OFFICES) and r.source == "manual")
+            or principal.has_in(r.team_id, TEAM_VIEW)
+        ]
 
     async def get_role(self, principal: Principal, role_id: uuid.UUID) -> RoleOut:
         """Read one role (404 for a caller who may not read its team)."""
@@ -290,16 +297,16 @@ class RoleService:
                 RolePermission(role_id=role.id, permission=p) for p in sorted(perms)
             )
         if "name" in sent and body.name is not None:
-            role.name_i18n = dict(body.name)
+            _write(role, name_i18n=dict(body.name))
         if role.source == "manual":
             if "holder_limit" in sent:
                 await self._check_limit(role, body.holder_limit)
-                role.holder_limit = body.holder_limit
+                _write(role, holder_limit=body.holder_limit)
             if "term_end_day" in sent or "term_end_month" in sent:
                 day = body.term_end_day if "term_end_day" in sent else role.term_end_day
                 month = body.term_end_month if "term_end_month" in sent else role.term_end_month
                 self._check_term_end(day, month)
-                role.term_end_day, role.term_end_month = day, month
+                _write(role, term_end_day=day, term_end_month=month)
         await self.session.flush()
         await self._audit(
             principal,
@@ -330,10 +337,8 @@ class RoleService:
             if mapped is not None:
                 raise ConflictError("an OIDC mapping names the role", code="role_source_in_use")
         else:
-            role.holder_limit = None
-            role.term_end_day = None
-            role.term_end_month = None
-        role.source = source
+            _write(role, holder_limit=None, term_end_day=None, term_end_month=None)
+        _write(role, source=source)
 
     async def _check_limit(self, role: Role, limit: int | None) -> None:
         if limit is None:
@@ -348,10 +353,9 @@ class RoleService:
         self, role_id: uuid.UUID, *, without: uuid.UUID | None = None
     ) -> list[tuple[date, date | None]]:
         stmt = select(Membership.valid_from, Membership.valid_until).where(
-            Membership.role_id == role_id
+            Membership.role_id == role_id,
+            *(() if without is None else (Membership.id != without,)),
         )
-        if without is not None:
-            stmt = stmt.where(Membership.id != without)
         return list((await self.session.execute(stmt)).tuples().all())
 
     async def delete_role(self, principal: Principal, role_id: uuid.UUID) -> None:
@@ -378,9 +382,7 @@ class RoleService:
 
     async def _references(self, role: Role) -> list[str]:
         """Return the configurations that name the role (spec 003544)."""
-        refs: list[str] = []
         chairs = await self.session.scalars(select(Team.name).where(Team.chair_role_id == role.id))
-        refs += [f"Vorsitz: {name}" for name in chairs.all()]
         active = select(func.max(FlowVersion.version)).where(FlowVersion.active.is_(True))
         guards = await self.session.scalar(
             select(func.count())
@@ -391,9 +393,10 @@ class RoleService:
                 cast(Transition.guard, Text).contains(str(role.id)),
             )
         )
-        if guards:
-            refs.append(f"Ablauf: {guards}")
-        return refs
+        return [
+            *(f"Vorsitz: {name}" for name in chairs.all()),
+            *((f"Ablauf: {guards}",) if guards else ()),
+        ]
 
     # ----- memberships -----
 
@@ -431,17 +434,19 @@ class RoleService:
         if valid_until is not None and valid_until < valid_from:
             raise _invalid("validUntil", "the end lies before the start")
         others = select(Membership.valid_from, Membership.valid_until).where(
-            Membership.role_id == role.id, Membership.principal_id == principal_id
+            Membership.role_id == role.id,
+            Membership.principal_id == principal_id,
+            *(() if without is None else (Membership.id != without,)),
         )
-        if without is not None:
-            others = others.where(Membership.id != without)
         for start, end in (await self.session.execute(others)).tuples().all():
             if overlaps(valid_from, valid_until, start, end):
                 raise ConflictError("the terms share a day", code="membership_overlap")
         if role.holder_limit is not None:
             terms = await self._terms(role.id, without=without)
-            mine = [t for t in terms if overlaps(valid_from, valid_until, t[0], t[1])]
-            mine.append((valid_from, valid_until))
+            mine = [
+                *(t for t in terms if overlaps(valid_from, valid_until, t[0], t[1])),
+                (valid_from, valid_until),
+            ]
             if most_on_one_day(mine, valid_from) > role.holder_limit:
                 raise ConflictError(
                     "the role has no free seat in the term", code="holder_limit_exceeded"
@@ -466,16 +471,20 @@ class RoleService:
             if ids
             else {}
         )
-        reps: dict[uuid.UUID, list[uuid.UUID]] = {}
-        if items:
-            for mid, pid in (
+        pairs = (
+            (
                 await self.session.execute(
                     select(
                         MembershipRepresents.membership_id, MembershipRepresents.principal_id
                     ).where(MembershipRepresents.membership_id.in_([m.id for m in items]))
                 )
-            ).tuples():
-                reps.setdefault(mid, []).append(pid)
+            )
+            .tuples()
+            .all()
+            if items
+            else []
+        )
+        reps = {mid: [pid for m, pid in pairs if m == mid] for mid in {m for m, _ in pairs}}
         return [
             MembershipOut(
                 id=m.id,
@@ -631,12 +640,13 @@ class RoleService:
             "principalId": str(row.principal_id),
             "validFrom": row.valid_from.isoformat(),
             "validUntil": _iso(row.valid_until),
+            **(
+                {}
+                if before is None
+                else {"oldValidFrom": before[0].isoformat(), "oldValidUntil": _iso(before[1])}
+            ),
+            **({} if reverted is None else {"revertedAuditId": reverted}),
         }
-        if before is not None:
-            data["oldValidFrom"] = before[0].isoformat()
-            data["oldValidUntil"] = _iso(before[1])
-        if reverted is not None:
-            data["revertedAuditId"] = reverted
         await audit_record(
             self.session,
             actor=actor,
@@ -658,7 +668,7 @@ class RoleService:
         valid_until = body.valid_until if "valid_until" in sent else row.valid_until
         await self._check_term(role, row.principal_id, valid_from, valid_until, without=row.id)
         before = (row.valid_from, row.valid_until)
-        row.valid_from, row.valid_until = valid_from, valid_until
+        _write(row, valid_from=valid_from, valid_until=valid_until)
         await self.session.flush()
         await self._membership_audit(principal, row, "changed", before)
         return (await self._membership_out([row]))[0]
@@ -675,7 +685,7 @@ class RoleService:
             await self.session.delete(row)
         else:
             before = (row.valid_from, row.valid_until)
-            row.valid_until = today - timedelta(days=1)
+            _write(row, valid_until=today - timedelta(days=1))
             await self._membership_audit(principal, row, "ended", before)
         await self.session.flush()
 
@@ -710,7 +720,7 @@ class RoleService:
                 raise ConflictError("The membership exists.", code="already_reverted")
             person = uuid.UUID(person_raw)
             await self._check_term(role, person, start, end)
-            row = Membership(
+            restored = Membership(
                 id=membership_id,
                 principal_id=person,
                 role_id=role.id,
@@ -719,9 +729,9 @@ class RoleService:
                 source="manual",
                 granted_by=actor,
             )
-            self.session.add(row)
+            self.session.add(restored)
             await self.session.flush()
-            await self._membership_record(actor, row, "added", reverted=entry.id)
+            await self._membership_record(actor, restored, "added", reverted=entry.id)
             return
         if row is None:
             raise ConflictError("The membership is gone.", code="already_reverted")
@@ -738,7 +748,7 @@ class RoleService:
         old_end = _day(data.get("oldValidUntil"))
         await self._check_term(role, row.principal_id, old_start, old_end, without=row.id)
         before = (row.valid_from, row.valid_until)
-        row.valid_from, row.valid_until = old_start, old_end
+        _write(row, valid_from=old_start, valid_until=old_end)
         await self.session.flush()
         await self._membership_record(actor, row, "changed", before, reverted=entry.id)
 

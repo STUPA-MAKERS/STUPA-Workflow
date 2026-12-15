@@ -62,9 +62,12 @@ async def resolve_principal(db: AsyncSession, row: PrincipalRow, now: datetime) 
     by_team = await holders.permissions_by_team(db, row.id, member_view=False)
     root_perms = set(by_team.get(root, frozenset())) if root is not None else set[str]()
     root_keys = [r.key for r in roles if r.team_id == root]
-    team_perms = {tid: perms for tid, perms in by_team.items() if tid != root}
-    if root is not None and holders.MEMBER_ROLE_KEY in root_keys:
-        team_perms[root] = frozenset({holders.TEAM_VIEW})
+    member_view = (
+        {root: frozenset({holders.TEAM_VIEW})}
+        if root is not None and holders.MEMBER_ROLE_KEY in root_keys
+        else {}
+    )
+    team_perms = {tid: perms for tid, perms in by_team.items() if tid != root} | member_view
     vote_keys = {vote_group_key(tid) for tid, perms in team_perms.items() if "vote.cast" in perms}
     return Principal(
         sub=row.sub,

@@ -67,6 +67,10 @@ class FakeSession:
     def add(self, obj: Any) -> None:
         self.added.append(obj)
 
+    def add_all(self, objs: Any) -> None:
+        for obj in objs:
+            self.add(obj)
+
     async def flush(self) -> None:
         self.flushed += 1
 

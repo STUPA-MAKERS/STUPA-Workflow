@@ -363,6 +363,17 @@ def _rowcount(result: Result[Any]) -> int:
     return cast(CursorResult[Any], result).rowcount
 
 
+def _keeper(items: list[Membership], new: UUID) -> Membership:
+    """Return the membership of a joined group that stays: the one of the target first."""
+    return next((m for m in items if m.principal_id == new), items[0])
+
+
+def _write(row: object, **values: object) -> None:
+    """Write the columns of a row that the session flushes."""
+    for name, value in values.items():
+        setattr(row, name, value)
+
+
 class PrincipalMergeService:
     """Preview and run the merge of an old principal into a new one."""
 
@@ -840,24 +851,25 @@ class PrincipalMergeService:
                 select(Membership).where(Membership.principal_id.in_([old, new]))
             )
         ).all()
-        by_role: dict[UUID, list[Membership]] = {}
-        for m in rows:
-            by_role.setdefault(m.role_id, []).append(m)
-        moved = joined = 0
-        for role_id, members in by_role.items():
-            if all(m.principal_id == new for m in members):
-                continue
-            groups = join_terms([(m, m.valid_from, m.valid_until) for m in members])
-            for items, start, end in groups:
-                keep = next((m for m in items if m.principal_id == new), items[0])
-                gone = [m for m in items if m is not keep]
-                moved += 1 if keep.principal_id == old else 0
-                joined += len(gone)
-                if apply:
-                    await self._join(keep, gone, new, start, end)
-            if apply:
+        by_role = {
+            role_id: [m for m in rows if m.role_id == role_id]
+            for role_id in {m.role_id for m in rows if m.principal_id == old}
+        }
+        plan = [
+            (role_id, _keeper(items, new), start, end, items)
+            for role_id, members in by_role.items()
+            for items, start, end in join_terms([(m, m.valid_from, m.valid_until) for m in members])
+        ]
+        tally.add(
+            "memberships",
+            rewritten=sum(1 for _, keep, _, _, _ in plan if keep.principal_id == old),
+            combined=sum(len(items) - 1 for *_, items in plan),
+        )
+        if apply:
+            for _, keep, start, end, items in plan:
+                await self._join(keep, [m for m in items if m is not keep], new, start, end)
+            for role_id in by_role:
                 await self._check_limit(role_id)
-        tally.add("memberships", rewritten=moved, combined=joined)
         if apply:
             await self.session.execute(
                 delete(MembershipRepresents)
@@ -900,9 +912,7 @@ class PrincipalMergeService:
                 .where(Membership.id.in_(ids))
                 .execution_options(synchronize_session=False)
             )
-        keep.principal_id = new
-        keep.valid_from = start
-        keep.valid_until = end
+        _write(keep, principal_id=new, valid_from=start, valid_until=end)
         await self.session.flush()
 
     async def _check_limit(self, role_id: UUID) -> None:
@@ -1002,10 +1012,7 @@ class PrincipalMergeService:
             .values(merged_into=target.id)
             .execution_options(synchronize_session=False)
         )
-        source.merged_into = target.id
-        source.merged_at = now
-        source.active = False
-        source.calendar_token = None
+        _write(source, merged_into=target.id, merged_at=now, active=False, calendar_token=None)
         await self.session.flush()
         await sync_principal_memberships(self.session, target)
         return now

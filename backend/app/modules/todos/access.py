@@ -315,14 +315,15 @@ class BoardAccess:
         The owner of a personal board; the holders of ``todo.read`` through a role of
         the team of a team board.
         """
-        if board.kind == "personal":
-            who = PrincipalRow.id == board.owner_id
-        elif board.team_id is None:
+        if board.kind != "personal" and board.team_id is None:
             return ()
-        else:
-            who = PrincipalRow.id.in_(
+        who = (
+            PrincipalRow.id == board.owner_id
+            if board.kind == "personal"
+            else PrincipalRow.id.in_(
                 holders.permission_holder_ids_stmt(TODO_READ, board.team_id, through_root=False)
             )
+        )
         return (
             await self.session.execute(
                 select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(

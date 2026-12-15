@@ -129,6 +129,9 @@ class FakeSession:
     def add(self, obj: Any) -> None:
         self.added.append(obj)
 
+    def add_all(self, objs: Any) -> None:
+        self.added.extend(objs)
+
     async def delete(self, obj: Any) -> None:
         self.deleted.append(obj)
 
