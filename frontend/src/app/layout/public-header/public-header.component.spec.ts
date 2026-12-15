@@ -173,8 +173,8 @@ describe('PublicHeaderComponent', () => {
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
-        expect(within(path()).getByRole('link', { name: 'Öffentliche Protokolle' })).toHaveTextContent('…');
-        expect(within(path()).getByRole('link', { name: 'Start' })).toHaveTextContent('…');
+        expect(within(path()).getByRole('link', { name: 'Öffentliche Protokolle' })).toHaveTextContent('⋯');
+        expect(within(path()).getByRole('link', { name: 'Start' })).toHaveTextContent('⋯');
         expect(within(path()).getByText('AStA').closest('a')).toHaveAttribute('aria-current', 'page');
         window.dispatchEvent(new Event('resize'));
       } finally {
