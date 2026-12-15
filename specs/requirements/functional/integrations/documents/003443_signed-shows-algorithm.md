@@ -2,10 +2,11 @@
 id: "003443"
 title: The state signed shows the name of the algorithm
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-11
-implementation: null
+updated: 2026-12-14
+replaced_by:
+  - "003475"
 scope:
   - frontend/src/app/pages/documents
 ---

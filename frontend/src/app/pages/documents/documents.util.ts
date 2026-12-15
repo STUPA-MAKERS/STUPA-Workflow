@@ -31,6 +31,29 @@ export const SIGNATURE_TONE: Readonly<Record<DocumentSignature, StatusKind>> = {
   absent: 'muted',
 };
 
+/** The label and the colour of a signature (spec 003475). */
+export interface SignatureStatus {
+  readonly label: string;
+  readonly kind: StatusKind;
+}
+
+/** The number of key characters that a signature shows (spec 003475). */
+export const KEY_CHARS = 8;
+
+/**
+ * A signature with a stored key shows the first 8 characters of its key: `accent` for the key
+ * of the platform, `neutral` for another key. Each other state keeps its words (spec 003475).
+ */
+export const signatureStatus = (
+  state: DocumentSignature,
+  key: string | null | undefined,
+  own: boolean | undefined,
+  t: Translate,
+): SignatureStatus =>
+  (state === 'signed' || state === 'valid') && key
+    ? { label: key.slice(0, KEY_CHARS), kind: own ? 'accent' : 'neutral' }
+    : { label: t(SIGNATURE_LABEL[state]), kind: SIGNATURE_TONE[state] };
+
 /** The words of how a version came. */
 export const ORIGIN_LABEL: Readonly<Record<DocumentOrigin, TranslationKey>> = {
   generated: 'documents.origin.generated',

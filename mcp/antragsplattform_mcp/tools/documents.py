@@ -112,8 +112,9 @@ async def document_upload(file_path: str, more_paths: list[str] | None = None) -
     PDF whose symbol names a document becomes its new version; a scan of an empty form
     becomes a new document; another file is refused with 422 (`document_not_recognized`,
     `document_scan_mixed` for more than one printed copy, `document_scan_too_long` for more
-    than 100 pages). The files are scanned for viruses. At most 20 MiB together. The answer
-    has `document` and `created`.
+    than 100 pages). A file with the bytes of a version adds no version and names its
+    document. The files are scanned for viruses. At most 20 MiB together. The answer has
+    `document` and `created`.
     """
     files = [
         _local_file(path, _DOCUMENT_MAX, _UPLOAD_TYPES) for path in [file_path, *(more_paths or [])]
@@ -124,12 +125,32 @@ async def document_upload(file_path: str, more_paths: list[str] | None = None) -
 
 
 @group.tool
+async def document_check(file_path: str, more_paths: list[str] | None = None) -> dict:
+    """Check a local PDF, or 1 to 20 PNG or JPEG images, without storing anything.
+
+    Give the files as for `document_upload`. The answer tells what the platform knows about
+    the file: `signature` (`valid`, `invalid`, `unknown_key`, `absent`), `signer` (`name`,
+    the Base64 `key` or null, `own` for the key of this platform), `sameFile` (the document
+    and the `version` with the same bytes), `document` (the document of the printed copy),
+    `type` (`key`, `title`, `edition`), `possible` and `refusal` (the code that an upload
+    would get). `id`, `number` and `title` of a hit are null without the read right.
+    """
+    files = [
+        _local_file(path, _DOCUMENT_MAX, _UPLOAD_TYPES) for path in [file_path, *(more_paths or [])]
+    ]
+    return await api().post(
+        "/documents/check", files=[("file", (name, data, mime)) for name, data, mime in files]
+    )
+
+
+@group.tool
 async def document_versions(document_id: str) -> list:
     """List the versions of a document, the newest first.
 
     Each has `number`, `origin`, `size`, `signature`, `edition`, `readSource`,
     `readDate`, `fields` (`label`, `kind`, `value`), `printedVersion` (the version that the
     printed copy of an upload shows), `pages` (`page`, `aligned` for each page of a scan),
+    `signerKey` (the Base64 key that signed the dataset, or null), `signerOwn`,
     `scanState` (`pending`, `done`, `failed`, `unreadable` or null), `scanFields` (the
     fields of a scan with handwriting: `index`, `label`, `kind`, `page`, `value`, `image`),
     `createdBy`, `createdAt`, and `current`.

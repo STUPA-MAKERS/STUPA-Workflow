@@ -13,7 +13,9 @@ print. (spec 003311) the assignments of the Antragsarten. (spec 003384) the job 
 a scan with the dataset of its printed copy. (spec 003388) the fields with handwriting and
 their images. (spec 003420) the title of the type beside its ID. (spec 003422, 003423,
 003424) the backend checks the typed values. (spec 003427, 003428) a chosen element is a
-link object, the version stores it and the document links it.
+link object, the version stores it and the document links it. (spec 003474, 003475) a
+version stores the key of its signer. (spec 003476) a check stores nothing. (spec 003477) an
+upload with the bytes of a version adds no version.
 """
 
 from __future__ import annotations
@@ -45,10 +47,12 @@ from app.modules.document_store.client import (
     DocumentServiceError,
     ReadAnswer,
     ReadField,
+    ReadSigner,
     ScanAnswer,
 )
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.document_store.service import DocumentStore
+from app.modules.document_store.signing import public_key
 from app.modules.documents.router import get_pdf_service
 from app.modules.documents.service import ApplicationPdfService
 from app.settings import Settings
@@ -893,3 +897,105 @@ async def test_a_scan_that_fails_five_times_or_shows_no_page_gets_its_state(
     client.scan_error = DocumentServiceError("refused", status=422)
     await _examine(api, settings, maker)
     assert http.get(f"/api/documents/{doc['id']}/versions").json()[0]["scanState"] == "unreadable"
+
+
+_OTHER_KEY = base64.b64encode(b"\x01" * 32).decode()
+
+
+def _signed_by(api: _Api, name: str, key: str | None, signature: str = "valid") -> None:
+    """Let the read of `_SCAN` name a signer (rule 000041 version 4)."""
+    assert api.client is not None
+    answer = api.client.reads[_SCAN]
+    api.client.reads[_SCAN] = answer.model_copy(
+        update={"signature": signature, "signer": ReadSigner(name=name, key=key)}
+    )
+
+
+def _check(api: _Api, who: Principal) -> Any:
+    return api.as_(who).post(
+        "/api/documents/check", files={"file": ("scan.pdf", _SCAN, "application/pdf")}
+    )
+
+
+async def test_a_version_stores_the_key_of_its_signer(
+    api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    doc = _make(api, _form(api)["id"])
+    own = public_key(settings)
+    head = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}").json()
+    assert (head["signerKey"], head["signerOwn"]) == (own, True)
+    _scan(api, document=True)
+    _signed_by(api, "other-platform", _OTHER_KEY)
+    assert _upload(api).status_code == 200
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert [(v["signerKey"], v["signerOwn"]) for v in versions] == [
+        (_OTHER_KEY, False),
+        (own, True),
+    ]
+    async with maker() as session:
+        names = (
+            await session.scalars(
+                select(DocumentVersion.signer_name)
+                .where(DocumentVersion.document_id == uuid.UUID(doc["id"]))
+                .order_by(DocumentVersion.number)
+            )
+        ).all()
+    assert names == ["test", "other-platform"]
+
+
+async def test_a_check_stores_nothing_and_names_the_signer(
+    api: _Api, settings: Settings, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    doc = _make(api, _form(api)["id"])
+    _scan(api, document=True)
+    _signed_by(api, "test", public_key(settings))
+    async with maker() as session:
+        audit = len((await session.scalars(select(AuditEntry))).all())
+
+    got = _check(api, _VIEWER)
+    assert got.status_code == 200, got.text
+    body = got.json()
+    assert body["signature"] == "valid"
+    assert body["signer"] == {"name": "test", "key": public_key(settings), "own": True}
+    assert body["sameFile"] is None
+    assert body["document"] == {
+        "id": doc["id"],
+        "number": doc["number"],
+        "title": doc["title"],
+        "version": None,
+    }
+    assert body["type"]["key"] == "VS-FIN-KAS-01"
+    assert (body["possible"], body["refusal"]) == (True, None)
+
+    hidden = _check(api, _STRANGER).json()["document"]
+    assert hidden == {"id": None, "number": None, "title": None, "version": None}
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert len(versions) == 1
+    async with maker() as session:
+        assert len((await session.scalars(select(AuditEntry))).all()) == audit
+
+
+async def test_a_check_tells_the_refusal_and_an_unknown_key(api: _Api) -> None:
+    _make(api, _form(api)["id"])
+    _scan(api, document=True)
+    _signed_by(api, "other-platform", _OTHER_KEY, "invalid")
+    changed = _check(api, _VIEWER).json()
+    assert (changed["possible"], changed["refusal"]) == (False, "document_signature_invalid")
+    assert changed["signer"] == {"name": "other-platform", "key": _OTHER_KEY, "own": False}
+    _signed_by(api, "nobody", None, "unknown_key")
+    unknown = _check(api, _VIEWER).json()
+    assert unknown["signer"] == {"name": "nobody", "key": None, "own": False}
+    assert unknown["possible"] is True
+
+
+async def test_an_upload_with_the_bytes_of_a_version_adds_no_version(api: _Api) -> None:
+    doc = _make(api, _form(api)["id"])
+    _scan(api, document=True)
+    assert _upload(api).status_code == 200
+    again = _upload(api)
+    assert again.status_code == 200, again.text
+    assert (again.json()["created"], again.json()["document"]["id"]) == (False, doc["id"])
+    versions = api.as_(_MANAGER).get(f"/api/documents/{doc['id']}/versions").json()
+    assert [v["number"] for v in versions] == [2, 1]
+    same = _check(api, _VIEWER).json()["sameFile"]
+    assert (same["id"], same["version"]) == (doc["id"], 2)

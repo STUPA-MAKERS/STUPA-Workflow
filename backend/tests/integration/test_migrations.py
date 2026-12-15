@@ -2925,3 +2925,62 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
         conn.execute(text("DELETE FROM team WHERE name = 'Plattform' AND gremium_id IS NULL"))
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": holder})
         conn.execute(text("DELETE FROM role WHERE id = :r"), {"r": role})
+
+
+def test_document_version_signer_key(
+    alembic_cfg: Config, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Migration 8c82b18747ce (spec 003474).
+
+    The upgrade adds `signer_key` and `signer_name` and writes the key of the platform into
+    each version with the state `signed`. An uploaded version stays without a key.
+    """
+    import base64
+
+    from app.settings import get_settings
+
+    command.downgrade(alembic_cfg, "57ec84701455")
+    with engine.begin() as conn:
+        doc = conn.execute(
+            text(
+                "INSERT INTO document (number, format, current) "
+                "VALUES ('MIGSIGN1', 'form', 2) RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO document_version (document_id, number, origin, storage_key, size, "
+                "signature) VALUES (:d, 1, 'generated', 'a', 1, 'signed'), "
+                "(:d, 2, 'uploaded', 'b', 1, 'absent')"
+            ),
+            {"d": doc},
+        )
+    monkeypatch.setenv("DOCUMENT_SIGNING_KEY", base64.b64encode(b"k" * 32).decode())
+    monkeypatch.setenv("DOCUMENT_SIGNING_KEY_NAME", "platform")
+    get_settings.cache_clear()
+    try:
+        command.upgrade(alembic_cfg, "8c82b18747ce")
+    finally:
+        get_settings.cache_clear()
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT number, signer_key, signer_name FROM document_version "
+                "WHERE document_id = :d ORDER BY number"
+            ),
+            {"d": doc},
+        ).all()
+        conn.execute(text("DELETE FROM document WHERE id = :d"), {"d": doc})
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    raw = (
+        Ed25519PrivateKey.from_private_bytes(b"k" * 32)
+        .public_key()
+        .public_bytes(Encoding.Raw, PublicFormat.Raw)
+    )
+    assert [tuple(r) for r in rows] == [
+        (1, base64.b64encode(raw).decode(), "platform"),
+        (2, None, None),
+    ]
+    command.upgrade(alembic_cfg, "head")
