@@ -2,7 +2,7 @@
 id: "003527"
 title: The tab Teams lists each team and has one page for each team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

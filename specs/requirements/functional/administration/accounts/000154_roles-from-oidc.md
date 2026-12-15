@@ -2,7 +2,7 @@
 id: "000154"
 title: A membership comes from an OIDC mapping, the page of the role or the bootstrap
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

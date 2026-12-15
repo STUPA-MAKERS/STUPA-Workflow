@@ -2,7 +2,7 @@
 id: "003525"
 title: The migration to teams keeps the ids
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

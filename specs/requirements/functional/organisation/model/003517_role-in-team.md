@@ -2,7 +2,7 @@
 id: "003517"
 title: A role belongs to one team and has permissions of one catalogue
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

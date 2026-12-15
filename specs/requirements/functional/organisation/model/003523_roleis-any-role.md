@@ -2,7 +2,7 @@
 id: "003523"
 title: The guard roleIs checks any role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

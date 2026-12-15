@@ -2,7 +2,7 @@
 id: "003518"
 title: A person holds a role through a membership
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "003528"
 title: The admin area Rollen holds the roles and the mappings
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "003515"
 title: A team switches its features on and off
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null
