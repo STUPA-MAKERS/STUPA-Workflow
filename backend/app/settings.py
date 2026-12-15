@@ -156,7 +156,7 @@ class Settings(BaseSettings):
 
     UI texts:
         `ui_catalog_dir` holds `de.json` and `en.json`, the built-in UI texts of the
-        frontend. compose mounts them into the api container; None means
+        frontend. compose mounts them into the api and worker containers; None means
         `<repo>/frontend/src/app/core/i18n/catalog`.
 
     Mail:

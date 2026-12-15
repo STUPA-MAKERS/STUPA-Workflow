@@ -1,7 +1,7 @@
 """The UI text catalog of the frontend: every key with its built-in DE and EN text.
 
 The texts live only in `frontend/src/app/core/i18n/catalog/de.json` and `en.json`.
-The api container mounts that directory read-only at `/opt/ui-catalog` and sets
+The api and worker containers mount that directory read-only at `/opt/ui-catalog` and sets
 `UI_CATALOG_DIR` (`Settings.ui_catalog_dir`, see `deploy/docker-compose.yml`), because
 the image builds from `backend/` only. A checkout without the variable reads them from
 the frontend directory of the repository. The server uses the catalog to
