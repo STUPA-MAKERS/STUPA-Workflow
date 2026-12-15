@@ -14,7 +14,7 @@
     }
     @case ('ready') {
       @if (decision(); as d) {
-        <app-page-header [flush]="true" [title]="question(d)" [subtitle]="phone() ? null : meta(d).join(' · ')" [titleTag]="phone() ? 'p' : 'h1'">
+        <app-page-header [flush]="true" [hidden]="phone()" [title]="question(d)" [subtitle]="phone() ? null : meta(d).join(' · ')" [titleTag]="phone() ? 'p' : 'h1'">
           @if (d.protocolId) {
             <a actions appButton="fill" [routerLink]="['/protocols', d.gremium.slug, d.protocolId]">
               <app-icon name="file" />

@@ -22,7 +22,7 @@
     }
     @case ('ready') {
       @if (protocol(); as p) {
-        <app-page-header [flush]="true" [title]="p.title" [titleTag]="phone() ? 'p' : 'h1'" [attr.lang]="textLang()">
+        <app-page-header [flush]="true" [hidden]="phone()" [title]="p.title" [titleTag]="phone() ? 'p' : 'h1'" [attr.lang]="textLang()">
           @if (p.hasPdf) {
             <a actions appButton="fill" [href]="pdfUrl(p)" download (click)="openPdf($event, p)">
               <app-icon name="file" />

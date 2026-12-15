@@ -22,7 +22,7 @@
 }
 @include bp.phone {
   .pd--pane {
-    padding: var(--space-4) 0;
+    padding: var(--space-2) 0 var(--space-4);
   }
 }
 .pd--pane :is(.pd__top, .pd__free) {
