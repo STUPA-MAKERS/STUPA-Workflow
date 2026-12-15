@@ -20,7 +20,7 @@
   </app-button-group>
   <ng-template #name let-label let-short="short">
     @if (short) {
-      <span class="sr-only">{{ label }}</span><span aria-hidden="true">⋯</span>
+      <span class="sr-only">{{ label }}</span><span class="pub__more" aria-hidden="true">⋯</span>
     } @else {
       {{ label }}
     }
