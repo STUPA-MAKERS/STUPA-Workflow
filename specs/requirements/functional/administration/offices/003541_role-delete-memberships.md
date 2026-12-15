@@ -2,7 +2,7 @@
 id: "003541"
 title: A role with a membership is not deleted
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

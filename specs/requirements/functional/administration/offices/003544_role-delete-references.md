@@ -2,7 +2,7 @@
 id: "003544"
 title: A role that a configuration names is not deleted
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

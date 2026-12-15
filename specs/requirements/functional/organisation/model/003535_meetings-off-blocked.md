@@ -2,7 +2,7 @@
 id: "003535"
 title: A switch-off of meetings needs a team without running use
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

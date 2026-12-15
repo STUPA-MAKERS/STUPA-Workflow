@@ -2,7 +2,7 @@
 id: "003559"
 title: The flow editor offers the roles of all teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

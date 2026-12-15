@@ -2,7 +2,7 @@
 id: "003580"
 title: admin.statuses edits each status list
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

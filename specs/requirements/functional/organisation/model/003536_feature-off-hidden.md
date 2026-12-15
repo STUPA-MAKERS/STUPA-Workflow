@@ -2,7 +2,7 @@
 id: "003536"
 title: The data of a feature that is off shows in no place
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

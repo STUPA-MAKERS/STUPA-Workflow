@@ -2,7 +2,7 @@
 id: "003555"
 title: The OIDC sync starts and ends the memberships with the source oidc
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

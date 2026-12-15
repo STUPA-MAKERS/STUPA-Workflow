@@ -2,7 +2,7 @@
 id: "003549"
 title: The page of a role has a section of its holders
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

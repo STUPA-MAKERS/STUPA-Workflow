@@ -2,7 +2,7 @@
 id: "003576"
 title: meeting.view reads and agenda.write prepares the meetings of a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

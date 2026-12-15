@@ -2,7 +2,7 @@
 id: "003565"
 title: team.create makes a team and team.manage makes a child team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

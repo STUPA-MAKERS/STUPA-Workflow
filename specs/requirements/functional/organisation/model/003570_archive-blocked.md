@@ -2,7 +2,7 @@
 id: "003570"
 title: A team in use by the IdP or by a meeting is not archived
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

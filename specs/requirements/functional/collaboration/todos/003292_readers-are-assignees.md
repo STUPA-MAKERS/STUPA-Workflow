@@ -2,7 +2,7 @@
 id: "003292"
 title: Every member of a team who reads its board can be assigned
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

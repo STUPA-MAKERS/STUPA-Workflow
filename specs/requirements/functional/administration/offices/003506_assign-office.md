@@ -2,7 +2,7 @@
 id: "003506"
 title: admin.offices and team.roles assign a manual role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

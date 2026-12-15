@@ -2,7 +2,7 @@
 id: "003588"
 title: The migration makes a team of each free board and roles of its entries
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "003522"
 title: One query answers who holds a role or a permission on a date
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

@@ -2,7 +2,7 @@
 id: "003585"
 title: A free board is a team with only the feature board
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

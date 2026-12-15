@@ -2,7 +2,7 @@
 id: "003294"
 title: An assigned reader works on the own card
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

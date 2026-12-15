@@ -2,7 +2,7 @@
 id: "001851"
 title: Only members.notify sends a message to the members
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

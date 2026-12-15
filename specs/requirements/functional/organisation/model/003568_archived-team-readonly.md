@@ -2,7 +2,7 @@
 id: "003568"
 title: An archived team is read-only and out of the lists
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

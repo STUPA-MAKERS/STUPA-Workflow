@@ -2,7 +2,7 @@
 id: "003512"
 title: A manual role can have a default end of the term
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

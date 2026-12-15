@@ -2,7 +2,7 @@
 id: "003584"
 title: privacy.erase, privacy.export and admin.privacy split the privacy rights
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

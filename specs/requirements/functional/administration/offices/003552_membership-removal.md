@@ -2,7 +2,7 @@
 id: "003552"
 title: The removal of a running membership sets its end to yesterday
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

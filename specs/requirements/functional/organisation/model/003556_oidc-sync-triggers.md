@@ -2,7 +2,7 @@
 id: "003556"
 title: The OIDC sync runs at each event that can change a role from the IdP
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

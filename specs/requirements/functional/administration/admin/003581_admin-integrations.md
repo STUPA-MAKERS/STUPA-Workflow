@@ -2,7 +2,7 @@
 id: "003581"
 title: admin.integrations opens each page of a connection to a different system
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

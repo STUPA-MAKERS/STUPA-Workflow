@@ -2,7 +2,7 @@
 id: "003589"
 title: The board picker has the groups Persönlich and Teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

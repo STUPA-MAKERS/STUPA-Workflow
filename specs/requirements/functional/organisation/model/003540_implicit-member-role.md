@@ -2,7 +2,7 @@
 id: "003540"
 title: Each active account holds the role member of the root team without a membership
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

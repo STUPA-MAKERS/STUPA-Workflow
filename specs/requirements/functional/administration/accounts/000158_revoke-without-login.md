@@ -2,7 +2,7 @@
 id: "000158"
 title: Memberships from the IdP can be ended without a login
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation:

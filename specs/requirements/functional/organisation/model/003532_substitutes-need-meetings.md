@@ -2,7 +2,7 @@
 id: "003532"
 title: The feature substitutes needs the feature meetings
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

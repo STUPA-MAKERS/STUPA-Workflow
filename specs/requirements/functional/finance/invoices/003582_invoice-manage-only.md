@@ -2,7 +2,7 @@
 id: "003582"
 title: The write of an invoice needs invoice.manage
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

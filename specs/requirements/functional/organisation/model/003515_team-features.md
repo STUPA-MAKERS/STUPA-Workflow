@@ -2,7 +2,7 @@
 id: "003515"
 title: A team has five features that are on or off
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

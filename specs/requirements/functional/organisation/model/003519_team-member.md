@@ -2,7 +2,7 @@
 id: "003519"
 title: A member of a team holds a valid role of it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

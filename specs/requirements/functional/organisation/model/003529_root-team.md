@@ -2,7 +2,7 @@
 id: "003529"
 title: Exactly one team is the root team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

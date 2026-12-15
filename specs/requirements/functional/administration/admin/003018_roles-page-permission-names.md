@@ -2,7 +2,7 @@
 id: "003018"
 title: The page of a role shows the name of a permission with its key
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

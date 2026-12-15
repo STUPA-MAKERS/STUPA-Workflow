@@ -2,7 +2,7 @@
 id: "003563"
 title: A substitute membership can name the voting members that it represents
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

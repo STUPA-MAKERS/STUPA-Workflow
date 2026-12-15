@@ -2,7 +2,7 @@
 id: "003571"
 title: The entry Teams shows for each signed-in account
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

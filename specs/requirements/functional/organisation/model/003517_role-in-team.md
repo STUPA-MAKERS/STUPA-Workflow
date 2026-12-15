@@ -2,7 +2,7 @@
 id: "003517"
 title: A role belongs to exactly one team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

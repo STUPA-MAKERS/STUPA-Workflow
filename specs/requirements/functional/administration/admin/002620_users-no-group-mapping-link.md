@@ -2,7 +2,7 @@
 id: "002620"
 title: Benutzer and Teams have no link to the tab Zuordnungen
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

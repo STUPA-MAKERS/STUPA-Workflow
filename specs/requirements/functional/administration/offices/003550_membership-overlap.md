@@ -2,7 +2,7 @@
 id: "003550"
 title: Two memberships of one person in one role do not overlap
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

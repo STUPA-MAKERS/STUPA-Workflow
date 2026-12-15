@@ -2,7 +2,7 @@
 id: "003534"
 title: A feature that is off answers 404 to each person
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

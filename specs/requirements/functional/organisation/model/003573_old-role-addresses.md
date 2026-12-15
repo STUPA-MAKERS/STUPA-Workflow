@@ -2,7 +2,7 @@
 id: "003573"
 title: An old address of a role page opens the new place
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

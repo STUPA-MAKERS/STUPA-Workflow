@@ -2,7 +2,7 @@
 id: "003341"
 title: A document form has signature fields
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

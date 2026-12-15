@@ -2,7 +2,7 @@
 id: "003557"
 title: The holder query answers today without inactive accounts and the past with them
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "000592"
 title: An old German URL redirects to its English URL
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

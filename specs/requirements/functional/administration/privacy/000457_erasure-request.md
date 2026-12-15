@@ -2,7 +2,7 @@
 id: "000457"
 title: An applicant can request the erasure of an Antrag
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation:

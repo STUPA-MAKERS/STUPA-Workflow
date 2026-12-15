@@ -2,7 +2,7 @@
 id: "003524"
 title: A substitute holds a role with delegation.substitute
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

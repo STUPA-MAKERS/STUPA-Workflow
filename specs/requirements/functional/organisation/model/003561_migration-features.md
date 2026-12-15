@@ -2,7 +2,7 @@
 id: "003561"
 title: The migration switches on the features that a team used
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

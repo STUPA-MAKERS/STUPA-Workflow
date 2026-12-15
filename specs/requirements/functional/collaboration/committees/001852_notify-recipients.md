@@ -2,7 +2,7 @@
 id: "001852"
 title: The message goes to the voting members
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

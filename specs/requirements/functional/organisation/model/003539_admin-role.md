@@ -2,7 +2,7 @@
 id: "003539"
 title: The role admin of the root team holds each organisation permission
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

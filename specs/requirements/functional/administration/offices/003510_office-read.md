@@ -2,7 +2,7 @@
 id: "003510"
 title: The API answers the memberships and the holders of a role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

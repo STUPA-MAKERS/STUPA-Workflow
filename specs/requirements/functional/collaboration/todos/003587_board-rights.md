@@ -2,7 +2,7 @@
 id: "003587"
 title: The to-do permissions of a team give the rights on its board
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

@@ -2,7 +2,7 @@
 id: "003367"
 title: A person with privacy.erase deletes a document that an erasure names
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "003511"
 title: A merge of accounts joins the memberships
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

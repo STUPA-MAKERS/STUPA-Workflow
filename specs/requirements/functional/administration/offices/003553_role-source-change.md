@@ -2,7 +2,7 @@
 id: "003553"
 title: A change of the source of a role needs a role without valid holders
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

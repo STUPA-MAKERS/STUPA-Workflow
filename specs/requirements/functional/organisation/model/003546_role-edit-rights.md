@@ -2,7 +2,7 @@
 id: "003546"
 title: admin.roles edits each role and team.roles edits the roles of its team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

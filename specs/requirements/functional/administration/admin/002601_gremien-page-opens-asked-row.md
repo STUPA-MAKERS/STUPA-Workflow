@@ -2,7 +2,7 @@
 id: "002601"
 title: The admin page of the teams opens and shows the team of the link
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

@@ -2,7 +2,7 @@
 id: "003516"
 title: A feature that is switched off keeps its data
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

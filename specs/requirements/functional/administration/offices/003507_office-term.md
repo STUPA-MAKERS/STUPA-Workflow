@@ -2,7 +2,7 @@
 id: "003507"
 title: A membership has a term
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

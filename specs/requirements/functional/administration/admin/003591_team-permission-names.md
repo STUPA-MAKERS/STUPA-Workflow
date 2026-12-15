@@ -2,7 +2,7 @@
 id: "003591"
 title: Every team permission has a German and an English name
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

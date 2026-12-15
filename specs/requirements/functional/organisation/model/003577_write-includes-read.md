@@ -2,7 +2,7 @@
 id: "003577"
 title: A permission that writes includes the permission that reads
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

@@ -2,7 +2,7 @@
 id: "003575"
 title: No permission key gives a right in all teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:

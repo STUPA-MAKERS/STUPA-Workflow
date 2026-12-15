@@ -2,7 +2,7 @@
 id: "003583"
 title: team.manage changes a team and team.roles changes its roles
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

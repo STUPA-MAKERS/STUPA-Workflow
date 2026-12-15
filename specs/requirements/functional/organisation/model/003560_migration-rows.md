@@ -2,7 +2,7 @@
 id: "003560"
 title: The migration makes roles, memberships and OIDC mappings from the old rows
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

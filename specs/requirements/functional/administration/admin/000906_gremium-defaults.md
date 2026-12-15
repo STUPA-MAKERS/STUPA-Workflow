@@ -2,7 +2,7 @@
 id: "000906"
 title: A team starts its meetings with the meeting defaults
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

@@ -2,7 +2,7 @@
 id: "001010"
 title: A Gremium has an Info tab
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

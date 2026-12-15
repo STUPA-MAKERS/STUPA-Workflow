@@ -2,7 +2,7 @@
 id: "003548"
 title: A person with admin.offices does not assign a role to the own account
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

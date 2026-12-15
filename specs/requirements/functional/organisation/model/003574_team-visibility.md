@@ -2,7 +2,7 @@
 id: "003574"
 title: A team is visible to the holders of team.view and to admin.teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

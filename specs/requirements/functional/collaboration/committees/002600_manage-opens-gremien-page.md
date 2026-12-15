@@ -2,7 +2,7 @@
 id: "002600"
 title: Team verwalten opens the team on the admin page of the teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:

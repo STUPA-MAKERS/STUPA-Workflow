@@ -2,7 +2,7 @@
 id: "003564"
 title: The old tables go in a later release than the migration
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null

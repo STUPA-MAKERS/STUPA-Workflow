@@ -2,7 +2,7 @@
 id: "003542"
 title: The permissions of the roles of a person add up
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 implementation: null
