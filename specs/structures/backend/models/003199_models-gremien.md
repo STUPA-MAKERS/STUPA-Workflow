@@ -2,14 +2,15 @@
 id: "003199"
 title: The database models of the module gremien
 kind: structure
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-15
 diagram: class
 implementation:
   - backend/app/modules/auth/models.py
   - backend/app/modules/gremien/models.py
   - backend/app/modules/site_config/models.py
+  - backend/app/modules/teams/models.py
 scope:
   - backend/app/modules/gremien
 ---
@@ -84,11 +85,12 @@ classDiagram
   }
   class CdVariant
   class Principal
+  class Role
   DelegationSubstitute "*" --> "1" Gremium : gremium_id, CASCADE
   DelegationSubstitute "*" --> "1" Principal : member_principal_id, CASCADE
   DelegationSubstitute "*" --> "1" Principal : substitute_principal_id, CASCADE
   Gremium "*" --> "1" CdVariant : cd_variant_id, RESTRICT
-  Gremium "*" --> "1" GremiumRole : chair_role_id, SET NULL
+  Gremium "*" --> "1" Role : chair_role_id, SET NULL
   GremiumInfo "*" --> "1" Principal : updated_by, SET NULL
   GremiumInfo "1" --> "1" Gremium : gremium_id, CASCADE
   GremiumMembership "*" --> "1" Gremium : gremium_id, CASCADE
@@ -112,6 +114,7 @@ classDiagram
 | `GremiumRoleMapping` | backend/app/modules/gremien/models.py | Map an OIDC group to a role in a gremium. |
 | `CdVariant` | backend/app/modules/site_config/models.py | The model of the table cd_variant of the module site_config. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
+| `Role` | backend/app/modules/teams/models.py | The model of the table team_role of the module teams. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.
 

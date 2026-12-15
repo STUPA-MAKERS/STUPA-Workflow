@@ -302,7 +302,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
         maker,
         app_id,
         seed.to_review_id,
-        Principal(sub=old.sub, roles=["admin"], permissions=set()),
+        Principal(sub=old.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
     )
     await patch(maker, app_id, {"title": "Antrag Alt 2"}, changed_by=old.sub)
     async with maker() as session:
@@ -772,7 +772,9 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
     assert counts["notifications"] == {"rewritten": 0, "combined": 1, "removed": 0}
     assert counts["attendance"] == {"rewritten": 0, "combined": 1, "removed": 0}
     assert counts["memberships"]["combined"] == 2
-    assert counts["memberships"]["rewritten"] == 1
+    # The Gremium membership moves, and the represented row of the old account points
+    # at the target first; the join then drops it, because nobody represents themselves.
+    assert counts["memberships"]["rewritten"] == 2
     assert _areas(preview)["memberships"]["combined"] == 2
 
     async with maker() as session:

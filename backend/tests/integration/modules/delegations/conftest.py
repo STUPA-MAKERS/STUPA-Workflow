@@ -31,7 +31,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.publisher import NullPublisher, get_meeting_publisher
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_member, add_substitute
+from tests._support.teams_db import add_member, add_substitute, resolved
 
 ADMIN_SUB = "admin-p7"
 
@@ -101,12 +101,13 @@ def act(
     permissions: set[str] | None = None,
     scope: frozenset[str] | None = None,
 ) -> None:
-    """Act as `sub`, or as the admin for `None`."""
+    """Act as `sub` with its roles from the database, or as the admin for `None`."""
     if sub is None:
         api.dependency_overrides[get_current_principal] = admin
         return
-    principal = Principal(sub=sub, permissions=permissions or set(), scope_permissions=scope)
-    api.dependency_overrides[get_current_principal] = lambda: principal
+    api.dependency_overrides[get_current_principal] = resolved(
+        sub, permissions=permissions or (), scope=scope
+    )
 
 
 async def gremium(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> uuid.UUID:

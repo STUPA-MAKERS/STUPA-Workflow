@@ -49,6 +49,7 @@ from app.modules.forms.schemas import FormVersionCreate
 from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError
+from tests._support.teams_db import ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -364,6 +365,7 @@ async def _fire_draft_to_review(
             select(Transition).where(Transition.from_state_id == states["draft"].id)
         )
     ).scalar_one()
+    await ensure_root_holder(session, "mgr-1", "reviewer")
     await FlowService(session).fire(app.id, transition.id, _manager(), note="ok")
     return app
 

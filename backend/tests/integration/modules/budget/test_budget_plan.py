@@ -2146,7 +2146,11 @@ async def test_an_inactive_cost_centre_hides_the_ones_below_it(session: AsyncSes
     assert str(t.inc.id) in options
     assert not options & {str(t.exp.id), str(t.exp_a.id), str(t.exp_b.id)}
     hits = await SearchService(session)._budgets(
-        t.top.path_key, Principal(sub="a", roles=["admin"], permissions={"budget.view"}), "de"
+        t.top.path_key,
+        Principal(
+            sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS) | {"budget.view"}
+        ),
+        "de",
     )
     tree = {str(node.id) for node in (t.top, t.inc, t.exp, t.exp_a, t.exp_b)}
     assert {hit.id for hit in hits} & tree == {str(t.top.id), str(t.inc.id)}

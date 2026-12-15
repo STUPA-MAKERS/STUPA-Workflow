@@ -25,13 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.livevote.schemas import MeetingOut
 from app.modules.livevote.service.pubsub import BrokerPublisher
 from app.modules.meetings.models import Meeting, ProtocolKeeperPeriod
 from app.modules.teams.models import Membership
 from app.modules.teams.models import RolePermission as TeamRolePermission
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, resolved
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -57,9 +56,7 @@ async def _member(
 
 def _as(api: FastAPI, sub: str | None) -> None:
     """Act as the member `sub`, or as the admin for `None`."""
-    api.dependency_overrides[get_current_principal] = (
-        admin if sub is None else (lambda: Principal(sub=sub))
-    )
+    api.dependency_overrides[get_current_principal] = admin if sub is None else (resolved(sub))
 
 
 async def _set_keeper(

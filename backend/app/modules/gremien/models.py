@@ -93,7 +93,7 @@ class Gremium(UUIDPkMixin, CreatedAtMixin, Base):
             "team_role.id",
             ondelete="SET NULL",
             use_alter=True,
-            name="fk_gremium_chair_role_id_team_role",
+            name="fk_gremium_chair_role_id_gremium_role",
         ),
         nullable=True,
     )

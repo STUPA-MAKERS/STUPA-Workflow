@@ -35,6 +35,7 @@ from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -85,7 +86,7 @@ async def test_gremium_protocol_write_role_can_write_and_read_own(
         session, role_perms=["protocol.write"]
     )
     svc = ProtocolService(session)
-    principal = Principal(sub=member.sub)
+    principal = await principal_of(session, member.sub)
 
     await svc.authorize_write_meeting(meeting.id, principal)
     await svc.authorize_write(protocol.id, principal)
@@ -102,7 +103,7 @@ async def test_gremium_protocol_write_role_forbidden_on_other_gremium(
         session, role_perms=["protocol.write"]
     )
     svc = ProtocolService(session)
-    principal = Principal(sub=member.sub)
+    principal = await principal_of(session, member.sub)
 
     with pytest.raises(ForbiddenError):
         await svc.authorize_write(other_protocol.id, principal)
@@ -124,12 +125,14 @@ async def test_finalize_requires_protocol_finalize_permission(
     )
     svc = ProtocolService(session)
     with pytest.raises(ForbiddenError):
-        await svc.authorize_finalize(write_protocol.id, Principal(sub=write_member.sub))
+        await svc.authorize_finalize(
+            write_protocol.id, await principal_of(session, write_member.sub)
+        )
 
     _, _, fin_protocol, fin_member = await _gremium_with_protocol(
         session, role_perms=["protocol.write", "protocol.finalize"]
     )
-    await svc.authorize_finalize(fin_protocol.id, Principal(sub=fin_member.sub))
+    await svc.authorize_finalize(fin_protocol.id, await principal_of(session, fin_member.sub))
 
 
 async def test_former_global_keys_grant_nothing(session: AsyncSession) -> None:
@@ -178,7 +181,7 @@ async def test_scope_caps_gremium_finalize(session: AsyncSession) -> None:
         session, role_perms=["protocol.write", "protocol.finalize"]
     )
     svc = ProtocolService(session)
-    token = Principal(sub=member.sub, scope_permissions=frozenset({"protocol.write"}))
+    token = await principal_of(session, member.sub, scope=frozenset({"protocol.write"}))
     await svc.authorize_write(protocol.id, token)
     with pytest.raises(ForbiddenError):
         await svc.authorize_finalize(protocol.id, token)

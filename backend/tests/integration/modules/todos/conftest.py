@@ -35,7 +35,7 @@ from tests.integration.conftest import clear_privacy_tables
 def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
     with eng.begin() as conn:
-        conn.execute(text("DELETE FROM team WHERE gremium_id IS NULL"))
+        conn.execute(text("DELETE FROM team WHERE gremium_id IS NULL AND NOT is_root"))
         conn.execute(text("DELETE FROM gremium WHERE slug LIKE 'todo-%'"))
 
 
@@ -68,7 +68,9 @@ class Api:
     mails: list[TodoMail] = field(default_factory=list)
 
     def login(self, principal: Principal | None) -> None:
-        self.app.dependency_overrides[get_current_principal] = lambda: principal
+        self.app.dependency_overrides[get_current_principal] = (
+            (lambda: None) if principal is None else teams_db.logged_in(principal)
+        )
 
 
 @pytest.fixture
@@ -109,7 +111,7 @@ async def add_gremium(
         row = Gremium(name=name, slug=f"todo-{uuid.uuid4().hex[:8]}")
         session.add(row)
         await session.flush()
-        team_id = await ensure_gremium_team(session, row.id)
+        team_id = await ensure_gremium_team(session, row.id, row.name)
         await ensure_team_board(session, team_id, name)
         await session.commit()
         board_id = (

@@ -25,6 +25,7 @@ from app.modules.forms.schemas import FormVersionCreate
 from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.shared.config_schemas import FormFieldDef
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 @dataclass
@@ -39,7 +40,11 @@ class AgendaFlow:
 
 
 def admin() -> Principal:
-    return Principal(sub="admin-agenda", roles=["admin"], permissions={"application.transition"})
+    return Principal(
+        sub="admin-agenda",
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+    )
 
 
 async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:

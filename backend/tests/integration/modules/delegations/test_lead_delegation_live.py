@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.delegations.schemas import DelegationCreate
 from app.modules.delegations.service import DelegationService
@@ -37,6 +36,7 @@ from app.modules.voting.models import Vote, VotedMarker
 from app.settings import load_settings
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import principal_of
 from tests.integration.modules.delegations.conftest import (
     act,
     gremium,
@@ -407,6 +407,8 @@ async def test_lead_entry_waits_for_a_parallel_present_report(
     s = await _setup(maker)
     service_settings = load_settings(delegation_voting_enabled=True)
     payload = DelegationCreate.model_validate(_body(s))
+    async with maker() as session:
+        lead = await principal_of(session, s.lead)
     async with maker() as writer, maker() as lead_session:
         await writer.execute(
             select(Meeting.id).where(Meeting.id == s.meeting_id).with_for_update(read=True)
@@ -418,7 +420,7 @@ async def test_lead_entry_waits_for_a_parallel_present_report(
         )
         await writer.flush()
         entry = asyncio.create_task(
-            DelegationService(lead_session, service_settings).create(payload, Principal(sub=s.lead))
+            DelegationService(lead_session, service_settings).create(payload, lead)
         )
         await asyncio.sleep(0.5)
         assert not entry.done()

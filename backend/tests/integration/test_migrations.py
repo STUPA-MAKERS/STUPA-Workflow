@@ -3071,7 +3071,7 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
         conn.execute(
             text(
                 "INSERT INTO role_permission (role_id, permission) "
-                "VALUES (:r, 'budget.book'), (:r, 'privacy.erase'), (:r, 'todo.write')"
+                "VALUES (:r, 'budget.book'), (:r, 'privacy.manage'), (:r, 'todo.all')"
             ),
             {"r": role},
         )

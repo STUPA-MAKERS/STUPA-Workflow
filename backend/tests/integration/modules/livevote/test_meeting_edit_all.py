@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
+from tests._support.teams_db import resolved
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -28,7 +28,7 @@ async def _editor(maker: async_sessionmaker[AsyncSession], api: FastAPI, perms: 
     async with maker() as session:
         session.add(PrincipalRow(sub=sub, display_name="E", email=f"{sub}@x.de"))
         await session.commit()
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub, permissions=perms)
+    api.dependency_overrides[get_current_principal] = resolved(sub, permissions=perms)
 
 
 async def test_edit_all_edits_every_meeting(

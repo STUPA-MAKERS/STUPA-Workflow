@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget
 from app.modules.todos.service import TodoService
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
 
 pytestmark = pytest.mark.integration
@@ -47,7 +48,7 @@ async def test_cost_centre_link_shows_to_every_card_reader(
     reader, rid = await add_person(maker, "Ada")
     await add_member(maker, gid, rid, "todo.write")
 
-    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set()))
+    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     with TestClient(api.app) as client:
         hits = _ok(client.get("/api/links/targets", params={"q": "Bühnent", "kind": "budget"}))
         assert [(h["kind"], h["targetId"]) for h in hits] == [("budget", str(ks))]

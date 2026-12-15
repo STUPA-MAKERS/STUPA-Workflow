@@ -20,10 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting, MeetingAttendance
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, resolved
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -46,9 +45,7 @@ async def _member(
 
 def _as(api: FastAPI, sub: str | None) -> None:
     """Act as the member `sub`, or as the admin lead for `None`."""
-    api.dependency_overrides[get_current_principal] = (
-        admin if sub is None else (lambda: Principal(sub=sub))
-    )
+    api.dependency_overrides[get_current_principal] = admin if sub is None else (resolved(sub))
 
 
 def _row(roster: list[dict[str, object]], principal_id: uuid.UUID) -> dict[str, object]:

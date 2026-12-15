@@ -193,7 +193,7 @@ async def test_a_gremium_delete_and_an_infected_verdict_both_finish(
         gremium = Gremium(name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
         session.add(gremium)
         await session.flush()
-        team_id = await ensure_gremium_team(session, gremium.id)
+        team_id = await ensure_gremium_team(session, gremium.id, gremium.name)
         await ensure_team_board(session, team_id, "G")
         board = await session.scalar(select(TodoBoard.id).where(TodoBoard.team_id == team_id))
         assert board is not None

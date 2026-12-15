@@ -30,6 +30,7 @@ from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef, VoteConfig
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 @dataclass
@@ -194,7 +195,11 @@ def voter(sub: str, flow: VoteFlow) -> Principal:
 
 
 def manager() -> Principal:
-    return Principal(sub="mgr", roles=["admin"], permissions={"application.transition"})
+    return Principal(
+        sub="mgr",
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+    )
 
 
 async def audit_actions(session: AsyncSession, target_id: uuid.UUID) -> list[AuditEntry]:

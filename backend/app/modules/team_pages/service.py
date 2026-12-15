@@ -264,6 +264,15 @@ class TeamService:
         await self._audit(principal, team.id, {"op": "create"})
         await self.session.flush()
         self._forget()
+        if me is not None:
+            # The principal was resolved before the new membership; add its rights.
+            principal = replace(
+                principal,
+                team_permissions={
+                    **principal.team_permissions,
+                    team.id: frozenset(holders.NEW_TEAM_ROLES[0][2]),
+                },
+            )
         return await self.detail(team.id, principal)
 
     async def patch(
@@ -301,13 +310,14 @@ class TeamService:
         return await self.detail(team.id, principal)
 
     async def delete(self, team_id: uuid.UUID, principal: Principal) -> None:
-        """Delete a free team without sub-teams and without cards on its board.
+        """Delete a free team that was never used: no membership, sub-team or card.
 
         Raises:
-            ForbiddenError: Not a manager of the team (403).
-            ConflictError: An inherent team (``inherent_team``), a team with sub-teams
-                (``team_has_sub_teams``) or a board with cards (``team_board_not_empty``)
-                (409).
+            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ConflictError: The team of a Gremium or the root team (``inherent_team``), a
+                role with a membership, also an ended one (``team_has_history``), a team
+                with sub-teams (``team_has_sub_teams``) or a board with cards
+                (``team_board_not_empty``) (409).
         """
         team = await self._row(team_id, lock=True)
         if not principal.has(ADMIN_TEAMS):

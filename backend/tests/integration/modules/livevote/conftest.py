@@ -35,6 +35,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.voting.models import Vote
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 ADMIN_SUB = "admin-p5a"
 
@@ -79,7 +80,9 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
     broker = InMemoryBroker()
     application.dependency_overrides[get_broker_rest] = lambda: broker
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub=ADMIN_SUB, roles=["admin"], permissions={"meeting.delete_finalized"}
+        sub=ADMIN_SUB,
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
     )
     try:
         yield application
@@ -88,7 +91,11 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 
 def admin() -> Principal:
-    return Principal(sub=ADMIN_SUB, roles=["admin"], permissions={"meeting.delete_finalized"})
+    return Principal(
+        sub=ADMIN_SUB,
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
+    )
 
 
 @dataclass

@@ -223,6 +223,10 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
     spec.loader.exec_module(mod)
 
     with engine.begin() as conn:
+        conn.execute(
+            text("ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_cd_variant_id_cd_variant")
+        )
+        conn.execute(text("UPDATE team SET cd_variant_id = NULL"))
         for stmt in mod._DOWNGRADE:
             conn.execute(text(stmt))
         conn.execute(text("DROP TABLE cd_variant_logo"))
@@ -287,6 +291,12 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
             text("ALTER TABLE cd_variant DROP CONSTRAINT IF EXISTS ck_cd_variant_base_variant")
         )
         conn.execute(text("ALTER TABLE cd_variant DROP COLUMN IF EXISTS base_variant"))
+        conn.execute(
+            text(
+                "ALTER TABLE team ADD CONSTRAINT fk_team_cd_variant_id_cd_variant "
+                "FOREIGN KEY (cd_variant_id) REFERENCES cd_variant (id) ON DELETE SET NULL"
+            )
+        )
 
 
 def test_admin_role_holds_the_new_permission(engine: Engine) -> None:

@@ -9,19 +9,34 @@ counts for every date of a test.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
-from datetime import date
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import replace
+from datetime import UTC, date, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import all_, delete, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.deps import DbSession
+from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.principal import Principal
+from app.modules.auth.rbac import resolve_principal
+from app.modules.gremien.models import Gremium
 from app.modules.teams.holders import root_team_id
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
 
 #: The first day of a membership that a test makes.
 SINCE = date(2000, 1, 1)
+
+
+async def _gremium_team(session: AsyncSession, gremium_id: uuid.UUID) -> None:
+    gremium = await session.get(Gremium, gremium_id)
+    await ensure_gremium_team(session, gremium_id, gremium.name if gremium else None)
+    if gremium is not None:
+        await session.execute(
+            update(Team).where(Team.id == gremium_id, Team.slug.is_(None)).values(slug=gremium.slug)
+        )
 
 
 async def team_role(
@@ -61,8 +76,11 @@ async def gremium_role(
     *,
     name: str | None = None,
 ) -> uuid.UUID:
-    """Return the role ``key`` of the team of a Gremium; make the team when missing."""
-    await ensure_gremium_team(session, gremium_id)
+    """Return the role ``key`` of the team of a Gremium; make the team when missing.
+
+    The team gets the name and the slug of the Gremium, as the admin service gives them.
+    """
+    await _gremium_team(session, gremium_id)
     return await team_role(session, gremium_id, key, permissions, name=name)
 
 
@@ -129,12 +147,12 @@ async def add_substitute(
     The team gets the feature ``substitutes``; ``represents`` lists the represented
     members, empty for all.
     """
-    await ensure_gremium_team(session, gremium_id)
+    await _gremium_team(session, gremium_id)
     await session.execute(
         update(Team)
         .where(Team.id == gremium_id)
         .values(features=Team.features + ["substitutes"])
-        .where(~Team.features.any("substitutes"))
+        .where(literal("substitutes") != all_(Team.features))
     )
     role_id = await gremium_role(session, gremium_id, "substitute", ("delegation.substitute",))
     membership_id = await add_membership(session, principal_id, role_id, granted_by=granted_by)
@@ -163,3 +181,90 @@ async def give_root_role(
     return await add_membership(
         session, principal_id, await team_role(session, root, key, permissions)
     )
+
+
+async def principal_of(
+    session: AsyncSession,
+    sub: str,
+    *,
+    permissions: Iterable[str] = (),
+    scope: frozenset[str] | None = None,
+) -> Principal:
+    """Resolve the principal of ``sub`` as the login does, with its roles in each team.
+
+    ``permissions`` adds rights of the root team; ``scope`` caps them as a token does. A
+    sub without an account gives a principal with ``permissions`` only.
+    """
+    row = await session.scalar(select(PrincipalRow).where(PrincipalRow.sub == sub))
+    base = (
+        await resolve_principal(session, row, datetime.now(UTC))
+        if row is not None
+        else Principal(sub=sub)
+    )
+    return replace(
+        base, permissions=set(base.permissions) | set(permissions), scope_permissions=scope
+    )
+
+
+def resolved(
+    sub: str, *, permissions: Iterable[str] = (), scope: frozenset[str] | None = None
+) -> Callable[..., Awaitable[Principal]]:
+    """Give a dependency override that resolves ``sub`` in the session of each request."""
+    extra = tuple(permissions)
+
+    async def override(session: DbSession) -> Principal:
+        return await principal_of(session, sub, permissions=extra, scope=scope)
+
+    return override
+
+
+async def ensure_root_holder(session: AsyncSession, sub: str, key: str) -> uuid.UUID:
+    """Give the account ``sub`` the role ``key`` of the root team, once; return its id.
+
+    A flow guard ``roleIs`` reads the held roles from the memberships (spec 003523), so
+    an actor of a manual transition needs a row and a membership.
+    """
+    row = (
+        await session.execute(select(PrincipalRow).where(PrincipalRow.sub == sub))
+    ).scalar_one_or_none()
+    if row is None:
+        row = PrincipalRow(sub=sub, display_name=sub)
+        session.add(row)
+        await session.flush()
+    root = await root_team_id(session)
+    assert root is not None
+    role_id = await team_role(session, root, key)
+    held = await session.scalar(
+        select(Membership.id).where(
+            Membership.principal_id == row.id, Membership.role_id == role_id
+        )
+    )
+    if held is None:
+        await add_membership(session, row.id, role_id)
+    await session.commit()
+    return row.id
+
+
+def logged_in(principal: Principal) -> Callable[..., Awaitable[Principal]]:
+    """Give a dependency override that resolves ``principal`` as the login does.
+
+    The memberships come from the database at each request; the fields of ``principal``
+    (its extra rights, scope, roles, grant, mail and name) stay on top.
+    """
+
+    async def override(session: DbSession) -> Principal:
+        found = await principal_of(
+            session,
+            principal.sub,
+            permissions=principal.permissions,
+            scope=principal.scope_permissions,
+        )
+        return replace(
+            found,
+            email=principal.email or found.email,
+            display_name=principal.display_name or found.display_name,
+            roles=sorted(set(found.roles) | set(principal.roles)),
+            grant=principal.grant,
+        )
+
+    return override

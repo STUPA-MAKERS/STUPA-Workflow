@@ -20,10 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, resolved
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -144,7 +143,7 @@ async def test_live_minutes_are_not_audited(
             .where(Meeting.id == s.meeting_id)
         )
     assert sub is not None
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub)
+    api.dependency_overrides[get_current_principal] = resolved(sub)
     with TestClient(api) as client:
         resp = client.patch(
             f"/api/meetings/{s.meeting_id}/agenda/{s.item_ids[0]}", json={"body": "Notiz"}
@@ -215,7 +214,7 @@ async def test_protocol_writer_cannot_remove_an_item_with_votes(
         session.add(SecretBallot(vote_id=s.vote_ids["cancelled"], choice="yes"))
         await session.commit()
     sub = await _protocol_writer(maker, s.gremium_id)
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub)
+    api.dependency_overrides[get_current_principal] = resolved(sub)
     base = f"/api/meetings/{s.meeting_id}/agenda"
     with TestClient(api) as client:
         refused = client.delete(f"{base}/{s.item_ids[0]}")

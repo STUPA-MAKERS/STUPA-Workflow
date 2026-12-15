@@ -50,6 +50,7 @@ from app.settings import Settings, get_settings, load_settings
 from app.shared.altcha import AltchaVerifier, InMemoryReplayGuard, create_challenge, solve_challenge
 from app.shared.antiabuse import get_altcha_verifier, get_rate_limiter
 from app.shared.ratelimit import InMemoryRateLimiter
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
 from tests._support.teams_db import add_membership, gremium_role
 
@@ -103,7 +104,9 @@ def _make_app(
     application = create_app(settings)
     broker = InMemoryBroker()
     holder: dict[str, Principal | None] = {
-        "p": Principal(sub=LEAD_SUB, roles=["admin"], permissions={"meeting.view"})
+        "p": Principal(
+            sub=LEAD_SUB, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.view"}
+        )
     }
     application.dependency_overrides[get_settings] = lambda: settings
     application.dependency_overrides[get_session] = _request_session

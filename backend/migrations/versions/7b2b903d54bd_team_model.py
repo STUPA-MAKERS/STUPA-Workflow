@@ -268,9 +268,6 @@ _DDL: tuple[str, ...] = (
     "ON DELETE CASCADE)",
     "ALTER TABLE team ADD CONSTRAINT fk_team_chair_role_id FOREIGN KEY (chair_role_id) "
     "REFERENCES team_role (id) ON DELETE SET NULL",
-    "ALTER TABLE gremium DROP CONSTRAINT fk_gremium_chair_role_id_gremium_role",
-    "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_team_role "
-    "FOREIGN KEY (chair_role_id) REFERENCES team_role (id) ON DELETE SET NULL",
 )
 
 
@@ -470,6 +467,15 @@ def upgrade() -> None:
     op.execute(
         "UPDATE team t SET chair_role_id = g.chair_role_id FROM gremium g "
         "WHERE g.id = t.id AND g.chair_role_id IS NOT NULL"
+    )
+    # The Vorsitz role of a Gremium is a role of its team (same ids, spec 003381). The
+    # constraint keeps its name, which the models and the baseline downgrade use.
+    op.execute(
+        "ALTER TABLE gremium DROP CONSTRAINT IF EXISTS fk_gremium_chair_role_id_gremium_role"
+    )
+    op.execute(
+        "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role "
+        "FOREIGN KEY (chair_role_id) REFERENCES team_role (id) ON DELETE SET NULL"
     )
 
     # Gremium memberships (from the IdP) -> memberships with the source oidc.
@@ -695,11 +701,9 @@ def downgrade() -> None:
     conn = op.get_bind()
     for ddl in (
         "ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_chair_role_id",
-        "ALTER TABLE gremium DROP CONSTRAINT fk_gremium_chair_role_id_team_role",
+        "ALTER TABLE gremium DROP CONSTRAINT IF EXISTS fk_gremium_chair_role_id_gremium_role",
         "UPDATE gremium SET chair_role_id = NULL "
         "WHERE chair_role_id NOT IN (SELECT id FROM gremium_role)",
-        "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role "
-        "FOREIGN KEY (chair_role_id) REFERENCES gremium_role (id) ON DELETE SET NULL",
         "DROP TABLE oidc_mapping",
         "DROP TABLE team_membership_represents",
         "DROP TABLE team_membership",
@@ -707,6 +711,10 @@ def downgrade() -> None:
         "DROP TABLE team_role",
     ):
         op.execute(ddl)
+    op.execute(
+        "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role "
+        "FOREIGN KEY (chair_role_id) REFERENCES gremium_role (id) ON DELETE SET NULL"
+    )
     # Board teams back to free boards.
     op.execute(
         """

@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.applications.models import Application
 from app.modules.auth.principal import Principal
 from app.modules.forms.models import FormField
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
 from tests.integration.modules.todos.test_todos_events import _money
 
@@ -76,7 +77,7 @@ async def test_board_reader_reads_linked_booking_without_budget_read(
     reader, rid = await add_person(maker, "Ada")
     await add_member(maker, gid, rid, "todo.write")
 
-    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set()))
+    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     with TestClient(api.app) as client:
         secret = _ok(
             client.post(

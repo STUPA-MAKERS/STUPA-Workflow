@@ -25,7 +25,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from app.shared.permissions import PERMISSION_SCOPE
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -59,7 +59,7 @@ async def _member(session: AsyncSession, gremium: Gremium, role: uuid.UUID) -> P
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
-    return Principal(sub=row.sub)
+    return await principal_of(session, row.sub)
 
 
 #: The roles of the old forced Gremium roles: all team rights, or a vote and the board.

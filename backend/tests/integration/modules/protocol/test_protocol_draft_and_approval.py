@@ -67,7 +67,7 @@ async def _members(
         session.add_all(list(rows.values()))
         await session.flush()
         for row in rows.values():
-            await add_member(session, gremium_id, row.id, (), key=f"m-{tag}")
+            await add_member(session, gremium_id, row.id, key=f"m-{tag}")
         await session.commit()
         return rows
 

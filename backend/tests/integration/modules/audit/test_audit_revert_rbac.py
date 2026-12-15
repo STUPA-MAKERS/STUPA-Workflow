@@ -41,6 +41,7 @@ from app.modules.forms.schemas import FormVersionCreate
 from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
+from tests._support.teams_db import ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -247,6 +248,7 @@ async def test_status_revert_requires_application_transition(
     transition = (
         await session.execute(select(Transition).where(Transition.from_state_id == draft.id))
     ).scalar_one()
+    await ensure_root_holder(session, "mgr-1", "reviewer")
     await FlowService(session).fire(app.id, transition.id, _manager(), note="ok")
 
     audit_id = await _audit_id(session, AuditAction.STATUS_CHANGE, str(app.id))

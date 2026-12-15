@@ -27,6 +27,7 @@ from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.guest_apps import seed_guest_flow
 from tests._support.teams_db import add_member
+from tests._support.teams_db import principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -100,10 +101,12 @@ async def test_keeper_reads_the_known_names_and_a_member_does_not(
 
     async with maker() as session:
         service = ProtocolService(session)
-        names = await get_known_names(meeting_id, session, service, Principal(sub=keeper))
+        names = await get_known_names(
+            meeting_id, session, service, await principal_of(session, keeper)
+        )
         assert KnownNameOut(first="Konto", last=f"Name{tag}") in names
         assert KnownNameOut(first="Anna", last=f"Tag{tag}") in names
         assert KnownNameOut(first="gast", last=f"person{tag}") in names
         assert all(n.last != f"Einwort{tag}" and n.first != f"Einwort{tag}" for n in names)
         with pytest.raises(ForbiddenError):
-            await get_known_names(meeting_id, session, service, Principal(sub=reader))
+            await get_known_names(meeting_id, session, service, await principal_of(session, reader))

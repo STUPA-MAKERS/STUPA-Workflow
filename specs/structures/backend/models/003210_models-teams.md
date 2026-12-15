@@ -2,9 +2,9 @@
 id: "003210"
 title: The database models of the module teams
 kind: structure
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-15
 diagram: class
 implementation:
   - backend/app/modules/auth/models.py

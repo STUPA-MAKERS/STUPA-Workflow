@@ -31,7 +31,7 @@ from app.modules.livevote.open_window import load_meeting_settings
 from app.modules.meetings.absence import absence_notices, unexcused_counts
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.settings import Settings, load_settings
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, resolved
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -117,9 +117,7 @@ def _settings(url: str) -> Settings:
 
 
 def _as(api: FastAPI, sub: str | None) -> None:
-    api.dependency_overrides[get_current_principal] = (
-        admin if sub is None else (lambda: Principal(sub=sub))
-    )
+    api.dependency_overrides[get_current_principal] = admin if sub is None else (resolved(sub))
 
 
 def test_periods_start_values_update_bounds_and_audit(

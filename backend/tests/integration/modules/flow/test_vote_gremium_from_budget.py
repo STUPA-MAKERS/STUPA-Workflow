@@ -55,11 +55,16 @@ from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import FormFieldDef, VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.teams_db import add_member
 
 pytestmark = pytest.mark.integration
 
-ADMIN = Principal(sub="admin-flow-b", roles=["admin"], permissions={"application.transition"})
+ADMIN = Principal(
+    sub="admin-flow-b",
+    roles=["admin"],
+    permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+)
 
 
 class _Recorder:

@@ -23,7 +23,7 @@ from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, principal_of
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_meeting,
@@ -55,7 +55,7 @@ async def _member(session: AsyncSession, gremium_id: uuid.UUID, perms: list[str]
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
-    return Principal(sub=row.sub)
+    return await principal_of(session, row.sub)
 
 
 async def _other_gremium(session: AsyncSession, flow: VoteFlow) -> VoteFlow:

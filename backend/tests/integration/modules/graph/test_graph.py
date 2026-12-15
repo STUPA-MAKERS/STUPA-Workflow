@@ -27,6 +27,7 @@ from app.modules.graph.service import GraphService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.site_config.features import Feature
 from app.modules.todos.models import Link, TodoCard, TodoColumn
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
     add_gremium,
@@ -43,7 +44,9 @@ Ref = tuple[str, uuid.UUID]
 
 async def _admin(maker: async_sessionmaker[AsyncSession]) -> tuple[Principal, uuid.UUID]:
     person, person_id = await add_person(maker, "Admin")
-    return Principal(sub=person.sub, roles=["admin"], permissions=set()), person_id
+    return Principal(
+        sub=person.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
+    ), person_id
 
 
 async def _world(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID]:

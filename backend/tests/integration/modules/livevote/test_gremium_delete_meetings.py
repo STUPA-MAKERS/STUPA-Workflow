@@ -159,7 +159,9 @@ async def test_gremium_delete_removes_the_files_of_its_to_do_comments(
     key = f"attachments/{uuid.uuid4()}/beleg.pdf"
     await storage.put(key, b"data", "application/pdf")
     async with maker() as session:
-        team_id = await ensure_gremium_team(session, s.gremium_id)
+        gremium = await session.get(Gremium, s.gremium_id)
+        assert gremium is not None
+        team_id = await ensure_gremium_team(session, s.gremium_id, gremium.name)
         await ensure_team_board(session, team_id, "G")
         author = PrincipalRow(sub=f"a-{uuid.uuid4().hex[:8]}", display_name="A")
         session.add(author)

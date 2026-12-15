@@ -185,7 +185,7 @@ def component_structures() -> list[Structure]:
         Structure(
             folder=LAYERS,
             slug="layers",
-            title="The backend modules are in seven layers",
+            title="The backend modules are in eight layers",
             diagram="component",
             mermaid=overview,
             rows=[_layer_row(n, members[n]) for n in numbers],

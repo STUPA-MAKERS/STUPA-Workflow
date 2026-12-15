@@ -26,6 +26,7 @@ from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.models import Vote
 from app.modules.webhooks.models import Webhook, WebhookDelivery
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
 from tests.integration.modules.todos.conftest import (
     Api,
@@ -67,7 +68,7 @@ async def _sub_team(maker: async_sessionmaker[AsyncSession], parent: uuid.UUID) 
 
 
 def _admin(sub: str) -> Principal:
-    return Principal(sub=sub, roles=["admin"], permissions=set())
+    return Principal(sub=sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 async def _money(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID]:
@@ -272,7 +273,7 @@ async def test_totals_decisions_and_one_event_per_element(
     team = await team_of(maker, gid)
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)
-    admin = Principal(sub=person.sub, roles=["admin"], permissions=set())
+    admin = Principal(sub=person.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     api.login(admin)
     with TestClient(api.app) as client:
         party = _event(client, team, "Erstiparty", **EVENT)

@@ -44,7 +44,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -381,7 +381,7 @@ async def _gremium_member_with_vote_manage(
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
-    return Principal(sub=row.sub, permissions=set())
+    return await principal_of(session, row.sub)
 
 
 async def test_assert_can_manage_admin_passes_global_keys_do_not(
