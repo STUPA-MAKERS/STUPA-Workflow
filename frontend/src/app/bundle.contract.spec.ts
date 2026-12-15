@@ -1,7 +1,7 @@
 /**
  * The split of the bundles (spec 002003). jsdom builds nothing, so this spec reads the
  * sources: the Markdown editor (tiptap, KaTeX) stays behind the `@defer` of the TOP sheet,
- * the DE texts stay in their own chunk, and the build budgets hold both sizes.
+ * no UI text is in the bundle (spec 003700), and the build budgets hold both sizes.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -35,9 +35,15 @@ describe('bundleContract', () => {
     expect(read(`${kitSheet}.html`)).toContain('@defer (on immediate)');
   });
 
-  it('keeps the DE texts out of the main bundle', () => {
+  it('holds no UI text: no app source imports a value of the catalog (spec 003700)', () => {
+    const offenders = tsFiles(join(FRONTEND, 'src'))
+      .filter((file) => !file.includes(`${join('src', 'testing')}`))
+      .filter((file) => /import\s+(?!type\s)[^;]*?from\s+'[^']*catalog\/[a-z]+\.json';/.test(read(file)))
+      .map((file) => relative(FRONTEND, file));
+    expect(offenders).toEqual([]);
+    expect(readdirSync(join(APP, 'core', 'i18n')).filter((name) => name.endsWith('.json') || name === 'catalog')).toEqual([]);
     const translations = read(join(APP, 'core', 'i18n', 'translations.ts'));
-    expect(valueImports(translations, './catalog/de.json')).toEqual([]);
+    expect(translations).toContain("import type deCatalog from '@catalog/de.json';");
   });
 
   it('holds the meeting chunk and the start bundle under their budgets', () => {

@@ -1,5 +1,5 @@
 import { de } from './translations';
-import { en } from './translations.en';
+import { enTable as en } from '../../../testing/catalog';
 
 /**
  * Catalog parity.

@@ -7,8 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { I18nService } from '@core/i18n/i18n.service';
-import de from '@core/i18n/catalog/de.json';
-import en from '@core/i18n/catalog/en.json';
+import de from '@catalog/de.json';
+import en from '@catalog/en.json';
 import { searchPlaceholder } from './util/search-placeholder';
 
 const DE = de as Record<string, string>;
