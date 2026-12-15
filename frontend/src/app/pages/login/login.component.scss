@@ -140,17 +140,14 @@
   border-radius: 4px;
 }
 
-// On a phone the tiles stand at the end of the page and the title is centred in the free room
-// above them, at the size of the welcome title of the start page (spec 003499).
+// On a phone the title stands large and centred at the top, and the tiles follow directly
+// below it (spec 003499).
 @include bp.phone {
   .lg {
-    justify-content: flex-end;
+    justify-content: flex-start;
+    padding-top: 0;
   }
   .lg__heading {
-    display: flex;
-    flex: 1 0 auto;
-    align-items: center;
-    justify-content: center;
     text-align: center;
     font-size: var(--fs-d2);
     line-height: var(--lh-d2);

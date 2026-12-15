@@ -39,8 +39,8 @@ describe('PublicProtocolDetailComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => localStorage.clear());
 
-  /** There is one download, in the head; the side column repeats none. */
-  it('shows the title, the PDF and the attendance as counts, without a meeting line, size or notes', async () => {
+  /** There is one download, in the head, and no attendance (spec 003502). */
+  it('shows the title and the PDF, without attendance, meeting line, size or notes', async () => {
     const { api } = await setup();
     expect(api.detail).toHaveBeenCalledWith('p-1');
     expect(
@@ -52,11 +52,8 @@ describe('PublicProtocolDetailComponent', () => {
     expect(pdfs).toHaveLength(1);
     expect(pdfs[0]).toHaveAttribute('href', '/api/public/protocols/p-1/pdf');
     expect(screen.queryByText(/212 KB/)).toBeNull();
-    const att = screen.getByRole('heading', { name: 'Anwesenheit' }).closest('section') as HTMLElement;
-    expect(att).toHaveTextContent('Anwesend23');
-    expect(att).toHaveTextContent('Entschuldigt6');
-    expect(att).toHaveTextContent('Abwesend2');
-    expect(att).not.toHaveTextContent('Gäste');
+    expect(screen.queryByRole('heading', { name: 'Anwesenheit' })).toBeNull();
+    expect(document.body.textContent).not.toContain('Anwesend');
     expect(screen.queryByRole('heading', { name: 'Öffentliche Fassung' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Pfad' })).not.toBeInTheDocument();
   });
@@ -99,7 +96,7 @@ describe('PublicProtocolDetailComponent', () => {
   });
 
   /** A PDF without a known size shows no size line. */
-  it('names guests as a count and an unknown option as it is', async () => {
+  it('names an unknown option as it is', async () => {
     const base = detailFixture({
       attendance: { present: 5, excused: 0, absent: 0, guests: 7 },
       pdfSize: null,
@@ -118,7 +115,7 @@ describe('PublicProtocolDetailComponent', () => {
       ),
     };
     await setup(of(p));
-    expect(screen.getByRole('heading', { name: 'Anwesenheit' }).closest('section')).toHaveTextContent('Gäste7');
+    expect(document.body.textContent).not.toContain('Gäste');
     expect(screen.getByText('vielleicht')).toBeInTheDocument();
     expect(screen.getByText('Stimmengleichheit')).toBeInTheDocument();
     expect(screen.queryByText(/^PDF ·/)).toBeNull();

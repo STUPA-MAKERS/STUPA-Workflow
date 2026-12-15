@@ -26,8 +26,8 @@ import { detailStateOf } from '@shared/ui/load-state/detail-state';
  * protocol. The head names the gremium, the meeting and the dates; the agenda shows the
  * full text of each public item as rendered Markdown with its decisions. A vote callout
  * in the text shows as the same decision box as a decision outside it. A non-public
- * item keeps its number and shows no title, text or decision. The attendance is counts
- * only. The PDF is the public version, streamed by the API. The page is `noindex`.
+ * item keeps its number and shows no title, text or decision. The pane shows no attendance
+ * (spec 003502). The PDF is the public version, streamed by the API. The page is `noindex`.
  *
  * It is the detail pane of the protocols of a Gremium (`/protocols/<slug>/<id>`, spec 003502)
  * and follows the `id` of its route. An old link `/protocols/<id>` reads the protocol and

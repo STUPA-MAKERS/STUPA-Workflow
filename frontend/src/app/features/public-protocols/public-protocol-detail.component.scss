@@ -29,12 +29,6 @@
   padding-inline: 0;
   background: transparent;
 }
-.pd--pane .pd__box {
-  background: var(--color-surface-2);
-}
-.pd--pane .pd__attCell {
-  background: var(--color-surface-1);
-}
 
 .pd__head {
   display: flex;
@@ -83,12 +77,6 @@
   color: var(--color-accent-text);
   font-size: 0.84375rem;
   line-height: 1.25rem;
-  font-weight: var(--fw-semibold);
-}
-.pd__h3 {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
   font-weight: var(--fw-semibold);
 }
 .pd__muted {
@@ -169,50 +157,10 @@
   font-size: var(--fs-sm);
 }
 
-.pd__attNo {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-}
-.pd__cellLabel {
-  color: var(--color-text-muted);
-  font-size: var(--fs-sm);
-}
-
-.pd__aside {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 22.5rem;
-}
-.pd__box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-1);
-}
-.pd__att {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.pd__attCell {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-}
-
 @media (max-width: 960px) {
   .pd__cols {
     flex-direction: column;
     align-items: stretch;
-  }
-  .pd__aside {
-    width: 100%;
   }
 }
 

@@ -94,33 +94,6 @@
               </ol>
             }
           </div>
-
-          <aside class="pd__aside">
-            <section class="pd__box">
-              <h2 class="pd__h3">{{ 'publicProtocols.attendance.title' | t }}</h2>
-              <div class="pd__att">
-                <div class="pd__attCell">
-                  <span class="pd__cellLabel">{{ 'publicProtocols.attendance.present' | t }}</span>
-                  <span class="pd__attNo mono">{{ p.attendance.present }}</span>
-                </div>
-                <div class="pd__attCell">
-                  <span class="pd__cellLabel">{{ 'publicProtocols.attendance.excused' | t }}</span>
-                  <span class="pd__attNo mono">{{ p.attendance.excused }}</span>
-                </div>
-                <div class="pd__attCell">
-                  <span class="pd__cellLabel">{{ 'publicProtocols.attendance.absent' | t }}</span>
-                  <span class="pd__attNo mono">{{ p.attendance.absent }}</span>
-                </div>
-                @if (p.attendance.guests > 0) {
-                  <div class="pd__attCell">
-                    <span class="pd__cellLabel">{{ 'publicProtocols.attendance.guests' | t }}</span>
-                    <span class="pd__attNo mono">{{ p.attendance.guests }}</span>
-                  </div>
-                }
-              </div>
-              <p class="pd__muted">{{ 'publicProtocols.attendance.noNames' | t }}</p>
-            </section>
-          </aside>
         </div>
       }
     }
