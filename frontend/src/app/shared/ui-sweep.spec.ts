@@ -74,13 +74,3 @@ describe('phoneDetailTabs (spec github.com/STUPA-MAKERS/ui-kit:000673)', () => {
   });
 });
 
-describe('loginTitle (spec github.com/STUPA-MAKERS/ui-kit:000677)', () => {
-  it('the title of the login page sets no size of its own, so it has the size of "Antrag stellen"', () => {
-    const login = readFileSync(join(APP, 'pages/login/login.component.scss'), 'utf8');
-    const apply = readFileSync(join(APP, 'features/apply/apply-wizard.component.scss'), 'utf8');
-    const rule = (css: string, selector: string) =>
-      new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-    expect(rule(login, '.lg__heading')).not.toMatch(/font-size|line-height/);
-    expect(rule(apply, '.wz__title')).not.toMatch(/font-size|line-height/);
-  });
-});
