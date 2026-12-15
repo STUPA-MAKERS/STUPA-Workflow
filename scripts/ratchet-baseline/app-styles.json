@@ -547,7 +547,7 @@
   "frontend/src/app/shared/ui/_drag-preview.scss": 22,
   "frontend/src/app/shared/ui/_pick-rows.scss": 9,
   "frontend/src/app/shared/ui/_surface-card.scss": 15,
-  "frontend/src/app/shared/ui/_very-high-contrast.scss": 133,
+  "frontend/src/app/shared/ui/_very-high-contrast.scss": 137,
   "frontend/src/app/shared/ui/amount/amount.component.html": 7,
   "frontend/src/app/shared/ui/amount/amount.component.scss": 31,
   "frontend/src/app/shared/ui/amount/amount.component.ts": 1,
