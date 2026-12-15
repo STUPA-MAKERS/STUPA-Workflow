@@ -2,13 +2,12 @@
 id: "003496"
 title: The menu Info shows the copyright line and the legal links of the branding
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "000199"
 implementation:
-  - frontend/src/app/layout/shell.component.ts
   - frontend/src/app/layout/public-header/public-header.component.ts
 scope:
   - frontend/src/app/layout

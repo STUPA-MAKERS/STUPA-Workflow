@@ -1318,7 +1318,7 @@ specs/
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [003274](requirements/non-functional/usability/layout/003274_bottom-bar-entries.md) | The phone bottom bar shows four fixed entries | approved |
 | [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
-| [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | draft |
+| [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | approved |
 | [003498](requirements/non-functional/usability/layout/003498_start-full-width.md) | The start page uses the full width | approved |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |

@@ -451,15 +451,15 @@ describe('ShellComponent', () => {
   });
 
   describe('rail foot', () => {
-    /** (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491) "Barrierefreiheit", "Hilfe", then "Info". */
-    it('puts the accessibility menu, the help menu, Info and the account menu at the foot of the rail', async () => {
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491) "Barrierefreiheit", then "Hilfe"; no "Info". */
+    it('puts the accessibility menu, the help menu and the account menu at the foot of the rail, without Info', async () => {
       const { container } = await setup(MEMBER);
       const tools = Array.from(container.querySelectorAll('.rail__tools app-help-menu'));
       expect(tools.map((t) => t.querySelector('button')?.textContent?.trim())).toEqual([
         'Barrierefreiheit',
         'Hilfe',
-        'Info',
       ]);
+      expect(screen.queryByRole('button', { name: 'Info' })).toBeNull();
       expect(
         screen.getByRole('button', { name: 'Konto: Mia Member' }).closest('.rail__account'),
       ).not.toBeNull();

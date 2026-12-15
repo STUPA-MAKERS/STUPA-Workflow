@@ -31,8 +31,9 @@ import { PublicHeaderComponent } from './public-header/public-header.component';
  *   ({@link NavService}), with the task count and the live mark of the
  *   meetings ({@link NavMarkComponent}). Start, Anträge, Sitzungen and Aufgaben sit in the
  *   phone bar; the rest go into "Mehr".
- * - The menus "Barrierefreiheit", "Hilfe" and "Info" sit in the rail and in "Mehr", in this
- *   order (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491),
+ * - The menus "Barrierefreiheit" and "Hilfe" sit in the rail and in "Mehr", in this order;
+ *   "Info" is only in the public header
+ *   (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491),
  *   the account menu at the foot of the rail and at the end of "Mehr". "Mehr" is also active
  *   on `/account`.
  * - The public frame has the public header. No frame has a footer (spec 003496).
@@ -77,16 +78,10 @@ import { PublicHeaderComponent } from './public-header/public-header.component';
         <app-help-menu shellRailTools variant="rail" />
       }
       @if (shell.current() === 'rail') {
-        <app-help-menu shellRailTools variant="rail" menu="info" />
-      }
-      @if (shell.current() === 'rail') {
         <app-help-menu shellMore variant="sheet" menu="a11y" />
       }
       @if (shell.current() === 'rail') {
         <app-help-menu shellMore variant="sheet" />
-      }
-      @if (shell.current() === 'rail') {
-        <app-help-menu shellMore variant="sheet" menu="info" />
       }
       @if (shell.current() === 'rail') {
         <app-account shellAccount variant="auto" />
