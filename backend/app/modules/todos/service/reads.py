@@ -60,7 +60,6 @@ class ReadOps(TodoServiceBase):
                     TodoAssignee.principal_id == me,
                     TodoCard.archived_at.is_(None),
                     TodoColumn.is_done.is_(False),
-                    TodoBoard.archived_at.is_(None),
                     scope.condition(),
                 )
                 .order_by(
@@ -183,7 +182,6 @@ class ReadOps(TodoServiceBase):
                 .where(
                     TodoAssignee.principal_id == me,
                     TodoCard.archived_at.is_(None),
-                    TodoBoard.archived_at.is_(None),
                     TodoBoard.kind != "personal",
                     scope.condition(),
                 )
@@ -198,11 +196,7 @@ class ReadOps(TodoServiceBase):
         """The live boards in ``scope`` and every live card on them."""
         boards = {
             b.id: b
-            for b in (
-                await self.session.scalars(
-                    select(TodoBoard).where(scope.condition(), TodoBoard.archived_at.is_(None))
-                )
-            ).all()
+            for b in (await self.session.scalars(select(TodoBoard).where(scope.condition()))).all()
         }
         cards = (
             list(
@@ -275,7 +269,6 @@ class ReadOps(TodoServiceBase):
                     where,
                     scope.condition(),
                     TodoCard.archived_at.is_(None),
-                    TodoBoard.archived_at.is_(None),
                 )
                 .order_by(rank.desc(), TodoCard.updated_at.desc())
                 .limit(limit)

@@ -8,7 +8,6 @@ replaced_by:
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_only_the_permission_creates_a_free_board"
   - "frontend/src/app/pages/todos/board-picker/todo-board-picker.component.spec.ts:TodoBoardPickerComponent"
   - "frontend/src/app/pages/todos/new-board-dialog/todo-new-board-dialog.component.spec.ts:TodoNewBoardDialogComponent"
 implementation:

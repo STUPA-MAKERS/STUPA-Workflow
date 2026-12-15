@@ -17,11 +17,7 @@ from app.modules.auth.people import PersonRef
 from app.modules.files.schemas import MessageAttachmentOut, MessageFilesIn
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
-TodoBoardKind = Literal["team", "personal", "free"]
-#: The role of a member entry (spec 001062).
-TodoEntryRole = Literal["read", "edit", "manage"]
-#: The target of a member entry.
-TodoEntryKind = Literal["team", "person"]
+TodoBoardKind = Literal["team", "personal"]
 TodoLabelColor = Literal["green", "blue", "violet", "amber", "red", "gray"]
 TodoLinkKind = Literal[
     "application",
@@ -76,7 +72,6 @@ class TodoBoardSummary(FrozenCamelModel, frozen=True):
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     can_configure: bool = Field(default=False, serialization_alias="canConfigure")
     open_count: int = Field(default=0, serialization_alias="openCount")
-    archived: bool = False
     #: The gremien whose meetings take a card of the board (spec 001069).
     agenda_gremium_ids: tuple[UUID, ...] = Field(
         default_factory=tuple, serialization_alias="agendaGremiumIds"
@@ -231,6 +226,7 @@ class TodoBoardOut(FrozenCamelModel, frozen=True):
     labels: tuple[TodoLabelOut, ...] = Field(default_factory=tuple)
     cards: list[TodoCardTile] = Field(default_factory=list)
     archived_count: int = Field(default=0, serialization_alias="archivedCount")
+    #: The team of the board is archived: the board is read-only (spec 003568).
     archived: bool = False
     #: The gremien whose meetings take a card of the board (spec 001069).
     agenda_gremium_ids: tuple[UUID, ...] = Field(
@@ -402,53 +398,9 @@ class LinksOut(FrozenCamelModel, frozen=True):
 
 
 class BoardPatch(FrozenStrictCamelModel, frozen=True):
-    """A change of the board name or the archive delay."""
+    """A change of the archive delay; the name of a board is the name of its team."""
 
-    name: str | None = Field(default=None, min_length=1, max_length=120)
     archive_after_days: int | None = Field(default=None, alias="archiveAfterDays", ge=1, le=365)
-
-
-class EntryIn(FrozenStrictCamelModel, frozen=True):
-    """A new member entry: exactly one of ``teamId`` and ``principalId`` (spec 003068)."""
-
-    team_id: UUID | None = Field(default=None, alias="teamId")
-    principal_id: UUID | None = Field(default=None, alias="principalId")
-    role: TodoEntryRole = "edit"
-
-
-class EntryPatch(FrozenStrictCamelModel, frozen=True):
-    """A new role of a member entry."""
-
-    role: TodoEntryRole
-
-
-class BoardCreate(FrozenStrictCamelModel, frozen=True):
-    """A new free board (spec 001061): its name and its first entries.
-
-    The creator becomes a member with ``manage`` without an entry in the list.
-    """
-
-    name: str = Field(min_length=1, max_length=120)
-    entries: tuple[EntryIn, ...] = Field(default_factory=tuple, max_length=200)
-
-
-class TodoBoardEntryOut(FrozenCamelModel, frozen=True):
-    """A member entry of a board.
-
-    ``fixed`` marks the own team of a team board: it has no row (``id`` null) and cannot
-    be changed or removed (spec 001077). ``name`` is the team or the person.
-    ``gremiumId`` is the Gremium of an inherent team, else null.
-    """
-
-    id: UUID | None = None
-    kind: TodoEntryKind
-    target_id: UUID = Field(serialization_alias="targetId")
-    name: str
-    role: TodoEntryRole
-    fixed: bool = False
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
-    #: The square logo of an inherent team (``/api/committees/{id}/logo``), else null.
-    logo_url: str | None = Field(default=None, serialization_alias="logoUrl")
 
 
 class EntryTeamOption(FrozenCamelModel, frozen=True):

@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_only_the_permission_creates_a_free_board"
+  - "backend/tests/integration/modules/todos/test_team_boards.py:test_a_new_reader_by_hand_gets_one_mail"
 implementation:
   - backend/app/modules/todos/mails.py
   - backend/app/modules/notifications/texts/todos.py

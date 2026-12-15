@@ -140,7 +140,6 @@ from app.modules.todos.models import (
     Link,
     TodoAssignee,
     TodoBoard,
-    TodoBoardEntry,
     TodoCard,
     TodoComment,
     TodoEvent,
@@ -262,7 +261,6 @@ COMBINED_COLUMNS: tuple[InstrumentedAttribute[Any], ...] = (
     PushPreference.principal_id,
     MeetingAttendance.principal_id,
     TodoAssignee.principal_id,
-    TodoBoardEntry.principal_id,
     MembershipRepresents.principal_id,
     NextcloudAccount.principal_id,
     CalendarInvitation.principal_id,
@@ -772,16 +770,6 @@ class PrincipalMergeService:
             old,
             new,
             exists().where(ta.principal_id == new, ta.card_id == TodoAssignee.card_id),
-            tally,
-            apply=apply,
-        )
-        tbe = aliased(TodoBoardEntry)
-        await self._combine(
-            "todos",
-            TodoBoardEntry.principal_id,
-            old,
-            new,
-            exists().where(tbe.principal_id == new, tbe.board_id == TodoBoardEntry.board_id),
             tally,
             apply=apply,
         )

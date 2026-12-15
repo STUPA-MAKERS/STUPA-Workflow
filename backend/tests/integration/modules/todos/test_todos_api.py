@@ -187,7 +187,10 @@ async def test_gremium_boards_follow_the_gremium_roles(
         api.login(writer)
         summary = [b for b in _ok(client.get("/api/todos/boards")) if b["kind"] == "team"]
         assert summary[0]["canConfigure"] is False
-        assert client.patch(f"/api/todos/boards/{bid}", json={"name": "X"}).status_code == 403
+        assert (
+            client.patch(f"/api/todos/boards/{bid}", json={"archiveAfterDays": 5}).status_code
+            == 403
+        )
         members = _ok(client.get(f"/api/todos/boards/{bid}/members"))
         assert [m["displayName"] for m in members] == ["Lena", "Wera"]
         card = _card(client, str(bid), "Plakat", assigneeIds=[str(lead_id)])

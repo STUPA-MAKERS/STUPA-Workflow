@@ -154,7 +154,7 @@ async def test_a_free_team_with_sub_teams(
 async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
     """A team without memberships goes, unless its board holds a card (spec 003566)."""
     creator, creator_id = await add_person(maker, "Clara")
-    api.login(_with(creator, "team.create", "admin.teams", "todo.write"))
+    api.login(_with(creator, "team.create", "admin.teams", "todo.read", "todo.write"))
     with TestClient(api.app) as client:
         team = _ok(client.post("/api/teams", json={"name": "Ersti"}), 201)["team"]
         empty = _ok(client.post("/api/teams", json={"name": "Leer"}), 201)["team"]

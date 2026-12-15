@@ -6,9 +6,9 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
-from app.deps import DbSession, Principal, require_principal
+from app.deps import DbSession, Principal, SettingsDep, require_principal
 from app.feature_gate import TeamId
 from app.modules.roles.schemas import (
     HolderOut,
@@ -24,6 +24,7 @@ from app.modules.roles.schemas import (
     RolePatch,
 )
 from app.modules.roles.service import ADMIN_ROLES, RoleService
+from app.modules.todos.router import MailSenderDep
 from app.shared.errors import ProblemDetail
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -142,10 +143,20 @@ async def add_membership(
     service: ServiceDep,
     principal: Member,
     session: DbSession,
+    background: BackgroundTasks,
+    request: Request,
+    settings: SettingsDep,
+    send: MailSenderDep,
 ) -> MembershipOut:
-    """Add a membership of a role with the source manual."""
+    """Add a membership of a role with the source manual.
+
+    A new reader of the team board gets ``todo_board_added`` after the commit (spec 001071).
+    """
     out = await service.add_membership(principal, role_id, body)
     await session.commit()
+    if service.outbox:
+        pool = getattr(request.app.state, "arq_pool", None)
+        background.add_task(send, settings, list(service.outbox), pool)
     return out
 
 

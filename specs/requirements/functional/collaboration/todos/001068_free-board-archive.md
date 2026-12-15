@@ -8,7 +8,6 @@ replaced_by:
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_archive_restore_and_delete"
   - "frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.spec.ts:TodoArchivedBoardsComponent"
 implementation:
   - backend/app/modules/todos/service/boards.py

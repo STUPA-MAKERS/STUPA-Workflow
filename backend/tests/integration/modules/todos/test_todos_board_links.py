@@ -19,7 +19,13 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget
 from app.modules.todos.service import TodoService
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import (
+    Api,
+    add_gremium,
+    add_member,
+    add_person,
+    resolve,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -117,7 +123,7 @@ async def test_due_cards_of_the_assignee_are_in_the_feed(
         _ok(client.post(f"/api/todos/cards/{finished['id']}/move", json={"columnId": done}))
 
     async with maker() as session:
-        rows = await TodoService(session).calendar_due_cards(person)
+        rows = await TodoService(session).calendar_due_cards(await resolve(maker, person))
         assert [(c.title, b.name) for c, b in rows] == [("Raum buchen", "Kultur")]
         assert rows[0][0].id == uuid.UUID(mine["id"])
 

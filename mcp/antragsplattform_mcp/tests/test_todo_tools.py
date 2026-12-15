@@ -155,30 +155,3 @@ def test_todo_comment_without_and_with_mentions(fake_api: _FakeApi) -> None:
     ]
 
 
-def test_free_board_tools_send_one_request_each(fake_api: _FakeApi) -> None:
-    """Create a free board, manage its entries, archive, restore and delete it."""
-    entry = S.TodoBoardEntryIn(teamId="t1", role="read")
-    asyncio.run(todos.todo_boards(archived=True))
-    asyncio.run(todos.todo_board_create("Ersti", [entry]))
-    asyncio.run(todos.todo_board_entries("b1"))
-    asyncio.run(todos.todo_board_entry_add("b1", S.TodoBoardEntryIn(principalId="p1")))
-    asyncio.run(todos.todo_board_entry_update("b1", "e1", "manage"))
-    asyncio.run(todos.todo_board_entry_remove("b1", "e1"))
-    asyncio.run(todos.todo_board_archive("b1"))
-    asyncio.run(todos.todo_board_restore("b1"))
-    assert asyncio.run(todos.todo_board_delete("b1")) == {"deleted": "b1"}
-    assert fake_api.calls == [
-        ("GET", "/todos/boards", {"archived": True}),
-        (
-            "POST",
-            "/todos/boards",
-            {"name": "Ersti", "entries": [{"teamId": "t1", "role": "read"}]},
-        ),
-        ("GET", "/todos/boards/b1/entries", None),
-        ("POST", "/todos/boards/b1/entries", {"principalId": "p1", "role": "edit"}),
-        ("PATCH", "/todos/boards/b1/entries/e1", {"role": "manage"}),
-        ("DELETE", "/todos/boards/b1/entries/e1", None),
-        ("POST", "/todos/boards/b1/archive", None),
-        ("POST", "/todos/boards/b1/restore", None),
-        ("DELETE", "/todos/boards/b1", None),
-    ]

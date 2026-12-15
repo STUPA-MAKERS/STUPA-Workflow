@@ -31,7 +31,13 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import CardCreate
 from app.modules.todos.service import BERLIN, TodoService
 from app.settings import Settings
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
+from tests._support.teams_db import drop_memberships
+from tests.integration.modules.todos.conftest import (
+    add_gremium,
+    add_member,
+    add_person,
+    resolve,
+)
 from worker.todos import archive_done_todos, process_todo_due
 
 pytestmark = pytest.mark.integration
@@ -67,6 +73,7 @@ async def _personal(
 async def _create(
     maker: async_sessionmaker[AsyncSession], principal: Any, board_id: uuid.UUID, **kw: Any
 ) -> uuid.UUID:
+    principal = await resolve(maker, principal)
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board_id), "title": "Karte", **kw})
         return (await TodoService(session).create(payload, principal)).id
@@ -180,10 +187,7 @@ async def test_the_due_reminder_skips_a_former_member(
         maker, lead, board_id, dueDate=str(tomorrow), assigneeIds=[str(former_id)]
     )
     async with maker() as session:
-        await session.execute(
-            text("DELETE FROM gremium_membership WHERE principal_id = :p"),
-            {"p": former_id},
-        )
+        await drop_memberships(session, former_id)
         await session.commit()
     queue = _Queue()
     ctx = {"todos_sessionmaker": maker, "mail_queue": queue, "settings": settings}

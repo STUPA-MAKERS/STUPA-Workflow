@@ -121,6 +121,7 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     async with maker() as session:
         await drop_memberships(session, me_id)
         await session.commit()
+    await add_member(maker, stupa, me_id, "todo.write")
     with TestClient(api.app) as client:
         api.login(me)
         rows = _ok(client.get(ROWS))

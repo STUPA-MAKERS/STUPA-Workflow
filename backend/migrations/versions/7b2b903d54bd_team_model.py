@@ -617,75 +617,149 @@ def upgrade() -> None:
     _free_boards(conn, today, slugs)
 
 
-def _free_boards(conn: sa.Connection, today: date, slugs: _Slugs) -> None:
-    """Make a team with only the feature board of each free board (spec 003588)."""
-    boards = conn.execute(
-        sa.text("SELECT id, name FROM todo_board WHERE kind = 'free' ORDER BY created_at")
+#: The roles that the migration makes of the entry roles of a board (spec 003588).
+_BOARD_LEVELS: tuple[str, ...] = ("read", "edit", "manage")
+_BOARD_RANK = {level: n for n, level in enumerate(_BOARD_LEVELS)}
+_FREE_ROLES: dict[str, tuple[str, tuple[str, str], set[str]]] = {
+    "read": ("lesen", ("Lesen", "Read"), {"team.view", "todo.read"}),
+    "edit": ("bearbeiten", ("Bearbeiten", "Edit"), {"team.view", "todo.read", "todo.write"}),
+    "manage": (
+        "verwalten",
+        ("Verwalten", "Manage"),
+        {"team.view", "todo.read", "todo.write", "todo.configure", "team.manage", "team.roles"},
+    ),
+}
+_BOARD_ROLES: dict[str, tuple[str, tuple[str, str], set[str]]] = {
+    "read": ("board-lesen", ("Board: Lesen", "Board: Read"), {"todo.read"}),
+    "edit": ("board-bearbeiten", ("Board: Bearbeiten", "Board: Edit"), {"todo.read", "todo.write"}),
+    "manage": (
+        "board-verwalten",
+        ("Board: Verwalten", "Board: Manage"),
+        {"todo.read", "todo.write", "todo.configure"},
+    ),
+}
+
+
+def _entry_persons(conn: sa.Connection, board_id: uuid.UUID) -> dict[uuid.UUID, tuple[str, date]]:
+    """The best entry role of each person on a board, with the day of the entry.
+
+    A team entry stands for the members of the team on the day of the migration.
+    """
+    best: dict[uuid.UUID, tuple[str, date]] = {}
+    entries = conn.execute(
+        sa.text(
+            "SELECT team_id, principal_id, role, CAST(created_at AS date) "
+            "FROM todo_board_entry WHERE board_id = :b"
+        ),
+        {"b": board_id},
     ).all()
-    for bid, name in boards:
+    for team_id, pid, level, day in entries:
+        persons = (
+            [pid]
+            if pid is not None
+            else conn.execute(
+                sa.text(
+                    "SELECT DISTINCT m.principal_id FROM team_membership m "
+                    "JOIN team_role r ON r.id = m.role_id JOIN principal p "
+                    "ON p.id = m.principal_id WHERE r.team_id = :t AND p.active "
+                    "AND p.merged_into IS NULL AND m.valid_from <= CURRENT_DATE AND "
+                    "(m.valid_until IS NULL OR m.valid_until >= CURRENT_DATE)"
+                ),
+                {"t": team_id},
+            )
+            .scalars()
+            .all()
+        )
+        for person in persons:
+            if person not in best or _BOARD_RANK[level] > _BOARD_RANK[best[person][0]]:
+                best[person] = (level, day)
+    return best
+
+
+def _make_roles(
+    conn: sa.Connection,
+    team_id: uuid.UUID,
+    levels: set[str],
+    shapes: dict[str, tuple[str, tuple[str, str], set[str]]],
+) -> dict[str, uuid.UUID]:
+    return {
+        level: _insert_role(
+            conn,
+            team_id,
+            shapes[level][0],
+            {"de": shapes[level][1][0], "en": shapes[level][1][1]},
+            "manual",
+            shapes[level][2],
+        )
+        for level in _BOARD_LEVELS
+        if level in levels
+    }
+
+
+def _held_permissions(conn: sa.Connection, team_id: uuid.UUID, person: uuid.UUID) -> set[str]:
+    return set(
+        conn.execute(
+            sa.text(
+                "SELECT rp.permission FROM team_membership m "
+                "JOIN team_role r ON r.id = m.role_id "
+                "JOIN team_role_permission rp ON rp.role_id = r.id "
+                "WHERE r.team_id = :t AND m.principal_id = :p AND m.valid_from <= CURRENT_DATE "
+                "AND (m.valid_until IS NULL OR m.valid_until >= CURRENT_DATE)"
+            ),
+            {"t": team_id, "p": person},
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _free_boards(conn: sa.Connection, today: date, slugs: _Slugs) -> None:
+    """Make a team of each free board and roles of the board entries (spec 003588)."""
+    if "archived_at" in {c["name"] for c in sa.inspect(conn).get_columns("todo_board")}:
+        _free_boards_to_teams(conn, slugs)
+    op.execute("DROP TABLE IF EXISTS todo_board_entry")
+    op.execute("ALTER TABLE todo_board DROP COLUMN IF EXISTS archived_at")
+    op.execute("ALTER TABLE todo_board DROP CONSTRAINT IF EXISTS ck_todo_board_kind")
+    op.execute("ALTER TABLE todo_board DROP CONSTRAINT IF EXISTS ck_todo_board_owner")
+    op.execute(
+        "ALTER TABLE todo_board ADD CONSTRAINT ck_todo_board_kind "
+        "CHECK (kind IN ('team', 'personal'))"
+    )
+    op.execute(
+        "ALTER TABLE todo_board ADD CONSTRAINT ck_todo_board_owner CHECK ("
+        "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL) OR "
+        "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL))"
+    )
+    del today
+
+
+def _free_boards_to_teams(conn: sa.Connection, slugs: _Slugs) -> None:
+    """Move the rows of the free boards and of the entries (spec 003588).
+
+    A fresh database has the new board shape from 0001 and no rows: it skips this.
+    """
+    boards = conn.execute(
+        sa.text(
+            "SELECT id, name, archived_at FROM todo_board WHERE kind = 'free' ORDER BY created_at"
+        )
+    ).all()
+    for bid, name, archived_at in boards:
         tid = uuid.uuid4()
         conn.execute(
-            sa.text("INSERT INTO team (id, name, slug, features) VALUES (:id, :n, :s, '{board}')"),
-            {"id": tid, "n": name, "s": slugs.take(name)},
+            sa.text(
+                "INSERT INTO team (id, name, slug, features, archived_at) "
+                "VALUES (:id, :n, :s, '{board}', :a)"
+            ),
+            {"id": tid, "n": name, "s": slugs.take(name), "a": archived_at},
         )
-        perms = {
-            "manage": {
-                "team.view",
-                "todo.read",
-                "todo.write",
-                "todo.configure",
-                "team.manage",
-                "team.roles",
-            },
-            "edit": {"team.view", "todo.read", "todo.write"},
-            "read": {"team.view", "todo.read"},
-        }
-        names = {
-            "manage": ("leitung", LEITUNG),
-            "edit": ("mitglied", MITGLIED),
-            "read": ("lesen", ("Lesen", "Read")),
-        }
-        roles = {
-            level: _insert_role(
-                conn,
-                tid,
-                names[level][0],
-                {"de": names[level][1][0], "en": names[level][1][1]},
-                "manual",
-                perms[level],
-            )
-            for level in ("manage", "edit", "read")
-        }
-        rank = {"read": 0, "edit": 1, "manage": 2}
-        best: dict[uuid.UUID, str] = {}
-        entries = conn.execute(
-            sa.text("SELECT team_id, principal_id, role FROM todo_board_entry WHERE board_id = :b"),
-            {"b": bid},
-        ).all()
-        for team_id, pid, level in entries:
-            persons = (
-                [pid]
-                if pid is not None
-                else conn.execute(
-                    sa.text(
-                        "SELECT DISTINCT m.principal_id FROM team_membership m "
-                        "JOIN team_role r ON r.id = m.role_id JOIN principal p "
-                        "ON p.id = m.principal_id WHERE r.team_id = :t AND p.active "
-                        "AND p.merged_into IS NULL AND m.valid_from <= CURRENT_DATE AND "
-                        "(m.valid_until IS NULL OR m.valid_until >= CURRENT_DATE)"
-                    ),
-                    {"t": team_id},
-                )
-                .scalars()
-                .all()
-            )
-            for person in persons:
-                if person not in best or rank[level] > rank[best[person]]:
-                    best[person] = level
-        for person, level in best.items():
-            _member(conn, person, roles[level], "manual", today)
+        roles = _make_roles(conn, tid, set(_BOARD_LEVELS), _FREE_ROLES)
+        for person, (level, day) in _entry_persons(conn, bid).items():
+            _member(conn, person, roles[level], "manual", day)
         conn.execute(
-            sa.text("UPDATE todo_board SET kind = 'team', team_id = :t WHERE id = :b"),
+            sa.text(
+                "UPDATE todo_board SET kind = 'team', team_id = :t, archived_at = NULL "
+                "WHERE id = :b"
+            ),
             {"t": tid, "b": bid},
         )
         conn.execute(
@@ -694,11 +768,94 @@ def _free_boards(conn: sa.Connection, today: date, slugs: _Slugs) -> None:
             ),
             {"b": bid, "t": tid},
         )
+    # Entries on the board of a team -> roles "Board: ..." of that team.
+    for bid, tid in conn.execute(
+        sa.text(
+            "SELECT b.id, b.team_id FROM todo_board b WHERE b.kind = 'team' AND b.id NOT IN "
+            "(SELECT old_id FROM team_id_alias) AND EXISTS "
+            "(SELECT 1 FROM todo_board_entry e WHERE e.board_id = b.id)"
+        )
+    ).all():
+        wanted = {
+            person: (level, day)
+            for person, (level, day) in _entry_persons(conn, bid).items()
+            if not _BOARD_ROLES[level][2] <= _held_permissions(conn, tid, person)
+        }
+        roles = _make_roles(conn, tid, {level for level, _ in wanted.values()}, _BOARD_ROLES)
+        for person, (level, day) in wanted.items():
+            _member(conn, person, roles[level], "manual", day)
+
+
+def _board_entries_back(conn: sa.Connection) -> None:
+    """Make the table of board entries again from the board roles (spec 003588, downgrade)."""
+    for ddl in (
+        "ALTER TABLE todo_board ADD COLUMN archived_at timestamptz",
+        "ALTER TABLE todo_board DROP CONSTRAINT IF EXISTS ck_todo_board_kind",
+        "ALTER TABLE todo_board DROP CONSTRAINT IF EXISTS ck_todo_board_owner",
+        "ALTER TABLE todo_board ADD CONSTRAINT ck_todo_board_kind "
+        "CHECK (kind IN ('team', 'personal', 'free'))",
+        "ALTER TABLE todo_board ADD CONSTRAINT ck_todo_board_owner CHECK ("
+        "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL) OR "
+        "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL) OR "
+        "(kind = 'free' AND team_id IS NULL AND owner_id IS NULL))",
+        """
+        CREATE TABLE todo_board_entry (
+            id uuid CONSTRAINT pk_todo_board_entry PRIMARY KEY DEFAULT gen_random_uuid(),
+            board_id uuid NOT NULL CONSTRAINT fk_todo_board_entry_board_id_todo_board
+                REFERENCES todo_board (id) ON DELETE CASCADE,
+            team_id uuid CONSTRAINT fk_todo_board_entry_team_id_team
+                REFERENCES team (id) ON DELETE CASCADE,
+            principal_id uuid CONSTRAINT fk_todo_board_entry_principal_id_principal
+                REFERENCES principal (id) ON DELETE CASCADE,
+            role text NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            CONSTRAINT ck_todo_board_entry_role CHECK (role IN ('read', 'edit', 'manage')),
+            CONSTRAINT ck_todo_board_entry_target
+                CHECK ((team_id IS NULL) <> (principal_id IS NULL))
+        )
+        """,
+        "CREATE UNIQUE INDEX uq_todo_board_entry_team ON todo_board_entry (board_id, team_id) "
+        "WHERE team_id IS NOT NULL",
+        "CREATE UNIQUE INDEX uq_todo_board_entry_principal "
+        "ON todo_board_entry (board_id, principal_id) WHERE principal_id IS NOT NULL",
+        "CREATE INDEX ix_todo_board_entry_team_id ON todo_board_entry (team_id)",
+        "CREATE INDEX ix_todo_board_entry_principal_id ON todo_board_entry (principal_id)",
+    ):
+        op.execute(ddl)
+    levels = {
+        **{shape[0]: level for level, shape in _FREE_ROLES.items()},
+        **{shape[0]: level for level, shape in _BOARD_ROLES.items()},
+    }
+    rows = conn.execute(
+        sa.text(
+            "SELECT b.id, r.key, m.principal_id, m.valid_from FROM todo_board b "
+            "JOIN team_role r ON r.team_id = b.team_id "
+            "JOIN team_membership m ON m.role_id = r.id "
+            "WHERE b.kind = 'team' AND r.key = ANY(:keys) "
+            "AND (m.valid_until IS NULL OR m.valid_until >= CURRENT_DATE)"
+        ),
+        {"keys": list(levels)},
+    ).all()
+    best: dict[tuple[uuid.UUID, uuid.UUID], tuple[str, date]] = {}
+    for board, key, person, day in rows:
+        level = levels[key]
+        old = best.get((board, person))
+        if old is None or _BOARD_RANK[level] > _BOARD_RANK[old[0]]:
+            best[(board, person)] = (level, day)
+    for (board, person), (level, day) in best.items():
+        conn.execute(
+            sa.text(
+                "INSERT INTO todo_board_entry (board_id, principal_id, role, created_at) "
+                "VALUES (:b, :p, :r, :d)"
+            ),
+            {"b": board, "p": person, "r": level, "d": day},
+        )
 
 
 def downgrade() -> None:
     """Drop the organisation model and give the old rows their old shape."""
     conn = op.get_bind()
+    _board_entries_back(conn)
     for ddl in (
         "ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_chair_role_id",
         "ALTER TABLE gremium DROP CONSTRAINT IF EXISTS fk_gremium_chair_role_id_gremium_role",
@@ -718,8 +875,9 @@ def downgrade() -> None:
     # Board teams back to free boards.
     op.execute(
         """
-        UPDATE todo_board b SET kind = 'free', team_id = NULL
-        FROM team_id_alias a WHERE a.old_id = b.id AND a.team_id = b.team_id
+        UPDATE todo_board b SET kind = 'free', team_id = NULL, archived_at = t.archived_at
+        FROM team_id_alias a, team t
+        WHERE a.old_id = b.id AND a.team_id = b.team_id AND t.id = a.team_id
         """
     )
     op.execute(

@@ -97,13 +97,17 @@ def empty_new_kinds(
 
 @pytest.fixture
 def meeting_scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    box: dict[str, Any] = {"scope": ({G1}, set()), "calls": 0}
+    box: dict[str, Any] = {"scope": ({G1}, set()), "calls": 0, "off": frozenset()}
 
     async def _scope(_self: Any, _principal: Principal) -> Any:
         box["calls"] += 1
         return box["scope"]
 
+    async def _off(_self: Any) -> frozenset[uuid.UUID]:
+        return box["off"]
+
     monkeypatch.setattr(MeetingService, "meeting_read_scope", _scope)
+    monkeypatch.setattr(LinkResolver, "_teams_without_meetings", _off)
     return box
 
 
@@ -179,6 +183,24 @@ async def test_meetings_follow_the_meeting_scope(meeting_scope: dict[str, Any]) 
     meeting_scope["scope"] = (None, set())
     resolver = LinkResolver(ScriptedSession(scalars=[[other]]), FakeAccess())  # type: ignore[arg-type]
     assert (await resolver.resolve([("meeting", other.id)], USER))[("meeting", other.id)].accessible
+
+
+async def test_a_meeting_of_a_team_without_meetings_is_hidden(
+    meeting_scope: dict[str, Any],
+) -> None:
+    """A meeting of a team with ``meetings`` off shows nowhere (spec 003536)."""
+    meeting_scope["scope"] = (None, set())
+    meeting_scope["off"] = frozenset({G1})
+    resolver = LinkResolver(ScriptedSession(scalars=[[_meeting()]]), FakeAccess())  # type: ignore[arg-type]
+    assert not (await resolver.resolve([("meeting", MEETING)], USER))[("meeting", MEETING)].accessible
+
+
+async def test_the_teams_without_meetings_are_read_once() -> None:
+    session = ScriptedSession(scalars=[[G2]])
+    resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
+    assert await resolver._teams_without_meetings() == {G2}  # pyright: ignore[reportPrivateUsage]
+    assert await resolver._teams_without_meetings() == {G2}  # pyright: ignore[reportPrivateUsage]
+    assert len(session.statements) == 1
 
 
 async def test_agenda_items_carry_the_top_number_and_the_application_title(

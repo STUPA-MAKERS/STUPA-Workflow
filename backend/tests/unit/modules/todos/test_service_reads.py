@@ -89,11 +89,11 @@ async def test_mine_boards_needs_the_scope_and_an_account() -> None:
     assert await _svc(session).mine_boards(USER) == []
     sql = _sql(session.statements[0])
     assert "todo_assignee.principal_id" in sql and "todo_board.kind !=" in sql
-    assert "todo_card.archived_at IS NULL" in sql and "todo_board.archived_at IS NULL" in sql
+    assert "todo_card.archived_at IS NULL" in sql
 
 
 async def test_mine_boards_groups_the_cards_by_board_with_all_columns() -> None:
-    team = board(name="Plattform", kind="free", team_id=None)
+    team = board(name="Plattform")
     stupa = board(name="stupa")
     asta = board(name="AStA")
     s_open, s_done = column(stupa.id, "Offen", 0), column(stupa.id, "Erledigt", 1, is_done=True)
@@ -117,8 +117,8 @@ async def test_mine_boards_groups_the_cards_by_board_with_all_columns() -> None:
         scalars=[[s_open, s_done, s_mid, a_open, t_open], [lab], []],
     )
     out = await _svc(session).mine_boards(USER)
-    assert [b.name for b in out] == ["AStA", "stupa", "Plattform"]
-    st = out[1]
+    assert [b.name for b in out] == ["AStA", "Plattform", "stupa"]
+    st = out[2]
     assert st.can_write is True and st.kind == "team" and st.gremium_id == stupa.team_id
     assert [c.name for c in st.columns] == ["Offen", "Erledigt", "In Arbeit"]
     assert [c.card_count for c in st.columns] == [2, 1, 0]
@@ -126,7 +126,7 @@ async def test_mine_boards_groups_the_cards_by_board_with_all_columns() -> None:
     assert st.cards[0].label_ids == [lab.id]
     assert [x.name for x in st.labels] == ["Wichtig"]
     assert out[0].labels == [] and [c.id for c in out[0].cards] == [other.id]
-    assert out[2].kind == "free" and out[2].gremium_id is None
+    assert out[1].kind == "team" and out[1].gremium_id == team.team_id
     assert "todo_column.board_id IN" in _sql(session.statements[1])
     assert "todo_label.board_id IN" in _sql(session.statements[2])
 

@@ -52,6 +52,8 @@ from app.modules.teams.models import (
     Team,
 )
 from app.modules.teams.terms import most_on_one_day, overlaps
+from app.modules.todos.models import TodoBoard
+from app.modules.todos.service import TodoMail
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.permissions import (
     ORGANISATION_PERMISSIONS,
@@ -81,12 +83,17 @@ def _invalid(field: str, msg: str, code: str | None = None) -> ValidationProblem
     return ValidationProblem(msg, code=code, errors=[{"field": field, "msg": msg}])
 
 
+TODO_READ = "todo.read"
+
+
 class RoleService:
     """The role, membership and mapping requests of one session."""
 
     def __init__(self, session: AsyncSession) -> None:
         """Bind the service to the session of the request."""
         self.session = session
+        #: The mails ``todo_board_added`` that the router sends after the commit.
+        self.outbox: list[TodoMail] = []
 
     # ----- helpers -----
 
@@ -554,6 +561,9 @@ class RoleService:
         if account is None or not account.active or account.merged_into is not None:
             raise _invalid("principalId", "the account is not active")
         await self._check_term(role, body.principal_id, body.valid_from, body.valid_until)
+        read_before = body.principal_id in await holders.permission_holder_ids(
+            self.session, TODO_READ, role.team_id
+        )
         row = Membership(
             principal_id=body.principal_id,
             role_id=role.id,
@@ -565,7 +575,28 @@ class RoleService:
         self.session.add(row)
         await self.session.flush()
         await self._membership_audit(principal, row, "added")
+        if not read_before:
+            await self._board_mail(principal, role, body.principal_id)
         return (await self._membership_out([row]))[0]
+
+    async def _board_mail(self, principal: Principal, role: Role, person: uuid.UUID) -> None:
+        """Queue ``todo_board_added`` for a new reader of the team board (spec 001071).
+
+        Only a role with ``todo.read`` in a team with ``board`` on; never to the actor.
+        """
+        perms = (await holders.role_permissions(self.session, (role.id,))).get(role.id, frozenset())
+        actor = await holders.account_id_of_sub(self.session, principal.sub)
+        if TODO_READ not in perms or actor is None or actor == person:
+            return
+        if not await features.is_on(self.session, role.team_id, features.BOARD):
+            return
+        board = await self.session.scalar(
+            select(TodoBoard.id).where(TodoBoard.team_id == role.team_id, TodoBoard.kind == "team")
+        )
+        if board is not None:
+            self.outbox.append(
+                TodoMail("board_added", None, (person,), actor, board_id=board, role_id=role.id)
+            )
 
     async def _membership(self, membership_id: uuid.UUID) -> tuple[Membership, Role]:
         row = await self.session.get(Membership, membership_id)

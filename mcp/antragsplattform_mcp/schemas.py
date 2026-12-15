@@ -887,19 +887,7 @@ class LinkEndIn(WireModel, frozen=True):
     )
 
 
-TodoEntryRole = Literal["read", "edit", "manage"]
-
-
 TodoLabelColor = Literal["green", "blue", "violet", "amber", "red", "gray"]
-
-
-class TodoBoardEntryIn(WireModel, frozen=True):
-    teamId: str | None = Field(default=None, description="A team; or set principalId")
-    principalId: str | None = Field(default=None, description="A person; or set teamId")
-    role: TodoEntryRole = Field(
-        default="edit",
-        description="read reads, edit works on the cards, manage also changes the board",
-    )
 
 
 class TodoCardCreate(WireModel, frozen=True):

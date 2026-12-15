@@ -114,7 +114,8 @@ def downgrade() -> None:
     ``deadline_policy`` go before ``drop_all``, because they reference ``application``;
     e5b16898d639 removed their models, and its downgrade recreates them. ``ballot`` and
     ``mail_list`` go before ``drop_all`` for the same reason: c71e5a0d9f42 removed their
-    models, and its downgrade recreates them. The foreign key
+    models, and its downgrade recreates them. ``todo_board_entry`` goes first for the same
+    reason: 7b2b903d54bd removed its model. The foreign key
     ``role_assignment.gremium_id`` that the same downgrade recreates goes first too,
     because the models do not know it, so ``drop_all`` would drop ``gremium`` before it.
     """
@@ -124,6 +125,7 @@ def downgrade() -> None:
     op.execute("DROP TABLE IF EXISTS deadline_policy")
     op.execute("DROP TABLE IF EXISTS ballot")
     op.execute("DROP TABLE IF EXISTS mail_list")
+    op.execute("DROP TABLE IF EXISTS todo_board_entry")
     op.execute(
         "ALTER TABLE IF EXISTS role_assignment "
         "DROP CONSTRAINT IF EXISTS fk_role_assignment_gremium_id_gremium"

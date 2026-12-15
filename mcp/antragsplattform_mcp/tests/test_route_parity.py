@@ -34,6 +34,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/teams"),
         ("PATCH", "/teams/{}"),
         ("DELETE", "/teams/{}"),
+        ("POST", "/teams/{}/archive"),
+        ("DELETE", "/teams/{}/archive"),
         ("POST", "/teams/{}/roles"),
         ("PATCH", "/roles/{}"),
         ("DELETE", "/roles/{}"),

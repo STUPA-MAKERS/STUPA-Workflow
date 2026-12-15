@@ -1,10 +1,10 @@
-"""Integration: the global keys ``todo.read`` and ``todo.write`` (real Postgres).
+"""Integration: the keys ``todo.read`` and ``todo.write`` in the root team (real Postgres).
 
-A ``todo.read`` holder reads every gremium and team board, never a foreign
-personal board, gets ``canWrite: false`` and 403 ``todo_write_required`` on every card
-write. A ``todo.write`` holder writes there, still cannot configure a board and is no
-member (not assignable, not mentionable). The OAuth scope ``read`` carries
-``todo.read``; the migration grants both keys to the role ``admin``.
+A ``todo.read`` holder reads every board of a team, never a foreign personal board, gets
+``canWrite: false`` and 403 ``todo_write_required`` on every card write; a comment stays
+open to a reader (spec 003293). A holder of ``todo.read`` and ``todo.write`` writes there,
+still cannot configure a board and is no member (not assignable, not mentionable). The
+OAuth scope ``read`` carries ``todo.read``; the role ``admin`` keeps both keys.
 """
 
 from __future__ import annotations
@@ -13,8 +13,6 @@ import uuid
 from typing import Any
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -154,7 +152,7 @@ async def test_a_read_all_holder_reads_every_shared_board_but_no_foreign_persona
         assert client.get(f"/api/todos/boards/{w.personal}").status_code == 404
         assert _ok(client.get("/api/links/targets?q=Privat&kind=todo")) == []
         _problem(
-            client.patch(f"/api/todos/boards/{w.gboard}", json={"name": "X"}),
+            client.patch(f"/api/todos/boards/{w.gboard}", json={"archiveAfterDays": 5}),
             403,
             "todo_configure_required",
         )
@@ -178,9 +176,6 @@ def _write_calls(w: _World) -> list[tuple[str, str, dict[str, Any] | None]]:
         ("POST", f"/api/todos/cards/{cid}/checklist", {"text": "Mehr"}),
         ("PATCH", f"/api/todos/cards/{cid}/checklist/{w.item}", {"done": True}),
         ("DELETE", f"/api/todos/cards/{cid}/checklist/{w.item}", None),
-        ("POST", f"/api/todos/cards/{cid}/comments", {"body": "Ich auch"}),
-        ("PATCH", f"/api/todos/cards/{cid}/comments/{w.comment}", {"body": "Z"}),
-        ("DELETE", f"/api/todos/cards/{cid}/comments/{w.comment}", None),
     ]
 
 
@@ -199,9 +194,6 @@ _WRITE_ROUTES = [
     "check-add",
     "check-patch",
     "check-delete",
-    "comment-add",
-    "comment-edit",
-    "comment-delete",
 ]
 
 
@@ -281,14 +273,16 @@ async def test_the_agenda_coupling_needs_the_write_right(
 async def test_an_all_holder_writes_every_shared_board_but_configures_none(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Let a ``todo.write`` holder write every shared board but configure none.
+    """Let a holder of ``todo.read`` and ``todo.write`` write every shared board.
+
+    The holder configures none of them.
 
     The holder is no member, so not assignable and not mentionable. Configuration stays
     ``todo.configure``. The personal board of the writer stays 404.
     """
     w = await _world(api, maker)
     holder, holder_id = await add_person(maker, "Alma")
-    api.login(Principal(sub=holder.sub, permissions={"todo.write"}))
+    api.login(Principal(sub=holder.sub, permissions={"todo.read", "todo.write"}))
     with TestClient(api.app) as client:
         boards = {b["id"]: b for b in _ok(client.get("/api/todos/boards"))}
         assert w.personal not in boards
@@ -327,7 +321,7 @@ async def test_an_all_holder_writes_every_shared_board_but_configures_none(
             "todo_configure_required",
         )
         _problem(
-            client.patch(f"/api/todos/boards/{w.team}", json={"name": "X"}),
+            client.patch(f"/api/todos/boards/{w.team}", json={"archiveAfterDays": 5}),
             403,
             "todo_configure_required",
         )
@@ -389,27 +383,25 @@ async def test_the_token_scope_decides_reads_and_writes(
         )
 
 
-def _admin_grants(engine: Engine) -> list[str]:
+def _admin_board_keys(engine: Engine) -> list[str]:
     with engine.connect() as conn:
-        return list(
+        return sorted(
             conn.execute(
                 text(
-                    "SELECT rp.permission FROM role_permission rp "
-                    "JOIN role r ON r.id = rp.role_id "
-                    "WHERE r.key = 'admin' AND rp.permission IN ('todo.write', 'todo.read') "
-                    "ORDER BY rp.permission"
+                    "SELECT rp.permission FROM team_role_permission rp "
+                    "JOIN team_role r ON r.id = rp.role_id "
+                    "JOIN team t ON t.id = r.team_id "
+                    "WHERE r.key = 'admin' AND t.parent_id IS NULL "
+                    "AND rp.permission LIKE 'todo.%'"
                 )
             ).scalars()
         )
 
 
-def test_the_migration_grants_both_keys_to_the_admin_role(
-    alembic_cfg: Config, engine: Engine
-) -> None:
-    assert _admin_grants(engine) == ["todo.write", "todo.read"]
-    command.downgrade(alembic_cfg, "071d20ab0e10")
-    try:
-        assert _admin_grants(engine) == []
-    finally:
-        command.upgrade(alembic_cfg, "head")
-    assert _admin_grants(engine) == ["todo.write", "todo.read"]
+def test_the_admin_role_keeps_both_board_keys(engine: Engine) -> None:
+    """Keep the old ``todo.all`` of the role ``admin`` as ``todo.read`` and ``todo.write``.
+
+    The keys sit on the role ``admin`` of the root team, so no person loses a right
+    (spec 003539, 003562).
+    """
+    assert _admin_board_keys(engine) == ["todo.read", "todo.write"]

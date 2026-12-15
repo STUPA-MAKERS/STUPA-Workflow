@@ -3192,7 +3192,7 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     assert bootstrap == "bootstrap"
     assert mapping == 1
     assert (free_team[0], list(free_team[1])) == ("team", ["board"])
-    assert free_roles == {alice: "lesen", bob: "leitung"}
+    assert free_roles == {alice: "lesen", bob: "verwalten"}
 
     command.downgrade(alembic_cfg, "8c82b18747ce")
     with engine.connect() as conn:

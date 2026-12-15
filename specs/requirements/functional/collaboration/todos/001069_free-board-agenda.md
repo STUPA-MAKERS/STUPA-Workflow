@@ -7,8 +7,6 @@ replaced_by:
   - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_card_of_a_free_board_goes_on_the_agenda_of_its_gremien"
 implementation:
   - backend/app/modules/todos/access.py
   - frontend/src/app/features/todos/card-detail/todo-card-detail.component.ts

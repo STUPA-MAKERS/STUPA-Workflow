@@ -308,6 +308,8 @@ class TeamService:
             NotFoundError: The parent does not exist (404).
         """
         await self._check_parent(payload.parent_id, principal, moving=None)
+        wanted = list(NEW_TEAM_FEATURES if payload.features is None else payload.features)
+        self._check_new_features(set(wanted), principal)
         me = await self.session.scalar(
             select(PrincipalRow.id).where(PrincipalRow.sub == principal.sub)
         )
@@ -319,7 +321,7 @@ class TeamService:
             if payload.slug is not None
             else await self._free_slug(name),
             parent_id=payload.parent_id,
-            features=list(NEW_TEAM_FEATURES),
+            features=[f for f in TEAM_FEATURES if f in wanted],
         )
         self.session.add(team)
         await self.session.flush()
@@ -396,6 +398,28 @@ class TeamService:
         await self._audit(principal, team.id, {"op": "update"})
         await self.session.flush()
         return await self.detail(team.id, principal)
+
+    @staticmethod
+    def _check_new_features(wanted: set[str], principal: Principal) -> None:
+        """Check the features of a new team (spec 003565).
+
+        Raises:
+            ForbiddenError: ``meetings`` or ``substitutes`` without ``admin.teams``
+                (403 ``admin_teams_required``).
+            ValidationProblem: ``substitutes`` without ``meetings`` (422
+                ``feature_needs_meetings``).
+        """
+        if wanted - features.TEAM_SWITCHED and not principal.has(ADMIN_TEAMS):
+            raise ForbiddenError(
+                "Only admin.teams makes a team with meetings or substitutes.",
+                code="admin_teams_required",
+            )
+        if features.SUBSTITUTES in wanted and features.MEETINGS not in wanted:
+            raise ValidationProblem(
+                "The substitutes need the meetings.",
+                code="feature_needs_meetings",
+                errors=[{"field": "features", "msg": "substitutes needs meetings"}],
+            )
 
     async def _switch_features(self, team: Team, wanted: set[str], principal: Principal) -> None:
         """Switch the features of a team (spec 003532, 003535, 003569).

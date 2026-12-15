@@ -39,7 +39,12 @@ from app.modules.todos.schemas import (
 from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import (
+    add_gremium,
+    add_member,
+    add_person,
+    resolve,
+)
 from tests.integration.modules.todos.test_todos_lifecycle import _personal
 from worker.todos import archive_done_todos
 
@@ -329,6 +334,7 @@ async def test_a_write_that_waits_for_a_transfer_answers_card_moved(
     board, columns = await _personal(maker, me_id)
     gid, target = await add_gremium(maker, "StuPa")
     await add_member(maker, gid, me_id, "todo.write")
+    me = await resolve(maker, me)
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board.id), "title": "Plakat"})
         card_id = (await TodoService(session).create(payload, me)).id

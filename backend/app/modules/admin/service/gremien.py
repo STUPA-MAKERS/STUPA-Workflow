@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, or_, select, union_all, update
 
 from app.modules.admin.schemas import (
     GremiumAdminOut,
@@ -598,13 +598,11 @@ class GremiumOps(ConfigServiceBase):
 
     async def _slug_taken(self, slug: str, own: UUID | None) -> bool:
         """Tell if another Gremium or another team has ``slug`` (spec 003531)."""
-        gremium = await self.session.scalar(
-            select(Gremium.id).where(Gremium.slug == slug, *((Gremium.id != own,) if own else ()))
+        taken = union_all(
+            select(Gremium.id).where(Gremium.slug == slug, *((Gremium.id != own,) if own else ())),
+            select(Team.id).where(Team.slug == slug, *((Team.id != own,) if own else ())),
         )
-        team = await self.session.scalar(
-            select(Team.id).where(Team.slug == slug, *((Team.id != own,) if own else ()))
-        )
-        return gremium is not None or team is not None
+        return (await self.session.scalars(taken)).first() is not None
 
     async def get_gremium_mail_recipients(self, gremium_id: UUID) -> GremiumMailRecipients:
         """Return the extra protocol recipients (``gremium.protocol_recipients``)."""

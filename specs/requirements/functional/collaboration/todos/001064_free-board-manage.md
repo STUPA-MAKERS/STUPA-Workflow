@@ -8,7 +8,6 @@ replaced_by:
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_the_last_manager_stays"
   - "frontend/src/app/pages/todos/board-settings/todo-board-settings.component.spec.ts:TodoBoardSettingsComponent"
 implementation:
   - backend/app/modules/todos/service/boards.py

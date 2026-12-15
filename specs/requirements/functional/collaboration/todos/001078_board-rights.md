@@ -9,8 +9,6 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaces:
   - "000318"
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_gremium_board_takes_entries_and_every_member_edits"
 implementation:
   - backend/app/modules/todos/access.py
 scope:

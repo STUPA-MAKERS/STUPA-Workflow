@@ -77,11 +77,5 @@ TODO_BOARD_ADDED_PLACEHOLDERS: dict[str, str] = {
     "link": "Link zum Board (ohne den Platzhalter hängt die Mail ihn an)",
     "boardName": "Name des Boards",
     "actor": "Name der Person, die hinzugefügt hat",
-    "role": "Rolle auf dem Board: role.de (Lesen, Bearbeiten, Verwalten) oder role.en",
-}
-#: The name of each role in the mail, per language.
-TODO_BOARD_ROLES: dict[str, dict[str, str]] = {
-    "read": {"de": "Lesen", "en": "Read"},
-    "edit": {"de": "Bearbeiten", "en": "Edit"},
-    "manage": {"de": "Verwalten", "en": "Manage"},
+    "role": "Name der neuen Rolle im Team: role.de oder role.en",
 }

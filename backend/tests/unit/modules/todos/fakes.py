@@ -31,6 +31,7 @@ from app.modules.todos.models import (
     TodoLabel,
 )
 from app.modules.todos.schemas import TodoLinkTarget, TodoMember
+from app.shared.errors import ConflictError
 
 ME = uuid.UUID(int=1)
 OTHER = uuid.UUID(int=2)
@@ -145,8 +146,11 @@ class FakeAccess:
         members: Iterable[uuid.UUID] = (ME, OTHER),
         scope: ReadScope | None = None,
         own_cards: Iterable[uuid.UUID] = (),
+        archived: bool = False,
     ) -> None:
         self._me = me
+        #: The team of each board is archived (spec 003568).
+        self.archived = archived
         self.read = read
         self.write = write
         self.configure = configure
@@ -190,6 +194,13 @@ class FakeAccess:
     async def can_configure(self, _board: TodoBoard, _principal: Principal) -> bool:
         return self.configure
 
+    async def team_archived(self, board: TodoBoard) -> bool:
+        return self.archived and board.team_id is not None
+
+    async def require_active(self, board: TodoBoard) -> None:
+        if await self.team_archived(board):
+            raise ConflictError("The team is archived.", code="team_archived")
+
     async def scope(self, _principal: Principal) -> ReadScope:
         return self._scope
 
@@ -207,7 +218,7 @@ class FakeAccess:
         return board.team_id if board.kind == "team" else None
 
     async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The Gremium of the own team of a team board; the fake has no entries."""
+        """The Gremium of the own team of a team board."""
         gremium = await self.gremium_of(board)
         return {gremium} if gremium else set()
 
@@ -262,7 +273,6 @@ def board(**kw: Any) -> TodoBoard:
         "team_id": uuid.uuid4(),
         "owner_id": None,
         "archive_after_days": 30,
-        "archived_at": None,
         "created_at": NOW,
         "updated_at": NOW,
     }

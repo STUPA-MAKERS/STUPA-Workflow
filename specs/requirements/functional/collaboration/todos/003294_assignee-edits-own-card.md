@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_reader_is_assigned_comments_and_works_on_the_own_card"
+  - "backend/tests/integration/modules/todos/test_team_boards.py:test_a_reader_is_assigned_comments_and_works_on_the_own_card"
 implementation:
   - backend/app/modules/todos/service/base.py
 scope:

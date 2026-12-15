@@ -7,8 +7,6 @@ replaced_by:
   - "003587"
 owner: frederikbeimgraben
 updated: 2026-12-15
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_the_roles_of_the_entries_and_the_live_gremium"
 implementation:
   - backend/app/modules/todos/access.py
 scope:

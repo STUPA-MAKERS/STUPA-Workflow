@@ -7,8 +7,6 @@ replaced_by:
   - "003585"
 owner: frederikbeimgraben
 updated: 2026-12-15
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_card_moves_between_a_free_board_and_a_gremium_board"
 implementation:
   - backend/app/modules/todos/service/cards.py
   - backend/app/modules/todos/service/ranks.py

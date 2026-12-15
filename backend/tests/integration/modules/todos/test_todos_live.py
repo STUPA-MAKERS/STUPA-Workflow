@@ -26,7 +26,13 @@ from app.modules.todos.socket import (
     get_todo_ws_resolver,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import (
+    Api,
+    add_gremium,
+    add_member,
+    add_person,
+    resolve,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -68,7 +74,7 @@ async def test_pings_reach_the_readable_boards_only(
     _hidden_gid, hidden = await add_gremium(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
-    _live(api, Principal(sub=me.sub))
+    _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client, client.websocket_connect("/api/ws/todos") as ws:
         ws.send_json({"type": "subscribe", "boardIds": [board, str(hidden), str(uuid.uuid4())]})
@@ -81,7 +87,7 @@ async def test_pings_reach_the_readable_boards_only(
         assert ws.receive_json() == ping
         tile = _ok(client.get(f"/api/todos/cards/{card['id']}/tile"))
         assert tile["columnId"] == done["id"] and tile["completedAt"] is not None
-        _ok(client.patch(f"/api/todos/boards/{board}", json={"name": "StuPa-Board"}))
+        _ok(client.patch(f"/api/todos/boards/{board}", json={"archiveAfterDays": 5}))
         assert ws.receive_json() == {"type": "board", "boardId": board}
         _ok(client.delete(f"/api/todos/cards/{card['id']}"), 204)
         assert ws.receive_json() == {**ping, "type": "card_removed"}
@@ -97,7 +103,7 @@ async def test_a_transfer_pings_both_boards(
     gid, gboard = await add_gremium(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write")
-    _live(api, Principal(sub=me.sub))
+    _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client:
         personal = _personal(client)

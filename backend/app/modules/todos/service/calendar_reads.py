@@ -39,7 +39,6 @@ class CalendarOps(TodoServiceBase):
                         TodoCard.due_date.is_not(None),
                         TodoCard.archived_at.is_(None),
                         TodoColumn.is_done.is_(False),
-                        TodoBoard.archived_at.is_(None),
                         scope.condition(),
                     )
                     .order_by(TodoCard.due_date, TodoCard.id)
@@ -88,7 +87,6 @@ class CalendarOps(TodoServiceBase):
                         TodoCard.due_date.is_not(None),
                         TodoCard.archived_at.is_(None),
                         TodoColumn.is_done.is_(False),
-                        TodoBoard.archived_at.is_(None),
                         scope.condition(),
                         *((TodoCard.due_date >= start,) if start is not None else ()),
                         *((TodoCard.due_date <= end,) if end is not None else ()),

@@ -30,6 +30,7 @@ from tests.integration.modules.todos.conftest import (
     add_member,
     add_person,
     add_team_board,
+    resolve,
 )
 from tests.integration.modules.todos.test_todos_lifecycle import _personal
 
@@ -254,7 +255,7 @@ async def test_a_parallel_transfer_wins(maker: async_sessionmaker[AsyncSession])
     board, _columns = await _personal(maker, me_id)
     team = await add_team_board(maker, me_id)
     _gid, gboard = await add_gremium(maker)
-    principal = Principal(sub=me.sub)
+    principal = await resolve(maker, Principal(sub=me.sub))
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board.id), "title": "A"})
         card_id = (await TodoService(session).create(payload, principal)).id

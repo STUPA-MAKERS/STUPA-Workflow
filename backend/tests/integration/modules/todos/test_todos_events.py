@@ -26,6 +26,7 @@ from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.models import Vote
 from app.modules.webhooks.models import Webhook, WebhookDelivery
+from tests._support import teams_db
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
 from tests.integration.modules.todos.conftest import (
@@ -252,10 +253,8 @@ async def test_a_member_of_the_parent_team_only_gets_404(
     parent_member, pid = await add_person(maker, "Bo")
     await add_member(maker, gid, pid)
     async with maker() as session:
-        await session.execute(
-            text("INSERT INTO team_member (team_id, principal_id, role) VALUES (:t, :p, 'member')"),
-            {"t": sub, "p": mid},
-        )
+        role = await teams_db.team_role(session, sub, "mitglied", ("team.view",))
+        await teams_db.add_membership(session, mid, role)
         await session.commit()
     api.login(member)
     with TestClient(api.app) as client:

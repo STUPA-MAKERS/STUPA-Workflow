@@ -1,33 +1,27 @@
 """Who reads, writes and configures a board, and who may be assigned on it.
 
-A person has a role on a board: ``read``, ``edit`` or ``manage`` (spec 001062). Read
-reads the board, edit also works on the cards, manage also changes the name, the
-columns, the labels, the settings and the member entries.
+A board is the board of a team (spec 003067, 003585) or the personal board of one
+account. The rights on the board of a team come only from the permissions of the
+person in the team (spec 003587): a role of the team, or a role of the root team, which
+acts in each team (spec 003538):
 
-* ``team`` — each member of the team edits, and each manager of the team manages (spec
-  003067; ``app.modules.teams.members`` says who is a member and a manager). The extra
-  entries of the board (``todo_board_entry``, spec 001077) add their roles. The admin
-  bypass manages.
-* ``free`` — the entries only (spec 001062); the admin bypass manages (spec 001064).
-* ``personal`` — the owner only, as manager (no admin bypass, no ``todo.write``, no
-  ``todo.read``).
+* ``todo.read`` reads the board (else 404),
+* ``todo.write`` makes, changes, moves, archives and transfers the cards (else 403
+  ``todo_write_required``; an assignee edits the own card, spec 003294),
+* ``todo.configure`` changes the columns, the labels and the settings (else 403
+  ``todo_configure_required``).
 
-A team entry stands for the members of the team at the time of the read (spec 003068):
-every check reads the memberships again, per request. A person whom several entries
-cover gets the highest role.
+A personal board is only for its owner; no permission reaches it. A board of a team
+whose feature ``board`` is off answers 404 to each person (spec 003534). The board of
+an archived team shows in no list, and a write to it answers 409 ``team_archived``
+(spec 003568).
 
-``todo.write`` writes and ``todo.read`` reads the cards of every team and free board
-(spec 001066). Neither configures and neither makes a member. A board
-that the caller cannot read answers 404, never 403; a readable board that the caller
-cannot write answers 403 ``todo_write_required`` to a write.
+Every path obeys the OAuth scope cap through ``Principal.has_in``. The owner of a
+personal board needs ``todo.write`` in the token scope. A token whose scope holds
+neither ``todo.write`` nor ``todo.read`` reads no board.
 
-Every path obeys the OAuth scope cap. The own roles (membership, entry, owner) need
-``todo.write`` in the scope (``todos:write``), a configure also ``todo.configure``;
-``todo.write`` (``todos:write``) and ``todo.read`` (``read``) go through
-``Principal.has``. A token whose scope holds none of the three reads no board.
-
-Assignees and mentions must be members of the board: the persons with a role on it,
-``read`` included (spec 003292). Each of them comments (spec 003293).
+Assignees and mentions must be members of the board: the holders of ``todo.read`` in
+the team (spec 003292). Each holder of a right on the board comments (spec 003293).
 """
 
 from __future__ import annotations
@@ -40,35 +34,26 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth import policy
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.people import person_of
 from app.modules.auth.principal import Principal
-from app.modules.teams import holders
-from app.modules.teams.members import (
-    gremien_of_teams,
-    managed_team_ids,
-    member_ids_stmt,
-    member_team_ids,
-)
-from app.modules.todos.models import TodoAssignee, TodoBoard, TodoBoardEntry
+from app.modules.teams import features, holders
+from app.modules.teams.members import gremien_of_teams
+from app.modules.teams.models import Team
+from app.modules.todos.models import TodoAssignee, TodoBoard
 from app.modules.todos.schemas import TodoMember
+from app.shared.errors import ConflictError
 
 TODO_WRITE = "todo.write"
 TODO_CONFIGURE = "todo.configure"
 TODO_READ = "todo.read"
-#: A board of its own is a team: ``team.create`` makes one (spec 003588).
-TEAM_CREATE = "team.create"
 #: A token reads to-dos when its scope lets one of these through.
 TODO_READ_KEYS: tuple[str, ...] = (TODO_WRITE, TODO_READ)
 
-#: The rank of each role; 0 is no role.
-ROLE_RANK: Mapping[str, int] = {"read": 1, "edit": 2, "manage": 3}
+#: The rank of each right; 0 is no right.
 READ = 1
 EDIT = 2
 MANAGE = 3
-#: The board kinds that ``todo.write`` and ``todo.read`` reach.
-SHARED_KINDS: tuple[str, ...] = ("team", "free")
 
 type MemberRow = tuple[uuid.UUID, str | None, str | None]
 
@@ -79,21 +64,8 @@ def token_reads(principal: Principal) -> bool:
 
 
 def reads_all(principal: Principal) -> bool:
-    """Tell if a role of the root team reads the boards of every team (spec 003538)."""
-    return principal.has(TODO_WRITE) or principal.has(TODO_READ)
-
-
-def global_reach(board: TodoBoard) -> bool:
-    """Tell if a to-do right of the root team may open the board.
-
-    Never a personal board.
-    """
-    return board.kind in SHARED_KINDS
-
-
-def can_create_board(principal: Principal) -> bool:
-    """Tell if the principal creates a board of its own: ``team.create``."""
-    return principal.has(TEAM_CREATE)
+    """Tell if a role of the root team reads the board of every team (spec 003538)."""
+    return principal.has(TODO_READ)
 
 
 async def member_gremium_ids(session: AsyncSession, principal: Principal) -> frozenset[uuid.UUID]:
@@ -104,85 +76,66 @@ async def member_gremium_ids(session: AsyncSession, principal: Principal) -> fro
     return await holders.team_ids_of_account(session, account)
 
 
-async def entry_roles(
-    session: AsyncSession, me: uuid.UUID | None, teams: AbstractSet[uuid.UUID]
-) -> dict[uuid.UUID, int]:
-    """The best role per board from the entries of ``me`` and of the teams of ``me``."""
-    targets = (
-        *((TodoBoardEntry.principal_id == me,) if me is not None else ()),
-        *((TodoBoardEntry.team_id.in_(teams),) if teams else ()),
+def live_team_boards() -> ColumnElement[bool]:
+    """The boards of the teams with ``board`` on that are not archived."""
+    return TodoBoard.team_id.in_(
+        select(Team.id).where(features.has_feature(features.BOARD), Team.archived_at.is_(None))
     )
-    if not targets:
-        return {}
-    pairs = (
-        (
-            await session.execute(
-                select(TodoBoardEntry.board_id, TodoBoardEntry.role).where(or_(*targets))
-            )
-        )
-        .tuples()
-        .all()
-    )
-    return {
-        board_id: max(ROLE_RANK.get(role, 0) for other, role in pairs if other == board_id)
-        for board_id in {board_id for board_id, _ in pairs}
-    }
 
 
 @dataclass(frozen=True, slots=True)
 class ReadScope:
     """The boards that one principal reads, as a SQL condition on ``todo_board``.
 
-    ``all_shared`` is every team and free board (the admin bypass, ``todo.write`` or
-    ``todo.read``). ``team_ids`` are the teams of the principal (their own boards),
-    ``board_ids`` the boards of its entries.
+    ``all_teams`` is the board of every team (``todo.read`` of a role of the root
+    team). ``team_ids`` are the teams where an own role holds ``todo.read``.
+    ``owner_id`` is the owner of a personal board.
     """
 
-    all_shared: bool = False
+    all_teams: bool = False
     team_ids: AbstractSet[uuid.UUID] = frozenset()
     owner_id: uuid.UUID | None = None
-    board_ids: AbstractSet[uuid.UUID] = frozenset()
 
-    def _shared_part(self) -> tuple[ColumnElement[bool], ...]:
-        if self.all_shared:
-            return (TodoBoard.kind.in_(SHARED_KINDS),)
-        own = (
-            ((TodoBoard.kind == "team") & TodoBoard.team_id.in_(self.team_ids),)
-            if self.team_ids
-            else ()
+    def _team_part(self) -> tuple[ColumnElement[bool], ...]:
+        if self.all_teams:
+            return (and_(TodoBoard.kind == "team", live_team_boards()),)
+        if not self.team_ids:
+            return ()
+        return (
+            and_(
+                TodoBoard.kind == "team",
+                TodoBoard.team_id.in_(self.team_ids),
+                live_team_boards(),
+            ),
         )
-        entries = (TodoBoard.id.in_(self.board_ids),) if self.board_ids else ()
-        return (*own, *entries)
 
     def condition(self) -> ColumnElement[bool]:
-        """The ``WHERE`` part that keeps the readable boards that are not archived.
+        """The ``WHERE`` part that keeps the readable boards of the lists.
 
-        An archived board shows in no list, no search and no cross-board read (spec
-        001068); its own page still opens through ``BoardAccess.can_read``.
+        The board of an archived team or of a team with ``board`` off shows in no list,
+        no search and no cross-board read (spec 003536, 003568).
         """
-        owner = (TodoBoard.owner_id == self.owner_id,) if self.owner_id is not None else ()
-        parts = (*self._shared_part(), *owner)
-        return and_(or_(*parts), TodoBoard.archived_at.is_(None)) if parts else false()
-
-    def allows(self, board: TodoBoard) -> bool:
-        """Tell if the board is in the scope (the same rule as ``condition``)."""
-        match board.kind:
-            case "personal":
-                return self.owner_id is not None and board.owner_id == self.owner_id
-            case "team":
-                return (
-                    self.all_shared or board.team_id in self.team_ids or board.id in self.board_ids
-                )
-            case _:
-                return self.all_shared or board.id in self.board_ids
+        owner = (
+            (and_(TodoBoard.kind == "personal", TodoBoard.owner_id == self.owner_id),)
+            if self.owner_id is not None
+            else ()
+        )
+        parts = (*self._team_part(), *owner)
+        return or_(*parts) if parts else false()
 
 
-type _CacheKey = tuple[str, bool, frozenset[str] | None]
+type _CacheKey = tuple[str, frozenset[str] | None]
 
 
 def _cache_key(principal: Principal) -> _CacheKey:
-    """Return the cache key of a principal: the subject, the admin flag and the scope cap."""
-    return (principal.sub, principal.is_admin, principal.scope_permissions)
+    """Return the cache key of a principal: the subject and the scope cap."""
+    return (principal.sub, principal.scope_permissions)
+
+
+@dataclass(frozen=True, slots=True)
+class _TeamState:
+    board_on: bool
+    archived: bool
 
 
 class BoardAccess:
@@ -192,10 +145,8 @@ class BoardAccess:
         """Bind the access check to a session; the rights are cached per instance."""
         self.session = session
         self._me: dict[str, uuid.UUID | None] = {}
-        self._teams: dict[_CacheKey, frozenset[uuid.UUID]] = {}
-        self._managed: dict[_CacheKey, frozenset[uuid.UUID]] = {}
-        self._entries: dict[_CacheKey, dict[uuid.UUID, int]] = {}
         self._scopes: dict[_CacheKey, ReadScope] = {}
+        self._teams: dict[uuid.UUID, _TeamState] = {}
 
     async def me(self, principal: Principal) -> uuid.UUID | None:
         """Return the account row id of the principal (None without a row)."""
@@ -205,90 +156,74 @@ class BoardAccess:
             )
         return self._me[principal.sub]
 
-    async def _member_of(self, principal: Principal) -> frozenset[uuid.UUID]:
-        """The teams of the principal; empty when the scope lacks ``todo.write``."""
-        if _cache_key(principal) not in self._teams:
-            self._teams[_cache_key(principal)] = (
-                await member_team_ids(self.session, principal)
-                if principal.scope_allows(TODO_WRITE)
-                else frozenset()
-            )
-        return self._teams[_cache_key(principal)]
-
-    async def _manages(self, principal: Principal) -> frozenset[uuid.UUID]:
-        """The teams that the principal manages by an own role (no bypass)."""
-        if _cache_key(principal) not in self._managed:
-            self._managed[_cache_key(principal)] = await managed_team_ids(self.session, principal)
-        return self._managed[_cache_key(principal)]
-
-    async def _entry_roles(self, principal: Principal) -> dict[uuid.UUID, int]:
-        """The best entry role per board; empty when the scope lacks ``todo.write``."""
-        if _cache_key(principal) not in self._entries:
-            self._entries[_cache_key(principal)] = (
-                await entry_roles(
-                    self.session, await self.me(principal), await self._member_of(principal)
+    async def _state(self, team_id: uuid.UUID) -> _TeamState:
+        """The feature ``board`` and the archive of the team, read once per request."""
+        if team_id not in self._teams:
+            row = (
+                await self.session.execute(
+                    select(features.has_feature(features.BOARD), Team.archived_at).where(
+                        Team.id == team_id
+                    )
                 )
-                if principal.scope_allows(TODO_WRITE)
-                else {}
+            ).first()
+            self._teams[team_id] = (
+                _TeamState(board_on=bool(row[0]), archived=row[1] is not None)
+                if row is not None
+                else _TeamState(board_on=False, archived=False)
             )
-        return self._entries[_cache_key(principal)]
+        return self._teams[team_id]
+
+    async def team_archived(self, board: TodoBoard) -> bool:
+        """Tell if the team of the board is archived: the board is read-only."""
+        return board.team_id is not None and (await self._state(board.team_id)).archived
+
+    async def require_active(self, board: TodoBoard) -> None:
+        """Raise 409 ``team_archived`` for a write to the board of an archived team."""
+        if await self.team_archived(board):
+            raise ConflictError("The team is archived.", code="team_archived")
 
     async def scope(self, principal: Principal) -> ReadScope:
         """Return the read scope of the principal (empty for a token without the scope)."""
         if _cache_key(principal) in self._scopes:
             return self._scopes[_cache_key(principal)]
         everything = reads_all(principal)
-        native = principal.scope_allows(TODO_WRITE)
-        bypass = native and policy.admin_bypass(principal, TODO_WRITE)
-        all_shared = everything or bypass
-        teams = await self._member_of(principal) if native and not all_shared else frozenset()
-        boards = (
-            frozenset(await self._entry_roles(principal)) if native and not all_shared else None
-        )
-        owner_id = await self.me(principal) if native else None
-        scope = ReadScope(
-            all_shared=all_shared,
-            team_ids=teams,
-            owner_id=owner_id,
-            board_ids=boards or frozenset(),
-        )
+        teams = frozenset() if everything else principal.team_ids_with(TODO_READ)
+        owner_id = await self.me(principal) if principal.scope_allows(TODO_WRITE) else None
+        scope = ReadScope(all_teams=everything, team_ids=teams, owner_id=owner_id)
         self._scopes[_cache_key(principal)] = scope
         return scope
 
     async def role(self, board: TodoBoard, principal: Principal) -> int:
-        """Return the own role of the principal on the board (0: none; not ``todo.write``).
+        """Return the right of the principal on the board (0: none).
 
-        The membership, the entries, the owner, or ``todo.configure`` of a role of the
-        root team, which acts in every team (spec 003538); all of them need
-        ``todo.write`` in the token scope.
+        The owner of a personal board manages it. On the board of a team, the
+        permissions of the person in the team decide (spec 003587). A team with
+        ``board`` off gives no right (spec 003534).
         """
-        if not principal.scope_allows(TODO_WRITE):
+        if board.kind == "personal":
+            if not principal.scope_allows(TODO_WRITE):
+                return 0
+            own = board.owner_id is not None and board.owner_id == await self.me(principal)
+            return MANAGE if own else 0
+        team = board.team_id
+        if team is None or not (await self._state(team)).board_on:
             return 0
-        match board.kind:
-            case "personal":
-                own = board.owner_id is not None and board.owner_id == await self.me(principal)
-                return MANAGE if own else 0
-            case _:
-                if policy.admin_bypass(principal, TODO_CONFIGURE):
-                    return MANAGE
-                entry = (await self._entry_roles(principal)).get(board.id, 0)
-                if board.kind != "team" or board.team_id is None:
-                    return entry
-                if board.team_id in await self._manages(principal):
-                    return MANAGE
-                member = board.team_id in await self._member_of(principal)
-                return max(entry, EDIT) if member else entry
+        if not principal.has_in(team, TODO_READ):
+            return 0
+        if principal.has_in(team, TODO_CONFIGURE):
+            return MANAGE
+        return EDIT if principal.has_in(team, TODO_WRITE) else READ
 
     async def can_write(self, board: TodoBoard, principal: Principal) -> bool:
-        """Tell if the principal works on the cards of the board (root ``todo.write`` too)."""
-        if principal.has(TODO_WRITE) and global_reach(board):
-            return True
-        return await self.role(board, principal) >= EDIT
+        """Tell if the principal works on the cards of the board: ``todo.write``."""
+        if board.kind == "personal":
+            return await self.role(board, principal) >= EDIT
+        return await self.role(board, principal) >= READ and (
+            board.team_id is not None and principal.has_in(board.team_id, TODO_WRITE)
+        )
 
     async def can_read(self, board: TodoBoard, principal: Principal) -> bool:
-        """Tell if the principal reads the board: a role, or a global key."""
-        if reads_all(principal) and global_reach(board):
-            return True
+        """Tell if the principal reads the board: ``todo.read`` in its team, or the owner."""
         return await self.role(board, principal) >= READ
 
     async def editable_cards(
@@ -344,32 +279,24 @@ class BoardAccess:
             return False
         return await self.role(board, principal) >= MANAGE
 
-    async def board_teams(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The own team of a team board and every team with an entry on the board."""
-        if board.kind not in SHARED_KINDS:
-            return set()
-        own = {board.team_id} if board.team_id is not None else set()
-        entries = await self.session.scalars(
-            select(TodoBoardEntry.team_id).where(
-                TodoBoardEntry.board_id == board.id, TodoBoardEntry.team_id.is_not(None)
-            )
-        )
-        return own | {t for t in entries.all() if t is not None}
-
     async def gremium_of(self, board: TodoBoard) -> uuid.UUID | None:
-        """The Gremium of the own team of a team board, when that team is inherent."""
+        """The Gremium of the team of a board, when the team is a Gremium."""
         if board.team_id is None:
             return None
         return (await gremien_of_teams(self.session, (board.team_id,))).get(board.team_id)
 
     async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The gremien whose meetings take a card of the board (spec 000326, 001069).
+        """The gremien whose meetings take a card of the board (spec 003585).
 
-        The Gremium of every inherent team of the board: its own team and the teams of
-        its entries, whatever their role. A free team and a personal board bring none.
+        The Gremium of the team of the board, when the team has ``meetings`` on. A
+        personal board and a team without ``meetings`` bring none.
         """
-        teams = await self.board_teams(board)
-        return set((await gremien_of_teams(self.session, teams)).values())
+        if board.team_id is None or not await features.is_on(
+            self.session, board.team_id, features.MEETINGS
+        ):
+            return set()
+        gremium = await self.gremium_of(board)
+        return {gremium} if gremium is not None else set()
 
     async def members(self, board: TodoBoard) -> list[TodoMember]:
         """Return the people that the board accepts as assignees, by name."""
@@ -383,47 +310,24 @@ class BoardAccess:
         )
 
     async def _member_rows(self, board: TodoBoard) -> Sequence[MemberRow]:
-        """The id, name and e-mail of each member of the board; one person can repeat."""
-        match board.kind:
-            case "personal":
-                return (
-                    await self.session.execute(
-                        select(
-                            PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email
-                        ).where(PrincipalRow.id == board.owner_id)
-                    )
-                ).all()
-            case _:
-                own = (board.team_id,) if board.team_id is not None else ()
-                return await self._entry_member_rows(board.id, own)
+        """The id, name and e-mail of each member of the board (spec 003292).
 
-    async def _entry_member_rows(
-        self, board_id: uuid.UUID, own_teams: tuple[uuid.UUID, ...]
-    ) -> Sequence[MemberRow]:
-        """The persons with a role: own team members and entries (spec 003292)."""
-        entry_teams = (
-            await self.session.scalars(
-                select(TodoBoardEntry.team_id).where(
-                    TodoBoardEntry.board_id == board_id,
-                    TodoBoardEntry.team_id.is_not(None),
-                )
+        The owner of a personal board; the holders of ``todo.read`` through a role of
+        the team of a team board.
+        """
+        if board.kind == "personal":
+            who = PrincipalRow.id == board.owner_id
+        elif board.team_id is None:
+            return ()
+        else:
+            who = PrincipalRow.id.in_(
+                holders.permission_holder_ids_stmt(TODO_READ, board.team_id, through_root=False)
             )
-        ).all()
-        teams = {*own_teams, *(t for t in entry_teams if t is not None)}
-        persons = select(TodoBoardEntry.principal_id).where(
-            TodoBoardEntry.board_id == board_id,
-            TodoBoardEntry.principal_id.is_not(None),
-        )
-        in_team = (PrincipalRow.id.in_(member_ids_stmt(teams)),) if teams else ()
         return (
             await self.session.execute(
-                select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email)
-                .where(
-                    or_(*in_team, PrincipalRow.id.in_(persons)),
-                    PrincipalRow.active.is_(True),
-                    PrincipalRow.merged_into.is_(None),
+                select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
+                    who, PrincipalRow.active.is_(True), PrincipalRow.merged_into.is_(None)
                 )
-                .distinct()
             )
         ).all()
 

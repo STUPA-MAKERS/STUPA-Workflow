@@ -328,7 +328,7 @@ async def test_the_audit_names_the_grant(
     api.login(user)
     with TestClient(api.app) as client:
         card = _card(client, board, "Beamer kaufen")
-    api.login(_token(user, "todos:write", "paperless:use"))
+    api.login(_token(user, "read", "todos:write", "paperless:use"))
     with TestClient(api.app) as client:
         (row,) = _ok(_link(client, card, 41), 201)["links"]
         _ok(client.delete(f"/api/links/{row['id']}"), 204)

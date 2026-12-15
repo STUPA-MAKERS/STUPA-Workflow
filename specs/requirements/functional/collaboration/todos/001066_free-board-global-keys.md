@@ -7,8 +7,6 @@ replaced_by:
   - "003575"
 owner: frederikbeimgraben
 updated: 2026-12-15
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_global_key_reads_a_free_board"
 implementation:
   - backend/app/modules/todos/access.py
 scope:

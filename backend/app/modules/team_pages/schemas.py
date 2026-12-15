@@ -67,6 +67,8 @@ class TeamCreate(FrozenStrictCamelModel, frozen=True):
     parent_id: UUID | None = Field(default=None, alias="parentId")
     #: The slug; null makes one from the name (spec 003531).
     slug: str | None = Field(default=None, pattern=SLUG_PATTERN, max_length=80)
+    #: The features that are on; null takes ``board`` and ``info`` (spec 003565, 003586).
+    features: tuple[TeamFeature, ...] | None = None
 
 
 class TeamPatch(FrozenStrictCamelModel, frozen=True):
