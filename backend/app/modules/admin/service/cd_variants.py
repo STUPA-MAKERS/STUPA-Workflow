@@ -42,7 +42,6 @@ from app.modules.admin.service.service_base import ConfigServiceBase
 from app.modules.audit.actions import AuditAction
 from app.modules.files.scanner import scan_or_raise
 from app.modules.files.storage import ObjectStorage, StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.cd_logos import (
     ALLOWED_CD_LOGO_MIME,
     ALLOWED_SQUARE_LOGO_MIME,
@@ -52,7 +51,7 @@ from app.modules.site_config.cd_logos import (
     sniff_cd_logo,
 )
 from app.modules.site_config.models import CdVariant, CdVariantLogo
-from app.modules.teams.models import Team
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings, get_settings
 from app.shared.errors import (
     ConflictError,
@@ -403,7 +402,9 @@ class CdVariantService(ConfigServiceBase):
                 variant holds no square logo (404).
         """
         variant_id = await self.session.scalar(
-            select(Gremium.cd_variant_id).where(Gremium.id == gremium_id)
+            select(Team.cd_variant_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
         )
         row = (
             await self.session.scalar(

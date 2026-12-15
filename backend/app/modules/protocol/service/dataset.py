@@ -23,7 +23,6 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_store.service import Revision
 from app.modules.documents.service import ANLAGE_MARK, ApplicationPdfService, anlage_reference
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.guests import GuestService
 from app.modules.media.models import MarkdownDocument
 from app.modules.media.service import MediaService
@@ -44,6 +43,8 @@ from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.document import DocumentOps
 from app.modules.protocol.service.snippets import _guest_note, _repeat_marks, _snippet
 from app.modules.teams import holders
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import Team
 from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -124,7 +125,7 @@ class DatasetOps(DocumentOps):
         of the first page and its signature fields (spec 003348, 003349, 003350).
         """
         meeting = await self.session.get(Meeting, protocol.meeting_id)
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        gremium = await meeting_team(self.session, protocol.gremium_id)
         texts = await TranslationService(self.session).default_texts(ds.TEXTS)
         header = await self._header_meta(meeting)
         items = await self._dataset_items(protocol, public=public)
@@ -215,7 +216,7 @@ class DatasetOps(DocumentOps):
         self,
         protocol: Protocol,
         meeting: Meeting | None,
-        gremium: Gremium | None,
+        gremium: Team | None,
         header: HeaderMeta,
         texts: Mapping[str, str],
     ) -> dict[str, str | None]:

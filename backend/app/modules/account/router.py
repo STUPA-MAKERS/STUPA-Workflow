@@ -24,7 +24,7 @@ from app.modules.auth.schemas import (
     ProfileClaim,
     ProfileOut,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.errors import (
     ProblemDetail,
@@ -242,9 +242,10 @@ async def _gremien_for(db: DbSession, sub: str) -> list[GremiumRef]:
         return []
     rows = (
         await db.execute(
-            select(Gremium.id, Gremium.name, Gremium.slug)
-            .where(Gremium.id.in_(ids))
-            .order_by(Gremium.name)
+            select(Team.id, Team.name, Team.slug)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(ids))
+            .order_by(Team.name)
         )
     ).all()
     return [GremiumRef(id=r.id, name=r.name, slug=r.slug) for r in rows]

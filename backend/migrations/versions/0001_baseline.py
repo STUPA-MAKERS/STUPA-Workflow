@@ -68,6 +68,27 @@ WITH DATA
 """
 
 
+_GREMIUM_SHIM = (
+    "ALTER TABLE team_meeting_settings DROP CONSTRAINT fk_team_meeting_settings_team_id_team",
+    "ALTER TABLE team_meeting_settings RENAME CONSTRAINT pk_team_meeting_settings TO pk_gremium",
+    "ALTER TABLE team_meeting_settings RENAME CONSTRAINT "
+    "ck_team_meeting_settings_delegation_max_per_delegate "
+    "TO ck_gremium_delegation_max_per_delegate",
+    "ALTER TABLE team_meeting_settings RENAME COLUMN team_id TO id",
+    "ALTER TABLE team_meeting_settings RENAME TO gremium",
+    "ALTER TABLE gremium ALTER COLUMN id SET DEFAULT gen_random_uuid(), "
+    "ADD COLUMN name TEXT NOT NULL, ADD COLUMN slug TEXT NOT NULL, "
+    "ADD COLUMN cd_variant_id UUID, ADD COLUMN default_lang TEXT DEFAULT 'de' NOT NULL, "
+    "ADD COLUMN chair_role_id UUID, "
+    "ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, "
+    "ADD CONSTRAINT uq_gremium_slug UNIQUE (slug), "
+    "ADD CONSTRAINT fk_gremium_cd_variant_id_cd_variant FOREIGN KEY (cd_variant_id) "
+    "REFERENCES cd_variant (id) ON DELETE RESTRICT, "
+    "ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role FOREIGN KEY (chair_role_id) "
+    "REFERENCES team_role (id) ON DELETE SET NULL",
+)
+
+
 def upgrade() -> None:
     """Create the extensions, the whole schema, the audit triggers and the views.
 
@@ -84,6 +105,8 @@ def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
 
     Base.metadata.create_all(bind=bind)
+    for ddl in _GREMIUM_SHIM:
+        op.execute(ddl)
 
     op.execute(_TRIGGER_FN)
     op.execute(
@@ -146,6 +169,7 @@ def downgrade() -> None:
         END $$
         """
     )
+    op.execute("DROP TABLE IF EXISTS gremium")
     Base.metadata.drop_all(bind=bind)
     op.execute("DROP FUNCTION IF EXISTS audit_entry_append_only()")
     op.execute("DROP EXTENSION IF EXISTS btree_gist")

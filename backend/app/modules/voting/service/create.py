@@ -28,6 +28,7 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, Vali
 if TYPE_CHECKING:
     from app.modules.voting.service.service import VotingService
 
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.service.access import VoteAccessOps
 from app.modules.voting.service.base import (
     _kind_of,
@@ -137,9 +138,13 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         return await self._insert(application_id, internal)
 
     async def _gremium_exists(self, gremium_id: UUID) -> bool:
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
 
-        found = await self.session.scalar(select(Gremium.id).where(Gremium.id == gremium_id))
+        found = await self.session.scalar(
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
+        )
         return found is not None
 
     async def _application_gremium_id(self, application: Application) -> UUID | None:
@@ -377,7 +382,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
 
         A vote on an application in a vote state opens only when its Gremium is the
         Gremium that decides that state (``application.vote_gremium_id``). A draft
-        made before the application entered the state, or for another Gremium, gives
+        made before the application entered the state, or for another Team, gives
         409 ``vote_gremium_mismatch``.
 
         A poll of a Gremium opens only with its end at least one hour ahead. The audit

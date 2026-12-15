@@ -359,4 +359,3 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM team WHERE slug = 'todo-mig'"))
-            conn.execute(text("DELETE FROM gremium WHERE slug = 'todo-mig'"))

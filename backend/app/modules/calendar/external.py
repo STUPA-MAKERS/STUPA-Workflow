@@ -48,7 +48,7 @@ def external_entry(
 ) -> EntryOut:
     """An external entry as an entry of the Kalender. Its source is the calendar name.
 
-    ``gremium_of`` maps an inherent team to its Gremium, for the Gremium filter.
+    ``gremium_of`` maps an inherent team to its Team, for the Gremium filter.
     """
     return EntryOut(
         kind="external",

@@ -60,7 +60,7 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
 )
 
 #: The kinds that are off until the person switches them on. They are the mails to
-#: Gremium members about applications. One status change can mail a whole Gremium, so
+#: Gremium members about applications. One status change can mail a whole Team, so
 #: a member gets them only after an explicit opt-in on the account page. The
 #: preference table stores the deviation from this default: an ``enabled = true`` row
 #: for one of these kinds, an ``enabled = false`` row for every other kind.

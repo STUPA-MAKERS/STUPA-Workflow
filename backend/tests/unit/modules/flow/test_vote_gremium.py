@@ -2,7 +2,7 @@
 
 `app.modules.flow.vote_gremium` resolves the Gremium of a vote state (fixed or from the
 cost center). `FlowService` stores it with every state change, hides and refuses a
-transition into a vote state without a Gremium, and fills the agenda Gremium of an
+transition into a vote state without a Team, and fills the agenda Gremium of an
 `addToNextSession` without `gremiumId`. The suite runs without a DB.
 """
 

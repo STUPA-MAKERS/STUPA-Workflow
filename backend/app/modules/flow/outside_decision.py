@@ -2,7 +2,7 @@
 
 A Gremium can decide an application in a meeting without a vote on the platform. A
 person with `application.record_decision` then records the decision on the application
-in its vote state: the result, the date of the meeting and the Gremium, and optionally
+in its vote state: the result, the date of the meeting and the Team, and optionally
 the counts and a link to a meeting of the platform. The result fires the `pass` or the
 `fail` branch of the vote state with all of its actions and mails, as a vote close
 does. The status event stores the decision for the timeline, and the audit entry of
@@ -32,7 +32,7 @@ from app.modules.applications.decision import DecisionIn, check_amount_given
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import State
 from app.modules.flow.service import FlowService, StagedFire
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.schemas import FrozenStrictCamelModel
 
@@ -134,7 +134,14 @@ async def record_outside_decision(
     transition = await flow.branch_transition(application_id, branch)
     if transition is None:
         raise ConflictError(f"The vote state has no '{branch}' exit.", code=CODE_NO_BRANCH)
-    if await session.scalar(select(Gremium.id).where(Gremium.id == payload.gremium_id)) is None:
+    if (
+        await session.scalar(
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == payload.gremium_id)
+        )
+        is None
+    ):
         raise _problem(CODE_GREMIUM, "gremiumId", "The Gremium is unknown.")
     if payload.meeting_id is not None:
         await _check_meeting(flow, payload.meeting_id, principal)

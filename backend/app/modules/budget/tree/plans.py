@@ -55,8 +55,9 @@ from app.modules.budget.tree_models import (
     FiscalYear,
 )
 from app.modules.document_store.service import remove_element_documents
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -173,7 +174,11 @@ class PlanOps(NodeOps, AllocationOps):
             UUID(step["gremiumId"]) for steps in records for step in steps if step.get("gremiumId")
         }
         rows = (
-            await self.session.execute(select(Gremium.id, Gremium.name).where(Gremium.id.in_(ids)))
+            await self.session.execute(
+                select(Team.id, Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(ids))
+            )
         ).all()
         names = {str(row.id): row.name for row in rows}
         vote_ids = {
@@ -378,8 +383,9 @@ class PlanOps(NodeOps, AllocationOps):
         self._require_enabled(top)
         wanted = {step.gremium_id for step in payload.steps if step.gremium_id is not None}
         known = await self.session.scalars(
-            select(Gremium.id)
-            .where(Gremium.id.in_(wanted))
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(wanted))
             .with_for_update(read=True, key_share=True)
         )
         found = set(known.all())
@@ -1682,7 +1688,7 @@ class PlanOps(NodeOps, AllocationOps):
     async def request_step(self, version_id: UUID) -> PlanOut:
         """Ask the Gremium of the next step for its decision.
 
-        The request creates no vote: the step then waits for a meeting of its Gremium,
+        The request creates no vote: the step then waits for a meeting of its Team,
         which takes the plan as an agenda item and votes on it. A draft version leaves
         the draft with this call (`_open_step`), because the Gremium must decide on a
         plan that does not change.
@@ -1704,7 +1710,7 @@ class PlanOps(NodeOps, AllocationOps):
                 code="plan_step_no_gremium",
                 errors=[{"field": "step", "msg": "no gremium"}],
             )
-        if await self.session.get(Gremium, UUID(step["gremiumId"])) is None:
+        if await meeting_team(self.session, UUID(step["gremiumId"])) is None:
             raise ValidationProblem(
                 "The Gremium of the step does not exist.",
                 code="plan_step_no_gremium",
@@ -1748,7 +1754,7 @@ class PlanOps(NodeOps, AllocationOps):
         )
 
     async def waiting_plans(self, gremium_id: UUID) -> list[WaitingPlanOut]:
-        """List the versions that wait for the decision of a Gremium, by budget and year.
+        """List the versions that wait for the decision of a Team, by budget and year.
 
         A version of a closed fiscal year takes no step, so it does not wait.
         """
@@ -1780,7 +1786,7 @@ class PlanOps(NodeOps, AllocationOps):
         Raises:
             NotFoundError: The version does not exist (404).
             ConflictError: `plan_step_not_waiting` (409) when the version does not
-                wait for this Gremium, `fiscal_year_closed` (409).
+                wait for this Team, `fiscal_year_closed` (409).
         """
         version, _plan, fy, top = await self._version_context(version_id)
         self._require_waiting(version, gremium_id)

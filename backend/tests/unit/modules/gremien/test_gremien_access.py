@@ -38,7 +38,7 @@ def test_views_all_respects_the_scope_cap() -> None:
 async def test_require_gremium_for_view_all_reads_no_membership() -> None:
     """Open the gremium by view_all alone, without a membership read."""
     row = SimpleNamespace(id=GID)
-    db = fake_session(gets=[row])
+    db = fake_session(result(row))
     assert (
         await access.require_gremium(
             db, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)), GID
@@ -50,7 +50,7 @@ async def test_require_gremium_for_view_all_reads_no_membership() -> None:
 async def test_require_gremium_for_a_member() -> None:
     """A role of the team with ``team.view`` shows the team (spec 003543)."""
     row = SimpleNamespace(id=GID)
-    db = fake_session(gets=[row])
+    db = fake_session(result(row))
     member = Principal(sub="a", team_permissions={GID: frozenset({"team.view"})})
     assert await access.require_gremium(db, member, GID) is row
 

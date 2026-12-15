@@ -162,7 +162,7 @@ class PollIn(FrozenStrictCamelModel, frozen=True):
 
 
 class PollCreate(PollIn, frozen=True):
-    """``POST /votes`` - create a poll of a Gremium, without a meeting.
+    """``POST /votes`` - create a poll of a Team, without a meeting.
 
     ``eligibleGroup`` is the Gremium. ``closesAt`` is the planned end (at least one
     hour ahead). ``draft`` keeps the poll a draft; otherwise it opens at once.
@@ -187,7 +187,7 @@ class PollCreate(PollIn, frozen=True):
 
 
 class CircularCreate(FrozenStrictCamelModel, frozen=True):
-    """``POST /votes`` - start an Umlaufverfahren of a Gremium, without a meeting.
+    """``POST /votes`` - start an Umlaufverfahren of a Team, without a meeting.
 
     ``eligibleGroup`` is the Gremium. ``closesAt`` is the end of the cast window, at
     least ``circularMinDays`` days ahead. ``draft`` keeps the vote a draft; otherwise

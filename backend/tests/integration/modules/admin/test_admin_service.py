@@ -2,7 +2,7 @@
 
 The tests run against a real schema. Flow version creation maps the graph to state and
 transition rows. The version counter grows, and a partial unique index keeps exactly
-one version active. CRUD for Gremium, application type, role and webhook reports a
+one version active. CRUD for Team, application type, role and webhook reports a
 conflict on a duplicate key. RBAC delegation runs through `role_assignment` and
 `group_mapping`. Each site-config save produces a new active
 version. Each of these steps writes an audit entry.
@@ -33,13 +33,13 @@ from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal
 from app.modules.flow.models import FlowVersion, State
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
+from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Role as TeamRole
 from app.modules.webhooks.models import Webhook
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -75,8 +75,7 @@ def _clean_admin(migrated: tuple[str, str]) -> Iterator[None]:
 
 
 async def _make_type(session: AsyncSession) -> ApplicationType:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"}
@@ -434,7 +433,7 @@ async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: Async
     assert kept.chair_role_id == chair_id
     await session.delete(await session.get(TeamRole, chair_id))
     await session.commit()
-    row = await session.get(Gremium, own.id)
+    row = await meeting_team(session, own.id)
     assert row is not None
     await session.refresh(row)
     assert row.chair_role_id is None

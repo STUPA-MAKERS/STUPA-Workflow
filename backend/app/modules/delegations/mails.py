@@ -26,6 +26,7 @@ from app.modules.notifications.texts.meetings import (
     BUILTIN_DELEGATION_REVOKED_BODY,
     BUILTIN_DELEGATION_REVOKED_SUBJECT,
 )
+from app.modules.teams.models import TeamMeetingSettings
 from app.settings import Settings
 
 logger = logging.getLogger("app.notifications")
@@ -59,7 +60,7 @@ async def meeting_delegation_mail_info(
     """
     from app.modules.auth.models import Principal
     from app.modules.delegations.models import MeetingDelegation
-    from app.modules.gremien.models import Gremium
+    from app.modules.gremien.models import Team
     from app.modules.meetings.models import Meeting
 
     delegator = Principal.__table__.alias("delegator")
@@ -70,7 +71,7 @@ async def meeting_delegation_mail_info(
                     Principal.email,
                     Meeting.title,
                     Meeting.date,
-                    Gremium.name,
+                    Team.name,
                     delegator.c.display_name,
                     delegator.c.email,
                     MeetingDelegation.delegate_voting,
@@ -86,7 +87,8 @@ async def meeting_delegation_mail_info(
                     ),
                 )
                 .join(Meeting, Meeting.id == MeetingDelegation.meeting_id)
-                .outerjoin(Gremium, Gremium.id == MeetingDelegation.gremium_id)
+                .outerjoin(Team, Team.id == MeetingDelegation.gremium_id)
+                .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .outerjoin(
                     delegator,
                     delegator.c.id == MeetingDelegation.delegator_principal_id,

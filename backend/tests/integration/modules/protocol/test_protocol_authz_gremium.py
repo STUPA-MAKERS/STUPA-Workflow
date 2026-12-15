@@ -28,13 +28,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import Team
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role, principal_of
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -50,14 +50,13 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 async def _gremium_with_protocol(
     session: AsyncSession, *, role_perms: list[str]
-) -> tuple[Gremium, Meeting, Protocol, PrincipalRow]:
+) -> tuple[Team, Meeting, Protocol, PrincipalRow]:
     """Create a Gremium with a live meeting, a protocol and one member.
 
     The `role_perms` list holds the permissions of the Gremium role that the member
     holds.
     """
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     member = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Pia Protokoll", email="pia@x.de")
     session.add(member)

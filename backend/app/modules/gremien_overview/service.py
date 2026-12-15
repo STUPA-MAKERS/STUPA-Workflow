@@ -65,7 +65,6 @@ from app.modules.auth.policy import TEAM_VIEW, has_gremium_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.gremien.access import views_all
-from app.modules.gremien.models import Gremium
 from app.modules.gremien.pool import pool_substitutes
 from app.modules.gremien_overview.schemas import (
     AttendanceCellOut,
@@ -100,7 +99,7 @@ from app.modules.site_config.cd_logos import ALLOWED_SQUARE_LOGO_MIME
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.site_config.models import CdVariantLogo
 from app.modules.teams.holders import local_today, valid_on
-from app.modules.teams.models import Membership
+from app.modules.teams.models import Membership, Team, TeamMeetingSettings
 from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard
@@ -358,7 +357,8 @@ def _motion_tally(vote: Vote, per: Mapping[str, int]) -> _Tally:
 
 
 def _overview_row(
-    g: Gremium,
+    g: Team,
+    settings: TeamMeetingSettings,
     role: tuple[str, Mapping[str, str]] | None,
     nxt: NextMeetingOut | None,
     member_count: int,
@@ -369,18 +369,18 @@ def _overview_row(
     """Build one row of the list of gremien."""
     return GremiumOverviewOut(
         id=g.id,
-        name=g.name,
-        slug=g.slug,
+        name=g.name or "",
+        slug=g.slug or "",
         is_member=role is not None,
         role_key=role[0] if role else None,
         role_name=role[1] if role else None,
         member_count=member_count,
         next_meeting=nxt,
         live=nxt is not None and nxt.status == "live",
-        quorum_percent=g.quorum_percent,
-        quorum_min_present=g.quorum_min_present,
-        protocols_public=bool(g.protocols_public),
-        allow_vote_delegation=bool(g.allow_vote_delegation),
+        quorum_percent=settings.quorum_percent,
+        quorum_min_present=settings.quorum_min_present,
+        protocols_public=bool(settings.protocols_public),
+        allow_vote_delegation=bool(settings.allow_vote_delegation),
         logo_url=logo_url(g.id) if has_logo else None,
         board_id=board_id,
     )
@@ -502,12 +502,16 @@ class GremienService:
         sees_all = views_all(principal)
         if not sees_all and (not own or not principal.scope_allows(TEAM_VIEW)):
             return []
-        by_name = select(Gremium).order_by(Gremium.name, Gremium.id)
-        stmt = by_name if sees_all else by_name.where(Gremium.id.in_(list(own)))
-        gremien = tuple((await self.session.scalars(stmt)).all())
+        by_name = (
+            select(Team, TeamMeetingSettings)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .order_by(Team.name, Team.id)
+        )
+        stmt = by_name if sees_all else by_name.where(Team.id.in_(list(own)))
+        gremien = tuple((await self.session.execute(stmt)).tuples().all())
         if not gremien:
             return []
-        ids = [g.id for g in gremien]
+        ids = [g.id for g, _settings in gremien]
         counts = await self._member_counts(ids)
         upcoming = (
             await self._next_meetings(ids, self._today(now))
@@ -519,13 +523,14 @@ class GremienService:
         return [
             _overview_row(
                 g,
+                settings,
                 own.get(g.id),
                 upcoming.get(g.id),
                 counts.get(g.id, 0),
                 has_logo=g.id in logos,
                 board_id=boards.get(g.id),
             )
-            for g in gremien
+            for g, settings in gremien
         ]
 
     async def _readable_boards(self, ids: list[UUID], principal: Principal) -> dict[UUID, UUID]:
@@ -606,10 +611,11 @@ class GremienService:
         The rule matches the one of the logo route (``_square_ref``).
         """
         rows = await self.session.scalars(
-            select(Gremium.id)
-            .join(CdVariantLogo, CdVariantLogo.variant_id == Gremium.cd_variant_id)
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .join(CdVariantLogo, CdVariantLogo.variant_id == Team.cd_variant_id)
             .where(
-                Gremium.id.in_(ids),
+                Team.id.in_(ids),
                 CdVariantLogo.slot == SQUARE_SLOT,
                 CdVariantLogo.object_key.is_not(None),
                 CdVariantLogo.mime.in_(sorted(ALLOWED_SQUARE_LOGO_MIME)),

@@ -900,7 +900,7 @@ async def list_mentionable(
 
     These are the principals who read the internal comments of the application: the
     holders of ``application.read`` or ``application.read_all``, the active members
-    of the committee Gremien of the application (budget view Gremien, vote Gremium,
+    of the committee Gremien of the application (budget view Gremien, vote Team,
     the Gremien of the meetings that voted on it) and the creator while the creator
     holds a member right. Sorted by display name, then id. A caller who does not read
     the internal comments (the applicant view) gets 403.

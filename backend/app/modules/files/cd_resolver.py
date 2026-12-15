@@ -22,9 +22,10 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from app.modules.files.storage import StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.cd_logos import RENDER_SLOTS, asset_file_name
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import Team
 from app.shared.errors import ServiceUnavailableError
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class ResolvedCdVariant:
-    """The corporate design of one Gremium, ready for a render.
+    """The corporate design of one Team, ready for a render.
 
     A design contributes LOGOS. It does not decide what kind of document is being
     rendered: one Gremium renders applications and protocols, so the shape belongs to
@@ -56,7 +57,7 @@ class ResolvedCdVariant:
     assets: Mapping[str, bytes]
 
 
-async def cd_variant_key_for_gremium(db: AsyncSession, gremium: Gremium | None) -> str | None:
+async def cd_variant_key_for_gremium(db: AsyncSession, gremium: Team | None) -> str | None:
     """Return the CD-variant key of a Gremium.
 
     Returns:
@@ -80,7 +81,7 @@ async def resolve_cd_variant_of_gremium(
         ServiceUnavailableError: The variant holds an uploaded logo and the
             object storage is off or unreachable.
     """
-    gremium = await db.get(Gremium, gremium_id) if gremium_id is not None else None
+    gremium = await meeting_team(db, gremium_id) if gremium_id is not None else None
     key = await cd_variant_key_for_gremium(db, gremium)
     return await resolve_cd_variant_by_key(db, storage, key)
 

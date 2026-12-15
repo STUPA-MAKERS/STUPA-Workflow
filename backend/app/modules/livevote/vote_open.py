@@ -159,7 +159,7 @@ async def assert_application_votable(
     If the application is not in a vote state, nobody can close the vote, and the cast
     ballots are lost. Only the Gremium that decides the current vote state votes: a
     stale agenda item (the application left the state and came back for another
-    Gremium) must not let this meeting decide.
+    Team) must not let this meeting decide.
 
     Raises:
         ConflictError: The application is not in a vote state (``conflict``), or the

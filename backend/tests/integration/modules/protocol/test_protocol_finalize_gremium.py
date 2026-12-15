@@ -18,14 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.service import MeetingService
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import Team
 from app.shared.errors import ForbiddenError
 from app.shared.permissions import PERMISSION_SCOPE
-from tests._support.teams_db import add_membership, gremium_role, principal_of
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -39,10 +39,9 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _setup(session: AsyncSession) -> tuple[Gremium, Meeting, Protocol]:
+async def _setup(session: AsyncSession) -> tuple[Team, Meeting, Protocol]:
     """Create a gremium with a team, a closed meeting and a draft protocol."""
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status="closed")
     session.add(meeting)
@@ -53,7 +52,7 @@ async def _setup(session: AsyncSession) -> tuple[Gremium, Meeting, Protocol]:
     return gremium, meeting, protocol
 
 
-async def _member(session: AsyncSession, gremium: Gremium, role: uuid.UUID) -> Principal:
+async def _member(session: AsyncSession, gremium: Team, role: uuid.UUID) -> Principal:
     row = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="M", email="m@x.de")
     session.add(row)
     await session.flush()
@@ -70,7 +69,7 @@ _ROLE_PERMS: dict[str, tuple[str, ...]] = {
 }
 
 
-async def _forced(session: AsyncSession, gremium: Gremium, key: str) -> uuid.UUID:
+async def _forced(session: AsyncSession, gremium: Team, key: str) -> uuid.UUID:
     return await gremium_role(session, gremium.id, key, _ROLE_PERMS[key])
 
 

@@ -2,7 +2,7 @@
 
 A `vote` state names its Gremium in one of two ways:
 
-* `config.gremiumId: "<uuid>"`: a fixed Gremium, or
+* `config.gremiumId: "<uuid>"`: a fixed Team, or
 * `config.gremiumSource: "budget"`: the effective deciding Gremium of the cost center
   of the application (`budget.decision_gremium_id`, own or inherited).
 
@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.applications.models import Application
 from app.modules.budget.decision import effective_decision_gremium
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError
 from app.shared.guards import GREMIUM_SOURCE_BUDGET
 
@@ -62,7 +62,7 @@ async def resolve_vote_gremium(
 ) -> UUID | None:
     """Resolve the Gremium that a state gives an application with cost center `budget_id`.
 
-    A non-vote state gives `None`. A fixed `gremiumId` counts only when the Gremium
+    A non-vote state gives `None`. A fixed `gremiumId` counts only when the Team
     exists, so the foreign key of the snapshot always holds.
     """
     if state is None or state.kind != "vote":
@@ -72,7 +72,11 @@ async def resolve_vote_gremium(
     ref = fixed_gremium_ref(state)
     if ref is None:
         return None
-    return await session.scalar(select(Gremium.id).where(Gremium.id == ref))
+    return await session.scalar(
+        select(Team.id)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == ref)
+    )
 
 
 def no_vote_gremium_error() -> ConflictError:

@@ -1,6 +1,6 @@
 """A Gremium delete applies the rules of the meeting delete to its meetings, real Postgres.
 
-The meeting row cascades with the Gremium, and the votes of a meeting only detach
+The meeting row cascades with the Team, and the votes of a meeting only detach
 (``vote.meeting_id`` SET NULL). Without the rules, a final protocol would go without
 ``meeting.delete_finalized``, an open vote would stay open without its meeting, and no
 vote would get a ``vote_delete`` audit entry. The Gremium delete therefore runs the
@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.admin.service import ConfigService
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
+from app.modules.teams.members import meeting_team
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.shared.errors import ForbiddenError
 from tests.integration.modules.livevote.conftest import CONFIG, audit_actions, seed
@@ -63,7 +63,7 @@ async def test_gremium_delete_deletes_meetings_and_keeps_votes_without_a_meeting
     assert resp.status_code == 204, resp.text
 
     async with maker() as session:
-        assert await session.get(Gremium, s.gremium_id) is None
+        assert await meeting_team(session, s.gremium_id) is None
         assert await session.get(Meeting, s.meeting_id) is None
         assert await session.get(Protocol, s.protocol_id) is None
         for vote_id in s.vote_ids.values():
@@ -107,7 +107,7 @@ async def test_gremium_delete_with_an_open_vote_is_refused(
     assert resp.json()["code"] == "open_vote"
 
     async with maker() as session:
-        assert await session.get(Gremium, s.gremium_id) is not None
+        assert await meeting_team(session, s.gremium_id) is not None
         assert await session.get(Meeting, s.meeting_id) is not None
         for vote_id in s.vote_ids.values():
             assert await session.get(Vote, vote_id) is not None
@@ -130,7 +130,7 @@ async def test_gremium_delete_with_a_final_protocol_needs_the_permission(
     assert err.value.code == "meeting_finalized"
 
     async with maker() as session:
-        assert await session.get(Gremium, s.gremium_id) is not None
+        assert await meeting_team(session, s.gremium_id) is not None
         assert await session.get(Meeting, s.meeting_id) is not None
         assert await session.get(Vote, s.vote_ids["closed"]) is not None
     assert await audit_actions(maker, target_id=s.meeting_id) == []
@@ -139,7 +139,7 @@ async def test_gremium_delete_with_a_final_protocol_needs_the_permission(
     async with maker() as session:
         await ConfigService(session).delete_gremium(draft.gremium_id, gremien_admin)
     async with maker() as session:
-        assert await session.get(Gremium, draft.gremium_id) is None
+        assert await meeting_team(session, draft.gremium_id) is None
         assert await session.get(Vote, draft.vote_ids["closed"]) is None
 
 
@@ -159,7 +159,7 @@ async def test_gremium_delete_removes_the_files_of_its_to_do_comments(
     key = f"attachments/{uuid.uuid4()}/beleg.pdf"
     await storage.put(key, b"data", "application/pdf")
     async with maker() as session:
-        gremium = await session.get(Gremium, s.gremium_id)
+        gremium = await meeting_team(session, s.gremium_id)
         assert gremium is not None
         team_id = await ensure_gremium_team(session, s.gremium_id, gremium.name)
         await ensure_team_board(session, team_id, "G")

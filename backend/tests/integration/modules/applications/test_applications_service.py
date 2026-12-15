@@ -24,9 +24,9 @@ from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -68,8 +68,7 @@ async def _seed_type(
 
     The flow holds an initial state and a locked state.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id,
@@ -430,8 +429,7 @@ async def test_patch_has_budget_context_from_type(session: AsyncSession) -> None
 
 async def _seed_type_for_search(session: AsyncSession) -> ApplicationType:
     """Seed a type for the fuzzy search against real Postgres with pg_trgm."""
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

@@ -21,10 +21,17 @@ from app.deps import DbSession
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import resolve_principal
-from app.modules.gremien.models import Gremium
 from app.modules.teams.holders import root_team_id
 from app.modules.teams.members import ensure_gremium_team
-from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
+from app.modules.teams.models import (
+    GREMIUM_FEATURES,
+    Membership,
+    MembershipRepresents,
+    Role,
+    RolePermission,
+    Team,
+    TeamMeetingSettings,
+)
 
 #: The reads that the migration gives each role of the team of a Gremium (spec 003562).
 GREMIUM_ROLE_READS = ("team.view", "meeting.view", "todo.read")
@@ -34,12 +41,24 @@ SINCE = date(2000, 1, 1)
 
 
 async def _gremium_team(session: AsyncSession, gremium_id: uuid.UUID) -> None:
-    gremium = await session.get(Gremium, gremium_id)
-    await ensure_gremium_team(session, gremium_id, gremium.name if gremium else None)
-    if gremium is not None:
-        await session.execute(
-            update(Team).where(Team.id == gremium_id, Team.slug.is_(None)).values(slug=gremium.slug)
-        )
+    team = await session.get(Team, gremium_id)
+    await ensure_gremium_team(session, gremium_id, team.name if team else None)
+
+
+async def add_meeting_team(
+    session: AsyncSession, *, name: str, slug: str | None = None, **settings: object
+) -> Team:
+    """Add a team with the features of the meetings and its meeting settings."""
+    team = Team(
+        name=name,
+        slug=slug if slug is not None else f"t-{uuid.uuid4().hex[:12]}",
+        features=list(GREMIUM_FEATURES),
+    )
+    session.add(team)
+    await session.flush()
+    session.add(TeamMeetingSettings(team_id=team.id, **settings))
+    await session.flush()
+    return team
 
 
 async def team_role(
@@ -81,7 +100,7 @@ async def gremium_role(
 ) -> uuid.UUID:
     """Return the role ``key`` of the team of a Gremium; make the team when missing.
 
-    The team gets the name and the slug of the Gremium, as the admin service gives them.
+    The team gets the name and the slug of the Team, as the admin service gives them.
     Each role also gets ``team.view``, ``meeting.view`` and ``todo.read``, as the
     migration gives them to each role of the team of a Gremium (spec 003562).
     """

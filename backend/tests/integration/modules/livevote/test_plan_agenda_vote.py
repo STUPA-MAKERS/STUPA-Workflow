@@ -52,7 +52,7 @@ _TITLE = "Haushaltsplan VS-Mittel 2026: Beschluss"
 async def _waiting(
     maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID, *, ask: bool = True
 ) -> uuid.UUID:
-    """Write a balanced plan whose one step names the Gremium, and ask for its decision."""
+    """Write a balanced plan whose one step names the Team, and ask for its decision."""
     async with maker() as session:
         t = await _tree(session)
         await _steps(t, "Beschluss", gremium_id=gremium_id)

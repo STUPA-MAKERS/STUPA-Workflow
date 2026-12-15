@@ -140,7 +140,7 @@ class BoardOps(TodoServiceBase):
         """The hits of the shared picker of teams and persons (spec 003071).
 
         Every team whose name holds ``q`` (all for an empty ``q``) with its parent and
-        the logo of its Gremium, and the active persons whose name holds ``q``, from two
+        the logo of its Team, and the active persons whose name holds ``q``, from two
         characters on and at most ten, by name only. A scoped OAuth token finds nothing:
         the picker is a page of the app, the MCP tools name the ids.
         """

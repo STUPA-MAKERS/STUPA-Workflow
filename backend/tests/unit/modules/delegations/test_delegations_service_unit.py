@@ -87,8 +87,7 @@ def _gremium(
     external: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        id=GREMIUM_ID,
-        name="StuPa",
+        team_id=GREMIUM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=lead,
         delegation_allow_external=external,
@@ -427,7 +426,7 @@ def _joined_row(
         via_pool=False,
         created_at=NOW,
     )
-    return (d, meeting or _meeting(), _gremium())
+    return (d, meeting or _meeting(), "StuPa")
 
 
 async def test_list_maps_direction_and_names() -> None:

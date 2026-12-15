@@ -30,7 +30,7 @@ from app.modules.forms.schemas import (
 from app.modules.forms.validation import (
     effective_form,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.config_schemas import FieldOption, FormFieldDef, FormRule
 from app.shared.errors import NotFoundError, ValidationProblem
 
@@ -246,9 +246,16 @@ class FormsService:
         languages, because a Gremium name has no i18n split.
         """
         rows = (
-            await self.session.execute(select(Gremium.id, Gremium.name).order_by(Gremium.name))
+            await self.session.execute(
+                select(Team.id, Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .order_by(Team.name)
+            )
         ).all()
-        return [FieldOption(value=str(gid), label={"de": name, "en": name}) for gid, name in rows]
+        return [
+            FieldOption(value=str(gid), label={"de": name or "", "en": name or ""})
+            for gid, name in rows
+        ]
 
     async def set_form_active(self, type_id: UUID, active: bool) -> FormDraftOut:
         """Activate or deactivate the form of an application type.

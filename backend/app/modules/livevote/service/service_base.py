@@ -14,7 +14,6 @@ from sqlalchemy import func, select
 
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.open_window import OpenWindow, load_meeting_settings, open_window
 from app.modules.livevote.schemas import CurrentAgendaItemOut, MeetingOut, MeetingVoteOut
 from app.modules.meetings import present as present_mod
@@ -24,6 +23,8 @@ from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingGuest
 from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.meetings.rules import MeetingReads
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
 from app.settings import get_settings
 
 if TYPE_CHECKING:
@@ -274,7 +275,7 @@ class MeetingServiceBase(MeetingReads):
         The switch of the Gremium is on, and the Gremium has no quorum or the setting
         ``guestsWatchWithQuorum`` is off.
         """
-        row = await self.session.get(Gremium, gremium_id)
+        row = await self.session.get(TeamMeetingSettings, gremium_id)
         switch = bool(getattr(row, "guests_may_vote", False))
         quorum = getattr(row, "quorum_percent", None)
         if not switch or quorum is None:
@@ -286,7 +287,7 @@ class MeetingServiceBase(MeetingReads):
     async def _gremium_name_for(self, gremium_id: UUID | None) -> str | None:
         if gremium_id is None:
             return None
-        row = await self.session.get(Gremium, gremium_id)
+        row = await meeting_team(self.session, gremium_id)
         return row.name if row is not None else None
 
     async def _protocol_id(self, meeting_id: UUID) -> UUID | None:

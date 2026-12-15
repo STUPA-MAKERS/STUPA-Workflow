@@ -268,22 +268,6 @@ _DDL: tuple[str, ...] = (
     "ON DELETE CASCADE)",
     "ALTER TABLE team ADD CONSTRAINT fk_team_chair_role_id FOREIGN KEY (chair_role_id) "
     "REFERENCES team_role (id) ON DELETE SET NULL",
-    "CREATE TABLE team_meeting_settings ("
-    "team_id UUID NOT NULL, allow_vote_delegation BOOLEAN DEFAULT false NOT NULL, "
-    "delegation_lead_minutes INTEGER DEFAULT 0 NOT NULL, "
-    "delegation_allow_external BOOLEAN DEFAULT false NOT NULL, "
-    "delegation_max_per_delegate INTEGER DEFAULT 2 NOT NULL, "
-    "delegation_in_elections BOOLEAN DEFAULT false NOT NULL, quorum_percent INTEGER, "
-    "quorum_min_present INTEGER, repeat_quorum_percent INTEGER, "
-    "term_start_month INTEGER DEFAULT 10 NOT NULL, "
-    "guests_may_vote BOOLEAN DEFAULT false NOT NULL, "
-    "protocols_public BOOLEAN DEFAULT false NOT NULL, "
-    "protocol_recipients TEXT[] DEFAULT '{}' NOT NULL, "
-    "CONSTRAINT pk_team_meeting_settings PRIMARY KEY (team_id), "
-    "CONSTRAINT ck_team_meeting_settings_delegation_max_per_delegate "
-    "CHECK (delegation_max_per_delegate BETWEEN 1 AND 20), "
-    "CONSTRAINT fk_team_meeting_settings_team_id_team FOREIGN KEY (team_id) "
-    "REFERENCES team (id) ON DELETE CASCADE)",
 )
 
 #: The foreign keys to ``gremium.id`` that point to ``team.id`` after the upgrade, with
@@ -317,6 +301,47 @@ _SETTINGS = (
     "delegation_max_per_delegate, delegation_in_elections, quorum_percent, "
     "quorum_min_present, repeat_quorum_percent, term_start_month, guests_may_vote, "
     "protocols_public, protocol_recipients"
+)
+
+
+_RENAME: tuple[str, ...] = (
+    "DROP TRIGGER IF EXISTS link_drop_ends ON gremium",
+    "ALTER TABLE gremium DROP COLUMN name, DROP COLUMN slug, DROP COLUMN default_lang, "
+    "DROP COLUMN cd_variant_id, DROP COLUMN chair_role_id, DROP COLUMN created_at, "
+    "ALTER COLUMN id DROP DEFAULT",
+    "ALTER TABLE gremium RENAME COLUMN id TO team_id",
+    "ALTER TABLE gremium RENAME CONSTRAINT pk_gremium TO pk_team_meeting_settings",
+    "ALTER TABLE gremium RENAME CONSTRAINT ck_gremium_delegation_max_per_delegate "
+    "TO ck_team_meeting_settings_delegation_max_per_delegate",
+    "ALTER TABLE gremium RENAME TO team_meeting_settings",
+    "ALTER TABLE team_meeting_settings ADD CONSTRAINT fk_team_meeting_settings_team_id_team "
+    "FOREIGN KEY (team_id) REFERENCES team (id) ON DELETE CASCADE",
+    "CREATE TRIGGER link_drop_ends AFTER DELETE ON team "
+    "FOR EACH ROW EXECUTE FUNCTION link_drop_ends('gremium')",
+)
+_RENAME_BACK: tuple[str, ...] = (
+    "DROP TRIGGER IF EXISTS link_drop_ends ON team",
+    "ALTER TABLE team_meeting_settings DROP CONSTRAINT fk_team_meeting_settings_team_id_team",
+    "ALTER TABLE team_meeting_settings RENAME CONSTRAINT pk_team_meeting_settings TO pk_gremium",
+    "ALTER TABLE team_meeting_settings RENAME CONSTRAINT "
+    "ck_team_meeting_settings_delegation_max_per_delegate "
+    "TO ck_gremium_delegation_max_per_delegate",
+    "ALTER TABLE team_meeting_settings RENAME COLUMN team_id TO id",
+    "ALTER TABLE team_meeting_settings RENAME TO gremium",
+    "ALTER TABLE gremium ALTER COLUMN id SET DEFAULT gen_random_uuid(), "
+    "ADD COLUMN name TEXT, ADD COLUMN slug TEXT, ADD COLUMN cd_variant_id UUID, "
+    "ADD COLUMN default_lang TEXT DEFAULT 'de' NOT NULL, ADD COLUMN chair_role_id UUID, "
+    "ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL",
+    "UPDATE gremium g SET name = COALESCE(t.name, ''), slug = COALESCE(t.slug, t.id::text), "
+    "default_lang = t.default_lang, cd_variant_id = t.cd_variant_id, "
+    "chair_role_id = t.chair_role_id, created_at = t.created_at FROM team t WHERE t.id = g.id",
+    "ALTER TABLE gremium ALTER COLUMN name SET NOT NULL, ALTER COLUMN slug SET NOT NULL, "
+    "ADD CONSTRAINT uq_gremium_slug UNIQUE (slug), "
+    "ADD CONSTRAINT fk_gremium_cd_variant_id_cd_variant FOREIGN KEY (cd_variant_id) "
+    "REFERENCES cd_variant (id) ON DELETE RESTRICT",
+    "CREATE INDEX ix_trgm_gremium_name ON gremium USING gin (name gin_trgm_ops)",
+    "CREATE TRIGGER link_drop_ends AFTER DELETE ON gremium "
+    "FOR EACH ROW EXECUTE FUNCTION link_drop_ends('gremium')",
 )
 
 
@@ -511,10 +536,6 @@ def upgrade() -> None:
         ON CONFLICT (team_id) DO NOTHING
         """
     )
-    op.execute(
-        f"INSERT INTO team_meeting_settings (team_id, {_SETTINGS}) "
-        f"SELECT id, {_SETTINGS} FROM gremium ON CONFLICT (team_id) DO NOTHING"
-    )
 
     # Free teams: slug and features.
     for tid, name in conn.execute(
@@ -575,16 +596,6 @@ def upgrade() -> None:
         "UPDATE team t SET chair_role_id = g.chair_role_id FROM gremium g "
         "WHERE g.id = t.id AND g.chair_role_id IS NOT NULL"
     )
-    # The Vorsitz role of a Gremium is a role of its team (same ids, spec 003381). The
-    # constraint keeps its name, which the models and the baseline downgrade use.
-    op.execute(
-        "ALTER TABLE gremium DROP CONSTRAINT IF EXISTS fk_gremium_chair_role_id_gremium_role"
-    )
-    op.execute(
-        "ALTER TABLE gremium ADD CONSTRAINT fk_gremium_chair_role_id_gremium_role "
-        "FOREIGN KEY (chair_role_id) REFERENCES team_role (id) ON DELETE SET NULL"
-    )
-
     # Gremium memberships (from the IdP) -> memberships with the source oidc.
     for pid, role_id in conn.execute(
         sa.text("SELECT principal_id, gremium_role_id FROM gremium_membership")
@@ -741,6 +752,8 @@ def upgrade() -> None:
         raise RuntimeError(f"foreign keys to gremium left: {stray}")
     if legacy:
         op.execute("ALTER TABLE team DROP COLUMN gremium_id")
+    for ddl in _RENAME:
+        op.execute(ddl)
 
 
 #: The roles that the migration makes of the entry roles of a board (spec 003588).
@@ -984,27 +997,13 @@ def _gremien_back(conn: sa.Connection) -> None:
     The references to a Gremium point to ``gremium`` again, ``team_info`` goes back into
     ``gremium_info`` and ``team.gremium_id`` comes back for the rest of the downgrade.
     """
+    for ddl in _RENAME_BACK:
+        op.execute(ddl)
     op.execute("ALTER TABLE team ADD COLUMN gremium_id UUID")
     op.execute("ALTER TABLE team ADD CONSTRAINT uq_team_gremium_id UNIQUE (gremium_id)")
     op.execute(
         "ALTER TABLE team ADD CONSTRAINT fk_team_gremium_id_gremium FOREIGN KEY (gremium_id) "
         "REFERENCES gremium (id) ON DELETE CASCADE"
-    )
-    op.execute("DELETE FROM gremium g WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.id = g.id)")
-    op.execute(
-        f"""
-        INSERT INTO gremium (id, name, slug, default_lang, cd_variant_id, chair_role_id,
-                             {_SETTINGS})
-        SELECT t.id, COALESCE(t.name, ''), COALESCE(t.slug, t.id::text), t.default_lang,
-               t.cd_variant_id, t.chair_role_id, {
-            ", ".join(f"s.{c.strip()}" for c in _SETTINGS.split(","))
-        }
-        FROM team t JOIN team_meeting_settings s ON s.team_id = t.id
-        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, slug = EXCLUDED.slug,
-            default_lang = EXCLUDED.default_lang, cd_variant_id = EXCLUDED.cd_variant_id,
-            chair_role_id = EXCLUDED.chair_role_id,
-            {", ".join(f"{c.strip()} = EXCLUDED.{c.strip()}" for c in _SETTINGS.split(","))}
-        """
     )
     for table, column, _rule in _GREMIUM_FKS:
         op.execute(
@@ -1024,7 +1023,6 @@ def _gremien_back(conn: sa.Connection) -> None:
         """
     )
     op.execute("UPDATE team SET gremium_id = id WHERE id IN (SELECT id FROM gremium)")
-    op.execute("DROP TABLE team_meeting_settings")
 
 
 def downgrade() -> None:

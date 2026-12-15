@@ -158,7 +158,7 @@ async def test_create_child_inherits_in_the_response() -> None:
 
 
 async def test_update_node_sets_and_clears_the_gremium() -> None:
-    """An update sets the decision Gremium, and null clears it.
+    """An update sets the decision Team, and null clears it.
 
     A cleared top-level node has no effective value. The fake session serves the node
     and the Gremium lookup.

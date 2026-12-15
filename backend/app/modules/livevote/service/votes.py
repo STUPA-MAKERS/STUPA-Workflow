@@ -15,7 +15,6 @@ from app.modules.applications.decision import DecisionIn
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.schemas import MeetingVoteOut
 from app.modules.livevote.service.service_base import MeetingServiceBase
 from app.modules.meetings import present as present_mod
@@ -27,6 +26,7 @@ from app.modules.meetings.present import (
     present_count,
     quorum_present,
 )
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.election import election_config, election_fields, is_election
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.poll import is_poll, poll_config, poll_fields, result_of
@@ -371,9 +371,9 @@ class VoteReadOps(MeetingServiceBase):
         if not gremium_ids:
             return set()
         rows = await self.session.scalars(
-            select(Gremium.id).where(
-                Gremium.id.in_(gremium_ids), Gremium.delegation_in_elections.is_(True)
-            )
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(gremium_ids), TeamMeetingSettings.delegation_in_elections.is_(True))
         )
         return {str(gid) for gid in rows.all()}
 
@@ -527,7 +527,9 @@ class VoteReadOps(MeetingServiceBase):
         """Return the least number of present roster persons of this gremium, or None."""
         return (
             await self.session.execute(
-                select(Gremium.quorum_min_present).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.quorum_min_present).where(
+                    TeamMeetingSettings.team_id == gremium_id
+                )
             )
         ).scalar_one_or_none()
 
@@ -535,7 +537,9 @@ class VoteReadOps(MeetingServiceBase):
         """Return the quorum of a Wiederholungssitzung of this gremium in percent, or None."""
         return (
             await self.session.execute(
-                select(Gremium.repeat_quorum_percent).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.repeat_quorum_percent).where(
+                    TeamMeetingSettings.team_id == gremium_id
+                )
             )
         ).scalar_one_or_none()
 
@@ -546,7 +550,9 @@ class VoteReadOps(MeetingServiceBase):
         """
         return (
             await self.session.execute(
-                select(Gremium.quorum_percent).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.quorum_percent).where(
+                    TeamMeetingSettings.team_id == gremium_id
+                )
             )
         ).scalar_one_or_none()
 

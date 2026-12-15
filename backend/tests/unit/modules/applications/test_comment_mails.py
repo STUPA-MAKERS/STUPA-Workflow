@@ -256,7 +256,7 @@ def _capture_context(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 async def test_principal_comment_mail_names_the_gremium_not_the_member(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The applicant mail shows the Gremium, never the member name.
+    """The applicant mail shows the Team, never the member name.
 
     The fakes feed the application row, its (lang, gremium_id) row, the Gremium name and the
     preference filter.

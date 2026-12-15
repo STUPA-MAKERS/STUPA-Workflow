@@ -28,10 +28,9 @@ from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.schemas import TransitionResult
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError
-from tests._support.teams_db import ensure_root_holder
+from tests._support.teams_db import add_meeting_team, ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -67,8 +66,7 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     The guard of review → voting needs the role treasurer, which the manager lacks. The pass
     and fail branches are the vote outcomes that fire_branch fires on vote close.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

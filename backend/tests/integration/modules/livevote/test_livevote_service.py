@@ -29,19 +29,19 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import RedisBroker
 from app.modules.livevote.locks import RedisLocker
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import BrokerPublisher, MeetingService, meeting_channel
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.models import Team
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -59,9 +59,8 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium_and_application(session: AsyncSession) -> tuple[Gremium, Application]:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+async def _gremium_and_application(session: AsyncSession) -> tuple[Team, Application]:
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
@@ -82,7 +81,7 @@ async def _gremium_and_application(session: AsyncSession) -> tuple[Gremium, Appl
     return gremium, application
 
 
-async def _member(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
+async def _member(session: AsyncSession, gremium: Team) -> PrincipalRow:
     """Create an active Gremium member as a candidate protocol writer.
 
     The member holds `protocol.write`, so the member can keep the minutes.
@@ -206,10 +205,9 @@ async def test_list_filter_gremien_visibility(session: AsyncSession) -> None:
     up.
     """
     svc = MeetingService(session)
-    g_with = Gremium(name="Mit Sitzung", slug=f"g-{uuid.uuid4()}")
-    g_empty = Gremium(name="Ohne Sitzung", slug=f"g-{uuid.uuid4()}")
-    g_other = Gremium(name="Fremd", slug=f"g-{uuid.uuid4()}")
-    session.add_all([g_with, g_empty, g_other])
+    g_with = await add_meeting_team(session, name="Mit Sitzung", slug=f"g-{uuid.uuid4()}")
+    g_empty = await add_meeting_team(session, name="Ohne Sitzung", slug=f"g-{uuid.uuid4()}")
+    g_other = await add_meeting_team(session, name="Fremd", slug=f"g-{uuid.uuid4()}")
     await session.flush()
 
     member = await _member(session, g_with)
@@ -457,8 +455,9 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
     match in one list. The search joins the Gremium name and therefore finds all three
     meetings.
     """
-    gremium = Gremium(name="Studierendenparlament", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(
+        session, name="Studierendenparlament", slug=f"g-{uuid.uuid4()}"
+    )
     await session.commit()
     svc = MeetingService(session)
     principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))

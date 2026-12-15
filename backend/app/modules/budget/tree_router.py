@@ -171,7 +171,7 @@ async def list_budget_tree(
     Each node also carries its ``pathKey``. ``budget.view``,
     ``budget.structure`` or ``budget.book`` give the full view. Without one of
     them the gremium scope applies. The response then holds only the subtrees
-    whose ``viewGremiumId`` matches a member Gremium, and it returns them as
+    whose ``viewGremiumId`` matches a member Team, and it returns them as
     roots. A principal with neither gets an empty list.
     """
     if _has_full_view(principal):

@@ -2,7 +2,7 @@
 
 A person with `application.amend_decision` changes the approved amount and the
 conditions of an application in an approved state. The change names a reason of at
-least 10 characters and the decision that allows it: the date and the Gremium, also
+least 10 characters and the decision that allows it: the date and the Team, also
 when only the conditions change. It writes a new decision with the new amount and the
 new conditions that supersedes the valid one and keeps the old conditions for the
 timeline. The state stays, so the change writes no status event: the timeline reads
@@ -34,7 +34,7 @@ from app.modules.applications.decision import (
 )
 from app.modules.applications.models import Application
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
@@ -144,7 +144,7 @@ async def amend_approved_amount(
         NotFoundError: The application does not exist (404).
         ConflictError: The application is not in an approved state (409
             `application_not_approved`).
-        ValidationProblem: see `check_amendment`, or an unknown Gremium
+        ValidationProblem: see `check_amendment`, or an unknown Team
             (`gremium_unknown`), 422.
     """
     app = await session.get(Application, application_id)
@@ -165,7 +165,11 @@ async def amend_approved_amount(
         old_conditions=old_conditions,
         today=berlin_today(now),
     )
-    known = await session.scalar(select(Gremium.id).where(Gremium.id == payload.gremium_id))
+    known = await session.scalar(
+        select(Team.id)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == payload.gremium_id)
+    )
     if known is None:
         raise _problem(CODE_GREMIUM, "gremiumId", "The Gremium is unknown.")
     conditions = old_conditions if payload.conditions is None else list(payload.conditions)

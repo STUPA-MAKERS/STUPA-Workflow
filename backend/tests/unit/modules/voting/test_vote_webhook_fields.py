@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.modules.voting.webhook_fields import emit_vote_event
 from app.modules.webhooks.catalog import EVENTS
@@ -30,7 +30,7 @@ def _hook(event: str) -> Webhook:
 
 async def test_closed_vote_with_gremium(active_webhooks: ActiveWebhooks) -> None:
     """A closed vote sends its result and the totals, never a ballot."""
-    gremium = Gremium(name="StuPa", slug="stupa")
+    gremium = Team(name="StuPa", slug="stupa")
     gremium.id = uuid.uuid4()
     active_webhooks.hooks = [_hook("vote.closed")]
     vote = Vote(

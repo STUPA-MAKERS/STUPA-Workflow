@@ -24,7 +24,6 @@ from sqlalchemy import update
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.brand import load_mail_brand
@@ -40,6 +39,7 @@ from app.modules.notifications.service import filter_recipients_by_preference
 from app.modules.protocol.filename import protocol_pdf_filename
 from app.modules.protocol.public import meeting_day
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.members import meeting_team
 from app.settings import get_settings
 from app.shared.errors import ConflictError, ServiceUnavailableError
 
@@ -147,7 +147,7 @@ class DraftMailer:
         """Build the mail: the subject names the Gremium and the day, the PDF is attached."""
         svc = self.service
         protocol = await svc._get(protocol_id)
-        gremium = await svc.session.get(Gremium, protocol.gremium_id)
+        gremium = await meeting_team(svc.session, protocol.gremium_id)
         meeting = await svc.session.get(Meeting, protocol.meeting_id)
         gremium_name = gremium.name if gremium is not None else None
         day = (

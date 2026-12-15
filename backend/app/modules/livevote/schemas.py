@@ -473,7 +473,7 @@ class MeetingVoteBody(FrozenCamelModel, frozen=True):
         default_factory=list, max_length=ELECTION_MAX_CANDIDATES
     )
     #: The body has no quorum. The quorum in percent comes from the settings of the
-    #: Gremium, and the server derives the denominator from the current roster through
+    #: Team, and the server derives the denominator from the current roster through
     #: ``vote_eligible_count``, so nobody can set either against the Satzung
     #: (spec 000935).
     #: The admitted guests vote too. ``None`` picks the default: on in a meeting

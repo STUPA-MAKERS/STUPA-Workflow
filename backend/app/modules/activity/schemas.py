@@ -20,7 +20,7 @@ ItemKind = Literal["application", "todo", "meeting"]
 
 #: The kinds of actor. ``person`` has a name (or none: "Ohne Namen"), ``system`` is the
 #: platform itself, ``applicant`` is the applicant without an account, and ``committee``
-#: stands for a member in the applicant view, which names the Gremium, never a person.
+#: stands for a member in the applicant view, which names the Team, never a person.
 ActorKind = Literal["person", "system", "applicant", "committee"]
 
 #: What happened. The client holds one text per key.

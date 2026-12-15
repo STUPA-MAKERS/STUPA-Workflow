@@ -30,7 +30,7 @@ from app.modules.budget.tree_schemas import (
     FiscalYearUpdate,
     MoveFiscalYearRequest,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.settings import get_settings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 from tests._support.auth_fakes import fake_session, result
@@ -116,7 +116,7 @@ async def test_create_top_level_gremium_not_found() -> None:
 
 async def test_create_top_level_ok() -> None:
     """A top-level node with a known Gremium and no sibling is created."""
-    g = Gremium(name="G", slug="g")
+    g = Team(name="G", slug="g")
     g.id = uuid.uuid4()
     sess = fake_session(result(g), result())
     svc = BudgetTreeService(sess)

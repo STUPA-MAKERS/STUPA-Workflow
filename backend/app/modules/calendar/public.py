@@ -34,13 +34,13 @@ from app.modules.calendar.entries import PER_KIND, SEARCH_LIMIT, by_day, meeting
 from app.modules.calendar.ics import AppointmentEvent, MeetingEvent
 from app.modules.calendar.models import Appointment
 from app.modules.calendar.schemas import EntryOut
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.agenda_service import title_of
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import visible_clause
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import NotFoundError
 from app.shared.schemas import FrozenCamelModel
 from app.shared.search import escape_like
@@ -157,11 +157,12 @@ class PublicCalendarService:
     async def gremien(self) -> tuple[PublicGremiumOut, ...]:
         """The Gremien whose meetings are public, by name."""
         rows = await self.session.execute(
-            select(Gremium.id, Gremium.name)
-            .where(Gremium.protocols_public.is_(True))
-            .order_by(Gremium.name, Gremium.id)
+            select(Team.id, Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(TeamMeetingSettings.protocols_public.is_(True))
+            .order_by(Team.name, Team.id)
         )
-        return tuple(PublicGremiumOut(id=row[0], name=row[1]) for row in rows)
+        return tuple(PublicGremiumOut(id=row[0], name=row[1] or "") for row in rows)
 
     async def _meetings(
         self, *conditions: ColumnElement[bool], newest: bool = False, limit: int | None = None
@@ -170,13 +171,14 @@ class PublicCalendarService:
         if not await feature_on(self.session, Feature.MEETINGS):
             return []
         return [
-            (row[0], row[1])
+            (row[0], row[1] or "")
             for row in await self.session.execute(
-                select(Meeting, Gremium.name)
-                .join(Gremium, Gremium.id == Meeting.gremium_id)
+                select(Meeting, Team.name)
+                .join(Team, Team.id == Meeting.gremium_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     Meeting.date.is_not(None),
-                    Gremium.protocols_public.is_(True),
+                    TeamMeetingSettings.protocols_public.is_(True),
                     on_clause(Meeting.gremium_id, MEETINGS),
                     *conditions,
                 )
@@ -299,7 +301,8 @@ class PublicCalendarService:
         protocol_id = await self.session.scalar(
             select(Protocol.id)
             .join(Meeting, Meeting.id == Protocol.meeting_id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(Protocol.meeting_id == meeting.id, visible_clause())
             .limit(1)
         )

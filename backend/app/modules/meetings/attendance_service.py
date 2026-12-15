@@ -1,6 +1,6 @@
 """Attendance service for a meeting.
 
-The roster of a meeting holds the members of the Gremium, plus each principal
+The roster of a meeting holds the members of the Team, plus each principal
 with an attendance record for the meeting, plus each delegate with the voting right
 in the meeting (see `app.modules.meetings.roster`). A closed meeting thus keeps its
 attendance, also when the OIDC sync removed a membership later. A change of the
@@ -241,7 +241,7 @@ class AttendanceService:
     ) -> list[AttendanceOut]:
         """Return the members with the attendance they have for this meeting.
 
-        The list holds the members of the Gremium, plus each principal with a
+        The list holds the members of the Team, plus each principal with a
         record for the meeting, so a former member who attended stays in the
         list, plus each delegate with the voting right in the meeting. A delegate
         names the members it represents (`represents`), and a pool substitute on
@@ -565,7 +565,7 @@ class AttendanceService:
         blocked from the vote.
 
         Raises:
-            ForbiddenError: The requester is neither a current member of the Gremium
+            ForbiddenError: The requester is neither a current member of the Team
                 nor a delegate with the voting right in the meeting.
             ConflictError: The meeting is closed, the meeting lead set the record
                 (code `attendance_set_by_lead`), the status is `present` while
@@ -684,7 +684,7 @@ class AttendanceService:
         votes of the meeting are over and the substitutions belong to its record.
 
         Raises:
-            NotFoundError: The principal is neither a current member of the Gremium
+            NotFoundError: The principal is neither a current member of the Team
                 nor a delegate with the voting right in the meeting, and the meeting is
                 not closed or holds no record of the principal.
             ConflictError: The protocol of the closed meeting is final (code

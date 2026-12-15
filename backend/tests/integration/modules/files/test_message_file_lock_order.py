@@ -34,13 +34,13 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.files.models import Attachment
 from app.modules.files.service import FilesService
-from app.modules.gremien.models import Gremium
 from app.modules.privacy.service import PrincipalService
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.todos.boards import ensure_personal_board, ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoColumn, TodoComment
 from tests._support.guest_apps import create_guest_application, seed_guest_flow
 from tests._support.memory_storage import MemoryStorage
+from tests._support.teams_db import add_meeting_team
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
@@ -51,7 +51,7 @@ _SLUG = "lockorder-"
 def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
     with eng.begin() as conn:
-        conn.execute(text(f"DELETE FROM gremium WHERE slug LIKE '{_SLUG}%'"))
+        conn.execute(text(f"DELETE FROM team WHERE slug LIKE '{_SLUG}%'"))
 
 
 @pytest.fixture
@@ -190,8 +190,7 @@ async def test_a_gremium_delete_and_an_infected_verdict_both_finish(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
         await session.flush()
         team_id = await ensure_gremium_team(session, gremium.id, gremium.name)
         await ensure_team_board(session, team_id, "G")

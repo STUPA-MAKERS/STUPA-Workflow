@@ -2,9 +2,9 @@
 
 The mentionable persons are exactly the readers of the internal comments: the holders
 of ``application.read`` and ``application.read_all``, the active members of the
-committee Gremien (budget view Gremium on an ancestor, vote Gremium, the Gremium of a
+committee Gremien (budget view Gremium on an ancestor, vote Team, the Gremium of a
 meeting that voted) and the creator with a member right. A creator without one, a
-member of another Gremium, an inactive and an erased account drop out.
+member of another Team, an inactive and an erased account drop out.
 ``committee_gremium_ids`` and ``_committee_can_read`` agree on every member.
 
 The comment service refuses a mention outside the set and any mention without
@@ -38,7 +38,6 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.notifications.mail import MailMessage, compute_idempotency_key
 from app.modules.notifications.models import NotificationPreference
@@ -48,7 +47,7 @@ from app.modules.voting.models import Vote
 from app.settings import load_settings
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ValidationProblem
-from tests._support.teams_db import add_membership, gremium_role, team_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, team_role
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
@@ -82,8 +81,10 @@ async def _role(session: AsyncSession, perm: str) -> uuid.UUID:
 
 async def _seed(session: AsyncSession) -> _World:
     tag = uuid.uuid4().hex[:8]
-    gremien = {k: Gremium(name=k, slug=f"{k}-{tag}") for k in ("vote", "view", "meet", "other")}
-    session.add_all(gremien.values())
+    gremien = {
+        k: await add_meeting_team(session, name=k, slug=f"{k}-{tag}")
+        for k in ("vote", "view", "meet", "other")
+    }
     await session.flush()
     roles = {
         k: await gremium_role(session, g.id, "member", ("vote.cast",)) for k, g in gremien.items()

@@ -15,7 +15,6 @@ from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.documents.service import anlage_reference
-from app.modules.gremien.models import Gremium
 from app.modules.media.models import MarkdownDocument
 from app.modules.meetings.agenda_service import agenda_order, title_of
 from app.modules.meetings.keepers import agenda_positions, keeper_periods, principal_names
@@ -38,6 +37,8 @@ from app.modules.protocol.service.base import ProtocolServiceBase
 from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.snippets import _election_pairs, _repeat_marks, _snippet
 from app.modules.teams import holders
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.modules.voting.tally import meeting_quorate
@@ -71,7 +72,7 @@ class DocumentOps(ProtocolServiceBase):
         stays meaningful.
         """
         meeting = await self.session.get(Meeting, protocol.meeting_id)
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        gremium = await meeting_team(self.session, protocol.gremium_id)
         title = meeting.title if meeting is not None else "Protokoll"
         assembled = await self._assemble_from_agenda(
             protocol.meeting_id,
@@ -185,7 +186,7 @@ class DocumentOps(ProtocolServiceBase):
 
         A closed meeting gives the member count that its close fixed, so a new render
         gives the same quorum (spec 000357). A meeting that is not
-        closed, and a meeting without a fixed count, counts the members of the Gremium
+        closed, and a meeting without a fixed count, counts the members of the Team
         whose role holds `vote.cast` now. The rule is the one that closes the votes of
         the meeting (`meeting_quorate`): the quorum of the Gremium in percent, in a
         Wiederholungssitzung its repeat quorum when that is set, and the least number
@@ -199,6 +200,7 @@ class DocumentOps(ProtocolServiceBase):
         gremium_id = getattr(gremium, "id", None)
         if gremium_id is None:
             return None
+        settings = await self.session.get(TeamMeetingSettings, gremium_id)
         fixed: int | None = getattr(meeting, "eligible_count", None)
         members = (
             fixed
@@ -206,14 +208,14 @@ class DocumentOps(ProtocolServiceBase):
             else await self._voting_members(gremium_id)
         )
         repeat: int | None = (
-            getattr(gremium, "repeat_quorum_percent", None)
+            getattr(settings, "repeat_quorum_percent", None)
             if getattr(meeting, "kind", None) == "repeat"
             else None
         )
         percent: int | None = (
-            repeat if repeat is not None else getattr(gremium, "quorum_percent", None)
+            repeat if repeat is not None else getattr(settings, "quorum_percent", None)
         )
-        min_present: int | None = getattr(gremium, "quorum_min_present", None)
+        min_present: int | None = getattr(settings, "quorum_min_present", None)
         return (
             None
             if members == 0

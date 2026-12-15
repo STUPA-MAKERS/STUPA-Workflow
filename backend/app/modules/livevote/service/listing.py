@@ -11,7 +11,6 @@ from sqlalchemy import ColumnElement, and_, exists, or_, select
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.policy import expand, gremium_ids_with
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.schemas import MeetingGremiumOut, MeetingOut, MeetingPage
 from app.modules.livevote.service.paging import (
     _decode_cursor,
@@ -28,6 +27,7 @@ from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.square_logos import logo_url_of, square_logo_variants
 from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.search import dialect_of, trigram_rank
 
 #: A tuple of SQL filters that a query applies with `where(*filters)`.
@@ -107,19 +107,22 @@ class ListingOps(PermissionOps, VoteReadOps):
         and the list: ``_visible_gremium_ids`` plus the individually delegated
         meetings.
 
-        Delegation recipients see their meetings even without a membership, so their Gremium
+        Delegation recipients see their meetings even without a membership, so their Team
         also belongs in the filter.
         """
         stmt = (
-            select(Meeting.gremium_id, Gremium.name, Gremium.cd_variant_id)
-            .join(Gremium, Gremium.id == Meeting.gremium_id)
+            select(Meeting.gremium_id, Team.name, Team.cd_variant_id)
+            .join(Team, Team.id == Meeting.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(*await self._visibility(principal))
         )
         rows = (await self.session.execute(stmt.distinct())).all()
         logos = await square_logo_variants(self.session, (variant for _g, _n, variant in rows))
         return sorted(
             (
-                MeetingGremiumOut(id=gid, name=name, logo_url=logo_url_of(gid, variant, logos))
+                MeetingGremiumOut(
+                    id=gid, name=name or "", logo_url=logo_url_of(gid, variant, logos)
+                )
                 for gid, name, variant in rows
             ),
             key=lambda g: g.name.casefold(),
@@ -235,13 +238,14 @@ class ListingOps(PermissionOps, VoteReadOps):
         offset = _decode_offset(cursor)
         where, rank = trigram_rank(
             q,
-            [Meeting.title, Gremium.name, PrincipalRow.display_name],
+            [Meeting.title, Team.name, PrincipalRow.display_name],
             dialect=dialect_of(self.session),
         )
         filters = (where, *_gremium_filter(gremium_id), *await self._visibility(principal))
         stmt = (
             select(Meeting)
-            .join(Gremium, Gremium.id == Meeting.gremium_id)
+            .join(Team, Team.id == Meeting.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .outerjoin(PrincipalRow, PrincipalRow.id == Meeting.protokollant_id)
             .where(*filters)
             .order_by(rank.desc(), Meeting.id.desc())
@@ -295,11 +299,16 @@ class ListingOps(PermissionOps, VoteReadOps):
         gremium_rows = (
             await self.session.execute(
                 select(
-                    Gremium.id, Gremium.name, Gremium.quorum_percent, Gremium.guests_may_vote
-                ).where(Gremium.id.in_(all_gids))
+                    Team.id,
+                    Team.name,
+                    TeamMeetingSettings.quorum_percent,
+                    TeamMeetingSettings.guests_may_vote,
+                )
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(all_gids))
             )
         ).all()
-        gremium_names: dict[UUID, str] = {row[0]: row[1] for row in gremium_rows}
+        gremium_names: dict[UUID, str] = {row[0]: row[1] or "" for row in gremium_rows}
         with_quorum = any(len(row) > 3 and row[2] is not None and row[3] for row in gremium_rows)
         watch = with_quorum and (await statute_rules(self.session)).guests_watch_with_quorum
         guest_vote_gids = {

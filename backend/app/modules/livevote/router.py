@@ -520,7 +520,7 @@ async def list_attendance(
 ) -> list[AttendanceOut]:
     """Attendance roster of the meeting and the status of each entry.
 
-    The roster holds the members of the Gremium, plus each principal with an
+    The roster holds the members of the Team, plus each principal with an
     attendance record for the meeting. The reason of an excuse (`note`) goes only
     to the member and to the meeting lead (`canWrite`).
 
@@ -926,7 +926,7 @@ async def list_assignable_plans(
 ) -> AssignablePlansOut:
     """The plan versions that the agenda can take and that are not yet on it.
 
-    These are the versions that wait for this Gremium, and the drafts of the budgets
+    These are the versions that wait for this Team, and the drafts of the budgets
     whose plan the Gremium decides in a step and that the person can read, for a
     reading without a decision. ``decides`` says if the Gremium decides a plan at all,
     so the dialog shows the plans only there (spec 000876).

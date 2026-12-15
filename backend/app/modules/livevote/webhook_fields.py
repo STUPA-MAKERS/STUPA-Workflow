@@ -11,7 +11,7 @@ from datetime import date, time
 from typing import TYPE_CHECKING, Any
 
 from app.modules.applications.webhook_fields import link, ref
-from app.modules.gremien.models import Gremium
+from app.modules.teams.members import meeting_team
 from app.modules.webhooks.events import WebhookEvent, emit_event
 
 if TYPE_CHECKING:
@@ -35,7 +35,7 @@ async def emit_meeting_event(
     """
 
     async def fields() -> Mapping[str, Any]:
-        gremium = await session.get(Gremium, meeting.gremium_id)
+        gremium = await meeting_team(session, meeting.gremium_id)
         return {
             "title": meeting.title,
             "gremium": None if gremium is None else ref(gremium.id, gremium.name),

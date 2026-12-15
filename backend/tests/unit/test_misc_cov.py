@@ -12,7 +12,7 @@ columns. `dialect_of` with and without a bound engine. An empty query.
 rate limit returns 429.
 
 `app.modules.admin.router`: the service factory deps and the remaining endpoint bodies.
-These cover delete Gremium, Gremium roles and memberships, the global flow, the
+These cover delete Team, Gremium roles and memberships, the global flow, the
 principal toggle, delete role and the PWA manifest.
 
 `app.modules.applications.router`: the service factory and the injectable senders.

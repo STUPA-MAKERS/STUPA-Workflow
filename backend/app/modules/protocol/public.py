@@ -33,12 +33,12 @@ from sqlalchemy import ColumnElement, Date, Select, Text, and_, cast, func, or_,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.files.storage import ObjectStorage, StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.media.refs import document_ids_in, image_ids_in
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.filename import protocol_pdf_filename
 from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.circular import CIRCULAR
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -307,8 +307,8 @@ def visible_clause() -> ColumnElement[bool]:
         Protocol.status == "final",
         Protocol.public_withheld.is_(False),
         Protocol.public_content.is_not(None),
-        Gremium.protocols_public.is_(True),
-        on_clause(Gremium.id, MEETINGS),
+        TeamMeetingSettings.protocols_public.is_(True),
+        on_clause(Team.id, MEETINGS),
     )
 
 
@@ -337,12 +337,12 @@ class PublicFilter:
 
 
 class CircularRow(NamedTuple):
-    """One closed circular vote of a public Gremium, without its result and sums."""
+    """One closed circular vote of a public Team, without its result and sums."""
 
     vote_id: UUID
     question: str | None
     closed_at: datetime | None
-    gremium: Gremium
+    gremium: Team
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,11 +358,12 @@ class PublicProtocolService:
     storage: ObjectStorage | None = field(default=None, kw_only=True)
 
     @staticmethod
-    def _base() -> Select[Protocol, Meeting, Gremium]:
+    def _base() -> Select[Protocol, Meeting, Team]:
         return (
-            select(Protocol, Meeting, Gremium)
+            select(Protocol, Meeting, Team)
             .join(Meeting, Meeting.id == Protocol.meeting_id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(visible_clause())
         )
 
@@ -397,11 +398,11 @@ class PublicProtocolService:
         return PublicSnapshot.model_validate(protocol.public_content or {})
 
     @staticmethod
-    def _ref(gremium: Gremium) -> PublicGremiumRef:
-        return PublicGremiumRef(id=gremium.id, name=gremium.name, slug=gremium.slug)
+    def _ref(gremium: Team) -> PublicGremiumRef:
+        return PublicGremiumRef(id=gremium.id, name=gremium.name or "", slug=gremium.slug or "")
 
     def _summary(
-        self, protocol: Protocol, meeting: Meeting, gremium: Gremium
+        self, protocol: Protocol, meeting: Meeting, gremium: Team
     ) -> PublicProtocolSummary:
         snap = self._snapshot(protocol)
         return PublicProtocolSummary(
@@ -429,23 +430,28 @@ class PublicProtocolService:
         rows = (
             await self.session.execute(
                 select(
-                    Gremium.id,
-                    Gremium.name,
-                    Gremium.slug,
+                    Team.id,
+                    Team.name,
+                    Team.slug,
                     func.count(Protocol.id),
                     func.max(meeting_day_expr()),
                 )
                 .select_from(Protocol)
                 .join(Meeting, Meeting.id == Protocol.meeting_id)
-                .join(Gremium, Gremium.id == Protocol.gremium_id)
+                .join(Team, Team.id == Protocol.gremium_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(visible_clause())
-                .group_by(Gremium.id, Gremium.name, Gremium.slug)
-                .order_by(Gremium.name)
+                .group_by(Team.id, Team.name, Team.slug)
+                .order_by(Team.name)
             )
         ).all()
         return [
             PublicGremiumOut(
-                id=gid, name=name, slug=slug, protocolCount=int(count), latestDate=latest
+                id=gid,
+                name=name or "",
+                slug=slug or "",
+                protocolCount=int(count),
+                latestDate=latest,
             )
             for gid, name, slug, count, latest in rows
         ]
@@ -475,7 +481,7 @@ class PublicProtocolService:
             offset=offset,
         )
 
-    async def visible_rows(self, flt: PublicFilter) -> list[tuple[Protocol, Meeting, Gremium]]:
+    async def visible_rows(self, flt: PublicFilter) -> list[tuple[Protocol, Meeting, Team]]:
         """Return every visible protocol of the filters, newest meeting first."""
         stmt = self._filtered(self._base(), flt).order_by(
             meeting_day_expr().desc(), Meeting.created_at.desc(), Protocol.id
@@ -492,14 +498,15 @@ class PublicProtocolService:
         close and by the question.
         """
         stmt = (
-            select(Vote.id, Vote.question, Vote.closed_at, Gremium)
-            .join(Gremium, Vote.eligible_group == cast(Gremium.id, Text))
+            select(Vote.id, Vote.question, Vote.closed_at, Team)
+            .join(Team, Vote.eligible_group == cast(Team.id, Text))
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(
                 Vote.kind == CIRCULAR,
                 Vote.status == "closed",
-                Gremium.protocols_public.is_(True),
-                on_clause(Gremium.id, MEETINGS),
-                *([Gremium.id.in_(flt.gremium_ids)] if flt.gremium_ids else []),
+                TeamMeetingSettings.protocols_public.is_(True),
+                on_clause(Team.id, MEETINGS),
+                *([Team.id.in_(flt.gremium_ids)] if flt.gremium_ids else []),
             )
             .order_by(Vote.closed_at.desc(), Vote.id)
         )
@@ -522,7 +529,8 @@ class PublicProtocolService:
             select(meeting_day_expr())
             .select_from(Protocol)
             .join(Meeting, Meeting.id == Protocol.meeting_id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(visible_clause()),
             flt,
             with_semester=False,
@@ -532,7 +540,7 @@ class PublicProtocolService:
         ordered = sorted(counts, key=lambda k: semester_range(k)[0], reverse=True)
         return [PublicSemesterOut(key=k, count=counts[k]) for k in ordered]
 
-    async def _visible(self, protocol_id: UUID) -> tuple[Protocol, Meeting, Gremium]:
+    async def _visible(self, protocol_id: UUID) -> tuple[Protocol, Meeting, Team]:
         """Load a publicly visible protocol with its meeting and gremium.
 
         A missing, draft, held-back protocol and one of a non-public gremium all give

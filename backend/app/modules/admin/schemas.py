@@ -1050,7 +1050,7 @@ class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
 
     ``GET`` and ``PUT /admin/meeting-periods`` read and replace them. The days count
     calendar days. ``termStartMonth`` is the month (1 to 12) on whose first day a term
-    starts; it is only the start value of a new Gremium, because each Gremium has its
+    starts; it is only the start value of a new Team, because each Gremium has its
     own (spec 000948). The two invitation periods, ``lateExcuseDays``
     and ``circularMinDays`` are 1 day or more, because a period of 0 days is no period
     (spec 000942). The rules of the statute (spec 003285): ``planVoteRule`` and

@@ -14,7 +14,7 @@ select. The tests size the queue for that.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -41,6 +41,7 @@ from app.modules.admin.service.webhooks import (
     _webhook_out,
 )
 from app.modules.auth.principal import Principal
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.todos.models import TodoBoard
 from app.shared.config_schemas import ComparisonOffers, FlowGraph
 from app.shared.errors import (
@@ -71,6 +72,9 @@ class FakeResult:
 
     def scalars(self) -> FakeResult:
         return self
+
+    def __iter__(self) -> Iterator[Any]:
+        return iter(self._items)
 
     def all(self) -> list[Any]:
         return list(self._items)
@@ -118,9 +122,15 @@ class FakeSession:
 
     async def scalar(self, stmt: Any) -> Any:
         self.statements.append(stmt)
+        text = str(stmt).lower()
+        if self._gets and text.startswith("select team.") and "join team_meeting_settings" in text:
+            self._team = self._gets.pop(0) if self._gets else None
+            return self._team
         return self._scalars.pop(0) if self._scalars else None
 
-    async def get(self, _model: Any, _ident: Any) -> Any:
+    async def get(self, model: Any, _ident: Any) -> Any:
+        if model is TeamMeetingSettings and getattr(self, "_team", None) is not None:
+            return self._team
         return self._gets.pop(0) if self._gets else None
 
     def add(self, obj: Any) -> None:
@@ -288,7 +298,8 @@ def test_principal_out_active_none_defaults_true() -> None:
 
 
 async def test_list_gremien() -> None:
-    s, _ = svc([res(gremium_row(name="A"), gremium_row(name="B"))])
+    a, b = gremium_row(name="A"), gremium_row(name="B")
+    s, _ = svc([res((a, a), (b, b))])
     out = await s.list_gremien()
     assert len(out) == 2
 
@@ -300,7 +311,7 @@ async def test_list_gremien_admin_counts() -> None:
     """
     a = gremium_row(name="A")
     b = gremium_row(name="B")
-    s, session = svc([res(a, b), res((a.id, 3)), res((a.id, 4), (b.id, 3))])
+    s, session = svc([res((a, a), (b, b)), res((a.id, 3)), res((a.id, 4), (b.id, 3))])
     out = await s.list_gremien_admin()
     assert [(g.name, g.member_count, g.role_count) for g in out] == [
         ("A", 3, 4),
@@ -443,7 +454,7 @@ def todo_locks(*comment_ids: Any) -> list[FakeResult]:
 async def test_delete_gremium_ok() -> None:
     """Lock the to-do board, then its cards, before the meetings.
 
-    That is the order of every to-do write. Queue: the locked Gremium, the to-do locks,
+    That is the order of every to-do write. Queue: the locked Team, the to-do locks,
     no meeting (the locking select), no vote, the audit.
     """
     row = gremium_row()

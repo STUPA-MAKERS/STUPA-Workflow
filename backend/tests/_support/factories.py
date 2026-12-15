@@ -3,7 +3,7 @@
 There is one polyfactory builder per domain. This module holds only the cross-cutting
 models (`PageParams`). A domain factory inherits from `BaseFactory`.
 
-`seed_core` is the entry point for the seed helper (Gremium, application type, form
+`seed_core` is the entry point for the seed helper (Team, application type, form
 version, flow version and roles). It is a stub with a stable signature.
 """
 
@@ -32,7 +32,7 @@ class PageParamsFactory(BaseFactory[PageParams]):
 
 
 def seed_core(**overrides: Any) -> dict[str, Any]:
-    """Seed helper stub for the core fixtures (Gremium, type, form, flow, roles).
+    """Seed helper stub for the core fixtures (Team, type, form, flow, roles).
 
     The stub gives the tests a stable signature.
 

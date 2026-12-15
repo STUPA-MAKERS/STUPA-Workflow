@@ -31,6 +31,7 @@ from app.shared.paging import DEFAULT_LIMIT, Page
 if TYPE_CHECKING:
     from app.modules.voting.service.service import VotingService
 
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.service.base import (
     VotingServiceBase,
     _with_stored_result,
@@ -52,13 +53,14 @@ class VoteAccessOps(VotingServiceBase):
         """
         if not incoming or not election_mod.is_election(vote):
             return incoming
-        from app.modules.gremien.models import Gremium
 
         gremium_id = await self._vote_gremium_id(
             meeting_id=vote.meeting_id, eligible_group=vote.eligible_group
         )
         in_elections = gremium_id is not None and await self.session.scalar(
-            select(Gremium.delegation_in_elections).where(Gremium.id == gremium_id)
+            select(TeamMeetingSettings.delegation_in_elections).where(
+                TeamMeetingSettings.team_id == gremium_id
+            )
         )
         return counted_in(vote, incoming, in_elections=bool(in_elections))
 
@@ -418,7 +420,7 @@ class VoteAccessOps(VotingServiceBase):
         """Tell whether the Gremium of ``vote`` does not decide its application now.
 
         The check applies only while the application sits in a ``vote`` state. The
-        Gremium of the vote (the meeting Gremium, else ``eligible_group``) must be the
+        Gremium of the vote (the meeting Team, else ``eligible_group``) must be the
         snapshot ``application.vote_gremium_id``. A missing snapshot counts as a
         mismatch (fail closed). A vote without an application, and an application
         outside a vote state, give False: nothing fires a branch there.

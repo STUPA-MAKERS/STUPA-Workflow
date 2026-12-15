@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard
@@ -29,6 +28,7 @@ from app.modules.todos.service import TodoMail
 from app.settings import Settings
 from tests._support import teams_db
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.teams_db import add_meeting_team
 from tests.integration.conftest import clear_privacy_tables
 
 
@@ -112,8 +112,7 @@ async def add_gremium(
 ) -> tuple[uuid.UUID, uuid.UUID]:
     """Write a gremium with its inherent team and its board; return the gremium and board ids."""
     async with maker() as session:
-        row = Gremium(name=name, slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add(row)
+        row = await add_meeting_team(session, name=name, slug=f"todo-{uuid.uuid4().hex[:8]}")
         await session.flush()
         team_id = await ensure_gremium_team(session, row.id, row.name)
         await ensure_team_board(session, team_id, name)

@@ -44,7 +44,6 @@ from app.modules.applications.models import Application
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.events import GuestEventReason
 from app.modules.livevote.public_schemas import (
     GuestAgendaItem,
@@ -62,6 +61,7 @@ from app.modules.meetings.models import (
     MeetingAttendance,
     MeetingGuest,
 )
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import BallotAccepted
 from app.modules.voting.service import Choice, VotingService, guest_voter_sub
@@ -690,7 +690,9 @@ class GuestService:
 
     async def _head(self, meeting: Meeting) -> PublicMeetingHead:
         gremium_name = await self.session.scalar(
-            select(Gremium.name).where(Gremium.id == meeting.gremium_id)
+            select(Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == meeting.gremium_id)
         )
         return PublicMeetingHead(
             code=meeting.join_code or "",

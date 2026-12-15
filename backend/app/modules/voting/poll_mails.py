@@ -32,7 +32,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium
 from app.modules.notifications.links import MailLink, circular_link, vote_link
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.notifications.push_service import PushButton
@@ -53,6 +52,7 @@ from app.modules.notifications.texts.polls import (
     POLL_STARTED_SUBJECT,
 )
 from app.modules.teams import holders
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote, VotedMarker
 from app.settings import Settings
 
@@ -154,7 +154,11 @@ async def send_poll_mail(
     members = [(sub, email) for sub, email in eligible if sub not in answered]
     if not members:
         return False
-    gremium_name = await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
+    gremium_name = await session.scalar(
+        select(Team.name)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == gremium_id)
+    )
     key, subject, body = _MAILS[vote.kind][1 if reminder else 0]
     context: dict[str, object] = {
         "question": vote.question or "",

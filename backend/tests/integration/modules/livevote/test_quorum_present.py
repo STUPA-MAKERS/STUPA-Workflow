@@ -4,10 +4,10 @@
   present (spec 000900).
 * A Gremium with ``quorumMinPresent`` needs that number of present persons
   (spec 000901).
-* A vote of a Wiederholungssitzung starts with the repeat quorum of the Gremium
+* A vote of a Wiederholungssitzung starts with the repeat quorum of the Team
   (spec 000902).
 * The dialog of a meeting vote stores ``quorumBasis = present`` and the least number of
-  the Gremium, and it refuses guests on a members rule (spec 000898).
+  the Team, and it refuses guests on a members rule (spec 000898).
 """
 
 from __future__ import annotations

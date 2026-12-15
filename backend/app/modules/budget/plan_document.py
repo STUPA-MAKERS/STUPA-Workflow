@@ -24,7 +24,7 @@ from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
 from app.modules.document_store.models import DocumentType
 from app.modules.document_store.service import Content, DocumentStore, Element, Revision
-from app.modules.gremien.models import Gremium
+from app.modules.teams.members import meeting_team
 from app.modules.translations.service import TranslationService
 
 #: The prefix of the texts of a plan in the text catalog (spec 003363).
@@ -255,7 +255,7 @@ async def plan_version_pdf(
     export = await service.plan_export(version_id, today)
     budget = await store.session.get(Budget, plan.budget_id)
     gremium_id = budget.gremium_id if budget is not None else None
-    gremium = await store.session.get(Gremium, gremium_id) if gremium_id else None
+    gremium = await meeting_team(store.session, gremium_id) if gremium_id else None
     pdf = await plan_pdf(
         store,
         plan_export.plan_file(export),

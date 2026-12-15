@@ -32,7 +32,6 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest, get_broker_ws, get_ws_principal
 from app.modules.livevote.service import BrokerPublisher
@@ -52,7 +51,7 @@ from app.shared.antiabuse import get_altcha_verifier, get_rate_limiter
 from app.shared.ratelimit import InMemoryRateLimiter
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -153,13 +152,13 @@ async def seed(
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(
+        gremium = await add_meeting_team(
+            session,
             name=f"Fachschaft {tag}",
             slug=f"fs-{tag}",
             quorum_percent=quorum_percent,
             guests_may_vote=guests_may_vote,
         )
-        session.add(gremium)
         lead = PrincipalRow(sub=LEAD_SUB, display_name="Lea Lead", email=f"l-{tag}@x.de")
         existing = await session.scalar(select(PrincipalRow).where(PrincipalRow.sub == LEAD_SUB))
         if existing is None:

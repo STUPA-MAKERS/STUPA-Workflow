@@ -26,11 +26,11 @@ from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef, VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 
 @dataclass
@@ -56,8 +56,7 @@ async def seed_vote_flow(
     into a vote state.
     """
     tag = uuid.uuid4().hex[:8]
-    gremium = Gremium(name="G", slug=f"g-{tag}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False

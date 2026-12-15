@@ -24,14 +24,13 @@ from app.deps import get_current_principal
 from app.main import create_app
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.publisher import NullPublisher, get_meeting_publisher
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_member, add_substitute, resolved
+from tests._support.teams_db import add_meeting_team, add_member, add_substitute, resolved
 
 ADMIN_SUB = "admin-p7"
 
@@ -113,8 +112,9 @@ def act(
 async def gremium(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> uuid.UUID:
     """Write a gremium that allows delegations."""
     async with maker() as session:
-        row = Gremium(name="StuPa", slug=f"g-{uuid.uuid4().hex[:8]}", allow_vote_delegation=allow)
-        session.add(row)
+        row = await add_meeting_team(
+            session, name="StuPa", slug=f"g-{uuid.uuid4().hex[:8]}", allow_vote_delegation=allow
+        )
         await session.commit()
         return row.id
 

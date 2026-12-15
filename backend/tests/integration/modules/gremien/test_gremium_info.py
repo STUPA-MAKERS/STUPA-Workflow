@@ -26,10 +26,9 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role, logged_in
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, logged_in
 
 pytestmark = pytest.mark.integration
 
@@ -86,8 +85,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     """Seed one Gremium with a manager (``info.write``) and a plain member."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
-        g = Gremium(name=f"STUPA {tag}", slug=f"stupa-info-{tag}")
-        s.add(g)
+        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-info-{tag}")
         await s.flush()
         manager_role = await gremium_role(s, g.id, "manager", ["info.write"])
         member_role = await gremium_role(s, g.id, "member", ["vote.cast"])

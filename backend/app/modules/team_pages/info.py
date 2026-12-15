@@ -1,7 +1,7 @@
 """The Info tab of a free team (F/collaboration/teams/003077).
 
 A member or a manager of a free team reads it; only a manager of the team (or the admin)
-saves it. The text and the links have the shape of the Info of a Gremium, so the same
+saves it. The text and the links have the shape of the Info of a Team, so the same
 models check them. A save sends the version that the editor read: an older version gives
 409 ``team_info_version_conflict``. Each save writes one ``team_info_update`` audit entry
 with counts only, never the text or a link. An inherent team has no Info of its own: its

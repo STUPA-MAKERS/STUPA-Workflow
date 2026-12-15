@@ -8,8 +8,8 @@ principals that `resolve_app_read` admits with ``can_see_internal``:
 1. the active holders of ``application.read`` or ``application.read_all``
    (``permission_holders``: role assignments, OIDC group mappings, the admin role);
 2. the active members of the committee Gremien of the application
-   (`committee_gremium_ids`: the budget view Gremien, the vote Gremium, the Gremien
-   of the meetings that voted on it), because a member reads through the Gremium
+   (`committee_gremium_ids`: the budget view Gremien, the vote Team, the Gremien
+   of the meetings that voted on it), because a member reads through the Team
    read scope;
 3. the creator (``created_by``), but only while the creator holds
    ``application.manage``, ``application.transition`` or ``application.edit_any``.

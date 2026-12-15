@@ -118,7 +118,7 @@ class Access:
         """Tell whether the caller reads as the applicant of this application.
 
         This holds for the magic link and for the logged-in creator who is no
-        member (see `can_see_internal`). The applicant view shows the Gremium
+        member (see `can_see_internal`). The applicant view shows the Team
         instead of member names and the version metadata without values.
         """
         return self.applicant is not None or self._owner_as_applicant or self.is_observer
@@ -417,7 +417,7 @@ async def _member_access(
 ) -> Access | None:
     """Return the Gremium read access or the creator access of a principal, or None.
 
-    The Gremium read scope comes first, so a creator who also reads through the Gremium
+    The Gremium read scope comes first, so a creator who also reads through the Team
     reads as a member.
     """
     if await _committee_can_read(db, application_id, principal):

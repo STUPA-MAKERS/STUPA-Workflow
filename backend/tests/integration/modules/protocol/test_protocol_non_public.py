@@ -29,13 +29,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import Team, TeamMeetingSettings
 from tests._support.document_service import configure_protocol, echo_printer
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -92,7 +92,7 @@ class _FakeMailQueue:
 
 async def _seed_meeting(
     session: AsyncSession, *, secret_body: str = _SECRET_BODY
-) -> tuple[Meeting, Gremium]:
+) -> tuple[Meeting, Team]:
     """Create a live meeting with two agenda items.
 
     The second agenda item is non-public and carries a body. The function also creates a
@@ -104,8 +104,7 @@ async def _seed_meeting(
     against active members. Without it ``_quorate`` returns ``None`` and both variants
     lose the frontmatter line.
     """
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     protokollant = Principal(sub=f"prot-{uuid.uuid4()}", display_name=_PROTOKOLLANT_NAME)
     present_member = Principal(sub=f"pres-{uuid.uuid4()}", display_name=_PRESENT_NAME)
@@ -229,8 +228,7 @@ async def test_build_document_redacts_roster_and_protokollant_in_public(
 
 
 async def test_has_non_public_false_without_secret_top(session: AsyncSession) -> None:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     meeting = Meeting(gremium_id=gremium.id, title="Offen", status="live")
     session.add(meeting)
@@ -255,7 +253,9 @@ async def test_finalize_dual_render(session: AsyncSession) -> None:
     never the internal PDF.
     """
     meeting, gremium = await _seed_meeting(session)
-    gremium.protocol_recipients = ["verteiler@example.org"]
+    settings = await session.get(TeamMeetingSettings, gremium.id)
+    assert settings is not None
+    settings.protocol_recipients = ["verteiler@example.org"]
     protocol = Protocol(
         meeting_id=meeting.id,
         gremium_id=gremium.id,

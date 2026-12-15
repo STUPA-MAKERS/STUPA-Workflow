@@ -17,11 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import MeetingService
+from app.modules.teams.models import Team
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -35,7 +35,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _member(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
+async def _member(session: AsyncSession, gremium: Team) -> PrincipalRow:
     """Create an active member with `protocol.write` in the gremium, as a protokollant needs."""
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
@@ -55,8 +55,7 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     appears in the upcoming branch of the timeline. A fixed date would drop out of that
     list once it passes, and the lookup would raise StopIteration.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     member = await _member(session, gremium)
     await session.commit()

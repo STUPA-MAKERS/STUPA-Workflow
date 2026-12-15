@@ -163,7 +163,7 @@ class PlanStepPass(FrozenStrictCamelModel, frozen=True):
 
 
 class PlanStepOut(FrozenCamelModel, frozen=True):
-    """One step with its Gremium, its vote, and the time it was passed in a version."""
+    """One step with its Team, its vote, and the time it was passed in a version."""
 
     name: str
     gremium_id: UUID | None = Field(default=None, alias="gremiumId")

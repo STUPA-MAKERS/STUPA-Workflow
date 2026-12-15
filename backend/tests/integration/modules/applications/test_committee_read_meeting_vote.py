@@ -1,4 +1,4 @@
-"""Integration (real Postgres, testcontainers): Gremium read scope, legacy path.
+"""Integration (real Postgres, testcontainers): Team read scope, legacy path.
 
 Regression test: `access._committee_can_read` (detail) and
 `ApplicationsService._committee_read_clauses` (list) MUST cover the same paths. The
@@ -33,12 +33,11 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -87,9 +86,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     sc.member_sub = f"member-{tag}"
     sc.other_sub = f"other-{tag}"
 
-    g_member = Gremium(name="Mitglied", slug=f"m-{tag}")
-    g_other = Gremium(name="Fremd", slug=f"o-{tag}")
-    session.add_all([g_member, g_other])
+    g_member = await add_meeting_team(session, name="Mitglied", slug=f"m-{tag}")
+    g_other = await add_meeting_team(session, name="Fremd", slug=f"o-{tag}")
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")

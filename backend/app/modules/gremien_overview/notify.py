@@ -28,7 +28,6 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.policy import holds_gremium_permission
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.gremien_overview.schemas import GremiumNotifyIn, GremiumNotifyOut
 from app.modules.notifications.links import committee_link
 from app.modules.notifications.queue import MailQueue
@@ -39,6 +38,7 @@ from app.modules.notifications.texts.committees import (
     GREMIUM_MESSAGE_SUBJECT,
 )
 from app.modules.teams import holders
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 
@@ -87,7 +87,14 @@ async def notify_members(
     ).one_or_none()
     sender_name = (sender.display_name if sender else None) or principal.display_name or ""
     reply_to = sender.email if sender else None
-    gremium_name = await db.scalar(select(Gremium.name).where(Gremium.id == gremium_id)) or ""
+    gremium_name = (
+        await db.scalar(
+            select(Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
+        )
+        or ""
+    )
     members = await member_addresses(db, gremium_id)
     service = NotificationService(db, queue=queue, settings=settings)
     send_id = uuid.uuid4().hex

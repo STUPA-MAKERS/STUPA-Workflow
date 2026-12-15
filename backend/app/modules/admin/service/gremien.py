@@ -20,55 +20,52 @@ from app.modules.audit.actions import AuditAction
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.files.service import FilesService
-from app.modules.gremien.models import (
-    DEFAULT_TERM_START_MONTH,
-    Gremium,
-)
+from app.modules.gremien.models import DEFAULT_TERM_START_MONTH
 from app.modules.meetings.models import Meeting, MeetingSettings
 from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.site_config.models import CdVariant
 from app.modules.teams import holders
-from app.modules.teams.members import ensure_gremium_team
-from app.modules.teams.models import Membership, Team
+from app.modules.teams.members import ensure_gremium_team, meeting_team
+from app.modules.teams.models import GREMIUM_FEATURES, Membership, Team, TeamMeetingSettings
 from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoComment
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 
-def _gremium_out(row: Gremium) -> GremiumOut:
+def _gremium_out(row: Team, settings: TeamMeetingSettings) -> GremiumOut:
     return GremiumOut(
         id=row.id,
-        name=row.name,
-        slug=row.slug,
+        name=row.name or "",
+        slug=row.slug or "",
         cd_variant_id=row.cd_variant_id,
         default_lang=row.default_lang,
-        allow_vote_delegation=row.allow_vote_delegation,
-        delegation_lead_minutes=row.delegation_lead_minutes,
-        delegation_allow_external=row.delegation_allow_external,
-        delegation_max_per_delegate=row.delegation_max_per_delegate,
-        delegation_in_elections=bool(row.delegation_in_elections),
-        quorum_percent=row.quorum_percent,
-        quorum_min_present=row.quorum_min_present,
-        repeat_quorum_percent=row.repeat_quorum_percent,
-        guests_may_vote=bool(row.guests_may_vote),
-        term_start_month=row.term_start_month,
-        protocols_public=bool(row.protocols_public),
+        allow_vote_delegation=settings.allow_vote_delegation,
+        delegation_lead_minutes=settings.delegation_lead_minutes,
+        delegation_allow_external=settings.delegation_allow_external,
+        delegation_max_per_delegate=settings.delegation_max_per_delegate,
+        delegation_in_elections=bool(settings.delegation_in_elections),
+        quorum_percent=settings.quorum_percent,
+        quorum_min_present=settings.quorum_min_present,
+        repeat_quorum_percent=settings.repeat_quorum_percent,
+        guests_may_vote=bool(settings.guests_may_vote),
+        term_start_month=settings.term_start_month,
+        protocols_public=bool(settings.protocols_public),
         chair_role_id=row.chair_role_id,
     )
 
 
-def _set_chair_role(row: Gremium, role_id: UUID | None) -> None:
+def _set_chair_role(row: Team, role_id: UUID | None) -> None:
     """Write the Vorsitz role of the gremium (spec 003381)."""
     row.chair_role_id = role_id
 
 
-def _guests_vote(row: Gremium, watch_with_quorum: bool) -> bool:
+def _guests_vote(row: TeamMeetingSettings, watch_with_quorum: bool) -> bool:
     """Tell if guests can get a ballot by the rule of (spec 000904, 000905)."""
     return guests_may_vote(bool(row.guests_may_vote), row.quorum_percent, watch_with_quorum)
 
 
-def _apply_quorum(row: Gremium, payload: GremiumUpdate) -> None:
+def _apply_quorum(row: TeamMeetingSettings, payload: GremiumUpdate) -> None:
     """Write the quorum fields, the guest switch and the term start that the patch sent.
 
     The three quorum fields can be cleared to null.
@@ -96,7 +93,7 @@ _DELEGATION_FIELDS = (
 )
 
 
-def _apply_delegation(row: Gremium, payload: GremiumUpdate) -> None:
+def _apply_delegation(row: TeamMeetingSettings, payload: GremiumUpdate) -> None:
     """Write the delegation settings that the patch sent. None means "not sent"."""
     writes = {name: getattr(payload, name) for name in _DELEGATION_FIELDS}
     for name, value in writes.items():
@@ -109,8 +106,14 @@ class GremiumOps(ConfigServiceBase):
 
     async def list_gremien(self) -> list[GremiumOut]:
         """List the gremien by name."""
-        rows = (await self.session.scalars(select(Gremium).order_by(Gremium.name))).all()
-        return [_gremium_out(r) for r in rows]
+        rows = (
+            await self.session.execute(
+                select(Team, TeamMeetingSettings)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .order_by(Team.name)
+            )
+        ).tuples()
+        return [_gremium_out(r, settings) for r, settings in rows]
 
     async def list_gremien_admin(self) -> list[GremiumAdminOut]:
         """List the gremien with the number of members and of gremium roles.
@@ -122,7 +125,17 @@ class GremiumOps(ConfigServiceBase):
         membership list marks each row with the same rule (``active``), and the
         members page counts only the active rows.
         """
-        rows = (await self.session.scalars(select(Gremium).order_by(Gremium.name))).all()
+        rows = (
+            (
+                await self.session.execute(
+                    select(Team, TeamMeetingSettings)
+                    .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                    .order_by(Team.name)
+                )
+            )
+            .tuples()
+            .all()
+        )
         today = holders.local_today()
         member_rows = (
             await self.session.execute(
@@ -142,11 +155,11 @@ class GremiumOps(ConfigServiceBase):
         roles: dict[UUID, int] = {gid: int(n) for gid, n in role_rows}
         return [
             GremiumAdminOut(
-                **_gremium_out(r).model_dump(),
+                **_gremium_out(r, settings).model_dump(),
                 member_count=members.get(r.id, 0),
                 role_count=roles.get(r.id, 0),
             )
-            for r in rows
+            for r, settings in rows
         ]
 
     async def create_gremium(self, payload: GremiumCreate, actor: str) -> GremiumOut:
@@ -161,11 +174,17 @@ class GremiumOps(ConfigServiceBase):
                 code="gremium_slug_exists",
             )
         await self._require_cd_variant(payload.cd_variant_id)
-        row = Gremium(
+        row = Team(
             name=payload.name,
             slug=payload.slug,
             cd_variant_id=payload.cd_variant_id,
             default_lang=payload.default_lang,
+            features=list(GREMIUM_FEATURES),
+        )
+        self.session.add(row)
+        await self.session.flush()
+        settings = TeamMeetingSettings(
+            team_id=row.id,
             allow_vote_delegation=payload.allow_vote_delegation,
             delegation_lead_minutes=payload.delegation_lead_minutes,
             delegation_allow_external=payload.delegation_allow_external,
@@ -178,23 +197,23 @@ class GremiumOps(ConfigServiceBase):
             term_start_month=await self._term_start_month(payload.term_start_month),
             protocols_public=payload.protocols_public,
         )
-        self.session.add(row)
+        self.session.add(settings)
         await self.session.flush()
         team_id = await ensure_gremium_team(self.session, row.id, row.name)
         creator = await self.session.scalar(
             select(PrincipalRow.id).where(PrincipalRow.sub == actor)
         )
         await holders.make_new_team_roles(self.session, team_id, creator, actor)
-        await ensure_team_board(self.session, team_id, row.name)
+        await ensure_team_board(self.session, team_id, payload.name)
         await self._audit(
             actor,
             AuditAction.CONFIG_CHANGE,
             "gremium",
             row.id,
-            {"protocolsPublic": row.protocols_public} if row.protocols_public else None,
+            {"protocolsPublic": settings.protocols_public} if settings.protocols_public else None,
         )
         await self.session.commit()
-        return _gremium_out(row)
+        return _gremium_out(row, settings)
 
     async def _term_start_month(self, given: int | None) -> int:
         """Return the term start of a new gremium: the given month, else the setting.
@@ -211,7 +230,9 @@ class GremiumOps(ConfigServiceBase):
     async def gremium_protocols_public(self, gremium_id: UUID) -> bool:
         """Return the flag ``protocols_public`` of a gremium, False when it is missing."""
         value = await self.session.scalar(
-            select(Gremium.protocols_public).where(Gremium.id == gremium_id)
+            select(TeamMeetingSettings.protocols_public).where(
+                TeamMeetingSettings.team_id == gremium_id
+            )
         )
         return bool(value)
 
@@ -221,7 +242,7 @@ class GremiumOps(ConfigServiceBase):
         Raises:
             NotFoundError: No gremium has this id (404).
         """
-        if await self.session.get(Gremium, gremium_id) is None:
+        if await meeting_team(self.session, gremium_id) is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         from app.modules.meetings.protocol_models import Protocol
 
@@ -262,8 +283,9 @@ class GremiumOps(ConfigServiceBase):
             NotFoundError: No gremium has this id.
             ConflictError: The new slug exists already.
         """
-        row = await self.session.get(Gremium, gremium_id)
-        if row is None:
+        row = await meeting_team(self.session, gremium_id)
+        settings = await self.session.get(TeamMeetingSettings, gremium_id)
+        if row is None or settings is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         if payload.slug is not None and payload.slug != row.slug:
             if await self._slug_taken(payload.slug, row.id):
@@ -279,28 +301,28 @@ class GremiumOps(ConfigServiceBase):
             row.cd_variant_id = payload.cd_variant_id
         if payload.default_lang is not None:
             row.default_lang = payload.default_lang
-        _apply_delegation(row, payload)
+        _apply_delegation(settings, payload)
         watch = (await statute_rules(self.session)).guests_watch_with_quorum
-        guests_voted = _guests_vote(row, watch)
-        _apply_quorum(row, payload)
-        if guests_voted and not _guests_vote(row, watch):
+        guests_voted = _guests_vote(settings, watch)
+        _apply_quorum(settings, payload)
+        if guests_voted and not _guests_vote(settings, watch):
             await self._guests_only_watch(row)
         publish = payload.protocols_public
         data: dict[str, object] | None = (
-            {"field": "protocolsPublic", "old": bool(row.protocols_public), "new": publish}
-            if publish is not None and publish != bool(row.protocols_public)
+            {"field": "protocolsPublic", "old": bool(settings.protocols_public), "new": publish}
+            if publish is not None and publish != bool(settings.protocols_public)
             else None
         )
         if data is not None and publish is not None:
-            row.protocols_public = publish
+            settings.protocols_public = publish
         if "chair_role_id" in payload.model_fields_set:
             await self._require_own_role(row.id, payload.chair_role_id)
             _set_chair_role(row, payload.chair_role_id)
         await self._audit(actor, AuditAction.CONFIG_CHANGE, "gremium", row.id, data)
         await self.session.commit()
-        return _gremium_out(row)
+        return _gremium_out(row, settings)
 
-    async def _guests_only_watch(self, row: Gremium) -> None:
+    async def _guests_only_watch(self, row: Team) -> None:
         """Set the open meetings of the Gremium to the guest mode ``watch``.
 
         The mode of a meeting must not outlive the rule of its Gremium: a quorum or
@@ -370,8 +392,9 @@ class GremiumOps(ConfigServiceBase):
         """
         await self._lock_budget_trees(gremium_id)
         row = await self.session.scalar(
-            select(Gremium)
-            .where(Gremium.id == gremium_id)
+            select(Team)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -582,7 +605,7 @@ class GremiumOps(ConfigServiceBase):
 
     async def get_gremium_mail_recipients(self, gremium_id: UUID) -> GremiumMailRecipients:
         """Return the extra protocol recipients (``gremium.protocol_recipients``)."""
-        gremium = await self.session.get(Gremium, gremium_id)
+        gremium = await self.session.get(TeamMeetingSettings, gremium_id)
         if gremium is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         return GremiumMailRecipients(
@@ -597,7 +620,7 @@ class GremiumOps(ConfigServiceBase):
         The list replaces ``gremium.protocol_recipients``. An empty list means no
         extra recipients. The members still receive the protocol.
         """
-        gremium = await self.session.get(Gremium, gremium_id)
+        gremium = await self.session.get(TeamMeetingSettings, gremium_id)
         if gremium is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         gremium.protocol_recipients = list(payload.recipients)

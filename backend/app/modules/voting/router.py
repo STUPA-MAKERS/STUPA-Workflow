@@ -121,7 +121,7 @@ async def create_poll(
     request: Request,
     settings: SettingsDep,
 ) -> VoteOut:
-    """Create the poll or the Umlaufverfahren of a Gremium, without a meeting.
+    """Create the poll or the Umlaufverfahren of a Team, without a meeting.
 
     ``kind: poll`` or ``kind: circular``; a body without ``kind`` is a poll. An
     Umlaufverfahren is a motion with the majority of the members; ``closesAt`` lies at
@@ -329,7 +329,7 @@ async def object_to_circular(
 ) -> VoteOut:
     """Object to an open Umlaufverfahren.
 
-    Each eligible member (``vote.cast`` in the Gremium, a human session) can object.
+    Each eligible member (``vote.cast`` in the Team, a human session) can object.
     The first objection cancels the vote with ``cancelReason: objection``, and the
     audit entry ``vote_cancel`` names the member. A vote of another kind answers 409
     ``not_circular``, a vote that is not open 409 ``vote_not_open``.

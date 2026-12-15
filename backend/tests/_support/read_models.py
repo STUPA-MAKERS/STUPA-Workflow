@@ -3,7 +3,7 @@
 The helpers seed one world against a real schema:
 
 * the Gremium ``StuPa`` with a member who reads through the Gremium read scope
-  (a view cost centre of the Gremium) and has no global read permission,
+  (a view cost centre of the Team) and has no global read permission,
 * an application type with the fields ``title``, ``iban`` (``isPII``) and ``note``,
 * the active flow ``eingang`` -> ``pruefung`` -> ``genehmigt`` with two labelled
   manual transitions,
@@ -37,10 +37,9 @@ from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from tests._support.guest_apps import build_api, guest_settings
-from tests._support.teams_db import add_member
+from tests._support.teams_db import add_meeting_team, add_member
 
 GREMIUM_NAME = "StuPa"
 MEMBER_NAME = "Max Mitglied"
@@ -73,13 +72,12 @@ def form_fields() -> list[FormFieldDef]:
 
 
 async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
-    """Seed the Gremium, the member, the type, the cost centre and the flow."""
+    """Seed the Team, the member, the type, the cost centre and the flow."""
     tag = uuid.uuid4().hex[:8]
     member_sub = f"member-{tag}"
     owner_sub = f"owner-{tag}"
     async with maker() as session:
-        gremium = Gremium(name=GREMIUM_NAME, slug=f"stupa-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name=GREMIUM_NAME, slug=f"stupa-{tag}")
         await session.flush()
         member = PrincipalRow(sub=member_sub, display_name=MEMBER_NAME)
         owner = PrincipalRow(sub=owner_sub, display_name=OWNER_NAME)

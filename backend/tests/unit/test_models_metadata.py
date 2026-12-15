@@ -14,7 +14,8 @@ import app.models  # noqa: F401  — populates Base.metadata
 from app.db import Base
 
 EXPECTED_TABLES = {
-    "gremium",
+    "team",
+    "team_meeting_settings",
     "application_type",
     "form_version",
     "form_field",
@@ -48,7 +49,7 @@ def test_all_core_tables_registered() -> None:
 
 
 def test_uuid_pk_with_gen_random_uuid_default() -> None:
-    pk = _table("gremium").c.id
+    pk = _table("team").c.id
     assert pk.primary_key
     assert "gen_random_uuid()" in str(pk.server_default.arg)  # type: ignore[union-attr]
 
@@ -157,7 +158,7 @@ def test_circular_fk_uses_alter() -> None:
 
 
 MODEL_MODULES = {
-    "gremium": "app.modules.gremien.models",
+    "team_meeting_settings": "app.modules.teams.models",
     "gremium_role": "app.modules.gremien.models",
     "gremium_membership": "app.modules.gremien.models",
     "gremium_membership_mapping": "app.modules.gremien.models",

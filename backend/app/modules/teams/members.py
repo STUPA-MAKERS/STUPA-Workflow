@@ -139,6 +139,21 @@ async def ensure_meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> 
     )
 
 
+async def meeting_team(session: AsyncSession, team_id: uuid.UUID) -> Team | None:
+    """Return the team ``team_id`` when it has meeting settings (spec 003516), else None."""
+    return await session.scalar(
+        select(Team)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == team_id)
+    )
+
+
+async def meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> TeamMeetingSettings:
+    """Return the meeting settings of ``team_id``; a team without them gets the defaults."""
+    row = await session.get(TeamMeetingSettings, team_id)
+    return row if row is not None else TeamMeetingSettings(team_id=team_id)
+
+
 def meeting_team_id() -> ColumnElement[uuid.UUID | None]:
     """The id of a team that has meeting settings, else NULL: the former Gremium id."""
     has = exists().where(TeamMeetingSettings.team_id == Team.id)
@@ -213,9 +228,9 @@ async def team_infos(
 
 
 async def canonical_team_id(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID:
-    """Return the team of an old id of the own team of a Gremium, else ``team_id``.
+    """Return the team of an old id of the own team of a Team, else ``team_id``.
 
-    A request with such an old id acts like a request with the id of the Gremium
+    A request with such an old id acts like a request with the id of the Team
     (spec 003525).
     """
     found = await session.scalar(select(TeamIdAlias.team_id).where(TeamIdAlias.old_id == team_id))

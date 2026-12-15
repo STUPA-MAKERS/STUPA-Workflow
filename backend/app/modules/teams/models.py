@@ -1,7 +1,7 @@
 """The tables of the organisation model (spec 003513).
 
 Every group of persons is a ``team`` (spec 003514): the root team stands for the
-organisation, a Gremium is a team with the feature ``meetings`` and the id of the Gremium,
+organisation, a Gremium is a team with the feature ``meetings`` and the id of the Team,
 a free team and a free board are teams too. A team has roles (``team_role``) with
 permissions of one catalogue (``team_role_permission``, spec 003537). A person holds a
 role through a ``team_membership`` with a term and a source (spec 003518). An

@@ -28,16 +28,16 @@ from app.main import create_app
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team
 from app.modules.todos.models import TodoBoard
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role, logged_in
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, logged_in
 
 pytestmark = pytest.mark.integration
 
@@ -106,9 +106,8 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     """Seed the gremium world, in which the account of the member Bob is deactivated."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
-        g = Gremium(name=f"STUPA {tag}", slug=f"stupa-{tag}", quorum_percent=50)
-        other = Gremium(name=f"AStA {tag}", slug=f"asta-{tag}")
-        s.add_all([g, other])
+        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-{tag}", quorum_percent=50)
+        other = await add_meeting_team(s, name=f"AStA {tag}", slug=f"asta-{tag}")
         await s.flush()
         vorstand = await gremium_role(s, g.id, "vorstand", name="Vorstand")
         member = await gremium_role(s, g.id, "member", ("vote.cast",))
@@ -326,7 +325,7 @@ async def test_overview_logo_url_follows_the_square_logo(
                 size=100,
             )
         )
-        gremium = await s.get(Gremium, w.gremium_id)
+        gremium = await s.get(Team, w.gremium_id)
         assert gremium is not None
         gremium.cd_variant_id = variant.id
         await s.commit()
@@ -335,7 +334,7 @@ async def test_overview_logo_url_follows_the_square_logo(
         assert row["logoUrl"] == f"/api/committees/{w.gremium_id}/logo"
     finally:
         async with maker() as s:
-            gremium = await s.get(Gremium, w.gremium_id)
+            gremium = await s.get(Team, w.gremium_id)
             assert gremium is not None
             gremium.cd_variant_id = None
             await s.flush()

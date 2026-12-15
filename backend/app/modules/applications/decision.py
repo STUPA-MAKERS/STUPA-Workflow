@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.applications.models import Application, ApplicationDecision
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.teams.models import TeamMeetingSettings
 from app.shared.errors import ValidationProblem
 from app.shared.schemas import FrozenStrictCamelModel
 
@@ -535,7 +536,7 @@ async def decisions_by_event(
 
 @dataclass(frozen=True, slots=True)
 class DecisionSource:
-    """Where a decision came from: the Gremium, the meeting and the agenda number."""
+    """Where a decision came from: the Team, the meeting and the agenda number."""
 
     gremium_name: str | None = None
     meeting_title: str | None = None
@@ -545,14 +546,14 @@ class DecisionSource:
 async def decision_source(
     session: AsyncSession, app: Application, row: ApplicationDecision
 ) -> DecisionSource:
-    """Resolve the Gremium, the meeting title and the TOP number of a decision.
+    """Resolve the Team, the meeting title and the TOP number of a decision.
 
     A vote decision names the Gremium of its meeting (else of `eligible_group`), the
     meeting title and the 1-based number of its agenda item. A changed approved amount
     names the Gremium of the decision that allows the change. A manual decision names
     the Gremium of the application.
     """
-    from app.modules.gremien.models import Gremium
+    from app.modules.gremien.models import Team
     from app.modules.meetings.models import Meeting
     from app.modules.voting.models import Vote
 
@@ -577,7 +578,11 @@ async def decision_source(
         else None
     )
     name = (
-        await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
+        await session.scalar(
+            select(Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
+        )
         if gremium_id is not None
         else None
     )

@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy import String, cast, select
 
 from app.modules.applications.webhook_fields import link
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.webhooks.events import WebhookEvent, emit_event
 
 if TYPE_CHECKING:
@@ -47,7 +47,9 @@ async def emit_vote_event(
         The number of new deliveries.
     """
     gremium = await session.scalar(
-        select(Gremium).where(cast(Gremium.id, String) == vote.eligible_group)
+        select(Team)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(cast(Team.id, String) == vote.eligible_group)
     )
     gremium_ref = {"id": str(getattr(gremium, "id", "")), "name": getattr(gremium, "name", "")}
 

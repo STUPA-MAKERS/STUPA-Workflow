@@ -26,9 +26,9 @@ from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.teams_db import add_meeting_team
 
 GUEST_EMAIL = "gast@example.org"
 
@@ -59,8 +59,7 @@ async def seed_guest_flow(maker: async_sessionmaker[AsyncSession]) -> GuestSeed:
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
         app_type = ApplicationType(
             gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False

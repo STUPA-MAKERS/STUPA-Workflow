@@ -119,7 +119,7 @@ async def unarchive_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -
 async def read_team_info(team_id: TeamId, principal: ReaderDep, db: DbSession) -> GremiumInfoOut:
     """Give the Info tab of a free team: the Markdown text, the links and ``canEdit``.
 
-    A member or a manager reads it (403 else). An inherent team gives 404: its Gremium
+    A member or a manager reads it (403 else). An inherent team gives 404: its Team
     carries the Info. A team without a saved Info gives the empty Info with version 0.
     """
     return await TeamInfoService(db).read_info(team_id, principal)

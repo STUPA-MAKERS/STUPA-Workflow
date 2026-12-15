@@ -32,7 +32,6 @@ from app.modules.auth.rbac import vote_group_key
 from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
@@ -44,7 +43,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role, principal_of
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
@@ -78,8 +77,7 @@ async def _seed(session: AsyncSession) -> tuple[Application, dict[str, State]]:
     rejected, which is fail-closed. The application is confirmed, because an unconfirmed
     one rests in the flow.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
@@ -411,7 +409,7 @@ async def test_assert_can_manage_per_gremium_role(session: AsyncSession) -> None
     The holder still may not manage a vote of another Gremium.
 
     The `eligible_group` of the vote holds the Gremium UUID as text. The same holder may
-    not manage a vote of another Gremium, so cross-tenant access is fail-closed.
+    not manage a vote of another Team, so cross-tenant access is fail-closed.
     """
     app, _ = await _seed(session)
     type_row = await session.get(ApplicationType, app.type_id)
@@ -431,8 +429,7 @@ async def test_assert_can_manage_per_gremium_role(session: AsyncSession) -> None
     assert vote_row is not None
     await VotingService(session).assert_can_manage(vote_row, holder)
 
-    other = Gremium(name="Other", slug=f"o-{uuid.uuid4()}")
-    session.add(other)
+    other = await add_meeting_team(session, name="Other", slug=f"o-{uuid.uuid4()}")
     await session.flush()
     foreign_vote = Vote(
         application_id=None,
@@ -520,8 +517,7 @@ async def test_create_counts_the_roster_and_binds_the_gremium(
     assert stored.eligible_count == 2
     assert stored.eligible_group == str(gremium_id)
 
-    other = Gremium(name="Other", slug=f"o-{uuid.uuid4()}")
-    session.add(other)
+    other = await add_meeting_team(session, name="Other", slug=f"o-{uuid.uuid4()}")
     await session.commit()
     with pytest.raises(ValidationProblem) as err:
         await svc.create(

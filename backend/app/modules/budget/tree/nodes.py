@@ -24,7 +24,7 @@ from app.modules.budget.tree.stored import StoredOps
 from app.modules.budget.tree_models import Budget, BudgetExpense, FiscalYear
 from app.modules.budget.tree_rules import _SEP
 from app.modules.budget.tree_schemas import BudgetNodeCreate, BudgetNodeOut, BudgetNodeUpdate
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 
@@ -154,7 +154,7 @@ class NodeOps(StoredOps):
     ) -> None:
         """Refuse a deciding or a viewing Gremium that does not exist.
 
-        The read takes a key-share lock on the Gremium, so it waits for a delete of
+        The read takes a key-share lock on the Team, so it waits for a delete of
         that Gremium and then reads that it is gone. Without the lock the check passes
         and the write breaks the foreign key at its flush.
 
@@ -165,8 +165,9 @@ class NodeOps(StoredOps):
         if gremium_id is None:
             return
         found = await self.session.scalar(
-            select(Gremium.id)
-            .where(Gremium.id == gremium_id)
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
             .with_for_update(read=True, key_share=True)
         )
         if found is None:
@@ -219,7 +220,7 @@ class NodeOps(StoredOps):
     async def create_node(self, payload: BudgetNodeCreate) -> BudgetNodeOut:
         """Create a cost center. A child inherits the Gremium of its parent.
 
-        A budget is not bound to a Gremium, because the flow decides who votes and when,
+        A budget is not bound to a Team, because the flow decides who votes and when,
         not the budget. The optional ``gremiumId`` of a top-level node is validated only
         when it is set. The fiscal start date counts only on the top level. A child
         keeps the defaults.
@@ -237,8 +238,9 @@ class NodeOps(StoredOps):
         if parent is None and payload.gremium_id is not None:
             gremium = (
                 await self.session.execute(
-                    select(Gremium)
-                    .where(Gremium.id == payload.gremium_id)
+                    select(Team)
+                    .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                    .where(Team.id == payload.gremium_id)
                     .with_for_update(read=True, key_share=True)
                 )
             ).scalar_one_or_none()

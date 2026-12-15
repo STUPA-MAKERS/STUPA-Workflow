@@ -446,7 +446,7 @@ async def get_attachment_url(
 
     The route fails closed before the database access: without an identity it answers 401,
     because a difference between 404 and 401 would reveal that the attachment exists. The
-    read check uses the same paths as ``require_app_read`` (read_all, creator and Gremium
+    read check uses the same paths as ``require_app_read`` (read_all, creator and Team
     read), not only the global ``application.read`` permission. A cross-tenant caller is
     authenticated but has no read access, and gets 404 instead of 403, so an outsider cannot
     learn that the attachment exists. An unconfirmed guest submission stays invisible to a

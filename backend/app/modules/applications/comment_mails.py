@@ -82,7 +82,7 @@ async def send_comment_notifications(
     An internal member comment sends no mail at all, because applicants never see it; the
     check comes first, because it makes every other read pointless. The applicant gets the
     mail in the language of the application, the team in the configured default. The
-    applicant never sees a member name: a member comment names the Gremium, an applicant
+    applicant never sees a member name: a member comment names the Team, an applicant
     comment keeps the display name or the localized fallback, as in the web UI. The link
     opens the comments at this comment: for a guest the public applicant page, for an
     account and for the team the application.

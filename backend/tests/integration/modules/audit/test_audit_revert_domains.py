@@ -46,10 +46,10 @@ from app.modules.config_revision.revert import RevertService
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError
-from tests._support.teams_db import ensure_root_holder
+from tests._support.teams_db import add_meeting_team, ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -67,9 +67,8 @@ def _suffix() -> str:
     return uuid.uuid4().hex[:6]
 
 
-async def _gremium(session: AsyncSession) -> Gremium:
-    g = Gremium(name="FS", slug=f"fs-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+async def _gremium(session: AsyncSession) -> Team:
+    g = await add_meeting_team(session, name="FS", slug=f"fs-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return g
 
@@ -297,8 +296,7 @@ def _manager() -> Principal:
 async def _seed_flow(
     session: AsyncSession,
 ) -> tuple[ApplicationType, dict[str, State]]:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

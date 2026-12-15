@@ -423,6 +423,7 @@ async def test_quorate_with_explicit_percent_threshold() -> None:
     svc = _service(session)
     session.scalar_results = [10]
     gremium = _gremium(quorum_percent=50)
+    session.store[GID] = gremium
     assert await svc._quorate(gremium, None, present_count=5) is True
 
 
@@ -432,6 +433,7 @@ async def test_quorate_percent_not_met() -> None:
     svc = _service(session)
     session.scalar_results = [10]
     gremium = _gremium(quorum_percent=60)
+    session.store[GID] = gremium
     assert await svc._quorate(gremium, None, present_count=5) is False
 
 
@@ -448,6 +450,7 @@ async def test_quorate_uses_the_least_number_of_present_persons() -> None:
     session = FakeSession()
     svc = _service(session)
     gremium = _gremium(quorum_percent=50, quorum_min_present=7)
+    session.store[GID] = gremium
     session.scalar_results = [10]
     assert await svc._quorate(gremium, None, present_count=6) is False
     session.scalar_results = [10]
@@ -459,6 +462,7 @@ async def test_quorate_of_a_wiederholungssitzung_uses_the_repeat_quorum() -> Non
     session = FakeSession()
     svc = _service(session)
     gremium = _gremium(quorum_percent=50, repeat_quorum_percent=20)
+    session.store[GID] = gremium
     repeat = cast("Any", SimpleNamespace(kind="repeat", status="live", eligible_count=None))
     normal = cast("Any", SimpleNamespace(kind="ordinary", status="live", eligible_count=None))
     session.scalar_results = [10]
@@ -466,7 +470,8 @@ async def test_quorate_of_a_wiederholungssitzung_uses_the_repeat_quorum() -> Non
     session.scalar_results = [10]
     assert await svc._quorate(gremium, normal, present_count=2) is False
     session.scalar_results = [10]
-    assert await svc._quorate(_gremium(quorum_percent=50), repeat, present_count=2) is False
+    session.store[GID] = _gremium(quorum_percent=50)
+    assert await svc._quorate(session.store[GID], repeat, present_count=2) is False
 
 
 async def test_quorate_none_without_gremium() -> None:
@@ -581,7 +586,7 @@ async def test_finalize_refused_dataset_422(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 async def test_send_subject_and_body_include_gremium_and_date() -> None:
-    """The subject and the body carry the Gremium, the meeting and the date.
+    """The subject and the body carry the Team, the meeting and the date.
 
     The body names the PDF attachment ("liegt als PDF bei").
     """

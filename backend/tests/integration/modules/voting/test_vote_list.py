@@ -17,13 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role, principal_of
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, principal_of
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_meeting,
@@ -64,8 +63,7 @@ async def _other_gremium(session: AsyncSession, flow: VoteFlow) -> VoteFlow:
     The test database holds one active flow, so the second "flow" reuses the application of
     the first and only changes the gremium.
     """
-    gremium = Gremium(name="H", slug=f"h-{uuid.uuid4().hex[:8]}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="H", slug=f"h-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return VoteFlow(
         gremium_id=gremium.id,

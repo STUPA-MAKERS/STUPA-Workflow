@@ -22,10 +22,10 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import load_settings
 from app.shared.config_schemas import FormFieldDef, VoteConfig
+from tests._support.teams_db import add_meeting_team
 from worker.deadlines import process_deadlines
 
 pytestmark = pytest.mark.integration
@@ -51,8 +51,7 @@ async def maker(
 
 
 async def _seed_flow(session: AsyncSession) -> tuple[ApplicationType, dict[str, State]]:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

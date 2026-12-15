@@ -34,6 +34,7 @@ from app.modules.budget.form_options import budget_field_options
 from app.modules.flow.models import Transition
 from app.modules.forms.schemas import EffectiveFormOut
 from app.modules.forms.service import FormsService
+from app.modules.teams.models import TeamMeetingSettings
 
 
 class ReadOps(ApplicationsServiceBase):
@@ -256,7 +257,7 @@ class ReadOps(ApplicationsServiceBase):
 
         The applicant view resolves no meeting, because it shows no meeting link.
         """
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
 
         gremium_ids = {_uuid(d.get("gremiumId")) for d in stored if d} - {None}
@@ -266,7 +267,9 @@ class ReadOps(ApplicationsServiceBase):
         gremien = (
             (
                 await self.session.execute(
-                    select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremium_ids))
+                    select(Team.id, Team.name)
+                    .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                    .where(Team.id.in_(gremium_ids))
                 )
             ).all()
             if gremium_ids
@@ -287,12 +290,13 @@ class ReadOps(ApplicationsServiceBase):
         self, app: Application, *, applicant_view: bool, magic_link_view: bool
     ) -> list[TimelineEventOut]:
         """Build the entries of the later changes of the approval (spec 001621)."""
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
 
         rows = (
             await self.session.execute(
-                select(ApplicationDecision, Gremium.name)
-                .outerjoin(Gremium, Gremium.id == ApplicationDecision.basis_gremium_id)
+                select(ApplicationDecision, Team.name)
+                .outerjoin(Team, Team.id == ApplicationDecision.basis_gremium_id)
+                .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     ApplicationDecision.application_id == app.id,
                     ApplicationDecision.amend_reason.is_not(None),

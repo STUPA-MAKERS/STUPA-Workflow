@@ -5,7 +5,7 @@ group. A past meeting must still show the people who attended it.
 
 The roster of a meeting therefore holds:
 
-- each principal with a membership in the Gremium,
+- each principal with a membership in the Team,
 - each principal who has an attendance record for the meeting, also without
   a membership. A recorded attendance never disappears from the roster,
 - and each delegate who holds a delegation with the voting right in the meeting, also

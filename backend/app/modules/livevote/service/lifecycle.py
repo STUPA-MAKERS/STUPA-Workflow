@@ -24,7 +24,6 @@ from sqlalchemy import select, update
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.guests import GuestEvents, GuestService
 from app.modules.livevote.open_window import check_open, load_meeting_settings
 from app.modules.livevote.repeat import first_meeting_id
@@ -35,6 +34,7 @@ from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.periods import statute_rules
 from app.modules.meetings.present import fix_counts, present_count
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
 from app.shared.errors import (
@@ -628,7 +628,7 @@ class LifecycleOps(HandoverOps):
         Raises:
             ValidationProblem: ``guests_vote_needs_no_quorum`` or ``guests_vote_off``.
         """
-        row = await self.session.get(Gremium, gremium_id)
+        row = await self.session.get(TeamMeetingSettings, gremium_id)
         if (
             getattr(row, "quorum_percent", None) is not None
             and (await statute_rules(self.session)).guests_watch_with_quorum

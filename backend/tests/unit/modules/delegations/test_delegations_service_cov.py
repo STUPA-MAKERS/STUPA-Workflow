@@ -98,8 +98,7 @@ def _gremium(
     external: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        id=GREMIUM_ID,
-        name="StuPa",
+        team_id=GREMIUM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=lead,
         delegation_allow_external=external,
@@ -380,7 +379,7 @@ def _joined_row(me_id: Any, *, outgoing: bool = True) -> tuple[Any, Any, Any]:
         via_pool=False,
         created_at=NOW,
     )
-    return (d, _meeting(), _gremium())
+    return (d, _meeting(), "StuPa")
 
 
 async def test_list_admin_sees_all_with_meeting_filter() -> None:
@@ -478,7 +477,7 @@ async def test_meeting_context_full_with_outgoing_incoming_and_recipients() -> N
         _membership(),
         result(me),
         result(["vote.cast"]),
-        result((out_row, _meeting(), _gremium()), (in_row, _meeting(), _gremium())),
+        result((out_row, _meeting(), "StuPa"), (in_row, _meeting(), "StuPa")),
         _names(
             (me.id, "Me", None),
             (member_a, "Alice", None),
@@ -804,7 +803,7 @@ async def test_out_created_at_falls_back_to_now() -> None:
         created_at=None,
     )
     db = fake_session(_names((me.id, "Me", None), (d.delegate_principal_id, "Other", None)))
-    rows: list[Any] = [(d, _meeting(), _gremium())]
+    rows: list[Any] = [(d, _meeting(), "StuPa")]
     outs = await _svc(db)._out(rows, NOW, me.id)
     assert isinstance(outs[0], DelegationOut)
     assert outs[0].created_at == NOW
@@ -824,7 +823,7 @@ async def test_out_meeting_without_date_serializes_none() -> None:
         created_at=NOW,
     )
     db = fake_session(_names((me.id, "Me", None), (d.delegate_principal_id, "Other", None)))
-    rows: list[Any] = [(d, _meeting(dated=False), _gremium())]
+    rows: list[Any] = [(d, _meeting(dated=False), "StuPa")]
     outs = await _svc(db)._out(rows, NOW, me.id)
     assert outs[0].meeting_date is None
 

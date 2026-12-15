@@ -27,8 +27,9 @@ from app.modules.budget.tree_schemas import (
     ExpenseUpdate,
     FiscalYearCreate,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -42,9 +43,8 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession) -> Gremium:
-    g = Gremium(name="FS Informatik", slug=f"fs-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+async def _gremium(session: AsyncSession) -> Team:
+    g = await add_meeting_team(session, name="FS Informatik", slug=f"fs-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return g
 

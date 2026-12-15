@@ -1574,7 +1574,7 @@ async def test_delete_standalone_cancelled_vote_ok() -> None:
 
 
 async def test_vote_gremium_mismatch_rules() -> None:
-    """The vote of the snapshot Gremium matches. Another Gremium, or no snapshot, is a mismatch.
+    """The vote of the snapshot Gremium matches. Another Team, or no snapshot, is a mismatch.
 
     Without an application row, or outside a vote state, there is nothing to compare.
     """

@@ -526,7 +526,7 @@ def _validate_state_kinds(graph: FlowGraph, key_set: set[str]) -> None:
     """Check the structure of the ``vote`` states.
 
     Only the kinds ``normal`` and ``vote`` exist. A ``vote`` state needs exactly one
-    of ``config.gremiumId`` (a fixed Gremium) or ``config.gremiumSource: "budget"``
+    of ``config.gremiumId`` (a fixed Team) or ``config.gremiumSource: "budget"``
     (the deciding Gremium of the cost center). It also needs exactly two outgoing
     transitions, one with branch ``pass`` and one with branch ``fail``.
 
@@ -714,7 +714,7 @@ class VoteConfig(FrozenStrictCamelModel, frozen=True):
         quorum_basis: ``present`` for a meeting vote: the quorum then counts the present
             persons of the roster and no ballot of a delegation. ``ballots`` for a vote
             without a meeting and for each vote that was created before this field.
-        quorum_min_present: The least number of present roster persons of the Gremium,
+        quorum_min_present: The least number of present roster persons of the Team,
             copied to the vote. It applies to a meeting vote only.
     """
 

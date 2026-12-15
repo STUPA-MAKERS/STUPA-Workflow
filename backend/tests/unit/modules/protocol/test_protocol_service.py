@@ -15,10 +15,10 @@ from uuid import uuid4
 
 import pytest
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService, protocol_storage_key
+from app.modules.teams.models import Team
 from app.settings import get_settings
 from app.shared.errors import ConflictError, NotFoundError, ServiceUnavailableError
 from tests._support.document_service import echo_printer
@@ -67,8 +67,8 @@ def _real_meeting() -> Meeting:
     return meeting
 
 
-def _real_gremium() -> Gremium:
-    gremium = Gremium(name="StuPa", slug="stupa")
+def _real_gremium() -> Team:
+    gremium = Team(name="StuPa", slug="stupa")
     gremium.id = GID
     return gremium
 

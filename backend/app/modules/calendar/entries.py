@@ -32,11 +32,11 @@ from app.modules.calendar.rules import Viewer
 from app.modules.calendar.schemas import EntryOut, TeamRefOut
 from app.modules.events.calendar import events_between
 from app.modules.events.models import Event
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.todos.service import TodoService
 from app.shared.search import escape_like
@@ -188,8 +188,9 @@ class CalendarEntries:
         )
         rows = (
             await self.session.execute(
-                select(Meeting, Gremium.name)
-                .join(Gremium, Gremium.id == Meeting.gremium_id)
+                select(Meeting, Team.name)
+                .join(Team, Team.id == Meeting.gremium_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     Meeting.date.is_not(None),
                     on_clause(Meeting.gremium_id, MEETINGS),
@@ -200,7 +201,7 @@ class CalendarEntries:
                 .limit(limit)
             )
         ).all()
-        return [meeting_entry(meeting, name) for meeting, name in rows]
+        return [meeting_entry(meeting, name or "") for meeting, name in rows]
 
     async def _appointment_entries(
         self, viewer: Viewer, loaded: Sequence[Loaded]

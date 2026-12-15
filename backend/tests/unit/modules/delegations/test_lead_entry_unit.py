@@ -59,8 +59,7 @@ def _meeting(status: str = "live", meeting_date: date | None = FUTURE) -> Simple
 
 def _gremium(*, allow: bool = True) -> SimpleNamespace:
     return SimpleNamespace(
-        id=GREMIUM_ID,
-        name="StuPa",
+        team_id=GREMIUM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=0,
         delegation_allow_external=False,
@@ -350,7 +349,7 @@ async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
     )
     db = fake_session(
         result(me),
-        result((other, _meeting(), _gremium())),
+        result((other, _meeting(), "StuPa")),
         result(),
     )
     db.get_results = [_meeting()]
@@ -382,7 +381,7 @@ async def test_list_for_the_lead_before_the_start_marks_only_own_rows() -> None:
     own = _row(me.id, uuid4())
     db = fake_session(
         result(me),
-        result((foreign, planned, _gremium()), (own, planned, _gremium())),
+        result((foreign, planned, "StuPa"), (own, planned, "StuPa")),
         result(),
     )
     db.get_results = [planned]
@@ -395,7 +394,7 @@ async def test_list_for_the_admin_marks_foreign_rows_before_the_start() -> None:
     me = _person("root")
     planned = _meeting("planned")
     foreign = _row(uuid4(), uuid4())
-    db = fake_session(result(me), result((foreign, planned, _gremium())), result())
+    db = fake_session(result(me), result((foreign, planned, "StuPa")), result())
     out = await _svc(db).list(_actor("root", _ADMIN))
     assert [o.revocable for o in out] == [True]
 

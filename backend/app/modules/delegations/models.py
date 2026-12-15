@@ -31,7 +31,7 @@ from app.db import Base, CreatedAtMixin, UUIDPkMixin
 class MeetingDelegation(UUIDPkMixin, CreatedAtMixin, Base):
     """Delegation for a single meeting that transfers the voting right.
 
-    A delegate can hold several delegations in one meeting, up to the limit of the Gremium
+    A delegate can hold several delegations in one meeting, up to the limit of the Team
     (``delegation_max_per_delegate``). One cast of the delegate writes one ballot for each
     delegator with a voting delegation.
     """

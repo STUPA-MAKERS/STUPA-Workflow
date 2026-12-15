@@ -28,13 +28,18 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.gremien_overview.router import get_notify_queue
 from app.modules.notifications.mail import CapturingMailSender, build_email_message
 from app.modules.notifications.queue import DirectMailQueue
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, add_substitute, gremium_role, logged_in
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_membership,
+    add_substitute,
+    gremium_role,
+    logged_in,
+)
 
 SENT = CapturingMailSender()
 
@@ -94,8 +99,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     """Seed a Gremium: a manager, a member (also in the pool), an inactive member, a pool person."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
-        g = Gremium(name=f"STUPA {tag}", slug=f"stupa-notify-{tag}")
-        s.add(g)
+        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-notify-{tag}")
         await s.flush()
         manager_role = await gremium_role(s, g.id, "manager", ("members.notify",))
         member_role = await gremium_role(s, g.id, "member", ("vote.cast",))

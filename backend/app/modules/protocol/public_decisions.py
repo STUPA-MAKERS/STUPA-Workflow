@@ -25,7 +25,6 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import (
@@ -39,6 +38,7 @@ from app.modules.protocol.public import (
     meeting_day,
     semester_of,
 )
+from app.modules.teams.models import Team
 from app.settings import get_settings
 from app.shared.schemas import FrozenCamelModel
 
@@ -71,13 +71,13 @@ class PublicDecisionPage(FrozenCamelModel, frozen=True):
 
 
 def _decision_out(
-    decision: PublicDecision, protocol: Protocol, meeting: Meeting, gremium: Gremium
+    decision: PublicDecision, protocol: Protocol, meeting: Meeting, gremium: Team
 ) -> PublicDecisionOut:
     day = meeting_day(meeting)
     election = decision.kind == "election"
     return PublicDecisionOut(
         protocolId=protocol.id,
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name, slug=gremium.slug),
+        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name or "", slug=gremium.slug or ""),
         date=day,
         semester=semester_of(day),
         kind=decision.kind,
@@ -112,7 +112,7 @@ def last_results(decisions: Sequence[PublicDecision]) -> list[PublicDecision]:
 
 
 def decisions_of(
-    protocol: Protocol, meeting: Meeting, gremium: Gremium, *, q: str | None = None
+    protocol: Protocol, meeting: Meeting, gremium: Team, *, q: str | None = None
 ) -> list[PublicDecisionOut]:
     """Return the public decisions of one visible protocol, in the agenda order.
 
@@ -157,7 +157,7 @@ def circular_out(row: CircularRow, tz: ZoneInfo) -> PublicDecisionOut | None:
     day = row.closed_at.astimezone(tz).date()
     gremium = row.gremium
     return PublicDecisionOut(
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name, slug=gremium.slug),
+        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name or "", slug=gremium.slug or ""),
         date=day,
         semester=semester_of(day),
         kind="circular",

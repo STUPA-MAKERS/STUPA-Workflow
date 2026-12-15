@@ -142,7 +142,7 @@ class BudgetNodeOut(FrozenCamelModel, frozen=True):
     #: The own switch "Intern" (spec 003011).
     internal: bool = False
     view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
-    #: The own deciding Gremium, the effective one (own or nearest ancestor) and the
+    #: The own deciding Team, the effective one (own or nearest ancestor) and the
     #: node that holds the effective value. The UI shows "inherited from ..." when the
     #: source is an ancestor.
     decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")
@@ -198,7 +198,7 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
     #: The own switch "Intern" (spec 003011).
     internal: bool = False
     view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
-    #: The own deciding Gremium, the effective one (own or nearest ancestor) and the
+    #: The own deciding Team, the effective one (own or nearest ancestor) and the
     #: node that holds the effective value. The UI shows "inherited from ..." when the
     #: source is an ancestor.
     decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")

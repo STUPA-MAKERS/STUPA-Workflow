@@ -21,7 +21,6 @@ from sqlalchemy import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
@@ -29,6 +28,7 @@ from app.modules.protocol.public import PublicSnapshot
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ValidationProblem
 from tests._support.document_service import echo_printer
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -76,9 +76,12 @@ async def _seed(
     free_text: str = "",
 ) -> Protocol:
     """Create a gremium that does not publish, a meeting with one public TOP, and its protocol."""
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    gremium.protocol_recipients = ["verteiler@example.org"]
-    session.add(gremium)
+    gremium = await add_meeting_team(
+        session,
+        name="StuPa",
+        slug=f"g-{uuid.uuid4()}",
+        protocol_recipients=["verteiler@example.org"],
+    )
     await session.flush()
     meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status=status)
     session.add(meeting)

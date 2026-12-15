@@ -70,7 +70,6 @@ from app.modules.delegations.schemas import (
     VoteDelegationStatus,
 )
 from app.modules.gremien.gremium_roles import gremium_member_ids
-from app.modules.gremien.models import Gremium
 from app.modules.gremien.pool import (
     substitute_gremien_for_sub,
     substitutes_for,
@@ -78,6 +77,7 @@ from app.modules.gremien.pool import (
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.roster import planned_start_utc
 from app.modules.teams import holders, substitutes
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.settings import Settings
 from app.shared.errors import (
@@ -319,8 +319,11 @@ class DelegationService:
             raise NotFoundError(f"meeting {meeting_id} not found")
         return meeting
 
-    async def _gremium(self, gremium_id: UUID) -> Gremium:
-        gremium = await self.session.get(Gremium, gremium_id)
+    async def _team_name(self, team_id: UUID) -> str:
+        return await self.session.scalar(select(Team.name).where(Team.id == team_id)) or ""
+
+    async def _gremium(self, gremium_id: UUID) -> TeamMeetingSettings:
+        gremium = await self.session.get(TeamMeetingSettings, gremium_id)
         if gremium is None:
             raise NotFoundError(f"gremium {gremium_id} not found")
         return gremium
@@ -397,7 +400,7 @@ class DelegationService:
 
     async def _out(
         self,
-        rows: list[tuple[MeetingDelegation, Meeting, Gremium]],
+        rows: list[tuple[MeetingDelegation, Meeting, str]],
         now: datetime,
         me_id: UUID | None = None,
         lead_gremien: AbstractSet[UUID] = frozenset(),
@@ -423,7 +426,7 @@ class DelegationService:
                 meeting_title=meeting.title,
                 meeting_date=meeting.date.isoformat() if meeting.date else None,
                 gremium_id=d.gremium_id,
-                gremium_name=gremium.name,
+                gremium_name=gremium_name,
                 delegator_id=d.delegator_principal_id,
                 delegator_name=names.get(d.delegator_principal_id),
                 delegate_id=d.delegate_principal_id,
@@ -439,22 +442,23 @@ class DelegationService:
                 ),
                 direction=self._direction(d, me_id),
             )
-            for d, meeting, gremium in rows
+            for d, meeting, gremium_name in rows
         ]
 
     async def _joined(
         self, *where: ColumnElement[bool]
-    ) -> list[tuple[MeetingDelegation, Meeting, Gremium]]:
+    ) -> list[tuple[MeetingDelegation, Meeting, str]]:
         rows = (
             await self.session.execute(
-                select(MeetingDelegation, Meeting, Gremium)
+                select(MeetingDelegation, Meeting, Team.name)
                 .join(Meeting, Meeting.id == MeetingDelegation.meeting_id)
-                .join(Gremium, Gremium.id == MeetingDelegation.gremium_id)
+                .join(Team, Team.id == MeetingDelegation.gremium_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(*where)
                 .order_by(MeetingDelegation.created_at.desc())
             )
         ).all()
-        return [(d, m, g) for d, m, g in rows]
+        return [(d, m, name or "") for d, m, name in rows]
 
     async def create(self, payload: DelegationCreate, actor: Principal) -> DelegationOut:
         """Create a meeting delegation.
@@ -499,11 +503,11 @@ class DelegationService:
                 errors=[{"field": "delegateId", "msg": "must differ from delegator"}],
             )
 
-        if not await _independently_eligible(self.session, me.id, gremium.id):
+        if not await _independently_eligible(self.session, me.id, gremium.team_id):
             raise ForbiddenError("Only voting members of the meeting's gremium may delegate.")
 
-        pool_ids = await substitutes_for(self.session, gremium.id, me.id)
-        member_ids = await self._member_ids(gremium.id)
+        pool_ids = await substitutes_for(self.session, gremium.team_id, me.id)
+        member_ids = await self._member_ids(gremium.team_id)
         via_pool = delegate.id in pool_ids
         if not via_pool and delegate.id not in member_ids and not gremium.delegation_allow_external:
             raise ForbiddenError("Recipient must be a gremium member or a designated substitute.")
@@ -528,7 +532,9 @@ class DelegationService:
             actor=actor,
             by_lead=False,
         )
-        return (await self._out([(row, meeting, gremium)], now, me.id))[0]
+        return (
+            await self._out([(row, meeting, await self._team_name(row.gremium_id))], now, me.id)
+        )[0]
 
     async def _create_by_lead(
         self, payload: DelegationCreate, delegator_id: UUID, actor: Principal
@@ -561,7 +567,7 @@ class DelegationService:
         now = datetime.now(UTC)
         unlocked = await self._meeting(payload.meeting_id)
         gremium = await self._gremium(unlocked.gremium_id)
-        if not await self._can_manage(gremium.id, actor):
+        if not await self._can_manage(gremium.team_id, actor):
             raise ForbiddenError(
                 "Only the meeting lead may enter a substitution for another member."
             )
@@ -586,7 +592,7 @@ class DelegationService:
             )
         if delegate.sub == actor.sub:
             raise ForbiddenError("The meeting lead cannot name themselves as the substitute.")
-        if not await _independently_eligible(self.session, delegator.id, gremium.id):
+        if not await _independently_eligible(self.session, delegator.id, gremium.team_id):
             raise ForbiddenError(
                 "Only a voting member of the meeting's gremium can be substituted."
             )
@@ -601,7 +607,7 @@ class DelegationService:
                 "The member is present and needs no substitution.",
                 errors=[{"field": "delegatorId", "msg": "member is not missing"}],
             )
-        if delegate.id not in await substitutes_for(self.session, gremium.id, delegator.id):
+        if delegate.id not in await substitutes_for(self.session, gremium.team_id, delegator.id):
             raise ForbiddenError("Recipient must be a pool substitute of the member.")
         row = await self._insert(
             meeting,
@@ -612,12 +618,13 @@ class DelegationService:
             actor=actor,
             by_lead=True,
         )
-        return (await self._out([(row, meeting, gremium)], now, None, {gremium.id}))[0]
+        name = await self._team_name(row.gremium_id)
+        return (await self._out([(row, meeting, name)], now, None, {gremium.team_id}))[0]
 
     async def _insert(
         self,
         meeting: Meeting,
-        gremium: Gremium,
+        gremium: TeamMeetingSettings,
         *,
         delegator: PrincipalRow,
         delegate: PrincipalRow,
@@ -681,7 +688,7 @@ class DelegationService:
 
         row = MeetingDelegation(
             meeting_id=meeting.id,
-            gremium_id=gremium.id,
+            gremium_id=gremium.team_id,
             delegator_principal_id=delegator.id,
             delegate_principal_id=delegate.id,
             delegate_voting=True,
@@ -692,7 +699,7 @@ class DelegationService:
         await self.session.flush()
         data: dict[str, str | bool] = {
             "meetingId": str(meeting.id),
-            "gremiumId": str(gremium.id),
+            "gremiumId": str(gremium.team_id),
             "delegateId": str(delegate.id),
             "delegateVoting": True,
             "viaPool": via_pool,
@@ -867,7 +874,7 @@ class DelegationService:
         now = datetime.now(UTC)
         meeting = await self._meeting(meeting_id)
         gremium = await self._gremium(meeting.gremium_id)
-        await self._assert_can_view_gremium(gremium.id, actor)
+        await self._assert_can_view_gremium(gremium.team_id, actor)
         me = await self._principal_row(sub=actor.sub)
 
         start = meeting_start_utc(meeting, self.settings.local_timezone)
@@ -881,12 +888,12 @@ class DelegationService:
         can_delegate = (
             me is not None
             and gremium.allow_vote_delegation
-            and await _independently_eligible(self.session, me.id, gremium.id)
+            and await _independently_eligible(self.session, me.id, gremium.team_id)
         )
         my_delegation, incoming = (
             await self._own_delegations(meeting.id, me.id, now) if me is not None else (None, [])
         )
-        candidates = await self._candidates(gremium.id, me.id) if me is not None else []
+        candidates = await self._candidates(gremium.team_id, me.id) if me is not None else []
         full = await self._full_delegates(meeting.id, gremium.delegation_max_per_delegate)
         recipients = sorted(
             (r for r in candidates if r.via_pool or r.principal_id not in full),
@@ -895,7 +902,7 @@ class DelegationService:
 
         return MeetingDelegationContext(
             meeting_id=meeting.id,
-            gremium_id=gremium.id,
+            gremium_id=gremium.team_id,
             allow_vote_delegation=gremium.allow_vote_delegation,
             delegation_allow_external=gremium.delegation_allow_external,
             deadline=deadline,
@@ -934,14 +941,14 @@ class DelegationService:
         datetime.now(UTC)
         meeting = await self._meeting(meeting_id)
         gremium = await self._gremium(meeting.gremium_id)
-        await self._assert_can_view_gremium(gremium.id, actor)
+        await self._assert_can_view_gremium(gremium.team_id, actor)
         if delegator_id is not None:
-            return await self._lead_recipients(gremium.id, delegator_id, q, actor)
+            return await self._lead_recipients(gremium.team_id, delegator_id, q, actor)
         me = await self._principal_row(sub=actor.sub)
         if me is None:
             return []
         needle = q.strip().lower()
-        local = await self._candidates(gremium.id, me.id, needle)
+        local = await self._candidates(gremium.team_id, me.id, needle)
         seen = {r.principal_id for r in local} | {me.id}
         external = (
             await self._external_recipients(needle, seen)
@@ -1077,7 +1084,9 @@ class DelegationService:
         ).all()
         transfers = takes_delegations(vote, in_elections=False) or bool(
             await self.session.scalar(
-                select(Gremium.delegation_in_elections).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.delegation_in_elections).where(
+                    TeamMeetingSettings.team_id == gremium_id
+                )
             )
         )
         incoming = [

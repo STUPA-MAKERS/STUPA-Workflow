@@ -27,7 +27,6 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
@@ -36,6 +35,7 @@ from app.modules.voting.models import Vote
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 ADMIN_SUB = "admin-p5a"
 
@@ -124,8 +124,7 @@ async def seed(
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
         writer = PrincipalRow(sub=f"w-{tag}", display_name="W", email=f"w-{tag}@x.de")
         session.add(writer)

@@ -1736,7 +1736,6 @@ def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> N
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
 
@@ -1744,7 +1743,7 @@ _BEFORE_LINK = "a4c71e2b9d05"
 
 
 def _card_world(conn: Connection) -> dict[str, uuid.UUID]:
-    """A Gremium, a person, a board with one column and two cards."""
+    """A Team, a person, a board with one column and two cards."""
     tag = "mig-" + uuid.uuid4().hex[:8]
     ids: dict[str, uuid.UUID] = {}
     ids["gremium"] = conn.execute(
@@ -1879,7 +1878,6 @@ def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
 
@@ -2152,7 +2150,8 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         assert conn.execute(
-            text("SELECT protocol_recipients FROM gremium WHERE id = :g"), {"g": gremium}
+            text("SELECT protocol_recipients FROM team_meeting_settings WHERE team_id = :g"),
+            {"g": gremium},
         ).scalar_one() == ["b@x", "a@x"]
         assert conn.execute(text("SELECT to_regclass('mail_list')")).scalar_one() is None
         assert conn.execute(text("SELECT to_regclass('ballot')")).scalar_one() is None
@@ -2181,7 +2180,6 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
         conn.execute(text("DELETE FROM role_assignment WHERE principal_id = :p"), {"p": principal})
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": principal})
         conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
 
     command.downgrade(alembic_cfg, "b6f901a77cb7")
     with engine.begin() as conn:

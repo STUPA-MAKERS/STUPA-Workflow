@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.models import Applicant, Application
 from app.modules.budget.decision import effective_decision_gremium
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 
 
@@ -83,7 +83,9 @@ async def resolve_application_lang(
         return str(lang)
     if gremium_id is not None:
         gremium_lang = await session.scalar(
-            select(Gremium.default_lang).where(Gremium.id == gremium_id)
+            select(Team.default_lang)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == gremium_id)
         )
         if gremium_lang:
             return str(gremium_lang)

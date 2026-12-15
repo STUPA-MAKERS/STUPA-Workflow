@@ -161,7 +161,7 @@ async def test_overview_member_rows(monkeypatch: pytest.MonkeyPatch) -> None:
     only_undated = _meeting(G2, "planned", None)
     service = _svc(
         result((G1, "vorstand", {"de": "Vorstand"}), (G2, "member", None)),
-        result(g1, g2),
+        result((g1, g1), (g2, g2)),
         result((G1, 3)),
         result(later, live, undated, only_undated),
         result(G1),
@@ -194,9 +194,9 @@ async def test_overview_view_all_marks_foreign_gremien(monkeypatch: pytest.Monke
     )
     dated = _meeting(G2, "planned", date(2099, 1, 1), time(18, 0))
     earlier = _meeting(G2, "planned", date(2098, 1, 1))
-    rows = await _svc(result(), result(g2), result(), result(dated, earlier), result()).overview(
-        ADMIN
-    )
+    rows = await _svc(
+        result(), result((g2, g2)), result(), result(dated, earlier), result()
+    ).overview(ADMIN)
     assert not rows[0].is_member and rows[0].role_key is None and rows[0].role_name is None
     assert rows[0].next_meeting is not None and rows[0].next_meeting.id == earlier.id
 

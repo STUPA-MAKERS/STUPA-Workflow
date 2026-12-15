@@ -42,11 +42,11 @@ from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.mail_actions import NotificationActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.notifications.mail import MailMessage
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 from worker.deadlines import process_deadlines
 
 pytestmark = pytest.mark.integration
@@ -107,8 +107,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession], *, automatic: bool) -> 
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
         app_type = ApplicationType(
             gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False

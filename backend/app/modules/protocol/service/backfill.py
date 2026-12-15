@@ -7,7 +7,6 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, or_, select
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import PublicSnapshot, apply_public_snapshot
 from app.modules.protocol.service.common import (
@@ -17,6 +16,7 @@ from app.modules.protocol.service.common import (
     logger,
 )
 from app.modules.protocol.service.render import RenderOps
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ServiceUnavailableError
 
 
@@ -94,9 +94,10 @@ class BackfillOps(RenderOps):
         """
         rows = await self.session.scalars(
             select(Protocol.gremium_id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(
-                Gremium.protocols_public.is_(True),
+                TeamMeetingSettings.protocols_public.is_(True),
                 Protocol.public_withheld.is_(False),
                 Protocol.public_render_failures < PUBLIC_RENDER_MAX_FAILURES,
                 self._missing_public_clause(),

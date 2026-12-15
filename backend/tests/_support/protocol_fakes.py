@@ -83,7 +83,10 @@ class FakeSession:
         has no entry in the queue either. It gets ``None``, so the render falls back to
         the variant name and the query does not take the result of another one.
         """
-        if "cd_variant" in str(_stmt).lower():
+        text = str(_stmt).lower()
+        if text.startswith("select team.") and "join team_meeting_settings" in text:
+            return self._stored(_stmt)
+        if "cd_variant" in text:
             return None
         if self.scalar_results:
             return self.scalar_results.pop(0)
@@ -91,6 +94,11 @@ class FakeSession:
 
     async def get(self, _model: type, ident: Any) -> Any:
         return self.store.get(ident)
+
+    def _stored(self, stmt: Any) -> Any:
+        """Answer a read of a team with meeting settings by its id from the store."""
+        params = stmt.compile().params.values()
+        return next((self.store[v] for v in params if v in self.store), None)
 
     def add(self, obj: Any) -> None:
         if getattr(obj, "id", None) is None:

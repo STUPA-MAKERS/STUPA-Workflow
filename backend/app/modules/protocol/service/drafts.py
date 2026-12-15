@@ -13,7 +13,6 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.document_store.service import drop_keys, remove_element_documents
 from app.modules.files.cd_resolver import cd_variant_key_for_gremium
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol, ProtocolVoteRef
 from app.modules.protocol import approval
@@ -21,6 +20,7 @@ from app.modules.protocol.markdown import drop_vote_block
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.base import ProtocolServiceBase
 from app.modules.protocol.service.snippets import _snippet, _vote_title
+from app.modules.teams.members import meeting_team
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError, NotFoundError
@@ -57,7 +57,7 @@ class DraftOps(ProtocolServiceBase):
                 "the meeting has not started — its minutes are created on start",
                 code="meeting_not_started",
             )
-        gremium = await self.session.get(Gremium, meeting.gremium_id)
+        gremium = await meeting_team(self.session, meeting.gremium_id)
         cd_variant = await cd_variant_key_for_gremium(self.session, gremium)
         await self.session.execute(
             pg_insert(Protocol)
@@ -321,7 +321,7 @@ class DraftOps(ProtocolServiceBase):
 
         Raises:
             ConflictError: The protocol is not final (409 ``protocol_not_final``).
-            ValidationProblem: The meeting is not another meeting of the same Gremium
+            ValidationProblem: The meeting is not another meeting of the same Team
                 (422 ``invalid_approval_meeting``).
         """
         protocol = await self._get(protocol_id, for_update=True)

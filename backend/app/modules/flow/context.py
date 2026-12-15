@@ -4,7 +4,7 @@
 fills that context from the application, the triggering principal, and derived facts.
 The facts are actor roles and Gremien (manual transitions only), applicant roles and
 Gremien, budget fit, the Gremium of the current vote, whether the cost center has a
-deciding Gremium, and form field values and types for `compare`.
+deciding Team, and form field values and types for `compare`.
 """
 
 from __future__ import annotations

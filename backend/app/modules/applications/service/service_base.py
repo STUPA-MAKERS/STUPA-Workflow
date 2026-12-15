@@ -37,6 +37,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.validation import extract_promoted
+from app.modules.teams.models import TeamMeetingSettings
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import NotFoundError
 
@@ -140,7 +141,7 @@ def system_actor_key(value: str) -> str | None:
 
 
 async def gremium_actor_name(session: AsyncSession, gremium_id: UUID | None) -> str | None:
-    """Return the name of a Gremium, as the applicant view shows it for a member.
+    """Return the name of a Team, as the applicant view shows it for a member.
 
     The applicant view and the comment mail to the applicant show this name
     instead of a member name. Without a Gremium the result is None, so
@@ -148,9 +149,13 @@ async def gremium_actor_name(session: AsyncSession, gremium_id: UUID | None) -> 
     """
     if gremium_id is None:
         return None
-    from app.modules.gremien.models import Gremium
+    from app.modules.gremien.models import Team
 
-    return await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
+    return await session.scalar(
+        select(Team.name)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == gremium_id)
+    )
 
 
 async def pii_keys_for_type(session: AsyncSession, type_id: UUID) -> set[str]:

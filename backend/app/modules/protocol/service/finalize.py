@@ -10,7 +10,6 @@ from sqlalchemy import func, or_, select
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.brand import load_mail_brand
@@ -26,6 +25,8 @@ from app.modules.protocol.service.common import _mark_final, _mark_sent
 from app.modules.protocol.service.render import RenderOps
 from app.modules.protocol.webhook_fields import emit_protocol_finalized
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
 from app.settings import get_settings
 from app.shared.blackout import has_open_marker
 from app.shared.errors import ConflictError, ServiceUnavailableError, ValidationProblem
@@ -268,7 +269,7 @@ class FinalizeOps(RenderOps):
         The public link follows the rule of `public.visible_clause`, applied to the
         protocol in hand.
         """
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        gremium = await meeting_team(self.session, protocol.gremium_id)
         gremium_name = gremium.name if gremium is not None else None
         meeting = await self.session.get(Meeting, protocol.meeting_id)
         day = (
@@ -285,7 +286,13 @@ class FinalizeOps(RenderOps):
         link = protocol_link(settings, protocol.meeting_id)
         public = (
             gremium is not None
-            and bool(getattr(gremium, "protocols_public", False))
+            and bool(
+                getattr(
+                    await self.session.get(TeamMeetingSettings, protocol.gremium_id),
+                    "protocols_public",
+                    False,
+                )
+            )
             and protocol.status == "final"
             and not protocol.public_withheld
             and protocol.public_content is not None

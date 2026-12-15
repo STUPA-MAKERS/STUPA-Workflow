@@ -21,9 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.calendar import service
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
-from tests._support.teams_db import add_membership, gremium_role
+from app.modules.teams.models import Team
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -37,7 +37,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _member_of(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
+async def _member_of(session: AsyncSession, gremium: Team) -> PrincipalRow:
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max", email="m@x.de")
     session.add(p)
     await session.flush()
@@ -54,8 +54,7 @@ async def test_calendar_token_round_trip(session: AsyncSession) -> None:
     An unknown token gives None. An inactive principal blocks the feed, so nothing leaks and
     the endpoint answers 404.
     """
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     member = await _member_of(session, gremium)
     await session.commit()
@@ -78,9 +77,8 @@ async def test_member_meetings_filters(session: AsyncSession) -> None:
 
     A meeting without a date and a meeting of another Gremium drop out.
     """
-    home = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    other = Gremium(name="AStA", slug=f"g-{uuid.uuid4()}")
-    session.add_all([home, other])
+    home = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
+    other = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     member = await _member_of(session, home)
     session.add_all(

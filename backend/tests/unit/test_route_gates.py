@@ -142,7 +142,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/committees/overview"): "GremienService.overview (policy.GREMIUM_VIEW_ALL)",
     ("GET", "/api/committees/{gremium_id}/attendance"): _GREMIUM_VIEW,
     ("GET", "/api/committees/{gremium_id}/attendance/export.xlsx"): (
-        "gremien_overview.router (session.manage in the Gremium)"
+        "gremien_overview.router (session.manage in the Team)"
     ),
     ("GET", "/api/committees/{gremium_id}/attendance/{principal_id}"): _GREMIUM_VIEW,
     ("GET", "/api/committees/{gremium_id}/decisions"): _GREMIUM_VIEW,

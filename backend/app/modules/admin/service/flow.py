@@ -309,7 +309,7 @@ class FlowOps(ConfigServiceBase):
 
         * a non-vote state clears it,
         * a vote state with a fixed `gremiumId` sets that Gremium (as the old code,
-          which read the state config, did after an edit of the Gremium),
+          which read the state config, did after an edit of the Team),
         * a vote state with `gremiumSource: "budget"` keeps a snapshot that exists.
           The vote runs on, and the snapshot stays what the application got on entry.
           An application without a snapshot gets the effective deciding Gremium of

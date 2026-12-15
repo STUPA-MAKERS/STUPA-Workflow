@@ -265,10 +265,10 @@ async def get_gremium_logo(
     principal: Annotated[Principal, Depends(require_principal())],
     if_none_match: Annotated[str | None, Header()] = None,
 ) -> Response:
-    """Stream the square logo of the CD variant of a Gremium, inline.
+    """Stream the square logo of the CD variant of a Team, inline.
 
     The API streams the bytes itself and never hands out a presigned URL. A
-    member of the Gremium, a holder of ``team.view`` and an admin may read
+    member of the Team, a holder of ``team.view`` and an admin may read
     it. Everyone else gets 404, the same answer as for a Gremium without a logo,
     so the route does not tell which Gremien exist.
     """

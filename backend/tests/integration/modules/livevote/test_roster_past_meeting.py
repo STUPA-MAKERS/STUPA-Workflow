@@ -1,7 +1,7 @@
 """The roster of a meeting holds the members and each recorded principal.
 
 A closed meeting keeps the people who attended it. The roster holds the members of
-the Gremium, plus each principal with an attendance record for the meeting, also
+the Team, plus each principal with an attendance record for the meeting, also
 after the OIDC sync removed the membership. A principal without a membership and
 without a record is not on the roster.
 """
@@ -18,9 +18,10 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
 from tests._support.teams_db import add_membership, gremium_role
 from tests.integration.modules.livevote.conftest import seed
 
@@ -144,10 +145,11 @@ async def test_protocol_quorum_reads_the_member_count_of_the_close(
     """
     gremium_id, meeting_id, _ = await _closed_meeting(maker)
     async with maker() as session:
-        gremium = await session.get(Gremium, gremium_id)
+        gremium = await meeting_team(session, gremium_id)
         meeting = await session.get(Meeting, meeting_id)
-        assert gremium is not None and meeting is not None
-        gremium.quorum_percent = 50
+        settings = await session.get(TeamMeetingSettings, gremium_id)
+        assert gremium is not None and meeting is not None and settings is not None
+        settings.quorum_percent = 50
         svc = ProtocolService(session)
         assert await svc._quorate(gremium, meeting, 2) is True
         assert await svc._quorate(gremium, meeting, 1) is False

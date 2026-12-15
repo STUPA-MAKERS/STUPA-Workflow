@@ -48,7 +48,7 @@ async def test_applicant_reads_version_metadata_only(
     """Serve the version metadata only to the applicant.
 
     v2 comes from a member and v3 from the applicant through the magic link. The member edit
-    names the Gremium, the own edits stay the applicant.
+    names the Team, the own edits stay the applicant.
     """
     seed = await seed_read_world(maker)
     app_id = await create_app(maker, seed, actor="applicant")

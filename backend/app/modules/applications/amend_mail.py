@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.mail_data import application_specs, resolve_application_lang
 from app.modules.applications.models import Application
-from app.modules.gremien.models import Gremium
 from app.modules.notifications.links import application_link
 from app.modules.notifications.queue import MailQueue
 from app.modules.notifications.service import NotificationService, filter_recipients_by_preference
@@ -34,6 +33,7 @@ from app.modules.notifications.texts.decisions import (
     AMOUNT_CHANGED_KIND,
     AMOUNT_CHANGED_SUBJECT,
 )
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.money import format_money
 
@@ -68,7 +68,11 @@ async def mail_facts(
     ).first()
     if row is None:
         return None
-    gremium = await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
+    gremium = await session.scalar(
+        select(Team.name)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == gremium_id)
+    )
     return MailFacts(data=row[0], currency=row[1], created_by=row[2], gremium=gremium)
 
 

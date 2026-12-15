@@ -2,7 +2,7 @@
 
 `InvoiceOut.linkedBookings` lists the bookings with the invoice. The full budget view
 sees all of them. A gremium scope sees only the bookings on cost centres in the subtree
-of a node whose `view_gremium_id` is a member Gremium, as the budget tree does.
+of a node whose `view_gremium_id` is a member Team, as the budget tree does.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ from app.modules.budget.tree_schemas import (
     InvoiceCreate,
     InvoiceUpdate,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -38,9 +39,8 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession, name: str) -> Gremium:
-    g = Gremium(name=name, slug=f"g-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+async def _gremium(session: AsyncSession, name: str) -> Team:
+    g = await add_meeting_team(session, name=name, slug=f"g-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return g
 

@@ -1,7 +1,7 @@
 """Integration (real Postgres): the task list shows only what the principal can do.
 
 `GET /applications/tasks` once loaded every confirmed application. It kept a vote state
-for a voter of the application Gremium or for a plain member of the vote Gremium, and a
+for a voter of the application Gremium or for a plain member of the vote Team, and a
 firable transition for every holder of the global `application.transition`. It did not
 check the read access. A voter of Gremium A thus saw the title and the amount of an
 application in a vote of Gremium B, and a transition holder saw every application.
@@ -59,12 +59,12 @@ from app.modules.flow.dispatch import NullActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.router import get_action_dispatcher
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -112,7 +112,7 @@ def settings(migrated: tuple[str, str]) -> Settings:
 
 
 async def _member(
-    session: AsyncSession, sub: str, gremium: Gremium, perms: list[str], tag: str
+    session: AsyncSession, sub: str, gremium: Team, perms: list[str], tag: str
 ) -> PrincipalRow:
     """Create a principal with an active membership and a role with ``perms``."""
     row = PrincipalRow(sub=sub, display_name=sub)
@@ -144,9 +144,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     world = _World()
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = Gremium(name="Gremium A", slug=f"a-{tag}")
-        g_b = Gremium(name="Gremium B", slug=f"b-{tag}")
-        session.add_all([g_a, g_b])
+        g_a = await add_meeting_team(session, name="Gremium A", slug=f"a-{tag}")
+        g_b = await add_meeting_team(session, name="Gremium B", slug=f"b-{tag}")
         await session.flush()
 
         rows = {
@@ -384,7 +383,7 @@ async def test_tasks_per_principal(world: _World, api: FastAPI, db_engine: Async
       entry-state applications, because lead_b cannot read them.
     - mitglied: none; the member reads everything but has no vote and no transition.
     - admin: the open transition on every entry-state application. The admin is in no
-      Gremium, so no ballot.
+      Team, so no ballot.
     - owner: the applicant transition of the own application.
     - token: none; the agent token reads nothing and never casts.
     """

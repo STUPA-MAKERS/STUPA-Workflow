@@ -23,6 +23,7 @@ from app.modules.audit.models import (
     AuditEntry,
 )
 from app.modules.audit.service import AuditService
+from app.modules.teams.models import TeamMeetingSettings
 
 
 def _as_uuid(value: str) -> uuid.UUID | None:
@@ -227,7 +228,7 @@ class AuditLogService(AuditService):
         from app.modules.auth.identity import refs_by_id
         from app.modules.auth.models import Role
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.site_config.models import CdVariant, SiteConfigVersion
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
@@ -248,7 +249,10 @@ class AuditLogService(AuditService):
             select(Application.id, Application.data).where(Application.id.in_(application_ids)),
         )
         gremien = await self._rows_for(
-            gremium_ids, select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremium_ids))
+            gremium_ids,
+            select(Team.id, Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(gremium_ids)),
         )
         types = await self._rows_for(
             form_ids | type_ids,
@@ -362,7 +366,7 @@ class AuditLogService(AuditService):
         from app.modules.budget.plan_rules import version_name
         from app.modules.budget.tree_models import Budget, FiscalYear
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
@@ -372,7 +376,9 @@ class AuditLogService(AuditService):
             select(Application.id, Application.data).where(Application.id.in_(candidates)),
         )
         named_queries = (
-            select(Gremium.id, Gremium.name).where(Gremium.id.in_(candidates)),
+            select(Team.id, Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(candidates)),
             select(Budget.id, Budget.name).where(Budget.id.in_(candidates)),
             select(Meeting.id, Meeting.title).where(Meeting.id.in_(candidates)),
             select(Webhook.id, Webhook.name).where(Webhook.id.in_(candidates)),

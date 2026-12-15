@@ -29,11 +29,11 @@ from app.modules.applications.service.service_base import _title_of
 from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget, BudgetExpense
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
 from app.modules.orders.access import reads_all, reads_free
 from app.modules.orders.models import PurchaseOrder
 from app.modules.orders.rules import Billing, OrderKind
 from app.modules.orders.schemas import OrderApplicationOut
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.paging import Page
 from app.shared.search import dialect_of, trigram_rank
 
@@ -241,12 +241,13 @@ class OrderListing:
                 Application.id,
                 Application.data,
                 Application.gremium_id,
-                Gremium.name,
+                Team.name,
                 Application.approved_amount,
             )
             .join(ApplicationType, ApplicationType.id == Application.type_id)
             .join(State, State.id == Application.current_state_id)
-            .outerjoin(Gremium, Gremium.id == Application.gremium_id)
+            .outerjoin(Team, Team.id == Application.gremium_id)
+            .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(*filters)
         )
         total = await self.session.scalar(select(func.count()).select_from(joined.subquery()))

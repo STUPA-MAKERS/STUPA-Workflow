@@ -36,9 +36,9 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.models import Appointment
 from app.modules.forms.models import FormField
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.orders.models import PurchaseOrder
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.links import GRANT_KINDS, LinkResolver
 from app.modules.todos.models import TodoBoard, TodoCard, TodoCheckItem, TodoColumn
 from app.modules.todos.schemas import TodoLinkDetail, TodoLinkView, TodoViewFact, TodoViewRow
@@ -177,8 +177,9 @@ class LinkViewer:
     async def _meeting(self, target_id: uuid.UUID) -> Built:
         row = (
             await self.session.execute(
-                select(Meeting, Gremium.name)
-                .join(Gremium, Gremium.id == Meeting.gremium_id)
+                select(Meeting, Team.name)
+                .join(Team, Team.id == Meeting.gremium_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(Meeting.id == target_id)
             )
         ).first()

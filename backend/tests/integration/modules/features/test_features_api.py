@@ -22,10 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.features import Feature
 from app.modules.site_config.models import SiteConfigVersion
 from tests._support.guest_apps import seed_guest_flow
+from tests._support.teams_db import add_meeting_team
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -336,8 +336,7 @@ def _vote_graph(gremium_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]
 
 async def _gremium(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = Gremium(name="Parlament", slug=f"p-{uuid.uuid4().hex[:8]}")
-        session.add(row)
+        row = await add_meeting_team(session, name="Parlament", slug=f"p-{uuid.uuid4().hex[:8]}")
         await session.commit()
         return row.id
 

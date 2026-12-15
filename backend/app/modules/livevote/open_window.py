@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import (
     DEFAULT_ABSENCE_LIMIT,
     DEFAULT_ATTENDANCE_KINDS,
@@ -43,6 +42,7 @@ from app.modules.meetings.models import (
 )
 from app.modules.meetings.periods import PERIOD_FIELDS, periods
 from app.modules.meetings.roster import planned_start_utc
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError
 
 AUDIT_TARGET_TYPE = "meeting_settings"
@@ -259,7 +259,11 @@ async def _quorum_guests_only_watch(session: AsyncSession) -> None:
     await session.execute(
         update(Meeting)
         .where(
-            Meeting.gremium_id.in_(select(Gremium.id).where(Gremium.quorum_percent.is_not(None))),
+            Meeting.gremium_id.in_(
+                select(Team.id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(TeamMeetingSettings.quorum_percent.is_not(None))
+            ),
             Meeting.status != "closed",
             Meeting.guests_mode == "vote",
         )

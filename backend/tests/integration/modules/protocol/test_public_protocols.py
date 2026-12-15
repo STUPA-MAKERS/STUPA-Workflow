@@ -28,7 +28,6 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import (
     Meeting,
     MeetingAgendaItem,
@@ -39,6 +38,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from tests._support.document_service import echo_printer
+from tests._support.teams_db import add_meeting_team
 from tests.integration.modules.livevote.conftest import CONFIG
 
 pytestmark = pytest.mark.integration
@@ -77,8 +77,9 @@ async def _seed(
     """Write a closed meeting with a draft protocol. Return gremium, meeting, protocol."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name=f"Gremium {tag}", slug=f"g-{tag}", protocols_public=public)
-        session.add(gremium)
+        gremium = await add_meeting_team(
+            session, name=f"Gremium {tag}", slug=f"g-{tag}", protocols_public=public
+        )
         await session.flush()
         people = {
             name: PrincipalRow(sub=f"{name[:4]}-{tag}", display_name=name)
@@ -510,8 +511,9 @@ async def test_free_text_protocol_without_storage(
     """A meeting without agenda items publishes its free text; without storage no PDF."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name=f"F {tag}", slug=f"f-{tag}", protocols_public=True)
-        session.add(gremium)
+        gremium = await add_meeting_team(
+            session, name=f"F {tag}", slug=f"f-{tag}", protocols_public=True
+        )
         await session.flush()
         meeting = Meeting(gremium_id=gremium.id, title="Klausur", status="closed")
         session.add(meeting)

@@ -600,7 +600,7 @@ async def test_gremium_name_for_none_and_value() -> None:
     assert await svc._gremium_name_for(None) is None
     from types import SimpleNamespace
 
-    svc2 = MeetingService(_QueueSession(get_q=[SimpleNamespace(name="StuPa")]))  # type: ignore[arg-type]
+    svc2 = MeetingService(_QueueSession(scalar_q=[SimpleNamespace(name="StuPa")]))  # type: ignore[arg-type]
     assert await svc2._gremium_name_for(uuid4()) == "StuPa"
     svc3 = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc3._gremium_name_for(uuid4()) is None

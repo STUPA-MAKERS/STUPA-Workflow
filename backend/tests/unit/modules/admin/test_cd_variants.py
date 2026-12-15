@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -38,7 +39,6 @@ from app.modules.files import scanner as scanner_mod
 from app.modules.files.cd_resolver import cd_variant_key_for_gremium, resolve_cd_variant_by_key
 from app.modules.files.scanner import ScanVerdict
 from app.modules.files.storage import StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.cd_logos import (
     ALLOWED_CD_LOGO_MIME,
     MAX_CD_LOGO_BYTES,
@@ -47,6 +47,7 @@ from app.modules.site_config.cd_logos import (
     sniff_cd_logo,
 )
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings, load_settings
 from app.shared.errors import (
     ConflictError,
@@ -120,10 +121,16 @@ class FakeSession:
     async def scalars(self, _stmt: Any) -> FakeResult:
         return self._results.pop(0) if self._results else FakeResult()
 
-    async def scalar(self, _stmt: Any) -> Any:
+    async def scalar(self, stmt: Any) -> Any:
+        text = str(stmt).lower()
+        if self._gets and text.startswith("select team.") and "join team_meeting_settings" in text:
+            self._team = self._gets.pop(0)
+            return self._team
         return self._scalars.pop(0) if self._scalars else None
 
-    async def get(self, _model: Any, _ident: Any) -> Any:
+    async def get(self, model: Any, _ident: Any) -> Any:
+        if model is TeamMeetingSettings and getattr(self, "_team", None) is not None:
+            return self._team
         return self._gets.pop(0) if self._gets else None
 
     def add(self, obj: Any) -> None:
@@ -167,23 +174,27 @@ def variant_row(**kw: Any) -> CdVariant:
     return row
 
 
-def gremium_row(**kw: Any) -> Gremium:
-    """A `Gremium` with every column set. The server defaults only apply on insert."""
-    row = Gremium(
+def gremium_row(**kw: Any) -> Any:
+    """A team with meeting settings with every column set (defaults only apply on insert)."""
+    return SimpleNamespace(
+        id=kw.pop("id", uuid.uuid4()),
         name=kw.pop("name", "StuPa"),
         slug=kw.pop("slug", "stupa"),
         cd_variant_id=kw.pop("cd_variant_id", None),
         default_lang="de",
+        chair_role_id=None,
         allow_vote_delegation=False,
         delegation_lead_minutes=0,
         delegation_allow_external=False,
         delegation_max_per_delegate=2,
         delegation_in_elections=False,
         quorum_percent=None,
+        quorum_min_present=None,
+        repeat_quorum_percent=None,
+        guests_may_vote=False,
         term_start_month=10,
+        protocols_public=False,
     )
-    row.id = kw.pop("id", uuid.uuid4())
-    return row
 
 
 def logo_row(**kw: Any) -> CdVariantLogo:
@@ -661,13 +672,13 @@ async def test_create_gremium_binds_an_existing_cd_variant() -> None:
 
 
 async def test_cd_variant_key_reads_the_referenced_row() -> None:
-    gremium = Gremium(name="StuPa", slug="stupa", cd_variant_id=uuid.uuid4())
+    gremium = Team(name="StuPa", slug="stupa", cd_variant_id=uuid.uuid4())
     session = FakeSession(scalars=["stupa"])
     assert await cd_variant_key_for_gremium(session, gremium) == "stupa"  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("gremium", [None, Gremium(name="X", slug="x", cd_variant_id=None)])
-async def test_cd_variant_key_without_a_variant_is_none(gremium: Gremium | None) -> None:
+@pytest.mark.parametrize("gremium", [None, Team(name="X", slug="x", cd_variant_id=None)])
+async def test_cd_variant_key_without_a_variant_is_none(gremium: Team | None) -> None:
     session = FakeSession()
     assert await cd_variant_key_for_gremium(session, gremium) is None  # type: ignore[arg-type]
 

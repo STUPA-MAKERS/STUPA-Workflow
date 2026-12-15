@@ -1,7 +1,7 @@
 """Integration: the external calendars (spec 000711, 000721, 000722, 000723, 000724, 000729).
 
 Covers the admin writes, the fetch of the worker with a fake fetcher, the entries that
-stay after a failed fetch, the read scope of a calendar for all and of a Gremium
+stay after a failed fetch, the read scope of a calendar for all and of a Team
 calendar, the entries of the Kalender page, the search, the dialog read and the feed.
 """
 

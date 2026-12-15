@@ -415,7 +415,7 @@ async def pass_next_plan_step(
 async def request_plan_step(version_id: UUID, service: ServiceDep) -> PlanOut:
     """Ask the Gremium of the next step for its decision.
 
-    The request creates no vote. The step waits for a meeting of the Gremium, which
+    The request creates no vote. The step waits for a meeting of the Team, which
     takes the plan as an agenda item and votes on it. An accepted vote passes the step.
     """
     out = await service.request_step(version_id)

@@ -419,8 +419,8 @@ class _MailSession:
     async def get(self, model: Any, _pk: Any) -> Any:
         return self.app if model.__name__ == "Application" else _Row(name="StuPa")
 
-    async def scalar(self, _stmt: Any) -> Any:
-        return None
+    async def scalar(self, stmt: Any) -> Any:
+        return _Row(name="StuPa") if str(stmt).startswith("SELECT team.") else None
 
     async def scalars(self, _stmt: Any) -> Any:
         return _ScalarsFirst()

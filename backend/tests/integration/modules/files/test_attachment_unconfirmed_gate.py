@@ -28,9 +28,9 @@ from app.modules.attachments.service import AttachmentService
 from app.modules.files.models import Attachment
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import NotFoundError
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -96,8 +96,7 @@ async def _seed_type(session: AsyncSession) -> tuple[ApplicationType, State]:
 
     This is the canonical seed, the same one as `test_applications_service._seed_type`.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id,
@@ -168,7 +167,7 @@ async def test_unconfirmed_guest_attachments_hidden_from_principal_reads(
 ) -> None:
     """Hide the attachments of an unconfirmed guest application from a principal.
 
-    The default actor "applicant" leaves email_confirmed_at NULL. A principal or Gremium
+    The default actor "applicant" leaves email_confirmed_at NULL. A principal or Team
     read passes `allow_unconfirmed=False` and gets 404: no PII leaks and no existence
     oracle. The owning applicant comes over a magic link with the default True and reads the
     attachments.

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.modules.application_types.models import ApplicationType
 from app.modules.application_types.service import ApplicationTypesService
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -40,8 +40,7 @@ async def _seed_type(
     active: bool = True,
 ) -> ApplicationType:
     """Create an application type. With `active`, link an active form version to it."""
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
 
     app_type = ApplicationType(

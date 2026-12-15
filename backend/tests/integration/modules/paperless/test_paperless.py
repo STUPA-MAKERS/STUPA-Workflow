@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.deps import DbSession, get_current_principal
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.media.models import MarkdownDocument
 from app.modules.media.router import get_media_service
 from app.modules.media.service import MediaService
@@ -37,6 +36,7 @@ from tests._support.guest_apps import build_api, guest_settings
 from tests._support.memory_storage import MemoryStorage
 from tests._support.paperless_fakes import BASE_URL, HOST, TOKEN, FakePaperless
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 from tests.unit.modules.media.test_media_documents import make_pdf
 
 pytestmark = pytest.mark.integration
@@ -91,8 +91,7 @@ async def _meeting(maker: Maker) -> uuid.UUID:
     """Write a Sitzung and return its id."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name=f"StuPa {tag}", slug=f"pl-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name=f"StuPa {tag}", slug=f"pl-{tag}")
         await session.flush()
         await ensure_gremium_team(session, gremium.id, gremium.name)
         meeting = Meeting(gremium_id=gremium.id, title="3. Sitzung", date=date(2026, 11, 2))

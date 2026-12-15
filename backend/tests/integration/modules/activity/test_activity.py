@@ -20,10 +20,10 @@ from app.modules.applications.models import Comment, StatusEvent, SubmissionVers
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.todos.models import TodoAssignee, TodoCard, TodoColumn, TodoComment, TodoEvent
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_meeting_team
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
 from tests.integration.modules.todos.conftest import (
     Api,
@@ -217,9 +217,8 @@ async def test_a_meeting_shows_its_audit_entries(maker: async_sessionmaker[Async
     """Spec 001270/001271: the meetings of my Gremien show up, not those of another."""
     alice, alice_id = await add_person(maker, "Alice")
     async with maker() as session:
-        gremium = Gremium(name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        foreign = Gremium(name="AStA", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add_all([gremium, foreign])
+        gremium = await add_meeting_team(session, name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
+        foreign = await add_meeting_team(session, name="AStA", slug=f"todo-{uuid.uuid4().hex[:8]}")
         await session.flush()
         meeting = Meeting(gremium_id=gremium.id, title="Sitzung 1")
         other = Meeting(gremium_id=foreign.id, title="Sitzung 2")
@@ -354,8 +353,7 @@ async def test_lost_rights_features_and_rounds(
     """
     alice, _ = await add_person(maker, "Alice")
     async with maker() as session:
-        gremium = Gremium(name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
         await session.flush()
         meeting = Meeting(gremium_id=gremium.id, title="Fremd", created_by=alice.sub)
         session.add(meeting)

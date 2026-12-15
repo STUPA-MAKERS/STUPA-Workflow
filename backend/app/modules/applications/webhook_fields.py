@@ -20,7 +20,7 @@ from sqlalchemy import select
 from app.modules.application_types.models import ApplicationType
 from app.modules.applications.models import Applicant, Application
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
+from app.modules.teams.members import meeting_team
 from app.modules.webhooks.events import WebhookEvent, emit_event, has_subscriber
 from app.settings import get_settings
 
@@ -60,7 +60,7 @@ async def _state_ref(session: AsyncSession, state_id: UUID | None) -> dict[str, 
 async def application_fields(session: AsyncSession, app: Application) -> dict[str, Any]:
     """Return every catalog field of an Antrag event."""
     app_type = await session.get(ApplicationType, app.type_id)
-    gremium = None if app.gremium_id is None else await session.get(Gremium, app.gremium_id)
+    gremium = None if app.gremium_id is None else await meeting_team(session, app.gremium_id)
     applicant = await session.scalar(
         select(Applicant).where(Applicant.application_id == app.id).limit(1)
     )

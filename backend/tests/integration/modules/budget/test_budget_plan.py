@@ -63,9 +63,9 @@ from app.modules.budget.tree_schemas import (
 )
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.search.service import SearchService
+from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteCreateInternal
@@ -79,6 +79,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -1011,8 +1012,7 @@ async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
     """
     t = await _tree(session)
     assert (await t.svc.get_plan_steps(t.top.id)).steps == ()
-    gremium = Gremium(id=uuid.uuid4(), slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
     await session.commit()
     await _steps(t, "Beschluss", "Genehmigung", gremium_id=gremium.id)
     out = await t.svc.get_plan_steps(t.top.id)
@@ -1400,8 +1400,7 @@ async def test_each_plan_change_is_audited(session: AsyncSession) -> None:
 
 
 async def _gremium(session: AsyncSession) -> uuid.UUID:
-    gremium = Gremium(id=uuid.uuid4(), slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
     await session.commit()
     return gremium.id
 
@@ -2847,7 +2846,7 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
     node = await session.get_one(Budget, t.exp.id)
     await session.refresh(node)
     assert (node.view_gremium_id, node.decision_gremium_id) == (None, None)
-    assert await session.get(Gremium, gremium) is None
+    assert await meeting_team(session, gremium) is None
 
 
 async def test_the_fiscal_year_writes_its_audit_entries(session: AsyncSession) -> None:
@@ -2907,7 +2906,7 @@ async def test_a_gremium_with_a_budget_is_not_deleted(session: AsyncSession) -> 
     await session.execute(delete(Budget).where(Budget.id == top.id))
     await session.commit()
     await ConfigService(session).delete_gremium(gremium, admin)
-    assert await session.get(Gremium, gremium) is None
+    assert await meeting_team(session, gremium) is None
 
 
 @pytest.mark.parametrize("field", ["viewGremiumId", "decisionGremiumId"])

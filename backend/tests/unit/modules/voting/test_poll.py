@@ -2,7 +2,7 @@
 
 A result-queue fake drives every poll branch: the config rules, the tally of the three
 modes, the ballot shapes, the read with the hidden count, the create
-of a poll of a Gremium, the open check, the close and the edit.
+of a poll of a Team, the open check, the close and the edit.
 """
 
 from __future__ import annotations

@@ -1320,7 +1320,7 @@ class FlowService:
             NotFoundError: The target state does not belong to the flow of the
                 application (404).
             ConflictError: The application has no current state, already sits in the
-                target state, the target vote state has no resolvable Gremium
+                target state, the target vote state has no resolvable Team
                 (`no_vote_gremium`), or a concurrent change moved it first (409).
         """
         app = await self._load_app(application_id, allow_unconfirmed=allow_unconfirmed)

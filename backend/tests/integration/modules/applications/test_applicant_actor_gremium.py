@@ -290,12 +290,12 @@ async def test_comment_mail_to_the_applicant_names_the_gremium(
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The mailbox shows the Gremium, as the comment list does.
+    """The mailbox shows the Team, as the comment list does.
 
     The route gives the display name of the member to the mail sender. The mail to
     the applicant must not show it.
 
-    The team mail may use the member name. The avatar shows the initials of the Gremium, not
+    The team mail may use the member name. The avatar shows the initials of the Team, not
     "MM".
     """
     seed = await seed_read_world(maker)

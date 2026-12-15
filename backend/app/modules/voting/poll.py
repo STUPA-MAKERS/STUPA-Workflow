@@ -263,7 +263,7 @@ class PollService:
         return await has_gremium_permission(self.session, principal, "vote.manage", gremium_id)
 
     async def create(self, payload: PollCreate, principal: Principal, *, now: datetime) -> VoteOut:
-        """Create the poll of a Gremium, as a draft or open at once.
+        """Create the poll of a Team, as a draft or open at once.
 
         The eligible voters are the members with ``vote.cast`` in the Gremium (the
         roster count). Without ``draft`` the poll opens in the same call, with a

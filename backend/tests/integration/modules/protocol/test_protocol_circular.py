@@ -14,14 +14,15 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import PublicFilter, PublicProtocolService
 from app.modules.protocol.public_decisions import list_public_decisions
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.circular import circular_config
 from app.modules.voting.models import SecretBallot, Vote
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -37,15 +38,14 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession) -> Gremium:
-    gremium = Gremium(name="AStA", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+async def _gremium(session: AsyncSession) -> Team:
+    gremium = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     return gremium
 
 
 async def _meeting(
-    session: AsyncSession, gremium: Gremium, title: str, started_at: datetime | None
+    session: AsyncSession, gremium: Team, title: str, started_at: datetime | None
 ) -> Meeting:
     meeting = Meeting(
         gremium_id=gremium.id,
@@ -60,7 +60,7 @@ async def _meeting(
 
 async def _circular(
     session: AsyncSession,
-    gremium: Gremium,
+    gremium: Team,
     question: str,
     closed_at: datetime | None,
     *,
@@ -121,7 +121,9 @@ async def test_the_public_decisions_hold_the_circular_votes_of_a_public_gremium(
     cancelled stay out. The newest close comes first.
     """
     gremium = await _gremium(session)
-    gremium.protocols_public = True
+    settings = await session.get(TeamMeetingSettings, gremium.id)
+    assert settings is not None
+    settings.protocols_public = True
     internal = await _gremium(session)
     await _circular(session, gremium, "Lastenanhänger beschaffen", T0 + timedelta(days=5), yes=3)
     await _circular(

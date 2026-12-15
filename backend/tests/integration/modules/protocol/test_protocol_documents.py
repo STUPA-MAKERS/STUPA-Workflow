@@ -19,10 +19,10 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.document_pages.types import DocumentTypes, TypeTexts
 from app.modules.document_store.models import Document, DocumentType, DocumentVersion
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.dataset import NAME_BAR
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Team
 from tests._support.document_service import FakeDocumentClient, echo_printer
 from tests._support.teams_db import add_membership, drop_memberships, gremium_role
@@ -77,7 +77,7 @@ async def test_the_render_makes_one_document_per_variant_and_a_change_a_version(
             protocol = await session.get(Protocol, s.protocol_id)
             assert protocol is not None
             if round_ == 2:
-                gremium = await session.get(Gremium, protocol.gremium_id)
+                gremium = await meeting_team(session, protocol.gremium_id)
                 assert gremium is not None
                 gremium.name = "Neuer Name"
             await _service(session, storage, client)._render_both(protocol, mail_public=False)

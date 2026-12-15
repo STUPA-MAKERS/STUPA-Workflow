@@ -41,7 +41,7 @@ async def first_meeting_id(
     Raises:
         ValidationProblem: A repeat meeting names no first meeting
             (`repeat_needs_first_meeting`), or the named meeting is unknown, of
-            another Gremium, the meeting itself or a later meeting
+            another Team, the meeting itself or a later meeting
             (`repeat_first_meeting_invalid`). The API answers 422.
     """
     if kind != "repeat":

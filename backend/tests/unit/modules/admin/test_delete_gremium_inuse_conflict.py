@@ -25,7 +25,7 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS
 class _FakeSession:
     """Minimal ``AsyncSession`` stub for ``delete_gremium``.
 
-    The first ``scalar`` returns the locked Gremium, the next ones the ``in_use`` hit
+    The first ``scalar`` returns the locked Team, the next ones the ``in_use`` hit
     and the ``deciding`` hit, or ``None``. ``execute``, ``commit`` and ``delete`` count their calls.
     The test proves that a conflict writes *no* audit row and runs *no* commit.
     """

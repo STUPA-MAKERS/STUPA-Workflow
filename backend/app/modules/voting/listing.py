@@ -27,10 +27,9 @@ from sqlalchemy import cast as sql_cast
 
 from app.modules.auth.policy import admin_bypass, held_gremium_ids
 from app.modules.auth.rbac import VOTE_GROUP_PREFIX
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.teams.features import MEETINGS, has_feature
-from app.modules.teams.models import Team
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting import circular as circular_mod
 from app.modules.voting import poll as poll_mod
 from app.modules.voting.models import Vote, VotedMarker
@@ -233,12 +232,16 @@ async def _decorate(
     gremien = {_gremium_of(v, g) for v, _, g in rows} - {None}
     found = (
         (
-            await session.execute(select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremien)))
+            await session.execute(
+                select(Team.id, Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(gremien))
+            )
         ).all()
         if gremien
         else ()
     )
-    names: dict[UUID, str] = dict(found)
+    names: dict[UUID, str] = {gid: name or "" for gid, name in found}
     positions = await _agenda_positions(session, [v for v, _, _ in rows])
     ballots = await _own_ballots(session, principal.sub, [v for v, _, _ in rows])
     voting = VotingService(session)

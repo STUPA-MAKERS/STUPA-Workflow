@@ -117,7 +117,7 @@ async def approve(
 
     Raises:
         ConflictError: The protocol is not final (409 ``protocol_not_final``).
-        ValidationProblem: The meeting does not exist, belongs to another Gremium, is
+        ValidationProblem: The meeting does not exist, belongs to another Team, is
             the meeting of the protocol itself, is only planned or is an earlier
             meeting (422 ``invalid_approval_meeting``).
     """

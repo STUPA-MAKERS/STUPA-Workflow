@@ -27,6 +27,7 @@ from app.modules.notifications.texts.meetings import (
     BUILTIN_MEETING_BODY,
     BUILTIN_MEETING_SUBJECT,
 )
+from app.modules.teams.models import TeamMeetingSettings
 from app.settings import Settings
 
 logger = logging.getLogger("app.notifications")
@@ -47,7 +48,7 @@ class MeetingMailer:
     async def _meeting_created(
         self, settings: Settings, meeting_id: uuid.UUID, pool: object
     ) -> None:
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
         from app.modules.notifications.recipients import RecipientResolver
 
@@ -58,7 +59,9 @@ class MeetingMailer:
             if meeting is None:
                 return
             gremium_name = await session.scalar(
-                select(Gremium.name).where(Gremium.id == meeting.gremium_id)
+                select(Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id == meeting.gremium_id)
             )
             recipients = await RecipientResolver(session).resolve(
                 [{"kind": "gremium", "ref": str(meeting.gremium_id)}]
@@ -91,7 +94,7 @@ class MeetingMailer:
             logger.exception("absence mail failed (meeting=%s)", meeting_id)
 
     async def _absence_limit(self, settings: Settings, meeting_id: uuid.UUID, pool: object) -> None:
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.livevote.open_window import load_meeting_settings
         from app.modules.meetings.absence import absence_notices, manager_emails
         from app.modules.meetings.models import Meeting
@@ -107,7 +110,9 @@ class MeetingMailer:
             if not recipients:
                 return
             gremium_name = await session.scalar(
-                select(Gremium.name).where(Gremium.id == meeting.gremium_id)
+                select(Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id == meeting.gremium_id)
             )
             service = NotificationService(session, queue=queue, settings=settings)
             for notice in notices:
@@ -148,7 +153,7 @@ class MeetingMailer:
         self, settings: Settings, meeting_id: uuid.UUID, member_sub: str, pool: object
     ) -> None:
         from app.modules.auth.models import Principal as PrincipalRow
-        from app.modules.gremien.models import Gremium
+        from app.modules.gremien.models import Team
         from app.modules.meetings.absence import manager_emails
         from app.modules.meetings.models import Meeting, MeetingAttendance
 
@@ -172,7 +177,9 @@ class MeetingMailer:
             if record is None or not recipients:
                 return
             gremium_name = await session.scalar(
-                select(Gremium.name).where(Gremium.id == meeting.gremium_id)
+                select(Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id == meeting.gremium_id)
             )
             await NotificationService(session, queue=queue, settings=settings).send_kind_mail(
                 recipients,

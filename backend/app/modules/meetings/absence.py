@@ -21,10 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import (
-    DEFAULT_TERM_START_MONTH,
-    Gremium,
-)
+from app.modules.gremien.models import DEFAULT_TERM_START_MONTH
 from app.modules.meetings.models import (
     DEFAULT_ATTENDANCE_KINDS,
     Meeting,
@@ -33,6 +30,7 @@ from app.modules.meetings.models import (
 )
 from app.modules.meetings.periods import counted_kind, term_end, term_start
 from app.modules.teams import holders
+from app.modules.teams.models import TeamMeetingSettings
 
 MANAGE_PERMISSION = "session.manage"
 
@@ -88,7 +86,11 @@ async def unexcused_counts(
 
 async def gremium_term_month(session: AsyncSession, gremium_id: UUID) -> int:
     """Return the month in which a term of the Gremium starts."""
-    stored = await session.scalar(select(Gremium.term_start_month).where(Gremium.id == gremium_id))
+    stored = await session.scalar(
+        select(TeamMeetingSettings.term_start_month).where(
+            TeamMeetingSettings.team_id == gremium_id
+        )
+    )
     return DEFAULT_TERM_START_MONTH if stored is None else int(stored)
 
 

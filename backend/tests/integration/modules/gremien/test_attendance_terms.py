@@ -27,10 +27,9 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.periods import term_start
-from tests._support.teams_db import add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
 from tests.integration.modules.gremien.test_gremien_tab import _client, app_for, maker
 
 __all__ = ["app_for", "maker"]
@@ -57,8 +56,7 @@ async def _terms(maker: async_sessionmaker[AsyncSession]) -> Terms:
     tag = uuid.uuid4().hex[:8]
     start = term_start(datetime.now(UTC).date(), 10)
     async with maker() as s:
-        g = Gremium(name=f"STUPA {tag}", slug=f"stupa-{tag}")
-        s.add(g)
+        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-{tag}")
         await s.flush()
         lead_role = await gremium_role(s, g.id, "lead", ("session.manage",))
         member_role = await gremium_role(s, g.id, "member", ("vote.cast",))

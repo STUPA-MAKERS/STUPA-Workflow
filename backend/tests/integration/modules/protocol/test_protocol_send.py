@@ -18,11 +18,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.files.storage import ObjectStorage, StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.models import TeamMeetingSettings
 from app.shared.errors import ConflictError, ServiceUnavailableError
 from tests._support.document_service import echo_printer
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
@@ -63,7 +63,7 @@ def _service(session: AsyncSession, storage: _Storage, queue: _Queue) -> Protoco
 
 async def _with_list(maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID) -> None:
     async with maker() as session:
-        gremium = await session.get(Gremium, gremium_id)
+        gremium = await session.get(TeamMeetingSettings, gremium_id)
         assert gremium is not None
         gremium.protocol_recipients = ["verteiler@example.org"]
         await session.commit()

@@ -44,12 +44,12 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget, FiscalYear
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.voting.models import Vote
 from app.modules.webhooks.models import Webhook, WebhookDelivery
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef, VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -78,8 +78,7 @@ async def _seed(
 ) -> _Seed:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
         app_type = ApplicationType(
             gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=True

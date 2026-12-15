@@ -7,7 +7,7 @@ The catalog splits into conditions and actor gates. Conditions apply to automati
 manual transitions: `applicantRoleIs`, `applicantCommitteeIs`,
 `applicationTypeIs` (the application type key), `attachmentPresent` (one attachment or
 more), `budgetIs`, `budgetFitsApplication`, `budgetHasDecisionGremium` (the cost center
-has an effective deciding Gremium), `hasField`. `compare` adds a typed
+has an effective deciding Team), `hasField`. `compare` adds a typed
 comparison over a promoted or form field. The combinators `and`, `or` and `not` join
 conditions.
 
@@ -61,7 +61,7 @@ _DATE_OPS: frozenset[str] = _NUMERIC_OPS
 _TEXT_OPS: frozenset[str] = frozenset({"==", "!=", "in"})
 _BOOL_OPS: frozenset[str] = frozenset({"=="})
 
-#: Leaf operators with a string value (role, Gremium, budget or field key). The save
+#: Leaf operators with a string value (role, Team, budget or field key). The save
 #: gate ``validate_guard`` checks the value type of these and of the bool operators,
 #: because a list crashes at runtime as unhashable in ``in frozenset``.
 _STRING_VALUE_OPERATORS: frozenset[str] = frozenset(
@@ -125,7 +125,7 @@ _ACTION_OPTIONAL_FIELD: dict[str, str] = {
 }
 
 #: Recipient kinds of ``notify``. ``voteGremium`` is the Gremium of the current vote
-#: (``application.vote_gremium_id``), ``budgetGremium`` the effective deciding Gremium
+#: (``application.vote_gremium_id``), ``budgetGremium`` the effective deciding Team
 #: of the cost center.
 NOTIFY_RECIPIENT_KINDS: frozenset[str] = frozenset(
     {"gremium", "role", "applicant", "email", "voteGremium", "budgetGremium"}

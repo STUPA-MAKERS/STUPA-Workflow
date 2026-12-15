@@ -28,12 +28,11 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.gremien.membership_sync import sync_principal_memberships
-from app.modules.gremien.models import Gremium
 from app.modules.privacy.service import PrincipalService
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.members import ensure_gremium_team
 from app.modules.teams.models import Membership, OidcMapping, Role
-from tests._support.teams_db import add_membership, principal_of, team_role
+from tests._support.teams_db import add_meeting_team, add_membership, principal_of, team_role
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -41,8 +40,9 @@ pytestmark = pytest.mark.integration
 
 async def _gremium(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = Gremium(name="Rollengremium", slug=f"r-{uuid.uuid4().hex[:8]}")
-        session.add(row)
+        row = await add_meeting_team(
+            session, name="Rollengremium", slug=f"r-{uuid.uuid4().hex[:8]}"
+        )
         await session.flush()
         await ensure_gremium_team(session, row.id, row.name)
         await session.commit()

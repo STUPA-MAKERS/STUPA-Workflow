@@ -20,8 +20,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingSettings
+from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.livevote.conftest import audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -148,7 +148,7 @@ async def _guest_vote_meeting(
     """A planned meeting in the guest mode "vote" of a Gremium that lets guests vote."""
     s = await seed(maker, status="planned")
     async with maker() as session:
-        gremium = await session.get(Gremium, s.gremium_id)
+        gremium = await session.get(TeamMeetingSettings, s.gremium_id)
         meeting = await session.get(Meeting, s.meeting_id)
         settings = await session.get(MeetingSettings, 1)
         assert gremium is not None and meeting is not None

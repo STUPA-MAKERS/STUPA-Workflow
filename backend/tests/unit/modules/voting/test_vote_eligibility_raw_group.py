@@ -3,7 +3,7 @@
 A hostile or misconfigured IdP can emit a group name that equals a gremium UUID string.
 `resolve_principal` puts both raw OIDC group claims and gremium membership keys into
 `Principal.groups`. The cast gate of a gremium-scoped vote needs the namespaced
-`vote:<gremium_id>` key from `rbac.vote_group_key`. Only a real `vote.cast` Gremium
+`vote:<gremium_id>` key from `rbac.vote_group_key`. Only a real `vote.cast` Team
 membership sets that key, so such a claim cannot reach the cast roster.
 """
 

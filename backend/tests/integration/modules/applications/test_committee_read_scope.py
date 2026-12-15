@@ -1,4 +1,4 @@
-"""Integration (real Postgres, testcontainers): Gremium read scope.
+"""Integration (real Postgres, testcontainers): Team read scope.
 
 The tests run against a real schema. A Gremium **member** without the global
 `application.read` permission reads the OWN applications. That member also reads an
@@ -42,12 +42,11 @@ from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.teams.models import Membership
 from app.modules.teams.models import Role as TeamRole
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
-from tests._support.teams_db import add_membership, add_substitute, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, add_substitute, gremium_role
 
 pytestmark = pytest.mark.integration
 
@@ -99,7 +98,7 @@ async def _seed(session: AsyncSession) -> _Scenario:
     state and one vote state per Gremium. Each Gremium has a top node with view_gremium_id
     and a leaf below that carries NO view_gremium_id, which tests the ancestor resolution.
     An actor other than "applicant" confirms the applications. The links go directly onto
-    the model; a vote state carries the snapshot of its Gremium, as the flow engine sets it
+    the model; a vote state carries the snapshot of its Team, as the flow engine sets it
     on entry.
     """
     sc = _Scenario()
@@ -108,9 +107,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     sc.other_sub = f"other-{tag}"
     sc.substitute_sub = f"substitute-{tag}"
 
-    g_member = Gremium(name="Mitglied", slug=f"m-{tag}")
-    g_other = Gremium(name="Fremd", slug=f"o-{tag}")
-    session.add_all([g_member, g_other])
+    g_member = await add_meeting_team(session, name="Mitglied", slug=f"m-{tag}")
+    g_other = await add_meeting_team(session, name="Fremd", slug=f"o-{tag}")
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")

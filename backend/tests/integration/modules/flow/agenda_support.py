@@ -1,6 +1,6 @@
 """Seed helpers for the agenda tests of the flow engine.
 
-The flow has the states `review` (initial), `voting` (a vote state of the Gremium) and
+The flow has the states `review` (initial), `voting` (a vote state of the Team) and
 `done`. The transition `review → voting` carries `addToNextSession` for the Gremium.
 The transition `review → done` carries the same action but leads into a normal state,
 which the engine must refuse with a meeting.
@@ -22,16 +22,17 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
+from app.modules.teams.models import Team
 from app.shared.config_schemas import FormFieldDef
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 
 @dataclass
 class AgendaFlow:
-    gremium: Gremium
-    other_gremium: Gremium
+    gremium: Team
+    other_gremium: Team
     app_type: ApplicationType
     states: dict[str, State]
     to_vote: Transition
@@ -49,9 +50,8 @@ def admin() -> Principal:
 
 async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     tag = uuid.uuid4().hex[:8]
-    gremium = Gremium(name="StuPa", slug=f"stupa-{tag}")
-    other = Gremium(name="AStA", slug=f"asta-{tag}")
-    session.add_all([gremium, other])
+    gremium = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
+    other = await add_meeting_team(session, name="AStA", slug=f"asta-{tag}")
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
@@ -138,7 +138,7 @@ async def make_application(session: AsyncSession, flow: AgendaFlow) -> Applicati
 
 async def make_meeting(
     session: AsyncSession,
-    gremium: Gremium,
+    gremium: Team,
     *,
     day: date | None,
     status: str = "planned",

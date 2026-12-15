@@ -130,7 +130,7 @@ class CircularService:
     async def create(
         self, payload: CircularCreate, principal: Principal, *, now: datetime
     ) -> VoteOut:
-        """Create the circular vote of a Gremium, as a draft or open at once.
+        """Create the circular vote of a Team, as a draft or open at once.
 
         The right is the right that creates a poll of the Gremium (``vote.manage`` or
         the admin role). The eligible voters are the members with ``vote.cast``.

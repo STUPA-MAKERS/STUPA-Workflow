@@ -38,10 +38,9 @@ from app.modules.config_revision.service import ENTITY_FORM, ConfigRevisionServi
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ForbiddenError
-from tests._support.teams_db import ensure_root_holder
+from tests._support.teams_db import add_meeting_team, ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -82,8 +81,7 @@ async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None
     no money moves. With budget.book the same revert runs through.
     """
     svc = BudgetTreeService(session, actor="tester")
-    g = Gremium(name="FS", slug=f"fs-{_suffix()}")
-    session.add(g)
+    g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
     await session.commit()
     top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -105,8 +103,7 @@ async def test_budget_node_revert_requires_budget_structure(
 ) -> None:
     """Require budget.structure for a node revert; a wrong permission is refused."""
     svc = BudgetTreeService(session, actor="tester")
-    g = Gremium(name="FS", slug=f"fs-{_suffix()}")
-    session.add(g)
+    g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
     await session.commit()
     node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
@@ -135,8 +132,7 @@ async def _seeded_form_change(
         entry is the one whose data.revisionId points to the newest config_revision of
         the form entity.
     """
-    g = Gremium(name="G", slug=f"g-{_suffix()}")
-    session.add(g)
+    g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
     await session.flush()
     at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)
@@ -191,8 +187,7 @@ def _manager() -> Principal:
 async def test_status_revert_requires_application_transition(
     session: AsyncSession,
 ) -> None:
-    g = Gremium(name="G", slug=f"g-{_suffix()}")
-    session.add(g)
+    g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
     await session.flush()
     at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)

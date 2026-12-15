@@ -37,10 +37,11 @@ from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.outside_decision import OutsideDecisionIn, record_outside_decision
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError, ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -75,20 +76,21 @@ def _clerk() -> Principal:
 
 
 class _World:
-    def __init__(self, gremium: Gremium, app_type: ApplicationType, states: dict[str, State]):
+    def __init__(self, gremium: Team, app_type: ApplicationType, states: dict[str, State]):
         self.gremium = gremium
         self.app_type = app_type
         self.states = states
 
 
 async def _seed(session: AsyncSession) -> _World:
-    """Create a Gremium, a type with a form and a flow with a vote state.
+    """Create a Team, a type with a form and a flow with a vote state.
 
     The flow: draft → vote (pass → approved, fail → rejected), draft → approved by
     hand, and a second vote state `stuck` without exits.
     """
-    gremium = Gremium(name="Gremium der Kostenstelle", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    gremium = await add_meeting_team(
+        session, name="Gremium der Kostenstelle", slug=f"g-{uuid.uuid4()}"
+    )
     await session.flush()
     app_type = ApplicationType(
         gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

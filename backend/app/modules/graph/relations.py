@@ -24,13 +24,12 @@ from app.modules.calendar.models import Appointment, Invitation
 from app.modules.document_store.models import Document
 from app.modules.events.models import Event
 from app.modules.graph.build import Ref, Relation
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
 from app.modules.web_links.models import LinkedUrl
@@ -116,7 +115,9 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "protocol": select(Protocol.id),
         "vote": select(Vote.id),
         "appointment": select(Appointment.id),
-        "gremium": select(Gremium.id),
+        "gremium": select(Team.id).join(
+            TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id
+        ),
         "invoice": select(Invoice.id),
         "expense": select(BudgetExpense.id),
         "order": select(PurchaseOrder.id),
@@ -182,7 +183,11 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
                 Appointment.id.in_(wanted)
             )
         case "gremium":
-            return select(Gremium.id, none, none).where(Gremium.id.in_(wanted))
+            return (
+                select(Team.id, none, none)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(wanted))
+            )
         case "invoice":
             return select(Invoice.id, Invoice.issue_date, Invoice.created_at).where(
                 Invoice.id.in_(wanted)

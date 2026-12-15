@@ -12,7 +12,6 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.document_store.service import Printer
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.service import MeetingService
 from app.modules.meetings.agenda_service import agenda_order
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
@@ -23,6 +22,7 @@ from app.modules.notifications.service import filter_recipients_by_preference
 from app.modules.protocol.approval import approval_fields
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.common import is_sent
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -98,7 +98,7 @@ class ProtocolServiceBase:
         return f"/api/protocols/{protocol.id}/pdf/public" if stored else None
 
     async def _to_out(self, protocol: Protocol) -> ProtocolOut:
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        gremium = await self.session.get(TeamMeetingSettings, protocol.gremium_id)
         return ProtocolOut(
             id=protocol.id,
             meetingId=protocol.meeting_id,
@@ -187,8 +187,8 @@ class ProtocolServiceBase:
         members = await RecipientResolver(self.session).resolve(
             [{"kind": "gremium", "ref": str(gremium_id)}]
         )
-        gremium = await self.session.get(Gremium, gremium_id)
-        extra = gremium.protocol_recipients if gremium is not None else None
+        settings = await self.session.get(TeamMeetingSettings, gremium_id)
+        extra = settings.protocol_recipients if settings is not None else None
         return list(dict.fromkeys([*members, *(extra or [])]))
 
     async def _mail_recipients(self, protocol: Protocol) -> list[str]:

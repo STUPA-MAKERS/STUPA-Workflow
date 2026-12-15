@@ -62,7 +62,7 @@ class AttachmentService(FilesService):
         """Mirror the visibility of the application.
 
         An unconfirmed guest submission has ``email_confirmed_at IS NULL``. It stays
-        invisible to a principal or a member of the Gremium, exactly as
+        invisible to a principal or a member of the Team, exactly as
         ``list_applications`` and ``list_tasks`` hide it.
 
         An item route without an owning magic-link applicant passes

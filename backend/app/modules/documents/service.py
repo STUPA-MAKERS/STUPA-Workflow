@@ -51,9 +51,10 @@ from app.modules.documents.content import (
 from app.modules.files.models import Attachment
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import EffectiveFormOut
-from app.modules.gremien.models import Gremium
 from app.modules.media.refs import document_path
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import Team
 from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.settings import Settings
@@ -176,8 +177,8 @@ class ApplicationPdfService:
             if isinstance(r, dict) and r.get("label") and r.get("signer")
         )
 
-    async def _gremium(self, gremium_id: uuid.UUID | None) -> Gremium | None:
-        return await self.session.get(Gremium, gremium_id) if gremium_id is not None else None
+    async def _gremium(self, gremium_id: uuid.UUID | None) -> Team | None:
+        return await meeting_team(self.session, gremium_id) if gremium_id is not None else None
 
     async def _file_names(
         self, app_id: uuid.UUID, data: Mapping[str, Any], hidden: frozenset[str]
@@ -206,7 +207,7 @@ class ApplicationPdfService:
         """Build the decision of an Antrag from its newest closed vote (spec 000881).
 
         A passed vote without a deviation writes no decision row, and a rejected vote
-        writes none either. The PDF still names the Gremium, the day and the result.
+        writes none either. The PDF still names the Team, the day and the result.
         """
         vote = await self.session.scalar(
             select(Vote)

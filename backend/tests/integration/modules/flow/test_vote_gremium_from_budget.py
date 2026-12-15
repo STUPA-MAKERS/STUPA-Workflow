@@ -3,7 +3,7 @@
 The flow has the states `review` (initial), `auto` (an entry with an automatic exit),
 `gvote` (a vote state with `gremiumSource: "budget"`), `asta` (the escalation), `done`
 and `rejected`. The cost center tree is `T > C > L`: `C` names Gremium A as its deciding
-Gremium, `L` inherits it, and the sibling `N` has none.
+Team, `L` inherits it, and the sibling `N` has none.
 
 The tests walk this scenario:
 
@@ -16,7 +16,7 @@ The tests walk this scenario:
 4. The vote of Gremium A closes, the branch fires, and the snapshot is cleared.
 
 It also checks the fail-closed rule on every path: no cost center, or a cost center
-without a deciding Gremium, hides the transition, gives 409 on the manual fire, the
+without a deciding Team, hides the transition, gives 409 on the manual fire, the
 force and the audit revert, and keeps the automatic transition from firing.
 """
 
@@ -48,16 +48,15 @@ from app.modules.flow.extras_dispatcher import FlowExtrasActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.teams.models import Membership, Role
+from app.modules.teams.models import Membership, Role, Team
 from app.modules.voting.schemas import VoteCreate
 from app.modules.voting.service import VotingService
 from app.shared.config_schemas import FormFieldDef, VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_member
+from tests._support.teams_db import add_meeting_team, add_member
 
 pytestmark = pytest.mark.integration
 
@@ -100,7 +99,7 @@ async def maker(
     await eng.dispose()
 
 
-async def _member(session: AsyncSession, gremium: Gremium, tag: str) -> Principal:
+async def _member(session: AsyncSession, gremium: Team, tag: str) -> Principal:
     """A member of `gremium` with `vote.cast` and the global transition right."""
     row = PrincipalRow(sub=f"m-{gremium.slug}-{tag}", display_name="M", email=f"{tag}@x.de")
     session.add(row)
@@ -116,9 +115,8 @@ async def _member(session: AsyncSession, gremium: Gremium, tag: str) -> Principa
 async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = Gremium(name="AK A", slug=f"a-{tag}")
-        g_b = Gremium(name="AK B", slug=f"b-{tag}")
-        session.add_all([g_a, g_b])
+        g_a = await add_meeting_team(session, name="AK A", slug=f"a-{tag}")
+        g_b = await add_meeting_team(session, name="AK B", slug=f"b-{tag}")
         await session.flush()
         member_a = await _member(session, g_a, tag)
         member_b = await _member(session, g_b, tag)

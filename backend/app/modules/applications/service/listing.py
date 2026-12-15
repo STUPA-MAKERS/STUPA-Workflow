@@ -40,7 +40,7 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.access import viewed_by
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.i18n import I18nMap
 from app.shared.paging import Page
 from app.shared.search import dialect_of, trigram_rank
@@ -346,10 +346,10 @@ class ListingOps(ApplicationsServiceBase):
         paths mirror `access._committee_can_read`, which the detail view uses:
 
         * a cost center (the node or an ancestor) with `view_gremium_id` in a member
-          Gremium, which opens the whole subtree through the prefix of the tree path,
+          Team, which opens the whole subtree through the prefix of the tree path,
         * the current `vote` state decided by a member Gremium (the snapshot
           `application.vote_gremium_id`), and
-        * legacy: a vote in a meeting of a member Gremium, found over `vote` and
+        * legacy: a vote in a meeting of a member Team, found over `vote` and
           `meeting.gremium_id`.
 
         Both functions must cover the same paths. A listed application must also be
@@ -396,8 +396,14 @@ class ListingOps(ApplicationsServiceBase):
             tid: (n or {}).get(locale) or (n or {}).get("de") or (n or {}).get("en") or ""
             for tid, n in type_rows
         }
-        gremium_rows = (await self.session.execute(select(Gremium.id, Gremium.name))).all()
-        gremium_names = dict(gremium_rows)
+        gremium_rows = (
+            await self.session.execute(
+                select(Team.id, Team.name).join(
+                    TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id
+                )
+            )
+        ).all()
+        gremium_names = {gid: name or "" for gid, name in gremium_rows}
         return type_names, gremium_names
 
     async def list_for_applicant(

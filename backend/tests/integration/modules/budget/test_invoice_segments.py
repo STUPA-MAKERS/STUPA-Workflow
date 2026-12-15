@@ -27,7 +27,7 @@ from app.modules.budget.tree_schemas import (
     InvoiceCreate,
     InvoiceUpdate,
 )
-from app.modules.gremien.models import Gremium
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -51,8 +51,7 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     """
     svc = BudgetTreeService(session)
     suffix = uuid.uuid4().hex[:6]
-    gremium = Gremium(name="Kulturreferat", slug=f"g-{suffix}")
-    session.add(gremium)
+    gremium = await add_meeting_team(session, name="Kulturreferat", slug=f"g-{suffix}")
     await session.commit()
 
     seen = await svc.create_node(BudgetNodeCreate(key=f"S{suffix}", name="Kultur"))

@@ -998,7 +998,7 @@ def _actor(
 ) -> ActivityActor:
     """The actor of a row as the detail page of the item names it.
 
-    In the applicant view a member shows as the Gremium, never by name.
+    In the applicant view a member shows as the Team, never by name.
     """
     if row.applicant_author:
         return ActivityActor(kind="applicant")

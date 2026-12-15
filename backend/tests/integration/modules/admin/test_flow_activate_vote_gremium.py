@@ -3,7 +3,7 @@
 * The save refuses an `assignBudgetFromMap` or `assignBudgetFromApplicantGremium`
   action that names an unknown cost center (422).
 * The activation re-derives the snapshot `vote_gremium_id` of the moved applications:
-  a non-vote state clears it, a fixed vote state sets its Gremium, a vote state with
+  a non-vote state clears it, a fixed vote state sets its Team, a vote state with
   `gremiumSource: "budget"` keeps an existing snapshot and fills a missing one from the
   cost center.
 """
@@ -24,8 +24,8 @@ from app.modules.applications.models import Application
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import State
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_meeting_team
 from tests.integration.modules.admin.test_admin_service import _make_type
 
 pytestmark = pytest.mark.integration
@@ -93,8 +93,7 @@ async def _snapshot(session: AsyncSession, app_id: uuid.UUID) -> uuid.UUID | Non
 
 async def test_save_refuses_unknown_cost_centers(session: AsyncSession) -> None:
     """Refuse unknown cost centers on save; known ones raise nothing."""
-    g = Gremium(name="G", slug=f"g-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+    g = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4().hex[:8]}")
     await session.commit()
     fixed = {"gremiumId": str(g.id)}
     for action in (
@@ -130,8 +129,9 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
     In v2, `gvote` takes the cost center and `fixed` moves to Gremium A.
     """
     tag = uuid.uuid4().hex[:8]
-    g_a, g_b, g_old = (Gremium(name=n, slug=f"{n}-{tag}") for n in ("a", "b", "old"))
-    session.add_all([g_a, g_b, g_old])
+    g_a, g_b, g_old = [
+        await add_meeting_team(session, name=n, slug=f"{n}-{tag}") for n in ("a", "b", "old")
+    ]
     await session.flush()
     budget = Budget(
         parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="T", decision_gremium_id=g_b.id

@@ -30,9 +30,9 @@ from app.modules.applications.access import READ_ALL_PERMISSION, READ_PERMISSION
 from app.modules.budget.access import has_budget_read, viewed_by
 from app.modules.budget.form_options import below_active_only
 from app.modules.budget.tree_models import Budget
-from app.modules.gremien.models import Gremium
 from app.modules.search.schemas import SearchHit, SearchKind, SearchResults
 from app.modules.site_config.features import Feature, active_features
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.i18n import pick_lang, resolve_i18n
 from app.shared.search import dialect_of, trigram_rank
 
@@ -321,19 +321,21 @@ class SearchService:
         """
         if not (principal.has("admin.teams") or principal.has("admin.users")):
             return []
-        where, rank = trigram_rank(
-            q, [Gremium.name, Gremium.slug], dialect=dialect_of(self.session)
-        )
+        where, rank = trigram_rank(q, [Team.name, Team.slug], dialect=dialect_of(self.session))
         rows = (
             await self.session.scalars(
-                select(Gremium).where(where).order_by(rank.desc()).limit(PER_KIND + 1)
+                select(Team)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(where)
+                .order_by(rank.desc())
+                .limit(PER_KIND + 1)
             )
         ).all()
         return [
             SearchHit(
                 kind="gremium",
                 id=str(g.id),
-                title=g.name,
+                title=g.name or "",
                 subtitle=pick_lang(GREMIUM_SUBTITLE, lang),
                 url=HIT_URL["gremium"].format(id=g.id),
             )

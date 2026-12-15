@@ -92,7 +92,6 @@ from app.modules.document_store.models import (
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event, format_event_number
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.clouds import clouds as nextcloud_clouds
@@ -115,7 +114,7 @@ from app.modules.paperless.links import (
 )
 from app.modules.site_config.features import Feature, active_features
 from app.modules.teams.features import MEETINGS, has_feature
-from app.modules.teams.models import Team
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos import link_store
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.grouping import grouped
@@ -907,7 +906,9 @@ class LinkResolver:
             return {}
         rows = (
             await self.session.execute(
-                select(Gremium.id, Gremium.name).where(Gremium.id.in_(wanted))
+                select(Team.id, Team.name)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(wanted))
             )
         ).all()
         return {
@@ -1069,7 +1070,8 @@ class LinkResolver:
 
         found = await self.session.scalar(
             select(Protocol.id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.gremium_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(Protocol.id == protocol_id, visible_clause())
         )
         return found is not None
@@ -1438,14 +1440,13 @@ class LinkResolver:
         visible = await self._gremien_scope(principal)
         if visible is not None and not visible:
             return []
-        where, rank = trigram_rank(
-            term, [Gremium.name, Gremium.slug], dialect=dialect_of(self.session)
-        )
-        in_scope = (Gremium.id.in_(visible),) if visible is not None else ()
+        where, rank = trigram_rank(term, [Team.name, Team.slug], dialect=dialect_of(self.session))
+        in_scope = (Team.id.in_(visible),) if visible is not None else ()
         stmt = (
-            select(Gremium.id)
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(where, *in_scope)
-            .order_by(rank.desc(), Gremium.name, Gremium.id)
+            .order_by(rank.desc(), Team.name, Team.id)
             .limit(PER_KIND)
         )
         return list((await self.session.scalars(stmt)).all())
