@@ -21,12 +21,12 @@
   }
   // A surface has the white edge (spec github.com/STUPA-MAKERS/ui-kit:000605), because no shade sets it apart from the black
   // page: the chain check of the Audit-Log, on a wide screen the pane "Heute" of the start page,
-  // the sheet of the apply wizard, the pane of the graph, the report box of the accessibility
+  // the sheet of the apply wizard, the tiles of the login page, the pane of the graph, the report box of the accessibility
   // statement, the canvas, the inspector and the JSON of the flow editor, the columns of the
   // to-do row view, the cards of Backups and Datenschutz, the week of the calendar, each position and the sum row of a cost breakdown. The day column of the calendar is a plain row group without a surface (spec github.com/STUPA-MAKERS/ui-kit:001770),
   // and each day of the month is a segment with its own edge, so the month has no frame.
   // The edge is a border, so content that scrolls inside the box does not paint over it.
-  .dash--wide .dash__today, .al__verify, .bk__card, .pv__card, .wz__sheet, .gr__pane, .as__report, .fe__sheet, .fe__panel, .fe__json pre, .br__col, .br__list, .pos__card, .pos__total, .pv__total {
+  .dash--wide .dash__today, .al__verify, .bk__card, .pv__card, .wz__sheet, .lg__card, .gr__pane, .as__report, .fe__sheet, .fe__panel, .fe__json pre, .br__col, .br__list, .pos__card, .pos__total, .pv__total {
     border: var(--vh-edge) !important;
   }
   // The columns of the week paint over an outline, so its edge is a layer on top.
