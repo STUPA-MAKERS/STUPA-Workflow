@@ -1179,7 +1179,7 @@ specs/
 | [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
 | [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | approved |
 | [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
-| [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | draft |
+| [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
 | [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
