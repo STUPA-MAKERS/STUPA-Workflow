@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.applications.models import Applicant, Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingGuest
@@ -26,8 +25,7 @@ from app.modules.protocol.schemas import KnownNameOut
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.guest_apps import seed_guest_flow
-from tests._support.teams_db import add_member
-from tests._support.teams_db import principal_of
+from tests._support.teams_db import add_member, principal_of
 
 pytestmark = pytest.mark.integration
 

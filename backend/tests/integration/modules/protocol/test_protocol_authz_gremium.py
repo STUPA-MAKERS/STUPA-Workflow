@@ -34,8 +34,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_membership, gremium_role
-from tests._support.teams_db import principal_of
+from tests._support.teams_db import add_membership, gremium_role, principal_of
 
 pytestmark = pytest.mark.integration
 
