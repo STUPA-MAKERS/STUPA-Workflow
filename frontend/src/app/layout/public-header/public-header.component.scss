@@ -98,12 +98,15 @@
   .pub__crumbs ::ng-deep [aria-current='page'] {
     flex-grow: 1;
   }
+  .pub__crumbs ::ng-deep [aria-current='page'] .btn {
+    width: 100%;
+  }
   // A short segment shows three round dots on the middle of the line.
   .pub__more {
     display: inline-block;
     width: 22px;
-    height: 6px;
-    vertical-align: middle;
+    height: 1lh;
+    vertical-align: top;
     background: radial-gradient(circle, currentColor 2.6px, transparent 3px) 0 50% / 8px 6px repeat-x;
   }
   // Only when every other segment is short does the current name end with "…".
