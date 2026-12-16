@@ -13,7 +13,6 @@ from . import (
     applications,
     budget,
     budget_plan,
-    teams,
     documents,
     events,
     finance,
@@ -23,6 +22,7 @@ from . import (
     orders,
     session,
     settings,
+    teams,
     todos,
 )
 

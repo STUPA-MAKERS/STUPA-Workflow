@@ -20,22 +20,16 @@ from .meetings import download_to
 group = ToolGroup()
 
 
-
-
 @group.tool
 async def list_cd_variant_options() -> list:
     """List the CD variants (id, key, name) for the variant of a Team."""
     return await api().get("/cd-variants")
 
 
-
-
 @group.tool
 async def team_members(team_id: str, former: bool = False) -> list:
     """List the members of a Team by role, or the former members with `former=True`."""
-    return await api().get(
-        f"/teams/{team_id}/members", params=params(former=former or None)
-    )
+    return await api().get(f"/teams/{team_id}/members", params=params(former=former or None))
 
 
 @group.tool
@@ -122,10 +116,6 @@ async def export_team_attendance_xlsx(
     )
 
 
-
-
-
-
 @group.tool
 async def notify_team_members(team_id: str, subject: str, message: str) -> dict:
     """Mail a message to every member and pool substitute of a Team, the sender included.
@@ -161,6 +151,12 @@ async def download_team_logo(team_id: str, target_path: str, overwrite: bool = F
         overwrite=overwrite,
         fallback=f"logo-{team_id}",
     )
+
+
+@group.tool
+async def team_meeting_settings(team_id: str) -> dict:
+    """Read the meeting settings of a Team: quorum, delegations, Vorsitz role, protocols."""
+    return await api().get(f"/teams/{team_id}/meeting-settings")
 
 
 @group.tool
@@ -291,9 +287,7 @@ async def list_votes(
     """
     return await api().get(
         "/votes",
-        params=params(
-            status=status, teamId=team_id, q=q, kind=kind, limit=limit, offset=offset
-        ),
+        params=params(status=status, teamId=team_id, q=q, kind=kind, limit=limit, offset=offset),
     )
 
 

@@ -18,8 +18,6 @@ from ._common import ToolGroup, api, params
 group = ToolGroup()
 
 
-
-
 @group.tool
 async def list_cd_variants() -> dict:
     """List the corporate-design variants. Requires admin.cd_variants or admin.teams.
@@ -88,9 +86,7 @@ async def set_team_mail_recipients(team_id: str, recipients: list[str]) -> dict:
     The call is an idempotent PUT. An empty list sends the protocol to the members
     only. Requires admin.teams.
     """
-    return await api().put(
-        f"/teams/{team_id}/mail-recipients", json={"recipients": recipients}
-    )
+    return await api().put(f"/teams/{team_id}/mail-recipients", json={"recipients": recipients})
 
 
 @group.tool

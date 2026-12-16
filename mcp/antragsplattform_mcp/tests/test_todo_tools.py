@@ -153,5 +153,3 @@ def test_todo_comment_without_and_with_mentions(fake_api: _FakeApi) -> None:
             {"body": "@Anna bitte", "mentions": ["p1"]},
         ),
     ]
-
-
