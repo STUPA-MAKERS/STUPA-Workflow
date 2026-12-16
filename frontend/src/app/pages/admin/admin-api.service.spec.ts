@@ -212,7 +212,7 @@ describe('AdminApiService — real mode (contract)', () => {
   it('GETs the public preview of a team', () => {
     let got: unknown;
     s.getTeamPublicPreview('g-1').subscribe((p) => (got = p));
-    const req = http.expectOne('/api/admin/teams/g-1/public-preview');
+    const req = http.expectOne('/api/teams/g-1/public-preview');
     expect(req.request.method).toBe('GET');
     req.flush({ finalCount: 3, missingCount: 1 });
     expect(got).toEqual({ finalCount: 3, missingCount: 1 });
@@ -233,7 +233,7 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(http.expectOne('/api/admin/application-types/t2/form-versions').request.method).toBe('POST');
 
     s.listTeams().subscribe();
-    http.expectOne('/api/admin/teams').flush([]);
+    http.expectOne('/api/teams').flush([]);
     s.listRoles().subscribe();
     http.expectOne('/api/admin/roles').flush([]);
 
@@ -281,20 +281,20 @@ describe('AdminApiService — real mode (contract)', () => {
 
   it('PATCHes/DELETEs a team and gets/sets mail recipients', () => {
     s.updateTeam('g-9', { name: 'X' }).subscribe();
-    expect(http.expectOne('/api/admin/teams/g-9').request.method).toBe('PATCH');
+    expect(http.expectOne('/api/teams/g-9').request.method).toBe('PATCH');
 
     s.deleteTeam('g-9').subscribe();
-    expect(http.expectOne('/api/admin/teams/g-9').request.method).toBe('DELETE');
+    expect(http.expectOne('/api/teams/g-9').request.method).toBe('DELETE');
 
-    s.createTeam({ name: 'X', slug: 'x', cdVariantId: 'cd-stupa', defaultLang: 'de' }).subscribe();
-    expect(http.expectOne('/api/admin/teams').request.method).toBe('POST');
+    s.createTeam({ name: 'X', cdVariantId: 'cd-stupa', defaultLang: 'de' }).subscribe();
+    expect(http.expectOne('/api/teams').request.method).toBe('POST');
 
     s.getTeamMailRecipients('g-9').subscribe();
-    expect(http.expectOne('/api/admin/teams/g-9/mail-recipients').request.method).toBe('GET');
+    expect(http.expectOne('/api/teams/g-9/mail-recipients').request.method).toBe('GET');
 
     let recv: string[] | undefined;
     s.setTeamMailRecipients('g-9', ['a@b.org']).subscribe((r) => (recv = r.recipients));
-    const put = http.expectOne('/api/admin/teams/g-9/mail-recipients');
+    const put = http.expectOne('/api/teams/g-9/mail-recipients');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toEqual({ recipients: ['a@b.org'] });
     put.flush({ recipients: ['a@b.org'] });
@@ -738,29 +738,29 @@ describe('AdminApiService — real mode (contract)', () => {
   /** The helper delegates to updateTeamRole. */
   it('wires team-role CRUD + permission helper', () => {
     s.listTeamRoles('g1').subscribe();
-    http.expectOne('/api/admin/teams/g1/roles').flush([]);
+    http.expectOne('/api/roles?teamId=g1').flush([]);
 
     s.createTeamRole('g1', { key: 'k', name: { de: 'N' } }).subscribe();
-    expect(http.expectOne('/api/admin/teams/g1/roles').request.method).toBe('POST');
+    expect(http.expectOne('/api/teams/g1/roles').request.method).toBe('POST');
 
     s.updateTeamRole('gr-9', { name: { de: 'N2' } }).subscribe();
-    expect(http.expectOne('/api/admin/team-roles/gr-9').request.method).toBe('PATCH');
+    expect(http.expectOne('/api/roles/gr-9').request.method).toBe('PATCH');
 
     s.saveTeamRolePermissions('gr-9', ['vote.cast']).subscribe();
-    const pr = http.expectOne('/api/admin/team-roles/gr-9');
+    const pr = http.expectOne('/api/roles/gr-9');
     expect(pr.request.body).toEqual({ permissions: ['vote.cast'] });
     pr.flush({ id: 'gr-9', teamId: 'g1', key: 'k', name: {} });
 
     s.deleteTeamRole('gr-9').subscribe();
-    expect(http.expectOne('/api/admin/team-roles/gr-9').request.method).toBe('DELETE');
+    expect(http.expectOne('/api/roles/gr-9').request.method).toBe('DELETE');
   });
 
   it('wires the team membership and the membership/role mapping endpoints', () => {
     s.listTeamMemberships('g1').subscribe();
-    http.expectOne('/api/admin/teams/g1/memberships').flush([]);
+    http.expectOne('/api/teams/g1/members').flush([]);
 
     s.listTeamRoles('g1', { quiet: true }).subscribe();
-    http.expectOne('/api/admin/teams/g1/roles').flush([]);
+    http.expectOne('/api/roles?teamId=g1').flush([]);
 
     s.listMembershipMappings().subscribe();
     http.expectOne('/api/admin/team-membership-mappings').flush([]);
