@@ -11,7 +11,6 @@ import type {
   FlowGraph,
   FlowGroup,
   Guard,
-  GuardLeafOperator,
   NotifyRecipient,
   NotifyRecipientKind,
   StateConfig,
