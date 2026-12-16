@@ -2,9 +2,9 @@
 id: "003522"
 title: The panes of a decision and a protocol have their action in the page header
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation:
   - frontend/src/app/features/public-protocols/public-decision-detail.component.html
   - frontend/src/app/features/public-protocols/public-protocol-detail.component.html
