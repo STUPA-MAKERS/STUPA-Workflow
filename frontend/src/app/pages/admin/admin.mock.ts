@@ -221,8 +221,8 @@ export const MOCK_PRINCIPALS: readonly AdminPrincipal[] = [
 export const MOCK_GREMIUM_STUPA_ID = 'g0000000-0000-0000-0000-000000000001';
 
 export const MOCK_GREMIEN: readonly Gremium[] = [
-  { id: MOCK_GREMIUM_STUPA_ID, name: 'Studierendenparlament', slug: 'stupa', cdVariantId: 'cd-stupa', defaultLang: 'de', allowVoteDelegation: true, delegationLeadMinutes: 60, delegationAllowExternal: false, delegationMaxPerDelegate: 2, delegationInElections: false, quorumPercent: 50 },
-  { id: 'g-asta', name: 'AStA', slug: 'asta', cdVariantId: 'cd-asta', defaultLang: 'de', allowVoteDelegation: false, delegationLeadMinutes: 0, delegationAllowExternal: false, quorumPercent: null },
+  { id: MOCK_GREMIUM_STUPA_ID, name: 'Studierendenparlament', cdVariantId: 'cd-stupa', defaultLang: 'de', allowVoteDelegation: true, delegationLeadMinutes: 60, delegationAllowExternal: false, delegationMaxPerDelegate: 2, delegationInElections: false, quorumPercent: 50 },
+  { id: 'g-asta', name: 'AStA', cdVariantId: 'cd-asta', defaultLang: 'de', allowVoteDelegation: false, delegationLeadMinutes: 0, delegationAllowExternal: false, quorumPercent: null },
 ];
 
 /**
@@ -242,10 +242,10 @@ export const MOCK_ROLES: readonly Role[] = [
  * and one own role of the Studierendenparlament.
  */
 export const MOCK_GREMIUM_ROLES: readonly GremiumRole[] = [
-  ...MOCK_GREMIEN.flatMap((g) => [
-    { id: `gr-${g.slug}-vorstand`, gremiumId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${g.slug}-manager`, gremiumId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${g.slug}-member`, gremiumId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['vote.cast'] },
+  ...MOCK_GREMIEN.map((g) => ({ g, k: g.id === MOCK_GREMIUM_STUPA_ID ? 'stupa' : 'asta' })).flatMap(({ g, k }) => [
+    { id: `gr-${k}-vorstand`, gremiumId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
+    { id: `gr-${k}-manager`, gremiumId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
+    { id: `gr-${k}-member`, gremiumId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['vote.cast'] },
   ]),
   { id: 'gr-stupa-protokoll', gremiumId: MOCK_GREMIUM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['vote.cast', 'protocol.write'] },
 ];

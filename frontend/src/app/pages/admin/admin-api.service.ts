@@ -11,11 +11,21 @@ import {
   type StatusList,
   type StatusListKind,
 } from '@core/api/statuses.service';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, type HttpContext, HttpParams } from '@angular/common/http';
 import { searchWords, textsMatch } from './list-search';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { Injectable, inject, signal } from '@angular/core';
-import { type Observable, map, of, throwError } from 'rxjs';
+import { type Observable, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import {
+  MEETING_TEAM_FEATURES,
+  meetingSettingsOf,
+  roleRow,
+  teamRow,
+  type RoleWire,
+  type TeamMeetingSettingsWire,
+  type TeamMemberWire,
+  type TeamWire,
+} from './admin-team-wire';
 import { API_BASE_URL, USE_MOCK_API } from '@core/api/api.config';
 import { I18nService } from '@core/i18n/i18n.service';
 import { mapDiff } from '@core/api/mappers';
@@ -313,23 +323,53 @@ export class AdminApiService {
         })),
       );
     }
-    return this.http.get<Gremium[]>(`${this.base}/admin/committees`, {
-      context: opts.quiet ? skipLoading() : undefined,
-    });
+    return this.teamRows(opts.quiet ? skipLoading() : undefined);
   }
 
   /**
-   * Gremien master data as a dropdown source — GET `/committees`. Any logged-in principal
+   * The teams (`GET /teams`) as rows of the page, each with its meeting settings
+   * (`GET /teams/{id}/meeting-settings`) when the team holds meetings.
+   */
+  private teamRows(context?: HttpContext): Observable<Gremium[]> {
+    return this.http.get<readonly TeamWire[]>(`${this.base}/teams`, { context }).pipe(
+      switchMap((teams) =>
+        teams.length
+          ? forkJoin(
+              teams.map((t) =>
+                t.features.includes('meetings')
+                  ? this.http
+                      .get<TeamMeetingSettingsWire>(`${this.base}/teams/${t.id}/meeting-settings`, { context })
+                      .pipe(map((m) => teamRow(t, m)))
+                  : of(teamRow(t, null)),
+              ),
+            )
+          : of([]),
+      ),
+    );
+  }
+
+  /** The meeting settings of a body, for `PATCH /teams/{id}/meeting-settings`. */
+  private saveTeamSettings(id: Uuid, body: GremiumUpdateBody): Observable<unknown> {
+    const settings = meetingSettingsOf(body);
+    return Object.keys(settings).length
+      ? this.http.patch(`${this.base}/teams/${id}/meeting-settings`, settings)
+      : of(null);
+  }
+
+  /**
+   * Gremien master data as a dropdown source — GET `/teams`. Any logged-in principal
    * can call it. No admin right is necessary. Unlike {@link listGremien}
-   * (`/admin/committees`, P `admin.teams`), it also works for "create meeting" and for
+   * (the teams with their meeting settings), it also works for "create meeting" and for
    * budget, where the actor only holds a gremium role or `budget.*`.
    */
   listGremienOptions(): Observable<Gremium[]> {
     if (this.mock) return of(structuredCopy(this.store.gremien));
-    return this.http.get<Gremium[]>(`${this.base}/committees`);
+    return this.http
+      .get<readonly TeamWire[]>(`${this.base}/teams`)
+      .pipe(map((teams) => teams.map((t) => teamRow(t, null))));
   }
 
-  /** POST /admin/committees — create a gremium (P `admin.teams`). */
+  /** POST /teams, then PATCH its meeting settings — create a gremium (P `admin.teams`). */
   createGremium(body: GremiumCreateBody): Observable<Gremium> {
     if (this.mock) {
       const created: Gremium = { id: `g-${this.store.gremien.length + 1}`, allowVoteDelegation: false, ...body };
@@ -344,17 +384,38 @@ export class AdminApiService {
       ];
       return of(structuredCopy(created));
     }
-    return this.http.post<Gremium>(`${this.base}/admin/committees`, body);
+    return this.http
+      .post<{ team: TeamWire }>(`${this.base}/teams`, {
+        name: body.name,
+        parentId: null,
+        features: MEETING_TEAM_FEATURES,
+        defaultLang: body.defaultLang,
+        cdVariantId: body.cdVariantId,
+      })
+      .pipe(
+        switchMap(({ team }) =>
+          this.saveTeamSettings(team.id, body).pipe(map(() => ({ ...teamRow(team, null), ...body }))),
+        ),
+      );
   }
 
-  /** PATCH /admin/committees/{id} — edit a gremium (P `admin.teams`). */
+  /** PATCH /teams/{id} and its meeting settings — edit a gremium (P `admin.teams`). */
   updateGremium(id: Uuid, body: GremiumUpdateBody): Observable<Gremium> {
     if (this.mock) {
       const row = this.store.gremien.find((g) => g.id === id);
       if (row) Object.assign(row, body);
       return of(structuredCopy(row ?? this.store.gremien[0]));
     }
-    return this.http.patch<Gremium>(`${this.base}/admin/committees/${id}`, body);
+    const team: Record<string, unknown> = {};
+    if (body.name !== undefined) team['name'] = body.name;
+    if (body.defaultLang !== undefined) team['defaultLang'] = body.defaultLang;
+    if (body.cdVariantId !== undefined) team['cdVariantId'] = body.cdVariantId;
+    const patch = Object.keys(team).length
+      ? this.http.patch<{ team: TeamWire }>(`${this.base}/teams/${id}`, team).pipe(map((d) => d.team))
+      : this.http.get<{ team: TeamWire }>(`${this.base}/teams/${id}`).pipe(map((d) => d.team));
+    return patch.pipe(
+      switchMap((t) => this.saveTeamSettings(id, body).pipe(map(() => ({ ...teamRow(t, null), ...body })))),
+    );
   }
 
   deleteGremium(id: Uuid): Observable<void> {
@@ -362,26 +423,24 @@ export class AdminApiService {
       this.store.gremien = this.store.gremien.filter((g) => g.id !== id);
       return of(void 0);
     }
-    return this.http.delete<void>(`${this.base}/admin/committees/${id}`);
+    return this.http.delete<void>(`${this.base}/teams/${id}`);
   }
 
-  /** GET /admin/committees/{id}/public-preview — what the switch to "public" publishes. */
+  /** GET /teams/{id}/public-preview — what the switch to "public" publishes. */
   getGremiumPublicPreview(id: Uuid): Observable<GremiumPublicPreview> {
     if (this.mock) return of({ finalCount: 6, missingCount: 5 });
-    return this.http.get<GremiumPublicPreview>(`${this.base}/admin/committees/${id}/public-preview`, {
+    return this.http.get<GremiumPublicPreview>(`${this.base}/teams/${id}/public-preview`, {
       context: skipLoading(),
     });
   }
 
-  /** GET /admin/committees/{id}/mail-recipients — extra protocol recipients. */
+  /** GET /teams/{id}/mail-recipients — extra protocol recipients. */
   getGremiumMailRecipients(id: Uuid): Observable<{ recipients: string[] }> {
     if (this.mock) return of({ recipients: [...(this.store.mailRecipients[id] ?? [])] });
-    return this.http.get<{ recipients: string[] }>(
-      `${this.base}/admin/committees/${id}/mail-recipients`,
-    );
+    return this.http.get<{ recipients: string[] }>(`${this.base}/teams/${id}/mail-recipients`);
   }
 
-  /** PUT /admin/committees/{id}/mail-recipients — replace extra recipients (idempotent). */
+  /** PUT /teams/{id}/mail-recipients — replace extra recipients (idempotent). */
   setGremiumMailRecipients(
     id: Uuid,
     recipients: readonly string[],
@@ -390,10 +449,9 @@ export class AdminApiService {
       this.store.mailRecipients[id] = [...recipients];
       return of({ recipients: [...recipients] });
     }
-    return this.http.put<{ recipients: string[] }>(
-      `${this.base}/admin/committees/${id}/mail-recipients`,
-      { recipients },
-    );
+    return this.http.put<{ recipients: string[] }>(`${this.base}/teams/${id}/mail-recipients`, {
+      recipients,
+    });
   }
 
   /**
@@ -1196,9 +1254,12 @@ export class AdminApiService {
   /** `quiet` = the caller shows its own loading state (no overlay). */
   listGremiumRoles(gremiumId: Uuid, opts: { quiet?: boolean } = {}): Observable<GremiumRole[]> {
     if (this.mock) return of(structuredCopy(this.store.gremiumRoles.filter((r) => r.gremiumId === gremiumId)));
-    return this.http.get<GremiumRole[]>(`${this.base}/admin/committees/${gremiumId}/roles`, {
-      context: opts.quiet ? skipLoading() : undefined,
-    });
+    return this.http
+      .get<readonly RoleWire[]>(`${this.base}/roles`, {
+        params: new HttpParams().set('teamId', gremiumId),
+        context: opts.quiet ? skipLoading() : undefined,
+      })
+      .pipe(map((roles) => roles.map(roleRow)));
   }
 
   createGremiumRole(
@@ -1210,7 +1271,7 @@ export class AdminApiService {
       this.store.gremiumRoles = [...this.store.gremiumRoles, row];
       return of(structuredCopy(row));
     }
-    return this.http.post<GremiumRole>(`${this.base}/admin/committees/${gremiumId}/roles`, body);
+    return this.http.post<RoleWire>(`${this.base}/teams/${gremiumId}/roles`, body).pipe(map(roleRow));
   }
 
   updateGremiumRole(
@@ -1222,7 +1283,7 @@ export class AdminApiService {
       if (row) Object.assign(row, body);
       return of(structuredCopy(row ?? { id, gremiumId: '', key: '', name: body.name ?? {} }));
     }
-    return this.http.patch<GremiumRole>(`${this.base}/admin/committee-roles/${id}`, body);
+    return this.http.patch<RoleWire>(`${this.base}/roles/${id}`, body).pipe(map(roleRow));
   }
 
   /** Set a gremium role's granular permissions. */
@@ -1235,7 +1296,7 @@ export class AdminApiService {
       this.store.gremiumRoles = (this.store.gremiumRoles ?? []).filter((r) => r.id !== id);
       return of(void 0);
     }
-    return this.http.delete<void>(`${this.base}/admin/committee-roles/${id}`);
+    return this.http.delete<void>(`${this.base}/roles/${id}`);
   }
 
   /** Memberships of one gremium (read-only). The OIDC group sync writes them. */
@@ -1250,7 +1311,19 @@ export class AdminApiService {
         })),
       );
     }
-    return this.http.get<GremiumMembership[]>(`${this.base}/admin/committees/${gremiumId}/memberships`);
+    return this.http.get<readonly TeamMemberWire[]>(`${this.base}/teams/${gremiumId}/members`).pipe(
+      map((rows) =>
+        rows.map((m) => ({
+          id: `${m.roleId}:${m.principalId}`,
+          principalId: m.principalId,
+          gremiumId,
+          gremiumRoleId: m.roleId,
+          displayName: m.displayName,
+          email: m.email,
+          active: true,
+        })),
+      ),
+    );
   }
 
   /**
@@ -1526,21 +1599,21 @@ export class AdminApiService {
     return this.http.put<MeetingPeriods>(`${this.base}/admin/meeting-periods`, body);
   }
 
-  /** GET /admin/gremium-defaults — the values that the form of a new Gremium starts with. */
+  /** GET /admin/meeting-defaults — the values that the form of a new Gremium starts with. */
   getGremiumDefaults(): Observable<GremiumDefaults> {
     if (this.mock) return of(structuredCopy(this.store.gremiumDefaults));
-    return this.http.get<GremiumDefaults>(`${this.base}/admin/gremium-defaults`, {
+    return this.http.get<GremiumDefaults>(`${this.base}/admin/meeting-defaults`, {
       context: skipLoading(),
     });
   }
 
   /**
-   * PUT /admin/gremium-defaults — replaces all values. No Gremium that exists changes.
+   * PUT /admin/meeting-defaults — replaces all values. No Gremium that exists changes.
    * The mock answers the body and stores nothing.
    */
   putGremiumDefaults(body: GremiumDefaults): Observable<GremiumDefaults> {
     if (this.mock) return of(structuredCopy(body));
-    return this.http.put<GremiumDefaults>(`${this.base}/admin/gremium-defaults`, body);
+    return this.http.put<GremiumDefaults>(`${this.base}/admin/meeting-defaults`, body);
   }
 
   private readonly mockStatuses = signal<Readonly<Record<StatusListKind, readonly StatusDef[]>>>({

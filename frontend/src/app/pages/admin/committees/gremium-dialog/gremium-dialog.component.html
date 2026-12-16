@@ -90,9 +90,6 @@
                 [ngModel]="form().name"
                 (ngModelChange)="patch('name', $event)"
               />
-              <p class="gd__hint">
-                {{ 'admin.gremien.slug' | t }}: <span class="mono gd__slug">{{ slug() }}</span>
-              </p>
             </div>
             <app-select
               [label]="'admin.gremien.cdVariant' | t"

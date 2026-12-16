@@ -39,7 +39,6 @@ import {
   type GremiumPublicPreview,
   type GremiumRole,
   type GremiumUpdateBody,
-  slugify,
 } from '../../admin.models';
 
 /** The largest lead time in minutes that the server accepts (30 days). */
@@ -134,11 +133,10 @@ export function parseRecipients(raw: string): readonly string[] {
 /**
  * The dialog that creates or edits a gremium.
  *
- * It holds every setting of a gremium (gaps N38): name (the slug comes from the name of
- * a new gremium and never changes after), CD variant, default language, quorum, the
+ * It holds every setting of a gremium (gaps N38): name, CD variant, default language, quorum, the
  * quorum of a Wiederholungssitzung, the guest ballot (it counts only without a quorum,
  * so a quorum locks the switch), vote delegation with its lead time and the delegation to external persons, and the extra
- * protocol recipients (`PUT /admin/committees/{id}/mail-recipients`, after the base data).
+ * protocol recipients (`PUT /teams/{id}/mail-recipients`, after the base data).
  * If the dialog cannot read the recipients, the field stays locked and a save sends only
  * the base data: the PUT replaces the list, so an empty field would delete it.
  * There is no switch for changing a ballot after casting: a ballot never changes.
@@ -234,9 +232,6 @@ export class GremiumDialogComponent {
   ] as const;
 
   protected readonly isNew = computed(() => this.gremium() === null);
-  protected readonly slug = computed(
-    () => this.gremium()?.slug ?? (slugify(this.form().name) || '—'),
-  );
   protected readonly cdOptions = computed<SelectOption[]>(() =>
     this.cdVariants().map((v) => ({ value: v.id, label: v.name })),
   );
@@ -456,10 +451,7 @@ export class GremiumDialogComponent {
     } satisfies GremiumUpdateBody;
     const isNew = this.isNew();
     const g = this.gremium() ?? this.created;
-    const createBody: GremiumCreateBody = {
-      ...base,
-      slug: slugify(f.name) || base.name.toLowerCase(),
-    };
+    const createBody: GremiumCreateBody = base;
     const req = g
       ? this.api.updateGremium(g.id, { ...base, chairRoleId: f.chairRoleId || null })
       : this.api.createGremium(createBody);
@@ -473,8 +465,7 @@ export class GremiumDialogComponent {
         }
         this.saveRecipients(saved, isNew);
       },
-      error: (err: { status?: number }) =>
-        this.fail(err.status === 409 ? 'admin.gremien.slugTaken' : 'admin.gremien.toast.failed'),
+      error: () => this.fail('admin.gremien.toast.failed'),
     });
   }
 
@@ -497,7 +488,6 @@ export class GremiumDialogComponent {
 
   private fail(
     key:
-      | 'admin.gremien.slugTaken'
       | 'admin.gremien.toast.failed'
       | 'admin.gremien.recipientsInvalid'
       | 'admin.gremien.recipientsFailed',

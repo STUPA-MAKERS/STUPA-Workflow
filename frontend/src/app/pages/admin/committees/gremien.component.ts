@@ -81,7 +81,7 @@ interface Setting {
 /**
  * Gremien administration (`/admin/committees`).
  *
- * One row per gremium: name, slug, "n Mitglieder · n Rollen", the link to the members,
+ * One row per gremium: name, "n Mitglieder · n Rollen", the link to the members,
  * edit, delete and the toggle. An open row shows the settings (gaps N38) and the role
  * matrix of the gremium (`app-gremium-role-matrix`); the first row starts open, or the row
  * of `?open=<gremium id>`, which the page then scrolls into view (spec 002601). The
@@ -145,7 +145,7 @@ export class AdminGremienComponent {
         retry: () => this.reload(true),
       };
     const rows = this.search
-      .filter(this.gremien(), (g) => [g.name, g.slug, this.counts(g)])
+      .filter(this.gremien(), (g) => [g.name, this.counts(g)])
       .map((g) => ({ id: g.id, title: g.name }));
     return searchedRows(
       rows.length

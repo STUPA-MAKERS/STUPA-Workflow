@@ -227,7 +227,6 @@ export interface ActionDef {
 export interface Gremium {
   readonly id: Uuid;
   readonly name: string;
-  readonly slug: string;
   /** CD variant the gremium renders its documents with. `null` = the renderer default. */
   readonly cdVariantId: Uuid | null;
   readonly defaultLang: string;
@@ -251,7 +250,7 @@ export interface Gremium {
   readonly guestsMayVote?: boolean;
   /** The month (1 to 12) on whose first day a term of the gremium starts (spec 000948). */
   readonly termStartMonth?: number;
-  /** Number of members. Only the admin list (`GET /admin/committees`) gives it. */
+  /** Number of members. The list `GET /teams` gives it. */
   readonly memberCount?: number;
   /** Number of gremium roles, the forced roles included. Admin list only. */
   readonly roleCount?: number;
@@ -261,7 +260,7 @@ export interface Gremium {
   readonly chairRoleId?: Uuid | null;
 }
 
-/** `GET /admin/committees/{id}/public-preview`: what a switch to "public" publishes. */
+/** `GET /teams/{id}/public-preview`: what a switch to "public" publishes. */
 export interface GremiumPublicPreview {
   /** The final protocols that are not held back. */
   readonly finalCount: number;
@@ -269,10 +268,9 @@ export interface GremiumPublicPreview {
   readonly missingCount: number;
 }
 
-/** Body for `POST /admin/committees` (`GremiumCreate`). */
+/** Body of the admin dialog for a new team: `POST /teams` plus its meeting settings. */
 export interface GremiumCreateBody {
   readonly name: string;
-  readonly slug: string;
   readonly cdVariantId: Uuid | null;
   readonly defaultLang: string;
   readonly allowVoteDelegation?: boolean;
@@ -292,10 +290,9 @@ export interface GremiumCreateBody {
   readonly protocolsPublic?: boolean;
 }
 
-/** Body for `PATCH /admin/committees/{id}` (`GremiumUpdate`) — all fields optional. */
+/** Body of the admin dialog for a change: `PATCH /teams/{id}` plus its meeting settings. */
 export interface GremiumUpdateBody {
   readonly name?: string;
-  readonly slug?: string;
   readonly cdVariantId?: Uuid | null;
   readonly defaultLang?: string;
   readonly allowVoteDelegation?: boolean;
@@ -1237,7 +1234,7 @@ export interface LoginSettings {
 
 /**
  * The values that the form of a new Gremium starts with (P admin.teams):
- * `GET/PUT /admin/gremium-defaults`. A change touches no Gremium that exists.
+ * `GET/PUT /admin/meeting-defaults`. A change touches no Gremium that exists.
  */
 export interface GremiumDefaults {
   readonly quorumPercent: number | null;
