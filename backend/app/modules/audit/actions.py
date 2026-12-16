@@ -73,10 +73,12 @@ class AuditAction(StrEnum):
             its status change (``reverted: true``). ``data`` carries the requested
             amount, the old and the new approved amount, the number of conditions and
             the vote and status-event ids, never the condition texts.
-        APPLICATION_LINK_SET: The Vorgänger of an application set or changed, at the
-            create or later. ``data`` carries the new and the old Vorgänger id.
+        APPLICATION_LINK_SET: The Vorgänger of an application set or changed. ``data``
+            carries the new and the old Vorgänger id. No code writes it any more; the
+            entries of the log keep it (spec 003523).
         APPLICATION_LINK_REMOVE: The Vorgänger of an application removed. ``data``
-            carries the removed Vorgänger id.
+            carries the removed Vorgänger id. No code writes it any more; the entries
+            of the log keep it (spec 003523).
         APPLICATION_OBSERVER_ADD: An observer added to an application. ``data``
             carries the observer id, never the e-mail address, because the chain
             cannot delete a value and an address is personal data.
