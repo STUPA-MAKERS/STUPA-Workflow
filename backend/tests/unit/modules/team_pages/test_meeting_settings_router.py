@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi import FastAPI
@@ -93,8 +93,9 @@ def _app(perms: set[str] | None) -> FastAPI:
 
     app.dependency_overrides[get_session] = _db
     for dep in router_module.router.dependencies:
-        if dep.dependency is not None:
-            app.dependency_overrides[dep.dependency] = _on
+        dependency = cast(Any, dep).dependency
+        if dependency is not None:
+            app.dependency_overrides[dependency] = _on
     if perms is not None:
         app.dependency_overrides[get_current_principal] = lambda: Principal(
             sub="admin", permissions=perms
