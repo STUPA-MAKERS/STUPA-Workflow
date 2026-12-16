@@ -311,7 +311,7 @@ def test_router_lists_with_filters_and_noindex(
     http, fake = client
     res = http.get(
         "/api/public/protocols",
-        params={"team": [str(GID)], "semester": "ws-2026", "year": 2026, "q": "  Haus  "},
+        params={"teamId": [str(GID)], "semester": "ws-2026", "year": 2026, "q": "  Haus  "},
     )
     assert res.status_code == 200
     assert res.headers["X-Robots-Tag"] == "noindex"

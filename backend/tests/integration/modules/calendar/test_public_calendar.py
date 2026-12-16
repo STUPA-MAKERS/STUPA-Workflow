@@ -189,7 +189,7 @@ async def test_public_meetings_and_no_other_kind(
             ("meeting", "12. Sitzung", "StuPa")
         ]
         filtered = client.get(
-            "/api/public/calendar/entries", params={**SPAN, "team": str(closed_id)}
+            "/api/public/calendar/entries", params={**SPAN, "teamId": str(closed_id)}
         )
         assert _ok(filtered)["items"] == []
         out = _ok(client.get(f"/api/public/calendar/meetings/{shown.id}"))

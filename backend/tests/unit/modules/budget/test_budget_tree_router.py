@@ -282,7 +282,7 @@ def client(fake: _FakeService) -> TestClient:
 
 
 def test_list_tree(client: TestClient, fake: _FakeService) -> None:
-    resp = client.get("/api/budgets", params={"team": str(_GID)})
+    resp = client.get("/api/budgets", params={"teamId": str(_GID)})
     assert resp.status_code == 200
     assert resp.json()[0]["pathKey"] == "VS"
     assert fake.calls["tree"] == _GID
@@ -541,7 +541,7 @@ def test_budget_export_xlsx(fake: _FakeService) -> None:
         sub="fin", permissions={"finance.export"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
-    resp = TestClient(app).get("/api/budget/export.xlsx", params={"team": str(_GID)})
+    resp = TestClient(app).get("/api/budget/export.xlsx", params={"teamId": str(_GID)})
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith(_XLSX)
     assert "budget.xlsx" in resp.headers["content-disposition"]

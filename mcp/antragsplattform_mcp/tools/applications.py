@@ -43,7 +43,7 @@ async def list_applications(
         "/applications",
         params=params(
             state=states or None,
-            team=team,
+            teamId=team,
             type=type,
             q=q,
             sort=sort,
@@ -613,7 +613,7 @@ async def export_applications_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="antraege.xlsx",
-        query=params(state=states or None, team=team, type=type, q=q, archived=archived),
+        query=params(state=states or None, teamId=team, type=type, q=q, archived=archived),
     )
 
 

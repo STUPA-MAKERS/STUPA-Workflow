@@ -73,7 +73,7 @@ def _wanted(
     billing: Annotated[Billing | None, Query()] = None,
     fiscal_year_id: Annotated[UUID | None, Query(alias="fiscalYear")] = None,
     budget_id: Annotated[UUID | None, Query(alias="budget")] = None,
-    team_id: Annotated[UUID | None, Query(alias="team")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     kind: Annotated[OrderKind | None, Query()] = None,
     buyer_id: Annotated[UUID | None, Query(alias="buyer")] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,

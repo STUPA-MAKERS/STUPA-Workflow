@@ -32,7 +32,7 @@ def _filter(
     q: str | None,
 ) -> dict[str, object]:
     """The filter of the event list as query parameters, without the empty ones."""
-    return params(status=status or None, period=period, team=team, series=series, q=q)
+    return params(status=status or None, period=period, teamId=team, series=series, q=q)
 
 
 @group.tool

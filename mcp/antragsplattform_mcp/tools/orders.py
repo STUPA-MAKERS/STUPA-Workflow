@@ -174,7 +174,7 @@ def _filter(
 ) -> dict[str, object]:
     """The filter of the order list as query parameters, without the empty ones."""
     return params(
-        fiscalYear=fiscal_year, budget=budget, team=team, kind=kind, buyer=buyer, q=q
+        fiscalYear=fiscal_year, budget=budget, teamId=team, kind=kind, buyer=buyer, q=q
     )
 
 

@@ -238,7 +238,7 @@ def client() -> Iterator[TestClient]:
 
 
 def test_route_needs_no_session(client: TestClient) -> None:
-    res = client.get("/api/public/decisions", params={"team": [str(GID)], "q": " wahl "})
+    res = client.get("/api/public/decisions", params={"teamId": [str(GID)], "q": " wahl "})
     assert res.status_code == 200
     assert res.headers["X-Robots-Tag"] == "noindex"
     body = res.json()

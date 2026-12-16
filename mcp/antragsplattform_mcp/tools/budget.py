@@ -29,7 +29,7 @@ async def list_budgets(team: str | None = None) -> dict:
     Args:
         team: Limit the tree to one Team.
     """
-    return await api().get("/budgets", params=params(team=team))
+    return await api().get("/budgets", params=params(teamId=team))
 
 
 @group.tool
@@ -429,7 +429,7 @@ async def export_budget_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="haushalt.xlsx",
-        query=params(team=team, node=node, fiscalYear=fiscal_year),
+        query=params(teamId=team, node=node, fiscalYear=fiscal_year),
     )
 
 

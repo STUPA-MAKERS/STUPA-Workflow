@@ -710,7 +710,7 @@ def test_list_applications_filters_passed(
     """
     _as_principal(app, "application.read")
     state, team = uuid4(), uuid4()
-    r = client.get(f"/api/applications?state={state}&team={team}&q=foo&limit=10")
+    r = client.get(f"/api/applications?state={state}&teamId={team}&q=foo&limit=10")
     assert r.status_code == 200
     body = r.json()
     assert body["total"] == 1
@@ -800,7 +800,7 @@ def test_applications_export_xlsx(
     """Export and audit in one transaction."""
     _as_principal(app, "application.export")
     team = uuid4()
-    r = client.get(f"/api/applications/export.xlsx?team={team}&q=foo")
+    r = client.get(f"/api/applications/export.xlsx?teamId={team}&q=foo")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith(_XLSX)
     assert "applications.xlsx" in r.headers["content-disposition"]

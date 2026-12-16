@@ -90,7 +90,7 @@ ServiceDep = Annotated[EventService, Depends(get_event_service)]
 def _wanted(
     statuses: Annotated[list[str] | None, Query(alias="status", max_length=30)] = None,
     period: Annotated[Period | None, Query()] = None,
-    team_id: Annotated[UUID | None, Query(alias="team")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     series_id: Annotated[UUID | None, Query(alias="series")] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> EventFilter:

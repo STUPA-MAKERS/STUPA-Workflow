@@ -371,7 +371,7 @@ def test_get_budget_tree_service_factory_with_storage() -> None:
 
 def test_list_tree_full_view(fake: _FakeService) -> None:
     """A full view calls get_tree without visible_team_ids, so the scope stays None."""
-    resp = _client(fake, ("budget.view",)).get("/api/budgets", params={"team": str(_GID)})
+    resp = _client(fake, ("budget.view",)).get("/api/budgets", params={"teamId": str(_GID)})
     assert resp.status_code == 200
     assert resp.json()[0]["pathKey"] == "VS"
     assert fake.calls["tree"] == _GID
@@ -585,7 +585,7 @@ def test_find_subtree_direct() -> None:
 def test_export_without_node_filter(fake: _FakeService) -> None:
     """Without `node` the router sets `node_id` to None and exports the whole filtered tree."""
     resp = _client(fake, ("finance.export",)).get(
-        "/api/budget/export.xlsx", params={"team": str(_GID)}
+        "/api/budget/export.xlsx", params={"teamId": str(_GID)}
     )
     assert resp.status_code == 200
     assert resp.content[:2] == b"PK"

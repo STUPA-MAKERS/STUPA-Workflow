@@ -86,7 +86,7 @@ def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
                 "status": ["ordered"],
                 "billing": "unbooked",
                 "limit": 50,
-                "team": "g1",
+                "teamId": "g1",
                 "q": "Beamer",
             },
         ),

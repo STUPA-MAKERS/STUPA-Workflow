@@ -194,7 +194,7 @@ async def test_public_list_and_detail_hide_names_and_non_public_tops(
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        listing = client.get("/api/public/protocols", params={"team": str(team_id)})
+        listing = client.get("/api/public/protocols", params={"teamId": str(team_id)})
         assert listing.status_code == 200
         assert listing.headers["X-Robots-Tag"] == "noindex"
         body = listing.json()
@@ -320,7 +320,7 @@ async def test_hidden_protocols_answer_404_with_noindex(
                 assert res.headers["content-type"].startswith("application/problem+json")
         listed = client.get(
             "/api/public/protocols",
-            params={"team": [str(private_gid), str(withheld_gid)]},
+            params={"teamId": [str(private_gid), str(withheld_gid)]},
         ).json()
         assert listed["total"] == 0
         ids = {g["id"] for g in client.get("/api/public/teams").json()}
@@ -341,7 +341,7 @@ async def test_search_semester_and_paging(
     gid_b, _, pid_b = await _seed(maker, title="Sitzung Frühjahr", day=_date(2026, 2, 3))
     for pid in (pid_a, pid_b):
         await _finalize(maker, pid, storage)
-    scope = {"team": [str(gid_a), str(gid_b)]}
+    scope = {"teamId": [str(gid_a), str(gid_b)]}
 
     with TestClient(api) as client:
         _enter(client, api, storage)
@@ -571,7 +571,7 @@ async def test_public_decisions_list(api: FastAPI, maker: async_sessionmaker[Asy
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        res = client.get("/api/public/decisions", params={"team": str(team_id)})
+        res = client.get("/api/public/decisions", params={"teamId": str(team_id)})
         assert res.status_code == 200
         assert res.headers["X-Robots-Tag"] == "noindex"
         body = res.json()
@@ -585,9 +585,9 @@ async def test_public_decisions_list(api: FastAPI, maker: async_sessionmaker[Asy
         assert item["kind"] == "motion"
         assert isinstance(item["counts"], dict)
         _assert_no_names(body)
-        hidden = client.get("/api/public/decisions", params={"team": str(draft_gid)}).json()
+        hidden = client.get("/api/public/decisions", params={"teamId": str(draft_gid)}).json()
         assert hidden["total"] == 0
         none = client.get(
-            "/api/public/decisions", params={"team": str(team_id), "q": "Sitzung"}
+            "/api/public/decisions", params={"teamId": str(team_id), "q": "Sitzung"}
         ).json()
         assert none["total"] == 0

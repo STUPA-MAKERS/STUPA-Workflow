@@ -164,7 +164,7 @@ async def _booking_scope(service: BudgetTreeService, principal: Principal) -> se
 async def list_budget_tree(
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal())],
-    team_id: Annotated[UUID | None, Query(alias="team")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
 ) -> list[BudgetTreeNodeOut]:
     """Cost-center tree with allocated, committed and available per fiscal year.
 
@@ -193,7 +193,7 @@ def _find_subtree(roots: Sequence[BudgetTreeNodeOut], node_id: UUID) -> BudgetTr
 async def export_budget_xlsx(
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal(EXPORT_PERMISSION))],
-    team_id: Annotated[UUID | None, Query(alias="team")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     node_id: Annotated[UUID | None, Query(alias="node")] = None,
     fiscal_year_id: Annotated[UUID | None, Query(alias="fiscalYear")] = None,
 ) -> Response:
