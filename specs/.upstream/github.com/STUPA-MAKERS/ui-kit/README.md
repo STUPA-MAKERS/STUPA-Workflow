@@ -361,6 +361,9 @@ specs/
 | [003492](requirements/non-functional/usability/layout/003492_public-screen-fills.md) | A public screen fills the window like a signed-in page | approved |
 | [003493](requirements/non-functional/usability/layout/003493_public-title-top-left.md) | A public page shows its title only to a screen reader | approved |
 | [003494](requirements/non-functional/usability/layout/003494_wizard-fills-window.md) | The wizard screen is one window high with a wide sheet | approved |
+| [003800](requirements/non-functional/usability/layout/003800_wizard-body-round-frame.md) | The body of the wizard scrolls in a round frame | approved |
+| [003801](requirements/non-functional/usability/layout/003801_wizard-discard-in-bar.md) | On a phone the wizard discards its draft from the bar | approved |
+| [003802](requirements/non-functional/usability/layout/003802_wizard-no-step-line.md) | Beside the stepper the wizard shows no step line | approved |
 | [002219](style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [002200](style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [002201](style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |
