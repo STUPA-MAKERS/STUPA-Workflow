@@ -34,9 +34,9 @@ export interface PublicList<T> {
   readonly appliedQuery: WritableSignal<string>;
   /** The search field: from the first character, Enter searches at once. */
   readonly search: ReturnType<typeof liveSearch<never>>;
-  /** The Gremium of the page (`:committee` of the route), once the Gremien are read. */
+  /** The Gremium of the page (`?team=` of the route), once the Gremien are read. */
   readonly gremium: Signal<PublicGremium | null>;
-  /** True when the slug of the page names no public Gremium (spec 002403). */
+  /** True when the id of the page names no public Gremium (spec 002403). */
   readonly unknown: Signal<boolean>;
   readonly semesterFilter: WritableSignal<string>;
   readonly gremien: WritableSignal<readonly PublicGremium[]>;
@@ -65,8 +65,8 @@ export interface PublicList<T> {
 /**
  * The list logic that the Gremium pages of "Protokolle" and "Beschlüsse" share (spec 002400,
  * 002401): the search, the Semester chip, the pages and the groups by semester. Call it in an
- * injection context. It reads the Gremien first, finds the Gremium of the slug `:committee`
- * of the route and then reads its first page. A slug that names no public Gremium reads no
+ * injection context. It reads the Gremien first, finds the Gremium of the query `?team=<id>`
+ * of the route and then reads its first page. An id that names no public Gremium reads no
  * page and sets `unknown`.
  *
  * A newer read wins over an older answer (`newest`).
@@ -82,7 +82,7 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
   const route = inject(ActivatedRoute);
 
   const appliedQuery = signal('');
-  const slug = route.snapshot.paramMap.get('committee') ?? '';
+  const teamId = route.snapshot.queryParamMap.get('team') ?? '';
   const gremium = signal<PublicGremium | null>(null);
   const unknown = signal(false);
   const semesterFilter = signal('');
@@ -151,14 +151,14 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
     },
   });
 
-  /** Read the Gremien, find the Gremium of the slug and read its first page. */
+  /** Read the Gremien, find the Gremium of `?team=` and read its first page. */
   const start = (): void => {
     loading.set(true);
     error.set(false);
     api.gremien().subscribe({
       next: (rows) => {
         gremien.set(rows);
-        const hit = rows.find((g) => g.slug === slug) ?? null;
+        const hit = rows.find((g) => g.id === teamId) ?? null;
         gremium.set(hit);
         if (hit) {
           reload();

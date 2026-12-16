@@ -15,7 +15,7 @@ export type PublicKind = 'protocols' | 'decisions';
 /**
  * The Gremium overview of a public page (`/protocols`, `/decisions`, no login, specs 002400,
  * 002401): the public Gremien by name, each with the day of its newest public protocol. A row
- * opens the page of the Gremium (`/<kind>/<slug>`). The route data `kind` names the page.
+ * opens the page of the Gremium (`/<kind>?team=<id>`). The route data `kind` names the page.
  *
  * A link with the old Gremium filter (`?committee=<id>`) and exactly one public Gremium opens
  * the page of that Gremium and replaces the address (spec 002404). The kit public screen (ui-kit
@@ -78,7 +78,8 @@ export class PublicGremienComponent {
     this.gremien().map((g) => ({
       id: g.id,
       name: g.name,
-      link: ['/', this.kind, g.slug],
+      link: ['/', this.kind],
+      query: { team: g.id },
       sub: this.i18n.translate('publicProtocols.gremien.latest', {
         date: dayMonthYear(g.latestDate, this.i18n.formatLocale()),
       }),
@@ -98,7 +99,7 @@ export class PublicGremienComponent {
       next: (rows) => {
         const hits = rows.filter((g) => asked.includes(g.id));
         if (asked.length === 1 && hits.length === 1) {
-          void this.router.navigate(['/', this.kind, hits[0].slug], { replaceUrl: true });
+          void this.router.navigate(['/', this.kind], { queryParams: { team: hits[0].id }, replaceUrl: true });
           return;
         }
         this.gremien.set(rows);

@@ -39,12 +39,12 @@ import {
 import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
 
 /**
- * The public protocols of one Gremium (`/protocols/<slug>`, no login, spec 002400): its final
+ * The public protocols of one Gremium (`/protocols?team=<id>`, no login, spec 002400): its final
  * protocols in their public version, newest first and grouped by semester.
  *
  * The search (meeting title and the text of the public agenda items) and the Semester chip
  * filter on the server. "Weitere Protokolle laden" appends the next page. The head links the
- * decisions of the same Gremium (spec 002402). A slug of no public Gremium shows the empty
+ * decisions of the same Gremium (spec 002402). An id of no public Gremium shows the empty
  * state (spec 002403). The kit public screen (ui-kit 002245) draws the column, the crumbs, the
  * head and the first load; the body keeps the list on the page while a search reads again, so
  * the search field keeps its focus. The page is `noindex`.
@@ -137,14 +137,14 @@ export class PublicProtocolsComponent {
             key: 'decisions',
             label: this.i18n.translate('publicDecisions.link'),
             icon: 'vote',
-            route: { commands: ['/decisions', g.slug] },
+            route: { commands: ['/decisions'], query: { team: g.id } },
           },
         ]
       : [];
   });
 
   /**
-   * The state of the screen: the first load, an unknown slug (spec 002403), a Gremium without
+   * The state of the screen: the first load, an unknown id (spec 002403), a Gremium without
    * protocols, a failed first read. After the first page the screen stays `ready`.
    */
   protected readonly state = computed<LoadState<unknown>>(() => {

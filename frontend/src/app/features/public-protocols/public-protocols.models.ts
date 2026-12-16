@@ -16,7 +16,6 @@ export type PublicVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runo
 export interface PublicGremium {
   readonly id: string;
   readonly name: string;
-  readonly slug: string;
   readonly protocolCount: number;
   /** The day of the newest public protocol (`YYYY-MM-DD`). */
   readonly latestDate: string;
@@ -26,7 +25,6 @@ export interface PublicGremium {
 export interface PublicGremiumRef {
   readonly id: string;
   readonly name: string;
-  readonly slug: string;
 }
 
 /** One agenda item in the list. A non-public item has no title. */

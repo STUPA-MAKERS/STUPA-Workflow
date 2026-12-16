@@ -32,13 +32,13 @@ import {
 } from './public-protocols.util';
 
 /**
- * The public decisions of one Gremium (`/decisions/<slug>`, no login, specs 000926, 002401),
+ * The public decisions of one Gremium (`/decisions?team=<id>`, no login, specs 000926, 002401),
  * newest first and grouped by semester.
  *
  * A motion shows its question, its date, the title of its meeting, its result and the
  * sums of the votes. An election shows its question and its date only. No row names a
  * person. The search (the question) and the Semester chip filter on the server. The head
- * links the protocols of the same Gremium (spec 002402). A slug of no public Gremium shows
+ * links the protocols of the same Gremium (spec 002402). An id of no public Gremium shows
  * the empty state (spec 002403). The kit public screen (ui-kit 002245) draws the column, the
  * crumbs, the head and the first load; the body keeps the list on the page while a search
  * reads again. The page is `noindex`.
@@ -129,7 +129,7 @@ export class PublicDecisionsComponent {
           key: 'protocols',
           label: this.i18n.translate('publicProtocols.link'),
           icon: 'file',
-          route: { commands: ['/protocols', g.slug] },
+          route: { commands: ['/protocols'], query: { team: g.id } },
         }
       : null;
   });
@@ -140,7 +140,7 @@ export class PublicDecisionsComponent {
   });
 
   /**
-   * The state of the screen: the first load, an unknown slug (spec 002403), a Gremium without
+   * The state of the screen: the first load, an unknown id (spec 002403), a Gremium without
    * public decisions, a failed first read. After the first page the screen stays `ready`.
    */
   protected readonly state = computed<LoadState<unknown>>(() => {

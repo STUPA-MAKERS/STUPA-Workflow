@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import type { CanMatchFn, Routes } from '@angular/router';
+import { type CanMatchFn, Router, type Routes } from '@angular/router';
 import { authGuard } from '@core/auth/auth.guard';
 import { homeRedirectGuard } from '@core/auth/home-redirect.guard';
 import { featureMatch } from '@core/features/feature.guard';
@@ -39,8 +39,10 @@ import {
  * its answers and files. `apply/confirmation` comes first, or `:type` would match it.
  * A route of a feature with a switch has `featureMatch`: while the feature is off, the route
  * does not match and the catch-all route shows "Seite nicht gefunden".
- * `/protocols/:id` matches only an id (`idAt(1)`), so `/protocols/<slug>` is the page of a
- * Gremium (spec 002400) and the links to one protocol keep working.
+ * `/protocols/:id` matches only an id (`idAt(1)`), so any other `/protocols/<text>`, for
+ * example an old address with a slug, is "Seite nicht gefunden" (spec 002400). The page of
+ * one team is `/protocols?team=<id>` and `/decisions?team=<id>` (`withTeam`, specs 002400,
+ * 002401).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,6 +51,10 @@ const idAt =
   (index: number): CanMatchFn =>
   (_route, segments) =>
     UUID.test(segments[index]?.path ?? '');
+
+/** Match only when the address has the query `?team=`: the public page of one team. */
+const withTeam: CanMatchFn = () =>
+  !!inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap.get('team');
 
 export const routes: Routes = [
   {
@@ -120,6 +126,15 @@ export const routes: Routes = [
       },
       {
         path: 'decisions',
+        canMatch: [featureMatch('meetings', 'public'), withTeam],
+        data: { title: 'publicDecisions.title', footer: true },
+        loadComponent: () =>
+          import('./features/public-protocols/public-decisions.component').then(
+            (m) => m.PublicDecisionsComponent,
+          ),
+      },
+      {
+        path: 'decisions',
         canMatch: [featureMatch('meetings', 'public')],
         data: { title: 'publicDecisions.title', footer: true, kind: 'decisions' },
         loadComponent: () =>
@@ -128,12 +143,12 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'decisions/:committee',
-        canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicDecisions.title', footer: true },
+        path: 'protocols',
+        canMatch: [featureMatch('meetings', 'public'), withTeam],
+        data: { title: 'publicProtocols.title', footer: true },
         loadComponent: () =>
-          import('./features/public-protocols/public-decisions.component').then(
-            (m) => m.PublicDecisionsComponent,
+          import('./features/public-protocols/public-protocols.component').then(
+            (m) => m.PublicProtocolsComponent,
           ),
       },
       {
@@ -152,15 +167,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/public-protocols/public-protocol-detail.component').then(
             (m) => m.PublicProtocolDetailComponent,
-          ),
-      },
-      {
-        path: 'protocols/:committee',
-        canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicProtocols.title', footer: true },
-        loadComponent: () =>
-          import('./features/public-protocols/public-protocols.component').then(
-            (m) => m.PublicProtocolsComponent,
           ),
       },
       {
