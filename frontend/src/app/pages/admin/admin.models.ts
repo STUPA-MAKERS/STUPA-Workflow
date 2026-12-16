@@ -155,7 +155,6 @@ export const GUARD_LEAF_OPERATORS: readonly GuardLeafOperator[] = [
 ] as const;
 export const GUARD_COMBINATORS: readonly GuardCombinator[] = ['and', 'or', 'not'] as const;
 
-
 export type ActionType =
   | 'notify'
   | 'addToNextSession'
@@ -405,12 +404,6 @@ export interface MailPreview {
  */
 export interface GroupMapping {
   readonly id: Uuid;
-  readonly oidcGroup: string;
-  readonly roleId: Uuid;
-}
-
-/** Input to create or change a global group mapping. */
-export interface GroupMappingBody {
   readonly oidcGroup: string;
   readonly roleId: Uuid;
 }
@@ -991,12 +984,6 @@ export interface TeamMembershipMapping {
   readonly oidcGroup: string;
 }
 
-/** Input to create or change a membership mapping. */
-export interface TeamMembershipMappingBody {
-  readonly oidcGroup: string;
-  readonly teamId: Uuid;
-}
-
 /**
  * OIDC group → role of one team (`/admin/team-role-mappings`).
  *
@@ -1011,10 +998,27 @@ export interface TeamRoleMapping {
   readonly oidcGroup: string;
 }
 
-/** Input to create or change a team role mapping. The role sets the team. */
-export interface TeamRoleMappingBody {
+/** `OidcMappingOut`: one OIDC group to one role of a team (spec 003521). */
+export interface OidcMapping {
+  readonly id: Uuid;
   readonly oidcGroup: string;
-  readonly teamRoleId: Uuid;
+  readonly roleId: Uuid;
+  readonly roleKey: string;
+  readonly teamId: Uuid;
+  readonly teamName: string;
+}
+
+/** `OidcMappingCreate`. */
+export interface OidcMappingBody {
+  readonly oidcGroup: string;
+  readonly roleId: Uuid;
+}
+
+/** A role of a team with its team name and its source, as an option of an OIDC mapping. */
+export interface TeamRoleOption extends TeamRole {
+  readonly teamName: string;
+  /** Only a role with the source `oidc` takes an OIDC mapping. */
+  readonly source: 'oidc' | 'manual';
 }
 
 /** Append-only audit entry (`GET /admin/audit`). */

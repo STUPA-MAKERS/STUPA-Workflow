@@ -75,15 +75,8 @@ describe('AdminApiService — mock mode', () => {
     expect(await firstValueFrom(s.sendWebhookTest('wh-1'))).toEqual({ deliveryId: 'test-wh-1' });
   });
 
-  it('serves a public preview in mock mode', async () => {
-    expect(await firstValueFrom(svc().getTeamPublicPreview('g-1'))).toEqual({
-      finalCount: 6,
-      missingCount: 5,
-    });
-  });
-
   /**
-   * Teams can be created and edited in the mock store. The team dropdown gets stub CD variants
+   * The team dropdown gets stub CD variants
    * in mock mode. An existing webhook takes the update branch of upsert.
    */
   it('covers schemas, versions, teams, roles and rule upsert in mock mode', async () => {
@@ -91,15 +84,6 @@ describe('AdminApiService — mock mode', () => {
     const schemas = await firstValueFrom(s.configSchemas());
     expect(Object.keys(schemas)).toContain('FormFieldDef');
     expect((await firstValueFrom(s.createFormVersion('t', []))).id).toBeTruthy();
-    expect((await firstValueFrom(s.listTeams())).length).toBeGreaterThan(0);
-    const before = (await firstValueFrom(s.listTeams())).length;
-    const newTeam = await firstValueFrom(
-      s.createTeam({ name: 'Neu', slug: 'neu', cdVariantId: 'cd-stupa', defaultLang: 'de' }),
-    );
-    expect(newTeam.name).toBe('Neu');
-    expect((await firstValueFrom(s.listTeams())).length).toBe(before + 1);
-    const edited = await firstValueFrom(s.updateTeam(newTeam.id, { name: 'Geändert' }));
-    expect(edited.name).toBe('Geändert');
     expect((await firstValueFrom(s.listRoles())).length).toBeGreaterThan(0);
     expect((await firstValueFrom(s.listCdVariantOptions())).length).toBeGreaterThan(0);
 
@@ -209,15 +193,6 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(http.expectOne('/api/admin/webhooks/wh-9').request.method).toBe('PATCH');
   });
 
-  it('GETs the public preview of a team', () => {
-    let got: unknown;
-    s.getTeamPublicPreview('g-1').subscribe((p) => (got = p));
-    const req = http.expectOne('/api/teams/g-1/public-preview');
-    expect(req.request.method).toBe('GET');
-    req.flush({ finalCount: 3, missingCount: 1 });
-    expect(got).toEqual({ finalCount: 3, missingCount: 1 });
-  });
-
   it('DELETEs a webhook and GETs the delivery status', () => {
     s.deleteWebhook('wh-9').subscribe();
     expect(http.expectOne('/api/admin/webhooks/wh-9').request.method).toBe('DELETE');
@@ -232,8 +207,6 @@ describe('AdminApiService — real mode (contract)', () => {
     s.createFormVersion('t2', []).subscribe();
     expect(http.expectOne('/api/admin/application-types/t2/form-versions').request.method).toBe('POST');
 
-    s.listTeams().subscribe();
-    http.expectOne('/api/teams').flush([]);
     s.listRoles().subscribe();
     http.expectOne('/api/admin/roles').flush([]);
 
@@ -279,28 +252,6 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/teams').flush([]);
   });
 
-  it('PATCHes/DELETEs a team and gets/sets mail recipients', () => {
-    s.updateTeam('g-9', { name: 'X' }).subscribe();
-    expect(http.expectOne('/api/teams/g-9').request.method).toBe('PATCH');
-
-    s.deleteTeam('g-9').subscribe();
-    expect(http.expectOne('/api/teams/g-9').request.method).toBe('DELETE');
-
-    s.createTeam({ name: 'X', cdVariantId: 'cd-stupa', defaultLang: 'de' }).subscribe();
-    expect(http.expectOne('/api/teams').request.method).toBe('POST');
-
-    s.getTeamMailRecipients('g-9').subscribe();
-    expect(http.expectOne('/api/teams/g-9/mail-recipients').request.method).toBe('GET');
-
-    let recv: string[] | undefined;
-    s.setTeamMailRecipients('g-9', ['a@b.org']).subscribe((r) => (recv = r.recipients));
-    const put = http.expectOne('/api/teams/g-9/mail-recipients');
-    expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ recipients: ['a@b.org'] });
-    put.flush({ recipients: ['a@b.org'] });
-    expect(recv).toEqual(['a@b.org']);
-  });
-
   it('wires the CD-variant endpoints incl. logo upload, order and file URL', () => {
     s.listCdVariants().subscribe();
     expect(http.expectOne('/api/admin/cd-variants').request.method).toBe('GET');
@@ -341,18 +292,42 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/cd-variants').flush([]);
   });
 
-  it('wires OIDC group-mapping CRUD endpoints', () => {
-    s.listGroupMappings().subscribe();
-    http.expectOne('/api/admin/group-mappings').flush([]);
+  it('wires the OIDC mapping endpoints (spec 003521)', () => {
+    s.listOidcMappings().subscribe();
+    http.expectOne('/api/admin/oidc-mappings').flush([]);
+    s.createOidcMapping({ oidcGroup: 'g', roleId: 'r1' }).subscribe();
+    const post = http.expectOne('/api/admin/oidc-mappings');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ oidcGroup: 'g', roleId: 'r1' });
+    s.deleteOidcMapping('om-9').subscribe();
+    expect(http.expectOne('/api/admin/oidc-mappings/om-9').request.method).toBe('DELETE');
+    s.listAllRoles().subscribe();
+    http.expectOne('/api/roles').flush([]);
+  });
 
-    s.createGroupMapping({ oidcGroup: 'g', roleId: 'r1' }).subscribe();
-    expect(http.expectOne('/api/admin/group-mappings').request.method).toBe('POST');
-
-    s.updateGroupMapping('gm-9', { oidcGroup: 'g2' }).subscribe();
-    expect(http.expectOne('/api/admin/group-mappings/gm-9').request.method).toBe('PATCH');
-
-    s.deleteGroupMapping('gm-9').subscribe();
-    expect(http.expectOne('/api/admin/group-mappings/gm-9').request.method).toBe('DELETE');
+  it('reads the mappings of a person, a membership and a role from the OIDC mappings', () => {
+    const rows = [
+      { id: 'a', oidcGroup: 'g1', roleId: 'r-m', roleKey: 'member', teamId: 't1', teamName: 'T' },
+      { id: 'b', oidcGroup: 'g2', roleId: 'r-c', roleKey: 'chair', teamId: 't1', teamName: 'T' },
+    ];
+    let global: unknown;
+    let members: unknown;
+    let roles: unknown;
+    s.listGroupMappings().subscribe((m) => (global = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    s.listMembershipMappings().subscribe((m) => (members = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    s.listRoleMappings().subscribe((m) => (roles = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    expect(global).toEqual([
+      { id: 'a', oidcGroup: 'g1', roleId: 'r-m' },
+      { id: 'b', oidcGroup: 'g2', roleId: 'r-c' },
+    ]);
+    expect(members).toEqual([{ id: 'a', teamId: 't1', oidcGroup: 'g1' }]);
+    expect(roles).toEqual([
+      { id: 'a', teamId: 't1', teamRoleId: 'r-m', oidcGroup: 'g1' },
+      { id: 'b', teamId: 't1', teamRoleId: 'r-c', oidcGroup: 'g2' },
+    ]);
   });
 
   it('wires mail-template endpoints (list/upsert/reset/preview)', () => {
@@ -755,38 +730,12 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(http.expectOne('/api/roles/gr-9').request.method).toBe('DELETE');
   });
 
-  it('wires the team membership and the membership/role mapping endpoints', () => {
+  it('wires the team membership endpoints', () => {
     s.listTeamMemberships('g1').subscribe();
     http.expectOne('/api/teams/g1/members').flush([]);
 
     s.listTeamRoles('g1', { quiet: true }).subscribe();
     http.expectOne('/api/roles?teamId=g1').flush([]);
-
-    s.listMembershipMappings().subscribe();
-    http.expectOne('/api/admin/team-membership-mappings').flush([]);
-    s.createMembershipMapping({ oidcGroup: 'stupa', teamId: 'g1' }).subscribe();
-    const mPost = http.expectOne('/api/admin/team-membership-mappings');
-    expect(mPost.request.method).toBe('POST');
-    expect(mPost.request.body).toEqual({ oidcGroup: 'stupa', teamId: 'g1' });
-    s.updateMembershipMapping('gmm-9', { teamId: 'g2' }).subscribe();
-    const mPatch = http.expectOne('/api/admin/team-membership-mappings/gmm-9');
-    expect(mPatch.request.method).toBe('PATCH');
-    expect(mPatch.request.body).toEqual({ teamId: 'g2' });
-    s.deleteMembershipMapping('gmm-9').subscribe();
-    expect(http.expectOne('/api/admin/team-membership-mappings/gmm-9').request.method).toBe('DELETE');
-
-    s.listRoleMappings().subscribe();
-    http.expectOne('/api/admin/team-role-mappings').flush([]);
-    s.createRoleMapping({ oidcGroup: 'stupa', teamRoleId: 'gr1' }).subscribe();
-    const rPost = http.expectOne('/api/admin/team-role-mappings');
-    expect(rPost.request.method).toBe('POST');
-    expect(rPost.request.body).toEqual({ oidcGroup: 'stupa', teamRoleId: 'gr1' });
-    s.updateRoleMapping('grm-9', { teamRoleId: 'gr2' }).subscribe();
-    const rPatch = http.expectOne('/api/admin/team-role-mappings/grm-9');
-    expect(rPatch.request.method).toBe('PATCH');
-    expect(rPatch.request.body).toEqual({ teamRoleId: 'gr2' });
-    s.deleteRoleMapping('grm-9').subscribe();
-    expect(http.expectOne('/api/admin/team-role-mappings/grm-9').request.method).toBe('DELETE');
   });
 
   /** `before: 0` is a valid cursor (not null), so the request must carry it. */
@@ -1065,24 +1014,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     const after = await firstValueFrom(s.listOAuthGrants());
     expect(after.items.some((g) => g.id === 'grant-1')).toBe(false);
     expect(after.total).toBe(2);
-  });
-
-  it('deletes a team and returns empty mail recipients', async () => {
-    const s = svc();
-    const first = (await firstValueFrom(s.listTeams()))[0];
-    await firstValueFrom(s.deleteTeam(first.id));
-    expect((await firstValueFrom(s.listTeams())).some((g) => g.id === first.id)).toBe(false);
-    expect(await firstValueFrom(s.getTeamMailRecipients('g-x'))).toEqual({ recipients: [] });
-    expect(await firstValueFrom(s.setTeamMailRecipients('g-x', ['a@b']))).toEqual({ recipients: ['a@b'] });
-  });
-
-  /** An unknown id returns store[0] unchanged (not renamed). */
-  it('updateTeam falls back to first team when id unknown', async () => {
-    const s = svc();
-    const all = await firstValueFrom(s.listTeams());
-    const res = await firstValueFrom(s.updateTeam('does-not-exist', { name: 'Z' }));
-    expect(res.id).toBe(all[0].id);
-    expect(res.name).toBe(all[0].name);
   });
 
   it('renames a role, creates a role, and deletes it', async () => {
@@ -1431,49 +1362,24 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(await firstValueFrom(s.listTeamMemberships('g-none'))).toEqual([]);
   });
 
-  /** An unknown id is a no-op for a delete. */
-  it('CRUDs the global group mappings in the mock store', async () => {
+  /** The mock keeps the old membership mappings as mappings to the role `member`. */
+  it('makes and deletes OIDC mappings in the mock store', async () => {
     const s = svc();
-    expect((await firstValueFrom(s.listGroupMappings())).length).toBe(2);
-    const created = await firstValueFrom(s.createGroupMapping({ oidcGroup: 'x', roleId: 'r-member' }));
-    expect(created).toMatchObject({ oidcGroup: 'x', roleId: 'r-member' });
-    const updated = await firstValueFrom(s.updateGroupMapping(created.id, { roleId: 'r-admin' }));
-    expect(updated.roleId).toBe('r-admin');
-    await firstValueFrom(s.deleteGroupMapping(created.id));
-    await firstValueFrom(s.deleteGroupMapping('ghost'));
-    expect((await firstValueFrom(s.listGroupMappings())).length).toBe(2);
-  });
-
-  it('answers 404 for a change of an unknown mapping in the mock store', async () => {
-    const s = svc();
-    await expect(firstValueFrom(s.updateGroupMapping('ghost', { roleId: 'r-admin' }))).rejects.toEqual({ status: 404 });
-  });
-
-  it('CRUDs the membership mappings in the mock store', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.listMembershipMappings())).length).toBe(2);
-    const created = await firstValueFrom(s.createMembershipMapping({ oidcGroup: 'x', teamId: 'g-asta' }));
-    const updated = await firstValueFrom(s.updateMembershipMapping(created.id, { teamId: MOCK_TEAM_STUPA_ID }));
-    expect(updated.teamId).toBe(MOCK_TEAM_STUPA_ID);
-    await firstValueFrom(s.deleteMembershipMapping(created.id));
-    expect((await firstValueFrom(s.listMembershipMappings())).length).toBe(2);
-  });
-
-  /** A change of the group only keeps the team. An unknown role gives no team. */
-  it('CRUDs the role mappings in the mock store and derives the team from the role', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.listRoleMappings())).length).toBe(4);
-    const created = await firstValueFrom(s.createRoleMapping({ oidcGroup: 'x', teamRoleId: 'gr-asta-vorstand' }));
-    expect(created.teamId).toBe('g-asta');
-    const moved = await firstValueFrom(s.updateRoleMapping(created.id, { teamRoleId: 'gr-stupa-member' }));
-    expect(moved.teamId).toBe(MOCK_TEAM_STUPA_ID);
-    const renamed = await firstValueFrom(s.updateRoleMapping(created.id, { oidcGroup: 'y' }));
-    expect(renamed).toMatchObject({ oidcGroup: 'y', teamId: MOCK_TEAM_STUPA_ID });
-    const orphan = await firstValueFrom(s.createRoleMapping({ oidcGroup: 'z', teamRoleId: 'ghost' }));
-    expect(orphan.teamId).toBe('');
-    await firstValueFrom(s.deleteRoleMapping(created.id));
-    await firstValueFrom(s.deleteRoleMapping(orphan.id));
-    expect((await firstValueFrom(s.listRoleMappings())).length).toBe(4);
+    const before = await firstValueFrom(s.listOidcMappings());
+    expect(before.length).toBe(6);
+    expect(before.filter((m) => m.roleKey === 'member')).toHaveLength(2);
+    const made = await firstValueFrom(s.createOidcMapping({ oidcGroup: 'x', roleId: 'gr-asta-vorstand' }));
+    expect(made).toMatchObject({ oidcGroup: 'x', teamId: 'g-asta', teamName: 'AStA', roleKey: 'vorstand' });
+    const orphan = await firstValueFrom(s.createOidcMapping({ oidcGroup: 'z', roleId: 'ghost' }));
+    expect(orphan).toMatchObject({ teamId: '', teamName: '', roleKey: '' });
+    await firstValueFrom(s.deleteOidcMapping(made.id));
+    await firstValueFrom(s.deleteOidcMapping(orphan.id));
+    await firstValueFrom(s.deleteOidcMapping(before[0].id));
+    expect((await firstValueFrom(s.listOidcMappings())).length).toBe(5);
+    expect((await firstValueFrom(s.listAllRoles())).find((r) => r.id === 'gr-asta-vorstand')).toMatchObject({
+      teamName: 'AStA',
+      source: 'oidc',
+    });
   });
 
   /** The log sorts newest first, with keyset paging on the id, and filters by action and actor. */
@@ -1531,32 +1437,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(diff.entityType).toBe('flow');
     const none = await firstValueFrom(s.getConfigRevisionDiff('rev-x'));
     expect(none.diff).toBeNull();
-  });
-
-  it('counts the members and roles of each mock team', async () => {
-    const s = svc();
-    const teams = await firstValueFrom(s.listTeams());
-    const stupa = teams.find((g) => g.id === MOCK_TEAM_STUPA_ID);
-    expect(stupa?.memberCount).toBe(9);
-    expect(stupa?.roleCount).toBe(4);
-  });
-
-  it('keeps the extra protocol recipients per team in the mock store', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.getTeamMailRecipients(MOCK_TEAM_STUPA_ID))).recipients).toHaveLength(2);
-    expect((await firstValueFrom(s.getTeamMailRecipients('g-asta'))).recipients).toEqual([]);
-    await firstValueFrom(s.setTeamMailRecipients('g-asta', ['a@x.de']));
-    expect((await firstValueFrom(s.getTeamMailRecipients('g-asta'))).recipients).toEqual(['a@x.de']);
-  });
-
-  it('gives a new mock team the forced roles', async () => {
-    const s = svc();
-    const created = await firstValueFrom(
-      s.createTeam({ name: 'Neu', slug: 'neu', cdVariantId: null, defaultLang: 'de' }),
-    );
-    const roles = await firstValueFrom(s.listTeamRoles(created.id));
-    expect(roles.map((r) => r.key)).toEqual(['vorstand', 'manager', 'member']);
-    expect(roles.every((r) => r.forced && r.teamId === created.id)).toBe(true);
   });
 
   it('returns default notification settings in mock mode', async () => {

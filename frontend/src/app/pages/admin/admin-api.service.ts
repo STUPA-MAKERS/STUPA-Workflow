@@ -84,16 +84,16 @@ import {
   type Team,
   type TeamMembership,
   type TeamMembershipMapping,
-  type TeamMembershipMappingBody,
   type TeamRoleMapping,
-  type TeamRoleMappingBody,
+  type OidcMapping,
+  type OidcMappingBody,
+  type TeamRoleOption,
   type ErasureRequest,
   type PrincipalErasure,
   type ErasureStatus,
   type PrivacySettings,
   type TeamRole,
   type GroupMapping,
-  type GroupMappingBody,
   type MailPreview,
   type MailPreviewPayload,
   type MailTemplate,
@@ -130,7 +130,6 @@ import {
   MOCK_FORM_DRAFTS,
   MOCK_FORMS,
   MOCK_TEAMS,
-  MOCK_TEAM_MAIL_RECIPIENTS,
   MOCK_TEAM_MEMBERSHIP_MAPPINGS,
   MOCK_TEAM_MEMBERSHIPS,
   MOCK_TEAM_ROLE_MAPPINGS,
@@ -271,7 +270,6 @@ export class AdminApiService {
     groupMappings: structuredCopy(MOCK_GROUP_MAPPINGS),
     membershipMappings: structuredCopy(MOCK_TEAM_MEMBERSHIP_MAPPINGS),
     roleMappings: structuredCopy(MOCK_TEAM_ROLE_MAPPINGS),
-    mailRecipients: structuredCopy(MOCK_TEAM_MAIL_RECIPIENTS),
     guestSettings: structuredCopy(MOCK_GUEST_SETTINGS) as GuestSettings,
     meetingSettings: structuredCopy(MOCK_MEETING_SETTINGS) as MeetingSettings,
     meetingPeriods: structuredCopy(MOCK_MEETING_PERIODS) as MeetingPeriods,
@@ -395,94 +393,91 @@ export class AdminApiService {
   }
 
   /**
-   * OIDC group → global role.
-   *
-   * There are three separate kinds of group mapping: group → global role, group → team
-   * membership and group → team role. All need P(`admin.roles`). The backend
-   * answers 409 for a duplicate, 404 for an unknown role or team, and 422 for a group
-   * name with the reserved `vote:` prefix.
+   * The OIDC mappings (`/admin/oidc-mappings`, spec 003521): one OIDC group to one role of
+   * any team. Only `admin.roles` reads and writes them. The backend answers 409
+   * `oidc_mapping_exists` for a duplicate, 404 for an unknown role, and 422 for a role with
+   * the source `manual` or a group with the reserved prefix.
    */
+  listOidcMappings(): Observable<OidcMapping[]> {
+    if (this.mock) return of(this.mockOidcMappings());
+    return this.http.get<OidcMapping[]>(`${this.base}/admin/oidc-mappings`);
+  }
+  createOidcMapping(body: OidcMappingBody): Observable<OidcMapping> {
+    if (this.mock) {
+      const teamId = this.mockRoleTeam(body.roleId);
+      const id = `grm-${this.store.roleMappings.length + 1}-${Date.now()}`;
+      this.store.roleMappings = [...this.store.roleMappings, { id, teamId, teamRoleId: body.roleId, oidcGroup: body.oidcGroup }];
+      return of(this.mockOidcMappings().find((m) => m.id === id)!);
+    }
+    return this.http.post<OidcMapping>(`${this.base}/admin/oidc-mappings`, body);
+  }
+  deleteOidcMapping(id: Uuid): Observable<void> {
+    if (this.mock) {
+      this.store.roleMappings = this.store.roleMappings.filter((m) => m.id !== id);
+      this.store.membershipMappings = this.store.membershipMappings.filter((m) => m.id !== id);
+      return of(void 0);
+    }
+    return this.http.delete<void>(`${this.base}/admin/oidc-mappings/${id}`);
+  }
+
+  /** The roles of every team (`GET /roles`), each with its team and its source. */
+  listAllRoles(): Observable<TeamRoleOption[]> {
+    if (this.mock) {
+      return of(
+        this.store.teamRoles.map((r) => ({
+          ...r,
+          teamName: this.store.teams.find((t) => t.id === r.teamId)?.name ?? '',
+          source: 'oidc' as const,
+        })),
+      );
+    }
+    return this.http
+      .get<readonly (RoleWire & Pick<TeamRoleOption, 'teamName' | 'source'>)[]>(`${this.base}/roles`)
+      .pipe(map((roles) => roles.map((r) => ({ ...roleRow(r), teamName: r.teamName, source: r.source }))));
+  }
+
+  /** The OIDC mappings as group → global role rows, for the groups of a person (Benutzer). */
   listGroupMappings(): Observable<GroupMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.groupMappings));
-    return this.http.get<GroupMapping[]>(`${this.base}/admin/group-mappings`);
-  }
-  createGroupMapping(body: GroupMappingBody): Observable<GroupMapping> {
-    if (this.mock) return mockInsert(this.store.groupMappings, 'gm', body);
-    return this.http.post<GroupMapping>(`${this.base}/admin/group-mappings`, body);
-  }
-  updateGroupMapping(id: Uuid, body: Partial<GroupMappingBody>): Observable<GroupMapping> {
-    if (this.mock) return mockPatch(this.store.groupMappings, id, body);
-    return this.http.patch<GroupMapping>(`${this.base}/admin/group-mappings/${id}`, body);
-  }
-  deleteGroupMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.groupMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/group-mappings/${id}`);
+    return this.listOidcMappings().pipe(
+      map((all) => all.map((m) => ({ id: m.id, oidcGroup: m.oidcGroup, roleId: m.roleId }))),
+    );
   }
 
-  /** OIDC group → team membership (default team role `member`). */
+  /** The OIDC mappings to the role `member` of a team. */
   listMembershipMappings(): Observable<TeamMembershipMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.membershipMappings));
-    return this.http.get<TeamMembershipMapping[]>(
-      `${this.base}/admin/team-membership-mappings`,
+    return this.listOidcMappings().pipe(
+      map((all) =>
+        all
+          .filter((m) => m.roleKey === 'member')
+          .map((m) => ({ id: m.id, teamId: m.teamId, oidcGroup: m.oidcGroup })),
+      ),
     );
-  }
-  createMembershipMapping(body: TeamMembershipMappingBody): Observable<TeamMembershipMapping> {
-    if (this.mock) return mockInsert(this.store.membershipMappings, 'gmm', body);
-    return this.http.post<TeamMembershipMapping>(
-      `${this.base}/admin/team-membership-mappings`,
-      body,
-    );
-  }
-  updateMembershipMapping(
-    id: Uuid,
-    body: Partial<TeamMembershipMappingBody>,
-  ): Observable<TeamMembershipMapping> {
-    if (this.mock) return mockPatch(this.store.membershipMappings, id, body);
-    return this.http.patch<TeamMembershipMapping>(
-      `${this.base}/admin/team-membership-mappings/${id}`,
-      body,
-    );
-  }
-  deleteMembershipMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.membershipMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/team-membership-mappings/${id}`);
   }
 
-  /**
-   * OIDC group → role of one team. The role applies only to members of that
-   * team. `teamId` in the answer is the team of the role.
-   */
+  /** The OIDC mappings to a role of a team. */
   listRoleMappings(): Observable<TeamRoleMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.roleMappings));
-    return this.http.get<TeamRoleMapping[]>(`${this.base}/admin/team-role-mappings`);
-  }
-  createRoleMapping(body: TeamRoleMappingBody): Observable<TeamRoleMapping> {
-    if (this.mock) {
-      return mockInsert(this.store.roleMappings, 'grm', {
-        ...body,
-        teamId: this.mockRoleTeam(body.teamRoleId),
-      });
-    }
-    return this.http.post<TeamRoleMapping>(`${this.base}/admin/team-role-mappings`, body);
-  }
-  updateRoleMapping(
-    id: Uuid,
-    body: Partial<TeamRoleMappingBody>,
-  ): Observable<TeamRoleMapping> {
-    if (this.mock) {
-      const patch: Partial<TeamRoleMapping> = body.teamRoleId
-        ? { ...body, teamId: this.mockRoleTeam(body.teamRoleId) }
-        : { ...body };
-      return mockPatch(this.store.roleMappings, id, patch);
-    }
-    return this.http.patch<TeamRoleMapping>(
-      `${this.base}/admin/team-role-mappings/${id}`,
-      body,
+    return this.listOidcMappings().pipe(
+      map((all) => all.map((m) => ({ id: m.id, teamId: m.teamId, teamRoleId: m.roleId, oidcGroup: m.oidcGroup }))),
     );
   }
-  deleteRoleMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.roleMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/team-role-mappings/${id}`);
+
+  /** The mock OIDC mappings: the role mappings, and the membership mappings to the role `member`. */
+  private mockOidcMappings(): OidcMapping[] {
+    const role = (id: Uuid) => this.store.teamRoles.find((r) => r.id === id);
+    const teamName = (id: Uuid) => this.store.teams.find((t) => t.id === id)?.name ?? '';
+    const members = this.store.membershipMappings.map((m) => {
+      const r = this.store.teamRoles.find((x) => x.teamId === m.teamId && x.key === 'member');
+      return { id: m.id, oidcGroup: m.oidcGroup, roleId: r?.id ?? '', roleKey: 'member', teamId: m.teamId, teamName: teamName(m.teamId) };
+    });
+    const roles = this.store.roleMappings.map((m) => ({
+      id: m.id,
+      oidcGroup: m.oidcGroup,
+      roleId: m.teamRoleId,
+      roleKey: role(m.teamRoleId)?.key ?? '',
+      teamId: m.teamId,
+      teamName: teamName(m.teamId),
+    }));
+    return [...members, ...roles];
   }
 
   /** The team of a team role in the mock store (empty for an unknown role). */
@@ -1935,39 +1930,6 @@ function withParams(
   pairs: readonly (readonly [string, string | null])[],
 ): HttpParams {
   return pairs.reduce((acc, [key, value]) => (value === null ? acc : acc.set(key, value)), params);
-}
-
-/** Deep copy without assuming `structuredClone` is available (jsdom-safe). */
-let mockSeq = 0;
-
-/** Mock store: add a row with a fresh id. */
-function mockInsert<T extends { readonly id: Uuid }>(
-  rows: T[],
-  prefix: string,
-  body: Omit<T, 'id'>,
-): Observable<T> {
-  const row = { ...body, id: `${prefix}-new-${++mockSeq}` } as T;
-  rows.push(row);
-  return of(structuredCopy(row));
-}
-
-/** Mock store: change one row. An unknown id answers 404 like the backend. */
-function mockPatch<T extends { readonly id: Uuid }>(
-  rows: T[],
-  id: Uuid,
-  patch: Partial<NoInfer<T>>,
-): Observable<T> {
-  const row = rows.find((r) => r.id === id);
-  if (!row) return throwError(() => ({ status: 404 }));
-  Object.assign(row, patch);
-  return of(structuredCopy(row));
-}
-
-/** Mock store: remove one row. An unknown id is a no-op. */
-function mockRemove<T extends { readonly id: Uuid }>(rows: T[], id: Uuid): Observable<void> {
-  const i = rows.findIndex((r) => r.id === id);
-  if (i >= 0) rows.splice(i, 1);
-  return of(void 0);
 }
 
 /** Types a value as a mock-store row. It copies nothing. */

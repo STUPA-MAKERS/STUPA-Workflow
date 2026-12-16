@@ -285,11 +285,6 @@ export const MOCK_TEAM_ROLE_MAPPINGS: readonly TeamRoleMapping[] = [
   { id: 'grm-4', teamId: 'g-asta', teamRoleId: 'gr-asta-vorstand', oidcGroup: 'asta-vorstand' },
 ];
 
-/** Extra protocol recipients per team (`/admin/teams/{id}/mail-recipients`). */
-export const MOCK_TEAM_MAIL_RECIPIENTS: Record<string, readonly string[]> = {
-  [MOCK_TEAM_STUPA_ID]: ['protokolle@stupa.example', 'verteiler@lists.stupa.example'],
-};
-
 /** Seed for the forms overview, until `/admin/application-types` is real. */
 export const MOCK_FORMS: readonly FormOverviewItem[] = [
   { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, teamId: MOCK_TEAM_STUPA_ID, status: 'active', version: 3 },
