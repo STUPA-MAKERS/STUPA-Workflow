@@ -32,13 +32,13 @@ export function withKitNames<T>(x: T): T {
 function twin(x: unknown): unknown {
   if (Array.isArray(x)) return x.map(twin);
   if (x === null || typeof x !== 'object' || Object.getPrototypeOf(x) !== Object.prototype) return x;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(x)) {
-    out[k] = twin(v);
-    const kit = KEYS[k];
-    if (kit && !(kit in x)) out[kit] = out[k];
-  }
-  return out;
+  return Object.fromEntries(
+    Object.entries(x).flatMap(([k, v]) => {
+      const value = twin(v);
+      const kit = KEYS[k];
+      return kit && !(kit in x) ? [[k, value], [kit, value]] : [[k, value]];
+    }),
+  );
 }
 
 /** The text keys of the kit with the old word, by the key of the app. */

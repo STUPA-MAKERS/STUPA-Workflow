@@ -53,11 +53,12 @@ function splitPath(url: string): readonly [string, string] {
 
 /** The new address of an old page of one team or of an old role page, else null. */
 export function legacyPage(path: string): string | null {
-  for (const [old, target] of LEGACY_PAGES) {
-    const hit = old.exec(path);
-    if (hit) return target.replace(':id', encodeURIComponent(decodeURIComponent(hit[1] ?? '')));
-  }
-  return null;
+  const found = LEGACY_PAGES.map(([old, target]) => [old.exec(path), target] as const).find(
+    ([hit]) => hit !== null,
+  );
+  if (!found) return null;
+  const [hit, target] = found;
+  return target.replace(':id', encodeURIComponent(decodeURIComponent(hit?.[1] ?? '')));
 }
 
 /** The English path for an old German path, or the path itself. */

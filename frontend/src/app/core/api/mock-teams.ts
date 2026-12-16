@@ -4,6 +4,7 @@
  * protocol recipients. A team with its own meetings has content, so its delete answers 409
  * `team_has_content` (spec 003566); the root team is neither archived nor deleted.
  */
+import { signal } from '@angular/core';
 import type { Team, TeamCreate, TeamMeetingSettings, TeamPatch } from './teams.service';
 
 /** The answer of a mock route: a body, or a problem with its code. */
@@ -78,10 +79,10 @@ export function mockMeetingSettings(quorumPercent: number | null): TeamMeetingSe
 }
 
 interface Store {
-  teams: Team[];
-  settings: Record<string, TeamMeetingSettings>;
-  recipients: Record<string, readonly string[]>;
-  next: number;
+  readonly teams: readonly Team[];
+  readonly settings: Readonly<Record<string, TeamMeetingSettings>>;
+  readonly recipients: Readonly<Record<string, readonly string[]>>;
+  readonly next: number;
 }
 
 function fresh(): Store {
@@ -93,29 +94,29 @@ function fresh(): Store {
   };
 }
 
-let store = fresh();
+const store = signal<Store>(fresh());
 
 /** Start the mock teams afresh (tests). */
 export function resetMockTeams(): void {
-  store = fresh();
+  store.set(fresh());
 }
 
 /** The teams with their parent names. */
 function withParents(teams: readonly Team[]): readonly Team[] {
-  return teams.map((t) => ({ ...t, parentName: store.teams.find((p) => p.id === t.parentId)?.name ?? null }));
+  return teams.map((t) => ({ ...t, parentName: store().teams.find((p) => p.id === t.parentId)?.name ?? null }));
 }
 
 function detail(t: Team) {
   return {
     team: withParents([t])[0],
-    subTeams: withParents(store.teams.filter((s) => s.parentId === t.id && !s.archived)),
+    subTeams: withParents(store().teams.filter((s) => s.parentId === t.id && !s.archived)),
   };
 }
 
 /** Change a team in the store and give the changed team. */
 function put(id: string, change: Partial<Team>): Team {
-  store.teams = store.teams.map((x) => (x.id === id ? { ...x, ...change } : x));
-  return store.teams.find((x) => x.id === id)!;
+  store.update((s) => ({ ...s, teams: s.teams.map((x) => (x.id === id ? { ...x, ...change } : x)) }));
+  return store().teams.find((x) => x.id === id)!;
 }
 
 function problem(status: number, code: string): MockTeamsReply {
@@ -123,7 +124,7 @@ function problem(status: number, code: string): MockTeamsReply {
 }
 
 function settingsOf(id: string): TeamMeetingSettings {
-  return store.settings[id] ?? mockMeetingSettings(id === STUPA_ID ? 50 : null);
+  return store().settings[id] ?? mockMeetingSettings(id === STUPA_ID ? 50 : null);
 }
 
 /** The write of a team by the Verwaltung, or its refusal. */
@@ -137,7 +138,7 @@ function write(method: string, t: Team, body: unknown, sub: string | undefined):
   if (sub === undefined && method === 'DELETE') {
     if (t.isRoot) return problem(409, 'team_is_root');
     if ([STUPA_ID, HHA_ID].includes(t.id)) return problem(409, 'team_has_content');
-    store.teams = store.teams.filter((x) => x.id !== t.id);
+    store.update((s) => ({ ...s, teams: s.teams.filter((x) => x.id !== t.id) }));
     return { status: 204, body: null };
   }
   if (sub === 'archive' && method === 'POST') {
@@ -156,15 +157,17 @@ function meetingRoute(method: string, t: Team, sub: string, body: unknown): Mock
   if (sub === 'meeting-settings' && method === 'GET') return { status: 200, body: settingsOf(t.id) };
   if (sub === 'meeting-settings' && method === 'PATCH') {
     if (t.archived) return problem(409, 'team_archived');
-    store.settings[t.id] = { ...settingsOf(t.id), ...(body as Partial<TeamMeetingSettings>) };
-    return { status: 200, body: store.settings[t.id] };
+    const next = { ...settingsOf(t.id), ...(body as Partial<TeamMeetingSettings>) };
+    store.update((s) => ({ ...s, settings: { ...s.settings, [t.id]: next } }));
+    return { status: 200, body: next };
   }
   if (sub === 'mail-recipients' && method === 'GET') {
-    return { status: 200, body: { recipients: store.recipients[t.id] ?? [] } };
+    return { status: 200, body: { recipients: store().recipients[t.id] ?? [] } };
   }
   if (sub === 'mail-recipients' && method === 'PUT') {
-    store.recipients[t.id] = (body as { recipients: readonly string[] }).recipients;
-    return { status: 200, body: { recipients: store.recipients[t.id] } };
+    const recipients = (body as { recipients: readonly string[] }).recipients;
+    store.update((s) => ({ ...s, recipients: { ...s.recipients, [t.id]: recipients } }));
+    return { status: 200, body: { recipients } };
   }
   if (sub === 'public-preview' && method === 'GET') return { status: 200, body: { finalCount: 6, missingCount: 2 } };
   return undefined;
@@ -181,23 +184,24 @@ export function mockTeams(
   body: unknown,
 ): MockTeamsReply | undefined {
   if (/\/api\/teams$/.test(path)) {
-    if (method === 'GET') return { status: 200, body: withParents(store.teams.filter((t) => t.archived === archived)) };
+    if (method === 'GET') return { status: 200, body: withParents(store().teams.filter((t) => t.archived === archived)) };
     if (method === 'POST') {
       const create = body as TeamCreate;
-      const made = team(`g0000000-0000-0000-0000-0000000000${store.next++}`, create.name, {
+      const number = store().next;
+      const made = team(`g0000000-0000-0000-0000-0000000000${number}`, create.name, {
         parentId: create.parentId,
         features: create.features ?? [],
         defaultLang: create.defaultLang ?? 'de',
         cdVariantId: create.cdVariantId ?? null,
       });
-      store.teams = [...store.teams, made];
+      store.update((s) => ({ ...s, teams: [...s.teams, made], next: number + 1 }));
       return { status: 201, body: detail(made) };
     }
     return undefined;
   }
   const match = /\/api\/teams\/([^/]+)(?:\/([^/]+))?$/.exec(path);
   if (!match) return undefined;
-  const t = store.teams.find((x) => x.id === match[1]);
+  const t = store().teams.find((x) => x.id === match[1]);
   const sub = match[2];
   if (sub !== undefined && !['archive', 'meeting-settings', 'mail-recipients', 'public-preview'].includes(sub)) {
     return undefined;

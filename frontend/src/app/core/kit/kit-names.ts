@@ -49,9 +49,7 @@ function map(
   }
   if (Array.isArray(x)) return x.map((v) => map(v, keys, values, field));
   if (x === null || typeof x !== 'object' || Object.getPrototypeOf(x) !== Object.prototype) return x;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(x)) out[keys[k] ?? k] = map(v, keys, values, k);
-  return out;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [keys[k] ?? k, map(v, keys, values, k)]));
 }
 
 /** A value of the app with the field names of the kit too, typed as the kit type `K`. */
