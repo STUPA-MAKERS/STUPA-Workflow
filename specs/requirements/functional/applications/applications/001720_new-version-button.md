@@ -7,7 +7,7 @@ owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
   - backend/app/modules/applications/service/new_version.py
-  - backend/app/modules/applications/new_version_router.py
+  - backend/app/modules/applications/links_router.py
   - frontend/src/app/features/apply/status-timeline.component.ts
   - frontend/src/app/pages/applications/application-actions.util.ts
 scope:
