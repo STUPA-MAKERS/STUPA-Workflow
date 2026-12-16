@@ -58,7 +58,6 @@ classDiagram
   }
   class Team {
     +name: TEXT NULL
-    +slug: TEXT NULL
     +is_root: BOOLEAN
     +features: ARRAY
     +chair_role_id: CHAR NULL
@@ -96,11 +95,6 @@ classDiagram
     +protocols_public: BOOLEAN
     +protocol_recipients: ARRAY
   }
-  class TeamMember {
-    +team_id: CHAR PK
-    +principal_id: CHAR PK
-    +role: TEXT in member, manager
-  }
   class CdVariant
   class Principal
   Membership "*" --> "1" Principal : principal_id, CASCADE
@@ -117,8 +111,6 @@ classDiagram
   TeamInfo "*" --> "1" Principal : updated_by, SET NULL
   TeamInfo "1" --> "1" Team : team_id, CASCADE
   TeamMeetingSettings "1" --> "1" Team : team_id, CASCADE
-  TeamMember "*" --> "1" Principal : principal_id, CASCADE
-  TeamMember "*" --> "1" Team : team_id, CASCADE
 ```
 
 ## Elements
@@ -131,10 +123,9 @@ classDiagram
 | `Role` | backend/app/modules/teams/models.py | A role of one team (spec 003517). |
 | `RolePermission` | backend/app/modules/teams/models.py | One permission of the catalogue held by a role (spec 003537). |
 | `Team` | backend/app/modules/teams/models.py | A group of persons: the root team or any other team (spec 003514). |
-| `TeamIdAlias` | backend/app/modules/teams/models.py | The old id of the own team of a Gremium and the team it went into (spec 003525). |
+| `TeamIdAlias` | backend/app/modules/teams/models.py | An old team id that the migration merged into a team, and that team (spec 003525). |
 | `TeamInfo` | backend/app/modules/teams/models.py | The Info tab of a free team: one Markdown text and a list of labelled links. |
-| `TeamMeetingSettings` | backend/app/modules/teams/models.py | The settings of the feature ``meetings`` of a team: the former columns of ``gremium``. |
-| `TeamMember` | backend/app/modules/teams/models.py | A member of a free team, with the role ``member`` or ``manager``. |
+| `TeamMeetingSettings` | backend/app/modules/teams/models.py | The settings of the feature ``meetings`` of a team: quorum, delegations, protocols. |
 | `CdVariant` | backend/app/modules/site_config/models.py | The model of the table cd_variant of the module site_config. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 

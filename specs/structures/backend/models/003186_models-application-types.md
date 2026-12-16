@@ -23,7 +23,7 @@ The SQLAlchemy models of the module `application_types` must agree with this dia
 ```mermaid
 classDiagram
   class ApplicationType {
-    +gremium_id: CHAR NULL
+    +team_id: CHAR NULL
     +key: TEXT
     +name_i18n: JSONB
     +has_budget: BOOLEAN
@@ -53,7 +53,7 @@ classDiagram
   class Team
   ApplicationType "*" --> "1" ApplicationTypeGroup : group_id, SET NULL
   ApplicationType "*" --> "1" FormVersion : active_form_version_id, SET NULL
-  ApplicationType "*" --> "1" Team : gremium_id, CASCADE
+  ApplicationType "*" --> "1" Team : team_id, CASCADE
   ApplicationTypeTeam "*" --> "1" ApplicationType : type_id, CASCADE
   ApplicationTypeTeam "*" --> "1" Team : team_id, CASCADE
 ```

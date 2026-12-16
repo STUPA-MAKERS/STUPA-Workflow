@@ -4,7 +4,6 @@
   "backend/app/modules/admin/service/application_types.py": 5,
   "backend/app/modules/admin/service/cd_variants.py": 2,
   "backend/app/modules/admin/service/forms.py": 1,
-  "backend/app/modules/admin/service/gremien.py": 6,
   "backend/app/modules/admin/service/rbac.py": 1,
   "backend/app/modules/admin/service/service_base.py": 1,
   "backend/app/modules/admin/site_config_service.py": 1

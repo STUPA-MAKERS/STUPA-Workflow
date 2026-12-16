@@ -105,7 +105,7 @@ class Team(UUIDPkMixin, CreatedAtMixin, Base):
 
 
 class TeamMeetingSettings(Base):
-    """The settings of the feature ``meetings`` of a team: the former columns of ``team``.
+    """The settings of the feature ``meetings`` of a team: quorum, delegations, protocols.
 
     A team keeps its row when ``meetings`` goes off (spec 003516); the row goes with the team.
     """
@@ -271,7 +271,7 @@ class OidcMapping(UUIDPkMixin, Base):
 
 
 class TeamIdAlias(Base):
-    """The old id of the own team of a Team and the team it went into (spec 003525)."""
+    """An old team id that the migration merged into a team, and that team (spec 003525)."""
 
     __tablename__ = "team_id_alias"
 

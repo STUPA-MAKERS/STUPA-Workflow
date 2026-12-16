@@ -7,7 +7,6 @@
   "backend/app/modules/admin/service/cd_variants.py": 7,
   "backend/app/modules/admin/service/flow.py": 1,
   "backend/app/modules/admin/service/forms.py": 1,
-  "backend/app/modules/admin/service/gremien.py": 4,
   "backend/app/modules/admin/service/rbac.py": 1,
   "backend/app/modules/admin/service/webhooks.py": 3,
   "backend/app/modules/admin/site_config_service.py": 2,

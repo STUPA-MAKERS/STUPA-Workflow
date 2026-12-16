@@ -197,9 +197,9 @@ async def team_infos(
 
 
 async def canonical_team_id(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID:
-    """Return the team of an old id of the own team of a Team, else ``team_id``.
+    """Return the team of an old team id that the migration merged, else ``team_id``.
 
-    A request with such an old id acts like a request with the id of the Team
+    A request with such an old id acts like a request with the id of the team
     (spec 003525).
     """
     found = await session.scalar(select(TeamIdAlias.team_id).where(TeamIdAlias.old_id == team_id))

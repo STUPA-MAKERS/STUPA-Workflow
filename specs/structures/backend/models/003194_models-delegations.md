@@ -25,7 +25,7 @@ The SQLAlchemy models of the module `delegations` must agree with this diagram: 
 classDiagram
   class MeetingDelegation {
     +meeting_id: CHAR
-    +gremium_id: CHAR
+    +team_id: CHAR
     +delegator_principal_id: CHAR
     +delegate_principal_id: CHAR
     +delegate_voting: BOOLEAN
@@ -40,7 +40,7 @@ classDiagram
   MeetingDelegation "*" --> "1" Meeting : meeting_id, CASCADE
   MeetingDelegation "*" --> "1" Principal : delegate_principal_id, CASCADE
   MeetingDelegation "*" --> "1" Principal : delegator_principal_id, CASCADE
-  MeetingDelegation "*" --> "1" Team : gremium_id, CASCADE
+  MeetingDelegation "*" --> "1" Team : team_id, CASCADE
 ```
 
 ## Elements

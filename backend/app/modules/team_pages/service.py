@@ -127,32 +127,30 @@ class TeamService:
         )
         logos = await tabs.square_logos(ids)
         boards = await tabs.readable_boards(ids, principal)
-        outs: list[TeamOut] = []
-        for t in infos:
-            role = own.get(t.id)
-            nxt = upcoming.get(t.id)
-            outs.append(
-                TeamOut(
-                    id=t.id,
-                    name=t.name,
-                    parent_id=t.parent_id,
-                    parent_name=t.parent_name,
-                    board_id=boards.get(t.id),
-                    member_count=counts.get(t.id, 0),
-                    is_member=role is not None,
-                    role_key=role[0] if role else None,
-                    role_name=role[1] if role else None,
-                    live=nxt is not None and nxt.status == "live",
-                    next_meeting=nxt,
-                    logo_url=team_logo_url(t.id) if t.id in logos else None,
-                    features=tuple(f for f in TEAM_FEATURES if f in t.features),
-                    is_root=t.is_root,
-                    archived=t.archived,
-                    default_lang=t.default_lang,
-                    cd_variant_id=t.cd_variant_id,
-                )
+        return [
+            TeamOut(
+                id=t.id,
+                name=t.name,
+                parent_id=t.parent_id,
+                parent_name=t.parent_name,
+                board_id=boards.get(t.id),
+                member_count=counts.get(t.id, 0),
+                is_member=role is not None,
+                role_key=role[0] if role else None,
+                role_name=role[1] if role else None,
+                live=nxt is not None and nxt.status == "live",
+                next_meeting=nxt,
+                logo_url=team_logo_url(t.id) if t.id in logos else None,
+                features=tuple(f for f in TEAM_FEATURES if f in t.features),
+                is_root=t.is_root,
+                archived=t.archived,
+                default_lang=t.default_lang,
+                cd_variant_id=t.cd_variant_id,
             )
-        return outs
+            for t in infos
+            for role in (own.get(t.id),)
+            for nxt in (upcoming.get(t.id),)
+        ]
 
     async def can_read(self, info: TeamSummary, principal: Principal) -> bool:
         """Tell if the principal reads the team (spec 003574, 003568)."""

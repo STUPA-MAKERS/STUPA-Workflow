@@ -50,11 +50,6 @@ classDiagram
     +id: CHAR PK
     +created_at: DATETIME
   }
-  class GroupMapping {
-    +oidc_group: TEXT
-    +role_id: CHAR
-    +id: CHAR PK
-  }
   class LoginSettings {
     +id: INTEGER PK
     +web_session_days: INTEGER
@@ -101,31 +96,12 @@ classDiagram
     +merged_at: DATETIME NULL
     +id: CHAR PK
   }
-  class Role {
-    +key: TEXT
-    +name_i18n: JSONB
-    +id: CHAR PK
-  }
-  class RoleAssignment {
-    +principal_id: CHAR
-    +role_id: CHAR
-    +granted_by: TEXT NULL
-    +id: CHAR PK
-  }
-  class RolePermission {
-    +role_id: CHAR PK
-    +permission: TEXT PK
-  }
   class Application
   ApplicantSession "*" --> "1" Application : application_id, CASCADE
   AuthSession "*" --> "1" Principal : principal_id, CASCADE
-  GroupMapping "*" --> "1" Role : role_id, CASCADE
   OAuthAuthorizationCode "*" --> "1" Principal : principal_id, CASCADE
   OAuthToken "*" --> "1" Principal : principal_id, CASCADE
   Principal "*" --> "1" Principal : merged_into, RESTRICT
-  RoleAssignment "*" --> "1" Principal : principal_id, CASCADE
-  RoleAssignment "*" --> "1" Role : role_id, CASCADE
-  RolePermission "*" --> "1" Role : role_id, CASCADE
 ```
 
 ## Elements
@@ -135,14 +111,10 @@ classDiagram
 | `ApplicantSession` | backend/app/modules/auth/models.py | Server session of a magic-link applicant. |
 | `AuthSession` | backend/app/modules/auth/models.py | Server session of an OIDC principal. |
 | `EmailLoginLink` | backend/app/modules/auth/models.py | Login link of the e-mail login for an address without an account. |
-| `GroupMapping` | backend/app/modules/auth/models.py | Map an OIDC group to a global role. |
 | `LoginSettings` | backend/app/modules/auth/models.py | Lifetimes of a principal session (single row id=1). |
 | `OAuthAuthorizationCode` | backend/app/modules/auth/oauth_models.py | Short-lived, single-use authorization code, bound to a PKCE challenge. |
 | `OAuthToken` | backend/app/modules/auth/oauth_models.py | Opaque, hashed access and refresh token pair. |
 | `Principal` | backend/app/modules/auth/models.py | OIDC subject from the IdP. |
-| `Role` | backend/app/modules/auth/models.py | A global role. |
-| `RoleAssignment` | backend/app/modules/auth/models.py | Global role of a principal, granted by the bootstrap. |
-| `RolePermission` | backend/app/modules/auth/models.py | Permission strings per role, keyed by `PK(role_id, permission)`. |
 | `Application` | backend/app/modules/applications/models.py | The model of the table application of the module applications. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.

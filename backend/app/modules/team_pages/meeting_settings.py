@@ -125,10 +125,14 @@ class TeamMeetingSettingsService:
         if guests_voted and not _guests_vote(row, watch):
             await self._guests_only_watch(team.id)
         publish = payload.protocols_public
-        data: dict[str, object] = {"op": "meetingSettings"}
-        if publish is not None and publish != bool(row.protocols_public):
-            data |= {"field": "protocolsPublic", "old": bool(row.protocols_public), "new": publish}
+        switch: dict[str, object] = (
+            {"field": "protocolsPublic", "old": bool(row.protocols_public), "new": publish}
+            if publish is not None and publish != bool(row.protocols_public)
+            else {}
+        )
+        if publish is not None:
             row.protocols_public = publish
+        data: dict[str, object] = {"op": "meetingSettings", **switch}
         await audit_record(
             self.session,
             actor=actor,

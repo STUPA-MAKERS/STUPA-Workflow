@@ -480,13 +480,14 @@ class TeamTabsService:
 
         A team with ``meetings`` counts its voting members, another team each member.
         """
-        out: dict[UUID, int] = {}
-        for team_id in ids:
-            stmt = await counted_member_ids_stmt(self.session, team_id)
-            out[team_id] = int(
-                await self.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-            )
-        return out
+        return {team_id: await self._member_count(team_id) for team_id in ids}
+
+    async def _member_count(self, team_id: UUID) -> int:
+        """Return the number of counted members of one team."""
+        stmt = await counted_member_ids_stmt(self.session, team_id)
+        return int(
+            await self.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+        )
 
     async def next_meetings(self, ids: list[UUID], today: _date) -> dict[UUID, NextMeetingOut]:
         """Return the live meeting of each team, else its next planned meeting.

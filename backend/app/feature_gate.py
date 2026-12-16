@@ -110,6 +110,6 @@ async def _canonical(
     return await canonical_team_id(session, team_id)
 
 
-#: The path parameter ``team_id``, with an old id of the own team of a Team read as
-#: the id of the Team (spec 003525).
+#: The path parameter ``team_id``, with an old team id that the migration merged read as
+#: the id of its team (spec 003525).
 TeamId = Annotated[uuid.UUID, Depends(_canonical)]

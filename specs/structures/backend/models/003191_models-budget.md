@@ -27,7 +27,7 @@ The SQLAlchemy models of the module `budget` must agree with this diagram: their
 classDiagram
   class Budget {
     +parent_id: CHAR NULL
-    +gremium_id: CHAR NULL
+    +team_id: CHAR NULL
     +key: TEXT
     +path_key: TEXT
     +tree_path: TEXT
@@ -35,8 +35,8 @@ classDiagram
     +currency: CHAR
     +active: BOOLEAN
     +color: TEXT NULL
-    +view_gremium_id: CHAR NULL
-    +decision_gremium_id: CHAR NULL
+    +view_team_id: CHAR NULL
+    +decision_team_id: CHAR NULL
     +fiscal_start_month: SMALLINT
     +fiscal_start_day: SMALLINT
     +plan_enabled: BOOLEAN
@@ -103,7 +103,7 @@ classDiagram
     +budget_id: CHAR
     +position: INTEGER
     +name: TEXT
-    +gremium_id: CHAR NULL
+    +team_id: CHAR NULL
     +id: CHAR PK
     +created_at: DATETIME
   }
@@ -154,9 +154,9 @@ classDiagram
   class Team
   class Vote
   Budget "*" --> "1" Budget : parent_id, RESTRICT
-  Budget "*" --> "1" Team : decision_gremium_id, SET NULL
-  Budget "*" --> "1" Team : gremium_id, CASCADE
-  Budget "*" --> "1" Team : view_gremium_id, SET NULL
+  Budget "*" --> "1" Team : decision_team_id, SET NULL
+  Budget "*" --> "1" Team : team_id, CASCADE
+  Budget "*" --> "1" Team : view_team_id, SET NULL
   BudgetAllocation "*" --> "1" Budget : budget_id, CASCADE
   BudgetAllocation "*" --> "1" FiscalYear : fiscal_year_id, CASCADE
   BudgetExpense "*" --> "1" Application : application_id, SET NULL
@@ -170,7 +170,7 @@ classDiagram
   BudgetPlanLine "*" --> "1" Budget : predecessor_id, SET NULL
   BudgetPlanLine "*" --> "1" BudgetPlanVersion : version_id, CASCADE
   BudgetPlanStep "*" --> "1" Budget : budget_id, CASCADE
-  BudgetPlanStep "*" --> "1" Team : gremium_id, SET NULL
+  BudgetPlanStep "*" --> "1" Team : team_id, SET NULL
   BudgetPlanVersion "*" --> "1" BudgetPlan : plan_id, CASCADE
   BudgetPlanVoteSnapshot "1" --> "1" Vote : vote_id, CASCADE
   FiscalYear "*" --> "1" Budget : budget_id, CASCADE

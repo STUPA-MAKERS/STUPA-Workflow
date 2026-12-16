@@ -29,7 +29,7 @@ The SQLAlchemy models of the module `meetings` must agree with this diagram: the
 ```mermaid
 classDiagram
   class Meeting {
-    +gremium_id: CHAR
+    +team_id: CHAR
     +title: TEXT
     +date: DATE NULL
     +start_time: TIME NULL
@@ -118,7 +118,7 @@ classDiagram
   }
   class Protocol {
     +meeting_id: CHAR
-    +gremium_id: CHAR
+    +team_id: CHAR
     +markdown: TEXT
     +pdf_storage_key: TEXT NULL
     +public_pdf_storage_key: TEXT NULL
@@ -167,7 +167,7 @@ classDiagram
   Meeting "*" --> "1" Meeting : repeat_of_id, SET NULL
   Meeting "*" --> "1" MeetingAgendaItem : current_agenda_item_id, SET NULL
   Meeting "*" --> "1" Principal : protokollant_id, SET NULL
-  Meeting "*" --> "1" Team : gremium_id, CASCADE
+  Meeting "*" --> "1" Team : team_id, CASCADE
   MeetingAgendaItem "*" --> "1" Application : application_id, CASCADE
   MeetingAgendaItem "*" --> "1" BudgetPlanVersion : plan_version_id, SET NULL
   MeetingAgendaItem "*" --> "1" MarkdownDocument : plan_document_id, SET NULL
@@ -178,7 +178,7 @@ classDiagram
   MeetingGuest "*" --> "1" Meeting : meeting_id, CASCADE
   MeetingGuest "*" --> "1" Principal : decided_by, SET NULL
   Protocol "*" --> "1" Meeting : approved_meeting_id, SET NULL
-  Protocol "*" --> "1" Team : gremium_id, CASCADE
+  Protocol "*" --> "1" Team : team_id, CASCADE
   Protocol "1" --> "1" Meeting : meeting_id, CASCADE
   ProtocolKeeperPeriod "*" --> "1" Meeting : meeting_id, CASCADE
   ProtocolKeeperPeriod "*" --> "1" MeetingAgendaItem : from_agenda_item_id, SET NULL
@@ -192,7 +192,7 @@ classDiagram
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `Meeting` | backend/app/modules/meetings/models.py | A meeting of a Gremium and anchor of the live-vote channel `meeting:{id}`. |
+| `Meeting` | backend/app/modules/meetings/models.py | A meeting of a Team and anchor of the live-vote channel `meeting:{id}`. |
 | `MeetingAgendaItem` | backend/app/modules/meetings/models.py | One agenda item of a meeting, in most cases an application. |
 | `MeetingAttendance` | backend/app/modules/meetings/models.py | Attendance of one member at one meeting. |
 | `MeetingGuest` | backend/app/modules/meetings/models.py | A person without an account who takes part in a public meeting. |

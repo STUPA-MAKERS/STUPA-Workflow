@@ -2,7 +2,7 @@
 id: "003199"
 title: The database models of the module gremien
 kind: structure
-status: approved
+status: removed
 owner: frederikbeimgraben
 updated: 2026-12-15
 diagram: class
