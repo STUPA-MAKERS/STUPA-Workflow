@@ -64,4 +64,19 @@ describe('loadCatalog', () => {
     expect(mod.isCatalogLoaded('en')).toBe(false);
     expect(mod.CATALOG.en).toEqual({});
   });
+
+  it('takes the texts of the mock when it answers, without a request', async () => {
+    const fetchMock = serve();
+    jest.doMock('./mock-catalog', () => ({
+      mockCatalog: () => Promise.resolve({ 'action.login': 'Mock' }),
+    }));
+    try {
+      const mod = fresh();
+      await mod.loadCatalog('en');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mod.CATALOG.en['action.login']).toBe('Mock');
+    } finally {
+      jest.dontMock('./mock-catalog');
+    }
+  });
 });
