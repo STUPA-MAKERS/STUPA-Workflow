@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-11-20
 tests:
   - "frontend/src/app/features/help/help-menu/help-menu.component.spec.ts:HelpMenuComponent"
-  - "frontend/src/app/layout/site-footer/site-footer.component.spec.ts:SiteFooterComponent"
 implementation:
   - frontend/src/app/features/help/help-menu/help-menu.component.html
 scope:

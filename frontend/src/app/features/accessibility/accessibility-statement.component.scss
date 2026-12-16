@@ -1,21 +1,6 @@
+// The kit public screen draws the frame (spec github.com/STUPA-MAKERS/ui-kit:003492); the text keeps its own parts.
 :host {
-  display: flex;
-  flex: 1 0 auto;
-  justify-content: center;
-}
-
-.as {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  width: min(45rem, 100%);
-  padding-block: var(--space-6);
-}
-
-.as__title {
-  margin: 0;
-  font-size: var(--fs-d2);
-  line-height: 1.15;
+  display: contents;
 }
 
 .as__empty,

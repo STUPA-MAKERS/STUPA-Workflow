@@ -10,7 +10,7 @@ tests:
 implementation:
   - frontend/src/app/core/i18n/i18n.service.ts
   - frontend/src/app/core/branding/branding.service.ts
-  - frontend/src/app/core/i18n/catalog/de.json
+  - backend/app/modules/translations/catalog/de.json
 scope:
   - frontend/src/app/core/i18n
   - frontend/src/app/core/branding

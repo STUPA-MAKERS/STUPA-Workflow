@@ -1,53 +1,42 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-} from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { PublicScreenComponent, ScreenBodyDirective, type PublicCrumb } from '@stupa-makers/ui-kit/screens';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import type { TranslationKey } from '@core/i18n/translations';
 import {
   ButtonComponent,
   ButtonGroupComponent,
   DateBlockComponent,
   EmptyStateComponent,
-  formatBytes,
+  IconComponent,
+  ListDetailLayoutComponent,
+  ListGroupComponent,
+  ListItemComponent,
+  NoteComponent,
+  SkeletonComponent,
   type Action,
   type LoadState,
   type ScreenHead,
-  HighlightComponent,
-  IconComponent,
-  NoteComponent,
-  SkeletonComponent,
 } from '@stupa-makers/ui-kit';
-import type {
-  PublicProtocolSummary,
-  PublicVoteResult,
-} from './public-protocols.models';
-import { publicList } from './public-list';
+import type { PublicProtocolSummary } from './public-protocols.models';
+import { publicList, publicListDetail } from './public-list';
 import { PublicListToolbarComponent } from './public-list-toolbar.component';
-import { FileOpenService } from '@shared/viewer/file-open.service';
 import { PublicProtocolsService } from './public-protocols.service';
-import {
-  resultKey,
-  topCounts,
-  useNoindex,
-} from './public-protocols.util';
-import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
+import { useNoindex } from './public-protocols.util';
+import { parseDay, weekdayDate } from '@shared/date-format';
 
 /**
- * The public protocols of one Team (`/protocols?team=<id>`, no login, spec 002400): its final
- * protocols in their public version, newest first and grouped by semester.
+ * The public protocols of one team (`/protocols?team=<id>`, no login, spec 002400): its final
+ * protocols in their public version, newest first and grouped by semester. The list stands
+ * beside the open protocol, the child route `/protocols/<id>?team=<id>` (spec 003502); side by
+ * side the newest protocol opens at first.
  *
  * The search (meeting title and the text of the public agenda items) and the Semester chip
- * filter on the server. "Weitere Protokolle laden" appends the next page. The head links the
- * decisions of the same Team (spec 002402). An id of no public Team shows the empty
- * state (spec 002403). The kit public screen (ui-kit 002245) draws the column, the crumbs, the
- * head and the first load; the body keeps the list on the page while a search reads again, so
- * the search field keeps its focus. The page is `noindex`.
+ * filter on the server. "Weitere Protokolle laden" appends the next page. The head has no link
+ * to the decisions (spec 002402). An id of no public team shows the empty
+ * state (spec 002403). The kit public screen (ui-kit 002245) draws the crumbs, the head and the
+ * first load; the body keeps the list on the page while a search reads again, so the search
+ * field keeps its focus. The page is `noindex`.
  */
 @Component({
   selector: 'app-public-protocols',
@@ -55,14 +44,16 @@ import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PublicListToolbarComponent,
-    HighlightComponent,
-    RouterLink,
+    RouterOutlet,
     TranslatePipe,
     ButtonComponent,
     ButtonGroupComponent,
     IconComponent,
     DateBlockComponent,
     EmptyStateComponent,
+    ListDetailLayoutComponent,
+    ListGroupComponent,
+    ListItemComponent,
     NoteComponent,
     SkeletonComponent,
     PublicScreenComponent,
@@ -73,7 +64,6 @@ import { dayMonthYear, parseDay, weekdayDate } from '@shared/date-format';
 })
 export class PublicProtocolsComponent {
   private readonly api = inject(PublicProtocolsService);
-  private readonly files = inject(FileOpenService);
   private readonly i18n = inject(I18nService);
 
   /** The list logic that this page shares with "Beschlüsse". */
@@ -82,10 +72,8 @@ export class PublicProtocolsComponent {
     semesterQuery: (filters) => filters,
   });
   protected readonly appliedQuery = this.list.appliedQuery;
-  protected readonly search = this.list.search;
   protected readonly team = this.list.team;
   protected readonly unknown = this.list.unknown;
-  protected readonly semesterFilter = this.list.semesterFilter;
   protected readonly items = this.list.items;
   protected readonly total = this.list.total;
   protected readonly loading = this.list.loading;
@@ -93,11 +81,17 @@ export class PublicProtocolsComponent {
   protected readonly error = this.list.error;
   protected readonly hasFilters = this.list.hasFilters;
   protected readonly hasMore = this.list.hasMore;
-  protected readonly semesterOptions = this.list.semesterOptions;
-  protected readonly semesterText = this.list.semesterText;
   protected readonly groups = this.list.groups;
 
   private readonly loaded = this.list.loaded;
+
+  private readonly layout = viewChild(ListDetailLayoutComponent);
+  private readonly detail = publicListDetail({
+    layout: this.layout,
+    first: computed(() => this.items()[0]?.id ?? null),
+  });
+  protected readonly selectedId = this.detail.selectedId;
+  protected readonly split = this.detail.split;
 
   protected readonly listState = computed<'loading' | 'error' | 'empty' | 'list'>(() =>
     this.loading()
@@ -128,23 +122,8 @@ export class PublicProtocolsComponent {
     ];
   });
 
-  /** The decisions of the same Team (spec 002402). */
-  protected readonly actions = computed<readonly Action[]>(() => {
-    const g = this.team();
-    return g
-      ? [
-          {
-            key: 'decisions',
-            label: this.i18n.translate('publicDecisions.link'),
-            icon: 'vote',
-            route: { commands: ['/decisions'], query: { team: g.id } },
-          },
-        ]
-      : [];
-  });
-
   /**
-   * The state of the screen: the first load, an unknown id (spec 002403), a Team without
+   * The state of the screen: the first load, an unknown team id (spec 002403), a team without
    * protocols, a failed first read. After the first page the screen stays `ready`.
    */
   protected readonly state = computed<LoadState<unknown>>(() => {
@@ -162,7 +141,7 @@ export class PublicProtocolsComponent {
     return { state: 'ready', data: null };
   });
 
-  /** The button of the empty state: the list of Teams, or the start page. */
+  /** The button of the empty state: the list of teams, or the start page. */
   protected readonly emptyAction = computed<Action>(() =>
     this.unknown()
       ? {
@@ -192,69 +171,20 @@ export class PublicProtocolsComponent {
     ),
   );
 
-  protected onSemester(key: string): void {
-    this.list.onSemester(key);
-  }
-
-  protected resetFilters(): void {
-    this.list.resetFilters();
-  }
-
   protected loadMore(): void {
     this.list.loadMore();
+  }
+
+  protected toList(): void {
+    this.detail.toList();
   }
 
   protected dateOf(p: PublicProtocolSummary): Date | null {
     return parseDay(p.date);
   }
 
+  /** "Di, 29.09.2026". */
   protected when(p: PublicProtocolSummary): string {
     return weekdayDate(p.date, this.i18n.formatLocale());
-  }
-
-  protected resultLabel(result: PublicVoteResult): TranslationKey {
-    return resultKey(result);
-  }
-
-  /** "2 Beschlüsse · 1 nicht-öffentlicher TOP ausgelassen". */
-  protected countsLine(p: PublicProtocolSummary): readonly string[] {
-    const { decisions, nonPublic } = topCounts(p.tops);
-    const decided =
-      decisions === 0
-        ? this.i18n.translate('publicProtocols.card.noDecision')
-        : this.i18n.translate(
-            decisions === 1 ? 'publicProtocols.card.decision' : 'publicProtocols.card.decisions',
-            { n: decisions },
-          );
-    const skipped =
-      nonPublic > 0
-        ? [
-            this.i18n.translate(
-              nonPublic === 1 ? 'publicProtocols.card.skippedOne' : 'publicProtocols.card.skipped',
-              { n: nonPublic },
-            ),
-          ]
-        : [];
-    return [decided, ...skipped];
-  }
-
-  /** "PDF · 212 KB · finalisiert 02.10.2026". */
-  protected pdfMeta(p: PublicProtocolSummary): string {
-    const locale = this.i18n.formatLocale();
-    const size = p.pdfSize !== null ? [formatBytes(p.pdfSize, locale, 'file')] : [];
-    const finalized = dayMonthYear(p.finalizedAt, this.i18n.formatLocale());
-    const date = finalized
-      ? [this.i18n.translate('publicProtocols.card.finalized', { date: finalized })]
-      : [];
-    return ['PDF', ...size, ...date].join(' · ');
-  }
-
-  protected pdfUrl(p: PublicProtocolSummary): string {
-    return this.api.pdfUrl(p.id);
-  }
-
-  /** The PDF opens in the file viewer (spec github.com/STUPA-MAKERS/ui-kit:001080); a click with a modifier keeps the link. */
-  protected openPdf(event: MouseEvent, p: PublicProtocolSummary): void {
-    this.files.click(event, { name: `${p.title}.pdf`, url: this.pdfUrl(p), kind: 'pdf' });
   }
 }

@@ -27,7 +27,7 @@ describe('PublicProtocolsService', () => {
         limit: 20,
         offset: 40,
       }).toString(),
-    ).toBe('team=g-1&team=g-2&semester=ws-2026&q=Haushalt&limit=20&offset=40');
+    ).toBe('teamId=g-1&teamId=g-2&semester=ws-2026&q=Haushalt&limit=20&offset=40');
     expect(protocolParams({ q: 'x'.repeat(150) }).get('q')).toHaveLength(100);
     expect(protocolParams({ q: '   ', offset: 0 }).toString()).toBe('');
   });
@@ -40,9 +40,13 @@ describe('PublicProtocolsService', () => {
     api.list().subscribe();
     http.expectOne('/api/public/protocols').flush({ items: [], total: 0, limit: 20, offset: 0 });
     api.decisions({ team: ['g-1'], q: 'a' }).subscribe();
-    http.expectOne('/api/public/decisions?team=g-1&q=a').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    http.expectOne('/api/public/decisions?teamId=g-1&q=a').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    api.decisions().subscribe();
+    http.expectOne('/api/public/decisions').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    api.decision('p 1-2').subscribe();
+    http.expectOne('/api/public/decisions/p%201-2').flush({});
     api.semesters({ team: ['g-1'], q: 'a', semester: 'ss-2026' }).subscribe();
-    http.expectOne('/api/public/protocols/semesters?team=g-1&q=a').flush([]);
+    http.expectOne('/api/public/protocols/semesters?teamId=g-1&q=a').flush([]);
     api.semesters().subscribe();
     http.expectOne('/api/public/protocols/semesters').flush([]);
     api.detail('p 1').subscribe();

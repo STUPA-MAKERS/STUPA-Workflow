@@ -4,7 +4,7 @@ title: The wizard screen has a fixed interface
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-14
 implementation: null
 scope:
   - shell
@@ -62,7 +62,7 @@ Outputs: `valueChange`, `stepChange`, `choice`, `submit`, `discard`, `leave`.
 
 Behaviour:
 
-- Desktop: the page title and a vertical stepper stand in a sticky column on the left; the step is a sheet on the right. Each stepper line shows the chosen option, the section names or the hint.
+- Desktop: the page title and a vertical stepper stand in a column on the left; the step is a sheet on the right, laid out as in spec 003494. Each stepper line shows the chosen option, the section names or the hint.
   Only a done step opens from the stepper.
 - The step shows "Schritt n von m" above its title. After the choice the chosen option follows the count ("Schritt 2 von 3 · Projektantrag: VSM").
 - The choice step shows the groups as radio rows. A group with a label is a section with the label as its heading, and its text renders as Markdown (lists, bold, links; no images) with the renderer of the kit (`markdownToSafeHtml`).

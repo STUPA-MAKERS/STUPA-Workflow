@@ -9,16 +9,16 @@ import type { PublicTeam } from './public-protocols.models';
 import { PublicProtocolsService } from './public-protocols.service';
 import { useNoindex } from './public-protocols.util';
 
-/** The public page a Team overview leads to. */
+/** The public page a team overview leads to. */
 export type PublicKind = 'protocols' | 'decisions';
 
 /**
- * The Team overview of a public page (`/protocols`, `/decisions`, no login, specs 002400,
- * 002401): the public Teams by name, each with the day of its newest public protocol. A row
- * opens the page of the Team (`/<kind>?team=<id>`). The route data `kind` names the page.
+ * The team overview of a public page (`/protocols`, `/decisions`, no login, specs 002400,
+ * 002401): the public teams by name, each with the day of its newest public protocol. A row
+ * opens the page of the team (`/<kind>?team=<id>`). The route data `kind` names the page.
  *
- * A link with the old Team filter (`?team=<id>`) and exactly one public Team opens
- * the page of that Team and replaces the address (spec 002404). The kit public screen (ui-kit
+ * A link with the old team filter (`?team=<id>`) and exactly one public team opens
+ * the page of that team and replaces the address (spec 002404). The kit public screen (ui-kit
  * 002245) draws the column, the crumbs, the head, the load and the empty state. The page is
  * `noindex`.
  */
@@ -28,6 +28,8 @@ export type PublicKind = 'protocols' | 'decisions';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, ListItemComponent, PublicScreenComponent, ScreenBodyDirective],
   templateUrl: './public-teams.component.html',
+  // The kit public screen fills the window (spec github.com/STUPA-MAKERS/ui-kit:003492); the host adds no box around it.
+  styles: [':host { display: contents; }'],
 })
 export class PublicTeamsComponent {
   private readonly api = inject(PublicProtocolsService);

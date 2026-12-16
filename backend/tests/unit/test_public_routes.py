@@ -45,7 +45,8 @@ Groups of ``PUBLIC_ROUTES`` and why each one is public:
 - ALTCHA: the challenge comes before every public write.
 - Site config: the SPA reads branding and the PWA manifest before login. The web server
   includes the branded page head into every page, and a link preview fetches its images.
-- UI texts: the SPA reads the text overrides and the extra languages before login.
+- UI texts: the SPA reads the built-in texts, the text overrides and the extra languages
+  before login.
 - Status lists: the names, tones and phases of the statuses of the Bestellungen and the
   Events are plain config, and the applicant view (magic link) shows them too.
 - Apply: the public wizard lists the application types and their groups, uploads and
@@ -139,6 +140,7 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/public/teams"),
         ("GET", "/api/public/protocols"),
         ("GET", "/api/public/decisions"),
+        ("GET", "/api/public/decisions/{decision_id}"),
         ("GET", "/api/public/protocols/semesters"),
         ("GET", "/api/public/protocols/{protocol_id}"),
         ("GET", "/api/public/protocols/{protocol_id}/pdf"),
@@ -156,6 +158,7 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/altcha/challenge"),
         ("GET", "/api/site-config"),
         ("GET", "/api/i18n"),
+        ("GET", "/api/i18n/catalog/{locale}"),
         ("GET", "/api/statuses/{kind}"),
         ("GET", "/api/manifest.webmanifest"),
         ("GET", "/api/page-head"),

@@ -12,7 +12,6 @@ import {
   ShellComponent as KitShellComponent,
   type ShellBrand,
   type ShellFrame,
-  type ShellNavGroupRef,
   type ShellNavItem,
 } from '@stupa-makers/ui-kit/shell';
 import { HelpMenuComponent } from '../features/help/help-menu/help-menu.component';
@@ -21,7 +20,6 @@ import { AppAccountMenuComponent } from './account-menu/account-menu.component';
 import { NavMarkComponent } from './nav-mark/nav-mark.component';
 import { BOTTOM_BAR_KEYS, NavService } from './nav.service';
 import { PublicHeaderComponent } from './public-header/public-header.component';
-import { SiteFooterComponent } from './site-footer/site-footer.component';
 
 /**
  * The frame around a page: the `app-shell` of the kit, filled with the parts of STUPA.
@@ -33,11 +31,12 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
  *   ({@link NavService}), with the task count and the live mark of the
  *   meetings ({@link NavMarkComponent}). Start, Anträge, Sitzungen and Aufgaben sit in the
  *   phone bar; the rest go into "Mehr".
- * - The menus "Barrierefreiheit" and "Hilfe" sit in the rail and in "Mehr", in this order
- *   (spec github.com/STUPA-MAKERS/ui-kit:000647), the account menu at the foot of the rail
- *   and at the end of "Mehr". "Mehr" is also active on `/account`.
- * - The public frame has the public header and the branded footer; the rail frame has
- *   the footer only on a route with `footer: true`.
+ * - The menus "Barrierefreiheit" and "Hilfe" sit in the rail and in "Mehr", in this order;
+ *   "Info" is only in the public header
+ *   (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491),
+ *   the account menu at the foot of the rail and at the end of "Mehr". "Mehr" is also active
+ *   on `/account`.
+ * - The public frame has the public header. No frame has a footer (spec 003496).
  * - The search palette shows only in the rail frame. The
  *   app shows no update notice: `AppVersionService` reloads on a new build (spec github.com/STUPA-MAKERS/ui-kit:002151).
  *
@@ -55,7 +54,6 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
     HelpMenuComponent,
     AppAccountMenuComponent,
     PublicHeaderComponent,
-    SiteFooterComponent,
     SearchPaletteComponent,
   ],
   template: `
@@ -91,7 +89,6 @@ import { SiteFooterComponent } from './site-footer/site-footer.component';
       @if (shell.current() === 'public') {
         <app-public-header shellPublicHeader />
       }
-      <app-site-footer shellFooter />
 
       @if (shell.current() === 'rail') {
         <ng-container shellOverlays>
@@ -139,16 +136,9 @@ export class ShellComponent {
       icon: item.icon,
       place: item.place,
       exact: item.exact,
-      group: item.group ? this.publicGroup() : undefined,
     })),
   );
 
-  /** The group "Öffentlich" of the public pages (spec 001303). */
-  private readonly publicGroup = computed<ShellNavGroupRef>(() => ({
-    key: 'public',
-    label: this.i18n.translate('nav.public'),
-    icon: 'globe',
-  }));
 
   /** The mark without the wordmark: the upload of the branding, else the built-in one. */
   readonly brand = computed<ShellBrand>(() => ({

@@ -1,0 +1,40 @@
+<section class="pdd">
+  @switch (view()) {
+    @case ('loading') {
+      <app-skeleton variant="rows" [count]="3" [label]="'publicDecisions.loading' | t" />
+    }
+    @case ('notFound') {
+      <app-empty-state plain icon="vote" fill
+        [heading]="'publicDecisions.detail.notFound' | t"
+        [body]="'publicDecisions.detail.notFoundBody' | t"
+      />
+    }
+    @case ('error') {
+      <app-note kind="error" icon="alert" role="alert">{{ 'publicDecisions.error' | t }}</app-note>
+    }
+    @case ('ready') {
+      @if (decision(); as d) {
+        <header class="pdd__head">
+          <h1 class="pdd__title">{{ question(d) }}</h1>
+          <p class="pdd__meta">
+            @for (part of meta(d); track $index) {
+              <span>{{ part }}</span>
+            }
+          </p>
+        </header>
+        @if (box(); as b) {
+          <app-public-decision-box [decision]="b" [hideQuestion]="true" />
+        }
+        @if (d.protocolId) {
+          <app-button-group class="pdd__links">
+            <a appButton="tonal" [routerLink]="['/protocols', d.protocolId]"
+              [queryParams]="{ team: d.team.id }">
+              <app-icon name="file" />
+              {{ 'publicDecisions.protocol' | t }}
+            </a>
+          </app-button-group>
+        }
+      }
+    }
+  }
+</section>

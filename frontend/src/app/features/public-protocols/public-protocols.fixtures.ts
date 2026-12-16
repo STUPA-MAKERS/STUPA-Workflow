@@ -90,6 +90,7 @@ export function detailFixture(over: Partial<PublicProtocolDetail> = {}): PublicP
 /** One public decision, for the specs. */
 export function decisionRowFixture(over: Partial<PublicDecisionRow> = {}): PublicDecisionRow {
   return {
+    id: 'p-1-1',
     protocolId: 'p-1',
     team: { id: 'g-1', name: 'Studierendenparlament' },
     date: '2026-09-29',

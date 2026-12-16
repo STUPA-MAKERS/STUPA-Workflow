@@ -5,13 +5,34 @@
       <img class="pub__mark" [src]="markSrc()" alt="" />
     </a>
   </nav>
+  <app-button-group #path class="pub__crumbs" [class.pub__crumbs--tight]="tight()" variant="path" [label]="'shell.breadcrumb' | t">
+    @for (s of segments(); track $index) {
+      @if (s.item.link && !s.last) {
+        <a appButton="tonal" [routerLink]="s.item.link.commands" [queryParams]="s.item.link.query"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: s.item.label, short: s.more }"
+        /></a>
+      } @else {
+        <a appButton="tonal" [attr.aria-current]="s.last ? 'page' : null"
+          ><ng-container *ngTemplateOutlet="name; context: { $implicit: s.item.label, short: s.more }"
+        /></a>
+      }
+    }
+  </app-button-group>
+  <ng-template #name let-label let-short="short">
+    @if (short) {
+      <span class="sr-only">{{ label }}</span><span class="pub__more" aria-hidden="true"></span>
+    } @else {
+      {{ label }}
+    }
+  </ng-template>
   <span class="pub__spacer"></span>
 
-  <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" />
+  <app-language-select class="pub__lang" [label]="'lang.switch' | t" display="code" [globe]="!phone()" />
 
   <app-button-group class="pub__actions">
     <app-help-menu variant="header" menu="a11y" />
     <app-help-menu variant="header" />
+    <app-help-menu variant="header" menu="info" />
     @if (auth.applicantSession()) {
       <app-button variant="outlined" (click)="auth.logout()">{{ 'action.logout' | t }}</app-button>
     } @else if (!auth.isAuthenticated()) {

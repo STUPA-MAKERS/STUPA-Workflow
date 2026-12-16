@@ -175,9 +175,10 @@ specs/
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | draft |
 | [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
-| [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | approved |
+| [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
 | [000338](requirements/functional/administration/translations/000338_extra-language-scope.md) | A text without the extra language falls back to English | approved |
+| [003700](requirements/functional/administration/translations/003700_catalog-in-backend.md) | The backend holds the UI texts and serves them | approved |
 | [000121](requirements/functional/applications/applications/000121_apply-buttons.md) | The wizard submit button is Antrag anlegen | approved |
 | [000122](requirements/functional/applications/applications/000122_on-behalf-capture.md) | An Antrag can be captured on behalf of a person | approved |
 | [000123](requirements/functional/applications/applications/000123_received-on.md) | The received date is at most 365 days back | approved |
@@ -254,6 +255,7 @@ specs/
 | [003452](requirements/functional/applications/applications/003452_type-audience-sign-in.md) | A link to an Antragsart asks a visitor to sign in first | approved |
 | [003453](requirements/functional/applications/applications/003453_apply-tab.md) | The navigation has the tab Antrag stellen | approved |
 | [003456](requirements/functional/applications/applications/003456_application-type-name.md) | An Antrag carries the name of its Antragsart | approved |
+| [003497](requirements/functional/applications/applications/003497_apply-wide-sheet.md) | Antrag stellen is one window high with a wide sheet | approved |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |
@@ -1263,12 +1265,18 @@ specs/
 | [000926](requirements/functional/public/public-pages/000926_public-decisions.md) | The decisions of a public Gremium are public | approved |
 | [000945](requirements/functional/public/public-pages/000945_public-decisions-last-result.md) | The public decisions show the last result of a TOP | approved |
 | [000967](requirements/functional/public/public-pages/000967_blackout-block-public.md) | The public variants show a blackout block as one bar | approved |
-| [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | approved |
+| [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | replaced |
 | [002400](requirements/functional/public/public-pages/002400_protocols-per-gremium.md) | The public protocols have one page per Gremium | approved |
 | [002401](requirements/functional/public/public-pages/002401_decisions-per-gremium.md) | The public decisions have one page per Gremium | approved |
-| [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The two public pages of a Gremium link each other | approved |
+| [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The protocols page and the decisions page do not link each other | approved |
 | [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown Gremium page shows that it has no protocols | approved |
 | [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old Gremium filter link opens the page of the Gremium | approved |
+| [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
+| [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | approved |
+| [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
+| [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
+| [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
+| [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |
@@ -1297,7 +1305,7 @@ specs/
 | [001280](requirements/non-functional/performance/loading/001280_skeleton-until-logos.md) | The Gremien list shows its skeleton until the logos have loaded | approved |
 | [002000](requirements/non-functional/performance/loading/002000_read-ahead-on-intent.md) | A list reads the details of a row ahead only on a sign of intent | approved |
 | [002001](requirements/non-functional/performance/loading/002001_navigation-marks-one-read.md) | The marks of the navigation come in one read, not on every page change | approved |
-| [002003](requirements/non-functional/performance/loading/002003_lazy-editor-and-texts.md) | The Markdown editor and the DE texts load in chunks of their own | approved |
+| [002003](requirements/non-functional/performance/loading/002003_lazy-editor-and-texts.md) | The Markdown editor loads in a chunk of its own | approved |
 | [002004](requirements/non-functional/performance/loading/002004_api-workers.md) | The API serves requests in four processes | approved |
 | [003136](requirements/non-functional/performance/loading/003136_flow-layouter-loads-with-flow.md) | The flow editor loads the layouter while it reads the flow | approved |
 | [002002](requirements/non-functional/performance/rendering/002002_zoneless.md) | The app runs its change detection without zone.js | approved |
@@ -1385,7 +1393,7 @@ specs/
 | [002582](requirements/non-functional/usability/controls/002582_webhook-needs-name.md) | The webhook dialog saves only with a name and a valid URL | approved |
 | [003284](requirements/non-functional/usability/controls/003284_multi-select-lists.md) | The lists with a multiple selection | approved |
 | [003297](requirements/non-functional/usability/controls/003297_todo-rename-in-place.md) | A to-do title and a checklist item are renamed in place | approved |
-| [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | approved |
+| [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | replaced |
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |
 | [001313](requirements/non-functional/usability/layout/001313_attendance-pool-row-group.md) | The pool substitutes are an own row group | approved |
@@ -1406,6 +1414,8 @@ specs/
 | [003172](requirements/non-functional/usability/layout/003172_flow-inspector-over-canvas.md) | The flow inspector opens in the side sheet of the app | approved |
 | [003274](requirements/non-functional/usability/layout/003274_bottom-bar-entries.md) | The phone bottom bar shows four fixed entries | approved |
 | [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
+| [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | approved |
+| [003498](requirements/non-functional/usability/layout/003498_start-full-width.md) | The start page uses the full width | approved |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
@@ -1811,6 +1821,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003379](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003379_field-shown-by-row.md) | A field of a repeat row can depend on another field of the row | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003403](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003403_row-blocks-selection-action.md) | A selected row can disable an action of the selection bar | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003405](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003405_row-menu-detail-actions.md) | A list row has a ⋮ menu with the actions of its detail | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003501](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/controls/003501_path-button-group.md) | The button group has the variant path with arrow gaps | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000192](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000193](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000194](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -1846,7 +1857,6 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:000672](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000672_content-language-in-page-head.md) | The language of a content editor stands in the page head | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000673](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000673_phone-detail-tabs-packed.md) | The tabs of a phone detail are packed at the start | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000674](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000674_phone-vote-detail-bar.md) | The phone vote detail uses the bar of the other details | approved |
-| [github.com/STUPA-MAKERS/ui-kit:000677](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000677_public-page-title-size.md) | A public page has a title of 28 px | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000743](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000743_week-day-lines-on-pull.md) | The day lines of the week grid stay when the hours are pulled | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000745](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/000745_week-blocks-overlap.md) | A later entry lies on an earlier one in the week view | approved |
 | [github.com/STUPA-MAKERS/ui-kit:001016](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/001016_no-sticky-bar-in-tab-pager.md) | A search bar in a paged tab does not stick | approved |
@@ -1869,11 +1879,15 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:001946](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/001946_calendar-chips-below-search.md) | The Kalender filter chips stand in a row of their own below the search | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002010](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002010_solid-bars.md) | Bars and heads are solid, and only floating boxes are glass | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002011](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002011_bar-edge-visible.md) | No resting surface at the edge of a bar has the colour of the bar | approved |
-| [github.com/STUPA-MAKERS/ui-kit:002291](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002291_footer-on-request.md) | The shell shows the footer only on a screen that asks for it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002420](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/002420_head-opaque-before-script.md) | A head is opaque before the page notes that content scrolls under it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003133](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003133_rail-short-labels.md) | A rail label never breaks inside a word, and a long one has a short rail name | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003244](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003244_dialog-body-round-frame.md) | The body of a dialog scrolls in a round frame | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003290](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003290_form-head-icon-corner.md) | The icon of a form head stands as far from the side as from the top | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003490](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003490_no-footer.md) | The shell shows no footer | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003491](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003491_info-menu.md) | The menu Info holds the copyright line and the legal links | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003492](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003492_public-screen-fills.md) | A public screen fills the window like a signed-in page | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003493](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003493_public-title-top-left.md) | A public page shows its title only to a screen reader | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003494](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003494_wizard-fills-window.md) | The wizard screen is one window high with a wide sheet | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002219](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002200](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002201](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |
@@ -1962,6 +1976,7 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003131](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003295](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003295_editable-card-moves.md) | A card that the board marks as editable moves on a read-only board | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003323](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003323_form-editor-settings-lists.md) | The settings and lists of the form editor are row groups | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003455](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/views/003455_form-editor-audience.md) | The tab Formular of the form editor sets the audience | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000074](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000075](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
 | [github.com/STUPA-MAKERS/ui-kit:000076](.upstream/github.com/STUPA-MAKERS/ui-kit/style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |

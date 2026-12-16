@@ -97,8 +97,6 @@ export interface NavItem {
   readonly feature?: FeatureKey | readonly FeatureKey[];
   /** `end` entries sit at the foot of the rail, after the spacer. */
   readonly place: 'main' | 'end';
-  /** The collapsible group of the entry: `public` is "Öffentlich" (spec 001303). */
-  readonly group?: 'public';
 }
 
 /**
@@ -175,15 +173,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
   /** The documents of the document service that the person reads (spec 003313). */
   { key: 'documents', path: '/documents', labelKey: 'nav.documents', icon: 'file', permissions: [], feature: 'documents', place: 'main' },
-  /**
-   * The public pages, for a signed-in person (spec 001303): the public start page `/` holds
-   * the only other links to them, and it leads a session to the activity page. They form
-   * the group "Öffentlich" at the end of the main entries; a page shows only while its
-   * feature is on.
-   */
-  { key: 'protocols', path: '/protocols', labelKey: 'nav.public.protocols', icon: 'file', permissions: [], feature: ['meetings', 'public'], place: 'main', group: 'public' },
-  { key: 'decisions', path: '/decisions', labelKey: 'nav.public.decisions', icon: 'vote', permissions: [], feature: ['meetings', 'public'], place: 'main', group: 'public' },
-  { key: 'publicCalendar', path: '/public-calendar', labelKey: 'nav.public.calendar', icon: 'cal', permissions: [], feature: ['calendar', 'public'], place: 'main', group: 'public' },
   { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },
 ];
 

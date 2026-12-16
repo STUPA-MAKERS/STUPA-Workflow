@@ -139,6 +139,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         # The public pages without a login; a tool reads the same data with a login.
         ("GET", "/public/teams"),
         ("GET", "/public/decisions"),
+        ("GET", "/public/decisions/{}"),
         ("GET", "/public/protocols"),
         ("GET", "/public/protocols/semesters"),
         ("GET", "/public/protocols/{}"),
@@ -166,6 +167,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/page-head"),
         ("GET", "/site-config"),
         ("GET", "/i18n"),
+        ("GET", "/i18n/catalog/{}"),
         ("GET", "/principals/me/avatar"),
         ("GET", "/principals/{}/avatar"),
         ("GET", "/api/health"),

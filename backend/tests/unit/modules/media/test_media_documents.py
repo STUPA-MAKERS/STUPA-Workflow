@@ -207,7 +207,7 @@ async def test_public_document_ids_leave_out_a_non_public_top(
     async def visible(_self: object, _protocol_id: uuid.UUID) -> Any:
         return row
 
-    monkeypatch.setattr(PublicProtocolService, "_visible", visible)
+    monkeypatch.setattr(PublicProtocolService, "visible", visible)
     assert await svc.public_document_ids(PROTOCOL_ID) == {a, c}
 
 

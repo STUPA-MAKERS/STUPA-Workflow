@@ -122,9 +122,11 @@ export interface PublicProtocolQuery {
 
 /**
  * One public decision (`GET /public/decisions`, spec 000926). An election has its
- * question and its date only: no meeting title, no result and no counts.
+ * question, its date and the elected persons only: no meeting title, no result and no counts.
  */
 export interface PublicDecisionRow {
+  /** `<protocol id>-<position>`, or the vote id of a circular decision (spec 003503). */
+  readonly id: string;
   /** The protocol that records the decision; a circular vote has none (`null`). */
   readonly protocolId: string | null;
   readonly team: PublicTeamRef;
@@ -136,6 +138,8 @@ export interface PublicDecisionRow {
   readonly meetingTitle: string | null;
   readonly result: PublicVoteResult | null;
   readonly counts: Record<string, number>;
+  readonly majorityRule?: MajorityRule | null;
+  readonly elected?: readonly string[];
 }
 
 /** One page of the public decisions. */

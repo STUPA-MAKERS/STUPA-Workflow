@@ -21,7 +21,14 @@ async function setup(decision: PublicDecision) {
     providers: [
       provideRouter([]),
       { provide: PublicProtocolsService, useValue: api },
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p-1' }) } } },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { paramMap: convertToParamMap({ id: 'p-1' }) },
+          paramMap: of(convertToParamMap({ id: 'p-1' })),
+          parent: { snapshot: { queryParamMap: convertToParamMap({ team: 'g-1' }) } },
+        },
+      },
     ],
   });
 }

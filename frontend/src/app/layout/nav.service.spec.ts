@@ -30,8 +30,6 @@ function keysFor(principal: Principal | null): string[] {
     .map((i) => i.key);
 }
 
-/** The public pages of every session (spec 001303), at the end of the main entries. */
-const PUBLIC = ['protocols', 'decisions', 'publicCalendar'];
 
 describe('NavService', () => {
   it('shows nothing to a visitor who is not signed in', () => {
@@ -39,7 +37,7 @@ describe('NavService', () => {
   });
 
   it('shows a plain member only the personal areas', () => {
-    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'documents', ...PUBLIC]);
+    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'documents']);
   });
 
   it('opens the budget areas with a global budget right', () => {
@@ -56,7 +54,6 @@ describe('NavService', () => {
       'orders',
       'events',
       'documents',
-      ...PUBLIC,
     ]);
   });
 
@@ -93,7 +90,7 @@ describe('NavService', () => {
 
   /** (spec 001420) and 001421: the entry "Graph" needs `graph.view`. */
   it('opens the graph with graph.view, after the Veranstaltungen', () => {
-    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents', 'protocols', 'decisions', 'publicCalendar']);
+    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents']);
     const item = NAV_ITEMS.find((i) => i.key === 'graph');
     expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['graph.view'], place: 'main' });
     expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
@@ -172,17 +169,11 @@ describe('NavService', () => {
     expect(keysFor(BASE)).not.toContain('teams');
   });
 
-  /** (spec 001303): the public pages form the group "Öffentlich". */
-  it('groups the public pages as "Öffentlich" after the other main entries', () => {
-    const grouped = NAV_ITEMS.filter((i) => i.group === 'public');
-    expect(grouped.map((i) => [i.key, i.path])).toEqual([
-      ['protocols', '/protocols'],
-      ['decisions', '/decisions'],
-      ['publicCalendar', '/public-calendar'],
-    ]);
-    const main = NAV_ITEMS.filter((i) => i.place === 'main');
-    expect(main.slice(-3)).toEqual(grouped);
-    for (const item of grouped) expect(BOTTOM_BAR_KEYS).not.toContain(item.key);
+  /** (spec 003495): a signed-in person has no group "Öffentlich" and no public page in the navigation. */
+  it('shows no public page to a signed-in person', () => {
+    const keys = keysFor({ ...BASE, roles: ['admin'] });
+    for (const key of ['protocols', 'decisions', 'publicCalendar']) expect(keys).not.toContain(key);
+    expect(NAV_ITEMS.some((i) => 'group' in i)).toBe(false);
   });
 
   it('shows "Antrag stellen" with fileplus right after Anträge and keeps it out of the phone bar (spec 003453)', () => {
@@ -211,8 +202,8 @@ describe('NavService', () => {
     it.each([
       ['activity', ['activity']],
       ['todos', ['todos']],
-      ['calendar', ['calendar', 'publicCalendar']],
-      ['meetings', ['meetings', 'protocols', 'decisions']],
+      ['calendar', ['calendar']],
+      ['meetings', ['meetings']],
       ['voting', ['voting']],
       ['budget', ['budget', 'expenses']],
       ['invoices', ['invoices']],
@@ -220,7 +211,6 @@ describe('NavService', () => {
       ['events', ['events']],
       ['graph', ['graph']],
       ['documents', ['documents']],
-      ['public', ['protocols', 'decisions', 'publicCalendar']],
     ])('hides the entries of %s', (feature, hidden) => {
       localStorage.setItem('ap.features.off', JSON.stringify([feature]));
       const keys = keysFor(ALL as Principal);

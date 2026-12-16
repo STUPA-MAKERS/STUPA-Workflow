@@ -1,49 +1,47 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import type { Translate, TranslationKey } from '@core/i18n/translations';
 import { MarkdownViewComponent } from '@shared/markdown/markdown-view.component';
 import {
   EmptyStateComponent,
-  formatBytes,
-  ButtonGroupComponent,
-  ButtonLinkComponent,
   IconComponent,
   NoteComponent,
   SkeletonComponent,
 } from '@stupa-makers/ui-kit';
-import type { PublicDecision, PublicProtocolDetail, PublicTop } from './public-protocols.models';
-import { electionCaption } from '../voting/election.util';
+import type { PublicProtocolDetail, PublicTop } from './public-protocols.models';
+import { PublicDecisionBoxComponent } from './public-decision-box.component';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { PublicProtocolsService } from './public-protocols.service';
-import { optionKey, orderedCounts, topParts, useNoindex, type TopPart } from './public-protocols.util';
-import { dayMonthYear, weekdayDate } from '@shared/date-format';
-import { voteRulesParts } from '../meetings/meetings-display.util';
+import { topParts, useNoindex, type TopPart } from './public-protocols.util';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { langAttr } from '@shared/forms/i18n-text';
 import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /**
- * One public protocol (`/protocols/:id`, no login): the public version of a final
+ * One public protocol (no login): the public version of a final
  * protocol. The head names the team, the meeting and the dates; the agenda shows the
  * full text of each public item as rendered Markdown with its decisions. A vote callout
  * in the text shows as the same decision box as a decision outside it. A non-public
- * item keeps its number and shows no title, text or decision. The attendance is counts
- * only. The PDF is the public version, streamed by the API. The page is `noindex`.
+ * item keeps its number and shows no title, text or decision. The pane shows no attendance
+ * (spec 003502). The PDF is the public version, streamed by the API. The page is `noindex`.
+ *
+ * It is the detail pane of the protocols of a team (`/protocols/<id>?team=<id>`, spec 003502)
+ * and follows the `id` of its route. An old link `/protocols/<id>` reads the protocol and
+ * replaces the URL with `/protocols/<id>?team=<id>`; a protocol that is not public shows the
+ * empty state there.
  */
 @Component({
   selector: 'app-public-protocol-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgTemplateOutlet,
+    PublicDecisionBoxComponent,
     RouterLink,
     TranslatePipe,
-    ButtonGroupComponent,
-    ButtonLinkComponent,
     IconComponent,
     EmptyStateComponent,
     MarkdownViewComponent,
@@ -58,6 +56,10 @@ export class PublicProtocolDetailComponent {
   private readonly files = inject(FileOpenService);
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  /** The protocol stands in the pane of the list of its team (spec 003502). */
+  protected readonly pane = this.route.parent?.snapshot.queryParamMap.has('team') ?? false;
 
   protected readonly protocol = signal<PublicProtocolDetail | null>(null);
   /**
@@ -95,21 +97,6 @@ export class PublicProtocolDetailComponent {
     return this.parts().get(top.number) ?? [];
   }
 
-  /** "Di, 29.09.2026". */
-  protected when(p: PublicProtocolDetail): string {
-    return weekdayDate(p.date, this.i18n.formatLocale());
-  }
-
-  /** "02.10.2026", or empty without a date. */
-  protected finalized(p: PublicProtocolDetail): string {
-    return dayMonthYear(p.finalizedAt, this.i18n.formatLocale());
-  }
-
-  /** "212 KB", or empty without a size. */
-  protected pdfSize(p: PublicProtocolDetail): string {
-    return p.pdfSize === null ? '' : formatBytes(p.pdfSize, this.i18n.formatLocale(), 'file');
-  }
-
   protected pdfUrl(p: PublicProtocolDetail): string {
     return this.api.pdfUrl(p.id);
   }
@@ -122,43 +109,43 @@ export class PublicProtocolDetailComponent {
   constructor() {
     pageItemTitle(() => this.protocol()?.title);
     useNoindex();
-    const id = String(this.route.snapshot.paramMap.get('id'));
-    this.api.detail(id).subscribe({
-      next: (p) => {
-        this.protocol.set(p);
-        this.loading.set(false);
-      },
-      error: (err: unknown) => {
-        this.loading.set(false);
-        if (err instanceof HttpErrorResponse && err.status !== 404) {
-          this.error.set(true);
-        } else {
-          this.notFound.set(true);
-        }
-      },
-    });
+    this.route.paramMap
+      .pipe(
+        map((params) => String(params.get('id'))),
+        tap(() => this.reset()),
+        switchMap((id) =>
+          this.api.detail(id).pipe(
+            map((data) => ({ data, err: null as unknown })),
+            catchError((err: unknown) => of({ data: null, err })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ data, err }) => (data ? this.show(data) : this.fail(err)));
   }
 
-  protected counts(d: PublicDecision): { label: string; count: number }[] {
-    return orderedCounts(d.counts).map(({ option, count }) => {
-      const key = optionKey(option);
-      return { label: key ? this.i18n.translate(key) : option, count };
-    });
+  private reset(): void {
+    this.loading.set(true);
+    this.notFound.set(false);
+    this.error.set(false);
   }
 
-  protected resultKey(d: PublicDecision): TranslationKey | null {
-    return d.result ? (`vote.result.${d.result}` as TranslationKey) : null;
+  private fail(err: unknown): void {
+    this.protocol.set(null);
+    this.loading.set(false);
+    if (err instanceof HttpErrorResponse && err.status !== 404) {
+      this.error.set(true);
+    } else {
+      this.notFound.set(true);
+    }
   }
 
-  /** "Wahl · 2 Posten" for a personnel election. */
-  protected electionLine(d: PublicDecision): string {
-    const t: Translate = (key, params) => this.i18n.translate(key, params);
-    return electionCaption(d.seats ? { seats: d.seats, candidates: [], secret: d.secret } : null, d.round, t);
-  }
-
-  /** "Einfache Mehrheit". */
-  protected ruleLine(d: PublicDecision): string {
-    const t: Translate = (key, params) => this.i18n.translate(key, params);
-    return voteRulesParts({ majorityRule: d.majorityRule }, t).join(' · ');
+  private show(p: PublicProtocolDetail): void {
+    if (!this.pane) {
+      void this.router.navigate(['/protocols', p.id], { queryParams: { team: p.team.id }, replaceUrl: true });
+      return;
+    }
+    this.protocol.set(p);
+    this.loading.set(false);
   }
 }

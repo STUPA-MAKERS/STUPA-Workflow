@@ -32,9 +32,6 @@
   flex: 1 1 auto;
 }
 // The native select covers the globe button and opens the language picker.
-.pm__footer {
-  margin-top: auto;
-}
 .pm {
   // A phone tab line sticks under the bar and reaches the screen edges (`TabPagerComponent`).
   --ld-sticky-top: calc(64px + var(--app-top-safe-area, 0px));

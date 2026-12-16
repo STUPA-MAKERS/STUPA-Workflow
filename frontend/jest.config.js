@@ -11,6 +11,7 @@ module.exports = {
   testMatch: ['**/*.spec.ts'],
   moduleNameMapper: {
     '^@core/(.*)$': '<rootDir>/src/app/core/$1',
+    '^@catalog/(.*)$': '<rootDir>/../backend/app/modules/translations/catalog/$1',
     '^@shared/(.*)$': '<rootDir>/src/app/shared/$1',
     '^@stupa-makers/ui-kit/markdown-editor/known-names$':
       '<rootDir>/vendor/ui-kit/markdown-editor/src/known-names.ts',

@@ -5,6 +5,7 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import type {
   PublicDecisionPage,
+  PublicDecisionRow,
   PublicTeam,
   PublicProtocolDetail,
   PublicProtocolPage,
@@ -16,7 +17,7 @@ import type {
 export function protocolParams(query: PublicProtocolQuery): HttpParams {
   const q = query.q?.trim();
   const entries: readonly (readonly [string, string])[] = [
-    ...(query.team ?? []).map((id) => ['team', id] as const),
+    ...(query.team ?? []).map((id) => ['teamId', id] as const),
     ...(query.semester ? [['semester', query.semester] as const] : []),
     ...(q ? [['q', q.slice(0, 100)] as const] : []),
     ...(query.limit !== undefined ? [['limit', String(query.limit)] as const] : []),
@@ -61,6 +62,13 @@ export class PublicProtocolsService {
   semesters(query: PublicProtocolQuery = {}): Observable<PublicSemester[]> {
     return this.http.get<PublicSemester[]>(`${this.base}/public/protocols/semesters`, {
       params: protocolParams({ team: query.team, q: query.q }),
+      context: skipLoading(),
+    });
+  }
+
+  /** GET /public/decisions/{id} — one public decision (spec 003503). */
+  decision(id: string): Observable<PublicDecisionRow> {
+    return this.http.get<PublicDecisionRow>(`${this.base}/public/decisions/${encodeURIComponent(id)}`, {
       context: skipLoading(),
     });
   }

@@ -6,6 +6,7 @@
  */
 import type {
   PublicDecisionPage,
+  PublicDecisionRow,
   PublicTeam,
   PublicProtocolDetail,
   PublicProtocolPage,
@@ -91,10 +92,12 @@ export function mockPublicProtocols(
     };
     return { body };
   }
-  if (path.endsWith('/public/decisions')) {
-    const items = PROTOCOLS.flatMap((p) =>
-      p.tops.flatMap((top) =>
-        top.decisions.map((d) => ({
+  const items = (): PublicDecisionRow[] =>
+    PROTOCOLS.flatMap((p) =>
+      p.tops
+        .flatMap((top) => top.decisions)
+        .map((d, i) => ({
+          id: `${p.id}-${i + 1}`,
           protocolId: p.id,
           team: p.team,
           date: p.date,
@@ -104,11 +107,18 @@ export function mockPublicProtocols(
           meetingTitle: p.title,
           result: d.result,
           counts: d.counts,
+          majorityRule: d.majorityRule,
         })),
-      ),
     );
-    const body: PublicDecisionPage = { items, total: items.length, limit: 20, offset: 0 };
+  if (path.endsWith('/public/decisions')) {
+    const rows = items();
+    const body: PublicDecisionPage = { items: rows, total: rows.length, limit: 20, offset: 0 };
     return { body };
+  }
+  const decisionId = /\/public\/decisions\/([^/]+)$/.exec(path)?.[1];
+  if (decisionId) {
+    const found = items().find((d) => d.id === decisionId);
+    return found ? { body: found } : undefined;
   }
   const id = /\/public\/protocols\/([^/]+)$/.exec(path)?.[1];
   const hit = PROTOCOLS.find((p) => p.id === id);

@@ -14,7 +14,7 @@ scope:
 
 # The fixed labels of a document come from the text catalog
 
-Each text that a builder of a document of an element writes and that is not data of the element must be a text of the text catalog (spec 000336). This applies to the label of a fact, the title of a section, the head of a column and a text such as `(nicht sichtbar)`. The builder must use the default language of the platform. The code of a builder must hold no such text. A document from a document form must hold only texts of its form and of the person.
+Each text that a builder of a document of an element writes and that is not data of the element must be a text of the text catalog (spec 003700). This applies to the label of a fact, the title of a section, the head of a column and a text such as `(nicht sichtbar)`. The builder must use the default language of the platform. The code of a builder must hold no such text. A document from a document form must hold only texts of its form and of the person.
 
 Reason: An admin changes a text of the catalog without a release. A label in the code would be an assumption about the words of one student government.
 

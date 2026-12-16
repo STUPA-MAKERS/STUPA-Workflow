@@ -9,8 +9,8 @@ import { ToastService } from '@stupa-makers/ui-kit';
 import { PublicProtocolsService } from './public-protocols.service';
 
 const TEAMS = [
-  { id: 'g-2', name: 'AStA', slug: 'asta', protocolCount: 7, latestDate: '2026-07-14' },
-  { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa', protocolCount: 8, latestDate: '2026-09-29' },
+  { id: 'g-2', name: 'AStA', protocolCount: 7, latestDate: '2026-07-14' },
+  { id: 'g-1', name: 'Studierendenparlament', protocolCount: 8, latestDate: '2026-09-29' },
 ];
 
 function makeApi(over: Record<string, jest.Mock> = {}) {
@@ -62,10 +62,10 @@ describe('PublicTeamsComponent', () => {
     const list = screen.getByRole('list', { name: 'Teams' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/protocols/asta');
+    expect(within(rows[0]).getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/protocols?team=g-2');
     expect(within(rows[1]).getByRole('link', { name: /Studierendenparlament/ })).toHaveAttribute(
       'href',
-      '/protocols/stupa',
+      '/protocols?team=g-1',
     );
     expect(within(rows[1]).getByText('Letztes Protokoll 29.09.2026')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('8');
@@ -76,13 +76,13 @@ describe('PublicTeamsComponent', () => {
   it('leads to the decisions of each team', async () => {
     await setup('decisions');
     expect(screen.getByRole('heading', { level: 1, name: 'Beschlüsse' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/decisions/asta');
+    expect(screen.getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/decisions?team=g-2');
     expect(screen.queryByText(/öffentliche Fassung/)).toBeNull();
   });
 
   it('takes the protocols when the route names no page', async () => {
     await setup(undefined);
-    expect(screen.getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/protocols/asta');
+    expect(screen.getByRole('link', { name: /AStA/ })).toHaveAttribute('href', '/protocols?team=g-2');
   });
 
   /** The Teams answer after the render, so the router spy is in place before the redirect. */
@@ -98,7 +98,7 @@ describe('PublicTeamsComponent', () => {
   /** Spec 002404: an old link with one public Team opens its page. */
   it('opens the page of the team of an old filter link', async () => {
     const navigate = await oldLink(['g-1']);
-    expect(navigate).toHaveBeenCalledWith(['/', 'decisions', 'stupa'], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/', 'decisions'], { queryParams: { team: 'g-1' }, replaceUrl: true });
   });
 
   it('stays on the list for an old link with several teams', async () => {
