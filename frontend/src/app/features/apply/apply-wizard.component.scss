@@ -135,10 +135,10 @@
 .wz__groups {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 20px;
 }
 .wz__step:has(> .wz__groups) {
-  gap: var(--space-6);
+  gap: 20px;
 }
 .wz__groupText {
   padding: 0 var(--space-1);
