@@ -228,7 +228,8 @@ describe('ApplyWizardComponent', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Antrag stellen' })).toBeInTheDocument();
     const steps = screen.getByRole('list', { name: 'Antrags-Fortschritt' });
     expect(steps.querySelectorAll('li')).toHaveLength(4);
-    expect(screen.getByText('Schritt 1 von 4')).toBeInTheDocument();
+    // Beside the stepper the step line is redundant (spec github.com/STUPA-MAKERS/ui-kit:003802).
+    expect(screen.queryByText('Schritt 1 von 4')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Antragsart wählen' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(1);
     s.comp.next();
@@ -247,7 +248,7 @@ describe('ApplyWizardComponent', () => {
     ]);
     s.comp.next();
     s.fixture.detectChanges();
-    expect(screen.getByText('Schritt 2 von 4 · Förderantrag')).toBeInTheDocument();
+    expect(s.comp.stepLine()).toBe('Schritt 2 von 4 · Förderantrag');
     expect(screen.getByRole('heading', { level: 2, name: 'Angaben zum Vorhaben' })).toBeInTheDocument();
     const details = s.comp.detailsFields()[0].fieldGroup ?? [];
     expect(details.map((f) => f.key).filter(Boolean)).toEqual(['title', 'needs', 'detail', 'receipt', 'amount']);
