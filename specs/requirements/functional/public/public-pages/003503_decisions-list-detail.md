@@ -2,7 +2,7 @@
 id: "003503"
 title: The decisions of a team are a list beside the open decision
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null
