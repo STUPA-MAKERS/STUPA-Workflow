@@ -12,7 +12,7 @@ implementation:
   - backend/app/modules/teams/models.py
   - backend/app/modules/livevote/vote_build.py
   - backend/app/modules/voting/tally.py
-  - frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.html
+  - frontend/src/app/pages/admin/teams/team-settings/team-settings.form.ts
 scope:
   - backend/app/modules/teams
   - backend/app/modules/admin

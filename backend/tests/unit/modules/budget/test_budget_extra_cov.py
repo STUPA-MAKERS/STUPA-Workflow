@@ -795,7 +795,7 @@ _INVOICE_WRITES: tuple[tuple[str, str, dict[str, Any]], ...] = (
 def test_invoice_write_needs_invoice_manage_or_book(
     fake: _FakeService, method: str, url: str, body: dict[str, Any]
 ) -> None:
-    """(spec 003015): `invoice.manage` or `budget.book` writes an invoice, no other permission."""
+    """(spec 003582): `invoice.manage` or `budget.book` writes an invoice, no other permission."""
     for perms in (("invoice.manage",), ("budget.book",)):
         assert _client(fake, perms).request(method, url, **body).status_code < 300
     denied = _client(fake, ("budget.view", "budget.structure", "order.manage"))

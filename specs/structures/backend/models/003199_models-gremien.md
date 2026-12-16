@@ -6,12 +6,8 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-15
 diagram: class
-implementation:
-  - backend/app/modules/auth/models.py
-  - backend/app/modules/gremien/models.py
-  - backend/app/modules/teams/models.py
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
 ---
 
 # The database models of the module gremien
@@ -80,12 +76,12 @@ classDiagram
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `DelegationSubstitute` | backend/app/modules/gremien/models.py | Pool entry that lets a substitute represent a member. |
-| `GremiumInfo` | backend/app/modules/gremien/models.py | The Info tab of a Gremium: one Markdown text and a list of labelled links. |
-| `GremiumMembership` | backend/app/modules/gremien/models.py | Membership of a principal in a gremium, derived from the OIDC groups. |
-| `GremiumMembershipMapping` | backend/app/modules/gremien/models.py | Map an OIDC group to the membership in one gremium. |
-| `GremiumRole` | backend/app/modules/gremien/models.py | Gremium-specific role. |
-| `GremiumRoleMapping` | backend/app/modules/gremien/models.py | Map an OIDC group to a role in a gremium. |
+| `DelegationSubstitute` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | Pool entry that lets a substitute represent a member. |
+| `GremiumInfo` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | The Info tab of a Gremium: one Markdown text and a list of labelled links. |
+| `GremiumMembership` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | Membership of a principal in a gremium, derived from the OIDC groups. |
+| `GremiumMembershipMapping` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | Map an OIDC group to the membership in one gremium. |
+| `GremiumRole` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | Gremium-specific role. |
+| `GremiumRoleMapping` | backend/migrations/versions/89ccf09d67b8_drop_old_role_tables.py | Map an OIDC group to a role in a gremium. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 | `TeamMeetingSettings` | backend/app/modules/teams/models.py | The model of the table team_meeting_settings of the module teams. |
 

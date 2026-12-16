@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_info.py:test_long_text_gives_422"
+  - "backend/tests/integration/modules/team_pages/test_team_info.py:test_long_text_gives_422"
 implementation:
   - backend/app/modules/team_pages/schemas.py
   - frontend/src/app/features/teams/team-info

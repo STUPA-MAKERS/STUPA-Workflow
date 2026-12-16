@@ -6,9 +6,9 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_info.py:test_only_info_write_saves"
+  - "backend/tests/integration/modules/team_pages/test_team_info.py:test_only_info_write_saves"
 implementation:
-  - backend/app/modules/teams/roles.py
+  - backend/app/modules/teams/holders.py
   - backend/app/modules/team_pages/info.py
   - backend/app/modules/auth/oauth.py
   - backend/migrations/versions/9a69ebacd008_gremium_info.py

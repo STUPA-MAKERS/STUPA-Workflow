@@ -1,5 +1,5 @@
 ---
-id: "003521"
+id: "003704"
 title: One kind of OIDC mapping links an OIDC group to a role
 kind: functional
 status: approved

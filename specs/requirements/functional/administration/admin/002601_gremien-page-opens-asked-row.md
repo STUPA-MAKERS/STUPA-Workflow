@@ -5,9 +5,8 @@ kind: functional
 status: removed
 owner: frederikbeimgraben
 updated: 2026-12-16
-implementation: null
 scope:
-  - frontend/src/app/pages/admin/committees
+  - frontend/src/app/pages/admin/teams
 ---
 
 # The admin page of the teams opens and shows the team of the link

@@ -67,7 +67,7 @@ export const TEAM_TABS = [
   'subTeams',
 ] as const;
 export type TeamTab = (typeof TEAM_TABS)[number];
-/** The sub-tabs of a team without a Team (spec 003072), in their order. */
+/** The sub-tabs of a team without a Team (spec 003527), in their order. */
 
 /**
  * One team (`/teams/:id`, spec 003072): the detail sheet beside the list. The page of an

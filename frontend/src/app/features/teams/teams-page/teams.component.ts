@@ -59,7 +59,7 @@ export type TeamsScope = 'mine' | 'all';
 /** One row of the list, ready for the template. */
 export interface TeamRow {
   readonly team: Team;
-  /** The level under the shown parent team (spec 003072). */
+  /** The level under the shown parent team (spec 003527). */
   readonly depth: number;
   readonly sub: string;
   /** A meeting of the team runs now ("Läuft"). */

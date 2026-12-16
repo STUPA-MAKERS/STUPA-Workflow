@@ -14,7 +14,7 @@ scope:
 
 # A role has the source oidc or manual
 
-Each role of each team (spec 003517) must have a source: `oidc` or `manual`. The holders of a role with the source `oidc` must come from OIDC mappings (spec 003521). The holders of a role with the source `manual` must come from a decision in the platform (spec 003506). The source is set when the role is made (spec 003546). The page of the role must show the source.
+Each role of each team (spec 003517) must have a source: `oidc` or `manual`. The holders of a role with the source `oidc` must come from OIDC mappings (spec 003704). The holders of a role with the source `manual` must come from a decision in the platform (spec 003506). The source is set when the role is made (spec 003546). The page of the role must show the source.
 
 Reason: A role with the source `manual` goes from person to person by a decision in the platform, not by a group in the IdP. The source keeps the two ways apart, so a role never gets holders from two places.
 

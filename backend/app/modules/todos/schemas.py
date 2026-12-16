@@ -70,7 +70,7 @@ class TodoBoardSummary(FrozenCamelModel, frozen=True):
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     can_configure: bool = Field(default=False, serialization_alias="canConfigure")
     open_count: int = Field(default=0, serialization_alias="openCount")
-    #: The teams whose meetings take a card of the board (spec 001069).
+    #: The teams whose meetings take a card of the board (spec 003585).
     agenda_team_ids: tuple[UUID, ...] = Field(
         default_factory=tuple, serialization_alias="agendaTeamIds"
     )

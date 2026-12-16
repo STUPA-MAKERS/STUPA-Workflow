@@ -306,7 +306,7 @@ export class TodosComponent implements OnDestroy {
   readonly newColumn = signal<Uuid | null>(null);
   readonly settingsOpen = signal(false);
   readonly archiveOpen = signal(false);
-  /** "Neues Board" (spec 001061) and "Archivierte Boards" (spec 001068). */
+  /** "Neues Board" (spec 003586) and "Archivierte Boards" (spec 003585). */
   readonly newBoardOpen = signal(false);
   readonly archivedBoardsOpen = signal(false);
   /** The person reads an archived free board: the picker offers the list. */

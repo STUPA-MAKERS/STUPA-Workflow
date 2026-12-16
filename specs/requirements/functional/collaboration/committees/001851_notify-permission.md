@@ -6,9 +6,9 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_notify.py:test_only_members_notify_sends"
+  - "backend/tests/integration/modules/team_pages/test_team_notify.py:test_only_members_notify_sends"
 implementation:
-  - backend/app/modules/teams/roles.py
+  - backend/app/modules/teams/holders.py
   - backend/app/modules/team_pages/notify.py
   - backend/app/modules/auth/oauth.py
   - backend/migrations/versions/c4e8a1f07b52_members_notify.py

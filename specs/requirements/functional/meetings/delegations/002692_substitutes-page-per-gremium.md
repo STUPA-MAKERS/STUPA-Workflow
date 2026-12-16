@@ -16,7 +16,7 @@ scope:
 
 # The Stellvertretungen of a Gremium have their own page
 
-The substitute pool of a Gremium (spec 000112) must be its own page `/admin/committees/<id>/substitutes`, the same as the Mitglieder (`/admin/committees/<id>/members`). The ⋮ menu of a Gremium on the Gremien page must open it with the entry "Stellvertretungen", directly after "Mitglieder". The page must be a list page of Verwaltung (spec 002690) with the action "Stellvertretung hinzufügen".
+The substitute pool of a Gremium (spec 003524) must be its own page `/admin/committees/<id>/substitutes`, the same as the Mitglieder (`/admin/committees/<id>/members`). The ⋮ menu of a Gremium on the Gremien page must open it with the entry "Stellvertretungen", directly after "Mitglieder". The page must be a list page of Verwaltung (spec 002690) with the action "Stellvertretung hinzufügen".
 
 The page Vertretung / Delegation must show only the delegations, not the pool.
 

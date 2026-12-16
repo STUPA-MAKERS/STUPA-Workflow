@@ -103,7 +103,7 @@ class RepresentsIn(FrozenStrictCamelModel, frozen=True):
 
 
 class OidcMappingOut(FrozenCamelModel, frozen=True):
-    """An OIDC group that gives a role (spec 003521)."""
+    """An OIDC group that gives a role (spec 003704)."""
 
     id: uuid.UUID
     oidc_group: str = Field(serialization_alias="oidcGroup")

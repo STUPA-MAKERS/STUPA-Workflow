@@ -84,7 +84,7 @@ export interface NavItem {
   readonly permissions: readonly string[];
   /** Also visible with one of these team permissions in any team. */
   readonly teamPermissions?: readonly string[];
-  /** Also visible to a member of any team (spec 003076). */
+  /** Also visible to a member of any team (spec 003571). */
   readonly inAnyTeam?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;

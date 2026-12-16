@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_notify.py:test_manager_notifies_every_active_member"
+  - "backend/tests/integration/modules/team_pages/test_team_notify.py:test_manager_notifies_every_active_member"
 implementation:
   - backend/app/modules/team_pages/notify.py
   - backend/app/modules/notifications/mail.py

@@ -8,7 +8,7 @@ older rule in a held meeting. The transfer is exclusive and never a duplicate.
 The delegator cannot vote in that meeting.
 
 The substitutes of a team are the holders of its roles with ``delegation.substitute``
-(spec 003524, module ``teams.substitutes``).
+in the module ``teams.substitutes`` (spec 003524).
 """
 
 from __future__ import annotations

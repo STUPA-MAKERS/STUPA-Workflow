@@ -22,7 +22,7 @@ async function setup(teams: readonly Team[]) {
   return { view, store, cmp: view.fixture.componentInstance };
 }
 
-describe('TeamSubTeamsComponent (spec 003062)', () => {
+describe('TeamSubTeamsComponent (spec 003530)', () => {
   afterEach(() => localStorage.clear());
 
   /** A team is made only in the administration, so the tab has no button for it. */

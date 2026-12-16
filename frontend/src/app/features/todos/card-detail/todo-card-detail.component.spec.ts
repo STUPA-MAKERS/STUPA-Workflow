@@ -1633,7 +1633,7 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
     expect(cmp.agendaMeetings().map((m) => m.id)).toEqual(['m-1', 'm-n']);
   });
 
-  /** (spec 001069): a free board offers the meetings of every Team with access, by Team. */
+  /** (spec 003585): a free board offers the meetings of every Team with access, by Team. */
   it('offers the meetings of every Team of a free board and skips a Team that fails', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-16T10:00:00') });
     const free = { ...BOARDS[1], id: 'b-1', kind: 'free', teamId: null, agendaTeamIds: ['g-2', 'g-1', 'g-9'] };

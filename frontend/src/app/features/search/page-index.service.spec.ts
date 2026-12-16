@@ -90,7 +90,7 @@ describe('PageIndexService', () => {
     expect(svc.visible().map((e) => e.path)).toContain('/meetings');
   });
 
-  it('offers the teams to a member of a free team (spec 003076)', () => {
+  it('offers the teams to a member of a free team (spec 003571)', () => {
     expect(setup({ inAnyTeam: () => true }).visible().map((e) => e.path)).toContain('/teams');
   });
 

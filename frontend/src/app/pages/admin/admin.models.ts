@@ -998,7 +998,7 @@ export interface TeamRoleMapping {
   readonly oidcGroup: string;
 }
 
-/** `OidcMappingOut`: one OIDC group to one role of a team (spec 003521). */
+/** `OidcMappingOut`: one OIDC group to one role of a team (spec 003704). */
 export interface OidcMapping {
   readonly id: Uuid;
   readonly oidcGroup: string;

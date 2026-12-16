@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_info.py:test_stale_version_conflicts"
+  - "backend/tests/integration/modules/team_pages/test_team_info.py:test_stale_version_conflicts"
 implementation:
   - backend/app/modules/team_pages/info.py
   - backend/app/modules/audit/actions.py

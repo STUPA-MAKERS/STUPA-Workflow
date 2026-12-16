@@ -8,7 +8,7 @@ updated: 2026-12-16
 tests:
   - "frontend/src/app/features/teams/team-attendance/team-attendance.component.spec.ts:poolRows"
   - "frontend/src/app/features/teams/attendance-detail/attendance-detail.component.spec.ts:poolSeats"
-  - "backend/tests/integration/modules/teams/test_teams_tab.py:test_pool_attendance_detail"
+  - "backend/tests/integration/modules/team_pages/test_team_tabs.py:test_pool_attendance_detail"
 implementation:
   - frontend/src/app/features/teams/team-attendance/team-attendance.component.html
   - frontend/src/app/features/teams/attendance-detail/attendance-detail.component.ts

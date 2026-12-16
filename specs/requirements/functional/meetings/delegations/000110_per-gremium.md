@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/meeting_settings.py
   - backend/app/modules/delegations/service.py
 scope:
   - backend/app/modules/delegations

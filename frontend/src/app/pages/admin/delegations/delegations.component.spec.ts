@@ -204,7 +204,7 @@ describe('DelegationsComponent', () => {
     expect(screen.getByText('Keine aktiven Vertretungen.')).toBeInTheDocument();
   });
 
-  /** (spec 002692): the pool has its own page below the Teams. */
+  /** (spec 003528): the pool has its own page below the Teams. */
   it('shows no substitute pool', async () => {
     const api = makeApi();
     await setup(api);

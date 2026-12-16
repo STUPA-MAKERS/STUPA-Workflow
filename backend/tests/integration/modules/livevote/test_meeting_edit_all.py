@@ -1,4 +1,4 @@
-"""The global right ``agenda.write`` (spec 003318).
+"""The global right ``agenda.write`` (spec 003576).
 
 The holder has no role in the Team. It reads every meeting, creates one, changes its
 settings and its agenda items, and gets 403 for the start of the meeting and the done

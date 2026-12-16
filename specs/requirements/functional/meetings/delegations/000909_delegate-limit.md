@@ -13,7 +13,7 @@ implementation:
   - backend/app/modules/teams/models.py
   - backend/app/modules/admin/schemas.py
   - backend/migrations/versions/d81b6e42a9f3_delegation_limit.py
-  - frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.ts
+  - frontend/src/app/pages/admin/teams/team-settings/team-settings.form.ts
 scope:
   - backend/app/modules/delegations
   - backend/app/modules/teams

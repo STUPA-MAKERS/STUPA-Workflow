@@ -35,7 +35,7 @@ class ReadOps(ProtocolServiceBase):
         """Check the right to write the text of an agenda item of a meeting.
 
         A writer of the minutes passes (`can_write`), and so does the holder of the global
-        `agenda.write`, who edits the agenda items of every meeting (spec 003318).
+        `agenda.write`, who edits the agenda items of every meeting (spec 003576).
         The routes that serve the editor of an item text use this check: the known names
         of the blackout and the PDFs embedded in a text.
 

@@ -67,8 +67,8 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
  * "Board-Einstellungen" (`todo.configure`): the name, the columns (rename,
  * order by drag or by the menu, the done column, add, delete), the labels (name and
  * colour from the fixed palette), the archive of done cards, and on a Team board or a
- * free board the section "Mitglieder" (spec 001064, 001077). A free board also has
- * "Board archivieren" (spec 001068). Every change saves at once; `changed` gives the board
+ * free board the section "Mitglieder" (spec 003587). A free board also has
+ * "Board archivieren" (spec 003585). Every change saves at once; `changed` gives the board
  * to the page, `archived` tells it that the board went to the archive.
  */
 @Component({

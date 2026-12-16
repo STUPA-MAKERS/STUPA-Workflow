@@ -56,7 +56,7 @@ const SEARCH_LIMIT = 8;
 
 /**
  * The Stellvertretungen of one team on their own page
- * (`/admin/teams/:id/substitutes`, (spec 002692)): the substitute pool as a list page of
+ * (`/admin/teams/:id/substitutes`, (spec 003528)): the substitute pool as a list page of
  * Verwaltung (spec 002690) with the search of Benutzer (spec 002691).
  *
  * A delegation to a pool substitute has no lead time and stays possible until the

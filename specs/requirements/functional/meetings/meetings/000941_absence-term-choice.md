@@ -6,8 +6,8 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/unit/modules/team_pages/test_teams_service.py:test_attendance_of_a_past_term_counts_this_term_only"
-  - "backend/tests/unit/modules/team_pages/test_teams_router.py:test_attendance_passes_the_term"
+  - "backend/tests/unit/modules/team_pages/test_tabs_service.py:test_attendance_of_a_past_term_counts_this_term_only"
+  - "backend/tests/unit/modules/team_pages/test_tabs_router.py:test_attendance_passes_the_term"
   - "frontend/src/app/features/teams/team-attendance/team-attendance.component.spec.ts:term"
 implementation:
   - backend/app/modules/team_pages/service.py

@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_info.py:test_empty_info_reads_for_member_and_view_all"
+  - "backend/tests/integration/modules/team_pages/test_team_info.py:test_empty_info_reads_for_member_and_view_all"
 implementation:
   - backend/app/modules/team_pages/info.py
   - frontend/src/app/features/teams/team-info

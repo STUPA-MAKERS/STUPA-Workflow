@@ -37,7 +37,7 @@ async function setup(over: Partial<Record<string, jest.Mock>> = {}) {
 
 const conflict = (status: number) => throwError(() => ({ status, error: {} }));
 
-describe('GroupMappingsComponent (spec 003521)', () => {
+describe('GroupMappingsComponent (spec 003704)', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('lists each OIDC mapping as group → team · role', async () => {

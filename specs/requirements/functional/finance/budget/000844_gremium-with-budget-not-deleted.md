@@ -7,13 +7,13 @@ owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_team_with_a_budget_is_not_deleted"
-  - "backend/tests/unit/modules/admin/test_delete_team_inuse_conflict.py:test_delete_team_with_a_budget_raises_conflict"
   - "frontend/src/app/pages/admin/teams/teams.component.spec.ts:AdminTeamsComponent"
 implementation:
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/service.py
   - frontend/src/app/pages/admin/teams/teams.component.ts
 scope:
   - backend/app/modules/admin
+  - backend/app/modules/team_pages
   - frontend/src/app/pages/admin/teams
 ---
 

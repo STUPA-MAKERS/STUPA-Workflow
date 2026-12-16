@@ -146,7 +146,7 @@ describe('TeamMembersComponent', () => {
     expect(screen.getByText('Keine Treffer.')).toBeInTheDocument();
   });
 
-  /** (spec 002692): the pool has its own page; the members page loads none. */
+  /** (spec 003528): the pool has its own page; the members page loads none. */
   it('shows no mappings link and no pool', async () => {
     const { delegations } = await setup({ perms: ['admin.teams', 'admin.offices'] });
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();

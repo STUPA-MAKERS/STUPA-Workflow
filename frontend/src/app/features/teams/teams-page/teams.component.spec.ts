@@ -317,7 +317,7 @@ describe('TeamsComponent', () => {
     expect(screen.getByRole('button', { name: 'Sitzungen abonnieren' })).toBeTruthy();
   });
 
-  describe('teams (spec 003072)', () => {
+  describe('teams (spec 003527)', () => {
     it('puts each sub-team right under its parent, with its members, no role and no parent text', async () => {
       const teams = [
         freeTeam({ id: 't-1', name: 'Ersti-Woche' }),

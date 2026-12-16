@@ -10,7 +10,7 @@ export const TEAMS_NOW = new InjectionToken<() => Date>('TEAMS_NOW', {
 
 /**
  * The teams that the caller sees (`GET /teams`), shared by the list pane and the open team
- * (spec 003072). `TeamsComponent` provides it, so the detail reads the row of its team
+ * (spec 003527). `TeamsComponent` provides it, so the detail reads the row of its team
  * (role, counts, next meeting) without a second request.
  */
 @Injectable()

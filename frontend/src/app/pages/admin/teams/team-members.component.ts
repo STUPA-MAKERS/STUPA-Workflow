@@ -55,7 +55,7 @@ interface Member {
  * A list page of Verwaltung (spec 002690) with the search of Benutzer (spec 002691). The members come
  * only from the OIDC groups of the IdP, so the list is read-only: avatar, name, e-mail and the
  * team role. The membership rows carry the name and the e-mail of the member, so the page loads no principal
- * list. The substitute pool has its own page (spec 002692). The last crumb shows the name of the
+ * list. The substitute pool has its own page (spec 003528). The last crumb shows the name of the
  * team once it loads.
  */
 @Component({

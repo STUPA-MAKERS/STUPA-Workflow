@@ -169,7 +169,7 @@ _TEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
 _JINJA = re.compile(r"(\{\{.*?\}\}|\{%.*?%\})", re.DOTALL)
 _JINJA_NAMES: tuple[tuple[str, str], ...] = (("gremiumName", "teamName"), ("gremium", "team"))
 _MAIL_TEXT_COLUMNS = ("subject_i18n", "body_i18n", "body_html_i18n")
-#: The placeholders of a UI text override (spec 003703, "by the same pattern").
+#: The placeholders of a UI text override by the same pattern (spec 003703).
 _UI_PLACEHOLDERS: tuple[tuple[str, str], ...] = (("{gremium}", "{team}"), ("{committee}", "{team}"))
 
 

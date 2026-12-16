@@ -3,7 +3,7 @@
 (spec 003505): a role with a holder limit refuses a membership over the limit.
 (spec 003517): a role of a team holds team permissions only.
 (spec 003518): a person holds a role through a membership with a term.
-(spec 003521, 003556): an OIDC mapping gives the role; the sync ends a membership with a date.
+(spec 003704, 003556): an OIDC mapping gives the role; the sync ends a membership with a date.
 (spec 003522): the holder query answers the holders of a date.
 (spec 003539): a role with memberships cannot be deleted.
 (spec 000158): the revoke ends the memberships with the source oidc.

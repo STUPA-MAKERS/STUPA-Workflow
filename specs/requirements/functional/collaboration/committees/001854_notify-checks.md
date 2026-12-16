@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/teams/test_team_notify.py:test_limits_give_422"
+  - "backend/tests/integration/modules/team_pages/test_team_notify.py:test_limits_give_422"
   - "frontend/src/app/features/teams/team-notify-dialog/team-notify-dialog.component.spec.ts:TeamNotifyDialogComponent"
 implementation:
   - backend/app/modules/team_pages/schemas.py

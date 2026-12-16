@@ -9,7 +9,7 @@ implementation:
   - frontend/src/app/pages/admin/translations/translations.component.ts
   - frontend/src/app/pages/admin/forms/form-editor.component.ts
   - frontend/vendor/ui-kit/views/form-editor/src/form-editor-view.component.ts
-  - frontend/src/app/pages/admin/roles/role-dialog.component.ts
+  - frontend/src/app/pages/admin/roles/roles.component.ts
 scope:
   - backend/app/modules/forms
   - frontend/src/app/pages/admin

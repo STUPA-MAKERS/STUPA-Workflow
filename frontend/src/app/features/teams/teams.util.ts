@@ -330,7 +330,7 @@ export interface TeamNode<T extends { readonly id: string; readonly parentId: st
 }
 
 /**
- * The teams in tree order (spec 003072): each team, then its sub-teams under it, each level
+ * The teams in tree order (spec 003527): each team, then its sub-teams under it, each level
  * in the order of `teams` (by name from the server). A team whose parent is not among
  * `teams` starts a tree of its own at depth 0. A cycle cannot come from the server; a team
  * shows at most once.

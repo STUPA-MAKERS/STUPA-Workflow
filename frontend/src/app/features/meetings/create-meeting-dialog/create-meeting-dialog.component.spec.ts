@@ -216,7 +216,7 @@ describe('CreateMeetingDialogComponent', () => {
     expect(await optionLabels(screen.getByLabelText(/Team/))).toEqual(['Finanzausschuss']);
   });
 
-  /** (spec 003318) */
+  /** (spec 003576) */
   it('offers every Team to agenda.write', async () => {
     const { http, fixture } = await setup({ admin: false, perms: ['agenda.write'] });
     flushTeams(http, fixture);

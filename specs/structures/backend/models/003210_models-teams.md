@@ -119,7 +119,7 @@ classDiagram
 | --- | --- | --- |
 | `Membership` | backend/app/modules/teams/models.py | A person holds a role in a term, from a source (spec 003518). |
 | `MembershipRepresents` | backend/app/modules/teams/models.py | A voting member whom a substitute represents (spec 003563). |
-| `OidcMapping` | backend/app/modules/teams/models.py | An OIDC group gives a role with the source ``oidc`` (spec 003521). |
+| `OidcMapping` | backend/app/modules/teams/models.py | An OIDC group gives a role with the source ``oidc`` (spec 003704). |
 | `Role` | backend/app/modules/teams/models.py | A role of one team (spec 003517). |
 | `RolePermission` | backend/app/modules/teams/models.py | One permission of the catalogue held by a role (spec 003537). |
 | `Team` | backend/app/modules/teams/models.py | A group of persons: the root team or any other team (spec 003514). |

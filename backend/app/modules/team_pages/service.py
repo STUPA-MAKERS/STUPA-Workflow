@@ -3,7 +3,7 @@
 Rights, checked here on the server:
 
 * read — a person reads a team with ``team.view`` in it, by a role of the team or of
-  the root team, or with ``admin.teams`` (spec 003574, 003568; ``access``).
+  the root team, or with ``admin.teams`` (spec 003574, 003568), in ``access``.
 * write — only ``admin.teams`` makes a team, changes its name, its parent, its
   features, its language and its CD variant, archives it and deletes it (spec 003565,
   003583, 003566, 003567, 003569). A new team gets the roles "Leitung" and

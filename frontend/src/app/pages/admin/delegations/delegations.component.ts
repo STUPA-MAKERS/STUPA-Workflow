@@ -40,7 +40,7 @@ type Period = 'active' | 'past';
  * menu (danger, with a confirmation). An admin may revoke at any time. A member creates
  * the own delegation on the meeting page; the team must allow it.
  *
- * The substitute pool of a team has its own page below the Teams (spec 002692).
+ * The substitute pool of a team has its own page below the Teams (spec 003528).
  */
 @Component({
   selector: 'app-delegations',

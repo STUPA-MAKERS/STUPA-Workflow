@@ -343,7 +343,7 @@ export class TodoCardDetailComponent {
   }
 
   /**
-   * The board whose Teams can take the card as a TOP (spec 000553, 001069): a team
+   * The board whose Teams can take the card as a TOP (spec 000553, 003585): a team
    * board or a free board, a card the person writes, not archived and not on an agenda yet.
    */
   private readonly agendaBoard = computed(() => {

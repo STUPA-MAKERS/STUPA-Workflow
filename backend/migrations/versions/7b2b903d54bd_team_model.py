@@ -163,7 +163,7 @@ def _slug(text: str) -> str:
 
 
 class _Slugs:
-    """Hand out unique slugs; a collision gets a number suffix (spec 003531)."""
+    """Hand out unique slugs; a collision gets a number suffix."""
 
     def __init__(self, taken: set[str]) -> None:
         self.taken = set(taken)
@@ -926,7 +926,7 @@ def _free_boards_to_teams(conn: sa.Connection, slugs: _Slugs) -> None:
 
 
 def _board_entries_back(conn: sa.Connection) -> None:
-    """Make the table of board entries again from the board roles (spec 003588, downgrade)."""
+    """Make the table of board entries again from the board roles on the downgrade (spec 003588)."""
     for ddl in (
         "ALTER TABLE todo_board ADD COLUMN archived_at timestamptz",
         "ALTER TABLE todo_board DROP CONSTRAINT IF EXISTS ck_todo_board_kind",

@@ -2,7 +2,7 @@
  * API of the to-dos (`/api/todos`): boards, cards and their links.
  *
  * A board is a team board (the members of its team, plus its entries, spec 003067), a
- * free board (its entries: teams and persons with a role, spec 001060-001078), a personal
+ * free board (its entries: teams and persons with a role, spec 003585, 003587), a personal
  * board (the owner) or a permission board (holders of its permission, spec 003073). A board or a card the caller may not read
  * answers 404. The client only binds the data; the server stays authoritative.
  */
@@ -103,7 +103,7 @@ export interface TodoLink {
   readonly unavailable?: boolean;
 }
 
-/** The board shapes are the ones of the kit (spec 003702: `core/kit/kit-names.ts`). */
+/** The board shapes are the ones of the kit in `core/kit/kit-names.ts` (spec 003702). */
 export type {
   TodoAssignedBoard,
   TodoBoard,
@@ -130,9 +130,9 @@ export interface TodoBoardSummary {
   readonly canConfigure: boolean;
   /** Not archived, not in the done column. */
   readonly openCount: number;
-  /** A free board that its managers archived (spec 001068). */
+  /** A free board that its managers archived (spec 003585). */
   readonly archived?: boolean;
-  /** The Teams on whose agenda a card of the board can go (spec 001069). */
+  /** The Teams on whose agenda a card of the board can go (spec 003585). */
   readonly agendaTeamIds?: readonly Uuid[];
 }
 
@@ -290,7 +290,7 @@ export interface TodoBoardPatch {
   readonly archiveAfterDays?: number | null;
 }
 
-/** A member entry of a board: a team or a person with a role (spec 001062, 003068). */
+/** A member entry of a board: a team or a person with a role (spec 003587, 003585). */
 export interface TodoBoardEntry {
   /** Null for the own team of a team board, which has no row. */
   readonly id: Uuid | null;
@@ -298,7 +298,7 @@ export interface TodoBoardEntry {
   readonly targetId: Uuid;
   readonly name: string;
   readonly role: TodoEntryRole;
-  /** The own team of a team board: it cannot change or go (spec 001077). */
+  /** The own team of a team board: it cannot change or go (spec 003587). */
   readonly fixed: boolean;
   /** The Team of an inherent team, else null. */
   readonly teamId?: Uuid | null;
@@ -451,7 +451,7 @@ export class TodosApiService {
     });
   }
 
-  /** A new free board with its entries; needs `team.create` (spec 001061). */
+  /** A new free board with its entries; needs `team.create` (spec 003586). */
   createBoard(name: string, entries: readonly TodoBoardEntryIn[]): Observable<TodoBoard> {
     return this.http.post<TodoBoard>(`${this.base}/todos/boards`, { name, entries }, { context: skipLoading() });
   }

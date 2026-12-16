@@ -350,7 +350,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/meetings/meetings.component').then((m) => m.MeetingsComponent),
       },
-      // The tab Teams is the tab Teams (spec 003072): an old link to a Team opens its
+      // The tab Teams is the tab Teams (spec 003527): an old link to a Team opens its
       // inherent team, which the list finds by `?team=`.
       {
         path: 'teams',

@@ -86,7 +86,7 @@ export class AuthService {
   readonly inSubstitutePool = computed(
     () => this._principal()?.in_substitute_pool === true,
   );
-  /** A member of at least one team, inherent or free (spec 003076): the tab "Teams" shows. */
+  /** A member of at least one team, inherent or free (spec 003571): the tab "Teams" shows. */
   readonly inAnyTeam = computed(
     () => this._principal()?.in_any_team === true || this.teams().length > 0,
   );

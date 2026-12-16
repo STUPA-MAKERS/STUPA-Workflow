@@ -13,7 +13,7 @@ implementation:
   - backend/app/modules/admin/router/settings_router.py
   - backend/app/modules/meetings/models.py
   - frontend/src/app/pages/admin/teams/team-defaults-dialog/team-defaults-dialog.component.ts
-  - frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.ts
+  - frontend/src/app/pages/admin/teams/team-settings/team-settings.component.ts
 scope:
   - backend/app/modules/admin
   - backend/app/modules/meetings

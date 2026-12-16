@@ -42,7 +42,7 @@ describe('TodoAgendaDialogComponent (spec 000553)', () => {
     expect(cmp.pick()).toBe('m-1');
   });
 
-  /** (spec 001069): meetings of several Teams name their Team. */
+  /** (spec 003585): meetings of several Teams name their Team. */
   it('names the Team when the meetings come from several Teams', async () => {
     const mixed = [
       { id: 'm-1', title: '34. Sitzung', teamId: 'g-1', teamName: 'AStA', date: '2026-11-12', startTime: null },

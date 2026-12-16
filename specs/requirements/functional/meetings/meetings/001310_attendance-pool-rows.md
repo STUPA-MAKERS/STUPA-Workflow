@@ -6,8 +6,8 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
-  - "backend/tests/unit/modules/team_pages/test_teams_service.py:test_attendance_pool_rows"
-  - "backend/tests/integration/modules/teams/test_teams_tab.py:test_attendance_matrix"
+  - "backend/tests/unit/modules/team_pages/test_tabs_service.py:test_attendance_pool_rows"
+  - "backend/tests/integration/modules/team_pages/test_team_tabs.py:test_attendance_matrix"
 implementation:
   - backend/app/modules/team_pages/service.py
   - frontend/src/app/features/teams/team-attendance/team-attendance.component.ts

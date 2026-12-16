@@ -159,7 +159,7 @@ describe('authGuard', () => {
     expect(run(data, noTeam)).toBeInstanceOf(UrlTree);
   });
 
-  /** The route data mirrors the real /teams route (spec 003076). */
+  /** The route data mirrors the real /teams route (spec 003571). */
   it('lets a member of any team onto allowTeamMember routes', () => {
     const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);

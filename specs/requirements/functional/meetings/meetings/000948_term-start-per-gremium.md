@@ -7,11 +7,11 @@ owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/livevote/test_meeting_periods_unit.py:test_absences_count_in_the_term_of_the_team"
-  - "frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.spec.ts:termStartMonth"
+  - "frontend/src/app/pages/admin/teams/team-settings/team-settings.component.spec.ts:termStartMonth"
 implementation:
   - backend/app/modules/teams/models.py
   - backend/app/modules/meetings/absence.py
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/meeting_settings.py
   - backend/migrations/versions/a7d3e9b15c64_gremium_term_start_month.py
 scope:
   - backend/app/modules/teams

@@ -16,7 +16,7 @@ implementation:
   - backend/app/modules/livevote/service/lifecycle.py
   - backend/app/modules/livevote/service/service_base.py
   - backend/app/modules/livevote/open_window.py
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/meeting_settings.py
   - frontend/src/app/features/meetings/public-join/public-join-settings.component.html
 scope:
   - backend/app/modules/livevote

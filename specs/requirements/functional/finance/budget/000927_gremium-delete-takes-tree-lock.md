@@ -8,7 +8,7 @@ updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_delete_of_a_team_waits_for_the_lock_of_a_tree_that_names_it"
 implementation:
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/service.py
   - backend/app/modules/budget/tree/service_base.py
 scope:
   - backend/app/modules/admin

@@ -12,7 +12,7 @@ tests:
 implementation:
   - backend/app/modules/teams/models.py
   - backend/app/modules/livevote/service/lifecycle.py
-  - backend/app/modules/admin/service/teams.py
+  - backend/app/modules/team_pages/meeting_settings.py
   - frontend/src/app/features/meetings/public-join/public-join-settings.component.html
 scope:
   - backend/app/modules/teams

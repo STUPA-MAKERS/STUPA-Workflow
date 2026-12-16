@@ -411,7 +411,7 @@ describe('TeamDetailComponent', () => {
     });
   });
 
-  describe('a team without meetings (spec 003072)', () => {
+  describe('a team without meetings (spec 003527)', () => {
     const team = freeTeam({ id: 't-1', name: 'Ersti-Woche', parentId: 'g-1', parentName: 'Studierendenparlament' });
 
     it('has the tabs Mitglieder, To-Dos and Sub-Teams, and only the board in its menu', async () => {

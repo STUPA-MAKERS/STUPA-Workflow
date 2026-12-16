@@ -164,7 +164,7 @@ export interface Principal {
   readonly has_scoped_budget_view?: boolean;
   /** The principal is in at least one substitute pool. The meeting timeline shows. */
   readonly in_substitute_pool?: boolean;
-  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003076). */
+  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003571). */
   readonly in_any_team?: boolean;
 }
 
@@ -2046,7 +2046,7 @@ export interface MeetingOutWire {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite?: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `agenda.write` (spec 003318). */
+   *  `agenda.write` (spec 003576). */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes?: boolean;

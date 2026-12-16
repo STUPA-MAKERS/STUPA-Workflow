@@ -6,7 +6,7 @@ import { RecordSectionComponent } from '@stupa-makers/ui-kit/screens';
 import { TeamsStore } from '../teams.store';
 
 /**
- * The tab "Sub-Teams" of a team (spec 003062): its sub-teams by name, each a link to its
+ * The tab "Sub-Teams" of a team (spec 003530): its sub-teams by name, each a link to its
  * page. The list comes from the store of the tab, so it needs no request of its own. A
  * sub-team is created only in the administration (spec 003527). The kit record section
  * draws the heading, the rows and the empty face.

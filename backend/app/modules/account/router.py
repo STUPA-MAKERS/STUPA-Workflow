@@ -160,7 +160,7 @@ async def _own_session_id_token(
 
 
 async def _in_any_team(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal is a member of at least one team (spec 003076)."""
+    """Tell if the principal is a member of at least one team (spec 003571)."""
     from app.modules.teams.members import member_team_ids
 
     return bool(await member_team_ids(db, principal))

@@ -393,7 +393,7 @@ export class AdminApiService {
   }
 
   /**
-   * The OIDC mappings (`/admin/oidc-mappings`, spec 003521): one OIDC group to one role of
+   * The OIDC mappings (`/admin/oidc-mappings`, spec 003704): one OIDC group to one role of
    * any team. Only `admin.roles` reads and writes them. The backend answers 409
    * `oidc_mapping_exists` for a duplicate, 404 for an unknown role, and 422 for a role with
    * the source `manual` or a group with the reserved prefix.

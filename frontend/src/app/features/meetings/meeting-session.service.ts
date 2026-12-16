@@ -144,7 +144,7 @@ export class MeetingSessionService implements OnDestroy {
   readonly canManageVotes = computed(() => this.meeting()?.canManageVotes ?? false);
   readonly canVote = computed(() => this.meeting()?.canVote ?? false);
   /** Global read of every meeting: `meeting.view`, or `agenda.write`, which reads
-   *  every meeting it edits (spec 003318). */
+   *  every meeting it edits (spec 003576). */
   readonly canViewAll = computed(
     () => this.auth.can('meeting.view') || this.auth.can('agenda.write'),
   );

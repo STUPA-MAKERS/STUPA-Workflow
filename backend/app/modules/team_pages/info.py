@@ -1,6 +1,6 @@
 """The Info tab of a team (F/collaboration/teams/003077, 001010, 001011, 001014).
 
-Each person who reads the team reads its Info (spec 003574; 404 else); the router
+Each person who reads the team reads its Info (spec 003574), else 404; the router
 checks that ``info`` is on (spec 003515). Only a holder of ``info.write`` in the team
 saves it, by a role of the team or of the root team (spec 001011, 003538). A save sends
 the version that the editor read: an older version gives 409

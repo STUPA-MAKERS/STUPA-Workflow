@@ -17,9 +17,9 @@ scope:
 
 # A board of a team takes more teams and persons
 
-A board of a team must take more member entries like a free board (spec 001060, 001062): any number of other teams and persons (spec 003068), each with the role `Lesen`, `Bearbeiten` or `Verwalten`.
+A board of a team must take more member entries like a free board (spec 003585, 003587): any number of other teams and persons (spec 003585), each with the role `Lesen`, `Bearbeiten` or `Verwalten`.
 
-Its own team must be a fixed entry that cannot be removed or changed. The managers of the board (spec 001078) and the admins must be able to add, change and remove the other entries in the section `Mitglieder` of the board settings, with the picker of (spec 003071).
+Its own team must be a fixed entry that cannot be removed or changed. The managers of the board (spec 003587) and the admins must be able to add, change and remove the other entries in the section `Mitglieder` of the board settings, with the picker of (spec 003071).
 
 Reason: The work of a team often needs a person or another team that is not a member of it.
 

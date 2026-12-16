@@ -1,6 +1,6 @@
 /**
  * The teams of the mock API (`/api/teams`, spec 003074): the list, the detail, the admin
- * writes of the Verwaltung (spec 003597 to 003599), the meeting settings and the extra
+ * writes of the Verwaltung (spec 003597, 003598, 003599), the meeting settings and the extra
  * protocol recipients. A team with its own meetings has content, so its delete answers 409
  * `team_has_content` (spec 003566); the root team is neither archived nor deleted.
  */

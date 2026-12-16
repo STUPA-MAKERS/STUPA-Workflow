@@ -5,7 +5,7 @@ organisation, a Team is a team with the feature ``meetings`` and the id of the T
 a free team and a free board are teams too. A team has roles (``team_role``) with
 permissions of one catalogue (``team_role_permission``, spec 003537). A person holds a
 role through a ``team_membership`` with a term and a source (spec 003518). An
-``oidc_mapping`` gives a role to the members of an OIDC group (spec 003521).
+``oidc_mapping`` gives a role to the members of an OIDC group (spec 003704).
 
 ``team_member`` is a table of the old model. The migration took its rows into
 memberships; no code reads it (spec 003564).
@@ -257,7 +257,7 @@ class MembershipRepresents(Base):
 
 
 class OidcMapping(UUIDPkMixin, Base):
-    """An OIDC group gives a role with the source ``oidc`` (spec 003521)."""
+    """An OIDC group gives a role with the source ``oidc`` (spec 003704)."""
 
     __tablename__ = "oidc_mapping"
 

@@ -1,7 +1,7 @@
 """Integration: the team routes under ``/api/teams`` (real Postgres).
 
-Covers the team of a Team (spec 003060, 003061), the sub-teams (spec 003062), the
-create right and the roles of a new team (spec 003065, 003545), the delete of a team that
+Covers the team of a Team (spec 003514, 003519), the sub-teams (spec 003530), the
+create right and the roles of a new team (spec 003565, 003545), the delete of a team that
 was never used (spec 003566) and the list and the detail (spec 003074). The memberships
 of a team change through the roles API (``tests/integration/modules/roles``).
 """

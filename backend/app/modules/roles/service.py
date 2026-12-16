@@ -782,7 +782,7 @@ class RoleService:
     # ----- OIDC mappings -----
 
     async def list_mappings(self) -> list[OidcMappingOut]:
-        """List the OIDC mappings (spec 003521)."""
+        """List the OIDC mappings (spec 003704)."""
         rows = (
             (
                 await self.session.execute(

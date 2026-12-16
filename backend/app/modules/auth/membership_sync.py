@@ -1,7 +1,7 @@
 """The OIDC sync: start and end the memberships with the source ``oidc`` (spec 003555).
 
 The sync compares the cached OIDC groups of an account with the OIDC mappings (spec
-003521). It starts a membership with the start date today for each role that a group
+003704). It starts a membership with the start date today for each role that a group
 maps to and that the account does not hold today through such a membership. It ends
 each membership with the source ``oidc`` that is valid today when no group maps to its
 role: the end date is yesterday, and a membership that started today goes. It never

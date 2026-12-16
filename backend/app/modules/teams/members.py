@@ -3,7 +3,7 @@
 A member of a team holds a role of the team by a membership that counts today (spec
 003519). A role of the root team makes nobody a member of a different team (spec
 003575). A sub-team does not add its members to the parent and the parent does not add
-its members to the sub-team (spec 003064), so no read walks the tree.
+its members to the sub-team (spec 003530), so no read walks the tree.
 """
 
 from __future__ import annotations

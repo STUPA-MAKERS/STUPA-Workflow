@@ -292,7 +292,7 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/cd-variants').flush([]);
   });
 
-  it('wires the OIDC mapping endpoints (spec 003521)', () => {
+  it('wires the OIDC mapping endpoints (spec 003704)', () => {
     s.listOidcMappings().subscribe();
     http.expectOne('/api/admin/oidc-mappings').flush([]);
     s.createOidcMapping({ oidcGroup: 'g', roleId: 'r1' }).subscribe();

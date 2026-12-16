@@ -342,7 +342,7 @@ describe('AgendaPaneComponent', () => {
       expect(within(menu).queryByRole('menuitem', { name: 'Als erledigt markieren' })).toBeNull();
     });
 
-    /** (spec 003318) (editAll) */
+    /** (spec 003576) (editAll) */
     it('opens the menu and the add for a person who edits every meeting', async () => {
       await setup({ meeting: meeting({ canWrite: false, canEdit: true }) });
       expect(screen.getByRole('button', { name: 'TOP hinzufügen' })).toBeTruthy();

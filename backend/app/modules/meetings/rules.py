@@ -6,7 +6,7 @@ team role (`session.manage`, `protocol.write`, `vote.manage`,
 applies to all of these rights, the admin bypass included. The `meeting.view`
 permission is global, read-only, and purely additive. The root-team `agenda.write`
 creates meetings, changes their settings and agenda items and reads every meeting;
-it never runs a meeting (spec 003318).
+it never runs a meeting (spec 003576).
 
 `MeetingRules` is the class for a caller that needs only the rules (`voting`, `flow`).
 `livevote.service.MeetingService` takes the same methods through `MeetingRuleOps`

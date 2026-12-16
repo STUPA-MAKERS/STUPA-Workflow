@@ -185,7 +185,7 @@ describe('AuthService', () => {
     expect(auth.inSubstitutePool()).toBe(true);
   });
 
-  it('knows whether the person is in any team (spec 003076)', () => {
+  it('knows whether the person is in any team (spec 003571)', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, in_any_team: true });
     expect(auth.inAnyTeam()).toBe(true);

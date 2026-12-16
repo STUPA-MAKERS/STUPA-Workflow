@@ -282,7 +282,7 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     can_control: bool = Field(default=False, alias="canControl")
     can_manage: bool = Field(default=False, alias="canManage")
     #: The principal may change the settings and the agenda items of the meeting:
-    #: ``canManage`` or the global ``agenda.write`` (spec 003318). The agenda items
+    #: ``canManage`` or the global ``agenda.write`` (spec 003576). The agenda items
     #: are open to ``canWrite`` too.
     can_edit: bool = Field(default=False, alias="canEdit")
     can_write: bool = Field(default=False, alias="canWrite")
