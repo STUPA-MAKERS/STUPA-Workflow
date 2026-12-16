@@ -2,9 +2,9 @@
 id: "003562"
 title: The migration renames, joins and splits the permissions of the old model
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -25,7 +25,7 @@ The migration must change the permissions of each role as follows:
 | `admin.order_statuses`, `admin.event_statuses` | `admin.statuses` |
 | `admin.paperless`, `admin.pretix`, `admin.mollie`, `admin.calendars`, `admin.link_hosts` | `admin.integrations` |
 | `privacy.manage` | `privacy.erase`, `privacy.export`, `admin.privacy` |
-| `todo.create_board` | `team.create` |
+| `todo.create_board`, `team.create` | None. The migration removes the key from the role. |
 | `gremium.view_all` | `team.view` |
 | `meeting.view_all` | `meeting.view` |
 | `meeting.edit_all` | `meeting.view`, `agenda.write` |
@@ -43,8 +43,8 @@ The migration must also give these permissions, so that no person loses a right:
 | The role "Leitung" that the migration makes from the managers of a free team (spec 003560) | `team.manage`, `team.roles`, `todo.configure`, `info.write` |
 | Each other role that holds `team.manage` | `team.roles`, `info.write` |
 
-The migration must give no permission to the role `member` of the root team. After the migration, the catalogue must hold only the keys of spec 003537, and no role must hold a different key.
+The migration must give no permission in place of `todo.create_board` and `team.create`, because only `admin.teams` makes a team (spec 003565). The migration must give no permission to the role `member` of the root team. After the migration, the catalogue must hold only the keys of spec 003537, and no role must hold a different key.
 
-Reason: Each right of each person must be the same before and after the migration. A Gremium is a team, so its admin right and its read right name the team. A member of a Gremium read its page, its meetings and its board without a permission; these reads are permissions now.
+Reason: Each right of each person must be the same before and after the migration, except the right to make a board or a team. The owner decided on 2026-12-16 that only the admins make a team, and the role `admin` holds `admin.teams` (spec 003539). A Gremium is a team, so its admin right and its read right name the team. A member of a Gremium read its page, its meetings and its board without a permission; these reads are permissions now.
 
-Test: A migration test gives each old key to a role, runs the migration and reads the new keys of the first table. It reads the permissions of the second table for a role with `budget.book`, a role of a Gremium and the role "Leitung" of a free team. A unit test finds no old key in the catalogue.
+Test: A migration test gives each old key to a role, runs the migration and reads the new keys of the first table. It reads the permissions of the second table for a role with `budget.book`, a role of a Gremium and the role "Leitung" of a free team. A role with `todo.create_board` and `team.create` holds neither key and no new key for them after the migration. A unit test finds no old key in the catalogue.

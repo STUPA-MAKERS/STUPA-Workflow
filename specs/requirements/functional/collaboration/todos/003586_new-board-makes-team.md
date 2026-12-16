@@ -1,10 +1,10 @@
 ---
 id: "003586"
-title: The action Neues Board makes a team with only the feature board
+title: The Boards tab has no action that makes a board
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 replaces:
   - "001061"
 structures:
@@ -16,10 +16,10 @@ scope:
   - frontend/src/app/pages/todos
 ---
 
-# The action Neues Board makes a team with only the feature board
+# The Boards tab has no action that makes a board
 
-The board picker of the Boards tab must have the action `Neues Board` (`New board`) for a person with `team.create` or `admin.teams`, and for no other person. The action must ask for a name and must make a team without a parent with this name and with only `board` on (spec 003565). The new team gets the roles of spec 003545, and the maker gets "Leitung". After the make, the page must open the board of the new team. The permission `todo.create_board` must not exist. The migration must give `team.create` to each role that holds `todo.create_board` (spec 003562).
+The Boards tab and its board picker must have no action that makes a board or a team. The action `Neues Board` (`New board`) must not exist. A new shared board must come only from a team with `board` on (spec 003585). A person with `admin.teams` makes this team on the page Teams of the Verwaltung (spec 003599). The permission `todo.create_board` must not exist, and the migration must give no permission in its place (spec 003562).
 
-Reason: A free board is a team (spec 003585), so the right to make a board is the right to make a team. The action stays where a person looks for a new board.
+Reason: A free board is a team (spec 003585), and the owner decided on 2026-12-16 that a team is made only in the Verwaltung (spec 003565). A second place that makes a team needs a second right and a second form.
 
-Test: A frontend test shows the action only with `team.create` and sends a team with the feature list `board`. A backend test makes the team and reads its board as the maker, and gets 403 without the permission.
+Test: A frontend test opens the board picker as a person with `admin.teams` and as a person without it and finds no action `Neues Board`. A backend test makes a team with only `board` on with `admin.teams` and reads its board, and gets 403 without the permission. A unit test finds no key `todo.create_board` in the catalogue.

@@ -2,9 +2,9 @@
 id: "003520"
 title: A role acts only through its permissions
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 replaces:
   - "003066"
 structures:
@@ -23,7 +23,7 @@ The behaviour of a role must come only from its permissions. The platform must h
 | --- | --- |
 | The person votes in the meetings of the team and counts for the quorum. | `vote.cast` |
 | The person is a substitute in the meetings of the team (spec 003524). | `delegation.substitute` |
-| The person changes the settings of the team, switches its features `board`, `info` and `calendar` and makes child teams (spec 003583). | `team.manage` |
+| The person switches the features `board`, `info` and `calendar` of the team and changes its language and its CD variant (spec 003583). | `team.manage` |
 | The person changes the roles of the team and their memberships within the limits of spec 003546 and 003506. | `team.roles` |
 | The person reads the team (spec 003574). | `team.view` |
 

@@ -2,9 +2,9 @@
 id: "003017"
 title: Every organisation permission has a German and an English name
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -77,7 +77,6 @@ The names of the keys of the scope `team` are in spec 003591. The names are:
 | `calendar.publish` | Termine veröffentlichen | Publish appointments |
 | `admin.features` | Funktionen schalten | Switch features |
 | `graph.view` | Graph öffnen | Open the graph |
-| `team.create` | Teams anlegen | Create teams |
 | `pretix.use` | Pretix nutzen | Use pretix |
 | `paperless.use` | Paperless nutzen | Use Paperless |
 
