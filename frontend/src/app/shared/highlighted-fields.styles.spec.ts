@@ -35,7 +35,6 @@ const SURFACES: readonly (readonly [string, string])[] = [
   ['features/todos/link-picker/todo-link-picker.component.scss', '.lp__search'],
   ['../../vendor/ui-kit/views/board/src/todo-board-view.component.scss', '.bv__quick'],
   ['pages/applications/agenda-dialog/agenda-dialog.component.scss', '.agd__note'],
-  ['pages/admin/teams/team-dialog/team-dialog.component.scss', '.gd__mail'],
   ['../../vendor/ui-kit/views/meeting/src/attendance-sheet-view.component.scss', '.as__note'],
   ['../../vendor/ui-kit/views/form-editor/src/form-editor-view.component.scss', '.fe__pv-control'],
   ['features/meetings/live-cards/live-cards.component.scss', '.lc__join'],

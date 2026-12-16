@@ -15,6 +15,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
+import { TeamsApiService } from './core/api/teams.service';
+import { MOCK_TEAM_LIST } from './core/api/mock-teams';
 import { SwUpdate } from '@angular/service-worker';
 import { render } from '@testing-library/angular';
 import { runAxe } from '../testing/a11y';
@@ -480,12 +482,19 @@ describe('Kern-Views a11y (axe)', () => {
       expect(await runAxe(container, { rules: { region: { enabled: true } } })).toHaveNoViolations();
     });
 
-    it('/admin/teams (open row with settings and role matrix) has no violations', async () => {
+    it('/admin/teams (the list of the teams, each a link to its page) has no violations', async () => {
       const { container, fixture } = await render(TeamsHost, {
-        providers: [provideRouter([]), ...adminHttp, { provide: USE_MOCK_API, useValue: true }, adminAuth],
+        providers: [
+          provideRouter([]),
+          ...adminHttp,
+          { provide: USE_MOCK_API, useValue: true },
+          adminAuth,
+          { provide: TeamsApiService, useValue: { list: () => of(MOCK_TEAM_LIST) } },
+        ],
       });
       await fixture.whenStable();
-      expect(container.querySelector('[role=table]')).not.toBeNull();
+      fixture.detectChanges();
+      expect(container.querySelector('a[href^="/admin/teams/"]')).not.toBeNull();
       expect(await runAxe(container, { rules: { region: { enabled: true } } })).toHaveNoViolations();
     });
 
