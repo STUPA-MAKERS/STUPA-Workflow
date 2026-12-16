@@ -1012,7 +1012,7 @@ async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
     """
     t = await _tree(session)
     assert (await t.svc.get_plan_steps(t.top.id)).steps == ()
-    team = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
+    team = await add_meeting_team(session, name="StuPa")
     await session.commit()
     await _steps(t, "Beschluss", "Genehmigung", team_id=team.id)
     out = await t.svc.get_plan_steps(t.top.id)
@@ -1400,7 +1400,7 @@ async def test_each_plan_change_is_audited(session: AsyncSession) -> None:
 
 
 async def _team(session: AsyncSession) -> uuid.UUID:
-    team = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
+    team = await add_meeting_team(session, name="StuPa")
     await session.commit()
     return team.id
 
@@ -2817,7 +2817,7 @@ async def test_the_delete_of_a_team_waits_for_the_lock_of_a_tree_that_names_it(
     It waits for a write in that tree and then clears the field, and it ends in no error.
     Rule: (spec 000927).
     """
-    from app.modules.admin.service import ConfigService
+    from app.modules.team_pages.service import TeamService
 
     t = await _tree(session, enabled=False)
     team = await _team(session)
@@ -2827,10 +2827,11 @@ async def test_the_delete_of_a_team_waits_for_the_lock_of_a_tree_that_names_it(
 
     async def run() -> None:
         async with maker() as other:
-            await ConfigService(other).delete_team(
+            await TeamService(other).delete(
                 team,
                 Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
             )
+            await other.commit()
 
     async with maker() as holder:
         await lock_tree(holder, t.exp_a.id)
@@ -2880,7 +2881,7 @@ async def test_a_team_with_a_budget_is_not_deleted(session: AsyncSession) -> Non
 
     Rule: (spec 000844).
     """
-    from app.modules.admin.service import ConfigService
+    from app.modules.team_pages.service import TeamService
 
     team = await _team(session)
     svc = BudgetTreeService(session, actor="tester")
@@ -2893,7 +2894,7 @@ async def test_a_team_with_a_budget_is_not_deleted(session: AsyncSession) -> Non
     await session.commit()
     admin = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     with pytest.raises(ConflictError) as refused:
-        await ConfigService(session).delete_team(team, admin)
+        await TeamService(session).delete(team, admin)
     assert _code(refused) == "team_has_budget"
     await session.rollback()
     assert (await svc.get_plan(top.id, fy.id)).fiscal_year_id == fy.id
@@ -2901,7 +2902,8 @@ async def test_a_team_with_a_budget_is_not_deleted(session: AsyncSession) -> Non
     await session.execute(delete(Budget).where(Budget.id == exp.id))
     await session.execute(delete(Budget).where(Budget.id == top.id))
     await session.commit()
-    await ConfigService(session).delete_team(team, admin)
+    await TeamService(session).delete(team, admin)
+    await session.commit()
     assert await meeting_team(session, team) is None
 
 

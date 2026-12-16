@@ -52,7 +52,7 @@ async def read_meeting_settings(
 @router.patch(
     "/{team_id}/meeting-settings",
     response_model=TeamMeetingSettingsOut,
-    responses=_errors(401, 403, 404, 409, 422),
+    responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def patch_meeting_settings(
     team_id: TeamId,
@@ -107,7 +107,7 @@ async def read_mail_recipients(
 @router.put(
     "/{team_id}/mail-recipients",
     response_model=TeamMailRecipients,
-    responses=_errors(401, 403, 404, 409, 422),
+    responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def set_mail_recipients(
     team_id: TeamId, payload: TeamMailRecipients, principal: AdminDep, db: DbSession

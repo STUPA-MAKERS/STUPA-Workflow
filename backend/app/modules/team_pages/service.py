@@ -25,9 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.application_types.models import ApplicationType, ApplicationTypeTeam
+from app.modules.applications.models import Application
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
+from app.modules.budget.tree.service_base import lock_tree
+from app.modules.budget.tree_models import Budget
 from app.modules.calendar.models import Invitation
 from app.modules.events.models import Event
 from app.modules.meetings.models import Meeting
@@ -393,6 +396,10 @@ class TeamService:
                 ApplicationTypeTeam.team_id == team_id
             ),
             "meeting": select(Meeting.id).where(Meeting.team_id == team_id),
+            "vote": select(Vote.id).where(Vote.eligible_group == str(team_id)),
+            "application": select(Application.id).where(
+                or_(Application.team_id == team_id, Application.vote_team_id == team_id)
+            ),
         }
         found = [(kind, await self.session.scalar(stmt.limit(1))) for kind, stmt in reads.items()]
         return [kind for kind, row in found if row is not None]
@@ -467,6 +474,24 @@ class TeamService:
         await self.session.flush()
         return await self.detail(team.id, principal)
 
+    async def _lock_budget_trees(self, team_id: uuid.UUID) -> None:
+        """Lock the tree of each Kostenstelle that names the team, before the team (spec 000927).
+
+        The delete clears ``view_team_id`` and ``decision_team_id`` of those Kostenstellen
+        through the foreign key, so it writes in their trees. A write in a tree takes the
+        lock of the tree first and the team second; the delete keeps that order. The ids
+        are in a fixed order, so two deletes do not wait for each other.
+        """
+        named = (
+            await self.session.scalars(
+                select(Budget.id)
+                .where(or_(Budget.view_team_id == team_id, Budget.decision_team_id == team_id))
+                .order_by(Budget.id)
+            )
+        ).all()
+        for budget_id in named:
+            await lock_tree(self.session, budget_id)
+
     async def delete(self, team_id: uuid.UUID, principal: Principal) -> None:
         """Delete a free team that was never used: no membership, sub-team or card.
 
@@ -474,12 +499,14 @@ class TeamService:
             ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
             ConflictError: The root team (``team_is_root``), a
                 role with a membership, also an ended one (``team_has_history``), a team
-                with sub-teams (``team_has_sub_teams``) or a board with cards
-                (``team_board_not_empty``) (409).
+                with sub-teams (``team_has_sub_teams``), a budget of the team
+                (``team_has_budget``, spec 000844) or content of the team
+                (``team_has_content``) (409).
         """
-        team = await self._row(team_id, lock=True)
         if not principal.has(ADMIN_TEAMS):
             raise ForbiddenError("Only admin.teams deletes a team.", code="admin_teams_required")
+        await self._lock_budget_trees(team_id)
+        team = await self._row(team_id, lock=True)
         if team.is_root:
             raise ConflictError("The root team stays.", code="team_is_root")
         history = await self.session.scalar(
@@ -492,6 +519,10 @@ class TeamService:
             raise ConflictError("A role of the team has a membership.", code="team_has_history")
         if await self.session.scalar(select(Team.id).where(Team.parent_id == team.id).limit(1)):
             raise ConflictError("The team has sub-teams.", code="team_has_sub_teams")
+        if await self.session.scalar(select(Budget.id).where(Budget.team_id == team.id).limit(1)):
+            raise ConflictError(
+                "A budget belongs to the team. Delete the budget first.", code="team_has_budget"
+            )
         content = await self._content(team.id)
         if content:
             raise ConflictError(

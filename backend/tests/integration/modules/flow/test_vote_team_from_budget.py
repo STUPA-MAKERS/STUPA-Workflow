@@ -101,10 +101,10 @@ async def maker(
 
 async def _member(session: AsyncSession, team: Team, tag: str) -> Principal:
     """A member of `team` with `vote.cast` and the global transition right."""
-    row = PrincipalRow(sub=f"m-{team.slug}-{tag}", display_name="M", email=f"{tag}@x.de")
+    row = PrincipalRow(sub=f"m-{team.id.hex[:8]}-{tag}", display_name="M", email=f"{tag}@x.de")
     session.add(row)
     await session.flush()
-    await add_member(session, team.id, row.id, key=f"r-{team.slug}"[:60])
+    await add_member(session, team.id, row.id, key=f"r-{team.id.hex[:8]}"[:60])
     return Principal(
         sub=row.sub,
         permissions={"application.transition"},
@@ -115,8 +115,8 @@ async def _member(session: AsyncSession, team: Team, tag: str) -> Principal:
 async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = await add_meeting_team(session, name="AK A", slug=f"a-{tag}")
-        g_b = await add_meeting_team(session, name="AK B", slug=f"b-{tag}")
+        g_a = await add_meeting_team(session, name="AK A")
+        g_b = await add_meeting_team(session, name="AK B")
         await session.flush()
         member_a = await _member(session, g_a, tag)
         member_b = await _member(session, g_b, tag)
@@ -490,7 +490,7 @@ async def test_a_stale_vote_of_another_team_never_decides(
     A remain. Neither the open of such a draft nor the close of such an open vote may decide
     the application. The Team that decides the running vote cannot be deleted.
     """
-    from app.modules.admin.service import ConfigService
+    from app.modules.team_pages.service import TeamService
     from app.modules.voting.models import Vote
 
     world = await _seed(maker)
@@ -549,8 +549,9 @@ async def test_a_stale_vote_of_another_team_never_decides(
             )
         )
         with pytest.raises(ConflictError) as deleted:
-            await ConfigService(session).delete_team(world.g_b, ADMIN)
-        assert deleted.value.code == "team_decides_vote"
+            await TeamService(session).delete(world.g_b, ADMIN)
+        assert deleted.value.code == "team_has_content"
+        assert "application" in {e.field for e in deleted.value.errors or ()}
 
 
 async def test_a_vote_state_without_snapshot_takes_the_new_cost_center(
