@@ -170,8 +170,8 @@ const MOCK_PRINCIPAL: Principal = {
   ],
   groups: [],
   gremien: [
-    { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament', slug: 'stupa' },
-    { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss', slug: 'haushalt' },
+    { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' },
+    { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' },
   ],
   session_manage_gremien: ['g0000000-0000-0000-0000-000000000001'],
   gremium_permissions: {
@@ -1807,6 +1807,46 @@ const PUBLIC_MEETING_PATH =
   /\/public\/meetings\/|\/meetings\/join\/[^/]+$|\/meetings\/[^/]+\/(guests(\/[^/]+)*|join-link|join-code\/rotate)$/;
 
 /** The public protocol routes (`mock-public-protocols.ts`). */
+/** The teams of the mock (`GET /teams`, `TeamOut`): two teams with meetings. */
+const MOCK_TEAMS = [
+  { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament', memberCount: 31 },
+  { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss', memberCount: 7 },
+].map((t) => ({
+  ...t,
+  parentId: null,
+  parentName: null,
+  boardId: null,
+  isMember: true,
+  roleKey: 'member',
+  roleName: { de: 'Mitglied', en: 'Member' },
+  live: false,
+  nextMeeting: null,
+  logoUrl: null,
+  features: ['meetings', 'substitutes', 'board', 'info', 'calendar'],
+  isRoot: false,
+  archived: false,
+  defaultLang: 'de',
+  cdVariantId: null,
+}));
+
+/** The meeting settings of a mock team (`GET /teams/{id}/meeting-settings`). */
+function mockMeetingSettings(quorumPercent: number | null) {
+  return {
+    chairRoleId: null,
+    termStartMonth: 10,
+    protocolsPublic: quorumPercent !== null,
+    guestsMayVote: quorumPercent === null,
+    allowVoteDelegation: quorumPercent !== null,
+    delegationLeadMinutes: 60,
+    delegationAllowExternal: false,
+    delegationMaxPerDelegate: 2,
+    delegationInElections: false,
+    quorumPercent,
+    quorumMinPresent: null,
+    repeatQuorumPercent: null,
+  };
+}
+
 const PUBLIC_PROTOCOLS_PATH = /\/public\/(committees|protocols|decisions)(\/|$)/;
 
 function path(url: string): string {
@@ -2056,11 +2096,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     }
     if (p.endsWith('/admin/forced-status')) return ok(mockForcedReport(req.params.get('from'), req.params.get('to')));
     if (p.endsWith('/admin/forced-status/events')) return ok(mockForcedEvents(req.params.get('reason')));
-    if (p.endsWith('/api/committees')) {
-      return ok([
-        { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' },
-        { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' },
-      ]);
+    if (p.endsWith('/api/teams')) return ok(MOCK_TEAMS);
+    const teamSettings = /\/api\/teams\/([^/]+)\/meeting-settings$/.exec(p);
+    if (teamSettings) return ok(mockMeetingSettings(teamSettings[1] === MOCK_TEAMS[0].id ? 50 : null));
+    const teamDetail = /\/api\/teams\/([^/]+)$/.exec(p);
+    if (teamDetail) {
+      const team = MOCK_TEAMS.find((t) => t.id === teamDetail[1]);
+      return team ? ok({ team, subTeams: [] }) : throwError(() => new HttpErrorResponse({ status: 404, url: req.url }));
     }
     if (p.endsWith('/meetings/committees')) {
       return ok([

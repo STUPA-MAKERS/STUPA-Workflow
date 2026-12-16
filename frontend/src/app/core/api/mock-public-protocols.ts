@@ -12,7 +12,7 @@ import type {
   PublicSemester,
 } from '../../features/public-protocols/public-protocols.models';
 
-const GREMIUM = { id: 'g-public-1', name: 'Studierendenparlament', slug: 'stupa' };
+const GREMIUM = { id: 'g-public-1', name: 'Studierendenparlament' };
 
 const PROTOCOLS: readonly PublicProtocolDetail[] = [
   {
@@ -70,7 +70,7 @@ export function mockPublicProtocols(
   if (method !== 'GET') return undefined;
   if (path.endsWith('/public/committees')) {
     const body: PublicGremium[] = [
-      { id: 'g-public-2', name: 'AStA', slug: 'asta', protocolCount: 1, latestDate: '2026-06-30' },
+      { id: 'g-public-2', name: 'AStA', protocolCount: 1, latestDate: '2026-06-30' },
       { ...GREMIUM, protocolCount: PROTOCOLS.length, latestDate: PROTOCOLS[0]?.date ?? '2026-09-29' },
     ];
     return { body };

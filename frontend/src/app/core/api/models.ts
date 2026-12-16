@@ -128,7 +128,6 @@ export interface ProblemDetail {
 export interface GremiumRef {
   readonly id: Uuid;
   readonly name: string;
-  readonly slug: string;
 }
 
 /** One SSO claim about the person: the claim name and its JSON value. */
