@@ -50,13 +50,14 @@ import {
 import { meetingStatus, protocolStatus } from '@shared/status-kind.util';
 import {
   type Meeting as KitProtocolMeeting,
+  type Protocol as KitProtocol,
   ProtocolBarViewComponent,
   type ProtocolPdfOpen,
   protocolActions,
   protocolMenuItems,
 } from '@stupa-makers/ui-kit/views/protocol';
 import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
-import { asKit, withKitNames } from '@core/kit/kit-names';
+import { asKit, kitView, withKitNames } from '@core/kit/kit-names';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { MeetingSessionService } from '../meeting-session.service';
 import { ProtocolApprovalDialogComponent } from '../protocol-approval-dialog/protocol-approval-dialog.component';
@@ -189,8 +190,8 @@ export class MeetingPageComponent {
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
   /** The meeting and the protocol with the field names of the kit views (spec 003702). */
-  protected readonly kitMeeting = computed(() => withKitNames(this.meeting()));
-  protected readonly kitProtocol = computed(() => withKitNames(this.protocol()));
+  protected readonly kitMeeting = computed(() => kitView<KitProtocolMeeting & KitMeeting>(this.meeting()));
+  protected readonly kitProtocol = computed(() => kitView<KitProtocol | null>(this.protocol()));
   readonly agenda = input.required<AgendaItem[]>();
   /** The agenda item open in the sheet, plus its 0-based index. */
   readonly top = input.required<AgendaItem | null>();

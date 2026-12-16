@@ -1028,6 +1028,11 @@ export class FlowEditorComponent {
     this.graph.update((g) => ops.setRecipientRef(g, index, ai, ri, ref));
   }
 
+  /** A transition of the app as the kit view types it; the inspector reads no renamed field. */
+  protected kitTransition(t: TransitionDef): KitTransitionDef {
+    return asKit<KitTransitionDef>(t);
+  }
+
   protected recipientNeedsRef(kind: string): boolean {
     return recipientNeedsRef(kitRecipientKind(kind));
   }

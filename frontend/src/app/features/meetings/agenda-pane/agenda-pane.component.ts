@@ -1,3 +1,5 @@
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
+import { kitView } from '@core/kit/kit-names';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -61,6 +63,8 @@ export class AgendaPaneComponent {
   private readonly toast = inject(ToastService);
 
   readonly meeting = input.required<Meeting>();
+  /** The meeting with the field names of the kit view (spec 003702). */
+  protected readonly kitMeeting = computed(() => kitView<KitMeeting>(this.meeting()));
   readonly agenda = input.required<AgendaItem[]>();
   readonly selectedId = input<Uuid | null>(null);
   readonly locked = input(false);

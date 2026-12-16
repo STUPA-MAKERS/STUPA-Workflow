@@ -127,7 +127,7 @@
             @case ('transition') {
               @if (selectedTransition(); as sel) {
                 <app-transition-inspector-view
-                  [transition]="sel.t"
+                  [transition]="kitTransition(sel.t)"
                   [stateOptions]="stateOptions()"
                   [branchOptions]="branchOptionsSel(sel.t.from)"
                   (fromChange)="setTransitionEndpoint(sel.index, 'from', $event)"

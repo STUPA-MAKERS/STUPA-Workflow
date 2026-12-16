@@ -2,7 +2,8 @@ import { render } from '@testing-library/angular';
 import type { SelectOption } from '@stupa-makers/ui-kit';
 import type { Guard } from '../admin.models';
 import { GuardEditorViewComponent as GuardEditorComponent } from '@stupa-makers/ui-kit/views/flow-editor';
-import { appGuard, appGuardValueKind, appValue, kitBinding, kitGuard, kitValue } from '@core/kit/kit-names';
+import { appGuardValueKind, appValue, kitValue } from '@core/kit/kit-names';
+import { appGuard, kitBinding, kitGuard } from '@core/kit/kit-guards';
 
 const ROLES: SelectOption[] = [{ value: 'stupa', label: 'StuPa' }];
 const TEAMS: SelectOption[] = [{ value: 'g1', label: 'Finanzausschuss' }];

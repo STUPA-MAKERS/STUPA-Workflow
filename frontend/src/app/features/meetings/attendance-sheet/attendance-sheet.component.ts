@@ -1,3 +1,4 @@
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +23,7 @@ import {
   type MeetingApi,
 } from '@stupa-makers/ui-kit/views/meeting';
 import { map } from 'rxjs';
-import { toKit } from '@core/kit/kit-names';
+import { kitView, toKit } from '@core/kit/kit-names';
 import {
   type DelegationCardChange,
   MeetingDelegationCardComponent,
@@ -72,6 +73,8 @@ export class AttendanceSheetComponent {
   /** The protocol of the meeting is final or in its render. */
   readonly protocolLocked = input(false);
   readonly meeting = input.required<Meeting>();
+  /** The meeting with the field names of the kit view (spec 003702). */
+  protected readonly kitMeeting = computed(() => kitView<KitMeeting>(this.meeting()));
   readonly attendance = input.required<Attendance[]>();
   readonly saving = input(false);
   /** Names of the people who have the meeting open (WS presence). */

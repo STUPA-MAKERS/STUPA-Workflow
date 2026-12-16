@@ -49,7 +49,7 @@
   @if (proto && m.status === 'closed') {
     <app-protocol-bar-view
       [meeting]="kitMeeting()"
-      [protocol]="kitProtocol()"
+      [protocol]="kitProtocol()!"
       [finalizing]="finalizing()"
       [sending]="sending()"
       [compact]="phone()"
@@ -129,7 +129,7 @@
   class="mp__dock"
   [guestCounts]="dockGuests()"
   [class.mp__dock--quiet]="phone() && m.status === 'planned' && !top()"
-  [meeting]="m"
+  [meeting]="kitMeeting()"
   [agenda]="agenda()"
   [topIndex]="topIndex()"
   [attendance]="attendance()"

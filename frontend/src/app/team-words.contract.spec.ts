@@ -5,7 +5,7 @@
  *
  * Exceptions:
  * - the table of the old page addresses and its test (specs 000592, 003573);
- * - the bridge to the ui-kit (`KIT_BRIDGE`): the views of the ui-kit still use the old
+ * - the bridge to the ui-kit (`KIT_BRIDGE`, `core/kit/kit-core.ts` and `kit-names.ts`): the views of the ui-kit still use the old
  *   names in their fields, values, text keys and inputs and outputs, and the ui-kit
  *   changes in its own repository first (spec github.com/STUPA-MAKERS/ui-kit:000056).
  *   The bridge goes once the ui-kit uses the new names.
@@ -21,6 +21,7 @@ const ROUTING = ['app/core/routing/legacy-url.serializer.ts', 'app/core/routing/
 
 /** The bridge to the old names of the ui-kit: the file and the bindings to its views. */
 const KIT_BRIDGE = [
+  'app/core/kit/kit-core.ts',
   'app/core/kit/kit-names.ts',
   'app/pages/admin/flow/flow-editor.component.html',
   'app/pages/admin/flow/transition-detail.component.html',

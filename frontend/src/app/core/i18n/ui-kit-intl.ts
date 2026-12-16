@@ -7,7 +7,7 @@ import {
   type UiKitTextKey,
   uiKitIntlFromLang,
 } from '@stupa-makers/ui-kit';
-import { kitTextKey } from '@core/kit/kit-names';
+import { kitTextKey } from '@core/kit/kit-core';
 import { I18nService } from './i18n.service';
 import type { TranslationKey } from './translations';
 

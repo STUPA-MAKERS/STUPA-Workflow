@@ -33,7 +33,8 @@ import { actionParamOf, recipientNeedsRef, recipientsOf } from './flow-guard.uti
 import type {
   ActionDef as KitActionDef,
 } from '@stupa-makers/ui-kit/views/flow-editor';
-import { appGuard, asKit, kitGuard, kitRecipientKind } from '@core/kit/kit-names';
+import { asKit, kitRecipientKind } from '@core/kit/kit-names';
+import { appGuard, kitGuard } from '@core/kit/kit-guards';
 
 /**
  * Guard and actions of the selected transition. They follow the transition settings in

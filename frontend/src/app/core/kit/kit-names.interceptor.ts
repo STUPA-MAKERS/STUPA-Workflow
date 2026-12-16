@@ -1,6 +1,6 @@
 import { HttpResponse, type HttpInterceptorFn } from '@angular/common/http';
 import { map } from 'rxjs';
-import { withKitNames } from './kit-names';
+import { withKitNames } from './kit-core';
 
 /**
  * Give each JSON answer of the API the field names of the ui-kit next to the names of the
