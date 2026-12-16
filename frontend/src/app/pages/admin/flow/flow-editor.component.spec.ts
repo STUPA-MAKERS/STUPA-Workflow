@@ -1,3 +1,4 @@
+import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { render, screen, within } from '@testing-library/angular';
@@ -104,6 +105,7 @@ async function setup(over: Overrides = {}) {
       { provide: BudgetTreeApi, useValue: budgetApi },
       { provide: ToastService, useFactory: () => toastWith(toast) },
       { provide: FLOW_LAYOUTER, useValue: over.layouter ?? null },
+      provideAppUiKit(),
     ],
   });
   return { ...view, createGlobalFlowVersion, getGlobalFlow, toast };

@@ -110,7 +110,7 @@ import type {
   StateDef as KitStateDef,
   TransitionDef as KitTransitionDef,
 } from '@stupa-makers/ui-kit/views/flow-editor';
-import { appGuardValueKind, asKit, kitValue, toKit } from '@core/kit/kit-names';
+import { appGuardValueKind, asKit, kitRecipientKind, kitValue, toKit } from '@core/kit/kit-names';
 
 /** A connector dot as the kit canvas draws it. */
 function canvasDot(d: CanvasNodeDot): FlowCanvasDot {
@@ -1029,7 +1029,7 @@ export class FlowEditorComponent {
   }
 
   protected recipientNeedsRef(kind: string): boolean {
-    return recipientNeedsRef(kind);
+    return recipientNeedsRef(kitRecipientKind(kind));
   }
 
   protected createGroupFromSelection(): void {

@@ -2,6 +2,7 @@ import { render } from '@testing-library/angular';
 import type { SelectOption } from '@stupa-makers/ui-kit';
 import type { Guard } from '../admin.models';
 import { GuardEditorViewComponent as GuardEditorComponent } from '@stupa-makers/ui-kit/views/flow-editor';
+import { appGuard, appGuardValueKind, appValue, kitBinding, kitGuard, kitValue } from '@core/kit/kit-names';
 
 const ROLES: SelectOption[] = [{ value: 'stupa', label: 'StuPa' }];
 const TEAMS: SelectOption[] = [{ value: 'g1', label: 'Finanzausschuss' }];
@@ -16,17 +17,17 @@ async function setup(
   const emitted: (Guard | null)[] = [];
   const view = await render(GuardEditorComponent, {
     inputs: {
-      guard: initial.guard ?? null,
+      guard: kitGuard(initial.guard ?? null),
       automatic: initial.automatic ?? false,
       roleOptions: ROLES,
-      teamOptions: TEAMS,
+      [kitBinding('teamOptions')]: TEAMS,
     },
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const c = view.fixture.componentInstance as any;
-  c.guardChange.subscribe((g: Guard | null) => emitted.push(g));
+  c.guardChange.subscribe((g: Guard | null) => emitted.push(appGuard(g)));
   const setGuard = (g: Guard | null): void => {
-    view.fixture.componentRef.setInput('guard', g);
+    view.fixture.componentRef.setInput('guard', kitGuard(g));
     view.fixture.detectChanges();
   };
   const setAutomatic = (a: boolean): void => {
@@ -52,13 +53,13 @@ describe('GuardEditorComponent', () => {
       expect(c.op()).toBe('');
       expect(c.kind()).toBe('none');
       expect(c.children()).toEqual([]);
-      expect(c.valueKind()).toBe('none');
+      expect(appGuardValueKind(c.valueKind())).toBe('none');
       expect(c.strValue()).toBe('');
 
       setGuard({ roleIs: 'stupa' });
       expect(c.op()).toBe('roleIs');
       expect(c.kind()).toBe('leaf');
-      expect(c.valueKind()).toBe('role');
+      expect(appGuardValueKind(c.valueKind())).toBe('role');
       expect(c.strValue()).toBe('stupa');
 
       setGuard({ and: [{ roleIs: 'a' }, { budgetHasDecisionTeam: true }] });
@@ -100,7 +101,7 @@ describe('GuardEditorComponent', () => {
       ];
       for (const [guard, expected] of cases) {
         setGuard(guard);
-        expect(c.valueKind()).toBe(expected);
+        expect(appGuardValueKind(c.valueKind())).toBe(expected);
       }
     });
 
@@ -122,14 +123,14 @@ describe('GuardEditorComponent', () => {
   describe('opOptions()', () => {
     it('omits actor operators on automatic transitions, includes them otherwise', async () => {
       const { c, setAutomatic } = await setup({ automatic: true });
-      const autoOps = c.opOptions().map((o: SelectOption) => o.value);
+      const autoOps = c.opOptions().map((o: SelectOption) => appValue(String(o.value)));
       expect(autoOps).toContain('and');
       expect(autoOps).toContain('budgetHasDecisionTeam');
       expect(autoOps).not.toContain('roleIs');
       expect(autoOps).not.toContain('isInTeam');
 
       setAutomatic(false);
-      const manualOps = c.opOptions().map((o: SelectOption) => o.value);
+      const manualOps = c.opOptions().map((o: SelectOption) => appValue(String(o.value)));
       expect(manualOps).toContain('roleIs');
       expect(manualOps).toContain('isInTeam');
     });
@@ -184,7 +185,7 @@ describe('GuardEditorComponent', () => {
       expect(last()).toEqual({ roleIs: '' });
 
       setGuard(null);
-      c.onOpChange('budgetHasDecisionTeam');
+      c.onOpChange(kitValue('budgetHasDecisionTeam'));
       expect(last()).toEqual({ budgetHasDecisionTeam: true });
 
       c.onOpChange('budgetFitsApplication');

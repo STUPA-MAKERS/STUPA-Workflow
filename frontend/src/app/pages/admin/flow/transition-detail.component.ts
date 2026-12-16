@@ -33,7 +33,7 @@ import { actionParamOf, recipientNeedsRef, recipientsOf } from './flow-guard.uti
 import type {
   ActionDef as KitActionDef,
 } from '@stupa-makers/ui-kit/views/flow-editor';
-import { asKit, kitRecipientKind } from '@core/kit/kit-names';
+import { appGuard, asKit, kitGuard, kitRecipientKind } from '@core/kit/kit-names';
 
 /**
  * Guard and actions of the selected transition. They follow the transition settings in
@@ -75,6 +75,14 @@ export class TransitionDetailComponent {
   readonly targetBudgetVote = input<boolean>(false);
 
   readonly guardChange = output<Guard | null>();
+
+  /** The guard with the operator names of the kit guard editor (spec 003702). */
+  protected readonly kitGuardValue = computed(() => kitGuard(this.transition().guard ?? null));
+
+  /** A guard of the kit guard editor with the operator names of the app. */
+  protected appGuardOf(g: Guard | null): Guard | null {
+    return appGuard(g);
+  }
   /** The status of a Bestellung that offers the transition, or '' for none. */
   readonly orderOfferChange = output<string>();
   readonly actionAdd = output<string>();

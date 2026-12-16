@@ -34,7 +34,7 @@ import type {
   GuardLeafOperator as KitGuardLeafOperator,
   TransitionDef as KitTransitionDef,
 } from '@stupa-makers/ui-kit/views/flow-editor';
-import { appValue, asKit, kitValue } from '@core/kit/kit-names';
+import { appValue, asKit, kitRecipientKind, kitValue } from '@core/kit/kit-names';
 
 
 /** Unique state key (`state`, `state2`, …). */
@@ -418,7 +418,7 @@ export function setRecipientKind(
       i === ri
         ? {
             kind: kind as NotifyRecipientKind,
-            ref: recipientNeedsRef(kind) ? (r.ref ?? '') : undefined,
+            ref: recipientNeedsRef(kitRecipientKind(kind)) ? (r.ref ?? '') : undefined,
           }
         : r,
     ),

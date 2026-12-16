@@ -32,6 +32,7 @@ const TEAM_TEXT_KEYS: Readonly<Record<string, TranslationKey>> = {
   'admin.flow.guardOp.budgetHasDecisionTeam': 'admin.flow.guardOp.budgetHasDecisionTeam',
   'admin.flow.guardOp.isInTeam': 'admin.flow.guardOp.isInTeam',
   'admin.flow.guardOp.isInVoteTeam': 'admin.flow.guardOp.isInVoteTeam',
+  'admin.flow.nodeTeamFromBudget': 'admin.flow.nodeTeamFromBudget',
   'admin.form.type.team_select': 'admin.form.type.team_select',
   'calendar.filter.team': 'calendar.filter.team',
   'todos.linkKind.team': 'todos.linkKind.team',

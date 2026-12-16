@@ -3,11 +3,11 @@
 <section class="td__block" aria-labelledby="td-guard">
   <h3 class="cap ins__cap" id="td-guard">{{ 'admin.flow.guard' | t }}</h3>
   <app-guard-editor-view
-    [guard]="transition().guard ?? null"
+    [guard]="kitGuardValue()"
     [roleOptions]="roleOptions()"
     [gremiumOptions]="teamOptions()"
     [automatic]="!!transition().automatic"
-    (guardChange)="guardChange.emit($event)"
+    (guardChange)="guardChange.emit(appGuardOf($event))"
   />
   @for (g of guardHints(); track g.id) {
     @if (g.error) {
