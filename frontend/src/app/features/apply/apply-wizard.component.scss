@@ -128,8 +128,8 @@
   min-width: 0;
   font-weight: var(--fw-medium);
 }
-// Step 1 (spec github.com/STUPA-MAKERS/ui-kit:001185): the groups, the types without a group and "Folgeantrag" are
-// blocks with one gap between them; the text of a group sits between its title and its
+// Step 1 (spec github.com/STUPA-MAKERS/ui-kit:001185): the groups and the types without a
+// group are blocks with one gap between them; the text of a group sits between its title and its
 // rows with the gap of a section.
 .wz__groups {
   display: flex;
