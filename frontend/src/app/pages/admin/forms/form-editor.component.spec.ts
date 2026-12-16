@@ -9,7 +9,7 @@ import { AdminApiService } from '../admin-api.service';
 import type { ApplicationTypeFull, FormDraft } from '../admin.models';
 import { FIELD_TYPES, groupsFromFields, groupsToFields } from '../form-field.util';
 import { FormEditorComponent } from './form-editor.component';
-import { FormEditorViewComponent } from '@stupa-makers/ui-kit/views/form-editor';
+import { FormEditorViewComponent, type FormFieldDef as KitFormFieldDef } from '@stupa-makers/ui-kit/views/form-editor';
 import { By } from '@angular/platform-browser';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TeamsApiService } from '@core/api/teams.service';
@@ -1252,7 +1252,7 @@ describe('FormEditorComponent — layout of the redesign', () => {
 
 describe('group serialize/deserialize round-trip', () => {
   it('preserves a markerless flat form exactly', () => {
-    const flat: FormFieldDef[] = [
+    const flat: KitFormFieldDef[] = [
       { key: 'title', type: 'text', label: { de: 'Titel', en: '' } },
       { key: 'amount', type: 'currency', label: { de: 'Betrag', en: '' } },
     ];
@@ -1260,7 +1260,7 @@ describe('group serialize/deserialize round-trip', () => {
   });
 
   it('preserves a multi-section flat form (section keys re-numbered to section_N)', () => {
-    const flat: FormFieldDef[] = [
+    const flat: KitFormFieldDef[] = [
       { key: 'title', type: 'text', label: { de: 'Titel', en: '' } },
       { key: 'section_1', type: 'section', label: { de: 'Budget', en: 'Budget' } },
       { key: 'amount', type: 'currency', label: { de: 'Betrag', en: '' } },
@@ -1269,7 +1269,7 @@ describe('group serialize/deserialize round-trip', () => {
   });
 
   it('keeps a leading section marker as the first group title', () => {
-    const flat: FormFieldDef[] = [
+    const flat: KitFormFieldDef[] = [
       { key: 'section_1', type: 'section', label: { de: 'Erster', en: 'First' } },
       { key: 'q1', type: 'text', label: { de: 'A', en: '' } },
     ];

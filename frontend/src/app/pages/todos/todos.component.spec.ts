@@ -20,7 +20,7 @@ import {
 } from '@core/api/todos.service';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA, ToastService, PageFrame } from '@stupa-makers/ui-kit';
-import { BOARDS, MEMBERS, asPhone, board, detail, tile } from '../../../testing/todo-fixtures';
+import { BOARDS, MEMBERS, asPhone, assignedBoard, board, detail, tile, type TeamAssignedBoard, type TeamBoard } from '../../../testing/todo-fixtures';
 import { drag, mediaMatching } from '../../../testing/touch';
 import { type FakeTodoLive, provideFakeTodoLive } from '../../../testing/todo-live';
 import { TodoLiveService } from '@core/ws/todo-live.service';
@@ -1050,7 +1050,7 @@ describe('TodosComponent', () => {
     const other = (): TodoAssignedBoard => {
       const { id, name, kind, teamId, canWrite, columns, labels } = board();
       const cards = [tile({ id: 'k-5', columnId: 'c-1', title: 'Plakat drucken', dueDate: '2026-10-01' })];
-      return { id, name, kind, teamId, canWrite, columns, labels, cards };
+      return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards });
     };
 
     it('shows the rows under the personal board and counts their matches', async () => {
@@ -1311,9 +1311,9 @@ describe('TodosComponent', () => {
   });
 
   describe('"Alle"', () => {
-    const row = (over: Partial<TodoAssignedBoard>): TodoAssignedBoard => {
+    const row = (over: Partial<TeamAssignedBoard>): TodoAssignedBoard => {
       const { id, name, kind, teamId, canWrite, columns, labels } = board();
-      return { id, name, kind, teamId, canWrite, columns, labels, cards: [], ...over };
+      return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards: [], ...over });
     };
     const urgent = { id: 'l-1', name: 'Eilig', color: 'red' as const };
     const boards = () => [
@@ -1539,7 +1539,7 @@ describe('TodosComponent', () => {
     });
 
     describe('lists of "Meine To-Dos" and "Alle"', () => {
-      const personal = (over: Partial<TodoBoard> = {}) =>
+      const personal = (over: Partial<TeamBoard> = {}) =>
         board({
           id: 'b-0',
           name: 'Meine To-Dos',
@@ -1551,7 +1551,7 @@ describe('TodosComponent', () => {
       const other = (): TodoAssignedBoard => {
         const { id, name, kind, teamId, canWrite, columns, labels } = board();
         const cards = [tile({ id: 'k-5', columnId: 'c-1', title: 'Plakat drucken', assignees: [{ principalId: 'p-1', displayName: 'Selin Yıldız' }] })];
-        return { id, name, kind, teamId, canWrite, columns, labels, cards };
+        return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards });
       };
 
       it('shows the personal board as the first section of the list, without tabs and without sideways scroll', async () => {

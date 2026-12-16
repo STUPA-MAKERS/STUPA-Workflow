@@ -154,7 +154,7 @@ describe('Rechte entziehen — mock store edge cases', () => {
         { id: 'x-3', sub: 'kc|three', displayName: null, email: null, oidcGroups: [], assignments: [] },
         { id: 'x-4', sub: 'kc|four', assignments: [] } as unknown as AdminPrincipal,
       ],
-      teams: [{ id: 'g-a', name: 'A', slug: 'a', cdVariantId: null, defaultLang: 'de', allowVoteDelegation: true }],
+      teams: [{ id: 'g-a', name: 'A', cdVariantId: null, defaultLang: 'de', allowVoteDelegation: true }],
       teamRoles: [],
       roles: [
         { id: 'r-known', key: 'known', label: { de: 'Bekannt' }, permissions: [] },

@@ -209,7 +209,7 @@ describe('AppointmentDialogComponent', () => {
       place: 'AStA-Büro',
       description: 'Offene Buchungen',
     });
-    expect(view.cmp.teams()).toEqual([{ id: 'g-1', name: 'Haushaltsausschuss', teamId: 'g-1' }]);
+    expect(view.cmp.teams()).toEqual([{ id: 'g-1', name: 'Haushaltsausschuss' }]);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
     const req = view.http.expectOne('/api/calendar/appointments/a-1');
     expect(req.request.method).toBe('PUT');

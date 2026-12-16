@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/angular';
 import { TeamsStore } from '../teams.store';
 import { team } from '../../../../testing/teams-fixtures';
 import { signal } from '@angular/core';
-import type { TeamOverview } from '@core/api/team-tabs.service';
+import type { Team } from '@core/api/teams.service';
 import { TeamsNoneComponent } from './teams-none.component';
 
-function storeWith(state: { loading?: boolean; error?: boolean; items?: TeamOverview[] }) {
+function storeWith(state: { loading?: boolean; error?: boolean; items?: Team[] }) {
   return {
     loading: signal(state.loading ?? false),
     error: signal(state.error ?? false),

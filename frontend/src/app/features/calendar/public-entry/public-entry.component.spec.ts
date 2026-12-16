@@ -73,7 +73,8 @@ describe('PublicEntryComponent', () => {
   });
 
   it('shows no agenda and no link for a meeting without TOPs and without a protocol', async () => {
-    await setup({ kind: 'meeting', data: { ...MEETING, tops: [], protocolId: null } });
+    const bare: PublicMeeting = { ...MEETING, tops: [], protocolId: null };
+    await setup({ kind: 'meeting', data: kitPublicMeeting(bare) });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });
     expect(within(dialog).queryByText('Tagesordnung')).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'Protokoll ansehen' })).toBeNull();

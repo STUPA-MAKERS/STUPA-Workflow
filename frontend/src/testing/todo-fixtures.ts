@@ -6,6 +6,7 @@ import type { Provider } from '@angular/core';
 import { of } from 'rxjs';
 import {
   TodosApiService,
+  type TodoAssignedBoard,
   type TodoBoard,
   type TodoBoardSummary,
   type TodoCardDetail,
@@ -16,6 +17,9 @@ import {
   type TodoLinkedCard,
   type TodoMember,
 } from '../app/core/api/todos.service';
+import type { Uuid } from '../app/core/api/models';
+import { asKit, kitView, type OLD } from '../app/core/kit/kit-names';
+import type { TodoLink as KitTodoLink } from '@stupa-makers/ui-kit/views/board';
 
 export const TODAY = '2026-10-16';
 
@@ -70,8 +74,9 @@ export function linksOf(
   return { canLink, links: [...cardRows, ...rows] };
 }
 
-export function link(over: Partial<TodoLink> = {}): TodoLink {
-  return {
+/** A link that fits the link of the app and of the kit (spec 003702). */
+export function link(over: Partial<TodoLink> = {}): TodoLink & KitTodoLink {
+  return asKit<TodoLink & KitTodoLink>({
     id: 'li-1',
     kind: 'application',
     targetId: 'a-1',
@@ -80,7 +85,7 @@ export function link(over: Partial<TodoLink> = {}): TodoLink {
     url: '/applications/a-1',
     detail: null,
     ...over,
-  };
+  });
 }
 
 export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
@@ -106,7 +111,18 @@ export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
   };
 }
 
-export function board(over: Partial<TodoBoard> = {}): TodoBoard {
+/** A board of the kit that also carries the field name of the app for its team (spec 003702). */
+export type TeamBoard = TodoBoard & { readonly teamId: Uuid | null };
+
+/** A row of "Alle" with the field name of the app for its team; `assignedBoard` adds the kit name. */
+export type TeamAssignedBoard = Omit<TodoAssignedBoard, `${typeof OLD}Id`> & { readonly teamId: Uuid | null };
+
+/** A row of "Alle" of the kit from a row with the field names of the app (spec 003702). */
+export function assignedBoard(row: TeamAssignedBoard): TodoAssignedBoard & { readonly teamId: Uuid | null } {
+  return kitView<TodoAssignedBoard & { readonly teamId: Uuid | null }>(row);
+}
+
+export function board(over: Partial<TeamBoard> = {}): TeamBoard {
   const cards = over.cards ?? [
     tile({ id: 'k-1', columnId: 'c-1', title: 'Raum buchen' }),
     tile({ id: 'k-2', columnId: 'c-1', title: 'Haushalt Kapitel 3', labelIds: ['l-1'] }),
@@ -118,7 +134,7 @@ export function board(over: Partial<TodoBoard> = {}): TodoBoard {
     { id: 'c-3', name: 'Wartet', position: 2, isDone: false, cardCount: 0 },
     { id: 'c-4', name: 'Erledigt', position: 3, isDone: true, cardCount: 0 },
   ]).map((c) => ({ ...c, cardCount: cards.filter((k) => k.columnId === c.id).length }));
-  return {
+  return kitView<TeamBoard>({
     id: 'b-1',
     name: 'Studierendenparlament',
     kind: 'team',
@@ -134,7 +150,7 @@ export function board(over: Partial<TodoBoard> = {}): TodoBoard {
     ...over,
     columns,
     cards,
-  };
+  });
 }
 
 export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary {

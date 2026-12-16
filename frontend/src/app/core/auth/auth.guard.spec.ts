@@ -147,7 +147,7 @@ describe('authGuard', () => {
     const inTeam: Principal = {
       ...MEMBER,
       permissions: [],
-      teams: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }],
+      teams: [{ id: 'g1', name: 'StuPa' }],
     };
     const data = { teamPermission: ['session.manage'], allowTeamMember: true };
     expect(run(data, inTeam)).toBe(true);

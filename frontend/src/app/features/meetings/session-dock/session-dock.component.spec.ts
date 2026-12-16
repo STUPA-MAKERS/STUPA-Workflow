@@ -9,7 +9,7 @@ import {
   meeting,
 } from '../../../../testing/meeting-fixtures';
 import { MEDIA } from '@stupa-makers/ui-kit';
-import { type DockPanel, SessionDockViewComponent } from '@stupa-makers/ui-kit/views/meeting';
+import { type DockPanel, type Meeting as KitMeeting, SessionDockViewComponent } from '@stupa-makers/ui-kit/views/meeting';
 
 /**
  * Spec 000946: three members with a voting right, one of them present, and one present
@@ -33,7 +33,7 @@ const COUNTED: Attendance[] = [
 const OUTPUTS = ['step', 'jumpNow', 'setProtokollant', 'pickHandover', 'cancelHandover'] as const;
 
 interface Inputs {
-  meeting: Meeting;
+  meeting: Meeting & KitMeeting;
   agenda: AgendaItem[];
   topIndex: number;
   attendance: Attendance[];
