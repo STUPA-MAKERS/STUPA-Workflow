@@ -29,12 +29,6 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-.gd__hint {
-  margin: 0;
-  padding-inline: var(--space-1);
-  font-size: var(--fs-sm);
-  color: var(--color-text-muted);
-}
 .gd__nested {
   display: flex;
   flex-direction: column;

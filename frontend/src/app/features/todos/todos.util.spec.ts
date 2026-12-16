@@ -437,13 +437,13 @@ describe('todos.util', () => {
 
     it('opens the personal board, else the first own team board, else any', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
-      const team = summary({ id: 't', kind: 'free' });
+      const free = summary({ id: 't', kind: 'free' });
       const team = summary({ id: 'g', kind: 'team', teamId: 'gr-1' });
-      expect(defaultBoard([personal, team, team], ['gr-1'])?.id).toBe('p');
-      expect(defaultBoard([team, team], ['gr-1'])?.id).toBe('g');
-      expect(defaultBoard([team, personal])?.id).toBe('p');
-      expect(defaultBoard([team, team])?.id).toBe('g');
-      expect(defaultBoard([team])?.id).toBe('t');
+      expect(defaultBoard([personal, free, team], ['gr-1'])?.id).toBe('p');
+      expect(defaultBoard([free, team], ['gr-1'])?.id).toBe('g');
+      expect(defaultBoard([free, personal])?.id).toBe('p');
+      expect(defaultBoard([free, team])?.id).toBe('g');
+      expect(defaultBoard([free])?.id).toBe('t');
       expect(defaultBoard([])).toBeNull();
     });
 

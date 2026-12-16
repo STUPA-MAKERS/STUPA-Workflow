@@ -31,7 +31,6 @@ describe('TodoBoardPickerComponent', () => {
     expect(screen.getByRole('group', { name: 'Board wählen' })).toBeInTheDocument();
     expect(screen.getByText('Persönlich')).toBeInTheDocument();
     expect(screen.getByText('Teams')).toBeInTheDocument();
-    expect(screen.queryByText('Teams')).toBeNull();
     expect(screen.getByText('nur du')).toBeInTheDocument();
     expect(screen.queryByText(/offen/)).toBeNull();
     const current = screen.getByRole('button', { name: /^Studierendenparlament/ });

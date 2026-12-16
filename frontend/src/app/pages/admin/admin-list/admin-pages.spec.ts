@@ -54,7 +54,6 @@ describe('ADMIN_PAGES', () => {
 
   it('links the teams page with the English path (spec 000591)', () => {
     expect(ADMIN_PAGES.map((p) => p.link)).toContain('teams');
-    expect(ADMIN_PAGES.map((p) => p.link)).not.toContain('teams');
   });
 
   it('gives every entry its own icon (spec 000638)', () => {
