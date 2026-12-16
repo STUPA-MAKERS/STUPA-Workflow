@@ -48,8 +48,8 @@
 
   @if (proto && m.status === 'closed') {
     <app-protocol-bar-view
-      [meeting]="m"
-      [protocol]="proto"
+      [meeting]="kitMeeting()"
+      [protocol]="kitProtocol()"
       [finalizing]="finalizing()"
       [sending]="sending()"
       [compact]="phone()"

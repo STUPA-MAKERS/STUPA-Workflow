@@ -56,7 +56,7 @@ import {
   protocolMenuItems,
 } from '@stupa-makers/ui-kit/views/protocol';
 import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
-import { asKit } from '@core/kit/kit-names';
+import { asKit, withKitNames } from '@core/kit/kit-names';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { MeetingSessionService } from '../meeting-session.service';
 import { ProtocolApprovalDialogComponent } from '../protocol-approval-dialog/protocol-approval-dialog.component';
@@ -188,6 +188,9 @@ export class MeetingPageComponent {
 
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
+  /** The meeting and the protocol with the field names of the kit views (spec 003702). */
+  protected readonly kitMeeting = computed(() => withKitNames(this.meeting()));
+  protected readonly kitProtocol = computed(() => withKitNames(this.protocol()));
   readonly agenda = input.required<AgendaItem[]>();
   /** The agenda item open in the sheet, plus its 0-based index. */
   readonly top = input.required<AgendaItem | null>();
@@ -578,7 +581,7 @@ export class MeetingPageComponent {
     // after this menu is first read.
     const protocol: readonly RowMenuItem[] =
       m.status === 'closed' && p
-        ? protocolMenuItems(protocolActions(asKit<KitProtocolMeeting>(m), p, true), p, this.phone(), (key) =>
+        ? protocolMenuItems(protocolActions(asKit<KitProtocolMeeting>(withKitNames(m)), withKitNames(p), true), p, this.phone(), (key) =>
             this.kitIntl.translate(key),
           )
         : [];

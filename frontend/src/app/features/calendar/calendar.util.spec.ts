@@ -353,17 +353,17 @@ describe('calendar.util', () => {
         place: 'Tübingen',
       };
       const teams = [
-        { id: 't-1', name: 'StuPa', teamId: 'g-1' },
-        { id: 't-2', name: 'Erstiwoche', teamId: null },
+        { id: 't-1', name: 'StuPa' },
+        { id: 't-2', name: 'Erstiwoche' },
       ];
-      expect(entryOf(a, teams, 'accept')).toEqual(
+      expect(toKit(entryOf(a, teams, 'accept'))).toEqual(
         entry('a-1', {
           title: 'Klausur',
           startsOn: '2026-11-17',
           endsOn: '2026-11-19',
           place: 'Tübingen',
           source: 'StuPa',
-          teamIds: ['g-1'],
+          teamIds: ['t-1', 't-2'],
           mine: true,
           myAnswer: 'accept',
         }),

@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Meeting, Protocol } from '@core/api/models';
 import { ProtocolBarViewComponent } from '@stupa-makers/ui-kit/views/protocol';
+import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
+import { withKitNames } from '@core/kit/kit-names';
 import { meeting, protocol } from '../../../../testing/meeting-fixtures';
 
 const closed = (over: Partial<Meeting> = {}) => meeting({ status: 'closed', ...over });
@@ -22,7 +24,8 @@ async function setup(m: Meeting, p: Protocol, opts: { session?: boolean; compact
   const approvalRequest = jest.fn();
   const pdfOpen = jest.fn();
   const view = await render(ProtocolBarViewComponent, {
-    inputs: { meeting: m, protocol: p, compact: opts.compact ?? false, hasSession: opts.session !== false },
+    providers: [provideAppUiKit()],
+    inputs: { meeting: withKitNames(m), protocol: withKitNames(p), compact: opts.compact ?? false, hasSession: opts.session !== false },
     on: { finalize, send, sendDraft, reopen, approve, publish, approvalRequest, pdfOpen },
   });
   const labels = () => view.fixture.componentInstance.menuItems().map((i) => i.label);

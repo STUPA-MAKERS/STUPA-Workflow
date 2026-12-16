@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { PublicAppointment, PublicMeeting } from '@core/api/calendar.service';
+import { kitPublicMeeting } from '@core/kit/kit-names';
 import { runAxe } from '../../../../testing/a11y';
 import { PublicEntryViewComponent as PublicEntryComponent } from '@stupa-makers/ui-kit/views/calendar';
 import type { PublicEntry } from '@stupa-makers/ui-kit/views/calendar';
@@ -60,7 +61,7 @@ describe('PublicEntryComponent', () => {
 
   /** (spec 000731): a public meeting shows its Team, its public TOPs and the link to its protocol. */
   it('shows the Team and the TOPs of a meeting and opens its public protocol', async () => {
-    const view = await setup({ kind: 'meeting', data: MEETING });
+    const view = await setup({ kind: 'meeting', data: kitPublicMeeting(MEETING) });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });
     expect(within(dialog).getByText('Do, 12.11.2026 · 18:00 – 20:00')).toBeInTheDocument();
     expect(within(dialog).getByText('Studierendenparlament')).toBeInTheDocument();
