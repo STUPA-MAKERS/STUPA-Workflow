@@ -379,7 +379,7 @@ specs/
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
 | [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | approved |
-| [003523](requirements/functional/collaboration/links/003523_predecessor-links-become-links.md) | Each stored Vorgänger becomes a link | draft |
+| [003523](requirements/functional/collaboration/links/003523_predecessor-links-become-links.md) | Each stored Vorgänger becomes a link | approved |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |

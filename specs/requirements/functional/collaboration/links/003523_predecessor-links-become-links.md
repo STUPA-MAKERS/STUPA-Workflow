@@ -2,7 +2,7 @@
 id: "003523"
 title: Each stored Vorgänger becomes a link
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
