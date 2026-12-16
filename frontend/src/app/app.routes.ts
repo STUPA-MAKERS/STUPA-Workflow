@@ -52,9 +52,9 @@ const idAt =
   (_route, segments) =>
     UUID.test(segments[index]?.path ?? '');
 
-/** Match only when the address has the query `?team=`: the public page of one team. */
+/** Match only when the address names one team (`?team=<id>`): the public page of that team. */
 const withTeam: CanMatchFn = () =>
-  !!inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap.get('team');
+  inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap.getAll('team').length === 1;
 
 export const routes: Routes = [
   {
@@ -333,11 +333,6 @@ export const routes: Routes = [
       },
       // The tab Teams is the tab Teams (spec 003072): an old link to a Team opens its
       // inherent team, which the list finds by `?team=`.
-      { path: 'teams', pathMatch: 'full', redirectTo: 'teams' },
-      {
-        path: 'teams/:id',
-        redirectTo: ({ params }) => `/teams?team=${encodeURIComponent(params['id'] ?? '')}`,
-      },
       {
         path: 'teams',
         data: {
@@ -682,6 +677,11 @@ export const routes: Routes = [
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
+          },
+          {
+            path: 'teams/:id',
+            pathMatch: 'full',
+            redirectTo: ({ params }) => `/admin/teams?open=${encodeURIComponent(params['id'] ?? '')}`,
           },
           {
             path: 'teams/:id/members',

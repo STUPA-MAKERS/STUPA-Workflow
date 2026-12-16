@@ -2,21 +2,38 @@ import { Injectable } from '@angular/core';
 import { DefaultUrlSerializer, UrlTree } from '@angular/router';
 
 /**
- * The old German path prefixes and their English paths (spec 000592). A prefix matches a
- * whole path segment: `/gremien` matches `/gremien` and `/gremien/g-1`, not `/gremienx`.
+ * The table of the old page addresses (specs 000592, 003573, 003702). It is the only code of
+ * the frontend that names the old words of a team.
+ *
+ * The old pages of one team in the administration and the old role pages, with the id of
+ * the team (`:id`). They come before the prefixes below.
+ */
+export const LEGACY_PAGES: readonly (readonly [RegExp, string])[] = [
+  [/^\/admin\/(?:committees|gremien)\/([^/]+)\/roles$/, '/admin/roles?team=:id'],
+  [/^\/admin\/(?:committees|gremien)\/([^/]+)\/(?:members|substitutes)$/, '/teams/:id?tab=members'],
+  [/^\/admin\/group-mappings$/, '/admin/roles?tab=mappings'],
+  [/^\/admin\/delegations$/, '/admin/roles'],
+];
+
+/**
+ * The old path prefixes and their new paths. A prefix matches a whole path segment:
+ * `/gremien` matches `/gremien` and `/gremien/g-1`, not `/gremienx`.
  */
 export const LEGACY_PATHS: readonly (readonly [string, string])[] = [
   ['/antrag', '/my-applications'],
   ['/protokolle', '/protocols'],
   ['/barrierefreiheit', '/accessibility'],
-  ['/gremien', '/committees'],
-  ['/admin/gremien', '/admin/committees'],
+  ['/gremien', '/teams'],
+  ['/committees', '/teams'],
+  ['/admin/gremien', '/admin/teams'],
+  ['/admin/committees', '/admin/teams'],
   ['/voting/beamer', '/voting/projector'],
 ];
 
-/** The old German query keys and their English keys. */
+/** The old query keys and their new keys. */
 export const LEGACY_QUERY_KEYS: Readonly<Record<string, string>> = {
-  gremium: 'committee',
+  gremium: 'team',
+  committee: 'team',
   ks: 'costCentre',
 };
 
@@ -32,6 +49,15 @@ export const LEGACY_TAB_VALUES: Readonly<Record<string, string>> = {
 function splitPath(url: string): readonly [string, string] {
   const i = url.search(/[?#]/);
   return i < 0 ? [url, ''] : [url.slice(0, i), url.slice(i)];
+}
+
+/** The new address of an old page of one team or of an old role page, else null. */
+export function legacyPage(path: string): string | null {
+  for (const [old, target] of LEGACY_PAGES) {
+    const hit = old.exec(path);
+    if (hit) return target.replace(':id', encodeURIComponent(decodeURIComponent(hit[1] ?? '')));
+  }
+  return null;
 }
 
 /** The English path for an old German path, or the path itself. */
@@ -76,7 +102,16 @@ export class LegacyUrlSerializer extends DefaultUrlSerializer {
   private rewritePath(url: string): string {
     const [path, rest] = splitPath(url);
     if (path === '/status' || path === 'status') return this.rewriteStatus(rest);
+    const page = legacyPage(path);
+    if (page) return this.withQuery(page, rest);
     return englishPath(path) + rest;
+  }
+
+  /** The new address with the query and the fragment of the old one added. */
+  private withQuery(target: string, rest: string): string {
+    if (!rest) return target;
+    if (rest.startsWith('#')) return target + rest;
+    return target.includes('?') ? `${target}&${rest.slice(1)}` : target + rest;
   }
 
   private rewriteStatus(rest: string): string {
