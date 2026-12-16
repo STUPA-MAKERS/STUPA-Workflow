@@ -32,15 +32,17 @@ describe('PublicDecisionDetailComponent', () => {
     const { api } = await setup();
     expect(api.decision).toHaveBeenCalledWith('p-1-1');
     expect(screen.getByRole('heading', { level: 1, name: 'Zuschuss für das Sommerfest' })).toBeInTheDocument();
-    expect(screen.getByText('Studierendenparlament')).toBeInTheDocument();
-    expect(screen.getByText('34. Sitzung des Studierendenparlaments')).toBeInTheDocument();
-    expect(screen.getByText('Di, 29.09.2026')).toBeInTheDocument();
+    expect(screen.getByText('Studierendenparlament · 34. Sitzung des Studierendenparlaments · Di, 29.09.2026')).toBeInTheDocument();
     const box = screen.getByRole('figure');
     expect(box.textContent?.replace(/\s+/g, '')).toContain('Ja5Nein1Enthaltung0');
     expect(box).toHaveTextContent('Angenommen');
     expect(box).toHaveTextContent('Einfache Mehrheit');
     expect(within(box).queryByText('Zuschuss für das Sommerfest')).toBeNull();
-    expect(screen.getByRole('link', { name: /Zum Protokoll/ })).toHaveAttribute('href', '/protocols/stupa/p-1');
+    // Spec 003522: the box of the pane has no head "Beschluss"; the action sits in the page header.
+    expect(within(box).queryByText('Beschluss')).toBeNull();
+    const link = screen.getByRole('link', { name: /Protokoll/ });
+    expect(link).toHaveAttribute('href', '/protocols/stupa/p-1');
+    expect(link.closest('app-page-header')).not.toBeNull();
   });
 
   /** Spec 000926: an election names the elected persons and no one else. */
@@ -64,8 +66,8 @@ describe('PublicDecisionDetailComponent', () => {
 
   it('names a circular decision and links no protocol', async () => {
     await setup(of(decisionRowFixture({ id: 'v-1', kind: 'circular', protocolId: null, meetingTitle: null })));
-    expect(screen.getByText('Umlaufverfahren')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Zum Protokoll/ })).toBeNull();
+    expect(screen.getByText(/Umlaufverfahren/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Protokoll/ })).toBeNull();
   });
 
   it('gives the question to the page title, and nothing while it loads or fails', async () => {

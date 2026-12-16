@@ -48,8 +48,9 @@ describe('PublicProtocolDetailComponent', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Sitzung vom/)).toBeNull();
     expect(screen.queryByText(/finalisiert am/)).toBeNull();
-    const pdfs = screen.getAllByRole('link', { name: /PDF \(öffentliche Fassung\)/ });
+    const pdfs = screen.getAllByRole('link', { name: 'PDF' });
     expect(pdfs).toHaveLength(1);
+    expect(pdfs[0].closest('app-page-header')).not.toBeNull();
     expect(pdfs[0]).toHaveAttribute('href', '/api/public/protocols/p-1/pdf');
     expect(screen.queryByText(/212 KB/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Anwesenheit' })).toBeNull();
@@ -174,7 +175,7 @@ describe('PublicProtocolDetailComponent', () => {
   it('marks the protocol text with its language when it is not the UI language', async () => {
     await setup(of(detailFixture({ lang: 'en' })));
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title.getAttribute('lang')).toBe('en');
+    expect(title.closest('app-page-header')?.getAttribute('lang')).toBe('en');
   });
 
   it('leaves the lang off when the protocol is in the UI language', async () => {

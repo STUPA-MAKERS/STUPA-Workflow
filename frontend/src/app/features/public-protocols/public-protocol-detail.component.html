@@ -22,19 +22,17 @@
     }
     @case ('ready') {
       @if (protocol(); as p) {
-        <header class="pd__head">
-          <div class="pd__titles">
-            <h1 class="pd__title" [attr.lang]="textLang()">{{ p.title }}</h1>
-          </div>
+        <app-page-header [flush]="true" [hidden]="phone()" [title]="p.title" [titleTag]="phone() ? 'p' : 'h1'" [attr.lang]="textLang()">
           @if (p.hasPdf) {
-            <div class="pd__pdf">
-              <a class="pd__btn pd__btn--fill" [href]="pdfUrl(p)" download (click)="openPdf($event, p)">
-                <app-icon name="file" [size]="17" />
-                {{ 'publicProtocols.pdf' | t }}
-              </a>
-            </div>
+            <a actions appButton="fill" [href]="pdfUrl(p)" download (click)="openPdf($event, p)">
+              <app-icon name="file" />
+              {{ 'publicProtocols.pdf' | t }}
+            </a>
           }
-        </header>
+        </app-page-header>
+        @if (phone()) {
+          <h1 class="pd__title" [attr.lang]="textLang()">{{ p.title }}</h1>
+        }
 
         <div class="pd__cols">
           <div class="pd__main">

@@ -6,11 +6,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  ButtonGroupComponent,
   ButtonLinkComponent,
   EmptyStateComponent,
   IconComponent,
+  MEDIA,
+  mediaQuery,
   NoteComponent,
+  PageHeaderComponent,
   SkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { weekdayDate } from '@shared/date-format';
@@ -35,11 +37,11 @@ import { decisionQuestion } from './public-protocols.util';
     PublicDecisionBoxComponent,
     RouterLink,
     TranslatePipe,
-    ButtonGroupComponent,
     ButtonLinkComponent,
     EmptyStateComponent,
     IconComponent,
     NoteComponent,
+    PageHeaderComponent,
     SkeletonComponent,
   ],
   templateUrl: './public-decision-detail.component.html',
@@ -50,6 +52,8 @@ export class PublicDecisionDetailComponent {
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
+  /** On a phone the page header sits in the bar beside the back arrow, so the pane shows the question itself (spec 003522). */
+  protected readonly phone = mediaQuery(MEDIA.phone);
   protected readonly decision = signal<PublicDecisionRow | null>(null);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
