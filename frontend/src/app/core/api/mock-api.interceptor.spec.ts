@@ -832,7 +832,7 @@ describe('mockApiInterceptor', () => {
         const all = await get<unknown[]>('/api/admin/forced-status/events');
         const some = await get<unknown[]>('/api/admin/forced-status/events', new HttpParams().set('reason', 'none'));
         expect(all.length).toBeGreaterThan(some.length);
-        expect(await get<unknown[]>('/api/teams')).toHaveLength(2);
+        expect(await get<unknown[]>('/api/teams')).toHaveLength(4);
       });
 
       it('answers 404 for an unknown demo id', async () => {

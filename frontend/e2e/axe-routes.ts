@@ -88,6 +88,8 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/login-settings'),
   fixed('admin/privacy'),
   fixed('admin/teams'),
+  fixed('admin/teams/new'),
+  { path: 'admin/teams/:id', url: (ids) => `/admin/teams/${ids.team}` },
   { path: 'admin/teams/:id/members', url: (ids) => `/admin/teams/${ids.team}/members` },
   { path: 'admin/teams/:id/roles', url: (ids) => `/admin/teams/${ids.team}/roles` },
   { path: 'admin/teams/:id/substitutes', url: (ids) => `/admin/teams/${ids.team}/substitutes` },
