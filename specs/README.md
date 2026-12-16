@@ -1376,7 +1376,7 @@ specs/
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
 | [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
-| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | draft |
+| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | approved |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |
